@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // userTheme returns a theme the user saved, a copy of gofi Dark under an ID and a name of its
@@ -77,23 +78,23 @@ func TestThemeEditorList(t *testing.T) {
 
 	editor := newBoardEditor(t, "gofi-dark")
 
-	editor.key(upKey, "")
+	editor.key(keymap.Up, "")
 	assert.Equal(t, 0, editor.cursor, "up from the first token stays")
 
 	for range tokenColumnRows {
-		editor.key(downKey, "")
+		editor.key(keymap.Down, "")
 	}
 
 	assert.Equal(t, theme.AccentFg, editor.token(), "down from the tenth reaches the eleventh")
 	assert.Equal(t, "#0E1416", editor.hex.text())
 
-	editor.key(rightKey, "")
+	editor.key(keymap.Right, "")
 	assert.Equal(t, theme.AccentFg, editor.token(), "right from the second column stays")
 
-	editor.key(leftKey, "")
+	editor.key(keymap.Left, "")
 	assert.Equal(t, theme.Background, editor.token())
 
-	editor.key(leftKey, "")
+	editor.key(keymap.Left, "")
 	assert.Equal(t, theme.Background, editor.token(), "left from the first column stays")
 
 	editor.key("l", "l")
@@ -105,10 +106,10 @@ func TestThemeEditorList(t *testing.T) {
 	assert.Equal(t, theme.Background, editor.token())
 
 	editor.moveCursor(len(theme.Tokens()) - 1)
-	editor.key(downKey, "")
+	editor.key(keymap.Down, "")
 	assert.Equal(t, theme.ArtPlaceholder, editor.token(), "down from the last token stays")
 
-	editor.key(enterKey, "")
+	editor.key(keymap.Enter, "")
 	assert.Equal(t, editorHexControl, editor.focus.at)
 }
 
@@ -123,19 +124,19 @@ func TestThemeEditorFocus(t *testing.T) {
 		editorHexControl, editorRedControl, editorGreenControl, editorBlueControl, editorCancelControl,
 		editorSaveControl, editorNameControl, editorModeControl, editorListControl,
 	} {
-		editor.key(nextPanelKey, "")
+		editor.key(keymap.NextFocus, "")
 		assert.Equal(t, want, editor.focus.at)
 	}
 
-	editor.key(prevFocusKey, "")
+	editor.key(keymap.PrevFocus, "")
 	assert.Equal(t, editorModeControl, editor.focus.at)
 
-	editor.key(enterKey, "")
+	editor.key(keymap.Enter, "")
 	assert.Equal(t, editorListControl, editor.focus.at)
 
 	for _, control := range []int{editorNameControl, editorHexControl, editorRedControl} {
 		editor.focusOn(control)
-		editor.key(enterKey, "")
+		editor.key(keymap.Enter, "")
 		assert.Equal(t, editorListControl, editor.focus.at, "enter goes back to the list from %d", control)
 	}
 }
@@ -152,7 +153,7 @@ func TestThemeEditorHex(t *testing.T) {
 	editor.paint = func() { paints++ }
 
 	editor.moveCursor(boardAccentRow)
-	editor.key(enterKey, "")
+	editor.key(keymap.Enter, "")
 	editor.key(clearKey, "")
 
 	for _, char := range "#7bd88" {
@@ -169,7 +170,7 @@ func TestThemeEditorHex(t *testing.T) {
 	assert.Equal(t, 1, editor.changes())
 
 	editor.key("x", "x")
-	editor.key(nextPanelKey, "")
+	editor.key(keymap.NextFocus, "")
 	assert.Equal(t, "#7BD88F", editor.hex.text(), "leaving the field drops what is no color")
 
 	editor.focusOn(editorHexControl)
@@ -193,7 +194,7 @@ func TestThemeEditorSteppers(t *testing.T) {
 	editor.moveCursor(boardAccentRow)
 	editor.focusOn(editorRedControl)
 
-	editor.key(rightKey, "")
+	editor.key(keymap.Right, "")
 	assert.Equal(t, "#62E0EE", editor.values[theme.Accent])
 	assert.Equal(t, "#62E0EE", editor.hex.text())
 
@@ -211,7 +212,7 @@ func TestThemeEditorSteppers(t *testing.T) {
 
 	terminal := newBoardEditor(t, theme.TerminalID)
 	terminal.focusOn(editorRedControl)
-	terminal.key(rightKey, "")
+	terminal.key(keymap.Right, "")
 	assert.Equal(t, "default", terminal.values[theme.Background])
 }
 
@@ -223,10 +224,10 @@ func TestThemeEditorAppearance(t *testing.T) {
 	editor := newBoardEditor(t, "gofi-dark")
 	editor.focusOn(editorModeControl)
 
-	editor.key(leftKey, "")
+	editor.key(keymap.Left, "")
 	assert.Equal(t, theme.Dark, editor.appearance)
 
-	editor.key(rightKey, "")
+	editor.key(keymap.Right, "")
 	assert.Equal(t, theme.Light, editor.draft.Appearance)
 	assert.True(t, editor.changed())
 

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // boardArtist is the artist the artist albums board lists, whose name is also its local Ref.
@@ -73,11 +74,11 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "1–13 of 1,090")
 
 	pressAndLoad(t, m, keyRune('G'))
-	assert.Equal(t, 1089, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 1089, m.view.shelf.albumList.Cursor)
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "one request, at the last offset")
 
 	pressAndLoad(t, m, keyRune('g'))
-	assert.Equal(t, 0, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 0, m.view.shelf.albumList.Cursor)
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "the first page stays loaded")
 
 	total, ok := m.lineup.total(sources.LocalKey)
@@ -112,7 +113,7 @@ func TestArtistViewBack(t *testing.T) {
 
 	_, after := m.lineup.generation()
 	assert.Equal(t, gen+1, after, "leaving the artist starts a new generation")
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: defaultPageSize}}, files.queries[queries:])
+	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries[queries:])
 
 	frame := plainFrame(m)
 	assert.Contains(t, frame, "gofi › Albums      / Search artists")
@@ -135,7 +136,7 @@ func TestArtistViewSourceKeys(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 	assert.False(t, m.view.artist.set())
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: defaultPageSize}}, server.queries)
+	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, server.queries)
 
 	chosen, _, menuServer := artistModel(t, 6)
 
@@ -144,7 +145,7 @@ func TestArtistViewSourceKeys(t *testing.T) {
 	pressAndLoad(t, chosen, keyCode(tea.KeyEnter))
 
 	assert.False(t, chosen.view.artist.set())
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: defaultPageSize}}, menuServer.queries)
+	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, menuServer.queries)
 }
 
 // TestOpenArtistNeedsSource covers an artist with no Ref, or from a source the TUI does not
@@ -227,7 +228,7 @@ func TestSearchOpensArtist(t *testing.T) {
 	_, gen := m.lineup.generation()
 	assert.Greater(t, gen, before)
 	assert.Equal(t, []sources.AlbumQuery{
-		{Artist: "ar-1", Offset: 0, Limit: defaultPageSize, Sort: sources.SortYear},
+		{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortYear},
 	}, navidrome.queries)
 
 	_, counted := m.lineup.total(navidromeKey)
@@ -252,6 +253,6 @@ func TestSearchOpensArtist(t *testing.T) {
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
 
 	assert.False(t, m.view.searching)
-	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: defaultPageSize}, navidrome.queries[1])
+	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}, navidrome.queries[1])
 	assert.Contains(t, plainFrame(m), "Navidrome ▾ · Recently added ▾")
 }

@@ -6,6 +6,9 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // pickerRows are the entries of a picker's menu.
@@ -32,32 +35,32 @@ type pickerRows struct {
 //   - fill: the picker's fill.
 //   - rows: the entries and the cursor.
 //   - pal: the styles to draw with.
-func drawPickerMenu(cv *canvas.Canvas, area, fill *rect, rows *pickerRows, pal *palette) {
+func drawPickerMenu(cv *canvas.Canvas, area, fill *layout.Rect, rows *pickerRows, pal *style.Palette) {
 	menuRows := make([]menuRow, 0, len(rows.names))
 
 	for i, name := range rows.names {
-		style := pal.style(theme.Text, theme.Surface, false)
+		paint := pal.Style(theme.Text, theme.Surface, false)
 		if i < len(rows.dimmed) && rows.dimmed[i] {
-			style = pal.style(theme.TextDim, theme.Surface, false)
+			paint = pal.Style(theme.TextDim, theme.Surface, false)
 		}
 
 		menuRows = append(menuRows, menuRow{
-			mark: "", name: name, label: "", markStyle: style, nameStyle: style, labelStyle: style,
+			mark: "", name: name, label: "", markStyle: paint, nameStyle: paint, labelStyle: paint,
 		})
 	}
 
 	box := fieldMenuBox(area, fill, menuContent(menuRows, 0)+sortChrome, len(menuRows))
-	shown := box.height - borderCells
+	shown := box.Height - style.BorderCells
 
 	if shown <= 0 {
 		return
 	}
 
-	edge, surface := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
-	drawRoundBox(cv, &box, edge, surface)
-	cv.Mark(box.col, box.row, box.width, box.height, formZone{index: youtubeMenuControl})
+	edge, surface := pal.Style(theme.BorderFocus, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
+	style.DrawRoundBox(cv, &box, edge, surface)
+	cv.Mark(box.Col, box.Row, box.Width, box.Height, formZone{index: youtubeMenuControl})
 
-	first := scrolled(0, rows.cursor, shown, len(menuRows))
+	first := paging.Scrolled(0, rows.cursor, shown, len(menuRows))
 
 	for line := range shown {
 		index := first + line
@@ -66,12 +69,12 @@ func drawPickerMenu(cv *canvas.Canvas, area, fill *rect, rows *pickerRows, pal *
 		if index == rows.cursor {
 			row.highlight(pal)
 
-			selected := pal.style(theme.SelectionFg, theme.SelectionBg, false)
-			cv.Fill(box.col+1, box.row+1+line, box.width-borderCells, 1, selected)
+			selected := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
+			cv.Fill(box.Col+1, box.Row+1+line, box.Width-style.BorderCells, 1, selected)
 		}
 
-		drawMenuRow(cv, &box, box.row+1+line, &row, sortNameInset)
-		cv.Mark(box.col+1, box.row+1+line, box.width-borderCells, 1, formZone{index: youtubeMenuItems + index})
+		drawMenuRow(cv, &box, box.Row+1+line, &row, sortNameInset)
+		cv.Mark(box.Col+1, box.Row+1+line, box.Width-style.BorderCells, 1, formZone{index: youtubeMenuItems + index})
 	}
 }
 
@@ -86,22 +89,22 @@ func drawPickerMenu(cv *canvas.Canvas, area, fill *rect, rows *pickerRows, pal *
 //   - entries: how many entries it lists.
 //
 // Returns:
-//   - rect: the menu's box, borders included.
-func fieldMenuBox(area, fill *rect, width, entries int) rect {
-	height := min(entries+borderCells, area.height)
-	bottom := area.row + area.height
-	col := max(min(fill.col-1, area.col+area.width-width), area.col)
+//   - layout.Rect: the menu's box, borders included.
+func fieldMenuBox(area, fill *layout.Rect, width, entries int) layout.Rect {
+	height := min(entries+style.BorderCells, area.Height)
+	bottom := area.Row + area.Height
+	col := max(min(fill.Col-1, area.Col+area.Width-width), area.Col)
 
-	row := fill.row + 1
+	row := fill.Row + 1
 
 	switch {
 	case row+height <= bottom:
 		// The menu hangs below the field.
-	case fill.row-height >= area.row:
-		row = fill.row - height
+	case fill.Row-height >= area.Row:
+		row = fill.Row - height
 	default:
-		row = max(bottom-height, area.row)
+		row = max(bottom-height, area.Row)
 	}
 
-	return rect{col: col, row: row, width: width, height: height}
+	return layout.Rect{Col: col, Row: row, Width: width, Height: height}
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // choiceNames returns the browsers of some choices by the names gofi records.
@@ -68,11 +69,11 @@ func TestYouTubeLandBrowsers(t *testing.T) {
 	assert.Equal(t, "brave", d.browserName())
 
 	d.focus = youtubeBrowserControl
-	editKeys(t, d, rightKey)
+	editKeys(t, d, keymap.Right)
 	assert.Equal(t, "zen", d.browserName())
 
 	d.focus = youtubeProfileControl
-	editKeys(t, d, rightKey)
+	editKeys(t, d, keymap.Right)
 	assert.Equal(t, boardZenProfile, d.profileName())
 
 	d.landBrowsers(&youtubeBrowsersMsg{err: nil, owner: d, found: boardBrowsers()})
@@ -97,23 +98,23 @@ func TestYouTubeMenuKeys(t *testing.T) {
 	d := browserMenuBoard(t)
 	assert.Equal(t, 0, d.menu.cursor)
 
-	editKeys(t, d, upKey, "x", downKey, "j", "k", downKey)
+	editKeys(t, d, keymap.Up, "x", keymap.Down, "j", "k", keymap.Down)
 	assert.Equal(t, 2, d.menu.cursor)
 	assert.True(t, d.menu.open, "other keys wait for the menu")
 
 	d.profile = 1
-	editKeys(t, d, enterKey)
+	editKeys(t, d, keymap.Enter)
 	assert.False(t, d.menu.open)
 	assert.Equal(t, "chrome", d.browserName())
 	assert.Equal(t, lastUsed, d.profile)
 
 	d.openMenu()
-	editKeys(t, d, downKey, escKey)
+	editKeys(t, d, keymap.Down, keymap.Esc)
 	assert.False(t, d.menu.open)
 	assert.Equal(t, "chrome", d.browserName(), "esc chooses nothing")
 
 	d.menu = pickerMenu{control: youtubeBrowserControl, cursor: 99, open: true}
-	editKeys(t, d, downKey, downKey)
+	editKeys(t, d, keymap.Down, keymap.Down)
 	assert.Equal(t, len(d.browsers)-1, d.menu.cursor)
 
 	d.pick(99)
@@ -133,10 +134,10 @@ func TestYouTubeProfileMenu(t *testing.T) {
 	assert.Equal(t, []string{lastUsedCopy, boardBraveProfile}, names)
 	assert.Equal(t, []bool{false, false}, dimmed)
 
-	editKeys(t, d, enterKey, downKey, spaceKey)
+	editKeys(t, d, keymap.Enter, keymap.Down, keymap.Space)
 	assert.Equal(t, boardBraveProfile, d.profileName())
 
-	editKeys(t, d, leftKey, leftKey)
+	editKeys(t, d, keymap.Left, keymap.Left)
 	assert.Equal(t, boardBraveProfile, d.profileTitle(), "left goes round")
 
 	browsers, gray := d.menuEntries(youtubeBrowserControl)

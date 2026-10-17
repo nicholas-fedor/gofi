@@ -222,7 +222,7 @@ func TestKittyCovers(t *testing.T) {
 	upload := collect(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 	require.Contains(t, upload, "a=T")
 
-	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), m.palette.theme.Color(theme.Surface))
+	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), m.palette.Theme.Color(theme.Surface))
 	require.True(t, ok)
 	assert.Equal(t, graphics.Size{Width: 10, Height: 20}, key.cell)
 
@@ -235,7 +235,7 @@ func TestKittyCovers(t *testing.T) {
 	assert.Equal(t, graphics.Placeholder(0, 0), textAt(t, cv, playerArtCol, playerArtRow))
 	assert.Equal(t, graphics.Placeholder(3, 7), textAt(t, cv, playerArtCol+7, playerArtRow+3))
 	assert.Equal(t, tile.ink, cv.StyleAt(playerArtCol, playerArtRow).FG)
-	assert.Equal(t, m.palette.theme.Color(theme.ArtPlaceholder), cv.StyleAt(playerArtCol, playerArtRow).BG)
+	assert.Equal(t, m.palette.Theme.Color(theme.ArtPlaceholder), cv.StyleAt(playerArtCol, playerArtRow).BG)
 
 	assert.Empty(t, collect(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef))), "an uploaded cover is not sent again")
 
@@ -258,7 +258,7 @@ func TestKittyEviction(t *testing.T) {
 
 	collect(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 
-	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), m.palette.theme.Color(theme.Surface))
+	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), m.palette.Theme.Color(theme.Surface))
 	require.True(t, ok)
 
 	tile, _ := m.view.artwork.memo.get(key)

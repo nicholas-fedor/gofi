@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // choices returns the entries of a picker's menu: any and the choices of a filter, with a row
@@ -99,19 +101,19 @@ func (s *browseState) openPicker(kind pickKind) tea.Cmd {
 //   - tea.Cmd: the query a new choice starts, the request for a list, tea.Quit, or nil.
 func (s *browseState) pickKey(key string) tea.Cmd {
 	switch key {
-	case "q", quitKey:
+	case "q", keymap.Quit:
 		return tea.Quit
-	case leftKey:
+	case keymap.Left:
 		return s.openPicker(s.picker.kind.step(-1))
-	case rightKey:
+	case keymap.Right:
 		return s.openPicker(s.picker.kind.step(1))
-	case enterKey:
+	case keymap.Enter:
 		return s.choose()
-	case escKey, findKey, sortMenuKey:
+	case keymap.Esc, keymap.Find, keymap.SortMenu:
 		s.picker.open = false
 	default:
-		if listMoves(key) {
-			s.picker.cursor = moved(s.picker.cursor, len(s.choices(s.picker.kind)), pickPage, key)
+		if paging.Moves(key) {
+			s.picker.cursor = paging.Moved(s.picker.cursor, len(s.choices(s.picker.kind)), pickPage, key)
 		}
 	}
 

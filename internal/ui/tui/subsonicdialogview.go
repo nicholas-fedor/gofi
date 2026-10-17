@@ -7,7 +7,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // subsonicWidth is the width of the Add Navidrome / Subsonic dialog, borders included, from
@@ -56,7 +59,7 @@ func (d *subsonicDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *subsonicDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *subsonicDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(subsonicFields), pal)
 	at := d.focus.at
 
@@ -109,13 +112,13 @@ func loginStatus(err error, login *subsonic.Login) flowStatus {
 		return failedStatus(err)
 	}
 
-	text := loggedInCopy + separator + subsonicLabel(&login.Software)
+	text := loggedInCopy + style.Separator + subsonicLabel(&login.Software)
 
 	switch {
 	case login.Albums == 1:
-		text += separator + thousands(login.Albums) + albumCopy
+		text += style.Separator + format.Thousands(login.Albums) + albumCopy
 	case login.Albums >= 0:
-		text += separator + thousands(login.Albums) + albumsCopy
+		text += style.Separator + format.Thousands(login.Albums) + albumsCopy
 	default:
 		// The server does not count its albums.
 	}

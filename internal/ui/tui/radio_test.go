@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // fakeRadioLister serves stations from memory.
@@ -185,8 +186,8 @@ func TestRadioKeysMoveTheCursor(t *testing.T) {
 				assert.Nil(t, cmd, key)
 			}
 
-			assert.Equal(t, tt.cursor, rs.pos.cursor)
-			assert.Equal(t, tt.offset, rs.pos.offset)
+			assert.Equal(t, tt.cursor, rs.pos.Cursor)
+			assert.Equal(t, tt.offset, rs.pos.Offset)
 		})
 	}
 }
@@ -271,7 +272,7 @@ func TestRadioRefreshKey(t *testing.T) {
 	lister := &fakeRadioLister{stations: radioBoardStations()[:2], err: nil}
 	rs := newRadioState(lister, &fakeRadioPlayer{}, testRun(t), time.Now)
 
-	cmd, handled := radioPress(rs, refreshKey)
+	cmd, handled := radioPress(rs, keymap.Refresh)
 	require.True(t, handled)
 	require.NotNil(t, cmd)
 

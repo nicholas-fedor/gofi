@@ -1,0 +1,65 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package style
+
+// Glyphs of rows and their state, from the design's glyph inventory.
+const (
+	// GlyphPlaying marks the playing row.
+	GlyphPlaying = "▶"
+	// GlyphPending fills a row that is still loading.
+	GlyphPending = "…"
+	// GlyphLoading starts the row or the text shown while something loads, and the mark of a
+	// player whose entry opens or whose station redials.
+	GlyphLoading = "◐"
+	// GlyphFailed starts the row or the text shown where something failed to load.
+	GlyphFailed = "×"
+	// GlyphDone marks a call that succeeded.
+	GlyphDone = "✓"
+	// GlyphStatus marks a source that is connected or not checked yet.
+	GlyphStatus = "●"
+	// GlyphSignIn marks a source or a service that needs signing in again.
+	GlyphSignIn = "▲"
+	// GlyphSelected marks the selected rows at a list's left edge.
+	GlyphSelected = "▎"
+)
+
+// Glyphs of the controls, from the design's glyph inventory.
+const (
+	// GlyphPlay is the play control.
+	GlyphPlay = "▶"
+	// GlyphShuffle is the shuffle control.
+	GlyphShuffle = "⇄"
+	// GlyphRepeat is the repeat control.
+	GlyphRepeat = "↻"
+	// GlyphNote marks the track that plays.
+	GlyphNote = "♪"
+	// GlyphAdd marks a control that adds, such as the row that adds a source.
+	GlyphAdd = "+"
+	// GlyphCaret follows the text typed into an input.
+	GlyphCaret = "▏"
+	// GlyphUnderline draws the line under the field in focus.
+	GlyphUnderline = "▔"
+	// GlyphChecked marks a choice that is checked, such as a station Import adds.
+	GlyphChecked = "■"
+	// GlyphUnchecked marks a choice that is not checked.
+	GlyphUnchecked = "□"
+	// GlyphChosen marks the one choice chosen, such as a Plex server.
+	GlyphChosen = "●"
+	// GlyphNotChosen marks the other choices.
+	GlyphNotChosen = "○"
+	// GlyphStepDown lowers a stepper's value.
+	GlyphStepDown = "‹"
+	// GlyphStepUp raises a stepper's value.
+	GlyphStepUp = "›"
+	// MenuArrow marks a toolbar picker that opens a menu.
+	MenuArrow = " ▾"
+)
+
+// Glyphs that set text apart, from the design's glyph inventory.
+const (
+	// GlyphRule draws horizontal rules and the dashes of panel borders.
+	GlyphRule = "─"
+	// Separator joins the parts of a line of details, such as an artist and an album.
+	Separator = " · "
+)

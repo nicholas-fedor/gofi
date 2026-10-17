@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // albumLoader loads the tracks of an album of a source and hands them to an action outside the
@@ -55,7 +56,7 @@ type trackState struct {
 	// log receives the failures to load a page.
 	log *zerolog.Logger
 	// tracks holds the tracks that have loaded, in the source's order.
-	tracks *window[sources.Track]
+	tracks *paging.Window[sources.Track]
 	// favs are the favorites, which Favorites only lists the source's tracks from, or nil.
 	favs *favorites.Library
 	// sourceKey is the key of the source the view lists, or "" before the view lists any.
@@ -63,7 +64,7 @@ type trackState struct {
 	// source is the display name of the source the view lists, such as "Local".
 	source string
 	// pos is the cursor and the first visible row.
-	pos list
+	pos paging.Position
 	// rows is how many rows the list shows at once, or 0 before the first resize.
 	rows int
 	// gen is the generation of the source set the listing belongs to, or 0 before the view
@@ -112,10 +113,10 @@ func newTrackState(
 		call:      call,
 		album:     album,
 		log:       log,
-		tracks:    newWindow[sources.Track](defaultPageSize),
+		tracks:    paging.NewWindow[sources.Track](paging.DefaultPageSize),
 		sourceKey: "",
 		source:    "",
-		pos:       list{cursor: 0, offset: 0},
+		pos:       paging.Position{Cursor: 0, Offset: 0},
 		rows:      0,
 		gen:       0,
 		favs:      nil,
@@ -133,7 +134,7 @@ func newTrackState(
 //   - tea.Cmd: the command, which delivers a trackPageMsg.
 func (s *trackState) ask(ctx context.Context, index int) tea.Cmd {
 	gen, key, lister := s.gen, s.sourceKey, s.lister
-	query := sources.ListQuery{Offset: index * s.tracks.size, Limit: s.tracks.size}
+	query := sources.ListQuery{Offset: index * s.tracks.Size(), Limit: s.tracks.Size()}
 
 	return func() tea.Msg {
 		page, err := lister.Tracks(ctx, query)
@@ -147,10 +148,10 @@ func (s *trackState) ask(ctx context.Context, index int) tea.Cmd {
 
 // follow keeps the cursor within the tracks known so far and scrolls the list to show it.
 func (s *trackState) follow() {
-	length, _ := s.tracks.length()
+	length, _ := s.tracks.Length()
 
-	s.pos.cursor = max(min(s.pos.cursor, length-1), 0)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, s.tracks.bound())
+	s.pos.Cursor = max(min(s.pos.Cursor, length-1), 0)
+	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, s.tracks.Bound())
 }
 
 // land takes in a page of tracks and asks for the pages still missing. A stale page is dropped.
@@ -175,7 +176,7 @@ func (s *trackState) land(msg *trackPageMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.err, errors.ErrUnsupported):
 		s.lister = nil
-		s.tracks.reset()
+		s.tracks.Reset()
 		s.follow()
 
 		return nil
@@ -184,14 +185,14 @@ func (s *trackState) land(msg *trackPageMsg) tea.Cmd {
 			s.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load tracks")
 		}
 
-		s.tracks.fail(msg.index, msg.err)
+		s.tracks.Fail(msg.index, msg.err)
 
 		return nil
 	default:
-		s.tracks.store(msg.index, msg.page)
+		s.tracks.Store(msg.index, msg.page)
 		s.follow()
 
-		if total, more := s.tracks.length(); !more && !s.favorites {
+		if total, more := s.tracks.Length(); !more && !s.favorites {
 			s.lineup.tallied(msg.key, kindTracks, total)
 		}
 
@@ -211,7 +212,7 @@ func (s *trackState) load() tea.Cmd {
 		return nil
 	}
 
-	pages := s.tracks.missing(s.pos.cursor, s.rows)
+	pages := s.tracks.Missing(s.pos.Cursor, s.rows)
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
@@ -290,9 +291,9 @@ func (s *trackState) sync() bool {
 		s.lister = lister
 	}
 
-	s.tracks.reset()
+	s.tracks.Reset()
 
-	s.pos = list{cursor: 0, offset: 0}
+	s.pos = paging.Position{Cursor: 0, Offset: 0}
 
 	return true
 }

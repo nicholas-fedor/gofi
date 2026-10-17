@@ -11,7 +11,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // playlistEditedMsg reports how a change the TUI made to gofi's own playlists went.
@@ -118,7 +120,7 @@ func (m *Model) openDelete(playlist *sources.Album) {
 	}
 
 	name := playlist.Title
-	line := joinDetails(plural(playlist.Tracks, trackNoun), playlistLength(playlist.Duration))
+	line := joinDetails(format.Plural(playlist.Tracks, trackNoun), playlistLength(playlist.Duration))
 
 	m.openDialog(panelConfirm{settingsConfirm: newSettingsConfirm(deleteCopy+" "+name, deleteCopy, []confirmLine{
 		{text: line, tone: theme.TextMuted},
@@ -215,7 +217,7 @@ func (m *Model) editsOwnList() bool {
 func (m *Model) ownListRow() (sources.Album, bool) {
 	lists := m.view.lists
 
-	playlist, ok := lists.shelf.albums.row(lists.shelf.albumList.cursor)
+	playlist, ok := lists.shelf.albums.Row(lists.shelf.albumList.Cursor)
 
 	return playlist, ok && !builtIn(playlist.Ref)
 }
@@ -276,7 +278,7 @@ func (m *Model) ownEditKey(detail *albumDetailState, key string) (tea.Cmd, bool)
 
 			return wrapped("remove entry", err)
 		}), true
-	case queueDownKey, queueDownShiftKey, queueUpKey, queueUpShiftKey:
+	case keymap.MoveDown, keymap.MoveDownShift, keymap.MoveUp, keymap.MoveUpShift:
 		return m.moveEntry(detail, lib, key), true
 	default:
 		return nil, false
@@ -295,16 +297,16 @@ func (m *Model) ownEditKey(detail *albumDetailState, key string) (tea.Cmd, bool)
 //   - tea.Cmd: the move, or nil.
 func (m *Model) moveEntry(detail *albumDetailState, lib *playlists.Library, key string) tea.Cmd {
 	step := 1
-	if key == queueUpKey || key == queueUpShiftKey {
+	if key == keymap.MoveUp || key == keymap.MoveUpShift {
 		step = -1
 	}
 
-	to := detail.pos.cursor + step
+	to := detail.pos.Cursor + step
 	if to < 0 || to >= len(detail.entries) {
 		return nil
 	}
 
-	name, from := detail.album.Title, detail.pos.cursor
+	name, from := detail.album.Title, detail.pos.Cursor
 
 	cmd := m.editEntry(detail, func(ctx context.Context, at int) error {
 		_, err := lib.Move(ctx, name, at, at+step)
@@ -312,8 +314,8 @@ func (m *Model) moveEntry(detail *albumDetailState, lib *playlists.Library, key 
 		return wrapped("move entry", err)
 	})
 
-	if cmd != nil && from == detail.pos.cursor {
-		detail.pos.cursor = to
+	if cmd != nil && from == detail.pos.Cursor {
+		detail.pos.Cursor = to
 	}
 
 	return cmd
@@ -328,11 +330,11 @@ func (m *Model) moveEntry(detail *albumDetailState, lib *playlists.Library, key 
 // Returns:
 //   - tea.Cmd: the change, or nil while the cursor is on no entry.
 func (m *Model) editEntry(detail *albumDetailState, change func(ctx context.Context, at int) error) tea.Cmd {
-	if detail.pos.cursor >= len(detail.entries) {
+	if detail.pos.Cursor >= len(detail.entries) {
 		return nil
 	}
 
-	at := detail.entries[detail.pos.cursor].Position
+	at := detail.entries[detail.pos.Cursor].Position
 
 	return m.editPlaylists(func(ctx context.Context) error { return change(ctx, at) })
 }

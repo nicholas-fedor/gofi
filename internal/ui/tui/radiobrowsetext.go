@@ -9,6 +9,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // browseColumns are the columns of Browse's station list, left to right.
@@ -60,10 +62,10 @@ const (
 //
 // Returns:
 //   - browseColumns: the columns.
-func browseLayout(inside *rect) browseColumns {
+func browseLayout(inside *layout.Rect) browseColumns {
 	// The votes end one cell before the border, as the rule below the header does.
-	votesCol := inside.col + inside.width - 1 - browseVotesWidth
-	stationCol := inside.col + margin
+	votesCol := inside.Col + inside.Width - 1 - browseVotesWidth
+	stationCol := inside.Col + layout.Margin
 	fixed := browseNameGap + browseCodecWidth + radioColumnGap + browseKbpsWidth + radioColumnGap +
 		browseCountryWidth + radioColumnGap
 
@@ -156,7 +158,7 @@ func fitCut(text string, width int, trim string) string {
 		return canvas.Fit(text, width)
 	}
 
-	cut := strings.TrimRight(strings.TrimSuffix(canvas.Fit(text, width), glyphPending), trim)
+	cut := strings.TrimRight(strings.TrimSuffix(canvas.Fit(text, width), style.GlyphPending), trim)
 
-	return cut + glyphPending
+	return cut + style.GlyphPending
 }

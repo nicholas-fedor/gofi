@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestWelcomeDrawFolders covers a second folder growing the dialog by two rows, with add folder
@@ -23,8 +24,8 @@ func TestWelcomeDrawFolders(t *testing.T) {
 	w.focus = focusRing{at: 1, count: len(w.controls())}
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
-	area := rect{col: 0, row: 0, width: 120, height: 30}
+	cv := canvas.New(120, 30, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 
 	w.draw(cv, &area, pal)
 
@@ -50,7 +51,7 @@ func TestWelcomeDrawFocus(t *testing.T) {
 	w.pick.mode = appearanceDark
 
 	pal := gofiPalette(t)
-	area := rect{col: 0, row: 0, width: 120, height: 30}
+	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 
 	for _, tt := range []struct {
 		control welcomeControl
@@ -58,10 +59,10 @@ func TestWelcomeDrawFocus(t *testing.T) {
 		row     int
 		want    canvas.Style
 	}{
-		{control: welcomeTheme, col: 29, row: 18, want: underlined(pal.style(theme.Accent, theme.Surface, true))},
-		{control: welcomeNavidrome, col: 44, row: 15, want: underlined(pal.style(theme.Text, theme.SurfaceAlt, false))},
-		{control: welcomeAddFolder, col: 75, row: 10, want: underlined(pal.style(theme.Accent, theme.Surface, false))},
-		{control: welcomeStart, col: 83, row: 21, want: underlined(pal.style(theme.AccentFg, theme.Accent, true))},
+		{control: welcomeTheme, col: 29, row: 18, want: underlined(pal.Style(theme.Accent, theme.Surface, true))},
+		{control: welcomeNavidrome, col: 44, row: 15, want: underlined(pal.Style(theme.Text, theme.SurfaceAlt, false))},
+		{control: welcomeAddFolder, col: 75, row: 10, want: underlined(pal.Style(theme.Accent, theme.Surface, false))},
+		{control: welcomeStart, col: 83, row: 21, want: underlined(pal.Style(theme.AccentFg, theme.Accent, true))},
 	} {
 		for i, each := range w.controls() {
 			if each == tt.control {
@@ -69,17 +70,17 @@ func TestWelcomeDrawFocus(t *testing.T) {
 			}
 		}
 
-		cv := canvas.New(120, 30, pal.base)
+		cv := canvas.New(120, 30, pal.Base)
 		w.draw(cv, &area, pal)
 
 		assert.Equal(t, tt.want, cv.StyleAt(tt.col, tt.row), "control %d", tt.control)
-		assert.Equal(t, pal.style(theme.AccentFg, theme.Accent, true), cv.StyleAt(51, 18), "Dark is picked")
+		assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(51, 18), "Dark is picked")
 	}
 }
 
 // underlined returns style with its text underlined, as a control in focus draws it.
-func underlined(style canvas.Style) canvas.Style {
-	style.Underline = true
+func underlined(paint canvas.Style) canvas.Style {
+	paint.Underline = true
 
-	return style
+	return paint
 }

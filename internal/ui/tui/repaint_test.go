@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"image/color"
 	"regexp"
 	"slices"
 	"strconv"
@@ -18,54 +17,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
 // sgrPattern matches one SGR escape sequence and captures its parameters.
 var sgrPattern = regexp.MustCompile(`\x1b\[([0-9;]*)m`)
-
-// TestTerminalPaletteKeepsANSIColors covers newPalette passing the Terminal theme's colors into
-// the cell styles as they are: an ANSI color or nil for the terminal's default, never an RGB
-// approximation.
-func TestTerminalPaletteKeepsANSIColors(t *testing.T) {
-	t.Parallel()
-
-	pal := terminalPalette(t)
-
-	// tests lists each palette style with the colors it holds.
-	tests := []struct {
-		// fg is the foreground color.
-		fg color.Color
-		// bg is the background color.
-		bg color.Color
-		// name names the style.
-		name string
-		// style is the palette style.
-		style canvas.Style
-	}{
-		{name: "base", style: pal.base, fg: nil, bg: nil},
-		{name: "muted", style: pal.muted, fg: nil, bg: nil},
-		{name: "dim", style: pal.dim, fg: ansi.BrightBlack, bg: nil},
-		{name: "accent", style: pal.accent, fg: ansi.Cyan, bg: nil},
-		{name: "border", style: pal.border, fg: ansi.BrightBlack, bg: nil},
-		{name: "success", style: pal.success, fg: ansi.Green, bg: nil},
-		{name: "fill", style: pal.fill, fg: ansi.Cyan, bg: nil},
-		{name: "track", style: pal.track, fg: ansi.BrightBlack, bg: nil},
-		{name: "cursor", style: pal.cursorBold, fg: ansi.BrightWhite, bg: ansi.BrightBlack},
-		{name: "art", style: pal.art, fg: nil, bg: ansi.BrightBlack},
-		{name: "button", style: pal.style(theme.AccentFg, theme.Accent, true), fg: ansi.Black, bg: ansi.Cyan},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.fg, tt.style.FG)
-			assert.Equal(t, tt.bg, tt.style.BG)
-		})
-	}
-}
 
 // TestTerminalFrameUsesBasicSGR covers a whole frame drawn with the Terminal theme, at 120x36
 // with the design state, and again with the help overlay dimming it: every escape sequence uses

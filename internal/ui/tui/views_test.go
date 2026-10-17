@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // fullTestModel builds the model of newTestModel at the 120x36 board's size, showing the Queue
@@ -64,7 +65,7 @@ func TestQueueViewKeys(t *testing.T) {
 
 	assert.Equal(t, tabQueue, m.view.tab)
 	assert.Equal(t, queueBoardPlaying, m.view.queue.position(&m.state))
-	assert.Equal(t, panelHeight(36)-borderCells-headerRows, m.view.queue.rows)
+	assert.Equal(t, panelHeight(36)-style.BorderCells-headerRows, m.view.queue.rows)
 	assert.Contains(t, plainFrame(m), "╭─ Queue 18 tracks", "the Queue panel shows")
 
 	for _, key := range []tea.KeyPressMsg{

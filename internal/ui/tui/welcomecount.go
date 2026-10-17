@@ -8,6 +8,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // countState is where the count of the Welcome dialog's folders stands.
@@ -156,10 +158,10 @@ func (c *folderCount) countText() string {
 		return folderMissingCopy
 	case countDone:
 		if c.files == 1 {
-			return thousands(c.files) + fileFoundCopy
+			return format.Thousands(c.files) + fileFoundCopy
 		}
 
-		return thousands(c.files) + filesFoundCopy
+		return format.Thousands(c.files) + filesFoundCopy
 	case countNone:
 		return ""
 	default:

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestSubsonicDialogDraw covers the dialog drawn alone in the middle of the rows above the
@@ -22,23 +23,23 @@ func TestSubsonicDialogDraw(t *testing.T) {
 
 	pal := gofiPalette(t)
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.width, area.height, pal.base)
-	box := rect{col: 28, row: 6, width: subsonicWidth, height: formHeight(subsonicFields)}
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	box := layout.Rect{Col: 28, Row: 6, Width: subsonicWidth, Height: formHeight(subsonicFields)}
 
 	subsonicBoard(t).draw(cv, &area, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
-	got := make([]string, 0, box.height)
+	got := make([]string, 0, box.Height)
 
-	for _, row := range rows[box.row : box.row+box.height] {
-		got = append(got, string([]rune(row)[box.col:box.col+box.width]))
+	for _, row := range rows[box.Row : box.Row+box.Height] {
+		got = append(got, string([]rune(row)[box.Col:box.Col+box.Width]))
 	}
 
 	assert.Equal(t, frameRegion(t, "flow-add-navidrome-120x36.txt", &box), got)
 	assert.NotContains(t, cv.Plain(), boardPassword)
-	assert.Equal(t, pal.style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(31, 16), "the focused field's line")
-	assert.Equal(t, pal.style(theme.Accent, theme.SurfaceAlt, false), cv.StyleAt(44, 15), "the caret")
-	assert.Equal(t, pal.style(theme.AccentFg, theme.Accent, true), cv.StyleAt(78, 20), "Add source")
+	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(31, 16), "the focused field's line")
+	assert.Equal(t, pal.Style(theme.Accent, theme.SurfaceAlt, false), cv.StyleAt(44, 15), "the caret")
+	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(78, 20), "Add source")
 }
 
 // TestLoginStatus covers the status line of a login: the album count in the singular and

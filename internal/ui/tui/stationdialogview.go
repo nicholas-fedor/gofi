@@ -9,6 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Station dialog layout, from the Add station and Edit station boards. The dialogs keep the Add
@@ -45,21 +47,21 @@ func (m stationSavedMsg) call() (any, uint64) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *stationDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *stationDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, d.title(), subsonicWidth, formHeight(stationFieldRows), pal)
-	col, width, row := box.col+dialogInset, box.width-dialogInsets, box.row+formTop
+	col, width, row := box.Col+dialogInset, box.Width-dialogInsets, box.Row+formTop
 	countryCol := col + stationGenreWidth + stationFieldGap
 
 	places := []struct {
 		field *textField
 		label string
-		place rect
+		place layout.Rect
 	}{
-		{&d.name, stationNameCopy, rect{col: col, row: row, width: width, height: 1}},
-		{&d.url, streamURLCopy, rect{col: col, row: row + fieldStride, width: width, height: 1}},
-		{&d.genre, genreCopy, rect{col: col, row: row + 2*fieldStride, width: stationGenreWidth, height: 1}},
-		{&d.country, countryCopy, rect{
-			col: countryCol, row: row + 2*fieldStride, width: max(col+width-countryCol, 0), height: 1,
+		{&d.name, stationNameCopy, layout.Rect{Col: col, Row: row, Width: width, Height: 1}},
+		{&d.url, streamURLCopy, layout.Rect{Col: col, Row: row + fieldStride, Width: width, Height: 1}},
+		{&d.genre, genreCopy, layout.Rect{Col: col, Row: row + 2*fieldStride, Width: stationGenreWidth, Height: 1}},
+		{&d.country, countryCopy, layout.Rect{
+			Col: countryCol, Row: row + 2*fieldStride, Width: max(col+width-countryCol, 0), Height: 1,
 		}},
 	}
 
@@ -75,7 +77,7 @@ func (d *stationDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 	left, right := d.buttonRow()
 
 	drawStatus(cv, col, status, width, &d.status, pal)
-	drawButtonRow(cv, &rect{col: col, row: status + statusToButtons, width: width, height: 1}, left, right, pal)
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: status + statusToButtons, Width: width, Height: 1}, left, right, pal)
 }
 
 // buttonRow returns the dialog's buttons as its row draws them.
@@ -131,14 +133,14 @@ func (d *stationDialog) confirmCopy() string {
 //   - place: the label's row, and the first column and width the label and the field share.
 //   - field: the field, its label and whether it has focus.
 //   - pal: the styles to draw with.
-func drawLabeledField(cv *canvas.Canvas, place *rect, field *formField, pal *palette) {
-	label := pal.style(theme.TextMuted, theme.Surface, false)
+func drawLabeledField(cv *canvas.Canvas, place *layout.Rect, field *formField, pal *style.Palette) {
+	label := pal.Style(theme.TextMuted, theme.Surface, false)
 
-	cv.Text(place.col, place.row, canvas.Fit(field.label, place.width), label, place.width)
-	drawFormField(cv, &rect{col: place.col, row: place.row + 1, width: place.width, height: 1}, field, pal)
+	cv.Text(place.Col, place.Row, canvas.Fit(field.label, place.Width), label, place.Width)
+	drawFormField(cv, &layout.Rect{Col: place.Col, Row: place.Row + 1, Width: place.Width, Height: 1}, field, pal)
 
 	if field.tag != nil {
-		cv.Mark(place.col, place.row, place.width, 1, field.tag)
+		cv.Mark(place.Col, place.Row, place.Width, 1, field.tag)
 	}
 }
 

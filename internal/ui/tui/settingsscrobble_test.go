@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestScrobbleLines covers the Scrobbling section: ListenBrainz and Last.fm, each with its link
@@ -47,7 +48,7 @@ func TestLinkValue(t *testing.T) {
 
 	state := settingsBoardState(t, "settings-scrobbling-120x36")
 
-	assert.Equal(t, statusValue(glyphDone, theme.Success, "linked as nick · 0 queued", unlinkCopy),
+	assert.Equal(t, statusValue(style.GlyphDone, theme.Success, "linked as nick · 0 queued", unlinkCopy),
 		state.linkValue(scrobble.ListenBrainz))
 	assert.Equal(t, statusValue("", theme.Text, notLinkedCopy, linkButtonCopy), state.linkValue(scrobble.Lastfm))
 

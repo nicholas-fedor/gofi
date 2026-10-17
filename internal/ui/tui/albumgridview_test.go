@@ -14,6 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // gridBoard is the frame of the 120x36 grid board.
@@ -21,8 +24,8 @@ const gridBoard = "albums-grid-120x36.txt"
 
 // gridBoardPanel is where the main panel sits on the 120x36 grid board, as on every board of
 // the full layout.
-var gridBoardPanel = rect{
-	col: sidebarWidth, row: fullTop, width: fullMinWidth - sidebarWidth, height: panelHeight(36),
+var gridBoardPanel = layout.Rect{
+	Col: sidebarWidth, Row: fullTop, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36),
 }
 
 // gridCanvas draws the grid into a canvas the size of the panel, with the panel at its top left.
@@ -41,10 +44,10 @@ func gridCanvas(t *testing.T, width, height int, vw *view, grid *albumGrid) *can
 
 	pal := gofiPalette(t)
 	st := designState()
-	cv := canvas.New(width, height, pal.base)
+	cv := canvas.New(width, height, pal.Base)
 
 	vw.shelf.grid = *grid
-	drawAlbumGrid(cv, &rect{col: 0, row: 0, width: width, height: height}, &st, vw, &vw.shelf, pal)
+	drawAlbumGrid(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, vw, &vw.shelf, pal)
 
 	return cv
 }
@@ -57,9 +60,9 @@ func gridCanvas(t *testing.T, width, height int, vw *view, grid *albumGrid) *can
 //
 // Returns:
 //   - view: the state.
-func smallView(albums *window[sources.Album], cursor int) view {
+func smallView(albums *paging.Window[sources.Album], cursor int) view {
 	return view{
-		shelf:  shelf{albums: albums, source: localName, albumList: list{cursor: cursor, offset: 0}},
+		shelf:  shelf{albums: albums, source: localName, albumList: paging.Position{Cursor: cursor, Offset: 0}},
 		search: nil, artist: artistFilter{ref: "", name: ""}, lineup: nil,
 		menu: sourceMenu{entries: nil, cursor: 0, open: false},
 		tab:  tabAlbums, active: 0, cursor: 0, searching: false, typing: false,
@@ -75,7 +78,7 @@ func TestDrawAlbumGridMatchesBoard(t *testing.T) {
 
 	vw := designView(t, "albums-120x36-playing.txt")
 	grid := newAlbumGrid(nil)
-	cv := gridCanvas(t, gridBoardPanel.width, gridBoardPanel.height, &vw, &grid)
+	cv := gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid)
 
 	assert.Equal(t, strings.Join(frameRegion(t, gridBoard, &gridBoardPanel), "\n"), cv.Plain())
 }
@@ -89,7 +92,7 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 	pal := gofiPalette(t)
 	vw := designView(t, "albums-120x36-playing.txt")
 	grid := newAlbumGrid(nil)
-	rows := strings.Split(gridCanvas(t, gridBoardPanel.width, gridBoardPanel.height, &vw, &grid).Render(), "\n")
+	rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid).Render(), "\n")
 
 	// tests list a text on a rendered row with the style it is drawn in.
 	tests := []struct {
@@ -102,15 +105,15 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 		// row is the panel row the text is on.
 		row int
 	}{
-		{"grid toggle", gridIcon + " Grid", pal.style(theme.AccentFg, theme.Accent, true), 0},
-		{"list toggle", listIcon + " List", pal.style(theme.TextMuted, theme.SurfaceAlt, false), 0},
-		{"cursor outline", cornerTopLeft, pal.style(theme.BorderFocus, theme.Background, false), 1},
-		{"cursor title", "Moon Safari", pal.style(theme.Accent, theme.Background, true), 10},
-		{"playing marker", glyphPlaying, pal.style(theme.Playing, theme.Background, false), 10},
-		{"playing title", "Mezzanine", pal.style(theme.Playing, theme.Background, true), 10},
-		{"title", "Dummy", pal.style(theme.Text, theme.Background, false), 10},
-		{"artist", "Portishead", pal.style(theme.TextMuted, theme.Background, false), 11},
-		{"year", "1994", pal.style(theme.TextDim, theme.Background, false), 12},
+		{"grid toggle", gridIcon + " Grid", pal.Style(theme.AccentFg, theme.Accent, true), 0},
+		{"list toggle", listIcon + " List", pal.Style(theme.TextMuted, theme.SurfaceAlt, false), 0},
+		{"cursor outline", style.CornerTopLeft, pal.Style(theme.BorderFocus, theme.Background, false), 1},
+		{"cursor title", "Moon Safari", pal.Style(theme.Accent, theme.Background, true), 10},
+		{"playing marker", style.GlyphPlaying, pal.Style(theme.Playing, theme.Background, false), 10},
+		{"playing title", "Mezzanine", pal.Style(theme.Playing, theme.Background, true), 10},
+		{"title", "Dummy", pal.Style(theme.Text, theme.Background, false), 10},
+		{"artist", "Portishead", pal.Style(theme.TextMuted, theme.Background, false), 11},
+		{"year", "1994", pal.Style(theme.TextDim, theme.Background, false), 12},
 	}
 
 	for _, tt := range tests {
@@ -121,7 +124,7 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 		})
 	}
 
-	assert.Contains(t, rows[2], styleCode(t, pal.art), "the art takes the placeholder")
+	assert.Contains(t, rows[2], styleCode(t, pal.Art), "the art takes the placeholder")
 }
 
 // TestDrawAlbumGridStates covers the cards no board shows, in a panel of three cards: albums
@@ -134,13 +137,13 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	// pageSize is small enough that a panel of three cards reaches the second page.
 	const pageSize = 2
 
-	pending := newWindow[sources.Album](pageSize)
+	pending := paging.NewWindow[sources.Album](pageSize)
 	deliver(pending, 0, sources.Page[sources.Album]{Items: designAlbums()[:pageSize], Total: 5})
 
-	loading := newWindow[sources.Album](pageSize)
-	loading.missing(0, 1)
+	loading := paging.NewWindow[sources.Album](pageSize)
+	loading.Missing(0, 1)
 
-	failed := newWindow[sources.Album](pageSize)
+	failed := paging.NewWindow[sources.Album](pageSize)
 	deliver(failed, 0, sources.Page[sources.Album]{Items: designAlbums()[:pageSize], Total: sources.TotalUnknown})
 	failPage(failed, 1)
 
@@ -149,22 +152,22 @@ func TestDrawAlbumGridStates(t *testing.T) {
 		// name names the case.
 		name string
 		// albums is the listing.
-		albums *window[sources.Album]
+		albums *paging.Window[sources.Album]
 		// want maps a panel row to the cells expected from a column on.
 		want map[int]map[int]string
 		// cursor is the album under the cursor.
 		cursor int
 	}{
 		{"loading albums", pending, map[int]map[int]string{
-			10: {2: glyphPending + "   ", 21: glyphPending + "   ", 40: strings.Repeat(" ", 18)},
+			10: {2: style.GlyphPending + "   ", 21: style.GlyphPending + "   ", 40: strings.Repeat(" ", 18)},
 			14: {49: "4–5 of 5"},
 		}, 3},
 		{"first page loading", loading, map[int]map[int]string{
-			1:  {2: glyphLoading + loadingCopy + localName + glyphPending},
+			1:  {2: style.GlyphLoading + loadingCopy + localName + style.GlyphPending},
 			10: {2: strings.Repeat(" ", 56)},
 		}, 0},
 		{"page failed", failed, map[int]map[int]string{
-			1:  {40: "× load failed · ctr", 59: edgeVertical},
+			1:  {40: "× load failed · ctr", 59: style.EdgeVertical},
 			10: {2: "▶ Mezzanine", 21: "Dummy"},
 		}, 0},
 	}
@@ -195,13 +198,13 @@ func TestDrawAlbumGridPlayingCursor(t *testing.T) {
 
 	pal := gofiPalette(t)
 	vw := designView(t, "albums-120x36-playing.txt")
-	vw.shelf.albumList.cursor = 0
+	vw.shelf.albumList.Cursor = 0
 	grid := newAlbumGrid(nil)
-	rows := strings.Split(gridCanvas(t, gridBoardPanel.width, gridBoardPanel.height, &vw, &grid).Render(), "\n")
+	rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid).Render(), "\n")
 
-	assert.Equal(t, styleCode(t, pal.style(theme.Accent, theme.Background, true)), styleAt(t, rows[10], "Mezzanine"))
-	assert.Equal(t, styleCode(t, pal.style(theme.Playing, theme.Background, false)), styleAt(t, rows[10], glyphPlaying))
-	assert.Equal(t, styleCode(t, pal.style(theme.BorderFocus, theme.Background, false)), styleAt(t, rows[1], cornerTopLeft))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Accent, theme.Background, true)), styleAt(t, rows[10], "Mezzanine"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Playing, theme.Background, false)), styleAt(t, rows[10], style.GlyphPlaying))
+	assert.Equal(t, styleCode(t, pal.Style(theme.BorderFocus, theme.Background, false)), styleAt(t, rows[1], style.CornerTopLeft))
 }
 
 // TestDrawAlbumGridScroll covers the grid drawing from its first visible row while it keeps the
@@ -224,7 +227,7 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 		top int
 	}{
 		{"scrolled", "Kid A", "6–15 of 1,046", 7, 1},
-		{"cursor above the first row", glyphPlaying + " Mezzanine", "1–10 of 1,046", 2, 1},
+		{"cursor above the first row", style.GlyphPlaying + " Mezzanine", "1–10 of 1,046", 2, 1},
 	}
 
 	for _, tt := range tests {
@@ -232,10 +235,10 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 			t.Parallel()
 
 			vw := designView(t, "albums-120x36-playing.txt")
-			vw.shelf.albumList.cursor = tt.cursor
+			vw.shelf.albumList.Cursor = tt.cursor
 			grid := newAlbumGrid(nil)
 			grid.top = tt.top
-			rows := strings.Split(gridCanvas(t, gridBoardPanel.width, gridBoardPanel.height, &vw, &grid).Plain(), "\n")
+			rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid).Plain(), "\n")
 
 			assert.True(t, strings.HasPrefix(string([]rune(rows[10])[2:]), tt.title), "first title on %q", rows[10])
 			assert.Contains(t, rows[len(rows)-1], tt.footer)
@@ -250,7 +253,7 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 
 	vw := designView(t, "albums-120x36-source-menu.txt")
 	grid := newAlbumGrid(nil)
-	plain := gridCanvas(t, gridBoardPanel.width, gridBoardPanel.height, &vw, &grid).Plain()
+	plain := gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, &vw, &grid).Plain()
 
 	for _, entry := range designMenu() {
 		assert.Contains(t, plain, entry.name)
@@ -265,7 +268,7 @@ func TestAlbumCardCell(t *testing.T) {
 	playing := playback.Item{}
 	album := designAlbums()[1]
 	row := albumRow(&album, &playing, time.Time{})
-	short := tableRow{cells: []string{glyphPending}, note: nil, playing: false, pending: true}
+	short := tableRow{cells: []string{style.GlyphPending}, note: nil, playing: false, pending: true}
 
 	assert.Equal(t, "Dummy", albumCardCell(&row, cellTitle))
 	assert.Equal(t, "Portishead", albumCardCell(&row, cellArtist))

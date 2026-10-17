@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Toast stack geometry on the notifications board.
@@ -27,7 +29,7 @@ const (
 )
 
 // boardMainPanel is the main panel of the full layout at 120x36, where the board's stack sits.
-var boardMainPanel = rect{col: 24, row: 1, width: 96, height: 29}
+var boardMainPanel = layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 
 // boardToasts returns the stack the notifications board shows: the audio device error, the Plex
 // warning and the scrobble info, oldest first.
@@ -58,7 +60,7 @@ func boardToasts() toastState {
 func notificationsFrame(t *testing.T) []string {
 	t.Helper()
 
-	return frameRegion(t, "notifications-errors-120x36.txt", &rect{col: 0, row: 0, width: 120, height: 36})
+	return frameRegion(t, "notifications-errors-120x36.txt", &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 36})
 }
 
 // dotted returns a canvas filled with dots, so a test sees which cells a drawing leaves alone.
@@ -70,11 +72,11 @@ func notificationsFrame(t *testing.T) []string {
 //
 // Returns:
 //   - *canvas.Canvas: the canvas.
-func dotted(width, height int, pal *palette) *canvas.Canvas {
-	cv := canvas.New(width, height, pal.base)
+func dotted(width, height int, pal *style.Palette) *canvas.Canvas {
+	cv := canvas.New(width, height, pal.Base)
 
 	for row := range height {
-		cv.Text(0, row, strings.Repeat(".", width), pal.base, -1)
+		cv.Text(0, row, strings.Repeat(".", width), pal.Base, -1)
 	}
 
 	return cv
@@ -116,16 +118,16 @@ func TestToastsPanelRegion(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	panel := rect{col: 0, row: 0, width: boardMainPanel.width, height: boardMainPanel.height}
-	cv := dotted(panel.width, panel.height, pal)
+	panel := layout.Rect{Col: 0, Row: 0, Width: boardMainPanel.Width, Height: boardMainPanel.Height}
+	cv := dotted(panel.Width, panel.Height, pal)
 	stack := boardToasts()
 
 	drawToasts(cv, &panel, &stack, pal)
 
 	frame := notificationsFrame(t)
 	rows := strings.Split(cv.Plain(), "\n")
-	top, left := boardStackTop-boardMainPanel.row, boardStackCol-boardMainPanel.col
-	untouched := strings.Repeat(".", panel.width)
+	top, left := boardStackTop-boardMainPanel.Row, boardStackCol-boardMainPanel.Col
+	untouched := strings.Repeat(".", panel.Width)
 
 	for row := range rows {
 		if row < top || row >= top+boardStackRows {
@@ -134,11 +136,11 @@ func TestToastsPanelRegion(t *testing.T) {
 			continue
 		}
 
-		board := boardMainPanel.row + row
+		board := boardMainPanel.Row + row
 		assert.Equal(t, cut(frame[board], boardStackCol, boardStackCells), cut(rows[row], left, boardStackCells),
 			"row %d", row)
 		assert.Equal(t, strings.Repeat(".", left), cut(rows[row], 0, left), "row %d left of the stack", row)
-		right := panel.width - left - boardStackCells
+		right := panel.Width - left - boardStackCells
 		assert.Equal(t, strings.Repeat(".", right), cut(rows[row], left+boardStackCells, right),
 			"row %d right of the stack", row)
 	}
@@ -208,7 +210,7 @@ func TestDrawToastsFit(t *testing.T) {
 
 			pal := gofiPalette(t)
 			cv := dotted(tt.width, tt.height, pal)
-			panel := rect{col: 0, row: 0, width: tt.width, height: tt.height}
+			panel := layout.Rect{Col: 0, Row: 0, Width: tt.width, Height: tt.height}
 
 			drawToasts(cv, &panel, &tt.state, pal)
 
@@ -246,26 +248,26 @@ func TestToastColors(t *testing.T) {
 			t.Parallel()
 
 			pal := gofiPalette(t)
-			cv := canvas.New(boardMainPanel.width, 6, pal.cursor)
-			panel := rect{col: 0, row: 0, width: boardMainPanel.width, height: 6}
+			cv := canvas.New(boardMainPanel.Width, 6, pal.Cursor)
+			panel := layout.Rect{Col: 0, Row: 0, Width: boardMainPanel.Width, Height: 6}
 			stack := toastState{shown: []toast{{expires: time.Time{}, title: tt.title, body: "Body", kind: tt.kind}}}
 
 			drawToasts(cv, &panel, &stack, pal)
 
 			rows := strings.Split(cv.Render(), "\n")
-			edge := styleCode(t, pal.style(tt.tone, theme.Surface, false))
-			gutter := styleCode(t, pal.style(theme.Text, theme.Background, false))
+			edge := styleCode(t, pal.Style(tt.tone, theme.Surface, false))
+			gutter := styleCode(t, pal.Style(theme.Text, theme.Background, false))
 
-			assert.Equal(t, edge, styleAt(t, rows[1], cornerTopLeft), "border")
+			assert.Equal(t, edge, styleAt(t, rows[1], style.CornerTopLeft), "border")
 			assert.Equal(t, edge, styleAt(t, rows[1], tt.mark), "mark")
-			assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Surface, true)), styleAt(t, rows[1], tt.title),
+			assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Surface, true)), styleAt(t, rows[1], tt.title),
 				"title")
-			assert.Equal(t, styleCode(t, pal.style(theme.TextMuted, theme.Surface, false)), styleAt(t, rows[2], "Body"),
+			assert.Equal(t, styleCode(t, pal.Style(theme.TextMuted, theme.Surface, false)), styleAt(t, rows[2], "Body"),
 				"body")
-			assert.Equal(t, edge, styleAt(t, rows[3], cornerBottomLeft), "bottom border")
+			assert.Equal(t, edge, styleAt(t, rows[3], style.CornerBottomLeft), "bottom border")
 			// The cursor row runs up to the gutter, one cell left of the toast.
-			before := strings.Repeat(" ", panel.width-1-toastInset-toastWidth)
-			assert.True(t, strings.HasPrefix(rows[2], styleCode(t, pal.cursor)+before+gutter+" "+edge+edgeVertical),
+			before := strings.Repeat(" ", panel.Width-1-toastInset-toastWidth)
+			assert.True(t, strings.HasPrefix(rows[2], styleCode(t, pal.Cursor)+before+gutter+" "+edge+style.EdgeVertical),
 				"the gutter is on the panel background: %q", rows[2])
 		})
 	}

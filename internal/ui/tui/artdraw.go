@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // sixelBlank is the text of a cell a sixel image is drawn over: the blank braille pattern, which
@@ -25,7 +26,7 @@ const sixelBlank = "\u2800"
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes, which may be smaller than the tile.
 //   - tile: the cover, or nil.
-func drawArtTile(cv *canvas.Canvas, area *rect, tile *artTile) {
+func drawArtTile(cv *canvas.Canvas, area *layout.Rect, tile *artTile) {
 	switch {
 	case tile == nil:
 	case tile.image != 0:
@@ -43,12 +44,12 @@ func drawArtTile(cv *canvas.Canvas, area *rect, tile *artTile) {
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes.
 //   - cells: the cover's cells row by row.
-func drawCells(cv *canvas.Canvas, area *rect, cells [][]art.Cell) {
-	for row, line := range cells[:min(area.height, len(cells))] {
-		for col, cell := range line[:min(area.width, len(line))] {
+func drawCells(cv *canvas.Canvas, area *layout.Rect, cells [][]art.Cell) {
+	for row, line := range cells[:min(area.Height, len(cells))] {
+		for col, cell := range line[:min(area.Width, len(line))] {
 			pixels := canvas.Style{FG: cell.Top, BG: cell.Bottom, Bold: false, Italic: false, Underline: false}
 
-			cv.Text(area.col+col, area.row+row, art.HalfBlock, pixels, 1)
+			cv.Text(area.Col+col, area.Row+row, art.HalfBlock, pixels, 1)
 		}
 	}
 }
@@ -60,13 +61,13 @@ func drawCells(cv *canvas.Canvas, area *rect, cells [][]art.Cell) {
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes.
 //   - tile: the cover, an image.
-func drawPlaceholders(cv *canvas.Canvas, area *rect, tile *artTile) {
-	for row := range min(area.height, tile.size.rows) {
-		for col := range min(area.width, tile.size.cols) {
-			at := cv.StyleAt(area.col+col, area.row+row)
+func drawPlaceholders(cv *canvas.Canvas, area *layout.Rect, tile *artTile) {
+	for row := range min(area.Height, tile.size.rows) {
+		for col := range min(area.Width, tile.size.cols) {
+			at := cv.StyleAt(area.Col+col, area.Row+row)
 			ink := canvas.Style{FG: tile.ink, BG: at.BG, Bold: false, Italic: false, Underline: false}
 
-			cv.Text(area.col+col, area.row+row, graphics.Placeholder(row, col), ink, 1)
+			cv.Text(area.Col+col, area.Row+row, graphics.Placeholder(row, col), ink, 1)
 		}
 	}
 }
@@ -81,19 +82,19 @@ func drawPlaceholders(cv *canvas.Canvas, area *rect, tile *artTile) {
 //   - cv: the canvas to draw on.
 //   - area: where the tile goes.
 //   - tile: the cover, a sixel image.
-func placeSixel(cv *canvas.Canvas, area *rect, tile *artTile) {
-	if area.width < tile.size.cols || area.height < tile.size.rows {
+func placeSixel(cv *canvas.Canvas, area *layout.Rect, tile *artTile) {
+	if area.Width < tile.size.cols || area.Height < tile.size.rows {
 		return
 	}
 
 	for row := range tile.size.rows {
 		for col := range tile.size.cols {
-			at := cv.StyleAt(area.col+col, area.row+row)
+			at := cv.StyleAt(area.Col+col, area.Row+row)
 			blank := canvas.Style{FG: nil, BG: at.BG, Bold: false, Italic: false, Underline: false}
 
-			cv.Text(area.col+col, area.row+row, sixelBlank, blank, 1)
+			cv.Text(area.Col+col, area.Row+row, sixelBlank, blank, 1)
 		}
 	}
 
-	cv.Picture(area.col, area.row, tile.size.cols, tile.size.rows, tile)
+	cv.Picture(area.Col, area.Row, tile.size.cols, tile.size.rows, tile)
 }

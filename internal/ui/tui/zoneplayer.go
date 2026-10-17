@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // transportZone is a control of a player, or the Queue view's repeat button, which does what its
@@ -64,12 +65,12 @@ func (z transportZone) click(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: the volume command.
 func (volumeZone) scroll(model *Model, key string) tea.Cmd {
-	if key == upKey {
+	if key == keymap.Up {
 		return model.volume("+")
 	}
 
@@ -141,7 +142,7 @@ func (z upNextRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -162,12 +163,13 @@ func markTransport(cv *canvas.Canvas, tr transport, repeat string) {
 	padded(cv, tr, tr.nextCol(), skipWidth, "n")
 
 	if tr.boxed {
-		cv.Mark(tr.buttonStart(), tr.row-1, tr.buttonEnd()-tr.buttonStart(), blockRows, transportZone{key: spaceKey})
+		width := tr.buttonEnd() - tr.buttonStart()
+		cv.Mark(tr.buttonStart(), tr.row-1, width, blockRows, transportZone{key: keymap.Space})
 
 		return
 	}
 
-	cv.Mark(tr.buttonStart(), tr.row, tr.buttonEnd()-tr.buttonStart(), 1, transportZone{key: spaceKey})
+	cv.Mark(tr.buttonStart(), tr.row, tr.buttonEnd()-tr.buttonStart(), 1, transportZone{key: keymap.Space})
 }
 
 // markInfoBlock marks the rows of a player's info block, each as far as it may run, so a click on

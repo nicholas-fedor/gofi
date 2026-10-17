@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestJellyfinQuickConnect covers the Quick Connect mode: enter in the address starts a sign-in,
@@ -24,11 +25,11 @@ func TestJellyfinQuickConnect(t *testing.T) {
 
 	d.paste(boardJellyfinURL)
 
-	start, closed := d.key(enterKey, "")
+	start, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
 
-	again, _ := d.key(enterKey, "")
+	again, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, again, "a start in flight is not started twice")
 
 	wait, _, ok := d.land(start())
@@ -54,7 +55,7 @@ func TestJellyfinStopsWaiting(t *testing.T) {
 	d := newTestJellyfinDialog(t, adder, nil)
 	d.url = newTextField(boardJellyfinURL)
 
-	start, _ := d.key(enterKey, "")
+	start, _ := d.key(keymap.Enter, "")
 	wait, _, _ := d.land(start())
 
 	d.key("x", "x")
@@ -68,7 +69,7 @@ func TestJellyfinStopsWaiting(t *testing.T) {
 	adder.hold = false
 	adder.err = fmt.Errorf("start quick connect: %w", jellyfin.ErrQuickConnectOff)
 
-	start, _ = d.key(enterKey, "")
+	start, _ = d.key(keymap.Enter, "")
 	wait, _, _ = d.land(start())
 	d.land(wait())
 	assert.Equal(t, flowStatus{text: quickConnectOffCopy, tone: toneFailed}, d.status)
@@ -87,31 +88,31 @@ func TestJellyfinPassword(t *testing.T) {
 	adder := newFakeJellyfin(t)
 	d := newTestJellyfinDialog(t, adder, nil)
 
-	start, _ := d.key(enterKey, "")
+	start, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, start)
 	assert.Equal(t, flowStatus{text: "Enter the server URL", tone: toneFailed}, d.status)
 
 	d.url = newTextField(boardJellyfinURL)
 	d.focus.at = jellyfinUsePasswordControl
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 	require.True(t, d.withPassword)
 	assert.Equal(t, jellyfinUserControl, d.focus.at)
 
 	d.focus.at = jellyfinAddControl
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: "Enter the username", tone: toneFailed}, d.status)
 
 	d.focus.at = jellyfinUserControl
 	d.paste("nick")
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 	d.paste(boardPassword)
 
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.True(t, d.password.empty(), "the login takes the password out of its field")
 
-	again, _ := d.key(enterKey, "")
+	again, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, again, "a login in flight is not started twice")
 
 	_, closed, _ := d.land(cmd())
@@ -119,7 +120,7 @@ func TestJellyfinPassword(t *testing.T) {
 	assert.Equal(t, []string{"password nick " + boardPassword}, adder.calls)
 
 	d.focus.at = jellyfinQuickConnectControl
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 	assert.False(t, d.withPassword)
 	assert.Equal(t, jellyfinURLControl, d.focus.at)
 }

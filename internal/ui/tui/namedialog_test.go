@@ -13,6 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // testNameDialog returns a New playlist dialog whose save answers with err and records the name it
@@ -55,17 +57,17 @@ func TestNameDialogKeys(t *testing.T) {
 	assert.Nil(t, dialog.paste(" Hop"))
 	assert.Equal(t, "Trip Hop", dialog.name.text())
 
-	_, closed := dialog.key(nextPanelKey, "")
+	_, closed := dialog.key(keymap.NextFocus, "")
 	assert.False(t, closed)
 	assert.Equal(t, nameCancelControl, dialog.focus.at)
 
-	_, closed = dialog.key(nextPanelKey, "")
+	_, closed = dialog.key(keymap.NextFocus, "")
 	assert.False(t, closed)
 
 	assert.Nil(t, dialog.paste("ignored"), "a paste with the field out of focus types nothing")
 	assert.Equal(t, "Trip Hop", dialog.name.text())
 
-	cmd, closed := dialog.key(enterKey, "")
+	cmd, closed := dialog.key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
 	assert.Equal(t, creatingCopy, dialog.status.text)
@@ -86,7 +88,7 @@ func TestNameDialogKeys(t *testing.T) {
 	assert.NotNil(t, cmd)
 	assert.False(t, closed)
 
-	_, closed = dialog.key(escKey, "")
+	_, closed = dialog.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	dialog.release()
@@ -132,8 +134,8 @@ func TestNameDialogDraw(t *testing.T) {
 	dialog, _ := testNameDialog(t, nil)
 	dialog.name = newTextField("Trip Hop")
 
-	cv := canvas.New(96, 29, pal.base)
-	dialog.draw(cv, &rect{col: 0, row: 0, width: 96, height: 29}, pal)
+	cv := canvas.New(96, 29, pal.Base)
+	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}, pal)
 
 	frame := cv.Plain()
 	assert.Contains(t, frame, "╭─ New playlist ─")

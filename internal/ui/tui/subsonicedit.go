@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // subsonicEditDialog is the Edit dialog of a Subsonic server: the Add Navidrome / Subsonic dialog
@@ -180,9 +181,9 @@ func (d *subsonicEditDialog) field() *textField {
 //   - bool: whether the dialog closed.
 func (d *subsonicEditDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

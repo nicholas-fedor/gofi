@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"math"
 	"regexp"
 	"testing"
 
@@ -12,49 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// TestScrolled covers the first visible row: it keeps the cursor in view, and it never leaves
-// blank rows below the last row while the rows fill the view, as after the view grew.
-func TestScrolled(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each scroll position with the first row it gives.
-	tests := []struct {
-		// name names the case.
-		name string
-		// offset, cursor, visible and count are the arguments.
-		offset, cursor, visible, count int
-		// want is the first visible row.
-		want int
-	}{
-		{name: "the cursor is in view", offset: 4, cursor: 6, visible: 5, count: 20, want: 4},
-		{name: "the cursor is above", offset: 4, cursor: 2, visible: 5, count: 20, want: 2},
-		{name: "the cursor is below", offset: 4, cursor: 12, visible: 5, count: 20, want: 8},
-		{name: "the view grew past the end", offset: 13, cursor: 25, visible: 25, count: 26, want: 1},
-		{name: "every row fits", offset: 8, cursor: 9, visible: 30, count: 26, want: 0},
-		{name: "no rows fit", offset: 8, cursor: 9, visible: 0, count: 26, want: 0},
-		{name: "no rows", offset: 3, cursor: 0, visible: 10, count: 0, want: 0},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, scrolled(tt.offset, tt.cursor, tt.visible, tt.count))
-		})
-	}
-}
-
-// TestCardRows covers how many grid rows a count of cards fills.
-func TestCardRows(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, 0, cardRows(0, 4))
-	assert.Equal(t, 1, cardRows(4, 4))
-	assert.Equal(t, 2, cardRows(5, 4))
-	assert.Equal(t, 0, cardRows(5, 0), "a grid without columns has no rows")
-	assert.Equal(t, math.MaxInt/4+1, cardRows(math.MaxInt, 4), "no bound stays without one")
-}
 
 // TestListsShowEveryRowAfterGrowing covers the Albums list and grid after the window shrank and
 // grew again, through the mini layout too: each shows as many rows as fit, with no blank rows

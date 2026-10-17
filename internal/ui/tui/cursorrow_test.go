@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestActionRow covers the row each view's cursor is on, which the favorite and add to playlist
@@ -29,14 +30,14 @@ func TestActionRow(t *testing.T) {
 	assert.Equal(t, favorites.KindAlbum, row.kind)
 	assert.Equal(t, r.files.listing[0].Title, row.album.Title)
 
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 
 	row, ok = r.m.actionRow()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindTrack, row.kind)
 	assert.Equal(t, "Angel", row.track.Title)
 
-	r.m.view.shelf.detail.pos.cursor = len(r.files.tracks)
+	r.m.view.shelf.detail.pos.Cursor = len(r.files.tracks)
 	_, ok = r.m.actionRow()
 	assert.False(t, ok, "a cursor past the tracks is on no row")
 
@@ -91,7 +92,7 @@ func TestArtistsActionRow(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "Angel", row.track.Title)
 
-	s.trackList.cursor = len(s.tracks)
+	s.trackList.Cursor = len(s.tracks)
 	_, ok = s.actionRow()
 	assert.False(t, ok)
 
@@ -106,7 +107,7 @@ func TestDetailActionRow(t *testing.T) {
 	t.Parallel()
 
 	favs := boardFavoritesDetail(t)
-	favs.pos.cursor = 3
+	favs.pos.Cursor = 3
 
 	row, ok := detailCursorRow(favs)
 	require.True(t, ok)
@@ -114,14 +115,14 @@ func TestDetailActionRow(t *testing.T) {
 	require.NotNil(t, row.favorite)
 
 	recent := boardRecentDetail(t)
-	recent.pos.cursor = 2
+	recent.pos.Cursor = 2
 
 	row, ok = detailCursorRow(recent)
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
 	require.NotNil(t, row.play)
 
-	recent.pos.cursor = 0
+	recent.pos.Cursor = 0
 	row, _ = detailCursorRow(recent)
 	assert.Equal(t, favorites.KindTrack, row.kind)
 

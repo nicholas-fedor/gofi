@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // nowViewFrom returns what the view reads beside the current track: the board's sources, the
@@ -46,9 +48,9 @@ func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
+	cv := canvas.New(width, height, pal.Base)
 
-	drawNowPlayingView(cv, &rect{col: 0, row: 0, width: width, height: height}, st, from, nil, pal)
+	drawNowPlayingView(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, st, from, nil, pal)
 
 	return cv
 }
@@ -60,8 +62,8 @@ func TestScrobbleMarks(t *testing.T) {
 	t.Parallel()
 
 	st := nowViewState()
-	dim := statusLook{mark: glyphStatus, word: "", tone: theme.TextDim}
-	sent := statusLook{mark: glyphDone, word: "", tone: theme.Success}
+	dim := statusLook{mark: style.GlyphStatus, word: "", tone: theme.TextDim}
+	sent := statusLook{mark: style.GlyphDone, word: "", tone: theme.Success}
 
 	off := nowViewScrobbled(&st)
 	off.Services[0].On = false
@@ -89,15 +91,15 @@ func TestScrobbleMarks(t *testing.T) {
 		{
 			name: "playing and counted", report: nowViewReport(&st, scrobble.PlayPlaying, scrobble.PlayCounted),
 			want: []scrobbleMark{
-				{name: lastfmName, look: statusLook{mark: glyphLoading, word: "", tone: theme.Accent}},
+				{name: lastfmName, look: statusLook{mark: style.GlyphLoading, word: "", tone: theme.Accent}},
 				{name: listenBrainzName, look: dim},
 			},
 		},
 		{
 			name: "queued and refused", report: nowViewReport(&st, scrobble.PlayQueued, scrobble.PlayRefused),
 			want: []scrobbleMark{
-				{name: lastfmName, look: statusLook{mark: glyphFailed, word: "", tone: theme.Error}},
-				{name: listenBrainzName, look: statusLook{mark: glyphSignIn, word: "", tone: theme.Warning}},
+				{name: lastfmName, look: statusLook{mark: style.GlyphFailed, word: "", tone: theme.Error}},
+				{name: listenBrainzName, look: statusLook{mark: style.GlyphSignIn, word: "", tone: theme.Warning}},
 			},
 		},
 		{
@@ -188,7 +190,7 @@ func TestNowPlayingViewScrobbleColors(t *testing.T) {
 	pal := gofiPalette(t)
 	st := nowViewState()
 	on := func(fg theme.Token) string {
-		return styleCode(t, pal.style(fg, theme.Background, false))
+		return styleCode(t, pal.Style(fg, theme.Background, false))
 	}
 
 	// tests lists how the play stands with each service, with the colors of the Last.fm and
@@ -270,7 +272,7 @@ func TestScrobbleLegend(t *testing.T) {
 			for col, tone := range map[int]theme.Token{
 				label: theme.TextDim, first: tt.tone, first + 2: theme.TextMuted, second: tt.tone, second + 2: theme.TextMuted,
 			} {
-				assert.Equal(t, pal.style(tone, theme.Background, false), cv.StyleAt(col, 11), "column %d", col)
+				assert.Equal(t, pal.Style(tone, theme.Background, false), cv.StyleAt(col, 11), "column %d", col)
 			}
 		})
 	}

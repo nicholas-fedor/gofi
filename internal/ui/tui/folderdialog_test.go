@@ -15,6 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // folderRig returns the Add folder dialog with the folders it adds recorded, and its checks run
@@ -46,7 +48,7 @@ func TestFolderDialogAdds(t *testing.T) {
 	dialog, kept := folderRig(t)
 	dialog.paste(homeShort(folder))
 
-	cmd, closed := dialog.key(enterKey, "")
+	cmd, closed := dialog.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 
@@ -66,7 +68,7 @@ func TestFolderDialogRefuses(t *testing.T) {
 
 	dialog, kept := folderRig(t)
 
-	cmd, _ := dialog.key(enterKey, "")
+	cmd, _ := dialog.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: "Enter the folder", tone: toneFailed}, dialog.status)
 
@@ -99,16 +101,16 @@ func TestFolderDialogControls(t *testing.T) {
 
 	dialog, _ := folderRig(t)
 
-	_, closed := dialog.key(escKey, "")
+	_, closed := dialog.key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	dialog.key(nextPanelKey, "")
+	dialog.key(keymap.NextFocus, "")
 	assert.Equal(t, folderCancelControl, dialog.focus.at)
 
 	dialog.paste("ignored")
 	assert.True(t, dialog.folder.empty(), "the paste reaches no button")
 
-	_, closed = dialog.key(enterKey, "")
+	_, closed = dialog.key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
 	_, closed = dialog.click(-1)
@@ -137,8 +139,8 @@ func TestFolderDialogDraw(t *testing.T) {
 	dialog.paste("~/Music")
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
-	dialog.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	cv := canvas.New(120, 30, pal.Base)
+	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	plain := cv.Plain()
 	assert.Contains(t, plain, "╭─ Add folder ─")

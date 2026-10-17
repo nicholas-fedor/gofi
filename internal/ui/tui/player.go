@@ -4,34 +4,29 @@
 package tui
 
 import (
-	"fmt"
 	"math"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// Glyphs from the design's glyph inventory.
+// Glyphs of the transport controls and the progress bar, from the design's glyph inventory.
 const (
-	glyphShuffle    = "⇄"
 	glyphPrevBar    = "▏"
 	glyphPrev       = "◀"
 	glyphNext       = "▶"
 	glyphNextBar    = "▕"
 	glyphPauseLeft  = "▐"
 	glyphPauseRight = "▌"
-	glyphPlay       = "▶"
-	glyphRepeat     = "↻"
 	glyphRepeatOne  = "↻1"
-	glyphNote       = "♪"
 	glyphFill       = "━"
 	glyphKnob       = "●"
 	glyphTrack      = "─"
-	glyphRule       = "─"
-	separator       = " · "
 )
 
 // Player text and geometry.
@@ -99,11 +94,11 @@ func nextItem(st *playback.State) (playback.Item, bool) {
 //   - width: the width of the span in cells.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *palette) {
+func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
 	item, ok := current(st)
 	if !ok {
 		text := canvas.Fit(idleTitle, width)
-		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.mutedBold, -1)
+		cv.Text(col+centered(width, canvas.Width(text)), row, text, pal.MutedBold, -1)
 
 		return
 	}
@@ -111,14 +106,14 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	title := canvas.Fit(item.Title, width)
 	artist := ""
 
-	if rest := width - canvas.Width(title); item.Artist != "" && rest > canvas.Width(separator) {
-		artist = canvas.Fit(separator+item.Artist, rest)
+	if rest := width - canvas.Width(title); item.Artist != "" && rest > canvas.Width(style.Separator) {
+		artist = canvas.Fit(style.Separator+item.Artist, rest)
 	}
 
 	start := col + centered(width, canvas.Width(title)+canvas.Width(artist))
-	written := cv.Text(start, row, title, pal.title, -1)
+	written := cv.Text(start, row, title, pal.Title, -1)
 
-	cv.Text(start+written, row, artist, pal.muted, -1)
+	cv.Text(start+written, row, artist, pal.Muted, -1)
 }
 
 // drawBlockPlayer draws the player of the wide layouts: the track info block at the left of
@@ -138,8 +133,8 @@ func drawInfoLine(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 //   - [blockRows]int: the first column right of the controls on each info row, past the
 //     gutter, where a block beside them may start.
 func drawBlockPlayer(
-	cv *canvas.Canvas, area *rect, tr transport, st *playback.State, marks *favoriteMarks, icons *modeIcons,
-	pal *palette,
+	cv *canvas.Canvas, area *layout.Rect, tr transport, st *playback.State, marks *favoriteMarks, icons *modeIcons,
+	pal *style.Palette,
 ) [blockRows]int {
 	drawTransport(cv, tr, st, icons, pal)
 
@@ -147,12 +142,12 @@ func drawBlockPlayer(
 	if _, ok := current(st); ok {
 		col := tr.followCol()
 
-		volumeEnd = col + cv.Text(col, tr.row, volumeText(st.Volume), pal.muted, -1)
+		volumeEnd = col + cv.Text(col, tr.row, volumeText(st.Volume), pal.Muted, -1)
 		cv.Mark(col, tr.row, volumeEnd-col, 1, volumeZone{})
 	}
 
-	drawInfoBlock(cv, area.col, area.row, infoEnds(tr), st, marks, pal)
-	drawProgress(cv, area.col, area.row+blockRows, area.width, st, pal)
+	drawInfoBlock(cv, area.Col, area.Row, infoEnds(tr), st, marks, pal)
+	drawProgress(cv, area.Col, area.Row+blockRows, area.Width, st, pal)
 
 	return [blockRows]int{tr.buttonEnd() + gutter, volumeEnd + gutter, tr.buttonEnd() + gutter}
 }
@@ -180,12 +175,12 @@ func infoEnds(tr transport) [blockRows]int {
 //   - center: the column the play/pause button is centered on.
 //
 // Returns:
-//   - rect: the info area, from the inset to the inset at the right.
+//   - layout.Rect: the info area, from the inset to the inset at the right.
 //   - transport: the controls, on the block's middle row.
-func insetBlock(width, row, center int) (rect, transport) {
+func insetBlock(width, row, center int) (layout.Rect, transport) {
 	inset := playerInset(width)
 
-	return rect{col: inset, row: row, width: width - inset - inset, height: blockRows + 1},
+	return layout.Rect{Col: inset, Row: row, Width: width - inset - inset, Height: blockRows + 1},
 		transport{center: center, row: row + 1, gap: modeGap, boxed: true, icons: width >= modeIconMinWidth}
 }
 
@@ -203,11 +198,11 @@ func insetBlock(width, row, center int) (rect, transport) {
 //   - marks: whether the current item is a favorite.
 //   - pal: the styles to draw with.
 func drawInfoBlock(
-	cv *canvas.Canvas, col, row int, ends [blockRows]int, st *playback.State, marks *favoriteMarks, pal *palette,
+	cv *canvas.Canvas, col, row int, ends [blockRows]int, st *playback.State, marks *favoriteMarks, pal *style.Palette,
 ) {
 	item, ok := current(st)
 	if !ok {
-		cv.Text(col, row, canvas.Fit(idleTitle, ends[0]-col), pal.mutedBold, -1)
+		cv.Text(col, row, canvas.Fit(idleTitle, ends[0]-col), pal.MutedBold, -1)
 		drawIdleHint(cv, col, row, ends, pal)
 
 		return
@@ -226,13 +221,13 @@ func drawInfoBlock(
 
 	for i, line := range trackLines(&item, pal) {
 		if i != marked {
-			cv.Text(col, row+i, canvas.Fit(line.text, ends[i]-col), line.style, -1)
+			cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col), line.Style, -1)
 
 			continue
 		}
 
-		written := cv.Text(col, row+i, canvas.Fit(line.text, ends[i]-col-margin), line.style, -1)
-		cv.Text(col+written+1, row+i, glyphFavorite, pal.accent, 1)
+		written := cv.Text(col, row+i, canvas.Fit(line.Text, ends[i]-col-layout.Margin), line.Style, -1)
+		cv.Text(col+written+1, row+i, glyphFavorite, pal.Accent, 1)
 	}
 }
 
@@ -246,12 +241,12 @@ func drawInfoBlock(
 //   - end: the column just right of the block.
 //   - row: the first row.
 //   - lines: the rows to draw, at most blockRows of them.
-func drawNextBlock(cv *canvas.Canvas, starts [blockRows]int, end, row int, lines []segment) {
+func drawNextBlock(cv *canvas.Canvas, starts [blockRows]int, end, row int, lines []style.Segment) {
 	for i, line := range lines {
-		text := canvas.Fit(line.text, end-starts[i])
+		text := canvas.Fit(line.Text, end-starts[i])
 		width := canvas.Width(text)
 
-		cv.Text(end-width, row+i, text, line.style, -1)
+		cv.Text(end-width, row+i, text, line.Style, -1)
 		cv.Mark(end-width, row+i, width, 1, queueViewZone{})
 	}
 }
@@ -263,8 +258,8 @@ func drawNextBlock(cv *canvas.Canvas, starts [blockRows]int, end, row int, lines
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - [blockRows]segment: the bold title, the muted artist and the dim "Album · Year".
-func trackLines(item *playback.Item, pal *palette) [blockRows]segment {
+//   - [blockRows]style.Segment: the bold title, the muted artist and the dim "Album · Year".
+func trackLines(item *playback.Item, pal *style.Palette) [blockRows]style.Segment {
 	var parts []string
 
 	if item.Album != "" {
@@ -275,10 +270,10 @@ func trackLines(item *playback.Item, pal *palette) [blockRows]segment {
 		parts = append(parts, strconv.Itoa(item.Year))
 	}
 
-	return [blockRows]segment{
-		{style: pal.title, text: item.Title},
-		{style: pal.muted, text: item.Artist},
-		{style: pal.dim, text: strings.Join(parts, separator)},
+	return [blockRows]style.Segment{
+		{Style: pal.Title, Text: item.Title},
+		{Style: pal.Muted, Text: item.Artist},
+		{Style: pal.Dim, Text: strings.Join(parts, style.Separator)},
 	}
 }
 
@@ -294,7 +289,7 @@ func trackLines(item *playback.Item, pal *palette) [blockRows]segment {
 //   - width: the width of the span in cells.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *palette) {
+func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
 	if _, live := radioCurrent(st); live {
 		drawLiveRow(cv, col, row, width, st, pal)
 
@@ -302,9 +297,9 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	}
 
 	// The bar sits between the times, with a blank cell on each side, and keeps at least one cell.
-	right := clock(st.Duration)
-	texts, style := elapsedTexts(st, pal, clock(st.Position))
-	left := fitted(texts, width-canvas.Width(right)-1-1)
+	right := format.Clock(st.Duration)
+	texts, paint := elapsedTexts(st, pal, format.Clock(st.Position))
+	left := style.FirstFit(texts, width-canvas.Width(right)-1-1)
 	start, end := col+canvas.Width(left)+1, col+width-canvas.Width(right)-1
 
 	length := end - start
@@ -313,7 +308,7 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 	}
 
 	if _, ok := current(st); !ok {
-		cv.Text(start, row, strings.Repeat(glyphTrack, length), pal.track, -1)
+		cv.Text(start, row, strings.Repeat(glyphTrack, length), pal.Track, -1)
 
 		return
 	}
@@ -322,8 +317,8 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 		cv.Mark(start, row, length, 1, seekZone{})
 	}
 
-	cv.Text(col, row, left, style, -1)
-	cv.Text(end+1, row, right, pal.muted, -1)
+	cv.Text(col, row, left, paint, -1)
+	cv.Text(end+1, row, right, pal.Muted, -1)
 
 	knob := 0
 
@@ -333,9 +328,9 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 		knob = min(int(math.Round(frac*float64(length))), length-1)
 	}
 
-	cv.Text(start, row, strings.Repeat(glyphFill, knob), pal.fill, -1)
-	cv.Text(start+knob, row, glyphKnob, pal.text, 1)
-	cv.Text(start+knob+1, row, strings.Repeat(glyphTrack, length-knob-1), pal.track, -1)
+	cv.Text(start, row, strings.Repeat(glyphFill, knob), pal.Fill, -1)
+	cv.Text(start+knob, row, glyphKnob, pal.Text, 1)
+	cv.Text(start+knob+1, row, strings.Repeat(glyphTrack, length-knob-1), pal.Track, -1)
 }
 
 // centered returns how far into a span text of a given width starts when centered, leaving
@@ -348,26 +343,5 @@ func drawProgress(cv *canvas.Canvas, col, row, width int, st *playback.State, pa
 // Returns:
 //   - int: the offset of the text from the start of the span.
 func centered(span, width int) int {
-	return max((span-width+1)/halves, 0)
-}
-
-// clock formats d as m:ss, or h:mm:ss from one hour.
-//
-// Parameters:
-//   - d: the duration. Negative durations show as zero.
-//
-// Returns:
-//   - string: the formatted duration.
-func clock(d time.Duration) string {
-	d = max(d, 0)
-
-	hours := int(d / time.Hour)
-	minutes := int(d % time.Hour / time.Minute)
-	seconds := int(d % time.Minute / time.Second)
-
-	if hours > 0 {
-		return fmt.Sprintf("%d:%02d:%02d", hours, minutes, seconds)
-	}
-
-	return fmt.Sprintf("%d:%02d", minutes, seconds)
+	return max((span-width+1)/layout.Halves, 0)
 }

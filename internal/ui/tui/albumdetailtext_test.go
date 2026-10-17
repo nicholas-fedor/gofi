@@ -141,8 +141,8 @@ func TestSharedFormat(t *testing.T) {
 	// album builds the tracks of an album in the formats.
 	album := func(formats ...playback.Format) []sources.Track {
 		tracks := make([]sources.Track, 0, len(formats))
-		for _, format := range formats {
-			tracks = append(tracks, sources.Track{Format: format})
+		for _, encoding := range formats {
+			tracks = append(tracks, sources.Track{Format: encoding})
 		}
 
 		return tracks

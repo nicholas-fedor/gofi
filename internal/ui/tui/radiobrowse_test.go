@@ -12,6 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // browseRig is a Browse with a directory, a player, a noter and an editor that record what they
@@ -50,7 +53,7 @@ func newBrowseRig(t *testing.T) *browseRig {
 
 	finder := radioFinder{root: t.Context(), dir: r.dir, noter: r.noter, adder: r.editor}
 	r.bs = newBrowseState(&finder, r.player, testRun(t))
-	r.bs.resize(radioBoardHeight - borderCells - browseHead)
+	r.bs.resize(radioBoardHeight - style.BorderCells - browseHead)
 
 	return r
 }
@@ -101,10 +104,10 @@ func TestStationBrowseStart(t *testing.T) {
 
 	asked := r.dir.asked()
 	require.Len(t, asked, 1)
-	assert.Equal(t, browser.Query{Order: browser.OrderVotes, Reverse: true, Limit: defaultPageSize}, asked[0])
+	assert.Equal(t, browser.Query{Order: browser.OrderVotes, Reverse: true, Limit: paging.DefaultPageSize}, asked[0])
 
-	length, more := r.bs.results.length()
-	assert.Equal(t, defaultPageSize, length)
+	length, more := r.bs.results.Length()
+	assert.Equal(t, paging.DefaultPageSize, length)
 	assert.True(t, more)
 
 	assert.Nil(t, r.bs.start(), "Browse keeps its query when it opens again")
@@ -119,16 +122,16 @@ func TestStationBrowsePaging(t *testing.T) {
 	settle(t, r.bs, r.bs.start())
 
 	settle(t, r.bs, r.bs.point(80))
-	assert.Equal(t, 80, r.bs.pos.cursor)
+	assert.Equal(t, 80, r.bs.pos.Cursor)
 
 	asked := r.dir.asked()
 	require.Len(t, asked, 2)
-	assert.Equal(t, defaultPageSize, asked[1].Offset)
+	assert.Equal(t, paging.DefaultPageSize, asked[1].Offset)
 
 	settle(t, r.bs, r.bs.move("G"))
-	assert.Equal(t, 2*defaultPageSize-1, r.bs.pos.cursor, "G goes to the last station loaded")
+	assert.Equal(t, 2*paging.DefaultPageSize-1, r.bs.pos.Cursor, "G goes to the last station loaded")
 
-	length, more := r.bs.results.length()
+	length, more := r.bs.results.Length()
 	assert.Equal(t, browseBoardTotal, length)
 	assert.False(t, more)
 
@@ -154,13 +157,13 @@ func TestStationBrowseStaleAnswers(t *testing.T) {
 
 	settle(t, r.bs, first)
 
-	length, _ := r.bs.results.length()
+	length, _ := r.bs.results.Length()
 	assert.Zero(t, length, "the first query's answer is dropped")
 
 	settle(t, r.bs, second)
 
-	length, _ = r.bs.results.length()
-	assert.Equal(t, defaultPageSize, length)
+	length, _ = r.bs.results.Length()
+	assert.Equal(t, paging.DefaultPageSize, length)
 }
 
 // TestStationBrowseFailure covers a page that fails: the failure stays until ctrl+r asks again, and
@@ -172,19 +175,19 @@ func TestStationBrowseFailure(t *testing.T) {
 	r.dir.err = errDirectory
 
 	settle(t, r.bs, r.bs.start())
-	require.ErrorIs(t, r.bs.results.err, errDirectory)
+	require.ErrorIs(t, r.bs.results.Err(), errDirectory)
 	assert.Nil(t, r.bs.move("down"), "a failed listing asks nothing more")
 
 	r.dir.err = nil
 
-	cmd, ok := r.bs.key(refreshKey)
+	cmd, ok := r.bs.key(keymap.Refresh)
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
 
-	require.NoError(t, r.bs.results.err)
+	require.NoError(t, r.bs.results.Err())
 
-	length, _ := r.bs.results.length()
-	assert.Equal(t, defaultPageSize, length)
+	length, _ := r.bs.results.Length()
+	assert.Equal(t, paging.DefaultPageSize, length)
 }
 
 // TestStationBrowseResize covers a taller list asking for no page the prefetch covers, and a list with

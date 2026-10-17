@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestStationRemoveKeys covers the remove dialog's keys: y and enter remove the station and close
@@ -20,7 +22,7 @@ func TestStationRemoveKeys(t *testing.T) {
 
 	station := radioBoardStations()[radioBoardCursor]
 
-	for _, key := range []string{confirmKey, enterKey} {
+	for _, key := range []string{keymap.Confirm, keymap.Enter} {
 		editor := newFakeEditor()
 		d := newStationRemoveDialog(editor, testRun(t), &station)
 
@@ -33,7 +35,7 @@ func TestStationRemoveKeys(t *testing.T) {
 	editor := newFakeEditor()
 	d := newStationRemoveDialog(editor, testRun(t), &station)
 
-	for _, key := range []string{cancelKey, escKey} {
+	for _, key := range []string{keymap.Cancel, keymap.Esc} {
 		cmd, closed := d.key(key, "")
 		assert.True(t, closed, key)
 		assert.Nil(t, cmd, key)
@@ -84,8 +86,8 @@ func TestStationRemoveDraw(t *testing.T) {
 	station := radioBoardStations()[radioBoardCursor]
 	d := newStationRemoveDialog(newFakeEditor(), testRun(t), &station)
 
-	cv := canvas.New(120, 30, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	cv := canvas.New(120, 30, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	text := cv.Plain()
 	assert.Contains(t, text, "╭─ Remove NTS Radio 1 ─")

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // entryTitles returns the titles of the entries of one of gofi's own playlists.
@@ -49,21 +50,21 @@ func TestAddToPlaylist(t *testing.T) {
 	r.playlist(t, "Late Night")
 	r.playlist(t, "Road Trip 2026")
 
-	r.m.view.shelf.albumList.cursor = 1
+	r.m.view.shelf.albumList.Cursor = 1
 	r.key(t, "P")
 	require.True(t, r.m.view.addTo.open)
 	assert.Equal(t, []string{"Late Night", "Road Trip 2026"}, r.m.view.addTo.names)
 	assert.Contains(t, plainFrame(r.m), "╭─ "+addToTitle+" ─")
 
-	r.key(t, downKey)
-	r.key(t, enterKey)
+	r.key(t, keymap.Down)
+	r.key(t, keymap.Enter)
 	assert.False(t, r.m.view.addTo.open)
 	assert.Contains(t, toastTitles(r.m), toastAddedPrefix+"Road Trip 2026 | Dummy · 11 tracks")
 	assert.Len(t, entryTitles(t, r, "Road Trip 2026"), 11)
 
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 	require.NotNil(t, r.m.view.shelf.detail)
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 
 	r.key(t, "P")
 	require.True(t, r.m.view.addTo.open)
@@ -72,7 +73,7 @@ func TestAddToPlaylist(t *testing.T) {
 	assert.Contains(t, rows[fullTop+15], "   3╭─ "+addToTitle, "the menu hangs under the row under the cursor")
 	assert.Contains(t, rows[fullTop+16], "│ Late Night")
 
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 	assert.Contains(t, toastTitles(r.m), toastAddedPrefix+"Late Night | Risingson · Massive Attack")
 	assert.Equal(t, []string{"Risingson"}, entryTitles(t, r, "Late Night"))
 }
@@ -85,13 +86,13 @@ func TestAddToNewPlaylist(t *testing.T) {
 
 	r := newListsRig(t)
 	r.files.tracks = detailTracks()
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 
 	r.key(t, "P")
 	require.True(t, r.m.view.addTo.open)
 	assert.Empty(t, r.m.view.addTo.names)
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	assert.False(t, r.m.view.addTo.open)
 
 	r.key(t, "P")
@@ -102,10 +103,10 @@ func TestAddToNewPlaylist(t *testing.T) {
 	r.key(t, "x")
 	assert.True(t, r.m.view.addTo.open, "other keys wait for the menu to close")
 
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 	require.IsType(t, &nameDialog{}, r.m.view.dialog)
 	typeText(t, r, "Trip Hop")
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 
 	assert.Equal(t, []string{"Angel"}, entryTitles(t, r, "Trip Hop"))
 	assert.Contains(t, toastTitles(r.m), toastAddedPrefix+"Trip Hop | Angel · Massive Attack")
@@ -123,7 +124,7 @@ func TestAddToRows(t *testing.T) {
 	require.NoError(t, err)
 
 	r.m.view.tab = tabRadio
-	r.key(t, refreshKey)
+	r.key(t, keymap.Refresh)
 	r.key(t, "P")
 	assert.False(t, r.m.view.addTo.open)
 	assert.Contains(t, toastTitles(r.m), toastNoStationTitle+" | "+toastNoStationBody)
@@ -136,7 +137,7 @@ func TestAddToRows(t *testing.T) {
 	r.key(t, "o")
 	r.key(t, "P")
 	require.True(t, r.m.view.addTo.open, "the Now playing view adds what plays")
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	r.key(t, "o")
 
 	request, ok := r.m.addRequest(&actionRow{

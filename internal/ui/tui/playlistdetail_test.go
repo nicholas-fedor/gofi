@@ -14,6 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestPlaylistTrackTable covers the video columns of a playlist's detail: beside the sidebar as
@@ -28,16 +32,16 @@ func TestPlaylistTrackTable(t *testing.T) {
 	tests := []struct {
 		cols                     map[string]int
 		name                     string
-		area                     rect
+		area                     layout.Rect
 		titleWidth, channelWidth int
 	}{
 		{
-			name: "120 columns beside the sidebar", area: rect{col: 25, row: 12, width: 94, height: 17},
+			name: "120 columns beside the sidebar", area: layout.Rect{Col: 25, Row: 12, Width: 94, Height: 17},
 			cols:       map[string]int{"#": 26, "Title": 31, "Channel": 76, "Length": 112},
 			titleWidth: 43, channelWidth: detailChannelWidth,
 		},
 		{
-			name: "80 columns", area: rect{col: 1, row: 13, width: 78, height: 5},
+			name: "80 columns", area: layout.Rect{Col: 1, Row: 13, Width: 78, Height: 5},
 			cols:       map[string]int{"#": 2, "Title": 7, "Channel": 39, "Length": 72},
 			titleWidth: 30, channelWidth: 31,
 		},
@@ -73,7 +77,7 @@ func TestPlaylistTrackTable(t *testing.T) {
 	require.Len(t, cols, 5, "a gofi playlist adds the source")
 	assert.Equal(t, []string{"#", "Title", "Artist", nowViewSourceLabel, lengthTitle},
 		[]string{cols[0].title, cols[1].title, cols[2].title, cols[3].title, cols[4].title})
-	assert.Equal(t, cols[4].col-margin, cols[3].col+cols[3].width, "the source ends two cells before the length")
+	assert.Equal(t, cols[4].col-layout.Margin, cols[3].col+cols[3].width, "the source ends two cells before the length")
 	assert.Less(t, cols[2].col+cols[2].width, cols[3].col, "the artist ends before the source")
 }
 
@@ -100,7 +104,7 @@ func TestPlaylistDetailText(t *testing.T) {
 	assert.Equal(t, loadingVideosCopy, detailLoadingCopy(detail))
 	assert.Equal(t, loadingTracksCopy, detailLoadingCopy(&albumDetailState{}))
 
-	detail.pos = list{cursor: 411, offset: 0}
+	detail.pos = paging.Position{Cursor: 411, Offset: 0}
 	assert.Equal(t, "398–412 of 412", playlistFooter(detail, detailTrackRows(panelHeight(36))), "the range follows the cursor")
 
 	items := detail.queue()
@@ -119,7 +123,7 @@ func TestPlaylistDetailText(t *testing.T) {
 	assert.Empty(t, playlistFooter(waiting, 15))
 
 	cv := detailCanvas(t, waiting, &playback.State{}, detailPanelWidth, detailPanelHeight)
-	assert.Contains(t, cv.Plain(), glyphLoading+loadingVideosCopy+glyphPending)
+	assert.Contains(t, cv.Plain(), style.GlyphLoading+loadingVideosCopy+style.GlyphPending)
 }
 
 // TestPlaylistDetailButtons covers the Play and Add to queue buttons of a playlist's detail,
@@ -144,7 +148,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
-	cmd, ok := m.view.lists.shelf.detail.key(addAlbumKey)
+	cmd, ok := m.view.lists.shelf.detail.key(keymap.AddAlbum)
 	require.True(t, ok)
 	assert.Nil(t, cmd())
 }

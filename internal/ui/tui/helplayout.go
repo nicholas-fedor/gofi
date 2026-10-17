@@ -3,7 +3,11 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+import (
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+)
 
 // helpColumn is one column of keys in the help overlay.
 type helpColumn struct {
@@ -37,7 +41,7 @@ type helpLayout struct {
 	// is empty when the hint takes a line of its own.
 	footer []string
 	// box is the overlay, including its border.
-	box rect
+	box layout.Rect
 	// gap is the space between columns.
 	gap int
 }
@@ -83,23 +87,23 @@ const (
 //
 // Returns:
 //   - helpLayout: where the parts of the overlay go.
-func layoutHelp(area *rect, groups []helpGroup) helpLayout {
-	room := area.width - helpInsetLeft - helpInsetRight
+func layoutHelp(area *layout.Rect, groups []helpGroup) helpLayout {
+	room := area.Width - helpInsetLeft - helpInsetRight
 	columns, gap := fitHelpColumns(groups, room)
 	content := min(columnsWidth(columns, gap), room)
 	footer := wrapHelpFooter(content)
 
-	height := borderCells + helpTopRows + columnsHeight(columns) + max(helpFooterRows, len(footer)+1)
-	width := min(content+helpInsetLeft+helpInsetRight, area.width)
+	height := style.BorderCells + helpTopRows + columnsHeight(columns) + max(helpFooterRows, len(footer)+1)
+	width := min(content+helpInsetLeft+helpInsetRight, area.Width)
 
-	height = min(height, area.height)
+	height = min(height, area.Height)
 
 	return helpLayout{
 		columns: columns,
 		footer:  footer,
-		box: rect{
-			col: area.col + (area.width-width)/halves, row: area.row + (area.height-height)/halves,
-			width: width, height: height,
+		box: layout.Rect{
+			Col: area.Col + (area.Width-width)/layout.Halves, Row: area.Row + (area.Height-height)/layout.Halves,
+			Width: width, Height: height,
 		},
 		gap: gap,
 	}
@@ -271,7 +275,7 @@ func wrapHelpFooter(width int) []string {
 	for _, part := range parts[1:] {
 		last := len(lines) - 1
 
-		joined := lines[last] + separator + part
+		joined := lines[last] + style.Separator + part
 		if canvas.Width(joined) <= width {
 			lines[last] = joined
 		} else {

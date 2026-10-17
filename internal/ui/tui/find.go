@@ -8,10 +8,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
-// findKey opens the Search view as a find in the open list: scoped to the source the list shows
-// and the kind of match the list shows.
-const findKey = "f"
-
 // openFind opens the Search view as a find in the open list, with the input in focus: albums on
 // the Albums view, artists on the Artists view and tracks on the Tracks view, of the active
 // source alone, and playlists on the Playlists view, of the source it lists. gofi's own

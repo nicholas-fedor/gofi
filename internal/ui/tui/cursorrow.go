@@ -70,7 +70,7 @@ func (vw *view) tabRow() (actionRow, bool) {
 		return listsRow(vw.lists)
 	case tabTracks:
 		row := rowOf(favorites.KindTrack)
-		track, ok := vw.tracks.tracks.row(vw.tracks.pos.cursor)
+		track, ok := vw.tracks.tracks.Row(vw.tracks.pos.Cursor)
 
 		row.track = track
 
@@ -78,13 +78,13 @@ func (vw *view) tabRow() (actionRow, bool) {
 	case tabArtists:
 		return vw.artists.actionRow()
 	case tabRadio:
-		if vw.radio.browseOpen || vw.radio.pos.cursor >= len(vw.radio.stations) {
+		if vw.radio.browseOpen || vw.radio.pos.Cursor >= len(vw.radio.stations) {
 			return actionRow{}, false
 		}
 
 		row := rowOf(favorites.KindStation)
 
-		row.station = vw.radio.stations[vw.radio.pos.cursor]
+		row.station = vw.radio.stations[vw.radio.pos.Cursor]
 
 		return row, true
 	case tabQueue, tabSources:
@@ -166,7 +166,7 @@ func shelfRow(sh *shelf) (actionRow, bool) {
 	}
 
 	row := rowOf(favorites.KindAlbum)
-	album, ok := sh.albums.row(sh.albumList.cursor)
+	album, ok := sh.albums.Row(sh.albumList.Cursor)
 
 	row.album = album
 
@@ -200,7 +200,7 @@ func listsRow(lists *playlistsState) (actionRow, bool) {
 //   - actionRow: the row.
 //   - bool: whether the cursor is on a loaded row.
 func detailCursorRow(detail *albumDetailState) (actionRow, bool) {
-	at := detail.pos.cursor
+	at := detail.pos.Cursor
 	if at >= len(detail.tracks) {
 		return actionRow{}, false
 	}
@@ -238,26 +238,26 @@ func (s *artistsState) actionRow() (actionRow, bool) {
 	switch s.focus {
 	case artistsPaneArtists:
 		row := rowOf(favorites.KindArtist)
-		artist, ok := s.artists.row(s.artistList.cursor)
+		artist, ok := s.artists.Row(s.artistList.Cursor)
 
 		row.artist = artist
 
 		return row, ok
 	case artistsPaneAlbums:
 		row := rowOf(favorites.KindAlbum)
-		album, ok := s.albums.row(s.albumList.cursor)
+		album, ok := s.albums.Row(s.albumList.Cursor)
 
 		row.album = album
 
 		return row, ok
 	case artistsPaneTracks:
-		if s.trackList.cursor >= len(s.tracks) {
+		if s.trackList.Cursor >= len(s.tracks) {
 			return actionRow{}, false
 		}
 
 		row := rowOf(favorites.KindTrack)
 
-		row.track = s.tracks[s.trackList.cursor]
+		row.track = s.tracks[s.trackList.Cursor]
 
 		return row, true
 	default:

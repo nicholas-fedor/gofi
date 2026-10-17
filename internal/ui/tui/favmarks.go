@@ -337,14 +337,14 @@ func (m *Model) wantedMarks() []favorites.Key {
 
 	var keys []favorites.Key
 
-	for album := range vw.shelf.albums.all() {
+	for album := range vw.shelf.albums.All() {
 		keys = append(keys, albumMark(&album))
 	}
 
 	keys = detailKeys(keys, vw.shelf.detail)
 	keys = detailKeys(keys, vw.lists.shelf.detail)
 
-	for track := range vw.tracks.tracks.all() {
+	for track := range vw.tracks.tracks.All() {
 		keys = append(keys, trackMark(track.Source, track.Ref))
 	}
 

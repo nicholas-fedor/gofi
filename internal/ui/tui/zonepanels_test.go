@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestQueueZones covers the Queue view: a click selects an entry, the wheel moves the cursor, a
@@ -41,8 +42,8 @@ func TestQueueZones(t *testing.T) {
 	col, row = r.cellOf(t, "Group Four", 0)
 	r.doubleClick(t, col, row)
 
-	r.clickText(t, glyphShuffle+" Shuffle", 0)
-	r.clickText(t, glyphRepeat+" Repeat", 0)
+	r.clickText(t, style.GlyphShuffle+" Shuffle", 0)
+	r.clickText(t, style.GlyphRepeat+" Repeat", 0)
 	r.clickText(t, " Clear ", 0)
 }
 
@@ -57,11 +58,11 @@ func TestRadioZones(t *testing.T) {
 	drain(t, r.m, send(r.m, radioStationsMsg{err: nil, stations: radioBoardStations()}))
 
 	r.clickText(t, "NTS Radio 1", 0)
-	assert.Equal(t, 2, r.m.view.radio.pos.cursor)
+	assert.Equal(t, 2, r.m.view.radio.pos.Cursor)
 
 	col, row := r.cellOf(t, "NTS Radio 1", 0)
 	r.wheel(t, col, row, tea.MouseWheelUp)
-	assert.Equal(t, 1, r.m.view.radio.pos.cursor)
+	assert.Equal(t, 1, r.m.view.radio.pos.Cursor)
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
 		return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
@@ -105,8 +106,8 @@ func TestDetailButtons(t *testing.T) {
 		r.ctrl.EXPECT().Add(mock.Anything, album).Return(nil).Once(),
 	)
 
-	r.clickText(t, glyphPlay+" Play", 0)
-	r.clickText(t, glyphShuffle+" Shuffle", 0)
+	r.clickText(t, style.GlyphPlay+" Play", 0)
+	r.clickText(t, style.GlyphShuffle+" Shuffle", 0)
 	r.clickText(t, "+ Add to queue", 0)
 
 	r.clickText(t, detailBackHint, 0)
@@ -125,7 +126,7 @@ func TestDetailButtonsBeforeTracks(t *testing.T) {
 	r.doubleClick(t, col, row)
 	require.NotNil(t, r.m.view.shelf.detail)
 
-	for _, button := range []string{glyphPlay + " Play", glyphShuffle + " Shuffle", "+ Add to queue"} {
+	for _, button := range []string{style.GlyphPlay + " Play", style.GlyphShuffle + " Shuffle", "+ Add to queue"} {
 		col, row = r.cellOf(t, button, 0)
 		assert.Nil(t, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}), button)
 	}

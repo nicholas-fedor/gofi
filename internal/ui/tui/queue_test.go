@@ -12,6 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // fakeQueueControls records the controller calls of the Queue view and fails them with err.
@@ -136,7 +138,7 @@ func newTestQueue(t *testing.T) (*queueState, *fakeQueueControls) {
 			return nil
 		}
 	})
-	state.resize(6 + borderCells + headerRows)
+	state.resize(6 + style.BorderCells + headerRows)
 
 	return state, ctrl
 }
@@ -215,7 +217,7 @@ func TestQueueKeysDriveTheController(t *testing.T) {
 	state.move(&st, "down")
 	state.move(&st, "down")
 
-	keys := []string{enterKey, "x", "J", "K", "shift+down", "shift+up", "shift+j", "shift+k", "c", "S", "shift+s"}
+	keys := []string{keymap.Enter, "x", "J", "K", "shift+down", "shift+up", "shift+j", "shift+k", "c", "S", "shift+s"}
 
 	for _, key := range keys {
 		cmd, handled := state.key(key, &st)

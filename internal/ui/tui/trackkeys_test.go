@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // TestTrackKeys covers the list keys moving the cursor within the listing and asking for the
@@ -40,7 +42,7 @@ func TestTrackKeys(t *testing.T) {
 		{name: "home", keys: []string{"G", "home"}, cursor: 0, handled: true, offsets: []int{100, 200}},
 		{name: "previous source", keys: []string{"["}, cursor: 0, handled: false},
 		{name: "next source", keys: []string{"]"}, cursor: 0, handled: false},
-		{name: "source menu", keys: []string{sourceMenuKey}, cursor: 0, handled: false},
+		{name: "source menu", keys: []string{keymap.SourceMenu}, cursor: 0, handled: false},
 	}
 
 	for _, tt := range tests {
@@ -59,7 +61,7 @@ func TestTrackKeys(t *testing.T) {
 			}
 
 			assert.Equal(t, tt.handled, handled)
-			assert.Equal(t, tt.cursor, state.pos.cursor)
+			assert.Equal(t, tt.cursor, state.pos.Cursor)
 			assert.Equal(t, append([]int{0}, tt.offsets...), browser.offsets())
 		})
 	}
@@ -76,7 +78,7 @@ func TestTrackBottomUnknownTotal(t *testing.T) {
 	require.True(t, handled)
 	landTrackPages(t, state, cmd)
 
-	assert.Equal(t, defaultPageSize-1, state.pos.cursor)
+	assert.Equal(t, paging.DefaultPageSize-1, state.pos.Cursor)
 	assert.Equal(t, []int{0, 100}, browser.offsets())
 	assert.Equal(t, "200+", countText(state.tracks))
 }
@@ -113,7 +115,7 @@ func TestTrackPlay(t *testing.T) {
 
 			ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
 
-			cmd, handled := state.key(enterKey)
+			cmd, handled := state.key(keymap.Enter)
 			require.True(t, handled)
 			require.NotNil(t, cmd)
 			assert.Nil(t, cmd())
@@ -148,7 +150,7 @@ func TestTrackCommandFails(t *testing.T) {
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(playback.ErrClosed).Once()
 	ctrl.EXPECT().Add(mock.Anything, mock.Anything).Return(playback.ErrClosed).Once()
 
-	for _, key := range []string{enterKey, "a"} {
+	for _, key := range []string{keymap.Enter, "a"} {
 		cmd, handled := state.key(key)
 		require.True(t, handled)
 		require.NotNil(t, cmd)
@@ -173,7 +175,7 @@ func TestTrackNothingToPlay(t *testing.T) {
 	require.Nil(t, unlisted.open())
 
 	for _, view := range []*trackState{loading, unlisted} {
-		for _, key := range []string{enterKey, "a"} {
+		for _, key := range []string{keymap.Enter, "a"} {
 			cmd, handled := view.key(key)
 			assert.True(t, handled)
 			assert.Nil(t, cmd)
@@ -200,7 +202,7 @@ func TestTrackKeyFollowsSource(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, localName, state.source, "the source keys are the caller's")
 
-	cmd, handled = state.key(enterKey)
+	cmd, handled = state.key(keymap.Enter)
 	require.True(t, handled)
 	landTrackPages(t, state, cmd)
 

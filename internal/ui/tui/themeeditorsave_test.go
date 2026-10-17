@@ -61,10 +61,10 @@ func TestThemeEditorSaved(t *testing.T) {
 	saved := keeper.created[0]
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Contains(t, rig.model.opts.Themes, saved)
-	assert.Same(t, saved, rig.model.palette.theme)
+	assert.Same(t, saved, rig.model.palette.Theme)
 
 	settings := rig.model.view.settings
-	assert.Same(t, saved, settings.choices[settings.list.cursor].theme)
+	assert.Same(t, saved, settings.choices[settings.list.Cursor].theme)
 	assert.Equal(t, saved.ID, settings.kept.name)
 
 	shown := rig.model.view.toasts.shown
@@ -82,7 +82,7 @@ func TestThemeEditorReplaced(t *testing.T) {
 	keeper := &fakeThemeKeeper{savePath: "/nowhere/themes/dusk.toml"}
 	rig := editorRig(t, keeper)
 	settings := rig.model.view.settings
-	settings.list.cursor = len(settings.choices) - 1
+	settings.list.Cursor = len(settings.choices) - 1
 	count := len(rig.model.opts.Themes)
 
 	rig.send(t, keyRune('e'))

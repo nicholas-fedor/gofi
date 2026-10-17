@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestDrawFlowDialogFits covers a dialog larger than its area being cut to the area, so its
@@ -20,8 +22,8 @@ func TestDrawFlowDialogFits(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(30, 8, pal.base)
-	area := rect{col: 0, row: 0, width: 30, height: 8}
+	cv := canvas.New(30, 8, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: 30, Height: 8}
 
 	box := drawFlowDialog(cv, &area, "Add Navidrome / Subsonic", subsonicWidth, formHeight(subsonicFields), pal)
 	assert.Equal(t, area, box)
@@ -38,20 +40,20 @@ func TestDrawFields(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(12, 2, pal.base)
-	place := rect{col: 0, row: 0, width: 12, height: 1}
+	cv := canvas.New(12, 2, pal.Base)
+	place := layout.Rect{Col: 0, Row: 0, Width: 12, Height: 1}
 
 	long := newTextField("https://music.home.lan")
 	drawField(cv, &place, &long, pal)
 	assert.Equal(t, []string{" …c.home.lan", "            "}, strings.Split(cv.Plain(), "\n"))
 
-	cv = canvas.New(12, 2, pal.base)
+	cv = canvas.New(12, 2, pal.Base)
 	short := newTextField("nick")
-	short.cursorKey(leftKey)
+	short.cursorKey(keymap.Left)
 	drawFocusedField(cv, &place, &short, pal)
 	assert.Equal(t, " nic▏k      \n▔▔▔▔▔▔▔▔▔▔▔▔", cv.Plain())
 
-	cv = canvas.New(12, 2, pal.base)
+	cv = canvas.New(12, 2, pal.Base)
 	drawFocusedField(cv, &place, &long, pal)
 	assert.Equal(t, " ….home.lan▏", strings.Split(cv.Plain(), "\n")[0])
 }
@@ -62,26 +64,26 @@ func TestDrawButtons(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(30, 1, pal.base)
+	cv := canvas.New(30, 1, pal.Base)
 
-	drawButtonRow(cv, &rect{col: 0, row: 0, width: 30, height: 1},
+	drawButtonRow(cv, &layout.Rect{Col: 0, Row: 0, Width: 30, Height: 1},
 		[]button{{tag: formZone{index: 1}, label: "Test", kind: buttonSecondary, focused: true}},
 		[]button{{label: "Cancel", kind: buttonPlain, focused: false}, {label: "Add", kind: buttonPrimary, focused: false}},
 		pal)
 	assert.Equal(t, " Test           Cancel    Add ", cv.Plain())
 
-	assert.Equal(t, pal.style(theme.Text, theme.SurfaceAlt, false), cv.StyleAt(0, 0))
+	assert.Equal(t, pal.Style(theme.Text, theme.SurfaceAlt, false), cv.StyleAt(0, 0))
 
-	underlined := pal.style(theme.Text, theme.SurfaceAlt, false)
+	underlined := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	underlined.Underline = true
 	assert.Equal(t, underlined, cv.StyleAt(1, 0), "the focused button underlines its label")
-	assert.Equal(t, pal.style(theme.Text, theme.Surface, false), cv.StyleAt(16, 0))
-	assert.Equal(t, pal.style(theme.AccentFg, theme.Accent, true), cv.StyleAt(26, 0))
+	assert.Equal(t, pal.Style(theme.Text, theme.Surface, false), cv.StyleAt(16, 0))
+	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(26, 0))
 	assert.Equal(t, 6, buttonWidth("Test"))
 
-	cv = canvas.New(6, 1, pal.base)
+	cv = canvas.New(6, 1, pal.Base)
 	drawButton(cv, 0, 0, &button{label: "Odd", kind: 0, focused: false}, pal)
-	assert.Equal(t, pal.style(theme.Text, theme.Surface, false), cv.StyleAt(1, 0), "an unknown kind is plain")
+	assert.Equal(t, pal.Style(theme.Text, theme.Surface, false), cv.StyleAt(1, 0), "an unknown kind is plain")
 }
 
 // TestDrawStatus covers each tone's mark and color, the text cut to the width, and a blank
@@ -112,13 +114,13 @@ func TestDrawStatus(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cv := canvas.New(16, 1, pal.base)
+			cv := canvas.New(16, 1, pal.Base)
 			drawStatus(cv, 0, 0, 15, &tt.status, pal)
 
 			assert.Equal(t, tt.want, strings.TrimRight(cv.Plain(), " "))
 
 			if tt.status.tone != toneNone {
-				assert.Equal(t, pal.style(tt.tone, theme.Surface, false), cv.StyleAt(0, 0))
+				assert.Equal(t, pal.Style(tt.tone, theme.Surface, false), cv.StyleAt(0, 0))
 			}
 		})
 	}

@@ -1,0 +1,124 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package style
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+)
+
+// TestToolbarCol covers the column the toolbar starts at, which the drawn border agrees with: in a
+// panel whose count keeps free cells, one whose count fills them, and one without a count.
+func TestToolbarCol(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 3, Row: 0, Width: 90, Height: 4}
+	toolbar := []Segment{{Style: pal.Text, Text: " ≡ List "}, {Style: pal.Text, Text: " ▦ Grid "}}
+
+	for _, count := range []string{"", "12", "1,046", "123,456"} {
+		spec := Panel{
+			Title: "Albums", Count: count, Footer: "", Background: theme.Background, Toolbar: toolbar, Menus: nil,
+			CountCells: 6, Dashes: 2, Focused: true,
+		}
+
+		cv := canvas.New(100, 4, pal.Base)
+		DrawPanel(cv, &area, &spec, pal)
+
+		top := []rune(strings.Split(cv.Plain(), "\n")[0])
+		assert.Equal(t, toolbar[0].Text+toolbar[1].Text,
+			string(top[ToolbarCol(&area, &spec):ToolbarCol(&area, &spec)+16]), "count %q", count)
+	}
+}
+
+// TestDrawPanel covers a panel's rounded border with the title, the count and the footer in it,
+// the inside it returns, and the focus colors, which a blurred palette leaves out.
+func TestDrawPanel(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 1, Row: 1, Width: 30, Height: 5}
+	spec := Panel{
+		Title: "Queue", Count: "12", Footer: "1–3 of 12", Background: theme.Background, Toolbar: nil, Menus: nil,
+		CountCells: 0, Dashes: 0, Focused: true,
+	}
+
+	cv := canvas.New(32, 7, pal.Base)
+	inside := DrawPanel(cv, &area, &spec, pal)
+
+	assert.Equal(t, layout.Rect{Col: 2, Row: 2, Width: 28, Height: 3}, inside)
+
+	rows := strings.Split(cv.Plain(), "\n")
+	assert.Equal(t, " ╭─ Queue 12 ─────────────────╮", strings.TrimRight(rows[1], " "))
+	assert.Equal(t, " │                            │", strings.TrimRight(rows[3], " "))
+	assert.Equal(t, " ╰──────────────── 1–3 of 12 ─╯", strings.TrimRight(rows[5], " "))
+	assert.Equal(t, pal.Theme.Color(theme.BorderFocus), cv.StyleAt(1, 1).FG, "a focused border")
+	assert.Equal(t, pal.Theme.Color(theme.Accent), cv.StyleAt(5, 1).FG, "a focused title")
+
+	blurred := *pal
+	blurred.Blurred = true
+
+	DrawPanel(cv, &area, &spec, &blurred)
+	assert.Equal(t, pal.Theme.Color(theme.Border), cv.StyleAt(1, 1).FG, "a blurred border")
+	assert.Equal(t, pal.Theme.Color(theme.TextMuted), cv.StyleAt(5, 1).FG, "a blurred title")
+}
+
+// TestPanelMenus covers the menus at the right of the top border, ending three cells from the
+// right edge, and the cells they take.
+func TestPanelMenus(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 3}
+	menus := []Segment{{Style: pal.Text, Text: "Local ▾"}, {Style: pal.Text, Text: Separator}, {Style: pal.Text, Text: "Year ▾"}}
+	spec := Panel{
+		Title: "Albums", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: menus,
+		CountCells: 0, Dashes: 0, Focused: false,
+	}
+
+	require.Equal(t, 16, MenusWidth(menus))
+	assert.Equal(t, 40-3-16, MenusCol(&area, menus))
+
+	cv := canvas.New(40, 3, pal.Base)
+	DrawPanel(cv, &area, &spec, pal)
+
+	top, _, _ := strings.Cut(cv.Plain(), "\n")
+	assert.True(t, strings.HasSuffix(top, " Local ▾ · Year ▾ ─╮"), top)
+}
+
+// TestDrawRoundBox covers a box's corners and sides, the rules along its top and bottom, and the
+// fill inside it.
+func TestDrawRoundBox(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(6, 4, pal.Base)
+	box := layout.Rect{Col: 0, Row: 0, Width: 6, Height: 4}
+
+	DrawRoundBox(cv, &box, pal.Border, pal.Cursor)
+
+	assert.Equal(t, "╭────╮\n│    │\n│    │\n╰────╯", cv.Plain())
+	assert.Equal(t, pal.Cursor, cv.StyleAt(2, 1), "the inside takes the fill")
+	assert.Equal(t, pal.Border, cv.StyleAt(0, 1), "the sides take the edge")
+}
+
+// TestDrawRule covers a rule of the given length, which leaves the cells past it alone.
+func TestDrawRule(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	cv := canvas.New(6, 1, pal.Base)
+
+	DrawRule(cv, 1, 0, 3, pal.Border)
+
+	assert.Equal(t, " ───", strings.TrimRight(cv.Plain(), " "))
+	assert.Equal(t, pal.Border, cv.StyleAt(1, 0))
+}

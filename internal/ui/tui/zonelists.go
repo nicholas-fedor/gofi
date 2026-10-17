@@ -6,8 +6,8 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // albumRowZone is a row of the Albums list.
@@ -71,7 +71,7 @@ var (
 func (z albumRowZone) click(model *Model) tea.Cmd {
 	sh := model.view.openShelf()
 
-	sh.albumList.point(z.index, listRows(model.height), sh.albums.bound())
+	sh.albumList.Point(z.index, listRows(model.height), sh.albums.Bound())
 	sh.follow(listRows(model.height))
 
 	return model.loadShelf()
@@ -92,7 +92,7 @@ func (z albumRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: the commands for the albums the list may now show, or nil.
@@ -132,7 +132,7 @@ func (z gridCardZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: the command that fetches the albums the grid shows, or nil.
@@ -151,7 +151,7 @@ func (gridCardZone) scroll(model *Model, key string) tea.Cmd {
 //   - tea.Cmd: nil.
 func (z detailRowZone) click(model *Model) tea.Cmd {
 	if detail := model.view.openShelf().detail; detail != nil {
-		detail.pos.point(z.index, detail.rows, len(detail.tracks))
+		detail.pos.Point(z.index, detail.rows, len(detail.tracks))
 	}
 
 	return nil
@@ -179,7 +179,7 @@ func (z detailRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -204,7 +204,7 @@ func (detailRowZone) scroll(model *Model, key string) tea.Cmd {
 func (z trackRowZone) click(model *Model) tea.Cmd {
 	tracks := model.view.tracks
 
-	tracks.pos.point(z.index, tracks.rows, tracks.tracks.bound())
+	tracks.pos.Point(z.index, tracks.rows, tracks.tracks.Bound())
 	tracks.follow()
 
 	return tracks.load()
@@ -219,7 +219,7 @@ func (z trackRowZone) click(model *Model) tea.Cmd {
 //   - tea.Cmd: the play command, or nil.
 func (z trackRowZone) open(model *Model) tea.Cmd {
 	load := z.click(model)
-	play, _ := model.view.tracks.key(enterKey)
+	play, _ := model.view.tracks.key(keymap.Enter)
 
 	return tea.Batch(load, play)
 }
@@ -228,7 +228,7 @@ func (z trackRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: the commands for the tracks the list may now show, or nil.
@@ -261,14 +261,14 @@ func (z artistsRowZone) click(model *Model) tea.Cmd {
 func (z artistsRowZone) open(model *Model) tea.Cmd {
 	pick := z.click(model)
 
-	return tea.Batch(pick, model.view.artists.act(enterKey))
+	return tea.Batch(pick, model.view.artists.act(keymap.Enter))
 }
 
 // scroll moves the focus to the column and its cursor, as the arrow keys do.
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: the commands for the missing pages and the new pick, or nil.
@@ -276,38 +276,6 @@ func (z artistsRowZone) scroll(model *Model, key string) tea.Cmd {
 	model.view.artists.focus = z.pane
 
 	return model.view.artists.move(key)
-}
-
-// point puts the cursor on a row that a click picked, keeping the rows that show where they are.
-//
-// Parameters:
-//   - index: the row.
-//   - rows: how many rows show.
-//   - count: how many rows there are.
-func (l *list) point(index, rows, count int) {
-	l.offset = scrolled(l.offset, l.cursor, rows, count)
-	l.cursor = index
-	l.offset = scrolled(l.offset, index, rows, count)
-}
-
-// point puts the cursor on a card that a click picked, keeping the card rows that show where
-// they are.
-//
-// Parameters:
-//   - albums: the albums the grid shows.
-//   - pos: the cursor the list and the grid share.
-//   - index: the card.
-//
-// Returns:
-//   - tea.Cmd: the command that fetches the albums the grid shows, or nil.
-func (g *albumGrid) point(albums *window[sources.Album], pos *list, index int) tea.Cmd {
-	rows := cardRows(albums.bound(), g.size.cols)
-
-	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows, rows)
-	pos.cursor = index
-	g.top = scrolled(g.top, index/g.size.cols, g.size.rows, rows)
-
-	return g.load(albums, index)
 }
 
 // point moves the focus to a column and puts its cursor on a row that a click picked, then asks
@@ -324,15 +292,15 @@ func (s *artistsState) point(pane artistsPane, index int) tea.Cmd {
 
 	switch pane {
 	case artistsPaneArtists:
-		s.artistList.point(index, s.rows, s.count(pane))
+		s.artistList.Point(index, s.rows, s.count(pane))
 
 		return tea.Batch(s.loadArtists(), s.pickArtist())
 	case artistsPaneAlbums:
-		s.albumList.point(index, s.rows, s.count(pane))
+		s.albumList.Point(index, s.rows, s.count(pane))
 
 		return tea.Batch(s.loadAlbums(), s.pickAlbum())
 	case artistsPaneTracks:
-		s.trackList.point(index, s.rows, s.count(pane))
+		s.trackList.Point(index, s.rows, s.count(pane))
 
 		return nil
 	default:
@@ -350,9 +318,9 @@ func (s *artistsState) point(pane artistsPane, index int) tea.Cmd {
 func markArtistsColumn(cv *canvas.Canvas, pane artistsPane, col *artistsColumn) {
 	area := &col.area
 
-	for i := range min(len(col.lines), area.height-headerRows) {
+	for i := range min(len(col.lines), area.Height-headerRows) {
 		if col.lines[i].gap == artistsNoGap {
-			cv.Mark(area.col, area.row+headerRows+i, area.width, 1, artistsRowZone{pane: pane, index: col.first + i})
+			cv.Mark(area.Col, area.Row+headerRows+i, area.Width, 1, artistsRowZone{pane: pane, index: col.first + i})
 		}
 	}
 }

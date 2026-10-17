@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // youtubeEdit returns the Edit YouTube dialog of the board's YouTube source signing in as login,
@@ -54,7 +55,7 @@ func TestNewYouTubeEdit(t *testing.T) {
 	assert.Equal(t, "Work", d.profileName())
 	assert.Equal(t, youtubeNameRows, d.top())
 
-	editKeys(t, d, enterKey)
+	editKeys(t, d, keymap.Enter)
 	assert.Equal(t, youtubeCookiesControl, d.focus, "enter moves on from the name")
 
 	brave := youtubeEdit(t, newFakeYouTube(t), boardCookiesLogin())

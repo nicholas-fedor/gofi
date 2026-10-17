@@ -9,6 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // Toast copy of the Radio view. No board shows it.
@@ -66,11 +69,11 @@ func (m *Model) browseKey(key string) (tea.Cmd, bool) {
 	radio := m.view.radio
 
 	switch key {
-	case escKey:
+	case keymap.Esc:
 		radio.closeBrowse()
 
 		return nil, true
-	case favoriteKey:
+	case keymap.Favorite:
 		return m.favoriteFound(), true
 	default:
 	}
@@ -102,8 +105,8 @@ func (m *Model) radioDialog(key string) bool {
 			m.openDialog(newStationDialog(editor, m.run))
 		}
 	case radioEditKey:
-		if editor != nil && radio.pos.cursor < len(radio.stations) {
-			m.openDialog(newEditStationDialog(editor, m.run, &radio.stations[radio.pos.cursor]))
+		if editor != nil && radio.pos.Cursor < len(radio.stations) {
+			m.openDialog(newEditStationDialog(editor, m.run, &radio.stations[radio.pos.Cursor]))
 		}
 	case radioImportKey:
 		if editor != nil {
@@ -131,7 +134,7 @@ func (m *Model) radioMsg(msg tea.Msg) (tea.Cmd, bool) {
 
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		if !m.radioTyping() || msg.String() == quitKey {
+		if !m.radioTyping() || msg.String() == keymap.Quit {
 			return nil, false
 		}
 
@@ -170,7 +173,7 @@ func (m *Model) radioPaste(text string) tea.Cmd {
 // Returns:
 //   - bool: whether the field takes the keys.
 func (m *Model) radioTyping() bool {
-	return m.view.tab == tabRadio && m.view.radio.typing() && browses(modeFor(m.width, m.height)) &&
+	return m.view.tab == tabRadio && m.view.radio.typing() && layout.Browses(layout.For(m.width, m.height)) &&
 		!tabHidden(&m.view)
 }
 
@@ -251,7 +254,7 @@ func (m *Model) landImport(msg *stationsImportedMsg) tea.Cmd {
 
 	return tea.Batch(
 		m.view.radio.load(),
-		m.view.toasts.push(toastInfo, toastImportedTitle, plural(msg.tally.Added, "station")+importedCopy),
+		m.view.toasts.push(toastInfo, toastImportedTitle, format.Plural(msg.tally.Added, "station")+importedCopy),
 	)
 }
 

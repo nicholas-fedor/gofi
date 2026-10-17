@@ -10,6 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // viewToggleZone is a button of the list and grid toggle of the Albums or Playlists panel.
@@ -105,14 +107,14 @@ func (z columnZone) click(model *Model) tea.Cmd {
 //   - area: the panel area.
 //   - spec: what the borders show.
 //   - tags: the tag of each segment.
-func markToolbar(cv *canvas.Canvas, area *rect, spec *panelSpec, tags []any) {
-	col := toolbarCol(area, spec)
+func markToolbar(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, tags []any) {
+	col := style.ToolbarCol(area, spec)
 
-	for i, seg := range spec.toolbar {
-		width := canvas.Width(seg.text)
+	for i, seg := range spec.Toolbar {
+		width := canvas.Width(seg.Text)
 
 		if i < len(tags) && tags[i] != nil {
-			cv.Mark(col, area.row, width, 1, tags[i])
+			cv.Mark(col, area.Row, width, 1, tags[i])
 		}
 
 		col += width
@@ -126,11 +128,11 @@ func markToolbar(cv *canvas.Canvas, area *rect, spec *panelSpec, tags []any) {
 //   - cv: the canvas to mark.
 //   - area: the panel area.
 //   - spec: what the borders show.
-func markPickers(cv *canvas.Canvas, area *rect, spec *panelSpec) {
+func markPickers(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel) {
 	source, order := pickerSpans(area, spec)
 
-	cv.Mark(source.col, source.row, source.width, source.height, sourcePickerZone{})
-	cv.Mark(order.col, order.row, order.width, order.height, sortPickerZone{})
+	cv.Mark(source.Col, source.Row, source.Width, source.Height, sourcePickerZone{})
+	cv.Mark(order.Col, order.Row, order.Width, order.Height, sortPickerZone{})
 }
 
 // markSourcePicker marks the source picker in a panel's top border, as pickerSpans finds it, for
@@ -140,10 +142,10 @@ func markPickers(cv *canvas.Canvas, area *rect, spec *panelSpec) {
 //   - cv: the canvas to mark.
 //   - area: the panel area.
 //   - spec: what the borders show.
-func markSourcePicker(cv *canvas.Canvas, area *rect, spec *panelSpec) {
+func markSourcePicker(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel) {
 	source, _ := pickerSpans(area, spec)
 
-	cv.Mark(source.col, source.row, source.width, source.height, sourcePickerZone{})
+	cv.Mark(source.Col, source.Row, source.Width, source.Height, sourcePickerZone{})
 }
 
 // pickerSpans returns where the pickers in a panel's top border are: the source picker from the
@@ -159,23 +161,23 @@ func markSourcePicker(cv *canvas.Canvas, area *rect, spec *panelSpec) {
 //   - order: the sort picker's cells, or the zero rect when the menus have no separator.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func pickerSpans(area *rect, spec *panelSpec) (source, order rect) {
-	start := menusCol(area, spec.menus)
+func pickerSpans(area *layout.Rect, spec *style.Panel) (source, order layout.Rect) {
+	start := style.MenusCol(area, spec.Menus)
 	col := start
 
-	for _, seg := range spec.menus {
-		if seg.text == separator {
-			after := col + canvas.Width(seg.text)
-			end := start + menusWidth(spec.menus)
+	for _, seg := range spec.Menus {
+		if seg.Text == style.Separator {
+			after := col + canvas.Width(seg.Text)
+			end := start + style.MenusWidth(spec.Menus)
 
-			return rect{col: start, row: area.row, width: col - start, height: 1},
-				rect{col: after, row: area.row, width: end - after, height: 1}
+			return layout.Rect{Col: start, Row: area.Row, Width: col - start, Height: 1},
+				layout.Rect{Col: after, Row: area.Row, Width: end - after, Height: 1}
 		}
 
-		col += canvas.Width(seg.text)
+		col += canvas.Width(seg.Text)
 	}
 
-	return rect{col: start, row: area.row, width: col - start, height: 1}, rect{}
+	return layout.Rect{Col: start, Row: area.Row, Width: col - start, Height: 1}, layout.Rect{}
 }
 
 // markColumns marks the titles of the Albums table's columns that name an order the active source
@@ -218,20 +220,4 @@ func columnOrder(cell int) (sources.AlbumSort, bool) {
 	default:
 		return sources.SortAdded, false
 	}
-}
-
-// menusWidth returns how many cells a panel's menus take.
-//
-// Parameters:
-//   - menus: the menus.
-//
-// Returns:
-//   - int: their width.
-func menusWidth(menus []segment) int {
-	width := 0
-	for _, seg := range menus {
-		width += canvas.Width(seg.text)
-	}
-
-	return width
 }

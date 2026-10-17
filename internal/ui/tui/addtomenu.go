@@ -11,6 +11,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // addToMenu is the Add to playlist menu, which hangs under the row under the cursor and lists
@@ -64,10 +67,6 @@ type playlistAddedMsg struct {
 // Keys and copy of the Add to playlist menu, from the keymap and album detail boards and the
 // playlist toasts legend.
 const (
-	// addToKey opens the Add to playlist menu.
-	addToKey = "P"
-	// addToShiftKey is addToKey as a terminal reports it without its text.
-	addToShiftKey = "shift+p"
 	// addToTitle is the menu's title.
 	addToTitle = "Add to playlist"
 	// newPlaylistCopy is the row that creates one of gofi's own playlists, in the menu and in the
@@ -161,11 +160,11 @@ func (m *Model) addToPress(key string) tea.Cmd {
 	menu := &m.view.addTo
 
 	switch key {
-	case "q", quitKey:
+	case "q", keymap.Quit:
 		return tea.Quit
-	case upKey, "k", downKey, "j":
-		menu.cursor = moved(menu.cursor, len(menu.names)+1, 0, key)
-	case enterKey:
+	case keymap.Up, "k", keymap.Down, "j":
+		menu.cursor = paging.Moved(menu.cursor, len(menu.names)+1, 0, key)
+	case keymap.Enter:
 		menu.open = false
 
 		if menu.cursor >= len(menu.names) {
@@ -176,7 +175,7 @@ func (m *Model) addToPress(key string) tea.Cmd {
 		}
 
 		return m.addTo(menu.names[menu.cursor], menu.request)
-	case escKey, addToKey, addToShiftKey:
+	case keymap.Esc, keymap.AddTo, keymap.AddToShift:
 		menu.open = false
 	default:
 		// Other keys wait for the menu to close.
@@ -311,7 +310,7 @@ func itemRequest(item playback.Item) addRequest {
 //   - string: the body, such as Teardrop · Massive Attack or Mezzanine · 11 tracks.
 func (r *addRequest) body(count int) string {
 	if r.album {
-		return joinDetails(r.title, plural(count, "track"))
+		return joinDetails(r.title, format.Plural(count, "track"))
 	}
 
 	return joinDetails(r.title, r.artist)

@@ -57,11 +57,11 @@ func TestSettingsChangedReadsThemes(t *testing.T) {
 	m.opts.ThemeFiles = files
 
 	read := readThemesFor(t, m, themePick{name: "dusk", mode: appearanceDark})
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "the screen waits for the themes")
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "the screen waits for the themes")
 
 	_, cmd := m.Update(read)
 	assert.Nil(t, cmd)
-	assert.Equal(t, "dusk", m.palette.theme.ID, "the new theme paints the TUI")
+	assert.Equal(t, "dusk", m.palette.Theme.ID, "the new theme paints the TUI")
 	assert.True(t, slices.ContainsFunc(m.opts.Themes, func(th *theme.Theme) bool { return th.ID == "dusk" }))
 	assert.Contains(t, logged.String(), "some imported themes did not load")
 
@@ -69,7 +69,7 @@ func TestSettingsChangedReadsThemes(t *testing.T) {
 	assert.Nil(t, cmd, "a theme the TUI knows reads nothing")
 
 	m.Update(readThemesFor(t, m, themePick{name: "nope", mode: appearanceDark}))
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "an unknown theme paints with the gofi theme")
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "an unknown theme paints with the gofi theme")
 	assert.Equal(t, 2, files.loads)
 
 	count := len(m.opts.Themes)
@@ -90,17 +90,17 @@ func TestSettingsChangedReadsThemesInSettings(t *testing.T) {
 	press(t, m, keyRune(','))
 	require.NotNil(t, m.view.settings)
 
-	cursor, rows := m.view.settings.list.cursor, len(m.view.settings.choices)
+	cursor, rows := m.view.settings.list.Cursor, len(m.view.settings.choices)
 
 	m.Update(readThemesFor(t, m, themePick{name: "dusk", mode: appearanceDark}))
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "the preview stays")
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "the preview stays")
 	require.Len(t, m.view.settings.choices, rows+1)
 	assert.Equal(t, "dusk", m.view.settings.choices[rows].theme.ID)
-	assert.Equal(t, cursor, m.view.settings.list.cursor)
+	assert.Equal(t, cursor, m.view.settings.list.Cursor)
 	assert.Equal(t, themePick{name: "dusk", mode: appearanceDark}, m.view.settings.kept)
 
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.Equal(t, "dusk", m.palette.theme.ID, "esc puts back the theme the settings hold")
+	assert.Equal(t, "dusk", m.palette.Theme.ID, "esc puts back the theme the settings hold")
 }
 
 // TestSettingsChangedReadsThemesStale covers themes read for a pick the settings changed again
@@ -114,10 +114,10 @@ func TestSettingsChangedReadsThemesStale(t *testing.T) {
 	read := readThemesFor(t, m, themePick{name: "dusk", mode: appearanceDark})
 
 	m.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
-	require.Equal(t, "nord", m.palette.theme.ID)
+	require.Equal(t, "nord", m.palette.Theme.ID)
 
 	m.Update(read)
-	assert.Equal(t, "nord", m.palette.theme.ID, "the later pick stays")
+	assert.Equal(t, "nord", m.palette.Theme.ID, "the later pick stays")
 	assert.True(t, m.knowsTheme("dusk"))
 }
 
@@ -132,5 +132,5 @@ func TestSettingsChangedWithoutThemeFiles(t *testing.T) {
 	_, cmd := m.Update(settingsChangedMsg{pick: themePick{name: "dusk", mode: appearanceDark}})
 	assert.Nil(t, cmd)
 	assert.Equal(t, "dusk", m.opts.Theme)
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID)
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
 }

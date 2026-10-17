@@ -55,6 +55,35 @@ func Count(n int, one, many string) string {
 	return Thousands(n) + " " + many
 }
 
+// Plural returns a count, with thousands separators, and a noun that takes an s for any count
+// but one.
+//
+// Parameters:
+//   - n: the count.
+//   - word: the noun for one.
+//
+// Returns:
+//   - string: such as "1 result" or "1,284 results".
+func Plural(n int, word string) string {
+	return Thousands(n) + " " + Noun(n, word)
+}
+
+// Noun returns a noun for a count, with an s for any count but one.
+//
+// Parameters:
+//   - n: the count.
+//   - word: the noun for one.
+//
+// Returns:
+//   - string: such as "source" or "sources".
+func Noun(n int, word string) string {
+	if n == 1 {
+		return word
+	}
+
+	return word + "s"
+}
+
 // Clock formats a length as m:ss, or as h:mm:ss from one hour. A negative length reads as 0:00.
 //
 // Parameters:

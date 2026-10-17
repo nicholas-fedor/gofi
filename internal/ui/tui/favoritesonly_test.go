@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestFavoriteAlbums covers the listing of Favorites only on the Albums tab: the source's favorite
@@ -70,29 +71,29 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 	r := newListsRig(t)
 	r.favor(t, favorites.FromAlbum(&r.files.listing[3]))
 
-	r.key(t, sortMenuKey)
+	r.key(t, keymap.SortMenu)
 	require.True(t, r.m.view.sort.open)
 	assert.Contains(t, plainFrame(r.m), "│ "+favoritesOnlyCopy+" │")
 
 	for range r.m.view.sort.orders {
-		r.key(t, downKey)
+		r.key(t, keymap.Down)
 	}
 
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 
 	rows := splitFrame(r.m)
 	assert.Contains(t, rows[fullTop], "╭─ Albums 1 ")
 	assert.Contains(t, rows[fullTop], "sort "+favoritesOnlyCopy+" ▾")
 	assert.Contains(t, rows[fullTop+3], "* "+r.files.listing[3].Title)
 
-	r.key(t, sortMenuKey)
+	r.key(t, keymap.SortMenu)
 	assert.Equal(t, len(r.m.view.sort.orders), r.m.view.sort.cursor, "the menu opens on Favorites only")
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 	assert.Nil(t, r.m.chooseFavorites(), "Favorites only lists the favorites already")
 
-	r.key(t, sortMenuKey)
-	r.key(t, upKey)
-	r.key(t, enterKey)
+	r.key(t, keymap.SortMenu)
+	r.key(t, keymap.Up)
+	r.key(t, keymap.Enter)
 	assert.False(t, r.m.view.sort.favorites)
 	assert.Contains(t, splitFrame(r.m)[fullTop], "╭─ Albums 1,046 ")
 }
@@ -109,21 +110,21 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 	r.favor(t, favoriteTrackOf(t, &item))
 
 	r.key(t, "3")
-	r.key(t, sortMenuKey)
+	r.key(t, keymap.SortMenu)
 	require.True(t, r.m.view.sort.open)
 	assert.Equal(t, []string{trackSortLabel, favoritesOnlyCopy}, r.m.sortNames())
 
-	r.key(t, downKey)
-	r.key(t, enterKey)
+	r.key(t, keymap.Down)
+	r.key(t, keymap.Enter)
 
 	assert.True(t, r.m.view.tracks.favorites)
 	assert.Contains(t, plainFrame(r.m), "Angel")
 	assert.Contains(t, splitFrame(r.m)[fullTop], "sort "+favoritesOnlyCopy+" ▾")
 
-	r.key(t, sortMenuKey)
+	r.key(t, keymap.SortMenu)
 	assert.Equal(t, 1, r.m.view.sort.cursor)
-	r.key(t, upKey)
-	r.key(t, enterKey)
+	r.key(t, keymap.Up)
+	r.key(t, keymap.Enter)
 	assert.False(t, r.m.view.tracks.favorites)
 	assert.Nil(t, r.m.view.tracks.listEvery(), "every track lists already")
 

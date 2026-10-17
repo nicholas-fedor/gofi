@@ -6,8 +6,12 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawArtistsColumn draws one column of the Artists view: its header with the count at the
@@ -18,7 +22,7 @@ import (
 //   - cv: the canvas to draw on.
 //   - col: the column.
 //   - pal: the styles to draw with.
-func drawArtistsColumn(cv *canvas.Canvas, col *artistsColumn, pal *palette) {
+func drawArtistsColumn(cv *canvas.Canvas, col *artistsColumn, pal *style.Palette) {
 	area := &col.area
 	title, rule := theme.TextMuted, theme.Border
 
@@ -26,14 +30,14 @@ func drawArtistsColumn(cv *canvas.Canvas, col *artistsColumn, pal *palette) {
 		title, rule = theme.Accent, theme.Accent
 	}
 
-	inner, end := area.col+artistsInset, area.col+area.width-artistsInset
-	used := cv.Text(inner, area.row, canvas.Fit(col.title, end-inner), pal.style(title, theme.Background, true), -1)
+	inner, end := area.Col+artistsInset, area.Col+area.Width-artistsInset
+	used := cv.Text(inner, area.Row, canvas.Fit(col.title, end-inner), pal.Style(title, theme.Background, true), -1)
 	count := canvas.Fit(col.count, max(end-inner-used-1, 0))
 
-	cv.Text(end-canvas.Width(count), area.row, count, pal.style(theme.TextDim, theme.Background, false), -1)
-	drawRule(cv, area.col, area.row+1, area.width, pal.style(rule, theme.Background, false))
+	cv.Text(end-canvas.Width(count), area.Row, count, pal.Style(theme.TextDim, theme.Background, false), -1)
+	style.DrawRule(cv, area.Col, area.Row+1, area.Width, pal.Style(rule, theme.Background, false))
 
-	for i := range min(len(col.lines), area.height-headerRows) {
+	for i := range min(len(col.lines), area.Height-headerRows) {
 		drawArtistsLine(cv, col, i, pal)
 	}
 }
@@ -46,14 +50,14 @@ func drawArtistsColumn(cv *canvas.Canvas, col *artistsColumn, pal *palette) {
 //   - col: the column.
 //   - i: the position of the line in the column's lines.
 //   - pal: the styles to draw with.
-func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *palette) {
+func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *style.Palette) {
 	area := &col.area
-	row := area.row + headerRows + i
+	row := area.Row + headerRows + i
 	line := &col.lines[i]
 
 	if line.gap != artistsNoGap {
 		note := artistsNote(line.gap, col.loading, pal)
-		drawArtistsNote(cv, area.col+artistsInset, row, area.width-artistsInset*borderCells, note)
+		drawArtistsNote(cv, area.Col+artistsInset, row, area.Width-artistsInset*style.BorderCells, note)
 
 		return
 	}
@@ -64,7 +68,7 @@ func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *palette)
 	}
 
 	if mark != artistsPlain {
-		cv.Fill(area.col, row, area.width, 1, artistsStyle(artistsCellPrimary, line, mark, pal))
+		cv.Fill(area.Col, row, area.Width, 1, artistsStyle(artistsCellPrimary, line, mark, pal))
 	}
 
 	if mark == artistsSelected {
@@ -73,9 +77,9 @@ func drawArtistsLine(cv *canvas.Canvas, col *artistsColumn, i int, pal *palette)
 
 	switch {
 	case line.playing:
-		cv.Text(area.col, row, glyphPlaying, artistsStyle(artistsCellNumber, line, mark, pal), 1)
+		cv.Text(area.Col, row, style.GlyphPlaying, artistsStyle(artistsCellNumber, line, mark, pal), 1)
 	case line.favorite:
-		cv.Text(area.col, row, glyphFavorite, artistsMarkStyle(mark, pal), 1)
+		cv.Text(area.Col, row, glyphFavorite, artistsMarkStyle(mark, pal), 1)
 	default:
 		// The marker cell stays blank.
 	}
@@ -107,7 +111,7 @@ func primaryCol(col *artistsColumn) int {
 		}
 	}
 
-	return col.area.col + artistsInset
+	return col.area.Col + artistsInset
 }
 
 // artistsMarkStyle returns the style of a favorite's mark: the accent on the line's background,
@@ -119,14 +123,14 @@ func primaryCol(col *artistsColumn) int {
 //
 // Returns:
 //   - canvas.Style: the style.
-func artistsMarkStyle(mark artistsHighlight, pal *palette) canvas.Style {
+func artistsMarkStyle(mark artistsHighlight, pal *style.Palette) canvas.Style {
 	switch mark {
 	case artistsSelected:
-		return pal.style(theme.SelectionFg, theme.SelectionBg, false)
+		return pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 	case artistsTrail:
-		return pal.style(theme.Accent, theme.SurfaceAlt, false)
+		return pal.Style(theme.Accent, theme.SurfaceAlt, false)
 	default:
-		return pal.style(theme.Accent, theme.Background, false)
+		return pal.Style(theme.Accent, theme.Background, false)
 	}
 }
 
@@ -138,13 +142,13 @@ func artistsMarkStyle(mark artistsHighlight, pal *palette) canvas.Style {
 //   - row: the canvas row to draw on.
 //   - width: the most cells the note takes.
 //   - note: the segments of the note.
-func drawArtistsNote(cv *canvas.Canvas, col, row, width int, note []segment) {
+func drawArtistsNote(cv *canvas.Canvas, col, row, width int, note []style.Segment) {
 	for _, seg := range note {
 		if width <= 0 {
 			return
 		}
 
-		used := cv.Text(col, row, canvas.Fit(seg.text, width), seg.style, width)
+		used := cv.Text(col, row, canvas.Fit(seg.Text, width), seg.Style, width)
 
 		col, width = col+used, width-used
 	}
@@ -172,24 +176,24 @@ func artistsGapLine(gap artistsGap) artistsLine {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the note, or nil for artistsNoGap.
-func artistsNote(gap artistsGap, loading string, pal *palette) []segment {
+//   - []style.Segment: the note, or nil for artistsNoGap.
+func artistsNote(gap artistsGap, loading string, pal *style.Palette) []style.Segment {
 	switch gap {
 	case artistsGapLoading:
-		return []segment{
-			{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
-			{style: pal.style(theme.TextMuted, theme.Background, false), text: loading + glyphPending},
+		return []style.Segment{
+			{Style: pal.Style(theme.Accent, theme.Background, false), Text: style.GlyphLoading},
+			{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: loading + style.GlyphPending},
 		}
 	case artistsGapFailed:
-		return []segment{
-			{style: pal.style(theme.Error, theme.Background, false), text: glyphFailed + failedCopy},
-			{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
-			{style: pal.style(theme.TextMuted, theme.Background, false), text: refreshKey},
+		return []style.Segment{
+			{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + failedCopy},
+			{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator},
+			{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: keymap.Refresh},
 		}
 	case artistsGapUnlisted:
-		return []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: artistsUnlistedCopy}}
+		return []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: artistsUnlistedCopy}}
 	case artistsGapEmpty:
-		return []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: artistsEmptyCopy}}
+		return []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: artistsEmptyCopy}}
 	default:
 		return nil
 	}
@@ -211,13 +215,13 @@ func artistsNote(gap artistsGap, loading string, pal *palette) []segment {
 //
 // Returns:
 //   - canvas.Style: the style.
-func artistsStyle(kind artistsCellKind, line *artistsLine, mark artistsHighlight, pal *palette) canvas.Style {
+func artistsStyle(kind artistsCellKind, line *artistsLine, mark artistsHighlight, pal *style.Palette) canvas.Style {
 	primary := kind == artistsCellPrimary
 	background, text := theme.Background, theme.Text
 
 	switch mark {
 	case artistsSelected:
-		return pal.style(theme.SelectionFg, theme.SelectionBg, primary)
+		return pal.Style(theme.SelectionFg, theme.SelectionBg, primary)
 	case artistsTrail:
 		background = theme.SurfaceAlt
 	default:
@@ -235,7 +239,7 @@ func artistsStyle(kind artistsCellKind, line *artistsLine, mark artistsHighlight
 		// Names, titles and numbers keep the body text.
 	}
 
-	return pal.style(text, background, primary && (mark == artistsTrail || line.playing))
+	return pal.Style(text, background, primary && (mark == artistsTrail || line.playing))
 }
 
 // artistsTrackLine returns the line of a track: the number the album detail gives it, its title
@@ -252,7 +256,7 @@ func artistsStyle(kind artistsCellKind, line *artistsLine, mark artistsHighlight
 func artistsTrackLine(number string, track *sources.Track, playing *playback.Item) artistsLine {
 	length := ""
 	if track.Duration > 0 {
-		length = clock(track.Duration)
+		length = format.Clock(track.Duration)
 	}
 
 	return artistsLine{
@@ -278,25 +282,25 @@ func artistsTrackLine(number string, track *sources.Track, playing *playback.Ite
 //
 // Returns:
 //   - []artistsLine: the lines, from the first visible one down.
-func artistsWindowLines[T any](win *window[T], first, visible int, line func(row *T) artistsLine) []artistsLine {
-	length, more := win.length()
+func artistsWindowLines[T any](win *paging.Window[T], first, visible int, line func(row *T) artistsLine) []artistsLine {
+	length, more := win.Length()
 	lines := make([]artistsLine, 0, max(visible, 0))
 
 	for i := first; i < first+visible; i++ {
-		row, ok := win.row(i)
+		row, ok := win.Row(i)
 
 		switch {
 		case ok:
 			lines = append(lines, line(&row))
 		case i >= length && !more:
 			return lines
-		case win.err != nil:
+		case win.Err() != nil:
 			return append(lines, artistsGapLine(artistsGapFailed))
 		case length == 0:
 			return append(lines, artistsGapLine(artistsGapLoading))
 		default:
 			pending := artistsLine{
-				cells: []string{glyphPending}, gap: artistsNoGap, playing: false, pending: true, favorite: false,
+				cells: []string{style.GlyphPending}, gap: artistsNoGap, playing: false, pending: true, favorite: false,
 			}
 
 			lines = append(lines, pending)

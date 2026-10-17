@@ -47,17 +47,17 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		assert.Nil(t, cmd, tt.name)
 	}
 
-	assert.NoError(t, s.artists.err)
+	assert.NoError(t, s.artists.Err())
 	assert.NoError(t, s.tracksErr)
 
-	album, _ := s.albums.row(0)
+	album, _ := s.albums.Row(0)
 	assert.Equal(t, "Blue Lines", album.Title)
 
 	_, ok := s.update(tea.WindowSizeMsg{Width: 1, Height: 1})
 	assert.False(t, ok, "other messages are not the view's")
 
 	s.lineup.bump()
-	s.artistList.cursor = 250
+	s.artistList.Cursor = 250
 
 	assert.Nil(t, s.loadArtists(), "a listing from an older generation asks for nothing")
 
@@ -65,7 +65,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		err: errWindowLoad, key: sources.LocalKey, page: sources.Page[sources.Artist]{}, index: 2, gen: gen,
 	})
 	assert.Nil(t, cmd)
-	assert.NoError(t, s.artists.err, "the answer for the listing's own generation is dropped once it is old")
+	assert.NoError(t, s.artists.Err(), "the answer for the listing's own generation is dropped once it is old")
 }
 
 // TestArtistsBackAndForth covers moving from an artist to the next and back before the first
@@ -91,10 +91,10 @@ func TestArtistsBackAndForth(t *testing.T) {
 	settleArtists(t, s, next)
 	settleArtists(t, s, back)
 
-	require.NoError(t, s.albums.err, "the canceled answer is dropped")
+	require.NoError(t, s.albums.Err(), "the canceled answer is dropped")
 	assert.Equal(t, "artist-0", s.artist.ref)
 
-	length, more := s.albums.length()
+	length, more := s.albums.Length()
 	assert.Equal(t, 5, length, "the albums of the pick made last have loaded")
 	assert.False(t, more)
 	assert.Len(t, files.albumQueries, 3)
@@ -111,7 +111,7 @@ func TestArtistsFailures(t *testing.T) {
 
 	settleArtists(t, s, s.open())
 
-	require.ErrorIs(t, s.artists.err, errWindowLoad)
+	require.ErrorIs(t, s.artists.Err(), errWindowLoad)
 	assert.Nil(t, s.loadArtists(), "a failed listing asks for nothing more")
 
 	src, _ := s.lineup.active()
@@ -125,5 +125,5 @@ func TestArtistsFailures(t *testing.T) {
 	assert.True(t, s.tracksDone)
 
 	pressArtists(t, s, "left", "j")
-	assert.ErrorIs(t, s.albums.err, errWindowLoad)
+	assert.ErrorIs(t, s.albums.Err(), errWindowLoad)
 }

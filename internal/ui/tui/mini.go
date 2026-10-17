@@ -8,15 +8,15 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// Layout constants from the design's layout spec.
+// Mini player layout, from the design's layout spec.
 const (
-	// margin is the empty space at the left and right edges, in cells.
-	margin = 2
 	// labelInset is the column of the divider's label text. Windows wide enough for the label
 	// line the player up under it.
-	labelInset = margin + 1
+	labelInset = layout.Margin + 1
 	// boxMinWidth is the narrowest one-line mini player with a bordered play/pause box.
 	boxMinWidth = 44
 	// blockMinWidth is the narrowest mini player with the info block beside the controls.
@@ -46,16 +46,6 @@ const (
 	// shortControlsRow is the controls row of the windows too low for the queue, below the
 	// top padding, the info line and a blank row.
 	shortControlsRow = 3
-	// halves divides a width to find its middle column.
-	halves = 2
-)
-
-// Smallest window gofi can draw.
-const (
-	// minWidth is the narrowest window gofi can draw.
-	minWidth = 30
-	// minHeight is the lowest window gofi can draw.
-	minHeight = 5
 )
 
 // drawMini draws the bottom-anchored player with the queue above it when there is room. The
@@ -67,7 +57,7 @@ const (
 //   - st: the playback state to show.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
+func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
 	switch {
@@ -76,13 +66,13 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 	case width >= blockMinWidth:
 		divider := height - blockPlayerRows
 
-		area, tr := insetBlock(width, divider+1, width/halves)
+		area, tr := insetBlock(width, divider+1, width/layout.Halves)
 
 		drawDivider(cv, divider, pal)
 
 		free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, vw.modeIcons(), pal)
 
-		drawLiveDescription(cv, free[blockRows-1], area.col+area.width, divider+blockRows, st, pal)
+		drawLiveDescription(cv, free[blockRows-1], area.Col+area.Width, divider+blockRows, st, pal)
 		drawQueueArea(cv, st, vw, divider, pal)
 	default:
 		drawLineMini(cv, st, vw, pal)
@@ -97,12 +87,12 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 //   - st: the playback state to show.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
+func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 
 	// The controls sit just above the progress row on the last row.
 	boxed := width >= boxMinWidth && height >= boxMinHeight
-	tr := transport{center: width / halves, row: height - 1 - 1, gap: modeGap, boxed: boxed, icons: boxed}
+	tr := transport{center: width / layout.Halves, row: height - 1 - 1, gap: modeGap, boxed: boxed, icons: boxed}
 	divider := height - lineRows
 
 	// The box's borders take a row above the controls and the row between them and the
@@ -126,7 +116,7 @@ func drawLineMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette)
 //   - cv: the canvas to draw on, sized to the window.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *palette) {
+func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	inset := playerInset(width)
 
@@ -135,10 +125,10 @@ func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *palette) {
 
 	drawInfoLine(cv, inset, infoRow, width-inset-inset, st, pal)
 
-	tr := transport{center: width / halves, row: shortControlsRow, gap: modeGap, boxed: false, icons: false}
+	tr := transport{center: width / layout.Halves, row: shortControlsRow, gap: modeGap, boxed: false, icons: false}
 	drawTransport(cv, tr, st, nil, pal)
 
-	if height == minHeight {
+	if height == layout.MinHeight {
 		drawTimes(cv, tr, inset, width-inset, st, pal)
 
 		return
@@ -157,7 +147,9 @@ func drawShortPlayer(cv *canvas.Canvas, st *playback.State, pal *palette) {
 //   - tr: where the controls go, below the info row.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawLinePlayer(cv *canvas.Canvas, row int, tr transport, st *playback.State, icons *modeIcons, pal *palette) {
+func drawLinePlayer(
+	cv *canvas.Canvas, row int, tr transport, st *playback.State, icons *modeIcons, pal *style.Palette,
+) {
 	width, height := cv.Width(), cv.Height()
 	inset := playerInset(width)
 
@@ -179,7 +171,7 @@ func playerInset(width int) int {
 		return labelInset
 	}
 
-	return margin
+	return layout.Margin
 }
 
 // drawTooSmall draws the message shown below the minimum window size.
@@ -187,7 +179,7 @@ func playerInset(width int) int {
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - pal: the styles to draw with.
-func drawTooSmall(cv *canvas.Canvas, pal *palette) {
+func drawTooSmall(cv *canvas.Canvas, pal *style.Palette) {
 	// Rows of the message.
 	const (
 		nameRow = iota
@@ -195,7 +187,7 @@ func drawTooSmall(cv *canvas.Canvas, pal *palette) {
 		hintRow
 	)
 
-	cv.Text(1, nameRow, appName, pal.accentBold, -1)
-	cv.Text(1, titleRow, "Window too small", pal.title, -1)
-	cv.Text(1, hintRow, fmt.Sprintf("needs at least %d×%d", minWidth, minHeight), pal.muted, -1)
+	cv.Text(1, nameRow, appName, pal.AccentBold, -1)
+	cv.Text(1, titleRow, "Window too small", pal.Title, -1)
+	cv.Text(1, hintRow, fmt.Sprintf("needs at least %d×%d", layout.MinWidth, layout.MinHeight), pal.Muted, -1)
 }

@@ -7,6 +7,8 @@ import (
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
@@ -28,9 +30,9 @@ func (d *youtubeDialog) key(key, text string) (tea.Cmd, bool) {
 		d.menuKey(key)
 
 		return nil, false
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.moveFocus(key):
 		return nil, false
@@ -55,7 +57,7 @@ func (d *youtubeDialog) typeKey(key, text string) {
 	case !d.showsCode() && (d.focus == youtubeBrowserControl || d.focus == youtubeProfileControl):
 		d.pickStep(key)
 	case field == nil:
-		if key == spaceKey {
+		if key == keymap.Space {
 			d.toggleFocused()
 		}
 	case !field.cursorKey(key) && field.edit(key, text):
@@ -136,7 +138,7 @@ func (d *youtubeDialog) press() (tea.Cmd, bool) {
 	case youtubeBrowserControl, youtubeProfileControl:
 		d.openMenu()
 	case youtubeNameControl, youtubeClientIDControl:
-		d.moveFocus(nextPanelKey)
+		d.moveFocus(keymap.NextFocus)
 	case youtubeSecretControl, youtubeAddControl:
 		return d.add(), false
 	case youtubeCancelControl:

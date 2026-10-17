@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // textField is a one-line text input of a flow dialog: its text, the cursor in it, and whether
@@ -34,8 +35,6 @@ type focusRing struct {
 
 // Keys the form controls take.
 const (
-	// prevFocusKey moves the focus to the control before, as up does.
-	prevFocusKey = "shift+tab"
 	// backspaceKey deletes the character before the cursor.
 	backspaceKey = "backspace"
 	// deleteKey deletes the character under the cursor.
@@ -83,9 +82,9 @@ func newMaskedField() textField {
 //   - bool: whether the key moves the cursor.
 func (f *textField) cursorKey(key string) bool {
 	switch key {
-	case leftKey:
+	case keymap.Left:
 		f.cursor = max(f.cursor-1, 0)
-	case rightKey:
+	case keymap.Right:
 		f.cursor = min(f.cursor+1, len(f.runes))
 	case homeKey, "ctrl+a":
 		f.cursor = 0
@@ -123,7 +122,7 @@ func (f *textField) edit(key, text string) bool {
 		}
 	case clearKey:
 		f.runes, f.cursor = slices.Delete(f.runes, 0, f.cursor), 0
-	case spaceKey:
+	case keymap.Space:
 		f.insert(" ")
 	default:
 		f.insert(text)
@@ -214,9 +213,9 @@ func (f *textField) wipe() {
 //   - bool: whether the key moved the focus.
 func (r *focusRing) move(key string) bool {
 	switch key {
-	case nextPanelKey, downKey:
+	case keymap.NextFocus, keymap.Down:
 		r.next()
-	case prevFocusKey, upKey:
+	case keymap.PrevFocus, keymap.Up:
 		r.prev()
 	default:
 		return false

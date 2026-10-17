@@ -15,6 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // upNextCanvas draws the Up next panel alone on a canvas as wide as it, from the canvas's
@@ -23,9 +26,9 @@ func upNextCanvas(t *testing.T, height int, st *playback.State) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(upNextWidth, height, pal.base)
+	cv := canvas.New(upNextWidth, height, pal.Base)
 
-	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: height - fullTop}, st,
+	drawUpNextPanel(cv, &layout.Rect{Col: 0, Row: fullTop, Width: upNextWidth, Height: height - fullTop}, st,
 		&upNextLook{scroll: upNextScroll{anchor: 0, shift: 0}, cursor: -1}, pal)
 
 	return cv
@@ -99,31 +102,31 @@ func TestUpNextScroll(t *testing.T) {
 
 	assert.Equal(t, 25, scroll.first(&st, 10), "the panel follows the current entry")
 
-	scroll.scroll(&st, 10, downKey)
+	scroll.scroll(&st, 10, keymap.Down)
 	assert.Equal(t, upNextScroll{anchor: st.Current, shift: 1}, scroll)
 	assert.Equal(t, 26, scroll.first(&st, 10))
 
-	scroll.scroll(&st, 10, upKey)
-	scroll.scroll(&st, 10, upKey)
+	scroll.scroll(&st, 10, keymap.Up)
+	scroll.scroll(&st, 10, keymap.Up)
 	assert.Equal(t, 24, scroll.first(&st, 10))
 
 	scroll.scroll(&st, 10, "pgdown")
 	assert.Equal(t, 24, scroll.first(&st, 10), "a key that is no step leaves the panel")
 
 	pal := gofiPalette(t)
-	cv := canvas.New(upNextWidth, 12, pal.base)
-	drawUpNextPanel(cv, &rect{col: 0, row: fullTop, width: upNextWidth, height: 11}, &st,
+	cv := canvas.New(upNextWidth, 12, pal.Base)
+	drawUpNextPanel(cv, &layout.Rect{Col: 0, Row: fullTop, Width: upNextWidth, Height: 11}, &st,
 		&upNextLook{scroll: scroll, cursor: -1}, pal)
 	assert.Equal(t, "│   Track 25                      3:00 │", strings.Split(cv.Plain(), "\n")[2])
 
 	for range 60 {
-		scroll.scroll(&st, 10, downKey)
+		scroll.scroll(&st, 10, keymap.Down)
 	}
 
 	assert.Equal(t, 50, scroll.first(&st, 10), "the last entry stays at the bottom")
 
 	for range 60 {
-		scroll.scroll(&st, 10, upKey)
+		scroll.scroll(&st, 10, keymap.Up)
 	}
 
 	assert.Equal(t, 0, scroll.first(&st, 10), "the first entry stays at the top")
@@ -133,7 +136,7 @@ func TestUpNextScroll(t *testing.T) {
 
 	short := longQueue(5, 2)
 	scroll = upNextScroll{anchor: 0, shift: 0}
-	scroll.scroll(&short, 10, downKey)
+	scroll.scroll(&short, 10, keymap.Down)
 	assert.Equal(t, 0, scroll.first(&short, 10), "a queue that fits does not scroll")
 }
 
@@ -152,7 +155,7 @@ func TestUpNextPanelZones(t *testing.T) {
 		zone, ok := zones.At(1, 2+i)
 		require.True(t, ok, "entry %d", i+1)
 		assert.Equal(t, upNextPanelZone{id: st.Queue[i].ID, rows: 19}, zone.Tag)
-		assert.Equal(t, upNextWidth-borderCells, zone.Width)
+		assert.Equal(t, upNextWidth-style.BorderCells, zone.Width)
 	}
 
 	_, ok := zones.At(1, 2+len(st.Queue))
@@ -202,16 +205,16 @@ func TestUpNextColors(t *testing.T) {
 		style canvas.Style
 		row   int
 	}{
-		{text: "Up next", row: 1, style: pal.style(theme.TextMuted, theme.Surface, true)},
-		{text: "12 · 65 min", row: 1, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "╭", row: 1, style: pal.style(theme.Border, theme.Surface, false)},
-		{text: "Angel", row: 2, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "6:18", row: 2, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "▶", row: 7, style: pal.style(theme.Playing, theme.Surface, false)},
-		{text: "Dissolved Girl", row: 7, style: pal.style(theme.Playing, theme.Surface, true)},
-		{text: "6:05", row: 7, style: pal.style(theme.TextMuted, theme.Surface, false)},
-		{text: "Man Next Door", row: 8, style: pal.style(theme.Text, theme.Surface, false)},
-		{text: "5:55", row: 8, style: pal.style(theme.TextMuted, theme.Surface, false)},
+		{text: "Up next", row: 1, style: pal.Style(theme.TextMuted, theme.Surface, true)},
+		{text: "12 · 65 min", row: 1, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "╭", row: 1, style: pal.Style(theme.Border, theme.Surface, false)},
+		{text: "Angel", row: 2, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "6:18", row: 2, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "▶", row: 7, style: pal.Style(theme.Playing, theme.Surface, false)},
+		{text: "Dissolved Girl", row: 7, style: pal.Style(theme.Playing, theme.Surface, true)},
+		{text: "6:05", row: 7, style: pal.Style(theme.TextMuted, theme.Surface, false)},
+		{text: "Man Next Door", row: 8, style: pal.Style(theme.Text, theme.Surface, false)},
+		{text: "5:55", row: 8, style: pal.Style(theme.TextMuted, theme.Surface, false)},
 	}
 
 	for _, tt := range tests {

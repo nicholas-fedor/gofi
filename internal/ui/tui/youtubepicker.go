@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // browserChoice is one browser the Add YouTube dialog's picker offers.
@@ -221,13 +222,13 @@ func (d *youtubeDialog) menuKey(key string) {
 	names, _ := d.menuEntries(d.menu.control)
 
 	switch key {
-	case upKey, "k":
+	case keymap.Up, "k":
 		d.menu.cursor = max(d.menu.cursor-1, 0)
-	case downKey, "j":
+	case keymap.Down, "j":
 		d.menu.cursor = min(d.menu.cursor+1, len(names)-1)
-	case enterKey, spaceKey:
+	case keymap.Enter, keymap.Space:
 		d.pick(d.menu.cursor)
-	case escKey:
+	case keymap.Esc:
 		d.menu.open = false
 	default:
 		// The menu waits for its own keys.
@@ -282,9 +283,9 @@ func (d *youtubeDialog) pickStep(key string) {
 	}
 
 	switch key {
-	case leftKey:
+	case keymap.Left:
 		at = (at - 1 + count) % count
-	case rightKey, spaceKey:
+	case keymap.Right, keymap.Space:
 		at = (at + 1) % count
 	default:
 		return

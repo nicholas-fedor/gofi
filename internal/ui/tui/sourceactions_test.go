@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // Failures of the admin and the servers in the tests.
@@ -159,19 +160,19 @@ func TestSourcesEnter(t *testing.T) {
 	server := &testedServer{err: nil, tests: 0}
 	s := testSources(t, boardLineup(server))
 
-	cmd, ok := pressKey(s, enterKey)
+	cmd, ok := pressKey(s, keymap.Enter)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
 	s.cursor = 1
 
-	cmd, _ = pressKey(s, enterKey)
+	cmd, _ = pressKey(s, keymap.Enter)
 	landed(t, s, cmd)
 	assert.Equal(t, 1, server.tests)
 
 	s.cursor = 3
 
-	cmd, _ = pressKey(s, enterKey)
+	cmd, _ = pressKey(s, keymap.Enter)
 	require.NotNil(t, cmd)
 	assert.Equal(t, signInMsg{key: boardPlexKey}, cmd())
 }
@@ -233,8 +234,8 @@ func TestSourcesRemove(t *testing.T) {
 		// switched is whether the active source changes.
 		switched bool
 	}{
-		{name: "another source", confirm: confirmKey, active: sources.LocalKey, switched: false},
-		{name: "the active source", confirm: enterKey, active: boardPlexKey, switched: true},
+		{name: "another source", confirm: keymap.Confirm, active: sources.LocalKey, switched: false},
+		{name: "the active source", confirm: keymap.Enter, active: boardPlexKey, switched: true},
 	}
 
 	for _, tt := range tests {
@@ -272,7 +273,7 @@ func TestSourcesRemove(t *testing.T) {
 	s.cursor = 2
 	_, _ = pressKey(s, removeSourceKey)
 
-	busy, _ := pressKey(s, confirmKey)
+	busy, _ := pressKey(s, keymap.Confirm)
 	require.NotNil(t, busy)
 
 	_, _ = pressKey(s, removeSourceKey)

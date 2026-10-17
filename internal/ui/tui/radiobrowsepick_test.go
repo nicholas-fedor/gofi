@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestStationBrowsePickerLists covers a picker's list: loading while it is on its way, asked for
@@ -63,27 +64,27 @@ func TestStationBrowsePickerKeys(t *testing.T) {
 	r.bs.openPicker(pickCodec)
 	assert.Equal(t, 4, r.bs.picker.cursor, "the menu opens on OGG")
 
-	r.bs.pickKey(upKey)
+	r.bs.pickKey(keymap.Up)
 	assert.Equal(t, 3, r.bs.picker.cursor)
 
-	r.bs.pickKey(rightKey)
+	r.bs.pickKey(keymap.Right)
 	assert.Equal(t, pickSort, r.bs.picker.kind)
 
-	r.bs.pickKey(rightKey)
+	r.bs.pickKey(keymap.Right)
 	assert.Equal(t, pickTag, r.bs.picker.kind, "right goes around to the first picker")
 
-	r.bs.pickKey(leftKey)
+	r.bs.pickKey(keymap.Left)
 	assert.Equal(t, pickSort, r.bs.picker.kind)
 
 	r.bs.openPicker(pickTag)
-	r.bs.pickKey(downKey)
-	assert.Nil(t, r.bs.pickKey(enterKey), "the loading row takes nothing")
+	r.bs.pickKey(keymap.Down)
+	assert.Nil(t, r.bs.pickKey(keymap.Enter), "the loading row takes nothing")
 	assert.True(t, r.bs.picker.open)
 
 	r.bs.pickKey("x")
 	assert.True(t, r.bs.picker.open, "other keys wait")
 
-	r.bs.pickKey(escKey)
+	r.bs.pickKey(keymap.Esc)
 	assert.False(t, r.bs.picker.open)
 
 	cmd := r.bs.pickKey("q")
@@ -100,9 +101,9 @@ func TestStationBrowseChoose(t *testing.T) {
 	r.dir.tags = []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}}
 
 	settle(t, r.bs, r.bs.openPicker(pickTag))
-	r.bs.pickKey(downKey)
+	r.bs.pickKey(keymap.Down)
 
-	cmd := r.bs.pickKey(enterKey)
+	cmd := r.bs.pickKey(keymap.Enter)
 	require.NotNil(t, cmd)
 	settle(t, r.bs, cmd)
 
@@ -115,7 +116,7 @@ func TestStationBrowseChoose(t *testing.T) {
 
 	r.bs.openPicker(pickTag)
 	assert.Equal(t, 1, r.bs.picker.cursor, "the menu opens on the tag in use")
-	assert.Nil(t, r.bs.pickKey(enterKey), "the tag in use asks nothing")
+	assert.Nil(t, r.bs.pickKey(keymap.Enter), "the tag in use asks nothing")
 
 	r.bs.openPicker(pickLanguage)
 	r.bs.picker.cursor = 9

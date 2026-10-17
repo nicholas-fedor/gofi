@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // themeRowLook is how one row of the theme list is drawn.
@@ -50,15 +52,15 @@ const (
 //   - rows: where the rows go.
 //   - state: the Settings view.
 //   - pal: the styles to draw with.
-func drawThemeList(cv *canvas.Canvas, rows *rect, state *settingsState, pal *palette) {
+func drawThemeList(cv *canvas.Canvas, rows *layout.Rect, state *settingsState, pal *style.Palette) {
 	kept := state.rowOf(state.kept)
-	offset := state.scroll(rows.height)
+	offset := state.scroll(rows.Height)
 
-	for i := range min(rows.height, len(state.choices)) {
+	for i := range min(rows.Height, len(state.choices)) {
 		at := offset + i
 
 		look := themePlainLook(pal)
-		if at == state.list.cursor {
+		if at == state.list.Cursor {
 			look = themeCursorLook(state.paneFocus(), pal)
 		}
 
@@ -67,10 +69,10 @@ func drawThemeList(cv *canvas.Canvas, rows *rect, state *settingsState, pal *pal
 			look.name.Bold = true
 		}
 
-		line := rect{col: rows.col, row: rows.row + i, width: rows.width, height: 1}
+		line := layout.Rect{Col: rows.Col, Row: rows.Row + i, Width: rows.Width, Height: 1}
 
 		drawThemeRow(cv, &line, &state.choices[at], &look)
-		cv.Mark(line.col, line.row, line.width, 1, themeRowZone{index: at})
+		cv.Mark(line.Col, line.Row, line.Width, 1, themeRowZone{index: at})
 	}
 }
 
@@ -84,20 +86,20 @@ func drawThemeList(cv *canvas.Canvas, rows *rect, state *settingsState, pal *pal
 //
 // Returns:
 //   - themeRowLook: the row's styles, with no marker.
-func themeCursorLook(focus settingsFocus, pal *palette) themeRowLook {
+func themeCursorLook(focus settingsFocus, pal *style.Palette) themeRowLook {
 	if focus == focusThemes {
 		return themeRowLook{
-			marker: "", fill: pal.cursor, mark: pal.style(theme.Accent, theme.SelectionBg, false),
-			name: pal.cursorBold, mode: pal.cursor,
+			marker: "", fill: pal.Cursor, mark: pal.Style(theme.Accent, theme.SelectionBg, false),
+			name: pal.CursorBold, mode: pal.Cursor,
 		}
 	}
 
 	return themeRowLook{
 		marker: "",
-		fill:   pal.style(theme.Text, theme.SurfaceAlt, false),
-		mark:   pal.style(theme.Accent, theme.SurfaceAlt, false),
-		name:   pal.style(theme.Text, theme.SurfaceAlt, true),
-		mode:   pal.style(theme.TextDim, theme.SurfaceAlt, false),
+		fill:   pal.Style(theme.Text, theme.SurfaceAlt, false),
+		mark:   pal.Style(theme.Accent, theme.SurfaceAlt, false),
+		name:   pal.Style(theme.Text, theme.SurfaceAlt, true),
+		mode:   pal.Style(theme.TextDim, theme.SurfaceAlt, false),
 	}
 }
 
@@ -108,8 +110,8 @@ func themeCursorLook(focus settingsFocus, pal *palette) themeRowLook {
 //
 // Returns:
 //   - themeRowLook: the row's styles, with no marker.
-func themePlainLook(pal *palette) themeRowLook {
-	return themeRowLook{marker: "", fill: pal.base, mark: pal.accent, name: pal.text, mode: pal.dim}
+func themePlainLook(pal *style.Palette) themeRowLook {
+	return themeRowLook{marker: "", fill: pal.Base, mark: pal.Accent, name: pal.Text, mode: pal.Dim}
 }
 
 // drawThemeRow draws one theme row: the marker, the name, the appearance, and the theme's
@@ -120,16 +122,16 @@ func themePlainLook(pal *palette) themeRowLook {
 //   - line: where the row goes.
 //   - choice: the row's theme.
 //   - look: the row's styles.
-func drawThemeRow(cv *canvas.Canvas, line *rect, choice *themeChoice, look *themeRowLook) {
-	swatches := line.col + line.width - swatchInset - swatchesWidth()
+func drawThemeRow(cv *canvas.Canvas, line *layout.Rect, choice *themeChoice, look *themeRowLook) {
+	swatches := line.Col + line.Width - swatchInset - swatchesWidth()
 	name := canvas.Fit(choice.theme.Name, themeModeInset-themeNameInset-1)
-	mode := canvas.Fit(choice.mode, swatches-line.col-themeModeInset-1)
+	mode := canvas.Fit(choice.mode, swatches-line.Col-themeModeInset-1)
 
-	cv.Fill(line.col, line.row, line.width, 1, look.fill)
-	cv.Text(line.col+themeMarkInset, line.row, look.marker, look.mark, 1)
-	cv.Text(line.col+themeNameInset, line.row, name, look.name, -1)
-	cv.Text(line.col+themeModeInset, line.row, mode, look.mode, -1)
-	drawSwatches(cv, swatches, line.row, choice.theme)
+	cv.Fill(line.Col, line.Row, line.Width, 1, look.fill)
+	cv.Text(line.Col+themeMarkInset, line.Row, look.marker, look.mark, 1)
+	cv.Text(line.Col+themeNameInset, line.Row, name, look.name, -1)
+	cv.Text(line.Col+themeModeInset, line.Row, mode, look.mode, -1)
+	drawSwatches(cv, swatches, line.Row, choice.theme)
 }
 
 // swatchesWidth returns the width of a theme row's swatches and the gaps between them.

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // artistsBrowser is a source's browser that lists artists, their albums and the albums' tracks
@@ -239,13 +240,13 @@ func TestArtistsAsk(t *testing.T) {
 	require.NoError(t, page.err)
 	assert.Equal(t, "Artist 100", page.page.Items[0].Name)
 	assert.Equal(t, artistsPageMsg{err: nil, key: sources.LocalKey, page: page.page, index: 1, gen: s.gen}, page)
-	assert.Equal(t, sources.ListQuery{Offset: defaultPageSize, Limit: defaultPageSize}, files.artistQueries[1])
+	assert.Equal(t, sources.ListQuery{Offset: paging.DefaultPageSize, Limit: paging.DefaultPageSize}, files.artistQueries[1])
 
 	albums, ok := s.askAlbums(0)().(artistsAlbumsMsg)
 	require.True(t, ok)
 	assert.Len(t, albums.page.Items, 5)
 	assert.Equal(t, s.artist.seq, albums.seq)
-	assert.Equal(t, sources.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: defaultPageSize, Sort: sources.SortYear},
+	assert.Equal(t, sources.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortYear},
 		files.albumQueries[len(files.albumQueries)-1], "an artist's albums list by year, as the Albums tab lists them")
 
 	tracks, ok := s.askTracks()().(artistsTracksMsg)
@@ -316,8 +317,8 @@ func TestArtistsAllItems(t *testing.T) {
 	files := artistsBoardBrowser()
 	mezzanine := files.albums["artist-14"][artistsBoardAlbumRow]
 
-	albums := make([]sources.Album, 0, defaultPageSize+1)
-	for i := range defaultPageSize + 1 {
+	albums := make([]sources.Album, 0, paging.DefaultPageSize+1)
+	for i := range paging.DefaultPageSize + 1 {
 		album := mezzanine
 		album.Ref = "copy-" + strconv.Itoa(i)
 		albums = append(albums, album)
@@ -325,11 +326,11 @@ func TestArtistsAllItems(t *testing.T) {
 	}
 
 	files.albums["many"] = albums
-	files.albums["exact"] = albums[:defaultPageSize]
+	files.albums["exact"] = albums[:paging.DefaultPageSize]
 
 	items, err := artistsAllItems(t.Context(), files, "many", sources.SortYear)
 	require.NoError(t, err)
-	assert.Len(t, items, defaultPageSize+1)
+	assert.Len(t, items, paging.DefaultPageSize+1)
 	assert.Equal(t, "Angel", items[0].Title)
 
 	assert.Equal(t, sources.SortYear, files.albumQueries[len(files.albumQueries)-1].Sort)
@@ -337,7 +338,7 @@ func TestArtistsAllItems(t *testing.T) {
 	before := len(files.albumQueries)
 	items, err = artistsAllItems(t.Context(), files, "exact", sources.SortName)
 	require.NoError(t, err)
-	assert.Len(t, items, defaultPageSize)
+	assert.Len(t, items, paging.DefaultPageSize)
 	assert.Len(t, files.albumQueries, before+1, "a full last page ends at the total")
 	assert.Equal(t, sources.SortName, files.albumQueries[before].Sort, "the albums list in the order asked for")
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave:
@@ -33,7 +34,7 @@ func (m *Model) builtinKey(detail *albumDetailState, key string) (tea.Cmd, bool)
 		return nil, key == removeKey
 	case key == removeKey && row.favorite != nil:
 		return m.removeFavorite(*row.favorite), true
-	case key != enterKey:
+	case key != keymap.Enter:
 		return nil, false
 	case row.kind == favorites.KindStation:
 		return m.playStation(&row), true

@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // plexPhase is where the Link Plex dialog's sign-in stands.
@@ -185,9 +186,9 @@ func (d *plexDialog) fail(err error) {
 //   - bool: whether the dialog closed.
 func (d *plexDialog) key(key, _ string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		if d.phase == plexChoosing && d.focus.at < len(d.choices) {

@@ -10,18 +10,20 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // trackPlayLimit is the most tracks enter queues: the track under the cursor and the loaded
 // tracks after it, as many as a page holds.
-const trackPlayLimit = defaultPageSize
+const trackPlayLimit = paging.DefaultPageSize
 
 // add appends the track under the cursor to the queue.
 //
 // Returns:
 //   - tea.Cmd: the add command, or nil when the cursor is on no loaded track.
 func (s *trackState) add() tea.Cmd {
-	track, ok := s.tracks.row(s.pos.cursor)
+	track, ok := s.tracks.Row(s.pos.Cursor)
 	if !ok {
 		return nil
 	}
@@ -46,7 +48,7 @@ func (s *trackState) add() tea.Cmd {
 //   - tea.Cmd: the command that loads and adds the album, or nil when the cursor is on no loaded
 //     track or the track names no album.
 func (s *trackState) addAlbum() tea.Cmd {
-	track, ok := s.tracks.row(s.pos.cursor)
+	track, ok := s.tracks.Row(s.pos.Cursor)
 	if !ok || track.AlbumRef == "" {
 		return nil
 	}
@@ -72,7 +74,7 @@ func (s *trackState) from(first, limit int) []playback.Item {
 	var items []playback.Item
 
 	for i := first; i < first+limit; i++ {
-		track, ok := s.tracks.row(i)
+		track, ok := s.tracks.Row(i)
 		if !ok {
 			break
 		}
@@ -97,7 +99,7 @@ func (s *trackState) from(first, limit int) []playback.Item {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was the view's to handle.
 func (s *trackState) key(key string) (tea.Cmd, bool) {
-	if key == "[" || key == "]" || key == sourceMenuKey {
+	if key == "[" || key == "]" || key == keymap.SourceMenu {
 		return nil, false
 	}
 
@@ -106,16 +108,16 @@ func (s *trackState) key(key string) (tea.Cmd, bool) {
 	}
 
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return s.play(), true
 	case "a":
 		return s.add(), true
-	case addAlbumKey, addAlbumShiftKey:
+	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(), true
 	default:
-		length, _ := s.tracks.length()
+		length, _ := s.tracks.Length()
 
-		s.pos.cursor = moved(s.pos.cursor, length, s.rows, key)
+		s.pos.Cursor = paging.Moved(s.pos.Cursor, length, s.rows, key)
 		s.follow()
 
 		return s.load(), true
@@ -128,7 +130,7 @@ func (s *trackState) key(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the play command, or nil when the cursor is on no loaded track.
 func (s *trackState) play() tea.Cmd {
-	items := s.from(s.pos.cursor, trackPlayLimit)
+	items := s.from(s.pos.Cursor, trackPlayLimit)
 	if len(items) == 0 {
 		return nil
 	}

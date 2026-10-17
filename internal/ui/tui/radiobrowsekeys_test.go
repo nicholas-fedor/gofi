@@ -12,6 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // TestStationBrowsePlay covers enter playing the station under the cursor from its resolved stream,
@@ -22,14 +24,14 @@ func TestStationBrowsePlay(t *testing.T) {
 
 	r := newBrowseRig(t)
 
-	cmd, ok := r.bs.key(enterKey)
+	cmd, ok := r.bs.key(keymap.Enter)
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "nothing has loaded to play")
 
 	r.dir.found[0].ResolvedURL = "https://stream.radioparadise.com/aac-320"
 	settle(t, r.bs, r.bs.start())
 
-	cmd, ok = r.bs.key(enterKey)
+	cmd, ok = r.bs.key(keymap.Enter)
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
@@ -60,7 +62,7 @@ func TestStationBrowseAdd(t *testing.T) {
 
 	settle(t, r.bs, r.bs.point(browseBoardCursor))
 
-	cmd, ok := r.bs.key(addKey)
+	cmd, ok := r.bs.key(keymap.Add)
 	require.True(t, ok)
 	assert.Equal(t, browseAddedMsg{err: nil, name: "NTS Radio 1"}, cmd())
 
@@ -93,17 +95,17 @@ func TestStationBrowseKeys(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, browsePicker{kind: pickTag, cursor: 0, open: true}, r.bs.picker)
 
-	_, ok = r.bs.key(sortMenuKey)
+	_, ok = r.bs.key(keymap.SortMenu)
 	assert.True(t, ok)
 	assert.Equal(t, pickSort, r.bs.picker.kind)
 
 	r.bs.picker.open = false
 
-	_, ok = r.bs.key(downKey)
+	_, ok = r.bs.key(keymap.Down)
 	assert.True(t, ok)
-	assert.Equal(t, 1, r.bs.pos.cursor)
+	assert.Equal(t, 1, r.bs.pos.Cursor)
 
-	for _, key := range []string{spaceKey, "n", "q", escKey} {
+	for _, key := range []string{keymap.Space, "n", "q", keymap.Esc} {
 		_, ok = r.bs.key(key)
 		assert.False(t, ok, key)
 	}
@@ -122,9 +124,9 @@ func TestStationBrowseTyping(t *testing.T) {
 
 	require.NotNil(t, r.bs.typeKey("n", "n"))
 	require.NotNil(t, r.bs.typeKey("t", "t"))
-	assert.Nil(t, r.bs.typeKey(leftKey, ""), "moving the caret starts no pause")
+	assert.Nil(t, r.bs.typeKey(keymap.Left, ""), "moving the caret starts no pause")
 	assert.Nil(t, r.bs.typeKey("ctrl+x", ""), "a key that types nothing starts no pause")
-	assert.Nil(t, r.bs.typeKey(rightKey, ""))
+	assert.Nil(t, r.bs.typeKey(keymap.Right, ""))
 	require.NotNil(t, r.bs.typeKey("s", "s"))
 	assert.Equal(t, "nts", r.bs.query.text())
 
@@ -138,16 +140,16 @@ func TestStationBrowseTyping(t *testing.T) {
 	assert.Equal(t, "nts", asked[len(asked)-1].Name)
 
 	r.bs.typeKey(backspaceKey, "")
-	settle(t, r.bs, r.bs.typeKey(enterKey, ""))
+	settle(t, r.bs, r.bs.typeKey(keymap.Enter, ""))
 	assert.False(t, r.bs.typing)
 
 	asked = r.dir.asked()
 	assert.Equal(t, "nt", asked[len(asked)-1].Name, "enter searches at once")
 
 	r.bs.typing = true
-	assert.Nil(t, r.bs.typeKey(enterKey, ""), "enter with the search unchanged asks nothing")
+	assert.Nil(t, r.bs.typeKey(keymap.Enter, ""), "enter with the search unchanged asks nothing")
 
-	for _, key := range []string{escKey, nextPanelKey, downKey} {
+	for _, key := range []string{keymap.Esc, keymap.NextFocus, keymap.Down} {
 		r.bs.typing = true
 		assert.Nil(t, r.bs.typeKey(key, ""), key)
 		assert.False(t, r.bs.typing, key)
@@ -169,15 +171,15 @@ func TestStationBrowseCountryQuery(t *testing.T) {
 	r.dir.countries = []browser.Count{{Name: "The United Kingdom", Code: "GB", Stations: 4000}}
 
 	settle(t, r.bs, r.bs.openPicker(pickCountry))
-	settle(t, r.bs, r.bs.pickKey(downKey))
-	settle(t, r.bs, r.bs.pickKey(enterKey))
+	settle(t, r.bs, r.bs.pickKey(keymap.Down))
+	settle(t, r.bs, r.bs.pickKey(keymap.Enter))
 
 	settle(t, r.bs, r.bs.openPicker(pickSort))
 	r.bs.picker.cursor = int(browseByName) - 1
-	settle(t, r.bs, r.bs.pickKey(enterKey))
+	settle(t, r.bs, r.bs.pickKey(keymap.Enter))
 
 	asked := r.dir.asked()
 	require.NotEmpty(t, asked)
-	assert.Equal(t, browser.Query{CountryCode: "GB", Order: browser.OrderName, Limit: defaultPageSize},
+	assert.Equal(t, browser.Query{CountryCode: "GB", Order: browser.OrderName, Limit: paging.DefaultPageSize},
 		asked[len(asked)-1])
 }

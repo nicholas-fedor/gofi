@@ -15,10 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// albumTracksLoader lists the tracks of an album in disc and track order, as
-// [sources.Browser.AlbumTracks] does.
+// albumTracksLoader lists the tracks of an album in disc and track order, as [sources.Browser.AlbumTracks] does.
 type albumTracksLoader func(ctx context.Context, album string) ([]sources.Track, error)
 
 // albumDetailState is the state of the album detail view: one album, its tracks once they load,
@@ -54,7 +55,7 @@ type albumDetailState struct {
 	// album is the album the view shows.
 	album sources.Album
 	// pos is the cursor and the first visible track.
-	pos list
+	pos paging.Position
 	// rows is how many tracks fit in the panel, or 0 until resize gives the panel height.
 	rows int
 	// gen is the generation the tracks were last asked for in.
@@ -115,7 +116,7 @@ func newAlbumDetail(album *sources.Album, ctrl Controls, call callFunc) *albumDe
 		plays:     heardPlays{plays: nil, found: nil},
 		now:       time.Now,
 		gone:      nil,
-		pos:       list{cursor: 0, offset: 0},
+		pos:       paging.Position{Cursor: 0, Offset: 0},
 		rows:      0,
 		gen:       0,
 		loaded:    false,
@@ -150,17 +151,17 @@ func (s *albumDetailState) addTrack() tea.Cmd {
 		return nil
 	}
 
-	items, ctrl := s.trackQueue()[s.pos.cursor:s.pos.cursor+1], s.ctrl
-	if s.pos.cursor < len(s.entries) && s.entries[s.pos.cursor].Availability != playlists.Available {
+	items, ctrl := s.trackQueue()[s.pos.Cursor:s.pos.Cursor+1], s.ctrl
+	if s.pos.Cursor < len(s.entries) && s.entries[s.pos.Cursor].Availability != playlists.Available {
 		return nil
 	}
 
-	if s.playlist && isGone(s.gone, &s.tracks[s.pos.cursor]) {
+	if s.playlist && isGone(s.gone, &s.tracks[s.pos.Cursor]) {
 		return nil
 	}
 
 	if s.builtin() != "" {
-		item, ok := s.builtinItem(s.pos.cursor)
+		item, ok := s.builtinItem(s.pos.Cursor)
 		if !ok {
 			return nil
 		}
@@ -184,21 +185,21 @@ func (s *albumDetailState) addTrack() tea.Cmd {
 //   - bool: whether the key was the view's to handle.
 func (s *albumDetailState) key(key string) (tea.Cmd, bool) {
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return s.play(), true
-	case addKey:
+	case keymap.Add:
 		return s.addTrack(), true
-	case addAlbumKey, addAlbumShiftKey:
+	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(), true
-	case escKey:
+	case keymap.Esc:
 		return func() tea.Msg { return albumBackMsg{} }, true
 	default:
-		if !listMoves(key) {
+		if !paging.Moves(key) {
 			return nil, false
 		}
 
-		s.pos.cursor = moved(s.pos.cursor, len(s.tracks), s.rows, key)
-		s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, len(s.tracks))
+		s.pos.Cursor = paging.Moved(s.pos.Cursor, len(s.tracks), s.rows, key)
+		s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, len(s.tracks))
 
 		return nil, true
 	}
@@ -224,7 +225,7 @@ func (s *albumDetailState) land(msg *albumTracksMsg) bool {
 	s.favorites = slices.Clone(msg.favorites)
 	s.plays = heardPlays{plays: slices.Clone(msg.plays.plays), found: slices.Clone(msg.plays.found)}
 	s.loaded = msg.err == nil
-	s.pos.cursor = max(min(s.pos.cursor, len(s.tracks)-1), 0)
+	s.pos.Cursor = max(min(s.pos.Cursor, len(s.tracks)-1), 0)
 
 	return true
 }
@@ -259,18 +260,18 @@ func (s *albumDetailState) play() tea.Cmd {
 		return nil
 	}
 
-	items, start, ctrl := s.queue(), s.pos.cursor, s.ctrl
+	items, start, ctrl := s.queue(), s.pos.Cursor, s.ctrl
 	if s.heldBack() {
 		return nil
 	}
 
 	switch {
 	case s.entries != nil:
-		items, start = ownQueue(s.entries, s.pos.cursor)
+		items, start = ownQueue(s.entries, s.pos.Cursor)
 	case s.builtin() != "":
-		items, start = s.builtinStart(s.pos.cursor)
+		items, start = s.builtinStart(s.pos.Cursor)
 	case s.playlist:
-		items, start = availableQueue(s.trackQueue(), s.tracks, s.pos.cursor, s.gone)
+		items, start = availableQueue(s.trackQueue(), s.tracks, s.pos.Cursor, s.gone)
 	default:
 		// An album plays from the track under the cursor.
 	}
@@ -324,7 +325,7 @@ func (s *albumDetailState) queue() []playback.Item {
 //   - height: the panel height in rows, including its border.
 func (s *albumDetailState) resize(height int) {
 	s.rows = detailTrackRows(height)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, len(s.tracks))
+	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, len(s.tracks))
 }
 
 // start readies the view for tracks asked for in a generation: it drops the tracks loaded so far,
@@ -337,7 +338,7 @@ func (s *albumDetailState) start(gen uint64) {
 	s.gen = gen
 	s.err, s.tracks, s.entries, s.loaded = nil, nil, nil, false
 	s.favorites, s.plays = nil, heardPlays{plays: nil, found: nil}
-	s.pos = list{cursor: 0, offset: 0}
+	s.pos = paging.Position{Cursor: 0, Offset: 0}
 }
 
 // trackQueue returns one queue item per track of the view, in order: an album's, as albumQueue

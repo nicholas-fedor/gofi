@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // clicker is a zone that a click of the left button acts on. Every zone tag is a comparable
@@ -43,7 +44,7 @@ type scroller interface {
 	//
 	// Parameters:
 	//   - model: the model the wheel changes.
-	//   - key: upKey for a step up, or downKey for a step down.
+	//   - key: keymap.Up for a step up, or keymap.Down for a step down.
 	//
 	// Returns:
 	//   - tea.Cmd: the command the step starts, or nil.
@@ -235,9 +236,9 @@ func (m *Model) mouseWheel(at tea.Mouse) tea.Cmd {
 
 	switch at.Button {
 	case tea.MouseWheelUp:
-		key = upKey
+		key = keymap.Up
 	case tea.MouseWheelDown:
-		key = downKey
+		key = keymap.Down
 	default:
 		return nil
 	}

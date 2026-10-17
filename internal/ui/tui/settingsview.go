@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Settings panel layout, from the 120x36 settings board.
@@ -72,22 +74,22 @@ const (
 //   - area: where the panel goes, including its border.
 //   - state: the Settings view.
 //   - pal: the styles to draw with.
-func drawSettings(cv *canvas.Canvas, area *rect, state *settingsState, pal *palette) {
-	inside := drawPanel(cv, area, &panelSpec{
-		title: settingsCopy, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
-		countCells: 0, dashes: 0, focused: true,
+func drawSettings(cv *canvas.Canvas, area *layout.Rect, state *settingsState, pal *style.Palette) {
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title: settingsCopy, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
+		CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 
 	drawSections(cv, &inside, state, pal)
 
-	divider := inside.col + sectionsWidth
-	for row := inside.row; row < inside.row+inside.height-1; row++ {
-		cv.Text(divider, row, edgeVertical, pal.border, 1)
+	divider := inside.Col + sectionsWidth
+	for row := inside.Row; row < inside.Row+inside.Height-1; row++ {
+		cv.Text(divider, row, style.EdgeVertical, pal.Border, 1)
 	}
 
 	paneCol := divider + 1 + paneGap
-	paneEnd := inside.col + inside.width - paneGap
-	pane := rect{col: paneCol, row: inside.row, width: paneEnd - paneCol, height: inside.height}
+	paneEnd := inside.Col + inside.Width - paneGap
+	pane := layout.Rect{Col: paneCol, Row: inside.Row, Width: paneEnd - paneCol, Height: inside.Height}
 
 	if state.section == sectionAppearance {
 		drawAppearance(cv, &pane, state, pal)
@@ -102,7 +104,7 @@ func drawSettings(cv *canvas.Canvas, area *rect, state *settingsState, pal *pale
 		look.cursor = stops[state.stop()]
 	}
 
-	pane.height = max(inside.height-1, 0)
+	pane.Height = max(inside.Height-1, 0)
 	drawPane(cv, &pane, lines, &look, pal)
 }
 
@@ -116,7 +118,7 @@ func drawSettings(cv *canvas.Canvas, area *rect, state *settingsState, pal *pale
 // Returns:
 //   - int: the number of visible theme rows.
 func themeRows(height, count int) int {
-	return max(min(count, height-borderCells-appearanceRows, themeListRows), 1)
+	return max(min(count, height-style.BorderCells-appearanceRows, themeListRows), 1)
 }
 
 // settingsSections returns the names of the settings sections, in display order.
@@ -137,27 +139,27 @@ func settingsSections() []string {
 //   - inside: the inside of the panel.
 //   - state: the Settings view.
 //   - pal: the styles to draw with.
-func drawSections(cv *canvas.Canvas, inside *rect, state *settingsState, pal *palette) {
-	fill, bold := pal.style(theme.Text, theme.SurfaceAlt, false), pal.style(theme.Text, theme.SurfaceAlt, true)
-	mark := pal.style(theme.Accent, theme.SurfaceAlt, false)
+func drawSections(cv *canvas.Canvas, inside *layout.Rect, state *settingsState, pal *style.Palette) {
+	fill, bold := pal.Style(theme.Text, theme.SurfaceAlt, false), pal.Style(theme.Text, theme.SurfaceAlt, true)
+	mark := pal.Style(theme.Accent, theme.SurfaceAlt, false)
 
 	if state.listFocus {
-		fill, bold, mark = pal.cursor, pal.cursorBold, pal.style(theme.Accent, theme.SelectionBg, false)
+		fill, bold, mark = pal.Cursor, pal.CursorBold, pal.Style(theme.Accent, theme.SelectionBg, false)
 	}
 
 	for i, name := range settingsSections() {
-		row := inside.row + 1 + i
-		style := pal.muted
+		row := inside.Row + 1 + i
+		paint := pal.Muted
 
 		if settingsSection(i) == state.section {
-			cv.Fill(inside.col, row, sectionsWidth, 1, fill)
-			cv.Text(inside.col, row, glyphSelected, mark, 1)
+			cv.Fill(inside.Col, row, sectionsWidth, 1, fill)
+			cv.Text(inside.Col, row, style.GlyphSelected, mark, 1)
 
-			style = bold
+			paint = bold
 		}
 
-		cv.Text(inside.col+sectionNameInset, row, name, style, sectionsWidth-sectionNameInset)
-		cv.Mark(inside.col, row, sectionsWidth, 1, settingsSectionZone{section: settingsSection(i)})
+		cv.Text(inside.Col+sectionNameInset, row, name, paint, sectionsWidth-sectionNameInset)
+		cv.Mark(inside.Col, row, sectionsWidth, 1, settingsSectionZone{section: settingsSection(i)})
 	}
 }
 
@@ -170,42 +172,44 @@ func drawSections(cv *canvas.Canvas, inside *rect, state *settingsState, pal *pa
 //   - pane: where the section goes.
 //   - state: the Settings view.
 //   - pal: the styles to draw with.
-func drawAppearance(cv *canvas.Canvas, pane *rect, state *settingsState, pal *palette) {
-	end := pane.col + pane.width
+func drawAppearance(cv *canvas.Canvas, pane *layout.Rect, state *settingsState, pal *style.Palette) {
+	end := pane.Col + pane.Width
 
-	cv.Text(pane.col, pane.row, appearanceTitle, pal.title, pane.width)
+	cv.Text(pane.Col, pane.Row, appearanceTitle, pal.Title, pane.Width)
 
 	keptName := ""
 	if row := state.rowOf(state.kept); row >= 0 {
-		keptName = state.choices[row].theme.Name + menuArrow
+		keptName = state.choices[row].theme.Name + style.MenuArrow
 	}
 
-	titleRow := pane.row + themeTitleRow
-	button := pal.style(theme.Text, theme.SurfaceAlt, false)
+	titleRow := pane.Row + themeTitleRow
+	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
 
-	cv.Text(pane.col, titleRow, themeTitle, pal.text, pane.width)
+	cv.Text(pane.Col, titleRow, themeTitle, pal.Text, pane.Width)
 
-	cols := drawRightAligned(cv, end, titleRow, buttonGap, []segment{
-		{style: button, text: themeNewCopy},
-		{style: button, text: themeImportCopy},
-		{style: button, text: themeExportCopy},
-		{style: pal.accentBold, text: keptName},
+	cols := drawRightAligned(cv, end, titleRow, buttonGap, []style.Segment{
+		{Style: button, Text: themeNewCopy},
+		{Style: button, Text: themeImportCopy},
+		{Style: button, Text: themeExportCopy},
+		{Style: pal.AccentBold, Text: keptName},
 	})
 	cv.Mark(cols[0], titleRow, canvas.Width(themeNewCopy), 1, themeNewZone{})
 	cv.Mark(cols[1], titleRow, canvas.Width(themeImportCopy), 1, themeImportZone{})
 	cv.Mark(cols[2], titleRow, canvas.Width(themeExportCopy), 1, themeExportZone{})
-	cv.Text(pane.col, titleRow+1, canvas.Fit(themeNote, pane.width), pal.dim, -1)
+	cv.Text(pane.Col, titleRow+1, canvas.Fit(themeNote, pane.Width), pal.Dim, -1)
 
-	listTop := pane.row + themeListTop
-	visible := max(min(len(state.choices), pane.height-appearanceRows, themeListRows), 0)
+	listTop := pane.Row + themeListTop
+	visible := max(min(len(state.choices), pane.Height-appearanceRows, themeListRows), 0)
 	below := listTop + visible
 
-	drawRule(cv, pane.col, listTop-1, pane.width, pal.border)
-	drawThemeList(cv, &rect{col: pane.col, row: listTop, width: pane.width, height: visible}, state, pal)
-	drawRule(cv, pane.col, below, pane.width, pal.border)
-	cv.Text(pane.col, below+previewGap, canvas.Fit(previewHint, pane.width), pal.dim, -1)
-	drawAppearanceChoice(cv, &rect{col: pane.col, row: below + choiceGap, width: pane.width, height: 1}, state, pal)
-	cv.Text(pane.col, below+choiceGap+1, canvas.Fit(appearanceNote, pane.width), pal.dim, -1)
+	style.DrawRule(cv, pane.Col, listTop-1, pane.Width, pal.Border)
+	drawThemeList(cv, &layout.Rect{Col: pane.Col, Row: listTop, Width: pane.Width, Height: visible}, state, pal)
+	style.DrawRule(cv, pane.Col, below, pane.Width, pal.Border)
+	cv.Text(pane.Col, below+previewGap, canvas.Fit(previewHint, pane.Width), pal.Dim, -1)
+
+	choice := layout.Rect{Col: pane.Col, Row: below + choiceGap, Width: pane.Width, Height: 1}
+	drawAppearanceChoice(cv, &choice, state, pal)
+	cv.Text(pane.Col, below+choiceGap+1, canvas.Fit(appearanceNote, pane.Width), pal.Dim, -1)
 }
 
 // drawAppearanceChoice draws the appearance choice: its title at the left and Auto, Dark and Light at the
@@ -217,32 +221,32 @@ func drawAppearance(cv *canvas.Canvas, pane *rect, state *settingsState, pal *pa
 //   - line: where the row goes.
 //   - state: the Settings view.
 //   - pal: the styles to draw with.
-func drawAppearanceChoice(cv *canvas.Canvas, line *rect, state *settingsState, pal *palette) {
-	title := pal.text
+func drawAppearanceChoice(cv *canvas.Canvas, line *layout.Rect, state *settingsState, pal *style.Palette) {
+	title := pal.Text
 	if state.focus == focusAppearance && !state.listFocus {
-		cv.Fill(line.col, line.row, line.width, 1, pal.cursor)
+		cv.Fill(line.Col, line.Row, line.Width, 1, pal.Cursor)
 
-		title = pal.cursorBold
+		title = pal.CursorBold
 	}
 
-	cv.Text(line.col, line.row, appearanceTitle, title, line.width)
+	cv.Text(line.Col, line.Row, appearanceTitle, title, line.Width)
 
 	modes := appearanceModes()
-	pills := make([]segment, 0, len(modes))
+	pills := make([]style.Segment, 0, len(modes))
 
 	for _, mode := range modes {
-		style := pal.style(theme.TextMuted, theme.SurfaceAlt, false)
+		paint := pal.Style(theme.TextMuted, theme.SurfaceAlt, false)
 		if mode == state.pick.mode {
-			style = pal.style(theme.AccentFg, theme.Accent, true)
+			paint = pal.Style(theme.AccentFg, theme.Accent, true)
 		}
 
-		pills = append(pills, segment{style: style, text: " " + appearanceLabel(mode) + " "})
+		pills = append(pills, style.Segment{Style: paint, Text: " " + appearanceLabel(mode) + " "})
 	}
 
-	cols := drawRightAligned(cv, line.col+line.width, line.row, pillGap, pills)
+	cols := drawRightAligned(cv, line.Col+line.Width, line.Row, pillGap, pills)
 
 	for i, mode := range modes {
-		cv.Mark(cols[i], line.row, canvas.Width(pills[i].text), 1, appearanceZone{mode: mode})
+		cv.Mark(cols[i], line.Row, canvas.Width(pills[i].Text), 1, appearanceZone{mode: mode})
 	}
 }
 
@@ -276,10 +280,10 @@ func appearanceLabel(mode string) string {
 //
 // Returns:
 //   - []int: the first column of each segment.
-func drawRightAligned(cv *canvas.Canvas, end, row, gap int, segments []segment) []int {
+func drawRightAligned(cv *canvas.Canvas, end, row, gap int, segments []style.Segment) []int {
 	width := gap * (len(segments) - 1)
 	for _, seg := range segments {
-		width += canvas.Width(seg.text)
+		width += canvas.Width(seg.Text)
 	}
 
 	col := end - width
@@ -288,7 +292,7 @@ func drawRightAligned(cv *canvas.Canvas, end, row, gap int, segments []segment) 
 	for _, seg := range segments {
 		cols = append(cols, col)
 
-		col += cv.Text(col, row, seg.text, seg.style, -1) + gap
+		col += cv.Text(col, row, seg.Text, seg.Style, -1) + gap
 	}
 
 	return cols

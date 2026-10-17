@@ -7,6 +7,9 @@ import (
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // sourceMenu is the state of the source menu, which hangs under the source picker of the open
@@ -38,10 +41,6 @@ type menuEntry struct {
 	// counted reports whether count is known.
 	counted bool
 }
-
-// sourceMenuKey opens and closes the source menu, as the keymap and help overlay boards bind it.
-// It pairs with ctrl+r, which refreshes the source.
-const sourceMenuKey = "ctrl+s"
 
 // openMenu opens the source menu over the open view, with the cursor on the source it lists.
 func (m *Model) openMenu() {
@@ -96,8 +95,8 @@ func (m *Model) menuSources() []menuEntry {
 }
 
 // menuPress handles a key press while the source menu is open. The movement keys move the cursor,
-// enter makes the source under it the one the open view lists, and esc or sourceMenuKey closes
-// the menu. sortMenuKey opens the sort menu in its place where the open view has a sort picker.
+// enter makes the source under it the one the open view lists, and esc or keymap.SourceMenu closes
+// the menu. keymap.SortMenu opens the sort menu in its place where the open view has a sort picker.
 // The quit keys still quit, and every other key does nothing until the menu closes.
 //
 // Parameters:
@@ -113,8 +112,8 @@ func (m *Model) menuPress(key string) tea.Cmd {
 	case "q", "ctrl+c":
 		return tea.Quit
 	case "up", "k", "down", "j":
-		menu.cursor = moved(menu.cursor, len(menu.entries), 0, key)
-	case enterKey:
+		menu.cursor = paging.Moved(menu.cursor, len(menu.entries), 0, key)
+	case keymap.Enter:
 		menu.open = false
 
 		if menu.cursor >= len(menu.entries) {
@@ -122,9 +121,9 @@ func (m *Model) menuPress(key string) tea.Cmd {
 		}
 
 		return m.chooseListed(menu.entries[menu.cursor].key)
-	case "esc", sourceMenuKey:
+	case "esc", keymap.SourceMenu:
 		menu.open = false
-	case sortMenuKey:
+	case keymap.SortMenu:
 		if m.sortAllowed() {
 			m.openSort()
 		}

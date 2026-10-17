@@ -13,6 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // modeRow is the controls row of the transports the mode icon tests draw on a five-row canvas.
@@ -97,22 +99,22 @@ func TestModeIconGlyphs(t *testing.T) {
 		repeat    playback.Repeat
 		repeatBox bool
 	}{
-		{name: "shuffle off", st: &playing, cells: glyphShuffle + " ", style: pal.dim},
-		{name: "shuffle on", st: &playing, shuffle: true, cells: glyphShuffle + " ", style: pal.accent},
-		{name: "repeat off", st: &playing, repeatBox: true, cells: glyphRepeat + " ", style: pal.dim},
+		{name: "shuffle off", st: &playing, cells: style.GlyphShuffle + " ", style: pal.Dim},
+		{name: "shuffle on", st: &playing, shuffle: true, cells: style.GlyphShuffle + " ", style: pal.Accent},
+		{name: "repeat off", st: &playing, repeatBox: true, cells: style.GlyphRepeat + " ", style: pal.Dim},
 		{
-			name: "repeat all", st: &playing, repeat: playback.RepeatAll, repeatBox: true, cells: glyphRepeat + " ",
-			style: pal.accent,
+			name: "repeat all", st: &playing, repeat: playback.RepeatAll, repeatBox: true, cells: style.GlyphRepeat + " ",
+			style: pal.Accent,
 		},
 		{
 			name: "repeat one", st: &playing, repeat: playback.RepeatOne, repeatBox: true, cells: glyphRepeatOne,
-			style: pal.accent,
+			style: pal.Accent,
 		},
-		{name: "idle shuffle off", st: &idle, cells: glyphShuffle + " ", style: pal.border},
-		{name: "idle repeat off", st: &idle, repeatBox: true, cells: glyphRepeat + " ", style: pal.border},
+		{name: "idle shuffle off", st: &idle, cells: style.GlyphShuffle + " ", style: pal.Border},
+		{name: "idle repeat off", st: &idle, repeatBox: true, cells: style.GlyphRepeat + " ", style: pal.Border},
 		{
 			name: "idle repeat one", st: &idle, repeat: playback.RepeatOne, repeatBox: true, cells: glyphRepeatOne,
-			style: pal.accent,
+			style: pal.Accent,
 		},
 	}
 
@@ -163,7 +165,7 @@ func TestModeZones(t *testing.T) {
 			}
 		}
 
-		for key, left := range map[string]int{shuffleKey: tr.shuffleStart(), repeatKey: tr.repeatStart()} {
+		for key, left := range map[string]int{keymap.Shuffle: tr.shuffleStart(), keymap.Repeat: tr.repeatStart()} {
 			for _, col := range []int{left, left + 1} {
 				zone, ok := zones.At(col, modeRow)
 				require.True(t, ok, "%s at %d", key, col)
@@ -190,10 +192,10 @@ func TestModeIconClicks(t *testing.T) {
 		r.ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 		r.ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
 
-		col, row := r.cellOf(t, glyphShuffle, from)
+		col, row := r.cellOf(t, style.GlyphShuffle, from)
 		r.click(t, col+1, row)
 
-		col, row = r.cellOf(t, glyphRepeat, from)
+		col, row = r.cellOf(t, style.GlyphRepeat, from)
 		r.click(t, col, row)
 	}
 }

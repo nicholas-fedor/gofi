@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // nowViewDetail is one row of the Now playing view's details: a label, its value, and a note
@@ -46,8 +48,8 @@ const (
 func nowViewDetails(item *playback.Item, gain playback.AppliedGain, from *nowViewSources) []nowViewDetail {
 	var details []nowViewDetail
 
-	if format := formatText(item.Format); format != "" {
-		details = append(details, nowViewDetail{label: nowViewFormatLabel, value: format, note: ""})
+	if encoding := formatText(item.Format); encoding != "" {
+		details = append(details, nowViewDetail{label: nowViewFormatLabel, value: encoding, note: ""})
 	}
 
 	if gain.Source != playback.GainNone {
@@ -75,18 +77,18 @@ func nowViewDetails(item *playback.Item, gain playback.AppliedGain, from *nowVie
 //   - inside: the inside of the panel.
 //   - details: the details, in display order.
 //   - pal: the styles to draw with.
-func drawNowViewDetails(cv *canvas.Canvas, inside *rect, details []nowViewDetail, pal *palette) {
-	col := inside.col + nowViewInfoCol
+func drawNowViewDetails(cv *canvas.Canvas, inside *layout.Rect, details []nowViewDetail, pal *style.Palette) {
+	col := inside.Col + nowViewInfoCol
 
 	for i, detail := range details {
-		row := inside.row + nowViewDetailRow + i
+		row := inside.Row + nowViewDetailRow + i
 		valueCol := col + nowViewValueCol
 
-		nowViewTextAt(cv, inside, col, row, canvas.Fit(detail.label, nowViewValueCol-1), pal.dim)
-		nowViewTextAt(cv, inside, valueCol, row, detail.value, pal.muted)
+		nowViewTextAt(cv, inside, col, row, canvas.Fit(detail.label, nowViewValueCol-1), pal.Dim)
+		nowViewTextAt(cv, inside, valueCol, row, detail.value, pal.Muted)
 
 		if detail.note != "" {
-			nowViewTextAt(cv, inside, valueCol+canvas.Width(detail.value), row, detail.note, pal.dim)
+			nowViewTextAt(cv, inside, valueCol+canvas.Width(detail.value), row, detail.note, pal.Dim)
 		}
 	}
 }

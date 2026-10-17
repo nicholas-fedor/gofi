@@ -10,6 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Queue text no board shows, for a live stream such as a radio station, which has no length.
@@ -56,14 +58,14 @@ func queueCount(entries []playback.Entry) string {
 	var parts []string
 
 	if tracks > 0 {
-		parts = append(parts, counted(tracks, trackNoun, tracksNoun)+separator+queueTotal(total))
+		parts = append(parts, format.Count(tracks, trackNoun, tracksNoun)+style.Separator+queueTotal(total))
 	}
 
 	if stations > 0 {
-		parts = append(parts, counted(stations, stationNoun, stationsNoun))
+		parts = append(parts, format.Count(stations, stationNoun, stationsNoun))
 	}
 
-	return strings.Join(parts, separator)
+	return strings.Join(parts, style.Separator)
 }
 
 // queueTotal formats a total time to the nearest minute, such as "1 h 38 min" or "38 min".
@@ -104,7 +106,7 @@ func queueFooter(count, playing int) string {
 		upNext--
 	}
 
-	return "played " + thousands(played) + separator + "up next " + thousands(upNext)
+	return "played " + format.Thousands(played) + style.Separator + "up next " + format.Thousands(upNext)
 }
 
 // queueLength formats an entry's length for the Queue view: live for a live entry, nothing when
@@ -122,7 +124,7 @@ func queueLength(item *playback.Item) string {
 	case item.Duration <= 0:
 		return ""
 	default:
-		return clock(item.Duration)
+		return format.Clock(item.Duration)
 	}
 }
 
@@ -139,7 +141,7 @@ func entryLength(item *playback.Item) string {
 		return liveLength
 	}
 
-	return clock(item.Duration)
+	return format.Clock(item.Duration)
 }
 
 // isLive reports whether an entry is a live stream, such as a radio station, which has no length.

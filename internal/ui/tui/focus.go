@@ -7,6 +7,11 @@ import (
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // panelFocus is the panel of the full layout that has focus. It draws its border in the focus
@@ -41,9 +46,9 @@ const sidebarEnds = 2
 //   - []panelFocus: the panels, in the order tab moves through them.
 func focusOrder(width, height int) []panelFocus {
 	switch {
-	case modeFor(width, height) != modeFull:
+	case layout.For(width, height) != layout.Full:
 		return []panelFocus{focusMain}
-	case showsUpNext(width, height):
+	case layout.ShowsUpNext(width, height):
 		return []panelFocus{focusSidebar, focusMain, focusUpNext}
 	default:
 		return []panelFocus{focusSidebar, focusMain}
@@ -63,7 +68,7 @@ func focusOrder(width, height int) []panelFocus {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was focus's to handle.
 func (m *Model) focusKey(key string) (tea.Cmd, bool) {
-	if modeFor(m.width, m.height) != modeFull || m.view.menuOpen() || m.view.sources.removing != "" {
+	if layout.For(m.width, m.height) != layout.Full || m.view.menuOpen() || m.view.sources.removing != "" {
 		return nil, false
 	}
 
@@ -136,10 +141,10 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 	targets := m.sidebarRows()
 
 	switch {
-	case key == enterKey:
+	case key == keymap.Enter:
 		return targets[min(m.view.sidebar, len(targets)-1)].click(m), true
-	case listMoves(key):
-		m.view.sidebar = moved(m.view.sidebar, len(targets), len(targets), key)
+	case paging.Moves(key):
+		m.view.sidebar = paging.Moved(m.view.sidebar, len(targets), len(targets), key)
 
 		return nil, true
 	default:
@@ -174,7 +179,7 @@ func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - []clicker: the rows' zones, as sidebarTargets returns them.
 func (m *Model) sidebarRows() []clicker {
-	return sidebarTargets(&m.view, sidebarRoom(panelHeight(m.height)-borderCells))
+	return sidebarTargets(&m.view, sidebarRoom(panelHeight(m.height)-style.BorderCells))
 }
 
 // revealNext scrolls the Up next panel so the entry under its cursor shows.
@@ -192,9 +197,9 @@ func (m *Model) revealNext() {
 //   - bool: false for any other key.
 func focusStep(key string) (int, bool) {
 	switch key {
-	case nextPanelKey:
+	case keymap.NextFocus:
 		return 1, true
-	case prevFocusKey:
+	case keymap.PrevFocus:
 		return -1, true
 	default:
 		return 0, false
@@ -287,5 +292,5 @@ func sidebarCursor(vw *view, room int) any {
 // Returns:
 //   - int: the rows.
 func upNextRows(height int) int {
-	return panelHeight(height) - borderCells
+	return panelHeight(height) - style.BorderCells
 }

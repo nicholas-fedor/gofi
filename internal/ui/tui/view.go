@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // shelf is the state of one listing of album rows and the detail that opens from it: the Albums
@@ -16,7 +17,7 @@ type shelf struct {
 	// albums holds the rows that have loaded: the albums of the active source, most recently added
 	// first, or the albums of one artist while the artist filter is set, or the playlists of the
 	// Playlists view's source.
-	albums *window[sources.Album]
+	albums *paging.Window[sources.Album]
 	// detail is the album or playlist detail shown in place of the list, or nil while the list
 	// shows.
 	detail *albumDetailState
@@ -28,7 +29,7 @@ type shelf struct {
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid albumGrid
 	// albumList is the cursor and scroll position of the list.
-	albumList list
+	albumList paging.Position
 	// playlists reports whether the rows are playlists, as the Playlists view's are.
 	playlists bool
 	// creates reports whether the list ends with a row that creates a playlist, as the list of
@@ -141,9 +142,9 @@ type view struct {
 func newView(ctx context.Context, opts *Options, lineup *sourceSet) view {
 	return view{
 		shelf: shelf{
-			albums: newWindow[sources.Album](defaultPageSize), detail: nil, source: "", held: "",
+			albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), detail: nil, source: "", held: "",
 			grid:      albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
-			albumList: list{cursor: 0, offset: 0}, playlists: false, creates: false,
+			albumList: paging.Position{Cursor: 0, Offset: 0}, playlists: false, creates: false,
 		},
 		lists:      newPlaylistsState(ctx),
 		now:        time.Now,

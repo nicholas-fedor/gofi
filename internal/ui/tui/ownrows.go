@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // builtinRow returns the row of Favorites or Recently played at a place: its icon, title, artist,
@@ -173,7 +174,7 @@ func builtinMeta(detail *albumDetailState) string {
 	}
 
 	if detail.builtin() == recentRef {
-		return plural(len(detail.plays.plays), playsNoun)
+		return format.Plural(len(detail.plays.plays), playsNoun)
 	}
 
 	parts := make([]string, 0, len(favorites.Kinds()))
@@ -188,7 +189,7 @@ func builtinMeta(detail *albumDetailState) string {
 		}
 
 		if count > 0 {
-			parts = append(parts, plural(count, kind.String()))
+			parts = append(parts, format.Plural(count, kind.String()))
 		}
 	}
 

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // labels returns the labels of the lines the cursor stops on, top down.
@@ -65,22 +66,22 @@ func TestNotifyLines(t *testing.T) {
 		{
 			"running",
 			desktopCheck{check: doctor.Check{}, asked: true, done: false},
-			textValue(glyphLoading, theme.Accent, checkingCopy, theme.TextMuted),
+			textValue(style.GlyphLoading, theme.Accent, checkingCopy, theme.TextMuted),
 		},
 		{
 			"warning",
 			desktopCheck{check: doctor.Check{Warn: "no service"}, asked: true, done: true},
-			textValue(glyphSignIn, theme.Warning, "no service", theme.TextMuted),
+			textValue(style.GlyphSignIn, theme.Warning, "no service", theme.TextMuted),
 		},
 		{
 			"failed",
 			desktopCheck{check: doctor.Check{Err: errors.New("broken")}, asked: true, done: true},
-			textValue(glyphFailed, theme.Error, "broken", theme.TextMuted),
+			textValue(style.GlyphFailed, theme.Error, "broken", theme.TextMuted),
 		},
 		{
 			"passed",
 			desktopCheck{check: doctor.Check{Detail: "fine"}, asked: true, done: true},
-			textValue(glyphDone, theme.Success, "fine", theme.TextMuted),
+			textValue(style.GlyphDone, theme.Success, "fine", theme.TextMuted),
 		},
 	}
 

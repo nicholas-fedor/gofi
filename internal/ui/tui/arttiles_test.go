@@ -233,7 +233,7 @@ func TestLoadArtNewTheme(t *testing.T) {
 	assert.Equal(t, 1, m.view.artwork.memo.count())
 	assert.Len(t, covers.loads, 2)
 
-	surface, ok := m.palette.theme.RGB(theme.Surface)
+	surface, ok := m.palette.Theme.RGB(theme.Surface)
 	require.True(t, ok)
 
 	key, ok := m.view.artwork.key(sources.LocalKey, coverRef, playerTile(), surface)

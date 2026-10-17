@@ -7,8 +7,13 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // browsePlace is where a filter picker shows on Browse's filter row.
@@ -44,9 +49,9 @@ const (
 	browseTitle = "Browse"
 	// browseSearchCopy is the hint in the empty search field.
 	browseSearchCopy = "Search stations…"
-	// browseLoadingCopy follows glyphLoading while the first stations load.
+	// browseLoadingCopy follows style.GlyphLoading while the first stations load.
 	browseLoadingCopy = " loading stations from radio-browser.info…"
-	// browseOfflineCopy follows glyphFailed when the directory does not answer.
+	// browseOfflineCopy follows style.GlyphFailed when the directory does not answer.
 	browseOfflineCopy = "radio-browser.info offline"
 	// noBrowseCopy is the one row of a query that found no station. No board shows it.
 	noBrowseCopy = "No stations found"
@@ -55,7 +60,7 @@ const (
 )
 
 // browseHints are the view keys at the right of the search row, the back hint last.
-var browseHints = []string{"enter play", "a add to stations", favoriteKey + " favorite", browseBackHint}
+var browseHints = []string{"enter play", "a add to stations", keymap.Favorite + " favorite", browseBackHint}
 
 // drawBrowse draws Browse in the Radio panel's place: the search field and the view keys, the
 // filter pickers, the stations found, the count in the title, the visible range in the bottom
@@ -71,36 +76,37 @@ var browseHints = []string{"enter play", "a add to stations", favoriteKey + " fa
 //   - streams: the favorite stations' stream addresses, which mark their stations.
 //   - pal: the styles to draw with.
 func drawBrowse(
-	cv *canvas.Canvas, area *rect, st *playback.State, bs *browseState, streams map[string]bool, pal *palette,
+	cv *canvas.Canvas, area *layout.Rect, st *playback.State, bs *browseState, streams map[string]bool,
+	pal *style.Palette,
 ) {
-	length, _ := bs.results.length()
-	visible := max(area.height-borderCells-browseHead, 0)
-	offset := scrolled(bs.pos.offset, bs.pos.cursor, visible, bs.results.bound())
+	length, _ := bs.results.Length()
+	visible := max(area.Height-style.BorderCells-browseHead, 0)
+	offset := paging.Scrolled(bs.pos.Offset, bs.pos.Cursor, visible, bs.results.Bound())
 
-	spec := panelSpec{
-		title: browseTitle, count: browseCount(bs), footer: "", background: theme.Background, toolbar: nil,
-		menus: browseSortMenus(bs, pal), countCells: 0, dashes: 0, focused: true,
+	spec := style.Panel{
+		Title: browseTitle, Count: browseCount(bs), Footer: "", Background: theme.Background, Toolbar: nil,
+		Menus: browseSortMenus(bs, pal), CountCells: 0, Dashes: 0, Focused: true,
 	}
 
 	if length > 0 {
-		spec.footer = rangeText(offset, visible, length, countText(bs.results))
+		spec.Footer = rangeText(offset, visible, length, countText(bs.results))
 	}
 
-	inside := drawPanel(cv, area, &spec, pal)
-	sortCol := menusCol(area, spec.menus)
+	inside := style.DrawPanel(cv, area, &spec, pal)
+	sortCol := style.MenusCol(area, spec.Menus)
 
-	cv.Mark(sortCol, area.row, menusWidth(spec.menus), 1, browsePickerZone{kind: pickSort})
+	cv.Mark(sortCol, area.Row, style.MenusWidth(spec.Menus), 1, browsePickerZone{kind: pickSort})
 	drawBrowseSearch(cv, &inside, bs, pal)
 
 	places := drawBrowseFilters(cv, &inside, bs, pal)
 
-	if inside.height >= browseHead {
+	if inside.Height >= browseHead {
 		cols := browseLayout(&inside)
-		head := rect{col: inside.col, row: inside.row + browseTableRow, width: inside.width, height: headerRows}
-		rows := rect{col: inside.col, row: head.row + headerRows, width: inside.width, height: visible}
+		head := layout.Rect{Col: inside.Col, Row: inside.Row + browseTableRow, Width: inside.Width, Height: headerRows}
+		rows := layout.Rect{Col: inside.Col, Row: head.Row + headerRows, Width: inside.Width, Height: visible}
 		playing, _ := radioCurrent(st)
 
-		drawTable(cv, &head, &table{columns: cols.all(), rows: nil, markerCol: inside.col, cursor: 0, others: 1}, pal)
+		drawTable(cv, &head, &table{columns: cols.all(), rows: nil, markerCol: inside.Col, cursor: 0, others: 1}, pal)
 		drawBrowseRows(cv, &rows, bs, offset, &browseMarks{playing: &playing, streams: streams}, pal)
 	}
 
@@ -111,9 +117,9 @@ func drawBrowse(
 	default:
 		for _, place := range places {
 			if place.kind == bs.picker.kind {
-				hang := rect{
-					col: area.col, row: inside.row + browseFilterRow, width: area.width,
-					height: area.row + area.height - inside.row - browseFilterRow,
+				hang := layout.Rect{
+					Col: area.Col, Row: inside.Row + browseFilterRow, Width: area.Width,
+					Height: area.Row + area.Height - inside.Row - browseFilterRow,
 				}
 
 				drawBrowseMenu(cv, &hang, place.value, bs, pal)
@@ -131,12 +137,12 @@ func drawBrowse(
 // Returns:
 //   - string: the count, or "" while no station has loaded.
 func browseCount(bs *browseState) string {
-	length, _ := bs.results.length()
+	length, _ := bs.results.Length()
 	if length == 0 {
 		return ""
 	}
 
-	return countText(bs.results) + " " + noun(length, "station")
+	return countText(bs.results) + " " + format.Noun(length, "station")
 }
 
 // browseSortMenus returns the sort picker of the panel's top border, in the accent color while
@@ -147,16 +153,16 @@ func browseCount(bs *browseState) string {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the picker's label and its value.
-func browseSortMenus(bs *browseState, pal *palette) []segment {
-	value := pal.style(theme.TextMuted, theme.Background, false)
+//   - []style.Segment: the picker's label and its value.
+func browseSortMenus(bs *browseState, pal *style.Palette) []style.Segment {
+	value := pal.Style(theme.TextMuted, theme.Background, false)
 	if bs.picker.open && bs.picker.kind == pickSort {
-		value = pal.style(theme.Accent, theme.Background, false)
+		value = pal.Style(theme.Accent, theme.Background, false)
 	}
 
-	return []segment{
-		{style: pal.style(theme.TextDim, theme.Background, false), text: sortPrefix},
-		{style: value, text: bs.filters.value(pickSort) + menuArrow},
+	return []style.Segment{
+		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: sortPrefix},
+		{Style: value, Text: bs.filters.value(pickSort) + style.MenuArrow},
 	}
 }
 
@@ -170,15 +176,15 @@ func browseSortMenus(bs *browseState, pal *palette) []segment {
 //   - inside: the inside of the panel.
 //   - bs: Browse's state.
 //   - pal: the styles to draw with.
-func drawBrowseSearch(cv *canvas.Canvas, inside *rect, bs *browseState, pal *palette) {
-	col, row := inside.col+1, inside.row
-	width := max(min(browseSearchWidth, inside.width-borderCells), 0)
-	fill := pal.style(theme.Text, theme.SurfaceAlt, false)
+func drawBrowseSearch(cv *canvas.Canvas, inside *layout.Rect, bs *browseState, pal *style.Palette) {
+	col, row := inside.Col+1, inside.Row
+	width := max(min(browseSearchWidth, inside.Width-style.BorderCells), 0)
+	fill := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	room := max(width-browseSearchText-caretCells, 0)
 	text := col + browseSearchText
 
 	cv.Fill(col, row, width, 1, fill)
-	cv.Text(col+1, row, "/", pal.style(theme.Accent, theme.SurfaceAlt, true), 1)
+	cv.Text(col+1, row, "/", pal.Style(theme.Accent, theme.SurfaceAlt, true), 1)
 
 	switch {
 	case bs.typing:
@@ -189,21 +195,21 @@ func drawBrowseSearch(cv *canvas.Canvas, inside *rect, bs *browseState, pal *pal
 
 		text += cv.Text(text, row, before, fill, -1)
 
-		cv.Text(text, row, glyphCaret, pal.style(theme.Accent, theme.SurfaceAlt, false), caretCells)
+		cv.Text(text, row, style.GlyphCaret, pal.Style(theme.Accent, theme.SurfaceAlt, false), caretCells)
 		cv.Text(text+caretCells, row, after, fill, max(col+width-text-caretCells, 0))
 	case bs.query.empty():
-		cv.Text(text, row, canvas.Fit(browseSearchCopy, room), pal.style(theme.TextDim, theme.SurfaceAlt, false), room)
+		cv.Text(text, row, canvas.Fit(browseSearchCopy, room), pal.Style(theme.TextDim, theme.SurfaceAlt, false), room)
 	default:
 		cv.Text(text, row, canvas.FitTail(bs.query.text(), room), fill, room)
 	}
 
 	cv.Mark(col, row, width, 1, browseSearchZone{})
 
-	hint := strings.Join(browseHints, separator)
-	start := inside.col + inside.width - 1 - canvas.Width(hint)
+	hint := strings.Join(browseHints, style.Separator)
+	start := inside.Col + inside.Width - 1 - canvas.Width(hint)
 
 	if start > col+width {
-		cv.Text(start, row, hint, pal.style(theme.TextDim, theme.Background, false), -1)
+		cv.Text(start, row, hint, pal.Style(theme.TextDim, theme.Background, false), -1)
 		cv.Mark(start+canvas.Width(hint)-canvas.Width(browseBackHint), row, canvas.Width(browseBackHint), 1,
 			browseBackZone{})
 	}
@@ -222,21 +228,21 @@ func drawBrowseSearch(cv *canvas.Canvas, inside *rect, bs *browseState, pal *pal
 //
 // Returns:
 //   - []browsePlace: where each picker shows.
-func drawBrowseFilters(cv *canvas.Canvas, inside *rect, bs *browseState, pal *palette) []browsePlace {
-	col, row, end := inside.col+1, inside.row+browseFilterRow, inside.col+inside.width-1
-	label := pal.style(theme.TextDim, theme.Background, false)
-	muted := pal.style(theme.TextMuted, theme.Background, false)
+func drawBrowseFilters(cv *canvas.Canvas, inside *layout.Rect, bs *browseState, pal *style.Palette) []browsePlace {
+	col, row, end := inside.Col+1, inside.Row+browseFilterRow, inside.Col+inside.Width-1
+	label := pal.Style(theme.TextDim, theme.Background, false)
+	muted := pal.Style(theme.TextMuted, theme.Background, false)
 	places := make([]browsePlace, 0, int(pickCodec))
 
 	for _, kind := range []pickKind{pickTag, pickCountry, pickLanguage, pickCodec} {
 		value := muted
 		if bs.picker.open && bs.picker.kind == kind {
-			value = pal.style(theme.Accent, theme.Background, false)
+			value = pal.Style(theme.Accent, theme.Background, false)
 		}
 
-		lead, shown := "", bs.filters.value(kind)+menuArrow
+		lead, shown := "", bs.filters.value(kind)+style.MenuArrow
 		if len(places) > 0 {
-			lead = separator
+			lead = style.Separator
 		}
 
 		width := canvas.Width(lead + kind.label() + " " + shown)
@@ -270,20 +276,20 @@ func drawBrowseFilters(cv *canvas.Canvas, inside *rect, bs *browseState, pal *pa
 //   - picker: the column of the picker's value, which the names line up under.
 //   - bs: Browse's state.
 //   - pal: the styles to draw with.
-func drawBrowseMenu(cv *canvas.Canvas, hang *rect, picker int, bs *browseState, pal *palette) {
-	plain := pal.style(theme.Text, theme.Surface, false)
-	dim := pal.style(theme.TextDim, theme.Surface, false)
+func drawBrowseMenu(cv *canvas.Canvas, hang *layout.Rect, picker int, bs *browseState, pal *style.Palette) {
+	plain := pal.Style(theme.Text, theme.Surface, false)
+	dim := pal.Style(theme.TextDim, theme.Surface, false)
 	choices := bs.choices(bs.picker.kind)
 	rows := make([]menuRow, 0, len(choices))
 
 	for _, choice := range choices {
 		shown := menuRow{
 			mark: "", name: choice.name, label: "", markStyle: plain, nameStyle: plain,
-			labelStyle: pal.style(theme.TextMuted, theme.Surface, false),
+			labelStyle: pal.Style(theme.TextMuted, theme.Surface, false),
 		}
 
 		if choice.count > 0 {
-			shown.label = thousands(choice.count)
+			shown.label = format.Thousands(choice.count)
 		}
 
 		if choice.note {
@@ -293,10 +299,10 @@ func drawBrowseMenu(cv *canvas.Canvas, hang *rect, picker int, bs *browseState, 
 		rows = append(rows, shown)
 	}
 
-	layout := menuLayout{
+	geometry := menuLayout{
 		rows: rows, cursor: bs.picker.cursor, inset: sortNameInset, chrome: sortChrome, end: 0, labelCells: 0,
 		rule: 0,
 	}
 
-	drawMenu(cv, hang, picker, &layout, pal)
+	drawMenu(cv, hang, picker, &geometry, pal)
 }

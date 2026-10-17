@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestDrawThemeRow covers a cursor row filling the section's width in the selection colors,
@@ -25,13 +26,13 @@ func TestDrawThemeRow(t *testing.T) {
 	mocha := rig.state.choices[3]
 	look := themeCursorLook(focusThemes, pal)
 
-	got := canvas.New(75, 1, pal.base)
-	drawThemeRow(got, &rect{col: 1, row: 0, width: 73, height: 1}, &mocha, &look)
+	got := canvas.New(75, 1, pal.Base)
+	drawThemeRow(got, &layout.Rect{Col: 1, Row: 0, Width: 73, Height: 1}, &mocha, &look)
 
-	want := canvas.New(75, 1, pal.base)
-	want.Fill(1, 0, 73, 1, pal.cursor)
-	want.Text(4, 0, "Catppuccin Mocha", pal.cursorBold, -1)
-	want.Text(25, 0, "dark", pal.cursor, -1)
+	want := canvas.New(75, 1, pal.Base)
+	want.Fill(1, 0, 73, 1, pal.Cursor)
+	want.Text(4, 0, "Catppuccin Mocha", pal.CursorBold, -1)
+	want.Text(25, 0, "dark", pal.Cursor, -1)
 
 	for i, tok := range []theme.Token{theme.Background, theme.Surface, theme.Accent, theme.AccentAlt, theme.Text} {
 		want.Fill(59+3*i, 0, 2, 1, canvas.Style{FG: nil, BG: mocha.theme.Color(tok)})
@@ -41,12 +42,12 @@ func TestDrawThemeRow(t *testing.T) {
 
 	terminal := rig.state.choices[2]
 	plain := themePlainLook(pal)
-	row := canvas.New(75, 1, pal.base)
-	drawThemeRow(row, &rect{col: 1, row: 0, width: 73, height: 1}, &terminal, &plain)
+	row := canvas.New(75, 1, pal.Base)
+	drawThemeRow(row, &layout.Rect{Col: 1, Row: 0, Width: 73, Height: 1}, &terminal, &plain)
 
-	want = canvas.New(75, 1, pal.base)
-	want.Text(4, 0, "Terminal (ANSI)", pal.text, -1)
-	want.Text(25, 0, "auto", pal.dim, -1)
+	want = canvas.New(75, 1, pal.Base)
+	want.Text(4, 0, "Terminal (ANSI)", pal.Text, -1)
+	want.Text(25, 0, "auto", pal.Dim, -1)
 
 	// The Terminal theme's own background and text are the terminal's defaults, so its swatches
 	// sample the terminal's palette, as the board shows.

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestSubsonicEditClick covers clicks: a click on a field focuses it, a click on Cancel closes
@@ -43,8 +44,8 @@ func TestSubsonicEditDraw(t *testing.T) {
 	d.url = newTextField("http://music.example.com")
 	d.password.insert("abc")
 
-	cv := canvas.New(80, 30, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 80, height: 30}, pal)
+	cv := canvas.New(80, 30, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 
 	plain := cv.Plain()
 	assert.Contains(t, plain, "Edit Navidrome")

@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // picker is one picker of the browser cookies, as drawPicker draws it.
@@ -17,7 +19,7 @@ type picker struct {
 	// value is the chosen entry's name.
 	value string
 	// fill is the picker's fill.
-	fill rect
+	fill layout.Rect
 	// control is the picker's place in the focus order.
 	control int
 }
@@ -33,8 +35,8 @@ var _ overDrawer = (*youtubeDialog)(nil)
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
-func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *rect, pal *palette) {
-	left, right := choiceFields(box, box.row+youtubeCookiesRow+d.top()+choiceLabelsRow)
+func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+	left, right := choiceFields(box, box.Row+youtubeCookiesRow+d.top()+choiceLabelsRow)
 	tones := d.tonesOf(youtubeCookiesControl)
 
 	drawChoiceLabel(cv, &left, browserCopy, tones.label, youtubeBrowserControl, pal)
@@ -42,12 +44,12 @@ func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *rect, pal *palette) 
 
 	for _, each := range []picker{
 		{
-			fill:    rect{col: left.col, row: left.row + 1, width: left.width, height: 1},
+			fill:    layout.Rect{Col: left.Col, Row: left.Row + 1, Width: left.Width, Height: 1},
 			value:   browsers.Title(d.browserName()),
 			control: youtubeBrowserControl,
 		},
 		{
-			fill:    rect{col: right.col, row: right.row + 1, width: right.width, height: 1},
+			fill:    layout.Rect{Col: right.Col, Row: right.Row + 1, Width: right.Width, Height: 1},
 			value:   d.profileTitle(),
 			control: youtubeProfileControl,
 		},
@@ -66,21 +68,21 @@ func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *rect, pal *palette) 
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box as it shows, borders included.
 //   - pal: the styles to draw with.
-func (d *youtubeDialog) drawOver(cv *canvas.Canvas, box *rect, pal *palette) {
+func (d *youtubeDialog) drawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	if !d.menu.open || d.showsCode() {
 		return
 	}
 
 	full := youtubeHeight + d.top()
 
-	kept := keptRows(full, box.height, d.gaps())
+	kept := keptRows(full, box.Height, d.gaps())
 	shown := slices.Index(kept, youtubeCookiesRow+d.top()+choiceLabelsRow+1)
 
 	if shown < 0 {
 		return
 	}
 
-	left, right := choiceFields(box, box.row+shown)
+	left, right := choiceFields(box, box.Row+shown)
 
 	fill := left
 	if d.menu.control == youtubeProfileControl {
@@ -101,23 +103,23 @@ func (d *youtubeDialog) drawOver(cv *canvas.Canvas, box *rect, pal *palette) {
 //   - each: the picker.
 //   - tones: the colors of the way's fields, as tonesOf gives them.
 //   - pal: the styles to draw with.
-func (d *youtubeDialog) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pal *palette) {
+func (d *youtubeDialog) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pal *style.Palette) {
 	fill := &each.fill
 
-	cv.Fill(fill.col, fill.row, fill.width, 1, pal.style(theme.Text, theme.SurfaceAlt, false))
-	cv.Mark(fill.col, fill.row, fill.width, 1, formZone{index: each.control})
+	cv.Fill(fill.Col, fill.Row, fill.Width, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
+	cv.Mark(fill.Col, fill.Row, fill.Width, 1, formZone{index: each.control})
 
 	value, arrow := tones.value, tones.arrow
 	if d.menu.open && d.menu.control == each.control {
 		value, arrow = theme.Accent, theme.Accent
 	}
 
-	room := fill.width - fieldTextInset - pickerArrowInset - 1
+	room := fill.Width - fieldTextInset - pickerArrowInset - 1
 
-	cv.Text(fill.col+fieldTextInset, fill.row, canvas.Fit(each.value, room), pal.style(value, theme.SurfaceAlt, false),
+	cv.Text(fill.Col+fieldTextInset, fill.Row, canvas.Fit(each.value, room), pal.Style(value, theme.SurfaceAlt, false),
 		room)
-	cv.Text(fill.col+fill.width-pickerArrowInset, fill.row, strings.TrimSpace(menuArrow),
-		pal.style(arrow, theme.SurfaceAlt, false), 1)
+	cv.Text(fill.Col+fill.Width-pickerArrowInset, fill.Row, strings.TrimSpace(style.MenuArrow),
+		pal.Style(arrow, theme.SurfaceAlt, false), 1)
 
 	if d.focus == each.control && !d.menu.open {
 		drawFocusLine(cv, fill, pal)
@@ -136,13 +138,13 @@ func (d *youtubeDialog) drawPicker(cv *canvas.Canvas, each *picker, tones choice
 //   - right: the right field's label.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func choiceFields(box *rect, row int) (left, right rect) {
-	col := box.col + dialogInset + choiceTextInset
-	room := box.width - dialogInsets - choiceTextInset - fieldsGap
-	wide := (room + 1) / halves
+func choiceFields(box *layout.Rect, row int) (left, right layout.Rect) {
+	col := box.Col + dialogInset + choiceTextInset
+	room := box.Width - dialogInsets - choiceTextInset - fieldsGap
+	wide := (room + 1) / layout.Halves
 
-	return rect{col: col, row: row, width: wide, height: 1},
-		rect{col: col + wide + fieldsGap, row: row, width: room - wide, height: 1}
+	return layout.Rect{Col: col, Row: row, Width: wide, Height: 1},
+		layout.Rect{Col: col + wide + fieldsGap, Row: row, Width: room - wide, Height: 1}
 }
 
 // drawChoiceLabel draws a field's label in tone. A click on it focuses the field.
@@ -154,9 +156,11 @@ func choiceFields(box *rect, row int) (left, right rect) {
 //   - tone: the color, as tonesOf gives it.
 //   - control: the field's place in the focus order.
 //   - pal: the styles to draw with.
-func drawChoiceLabel(cv *canvas.Canvas, place *rect, label string, tone theme.Token, control int, pal *palette) {
-	cv.Text(place.col, place.row, canvas.Fit(label, place.width), pal.style(tone, theme.Surface, false), place.width)
-	cv.Mark(place.col, place.row, place.width, 1, formZone{index: control})
+func drawChoiceLabel(
+	cv *canvas.Canvas, place *layout.Rect, label string, tone theme.Token, control int, pal *style.Palette,
+) {
+	cv.Text(place.Col, place.Row, canvas.Fit(label, place.Width), pal.Style(tone, theme.Surface, false), place.Width)
+	cv.Mark(place.Col, place.Row, place.Width, 1, formZone{index: control})
 }
 
 // drawFocusLine draws the line in the focus color under a control in focus, such as the browser
@@ -166,9 +170,9 @@ func drawChoiceLabel(cv *canvas.Canvas, place *rect, label string, tone theme.To
 //   - cv: the canvas to draw on.
 //   - fill: the control's fill.
 //   - pal: the styles to draw with.
-func drawFocusLine(cv *canvas.Canvas, fill *rect, pal *palette) {
-	line := pal.style(theme.BorderFocus, theme.Surface, false)
-	for i := range fill.width {
-		cv.Text(fill.col+i, fill.row+1, glyphUnderline, line, 1)
+func drawFocusLine(cv *canvas.Canvas, fill *layout.Rect, pal *style.Palette) {
+	line := pal.Style(theme.BorderFocus, theme.Surface, false)
+	for i := range fill.Width {
+		cv.Text(fill.Col+i, fill.Row+1, style.GlyphUnderline, line, 1)
 	}
 }

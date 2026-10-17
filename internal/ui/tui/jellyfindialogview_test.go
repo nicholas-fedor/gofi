@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // drawnJellyfin draws the Add Jellyfin dialog over the rows above the player at 120x36 and
@@ -18,7 +19,7 @@ func drawnJellyfin(t *testing.T, d *jellyfinDialog) string {
 
 	pal := gofiPalette(t)
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.width, area.height, pal.base)
+	cv := canvas.New(area.Width, area.Height, pal.Base)
 
 	d.draw(cv, &area, pal)
 
@@ -39,7 +40,7 @@ func TestJellyfinDrawModes(t *testing.T) {
 	assert.Contains(t, frame, "Use password")
 
 	d.focus.at = jellyfinUsePasswordControl
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 
 	frame = drawnJellyfin(t, d)
 	for _, want := range []string{serverURLCopy, usernameCopy, passwordCopy, quickConnectCopy, "Cancel    Add source"} {
@@ -48,6 +49,6 @@ func TestJellyfinDrawModes(t *testing.T) {
 
 	signIn := newTestJellyfinDialog(t, newFakeJellyfin(t), &Source{Key: boardJellyfinKey, Name: "Den"})
 	signIn.focus.at = jellyfinUsePasswordControl
-	signIn.key(enterKey, "")
+	signIn.key(keymap.Enter, "")
 	assert.Contains(t, drawnJellyfin(t, signIn), "Cancel    Sign in")
 }

@@ -9,6 +9,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Playlists table, from the 120x36 Playlists boards.
@@ -32,7 +35,7 @@ const (
 	playlistLengthWidth = 9
 	// videoNoun counts a playlist's videos, as in 412 videos.
 	videoNoun = "video"
-	// loadingPlaylistsCopy follows glyphLoading while the first playlists load, before the name
+	// loadingPlaylistsCopy follows style.GlyphLoading while the first playlists load, before the name
 	// of the source. No board shows it.
 	loadingPlaylistsCopy = " loading playlists from "
 	// noPlaylistsCopy is the one row of a listing that holds no playlists, such as gofi's before
@@ -55,15 +58,15 @@ const (
 //
 // Returns:
 //   - []column: the columns, in the order of a row's cells.
-func playlistColumns(area *rect, key string) []column {
-	right := area.col + area.width - 1
+func playlistColumns(area *layout.Rect, key string) []column {
+	right := area.Col + area.Width - 1
 	lengthCol := right - playlistLengthWidth
 	videosCol := lengthCol - lengthGap - videosWidth
 
-	nameCol := area.col + margin
-	nameWidth := max(min((lengthCol-nameCol)/halves, albumMaxWidth), 0)
-	ownerCol := nameCol + nameWidth + margin
-	ownerWidth := max(min(videosCol-margin-ownerCol, artistMaxWidth), 0)
+	nameCol := area.Col + layout.Margin
+	nameWidth := max(min((lengthCol-nameCol)/layout.Halves, albumMaxWidth), 0)
+	ownerCol := nameCol + nameWidth + layout.Margin
+	ownerWidth := max(min(videosCol-layout.Margin-ownerCol, artistMaxWidth), 0)
 
 	return []column{
 		{title: "Playlist", col: nameCol, width: nameWidth, alignRight: false},
@@ -190,7 +193,7 @@ func videosText(count int) string {
 		return ""
 	}
 
-	return thousands(count)
+	return format.Thousands(count)
 }
 
 // playlistCount describes how many tracks or videos a playlist holds, such as 1 video or 412
@@ -208,10 +211,10 @@ func playlistCount(key string, count int) string {
 	}
 
 	if videoSource(key) {
-		return plural(count, videoNoun)
+		return format.Plural(count, videoNoun)
 	}
 
-	return plural(count, trackNoun)
+	return format.Plural(count, trackNoun)
 }
 
 // playlistLength formats a playlist's length in hours and minutes, as the playlist detail shows
@@ -252,8 +255,8 @@ func playlistLength(length time.Duration) string {
 //
 // Returns:
 //   - []tableRow: the rows.
-func endRows(rows []tableRow, sh *shelf, last bool, pal *palette) []tableRow {
-	length, _ := sh.albums.length()
+func endRows(rows []tableRow, sh *shelf, last bool, pal *style.Palette) []tableRow {
+	length, _ := sh.albums.Length()
 
 	switch {
 	case sh.creates && last:

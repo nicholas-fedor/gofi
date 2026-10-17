@@ -36,7 +36,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 
-	require.Equal(t, 5, m.view.shelf.albumList.cursor)
+	require.Equal(t, 5, m.view.shelf.albumList.Cursor)
 
 	added := sources.Album{Source: sources.LocalKey, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
 	browser.listing = append([]sources.Album{added}, browser.listing...)
@@ -44,10 +44,10 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 
 	scanned(t, m)
 
-	album, ok := m.view.shelf.albums.row(m.view.shelf.albumList.cursor)
+	album, ok := m.view.shelf.albums.Row(m.view.shelf.albumList.Cursor)
 	require.True(t, ok)
 	assert.Equal(t, "5", album.Ref, "the cursor stays on its album")
-	assert.Equal(t, 6, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 6, m.view.shelf.albumList.Cursor)
 	assert.Empty(t, m.view.shelf.held)
 
 	total, ok := m.lineup.total(sources.LocalKey)
@@ -72,7 +72,7 @@ func TestRelistLocalAlbumGone(t *testing.T) {
 
 	scanned(t, m)
 
-	assert.Equal(t, 3, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 3, m.view.shelf.albumList.Cursor)
 	assert.Empty(t, m.view.shelf.held, "an album that is not near enough is given up on")
 }
 
@@ -141,5 +141,5 @@ func TestKeyDropsHeldAlbum(t *testing.T) {
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
 
 	assert.Empty(t, m.view.shelf.held)
-	assert.Equal(t, 1, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 1, m.view.shelf.albumList.Cursor)
 }

@@ -1,0 +1,115 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package paging
+
+import "github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+
+// Position is the cursor and scroll position of one list.
+type Position struct {
+	// Cursor is the highlighted row.
+	Cursor int
+	// Offset is the first visible row.
+	Offset int
+}
+
+// Point puts the cursor on a row that a click picked, keeping the rows that show where they are.
+//
+// Parameters:
+//   - index: the row.
+//   - rows: how many rows show.
+//   - count: how many rows there are.
+func (p *Position) Point(index, rows, count int) {
+	p.Offset = Scrolled(p.Offset, p.Cursor, rows, count)
+	p.Cursor = index
+	p.Offset = Scrolled(p.Offset, index, rows, count)
+}
+
+// Scrolled returns the first visible row that keeps cursor in view, with no blank rows below
+// the last row while the rows fill the view, so a view that grew shows as many rows as fit.
+//
+// Parameters:
+//   - offset: the current first visible row.
+//   - cursor: the highlighted row.
+//   - visible: how many rows fit.
+//   - count: how many rows there are.
+//
+// Returns:
+//   - int: the new first visible row.
+func Scrolled(offset, cursor, visible, count int) int {
+	switch {
+	case visible <= 0:
+		return 0
+	case cursor < offset:
+		offset = cursor
+	case cursor >= offset+visible:
+		offset = cursor - visible + 1
+	default:
+		// The cursor is in view.
+	}
+
+	return max(min(offset, count-visible), 0)
+}
+
+// CardRows returns how many rows of a grid count cards fill, cols to a row.
+//
+// Parameters:
+//   - count: how many cards there are, up to [math.MaxInt] for no bound.
+//   - cols: how many cards a row holds.
+//
+// Returns:
+//   - int: the rows, the last one perhaps part full.
+func CardRows(count, cols int) int {
+	if count <= 0 || cols <= 0 {
+		return 0
+	}
+
+	// Counting from the last card cannot overflow, even for no bound.
+	return (count-1)/cols + 1
+}
+
+// Moved returns where a list cursor goes for a movement key.
+//
+// Parameters:
+//   - cursor: the current cursor.
+//   - count: how many rows the list has.
+//   - page: how many rows page up and page down move.
+//   - key: the key press. Other keys keep the cursor where it is, within the list.
+//
+// Returns:
+//   - int: the new cursor, from 0 to count-1, or 0 for an empty list.
+func Moved(cursor, count, page int, key string) int {
+	switch key {
+	case "j", keymap.Down:
+		cursor++
+	case "k", keymap.Up:
+		cursor--
+	case "g", "home":
+		cursor = 0
+	case "G", "end":
+		cursor = count
+	case "pgdown":
+		cursor += page
+	case "pgup":
+		cursor -= page
+	default:
+		// Other keys only clamp the cursor.
+	}
+
+	return max(min(cursor, count-1), 0)
+}
+
+// Moves reports whether a key moves the cursor. It asks Moved where the key takes the
+// middle row of a three-row list: every key Moved handles leaves that row, and every other key
+// stays on it, so the two agree on the list keys.
+//
+// Parameters:
+//   - key: the key press, as bubbletea's KeyPressMsg.String names it.
+//
+// Returns:
+//   - bool: whether the key is a list key.
+func Moves(key string) bool {
+	const middle, rows, page = 1, 3, 1
+
+	return Moved(middle, rows, page, key) != middle
+}

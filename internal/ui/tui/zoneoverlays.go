@@ -4,9 +4,9 @@
 package tui
 
 import (
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // menuItemZone is an entry of the open source, sort or add source menu.
@@ -88,23 +88,23 @@ func (z menuItemZone) click(model *Model) tea.Cmd {
 	case model.view.menu.open:
 		model.view.menu.cursor = z.index
 
-		return model.menuPress(enterKey)
+		return model.menuPress(keymap.Enter)
 	case model.view.sort.open:
 		model.view.sort.cursor = z.index
 
-		return model.sortPress(enterKey)
+		return model.sortPress(keymap.Enter)
 	case model.view.adding.open:
 		model.view.adding.cursor = z.index
 
-		return model.addPress(enterKey)
+		return model.addPress(keymap.Enter)
 	case model.view.addTo.open:
 		model.view.addTo.cursor = z.index
 
-		return model.addToPress(enterKey)
+		return model.addToPress(keymap.Enter)
 	case model.view.radio.picking():
 		model.view.radio.browse.picker.cursor = z.index
 
-		return model.view.radio.browse.pickKey(enterKey)
+		return model.view.radio.browse.pickKey(keymap.Enter)
 	default:
 		return nil
 	}
@@ -114,7 +114,7 @@ func (z menuItemZone) click(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -128,7 +128,7 @@ func (menuItemZone) scroll(model *Model, key string) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -163,9 +163,9 @@ func (z dialogButtonZone) click(model *Model) tea.Cmd {
 		return nil
 	}
 
-	key := cancelKey
+	key := keymap.Cancel
 	if z.confirm {
-		key = confirmKey
+		key = keymap.Confirm
 	}
 
 	cmd, _ := model.view.sources.dialogKey(key)
@@ -206,7 +206,7 @@ func (z searchRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -272,7 +272,7 @@ func (z themeRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -302,19 +302,6 @@ func (z appearanceZone) click(model *Model) tea.Cmd {
 	return model.view.settings.choose(z.mode)
 }
 
-// dismiss takes one toast off the stack.
-//
-// Parameters:
-//   - index: the toast's place in the stack, oldest first. A place the stack does not hold
-//     changes nothing.
-func (s *toastState) dismiss(index int) {
-	if index < 0 || index >= len(s.shown) {
-		return
-	}
-
-	s.shown = slices.Delete(slices.Clone(s.shown), index, index+1)
-}
-
 // point moves the focus to the theme list and the cursor to a row a click picked, and previews
 // its theme, as themeKey does for a row it moves to.
 //
@@ -323,12 +310,12 @@ func (s *toastState) dismiss(index int) {
 func (s *settingsState) point(at int) {
 	s.focus, s.listFocus = focusThemes, false
 
-	if at == s.list.cursor || at < 0 || at >= len(s.choices) {
+	if at == s.list.Cursor || at < 0 || at >= len(s.choices) {
 		return
 	}
 
-	s.list.cursor = at
-	s.list.offset = s.scroll(s.rows)
+	s.list.Cursor = at
+	s.list.Offset = s.scroll(s.rows)
 	s.pick = s.resolver.pickFor(s.choices[at].theme, s.chosen)
 	s.apply(s.pick.name, s.pick.mode)
 }

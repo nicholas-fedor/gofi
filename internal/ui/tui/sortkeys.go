@@ -9,11 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
-
-// sortMenuKey opens and closes the sort menu, as the keymap and help overlay boards bind it, beside
-// ctrl+s, which opens the source menu.
-const sortMenuKey = "ctrl+o"
 
 // menuOpen reports whether the source, sort, add source or Add to playlist menu, or the menu of
 // a picker of the Radio view's Browse, is open. Each takes every key press while it shows, and no two show
@@ -91,10 +89,9 @@ func (m *Model) openSort() {
 }
 
 // sortPress handles a key press while the sort menu is open. The movement keys move the cursor,
-// enter lists the albums or tracks as the entry under it says, and esc or sortMenuKey closes the
-// menu.
-// sourceMenuKey opens the source menu in its place. The quit keys still quit, and every other key
-// does nothing until the menu closes.
+// enter lists the albums or tracks as the entry under it says, and esc or keymap.SortMenu closes
+// the menu. keymap.SourceMenu opens the source menu in its place. The quit keys still quit, and
+// every other key does nothing until the menu closes.
 //
 // Parameters:
 //   - key: the key press.
@@ -106,17 +103,17 @@ func (m *Model) sortPress(key string) tea.Cmd {
 	menu := &m.view.sort
 
 	switch key {
-	case "q", quitKey:
+	case "q", keymap.Quit:
 		return tea.Quit
-	case upKey, "k", downKey, "j":
-		menu.cursor = moved(menu.cursor, len(m.sortNames()), 0, key)
-	case enterKey:
+	case keymap.Up, "k", keymap.Down, "j":
+		menu.cursor = paging.Moved(menu.cursor, len(m.sortNames()), 0, key)
+	case keymap.Enter:
 		menu.open = false
 
 		return m.sortChosen(menu.cursor)
-	case escKey, sortMenuKey:
+	case keymap.Esc, keymap.SortMenu:
 		menu.open = false
-	case sourceMenuKey:
+	case keymap.SourceMenu:
 		menu.open = false
 
 		m.openMenu()

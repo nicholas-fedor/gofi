@@ -25,7 +25,7 @@ func TestArtistsMarks(t *testing.T) {
 	s, _, _ := artistsBoardState(t)
 	keys := s.favoriteKeys(nil)
 
-	artists, albums := slices.Collect(s.artists.all()), slices.Collect(s.albums.all())
+	artists, albums := slices.Collect(s.artists.All()), slices.Collect(s.albums.All())
 	assert.Len(t, keys, len(artists)+len(albums)+len(s.tracks))
 
 	marks := &favoriteMarks{}
@@ -47,11 +47,11 @@ func TestArtistsMarks(t *testing.T) {
 	assert.Contains(t, rows[5], "│*Mezzanine")
 	assert.Contains(t, rows[8], "│▶ 6")
 	mark := len([]rune(rows[5][:strings.Index(rows[5], "*Mezzanine")]))
-	assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, false), cv.StyleAt(mark, 5),
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, false), cv.StyleAt(mark, 5),
 		"the cursor row of the column in focus marks in the selection's text")
 
 	assert.False(t, s.favored(artistsPane(9), 0, marks))
 	assert.False(t, s.favored(artistsPaneTracks, len(s.tracks), marks))
-	assert.Equal(t, pal.style(theme.Accent, theme.SurfaceAlt, false), artistsMarkStyle(artistsTrail, pal))
-	assert.Equal(t, pal.style(theme.Accent, theme.Background, false), artistsMarkStyle(artistsPlain, pal))
+	assert.Equal(t, pal.Style(theme.Accent, theme.SurfaceAlt, false), artistsMarkStyle(artistsTrail, pal))
+	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), artistsMarkStyle(artistsPlain, pal))
 }

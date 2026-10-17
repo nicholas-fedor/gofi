@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // summarizer checks a SoundCloud account and says what its card shows, as
@@ -45,9 +46,9 @@ func (s *sourcesState) soundcloudCard(src *Source) sourceCard {
 
 	switch total, counted := s.lineup.ownTotal(src); {
 	case known:
-		parts = append(parts, plural(summary.Playlists, playlistWord))
+		parts = append(parts, format.Plural(summary.Playlists, playlistWord))
 	case counted:
-		parts = append(parts, plural(total, playlistWord))
+		parts = append(parts, format.Plural(total, playlistWord))
 	default:
 		// No test or listing has counted the playlists yet.
 	}

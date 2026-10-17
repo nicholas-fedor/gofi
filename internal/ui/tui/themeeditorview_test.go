@@ -13,6 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // Where the theme editor's box lies on its boards.
@@ -41,8 +43,8 @@ func drawnEditor(t *testing.T, editor *themeEditor, rows int) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(editorBoardWidth, rows, pal.base)
-	drawFitted(cv, &rect{col: 0, row: 0, width: editorBoardWidth, height: rows}, editor, pal)
+	cv := canvas.New(editorBoardWidth, rows, pal.Base)
+	drawFitted(cv, &layout.Rect{Col: 0, Row: 0, Width: editorBoardWidth, Height: rows}, editor, pal)
 
 	return cv
 }
@@ -55,7 +57,7 @@ func TestThemeEditorFits(t *testing.T) {
 	t.Parallel()
 
 	board := frameRegion(t, "settings-appearance-120x36-new-theme.txt",
-		&rect{col: editorBoardCol, row: editorBoardRow, width: editorWidth, height: editorHeight})
+		&layout.Rect{Col: editorBoardCol, Row: editorBoardRow, Width: editorWidth, Height: editorHeight})
 
 	var dropped []int
 
@@ -92,7 +94,7 @@ func TestThemeEditorConfirmFits(t *testing.T) {
 	t.Parallel()
 
 	editor := editorBoard(t, boardAccent)
-	editor.key(escKey, "")
+	editor.key(keymap.Esc, "")
 
 	lines := strings.Split(drawnEditor(t, editor, 19).Plain(), "\n")
 
@@ -116,30 +118,30 @@ func TestThemeEditorStyles(t *testing.T) {
 	nameCol := editorBoardCol + dialogInset + editorTokenInset
 
 	hard := drawnEditor(t, editorBoard(t, boardHardAccent), editorBoardHeight)
-	field := pal.style(theme.Text, theme.SurfaceAlt, true)
+	field := pal.Style(theme.Text, theme.SurfaceAlt, true)
 	assert.Equal(t, field, hard.StyleAt(nameCol, row), "a field has focus")
-	assert.Equal(t, pal.style(theme.Error, theme.SurfaceAlt, false),
+	assert.Equal(t, pal.Style(theme.Error, theme.SurfaceAlt, false),
 		hard.StyleAt(editorBoardCol+dialogInset+editorFailInset, row))
 
 	swatch := hard.StyleAt(editorBoardCol+dialogInset+editorSwatchInset, row)
-	assert.Equal(t, pal.theme.Color(theme.ProgressTrack), swatch.BG, "the swatch shows the accent typed")
+	assert.Equal(t, pal.Theme.Color(theme.ProgressTrack), swatch.BG, "the swatch shows the accent typed")
 
 	listed := editorBoard(t, boardAccent)
 	listed.focusOn(editorListControl)
 
 	cv := drawnEditor(t, listed, editorBoardHeight)
-	assert.Equal(t, pal.cursorBold, cv.StyleAt(nameCol, row))
-	assert.Equal(t, pal.cursor, cv.StyleAt(editorBoardCol+dialogInset+editorValueInset, row))
+	assert.Equal(t, pal.CursorBold, cv.StyleAt(nameCol, row))
+	assert.Equal(t, pal.Cursor, cv.StyleAt(editorBoardCol+dialogInset+editorValueInset, row))
 
 	listed.focusOn(editorModeControl)
 	cv = drawnEditor(t, listed, editorBoardHeight)
-	dark := pal.style(theme.AccentFg, theme.Accent, true)
+	dark := pal.Style(theme.AccentFg, theme.Accent, true)
 	dark.Underline = true
 	assert.Equal(t, dark, cv.StyleAt(86, editorBoardRow+editorNameRow))
 
 	listed.focusOn(editorGreenControl)
 	cv = drawnEditor(t, listed, editorBoardHeight)
-	value := pal.style(theme.Text, theme.SurfaceAlt, false)
+	value := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	value.Underline = true
 	assert.Equal(t, value, cv.StyleAt(81, editorBoardRow+editorDetailRow))
 }

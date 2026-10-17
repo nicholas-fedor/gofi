@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Copy of the Add YouTube dialog, from its boards and in their voice.
@@ -148,9 +149,9 @@ func (m *Model) landYouTube(msg *youtubeAddedMsg) tea.Cmd {
 func probeStatus(tools *ytdlp.Toolchain) flowStatus {
 	switch {
 	case tools.Ytdlp.Path == "":
-		return flowStatus{text: noYtdlpCopy + separator + seeDoctorCopy, tone: toneFailed}
+		return flowStatus{text: noYtdlpCopy + style.Separator + seeDoctorCopy, tone: toneFailed}
 	case tools.Ytdlp.Err != nil:
-		return flowStatus{text: brokenYtdlpCopy + separator + seeDoctorCopy, tone: toneFailed}
+		return flowStatus{text: brokenYtdlpCopy + style.Separator + seeDoctorCopy, tone: toneFailed}
 	default:
 	}
 
@@ -168,13 +169,15 @@ func probeStatus(tools *ytdlp.Toolchain) flowStatus {
 		}
 
 		if rt.TooNew() {
-			return flowStatus{text: found + separator + named + tooNewCopy + separator + seeDoctorCopy, tone: toneWarn}
+			return flowStatus{
+				text: found + style.Separator + named + tooNewCopy + style.Separator + seeDoctorCopy, tone: toneWarn,
+			}
 		}
 
-		return flowStatus{text: found + separator + named, tone: toneDone}
+		return flowStatus{text: found + style.Separator + named, tone: toneDone}
 	}
 
-	return flowStatus{text: found + separator + noRuntimeCopy + separator + seeDoctorCopy, tone: toneWarn}
+	return flowStatus{text: found + style.Separator + noRuntimeCopy + style.Separator + seeDoctorCopy, tone: toneWarn}
 }
 
 // youtubeFailedStatus returns the status line of a failed add or sign-in: the failures of yt-dlp,
@@ -191,7 +194,7 @@ func youtubeFailedStatus(err error) flowStatus {
 
 	switch {
 	case errors.Is(err, ytdlp.ErrNoYtdlp):
-		text = noYtdlpCopy + separator + seeDoctorCopy
+		text = noYtdlpCopy + style.Separator + seeDoctorCopy
 	case errors.Is(err, browsers.ErrBadProfile):
 		text = badProfileCopy
 	case errors.Is(err, google.ErrInvalidClient):

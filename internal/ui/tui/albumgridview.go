@@ -7,6 +7,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Lines of an album card, from the 120x36 grid board.
@@ -41,26 +44,27 @@ const (
 //   - vw: the TUI state, which holds the menus and the covers.
 //   - sh: the shelf, which holds the rows, the name of their source, the cursor and the grid.
 //   - pal: the styles to draw with.
-func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, sh *shelf, pal *palette) {
-	size := gridSizeOf(area.width, area.height)
-	cursor := sh.albumList.cursor
-	first := scrolled(sh.grid.top, cursor/size.cols, size.rows, cardRows(sh.albums.bound(), size.cols)) * size.cols
+func drawAlbumGrid(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, sh *shelf, pal *style.Palette) {
+	size := gridSizeOf(area.Width, area.Height)
+	cursor := sh.albumList.Cursor
+	gridRows := paging.CardRows(sh.albums.Bound(), size.cols)
+	first := paging.Scrolled(sh.grid.top, cursor/size.cols, size.rows, gridRows) * size.cols
 	cards := size.cols * size.rows
-	spec := gridPanel(vw, sh, area.width, first, cards, pal)
-	inside := drawPanel(cv, area, &spec, pal)
+	spec := gridPanel(vw, sh, area.Width, first, cards, pal)
+	inside := style.DrawPanel(cv, area, &spec, pal)
 	playing, _ := current(st)
 	rows := albumRows(sh, first, cards, cardBuilder(sh, &playing), pal)
 
 	for i := range rows {
-		box := rect{
-			col:    inside.col + i%size.cols*(albumCardBoxWidth+albumCardGap),
-			row:    inside.row + i/size.cols*albumCardHeight,
-			width:  albumCardBoxWidth,
-			height: albumCardHeight,
+		box := layout.Rect{
+			Col:    inside.Col + i%size.cols*(albumCardBoxWidth+albumCardGap),
+			Row:    inside.Row + i/size.cols*albumCardHeight,
+			Width:  albumCardBoxWidth,
+			Height: albumCardHeight,
 		}
 
 		if len(rows[i].note) > 0 {
-			drawAlbumCardNote(cv, &box, inside.col+inside.width, rows[i].note)
+			drawAlbumCardNote(cv, &box, inside.Col+inside.Width, rows[i].note)
 
 			continue
 		}
@@ -70,11 +74,11 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 			focusAlbumCard(cv, &box, &styles, pal)
 		}
 
-		album, _ := sh.albums.row(first + i)
-		cover := vw.artwork.tile(album.Source, album.Ref, cardTile(), pal.theme.Color(theme.Background))
+		album, _ := sh.albums.Row(first + i)
+		cover := vw.artwork.tile(album.Source, album.Ref, cardTile(), pal.Theme.Color(theme.Background))
 
 		drawAlbumCard(cv, &box, &rows[i], &styles, cover, pal)
-		cv.Mark(box.col, box.row, box.width, box.height, gridCardZone{index: first + i})
+		cv.Mark(box.Col, box.Row, box.Width, box.Height, gridCardZone{index: first + i})
 	}
 
 	markAlbumsBorder(cv, area, &spec)
@@ -93,13 +97,13 @@ func drawAlbumGrid(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - panelSpec: the panel's title, count, toolbar, menus and footer.
-func gridPanel(vw *view, sh *shelf, width, first, visible int, pal *palette) panelSpec {
+//   - style.Panel: the panel's title, count, toolbar, menus and footer.
+func gridPanel(vw *view, sh *shelf, width, first, visible int, pal *style.Palette) style.Panel {
 	spec := albumsPanel(vw, sh, width, first, visible, pal)
 
-	spec.toolbar = []segment{
-		{style: pal.style(theme.TextMuted, theme.SurfaceAlt, false), text: " " + listIcon + " List "},
-		{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + gridIcon + " Grid "},
+	spec.Toolbar = []style.Segment{
+		{Style: pal.Style(theme.TextMuted, theme.SurfaceAlt, false), Text: " " + listIcon + " List "},
+		{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: " " + gridIcon + " Grid "},
 	}
 
 	return spec
@@ -115,15 +119,17 @@ func gridPanel(vw *view, sh *shelf, width, first, visible int, pal *palette) pan
 //   - styles: the styles of the card's lines, as albumCardStyles and focusAlbumCard leave them.
 //   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawAlbumCard(cv *canvas.Canvas, box *rect, data *tableRow, styles *rowStyles, cover *artTile, pal *palette) {
-	col, row := box.col+1, box.row+albumCardTitleRow
+func drawAlbumCard(
+	cv *canvas.Canvas, box *layout.Rect, data *tableRow, styles *rowStyles, cover *artTile, pal *style.Palette,
+) {
+	col, row := box.Col+1, box.Row+albumCardTitleRow
 	titleCol, titleWidth := col, albumCardWidth
 
-	cv.Fill(col, box.row+1, albumCardWidth, albumCardArtRows, pal.art)
-	drawArtTile(cv, &rect{col: col, row: box.row + 1, width: albumCardWidth, height: albumCardArtRows}, cover)
+	cv.Fill(col, box.Row+1, albumCardWidth, albumCardArtRows, pal.Art)
+	drawArtTile(cv, &layout.Rect{Col: col, Row: box.Row + 1, Width: albumCardWidth, Height: albumCardArtRows}, cover)
 
 	if data.playing {
-		cv.Text(col, row, glyphPlaying+" ", styles.marker, playingMarkCells)
+		cv.Text(col, row, style.GlyphPlaying+" ", styles.marker, playingMarkCells)
 
 		titleCol, titleWidth = col+playingMarkCells, albumCardWidth-playingMarkCells
 	}
@@ -145,12 +151,12 @@ func drawAlbumCard(cv *canvas.Canvas, box *rect, data *tableRow, styles *rowStyl
 //   - box: the card, including the cells of its outline.
 //   - styles: the styles of the card's lines, whose title style it changes.
 //   - pal: the styles to draw with.
-func focusAlbumCard(cv *canvas.Canvas, box *rect, styles *rowStyles, pal *palette) {
-	drawRoundBox(cv, box, pal.style(theme.BorderFocus, theme.Background, false), pal.style(
+func focusAlbumCard(cv *canvas.Canvas, box *layout.Rect, styles *rowStyles, pal *style.Palette) {
+	style.DrawRoundBox(cv, box, pal.Style(theme.BorderFocus, theme.Background, false), pal.Style(
 		theme.Text, theme.Background, false,
 	))
 
-	styles.primary = pal.style(theme.Accent, theme.Background, true)
+	styles.primary = pal.Style(theme.Accent, theme.Background, true)
 }
 
 // drawAlbumCardNote draws a loading or failure note in place of a card, from the card's first text
@@ -163,15 +169,15 @@ func focusAlbumCard(cv *canvas.Canvas, box *rect, styles *rowStyles, pal *palett
 //   - box: the card the note takes the place of.
 //   - end: the column just right of the panel's inside.
 //   - note: the segments of the note.
-func drawAlbumCardNote(cv *canvas.Canvas, box *rect, end int, note []segment) {
-	col := box.col + 1
+func drawAlbumCardNote(cv *canvas.Canvas, box *layout.Rect, end int, note []style.Segment) {
+	col := box.Col + 1
 
 	for _, seg := range note {
 		if col >= end {
 			return
 		}
 
-		col += cv.Text(col, box.row, seg.text, seg.style, end-col)
+		col += cv.Text(col, box.Row, seg.Text, seg.Style, end-col)
 	}
 }
 
@@ -185,24 +191,24 @@ func drawAlbumCardNote(cv *canvas.Canvas, box *rect, end int, note []segment) {
 //
 // Returns:
 //   - rowStyles: the card's styles.
-func albumCardStyles(data *tableRow, pal *palette) rowStyles {
-	title := pal.style(theme.Text, theme.Background, false)
+func albumCardStyles(data *tableRow, pal *style.Palette) rowStyles {
+	title := pal.Style(theme.Text, theme.Background, false)
 
 	switch {
 	case data.playing:
-		title = pal.style(theme.Playing, theme.Background, true)
+		title = pal.Style(theme.Playing, theme.Background, true)
 	case data.pending:
-		title = pal.style(theme.TextDim, theme.Background, false)
+		title = pal.Style(theme.TextDim, theme.Background, false)
 	default:
 		// Other cards keep the body text.
 	}
 
 	return rowStyles{
 		primary:   title,
-		secondary: pal.style(theme.TextMuted, theme.Background, false),
-		other:     pal.style(theme.TextDim, theme.Background, false),
-		marker:    pal.style(theme.Playing, theme.Background, false),
-		favorite:  pal.style(theme.Accent, theme.Background, false),
+		secondary: pal.Style(theme.TextMuted, theme.Background, false),
+		other:     pal.Style(theme.TextDim, theme.Background, false),
+		marker:    pal.Style(theme.Playing, theme.Background, false),
+		favorite:  pal.Style(theme.Accent, theme.Background, false),
 	}
 }
 

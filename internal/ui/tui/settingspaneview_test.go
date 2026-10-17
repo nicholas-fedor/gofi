@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawnSettingsBoard draws the Settings view of a settings section board into a canvas the
@@ -20,8 +22,8 @@ func drawnSettingsBoard(t *testing.T, state *settingsState) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.base)
-	drawSettings(cv, &rect{col: 0, row: 0, width: settingsPanelWidth, height: settingsPanelHeight}, state, pal)
+	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
+	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, state, pal)
 
 	return cv
 }
@@ -35,9 +37,9 @@ func TestSettingsSectionStyles(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	pill, chosen := pal.style(theme.TextMuted, theme.SurfaceAlt, false), pal.style(theme.AccentFg, theme.Accent, true)
-	button := pal.style(theme.Text, theme.SurfaceAlt, false)
-	bg := func(token theme.Token) canvas.Style { return pal.style(token, theme.Background, false) }
+	pill, chosen := pal.Style(theme.TextMuted, theme.SurfaceAlt, false), pal.Style(theme.AccentFg, theme.Accent, true)
+	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
+	bg := func(token theme.Token) canvas.Style { return pal.Style(token, theme.Background, false) }
 
 	// tests lists texts of a board's panel rows and the style each is drawn in.
 	tests := []struct {
@@ -45,43 +47,43 @@ func TestSettingsSectionStyles(t *testing.T) {
 		style             canvas.Style
 		row               int
 	}{
-		{"settings-playback-120x36", "title", "Playback", pal.title, 1},
+		{"settings-playback-120x36", "title", "Playback", pal.Title, 1},
 		{"settings-playback-120x36", "chosen rate", "44.1 kHz", chosen, 3},
 		{"settings-playback-120x36", "other rate", "48 kHz", pill, 3},
-		{"settings-playback-120x36", "hint", "Applies after", pal.dim, 4},
+		{"settings-playback-120x36", "hint", "Applies after", pal.Dim, 4},
 		{"settings-playback-120x36", "read-only value", "44.1 kHz ·", bg(theme.TextMuted), 6},
-		{"settings-playback-120x36", "cursor label", "ReplayGain", pal.cursorBold, 11},
+		{"settings-playback-120x36", "cursor label", "ReplayGain", pal.CursorBold, 11},
 		{"settings-playback-120x36", "pill on the cursor row", "Off", pill, 11},
 		{"settings-playback-120x36", "chosen mode", "Album", chosen, 11},
-		{"settings-playback-120x36", "stepper arrow", glyphStepDown, pill, 14},
+		{"settings-playback-120x36", "stepper arrow", style.GlyphStepDown, pill, 14},
 		{"settings-playback-120x36", "stepper value", "0.0 dB", button, 14},
-		{"settings-playback-120x36", "row label", "Preamp", pal.text, 14},
+		{"settings-playback-120x36", "row label", "Preamp", pal.Text, 14},
 		{"settings-library-120x36", "buttons", "Rescan now", button, 3},
-		{"settings-library-120x36", "folder", "~/Music", pal.text, 7},
+		{"settings-library-120x36", "folder", "~/Music", pal.Text, 7},
 		{"settings-library-120x36", "folder status", "watching", bg(theme.TextMuted), 7},
-		{"settings-library-120x36", "cursor folder", "/mnt/nas", pal.cursorBold, 8},
-		{"settings-library-120x36", "cursor folder status", "checking", pal.cursor, 8},
+		{"settings-library-120x36", "cursor folder", "/mnt/nas", pal.CursorBold, 8},
+		{"settings-library-120x36", "cursor folder status", "checking", pal.Cursor, 8},
 		{"settings-library-120x36", "remove on the cursor row", "Remove", button, 8},
 		{"settings-sources-120x36", "title button", "Open Sources view", button, 1},
 		{"settings-sources-120x36", "kind", "files", bg(theme.TextDim), 7},
 		{"settings-sources-120x36", "ready", "● ready", bg(theme.Success), 7},
 		{"settings-sources-120x36", "not checked", "● not checked", bg(theme.TextDim), 8},
-		{"settings-sources-120x36", "in search", "in search", pal.text, 7},
-		{"settings-sources-120x36", "cursor source", "Plex", pal.cursorBold, 10},
-		{"settings-sources-120x36", "cursor status", "▲ not linked", pal.cursor, 10},
-		{"settings-sources-120x36", "rule", glyphRule, pal.border, 11},
-		{"settings-scrobbling-120x36", "linked mark", glyphDone, bg(theme.Success), 3},
+		{"settings-sources-120x36", "in search", "in search", pal.Text, 7},
+		{"settings-sources-120x36", "cursor source", "Plex", pal.CursorBold, 10},
+		{"settings-sources-120x36", "cursor status", "▲ not linked", pal.Cursor, 10},
+		{"settings-sources-120x36", "rule", style.GlyphRule, pal.Border, 11},
+		{"settings-scrobbling-120x36", "linked mark", style.GlyphDone, bg(theme.Success), 3},
 		{"settings-scrobbling-120x36", "linked text", "linked as nick", bg(theme.TextMuted), 3},
 		{"settings-scrobbling-120x36", "unlink", "Unlink", button, 3},
-		{"settings-scrobbling-120x36", "cursor status", "not linked", pal.cursor, 10},
+		{"settings-scrobbling-120x36", "cursor status", "not linked", pal.Cursor, 10},
 		{"settings-scrobbling-120x36", "link", "Link…", button, 10},
-		{"settings-notifications-120x36", "desktop mark", glyphDone, bg(theme.Success), 8},
+		{"settings-notifications-120x36", "desktop mark", style.GlyphDone, bg(theme.Success), 8},
 		{"settings-notifications-120x36", "desktop text", "session bus", bg(theme.TextMuted), 8},
 		{"settings-advanced-120x36", "chosen cover art", "Auto", chosen, 6},
 		{"settings-advanced-120x36", "cover art pill", "Sixel", pill, 6},
-		{"settings-advanced-120x36", "directory label", "Data", pal.muted, 17},
-		{"settings-advanced-120x36", "directory", "~/.local/share/gofi", pal.text, 17},
-		{"settings-advanced-120x36", "log level", "info", pal.text, 22},
+		{"settings-advanced-120x36", "directory label", "Data", pal.Muted, 17},
+		{"settings-advanced-120x36", "directory", "~/.local/share/gofi", pal.Text, 17},
+		{"settings-advanced-120x36", "log level", "info", pal.Text, 22},
 		{"settings-advanced-120x36", "secrets backend", "OS keyring", bg(theme.TextMuted), 9},
 	}
 
@@ -148,16 +150,16 @@ func TestDrawPaneScrolls(t *testing.T) {
 		})
 	}
 
-	cv := canvas.New(20, 4, pal.base)
-	drawPane(cv, &rect{col: 0, row: 0, width: 20, height: 4}, lines, &paneLook{cursor: 9, button: 0}, pal)
+	cv := canvas.New(20, 4, pal.Base)
+	drawPane(cv, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 4}, lines, &paneLook{cursor: 9, button: 0}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, "row h", strings.TrimSpace(rows[0]))
 	assert.Equal(t, "row j", strings.TrimSpace(rows[2]), "the cursor's line")
 	assert.Equal(t, "row k", strings.TrimSpace(rows[3]), "and the line below it")
 
-	cv = canvas.New(20, 4, pal.base)
-	drawPane(cv, &rect{col: 0, row: 0, width: 20, height: 4}, lines, &paneLook{cursor: 11, button: 0}, pal)
+	cv = canvas.New(20, 4, pal.Base)
+	drawPane(cv, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 4}, lines, &paneLook{cursor: 11, button: 0}, pal)
 	assert.Equal(t, "row l", strings.TrimSpace(strings.Split(cv.Plain(), "\n")[3]), "the last line ends the pane")
 }
 
@@ -167,18 +169,18 @@ func TestDrawPaneButtonsFocus(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	plain := pal.style(theme.Text, theme.SurfaceAlt, false)
+	plain := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	focused := plain
 	focused.Underline = true
 
-	cv := canvas.New(30, 1, pal.base)
+	cv := canvas.New(30, 1, pal.Base)
 	drawPaneButtons(cv, 30, 0, []string{"One", "Two"}, &paneSpot{stop: 0, button: 1, cursor: true}, pal)
 
 	row := cv.Render()
 	assert.Equal(t, styleCode(t, plain), styleAt(t, row, "One"))
 	assert.Equal(t, styleCode(t, focused), styleAt(t, row, "Two"))
 
-	cv = canvas.New(30, 1, pal.base)
+	cv = canvas.New(30, 1, pal.Base)
 	drawPaneButtons(cv, 30, 0, []string{"Only"}, &paneSpot{stop: 0, button: 0, cursor: true}, pal)
 	assert.Equal(t, styleCode(t, plain), styleAt(t, cv.Render(), "Only"))
 }
@@ -189,10 +191,10 @@ func TestDrawPaneValueNone(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	line := rect{col: 0, row: 0, width: 20, height: 1}
+	line := layout.Rect{Col: 0, Row: 0, Width: 20, Height: 1}
 
 	for _, value := range []paneValue{noValue(), cursorButtonValue(removeCopy), {kind: valueKind(99)}} {
-		cv := canvas.New(20, 1, pal.base)
+		cv := canvas.New(20, 1, pal.Base)
 		assert.Equal(t, 20, drawPaneValue(cv, &line, &value, &paneSpot{stop: 0, button: 0, cursor: false}, pal))
 		assert.Empty(t, strings.TrimSpace(cv.Plain()))
 	}

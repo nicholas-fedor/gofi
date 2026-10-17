@@ -6,6 +6,9 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Import dialog layout, from the Import M3U/PLS board, in rows from the top border.
@@ -24,10 +27,6 @@ const (
 	importNameInset = 2
 	// importURLInset is how far a station's stream URL starts after its check box.
 	importURLInset = 31
-	// glyphChecked marks a station Import adds.
-	glyphChecked = "■"
-	// glyphUnchecked marks a station Import leaves out.
-	glyphUnchecked = "□"
 )
 
 // draw draws the dialog in the middle of area: the File field, the playlist's stations with
@@ -39,21 +38,21 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *importDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *importDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, importTitle, importWidth, importHeight, pal)
-	col, width := box.col+dialogInset, box.width-dialogInsets
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
 
-	drawLabeledField(cv, &rect{col: col, row: box.row + formTop, width: width, height: 1}, &formField{
+	drawLabeledField(cv, &layout.Rect{Col: col, Row: box.Row + formTop, Width: width, Height: 1}, &formField{
 		tag: formZone{index: importFileControl}, field: &d.path, label: importFileCopy,
 		focused: d.focus.at == importFileControl,
 	}, pal)
 
-	d.drawEntries(cv, &rect{col: col, row: box.row + importListTop, width: width, height: importRows}, pal)
+	d.drawEntries(cv, &layout.Rect{Col: col, Row: box.Row + importListTop, Width: width, Height: importRows}, pal)
 
-	status := box.row + importStatusRow
+	status := box.Row + importStatusRow
 
 	drawStatus(cv, col, status, width, &d.status, pal)
-	drawButtonRow(cv, &rect{col: col, row: status + statusToButtons, width: width, height: 1}, nil, []button{
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: status + statusToButtons, Width: width, Height: 1}, nil, []button{
 		{
 			tag: formZone{index: importCancelControl}, label: cancelCopy, kind: buttonPlain,
 			focused: d.focus.at == importCancelControl,
@@ -74,37 +73,37 @@ func (d *importDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - place: where the stations go, one row each.
 //   - pal: the styles to draw with.
-func (d *importDialog) drawEntries(cv *canvas.Canvas, place *rect, pal *palette) {
-	offset := scrolled(d.pos.offset, d.pos.cursor, place.height, len(d.entries))
+func (d *importDialog) drawEntries(cv *canvas.Canvas, place *layout.Rect, pal *style.Palette) {
+	offset := paging.Scrolled(d.pos.Offset, d.pos.Cursor, place.Height, len(d.entries))
 	nameWidth := importURLInset - importNameInset - radioColumnGap
-	urlWidth := max(place.width-importURLInset, 0)
+	urlWidth := max(place.Width-importURLInset, 0)
 
-	for i := 0; i < place.height && offset+i < len(d.entries); i++ {
-		index, row := offset+i, place.row+i
+	for i := 0; i < place.Height && offset+i < len(d.entries); i++ {
+		index, row := offset+i, place.Row+i
 		shown := &d.entries[index]
 
-		mark, markStyle := glyphUnchecked, pal.style(theme.TextDim, theme.Surface, false)
+		mark, markStyle := style.GlyphUnchecked, pal.Style(theme.TextDim, theme.Surface, false)
 		if shown.checked {
-			mark, markStyle = glyphChecked, pal.style(theme.Accent, theme.Surface, false)
+			mark, markStyle = style.GlyphChecked, pal.Style(theme.Accent, theme.Surface, false)
 		}
 
-		text := pal.style(theme.Text, theme.Surface, false)
-		link := pal.style(theme.TextMuted, theme.Surface, false)
+		text := pal.Style(theme.Text, theme.Surface, false)
+		link := pal.Style(theme.TextMuted, theme.Surface, false)
 
 		if shown.added {
-			text, link = pal.style(theme.TextDim, theme.Surface, false), pal.style(theme.TextDim, theme.Surface, false)
+			text, link = pal.Style(theme.TextDim, theme.Surface, false), pal.Style(theme.TextDim, theme.Surface, false)
 		}
 
-		if index == d.pos.cursor && d.focus.at == importListControl {
-			selected := pal.style(theme.SelectionFg, theme.SelectionBg, false)
+		if index == d.pos.Cursor && d.focus.at == importListControl {
+			selected := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 
-			markStyle, text, link = selected, pal.style(theme.SelectionFg, theme.SelectionBg, true), selected
-			cv.Fill(place.col, row, place.width, 1, selected)
+			markStyle, text, link = selected, pal.Style(theme.SelectionFg, theme.SelectionBg, true), selected
+			cv.Fill(place.Col, row, place.Width, 1, selected)
 		}
 
-		cv.Text(place.col, row, mark, markStyle, 1)
-		cv.Text(place.col+importNameInset, row, canvas.Fit(shown.entry.Name, nameWidth), text, nameWidth)
-		cv.Text(place.col+importURLInset, row, canvas.Fit(shown.entry.URL, urlWidth), link, urlWidth)
-		cv.Mark(place.col, row, place.width, 1, formZone{index: importControls + index})
+		cv.Text(place.Col, row, mark, markStyle, 1)
+		cv.Text(place.Col+importNameInset, row, canvas.Fit(shown.entry.Name, nameWidth), text, nameWidth)
+		cv.Text(place.Col+importURLInset, row, canvas.Fit(shown.entry.URL, urlWidth), link, urlWidth)
+		cv.Mark(place.Col, row, place.Width, 1, formZone{index: importControls + index})
 	}
 }

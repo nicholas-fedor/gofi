@@ -17,7 +17,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // newArtistsTest returns the Artists view over the browsers, the first being the local files
@@ -140,7 +143,7 @@ func artistsBoardState(t *testing.T) (*artistsState, *mocks.MockControls, *artis
 	settleArtists(t, s, s.open())
 
 	for range artistsBoardArtistRow {
-		pressArtists(t, s, downKey)
+		pressArtists(t, s, keymap.Down)
 	}
 
 	pressArtists(t, s, "right", "j", "j")
@@ -156,9 +159,9 @@ func TestArtistsOpen(t *testing.T) {
 
 	s, _, files := artistsBoardState(t)
 
-	assert.Equal(t, []sources.ListQuery{{Offset: 0, Limit: defaultPageSize}}, files.artistQueries)
+	assert.Equal(t, []sources.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, files.artistQueries)
 
-	length, more := s.artists.length()
+	length, more := s.artists.Length()
 	assert.Equal(t, artistsBoardCount, length)
 	assert.False(t, more)
 	assert.Equal(t, "artist-14", s.artist.ref)
@@ -183,12 +186,12 @@ func TestArtistsReopen(t *testing.T) {
 	s, _, files := artistsBoardState(t)
 
 	assert.Nil(t, s.open(), "the listing is whole")
-	assert.Equal(t, artistsBoardArtistRow, s.artistList.cursor)
+	assert.Equal(t, artistsBoardArtistRow, s.artistList.Cursor)
 
 	s.lineup.refresh()
 	settleArtists(t, s, s.open())
 
-	assert.Equal(t, 0, s.artistList.cursor)
+	assert.Equal(t, 0, s.artistList.Cursor)
 	assert.Equal(t, artistsPaneArtists, s.focus)
 	assert.Equal(t, "artist-0", s.artist.ref)
 	assert.Len(t, files.artistQueries, 2)
@@ -225,23 +228,23 @@ func TestArtistsResize(t *testing.T) {
 	t.Parallel()
 
 	files := artistsBoardBrowser()
-	files.artists = files.artists[:defaultPageSize*3]
+	files.artists = files.artists[:paging.DefaultPageSize*3]
 	files.total = sources.TotalUnknown
 	s, _ := newArtistsTest(t, 10, files)
 
 	settleArtists(t, s, s.open())
 	assert.Len(t, files.artistQueries, 1)
 
-	s.artistList = list{cursor: 60, offset: 60}
+	s.artistList = paging.Position{Cursor: 60, Offset: 60}
 	settleArtists(t, s, s.resize(80))
 
 	assert.Len(t, files.artistQueries, 2, "the taller column reaches the second page")
-	assert.Equal(t, 60, s.artistList.offset)
+	assert.Equal(t, 60, s.artistList.Offset)
 
 	s.resize(0)
-	assert.Equal(t, 60, s.artistList.cursor)
+	assert.Equal(t, 60, s.artistList.Cursor)
 	assert.Equal(t, 24, artistsRows(36), "the board lists artists from row 4 to row 27")
-	assert.Equal(t, listRows(compactMinHeight)-1, artistsRows(compactMinHeight))
+	assert.Equal(t, listRows(layout.CompactMinHeight)-1, artistsRows(layout.CompactMinHeight))
 }
 
 // TestArtistsPick covers a pick ending its requests when the next one replaces it, and a pick
@@ -279,12 +282,12 @@ func TestArtistsPick(t *testing.T) {
 func TestArtistsInModel(t *testing.T) {
 	t.Parallel()
 
-	m, ctrl := tabsModel(t, fullMinWidth, 36, artistsBoardBrowser(), artistsBoardBrowser())
+	m, ctrl := tabsModel(t, layout.FullMinWidth, 36, artistsBoardBrowser(), artistsBoardBrowser())
 
 	pressAndLoad(t, m, keyRune('1'))
 	require.Equal(t, tabArtists, m.view.tab)
 
-	length, _ := m.view.artists.artists.length()
+	length, _ := m.view.artists.artists.Length()
 	assert.Equal(t, artistsBoardCount, length)
 	assert.Contains(t, plainFrame(m), "╭─ Artists 336")
 
@@ -332,7 +335,7 @@ func TestArtistsInModel(t *testing.T) {
 		assert.Equal(t, step.key, m.view.artists.sourceKey)
 		assert.Equal(t, artistsPaneArtists, m.view.artists.focus, "the view starts from the top")
 
-		length, _ = m.view.artists.artists.length()
+		length, _ = m.view.artists.artists.Length()
 		assert.Equal(t, artistsBoardCount, length)
 	}
 }

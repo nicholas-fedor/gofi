@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawnImport draws the Import dialog alone in the 120x30 area above the 120x36 board's player.
@@ -30,8 +32,8 @@ func drawnImport(t *testing.T, d *importDialog) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	cv := canvas.New(120, 30, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -45,24 +47,24 @@ func TestImportDraw(t *testing.T) {
 
 	pal := gofiPalette(t)
 	d, _ := readBoardPlaylist(t)
-	d.pos.cursor = 1
+	d.pos.Cursor = 1
 
 	cv, rows := drawnImport(t, d)
 	first := 5 + importListTop
 
-	assert.Contains(t, rows[first], glyphChecked+" SomaFM · Secret Agent")
+	assert.Contains(t, rows[first], style.GlyphChecked+" SomaFM · Secret Agent")
 	assert.Contains(t, rows[first], "https://ice1.somafm.com/secretagen…")
-	assert.Contains(t, rows[first+4], glyphUnchecked+" SomaFM · Groove Salad")
+	assert.Contains(t, rows[first+4], style.GlyphUnchecked+" SomaFM · Groove Salad")
 
 	box := 24 + dialogInset
-	assert.Equal(t, pal.style(theme.Accent, theme.Surface, false), cv.StyleAt(box, first))
-	assert.Equal(t, pal.style(theme.TextDim, theme.Surface, false), cv.StyleAt(box, first+4))
-	assert.Equal(t, pal.style(theme.TextDim, theme.Surface, false), cv.StyleAt(box+importNameInset, first+4))
-	assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(box+importNameInset, first+1))
+	assert.Equal(t, pal.Style(theme.Accent, theme.Surface, false), cv.StyleAt(box, first))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(box, first+4))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(box+importNameInset, first+4))
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(box+importNameInset, first+1))
 
 	d.focus.at = importFileControl
 	cv, _ = drawnImport(t, d)
-	assert.Equal(t, pal.style(theme.Text, theme.Surface, false), cv.StyleAt(box+importNameInset, first+1),
+	assert.Equal(t, pal.Style(theme.Text, theme.Surface, false), cv.StyleAt(box+importNameInset, first+1),
 		"the cursor shows only while the stations have focus")
 }
 

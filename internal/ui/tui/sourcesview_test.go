@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // errDetails is the failure of a details read in the tests.
@@ -94,7 +95,7 @@ func TestSourcesRemoveDialog(t *testing.T) {
 	require.True(t, ok)
 	assert.Empty(t, s.removing, "the local files cannot be removed")
 
-	for _, closer := range []string{cancelKey, escKey} {
+	for _, closer := range []string{keymap.Cancel, keymap.Esc} {
 		s.cursor = 2
 
 		_, ok = pressKey(s, removeSourceKey)
@@ -109,7 +110,7 @@ func TestSourcesRemoveDialog(t *testing.T) {
 
 		assert.Equal(t, 2, s.cursor, "the cards wait for the dialog")
 
-		cmd, taken := pressKey(s, quitKey)
+		cmd, taken := pressKey(s, keymap.Quit)
 		assert.False(t, taken, "ctrl+c still quits")
 		assert.Nil(t, cmd)
 

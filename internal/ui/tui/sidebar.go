@@ -9,6 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // sidebarItem is one row of the sidebar as it is drawn: its texts and their styles.
@@ -41,12 +43,8 @@ const (
 	addSourceCopy = "Add source"
 	// settingsCopy names the settings, on the sidebar's last row.
 	settingsCopy = "Settings"
-	// glyphAdd marks the row that adds a source.
-	glyphAdd = "+"
 	// glyphSettings marks the settings row.
 	glyphSettings = "⚙"
-	// glyphSelected marks the selected rows at the sidebar's left edge.
-	glyphSelected = "▎"
 	// sidebarIconInset is how far the icons start from the inside of the sidebar's border.
 	sidebarIconInset = 2
 	// sidebarNameInset is how far the names start from the inside of the sidebar's border.
@@ -74,20 +72,20 @@ const (
 //   - st: the playback state, whose queue length the Queue view shows.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
-	inside := drawPanel(cv, area, &panelSpec{
-		title: sidebarTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Surface,
-		countCells: 0, dashes: 0, focused: vw.focus == focusSidebar,
+func drawSidebar(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title: sidebarTitle, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Surface,
+		CountCells: 0, Dashes: 0, Focused: vw.focus == focusSidebar,
 	}, pal)
-	surface := paletteOn(pal.theme, theme.Surface)
-	cursor := sidebarCursor(vw, sidebarRoom(inside.height))
+	surface := style.On(pal.Theme, theme.Surface)
+	cursor := sidebarCursor(vw, sidebarRoom(inside.Height))
 	open := vw.tab
 
 	if tabHidden(vw) {
 		open = 0
 	}
 
-	row := inside.row
+	row := inside.Row
 
 	for _, each := range tabs() {
 		if each == tabSources {
@@ -106,18 +104,18 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 		}
 
 		drawSidebarItem(cv, &inside, row, &item)
-		cv.Mark(inside.col, row, inside.width, 1, tabZone{tab: each})
+		cv.Mark(inside.Col, row, inside.Width, 1, tabZone{tab: each})
 
 		row++
 	}
 
-	settings := inside.row + inside.height - 1
-	rows := rect{col: inside.col, row: row, width: inside.width, height: settings - row}
+	settings := inside.Row + inside.Height - 1
+	rows := layout.Rect{Col: inside.Col, Row: row, Width: inside.Width, Height: settings - row}
 	drawSources(cv, &inside, &rows, vw, cursor, pal)
 
 	gear := sidebarItem{
-		icon: glyphSettings, name: settingsCopy, note: "", label: "", iconStyle: surface.muted,
-		nameStyle: surface.text, noteStyle: surface.dim, labelStyle: surface.dim,
+		icon: glyphSettings, name: settingsCopy, note: "", label: "", iconStyle: surface.Muted,
+		nameStyle: surface.Text, noteStyle: surface.Dim, labelStyle: surface.Dim,
 	}
 
 	switch {
@@ -130,7 +128,7 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 	}
 
 	drawSidebarItem(cv, &inside, settings, &gear)
-	cv.Mark(inside.col, settings, inside.width, 1, settingsZone{})
+	cv.Mark(inside.Col, settings, inside.Width, 1, settingsZone{})
 }
 
 // drawSources draws the sources from the top of rows down, the one the open view lists selected,
@@ -146,15 +144,15 @@ func drawSidebar(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pa
 //   - vw: the TUI state, which holds the sources and the active one.
 //   - cursor: the zone tag of the row under the sidebar's cursor, or nil.
 //   - pal: the styles to draw with.
-func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, cursor any, pal *palette) {
-	surface := paletteOn(pal.theme, theme.Surface)
-	row, end := rows.row, rows.row+rows.height
+func drawSources(cv *canvas.Canvas, inside, rows *layout.Rect, vw *view, cursor any, pal *style.Palette) {
+	surface := style.On(pal.Theme, theme.Surface)
+	row, end := rows.Row, rows.Row+rows.Height
 	lineup := vw.lineup
 
 	if vw.welcome != nil && len(lineup) <= 1 {
 		if row < end {
-			col := inside.col + sidebarNameInset
-			cv.Text(col, row, noSourcesCopy, surface.dim, inside.col+inside.width-col)
+			col := inside.Col + sidebarNameInset
+			cv.Text(col, row, noSourcesCopy, surface.Dim, inside.Col+inside.Width-col)
 
 			row++
 		}
@@ -171,8 +169,8 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, cursor any, pa
 		label, tone := menuLabel(&vw.lineup[i], &look)
 		item := sidebarItem{
 			icon: look.mark, name: vw.lineup[i].name, note: "", label: label,
-			iconStyle: surface.style(look.tone, theme.Surface, false), nameStyle: surface.text,
-			noteStyle: surface.dim, labelStyle: surface.style(tone, theme.Surface, false),
+			iconStyle: surface.Style(look.tone, theme.Surface, false), nameStyle: surface.Text,
+			noteStyle: surface.Dim, labelStyle: surface.Style(tone, theme.Surface, false),
 		}
 
 		switch {
@@ -185,7 +183,7 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, cursor any, pa
 		}
 
 		drawSidebarItem(cv, inside, row, &item)
-		cv.Mark(inside.col, row, inside.width, 1, sourceZone{index: i})
+		cv.Mark(inside.Col, row, inside.Width, 1, sourceZone{index: i})
 
 		row++
 	}
@@ -204,10 +202,10 @@ func drawSources(cv *canvas.Canvas, inside, rows *rect, vw *view, cursor any, pa
 //   - row: the canvas row.
 //   - cursor: the zone tag of the row under the sidebar's cursor, or nil.
 //   - pal: the styles to draw with.
-func drawAddRow(cv *canvas.Canvas, inside *rect, row int, cursor any, pal *palette) {
-	dim := pal.style(theme.TextDim, theme.Surface, false)
+func drawAddRow(cv *canvas.Canvas, inside *layout.Rect, row int, cursor any, pal *style.Palette) {
+	dim := pal.Style(theme.TextDim, theme.Surface, false)
 	add := sidebarItem{
-		icon: glyphAdd, name: addSourceCopy, note: "", label: "", iconStyle: dim, nameStyle: dim, noteStyle: dim,
+		icon: style.GlyphAdd, name: addSourceCopy, note: "", label: "", iconStyle: dim, nameStyle: dim, noteStyle: dim,
 		labelStyle: dim,
 	}
 
@@ -216,7 +214,7 @@ func drawAddRow(cv *canvas.Canvas, inside *rect, row int, cursor any, pal *palet
 	}
 
 	drawSidebarItem(cv, inside, row, &add)
-	cv.Mark(inside.col, row, inside.width, 1, addSourceZone{})
+	cv.Mark(inside.Col, row, inside.Width, 1, addSourceZone{})
 }
 
 // selectRow paints a row of the sidebar selected: the selection colors across the inside of the
@@ -231,10 +229,10 @@ func drawAddRow(cv *canvas.Canvas, inside *rect, row int, cursor any, pal *palet
 //
 // Returns:
 //   - sidebarItem: the row with every text in the selection colors and the name in bold.
-func selectRow(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem, pal *palette) sidebarItem {
+func selectRow(cv *canvas.Canvas, inside *layout.Rect, row int, item *sidebarItem, pal *style.Palette) sidebarItem {
 	shown := cursorRow(cv, inside, row, item, pal)
 
-	cv.Text(inside.col, row, glyphSelected, pal.style(theme.Accent, theme.SelectionBg, false), 1)
+	cv.Text(inside.Col, row, style.GlyphSelected, pal.Style(theme.Accent, theme.SelectionBg, false), 1)
 
 	return shown
 }
@@ -251,15 +249,15 @@ func selectRow(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem, pal 
 //
 // Returns:
 //   - sidebarItem: the row with every text in the selection colors and the name in bold.
-func cursorRow(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem, pal *palette) sidebarItem {
-	plain := pal.style(theme.SelectionFg, theme.SelectionBg, false)
+func cursorRow(cv *canvas.Canvas, inside *layout.Rect, row int, item *sidebarItem, pal *style.Palette) sidebarItem {
+	plain := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 
-	cv.Fill(inside.col, row, inside.width, 1, plain)
+	cv.Fill(inside.Col, row, inside.Width, 1, plain)
 
 	shown := *item
 
 	shown.iconStyle, shown.noteStyle, shown.labelStyle = plain, plain, plain
-	shown.nameStyle = pal.style(theme.SelectionFg, theme.SelectionBg, true)
+	shown.nameStyle = pal.Style(theme.SelectionFg, theme.SelectionBg, true)
 
 	return shown
 }
@@ -274,14 +272,14 @@ func cursorRow(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem, pal 
 //   - inside: the inside of the sidebar.
 //   - row: the canvas row.
 //   - item: the row's texts and styles.
-func drawSidebarItem(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem) {
-	iconCol := inside.col + sidebarIconInset
-	end := inside.col + inside.width - sidebarEndInset
+func drawSidebarItem(cv *canvas.Canvas, inside *layout.Rect, row int, item *sidebarItem) {
+	iconCol := inside.Col + sidebarIconInset
+	end := inside.Col + inside.Width - sidebarEndInset
 	labelCol := end - canvas.Width(item.label)
 
 	nameCol := iconCol
 	if item.icon != "" {
-		nameCol = inside.col + sidebarNameInset
+		nameCol = inside.Col + sidebarNameInset
 
 		cv.Text(iconCol, row, item.icon, item.iconStyle, 1)
 	}
@@ -311,11 +309,11 @@ func drawSidebarItem(cv *canvas.Canvas, inside *rect, row int, item *sidebarItem
 //
 // Returns:
 //   - sidebarItem: the row.
-func viewItem(each tab, st *playback.State, pal *palette) sidebarItem {
+func viewItem(each tab, st *playback.State, pal *style.Palette) sidebarItem {
 	if each == tabSources {
 		return sidebarItem{
-			icon: "", name: sourcesHeader, note: "", label: each.key(), iconStyle: pal.dim, nameStyle: pal.dimBold,
-			noteStyle: pal.dim, labelStyle: pal.dim,
+			icon: "", name: sourcesHeader, note: "", label: each.key(), iconStyle: pal.Dim, nameStyle: pal.DimBold,
+			noteStyle: pal.Dim, labelStyle: pal.Dim,
 		}
 	}
 
@@ -325,7 +323,7 @@ func viewItem(each tab, st *playback.State, pal *palette) sidebarItem {
 	}
 
 	return sidebarItem{
-		icon: each.icon(), name: each.title(), note: note, label: each.key(), iconStyle: pal.muted,
-		nameStyle: pal.text, noteStyle: pal.dim, labelStyle: pal.dim,
+		icon: each.icon(), name: each.title(), note: note, label: each.key(), iconStyle: pal.Muted,
+		nameStyle: pal.Text, noteStyle: pal.Dim, labelStyle: pal.Dim,
 	}
 }

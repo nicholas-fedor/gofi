@@ -13,6 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // folderDialog is the Add folder dialog of the Settings view's Library section: a path to add
@@ -170,7 +173,7 @@ func (d *folderDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *folderDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *folderDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, folderTitle, subsonicWidth, formHeight(1), pal)
 	at := d.focus.at
 
@@ -210,9 +213,9 @@ func (d *folderDialog) gaps() []int {
 //   - bool: whether the dialog closed.
 func (d *folderDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

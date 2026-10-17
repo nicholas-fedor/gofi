@@ -353,8 +353,8 @@ func TestTrackListingCounts(t *testing.T) {
 	page := sources.Page[sources.Track]{Items: trackListing(sources.LocalKey, 3), Total: 3}
 	msg := trackPageMsg{err: nil, key: sources.LocalKey, page: page, index: 0, gen: state.gen}
 
-	state.tracks.reset()
-	state.tracks.missing(0, listRows(36))
+	state.tracks.Reset()
+	state.tracks.Missing(0, listRows(36))
 	state.land(&msg)
 
 	_, counted = lineup.tally(sources.LocalKey, kindTracks)

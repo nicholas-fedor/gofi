@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // desktopCheckedMsg delivers the doctor's check of the desktop.
@@ -165,13 +166,13 @@ func (s *settingsState) desktopValue() paneValue {
 	case !s.desktop.asked:
 		return noValue()
 	case !s.desktop.done:
-		return textValue(glyphLoading, theme.Accent, checkingCopy, theme.TextMuted)
+		return textValue(style.GlyphLoading, theme.Accent, checkingCopy, theme.TextMuted)
 	case check.Err != nil:
-		return textValue(glyphFailed, theme.Error, check.Err.Error(), theme.TextMuted)
+		return textValue(style.GlyphFailed, theme.Error, check.Err.Error(), theme.TextMuted)
 	case check.Warn != "":
-		return textValue(glyphSignIn, theme.Warning, check.Warn, theme.TextMuted)
+		return textValue(style.GlyphSignIn, theme.Warning, check.Warn, theme.TextMuted)
 	default:
-		return textValue(glyphDone, theme.Success, check.Detail, theme.TextMuted)
+		return textValue(style.GlyphDone, theme.Success, check.Detail, theme.TextMuted)
 	}
 }
 

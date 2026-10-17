@@ -14,6 +14,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestDialogArea covers where the dialogs show: over every row above the six rows of the full
@@ -22,9 +24,9 @@ import (
 func TestDialogArea(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, rect{col: 0, row: 0, width: 120, height: 30}, dialogArea(120, 36))
-	assert.Equal(t, rect{col: 1, row: 3, width: 78, height: 15}, dialogArea(80, 24))
-	assert.Equal(t, rect{col: 1, row: 3, width: 198, height: 18}, dialogArea(200, 27), "a compact layout's panel")
+	assert.Equal(t, layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, dialogArea(120, 36))
+	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}, dialogArea(80, 24))
+	assert.Equal(t, layout.Rect{Col: 1, Row: 3, Width: 198, Height: 18}, dialogArea(200, 27), "a compact layout's panel")
 }
 
 // TestKeptRows covers the rows a dialog keeps in a short area: every row while it fits, then all
@@ -121,8 +123,8 @@ func TestDialogGapsAreBlank(t *testing.T) {
 	pal := gofiPalette(t)
 
 	for name, dialog := range gapDialogs(t) {
-		off := canvas.New(120, offscreenRows, pal.base)
-		dialog.draw(off, &rect{col: 0, row: 0, width: 120, height: offscreenRows}, pal)
+		off := canvas.New(120, offscreenRows, pal.Base)
+		dialog.draw(off, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: offscreenRows}, pal)
 
 		box, ok := dialogBox(off)
 		require.True(t, ok, name)
@@ -134,10 +136,10 @@ func TestDialogGapsAreBlank(t *testing.T) {
 
 		for _, gap := range lister.gaps() {
 			require.Positive(t, gap, name)
-			require.Less(t, gap, box.height-1, name)
+			require.Less(t, gap, box.Height-1, name)
 
-			inside := string([]rune(rows[box.row+gap])[box.col+1 : box.col+box.width-1])
-			assert.Equal(t, strings.Repeat(" ", box.width-borderCells), inside, "%s row %d", name, gap)
+			inside := string([]rune(rows[box.Row+gap])[box.Col+1 : box.Col+box.Width-1])
+			assert.Equal(t, strings.Repeat(" ", box.Width-style.BorderCells), inside, "%s row %d", name, gap)
 		}
 	}
 }
@@ -215,7 +217,7 @@ func TestFittedDialogTakesClicks(t *testing.T) {
 
 	for _, control := range []welcomeControl{welcomeDark, welcomeSkip, welcomeStart} {
 		_, row := rig.cellOfZone(t, w.zoneOf(control))
-		assert.True(t, row >= inside.row && row < inside.row+inside.height, "%v at row %d", control, row)
+		assert.True(t, row >= inside.Row && row < inside.Row+inside.Height, "%v at row %d", control, row)
 	}
 
 	rig.clickZone(t, w.zoneOf(welcomeDark))

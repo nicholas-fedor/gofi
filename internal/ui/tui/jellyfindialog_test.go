@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // newTestJellyfinDialog returns the Add Jellyfin dialog over adder, for a new server, or for
@@ -37,7 +39,7 @@ func TestJellyfinSignIn(t *testing.T) {
 	assert.Equal(t, "Sign in to Jellyfin", d.title)
 	assert.Equal(t, boardJellyfinURL, d.url.text())
 
-	start, _ := d.key(enterKey, "")
+	start, _ := d.key(keymap.Enter, "")
 	wait, _, _ := d.land(start())
 
 	msg := wait()
@@ -46,11 +48,11 @@ func TestJellyfinSignIn(t *testing.T) {
 	assert.True(t, added.relinked)
 
 	d.focus.at = jellyfinUsePasswordControl
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 	d.focus.at = jellyfinPasswordControl
 	d.paste("pw")
 
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	d.land(cmd())
 
 	assert.Equal(t, []string{"start", "relink " + boardJellyfinKey, "relink-password " + boardJellyfinKey + " nick pw"},
@@ -64,13 +66,13 @@ func TestJellyfinKeys(t *testing.T) {
 
 	d := newTestJellyfinDialog(t, newFakeJellyfin(t), nil)
 
-	_, closed := d.key(escKey, "")
+	_, closed := d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.key(prevFocusKey, "")
+	d.key(keymap.PrevFocus, "")
 	assert.Equal(t, jellyfinQuickCancelControl, d.focus.at)
 
-	_, closed = d.key(enterKey, "")
+	_, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	cmd, closed := d.click(jellyfinURLControl)

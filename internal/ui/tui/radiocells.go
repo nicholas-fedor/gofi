@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // radioRowStyles are the styles of one station row.
@@ -127,7 +128,7 @@ func stationStream(station *radioStation) playback.Stream {
 func drawRadioMarker(cv *canvas.Canvas, col, row int, playing, favorite bool, styles *radioRowStyles) {
 	switch {
 	case playing:
-		cv.Text(col, row, glyphPlaying, styles.marker, 1)
+		cv.Text(col, row, style.GlyphPlaying, styles.marker, 1)
 	case favorite:
 		cv.Text(col, row, glyphFavorite, styles.favorite, 1)
 	default:
@@ -146,7 +147,7 @@ func drawRadioMarker(cv *canvas.Canvas, col, row int, playing, favorite bool, st
 //
 // Returns:
 //   - radioRowStyles: the row's styles.
-func radioStyles(station *radioStation, playing *playback.Item, pal *palette) radioRowStyles {
+func radioStyles(station *radioStation, playing *playback.Item, pal *style.Palette) radioRowStyles {
 	plain := plainStyles(&tableRow{
 		cells: nil, note: nil, playing: radioPlays(playing, station), pending: false, favorite: station.favorite,
 	}, pal)
@@ -154,8 +155,8 @@ func radioStyles(station *radioStation, playing *playback.Item, pal *palette) ra
 	return radioRowStyles{
 		primary:  plain.primary,
 		other:    plain.other,
-		country:  pal.style(theme.TextDim, theme.Background, false),
-		decoder:  pal.style(radioDecoderToken(station.decoder), theme.Background, false),
+		country:  pal.Style(theme.TextDim, theme.Background, false),
+		decoder:  pal.Style(radioDecoderToken(station.decoder), theme.Background, false),
 		marker:   plain.marker,
 		favorite: plain.favorite,
 	}
@@ -169,7 +170,7 @@ func radioStyles(station *radioStation, playing *playback.Item, pal *palette) ra
 //
 // Returns:
 //   - radioRowStyles: the row's styles.
-func radioCursorStyles(pal *palette) radioRowStyles {
+func radioCursorStyles(pal *style.Palette) radioRowStyles {
 	selected := cursorStyles(pal)
 
 	return radioRowStyles{

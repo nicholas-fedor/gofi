@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // toastTitles returns the titles of the toasts that show.
@@ -36,7 +37,7 @@ func TestToggleFavorite(t *testing.T) {
 	r := newListsRig(t)
 	r.files.tracks = detailTracks()
 	album := r.files.listing[2]
-	r.m.view.shelf.albumList.cursor = 2
+	r.m.view.shelf.albumList.Cursor = 2
 
 	r.key(t, "*")
 
@@ -46,7 +47,7 @@ func TestToggleFavorite(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastFavoredTitle+" | "+album.Title+" · "+album.Artist)
 	assert.Contains(t, splitFrame(r.m)[fullTop+5], "* "+album.Title)
 
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 	require.NotNil(t, r.m.view.shelf.detail)
 	assert.Contains(t, splitFrame(r.m)[fullTop+2], album.Title+" *", "the detail marks a favorite album")
 
@@ -97,11 +98,11 @@ func TestToggleFavoritePlaying(t *testing.T) {
 	assert.Equal(t, "Groove Salad", r.m.view.radio.stations[0].name, "a favorite station lists first")
 	assert.True(t, r.m.view.radio.stations[0].favorite)
 
-	r.m.view.radio.pos.cursor = 1
+	r.m.view.radio.pos.Cursor = 1
 	r.key(t, "*")
 
 	assert.True(t, r.m.view.radio.stations[0].favorite && r.m.view.radio.stations[1].favorite)
-	assert.Equal(t, "dublab", r.m.view.radio.stations[r.m.view.radio.pos.cursor].name, "the cursor keeps its station")
+	assert.Equal(t, "dublab", r.m.view.radio.stations[r.m.view.radio.pos.Cursor].name, "the cursor keeps its station")
 }
 
 // TestToggleFavoriteFails covers a favorite that cannot change, which the error toast reports, and

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // YouTubeClient records the call with the key and returns the board's client ID, or err.
@@ -46,8 +47,8 @@ func keptPlain(t *testing.T, d *youtubeDialog) string {
 
 	pal := gofiPalette(t)
 	height := youtubeHeight + youtubeNameRows
-	cv := canvas.New(youtubeWidth, height, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: youtubeWidth, height: height}, pal)
+	cv := canvas.New(youtubeWidth, height, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: youtubeWidth, Height: height}, pal)
 
 	return cv.Plain()
 }

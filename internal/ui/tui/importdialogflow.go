@@ -12,6 +12,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // checked returns the stations Import adds.
@@ -81,15 +85,15 @@ func (d *importDialog) importCmd() tea.Cmd {
 //   - key: the key press.
 func (d *importDialog) listKey(key string) {
 	switch {
-	case key == toggleKey:
+	case key == keymap.Toggle:
 		d.toggle()
 	case key == toggleAllKey:
 		d.toggleAll()
-	case key == nextPanelKey || key == prevFocusKey:
+	case key == keymap.NextFocus || key == keymap.PrevFocus:
 		d.focus.move(key)
-	case listMoves(key):
-		d.pos.cursor = moved(d.pos.cursor, len(d.entries), importRows, key)
-		d.pos.offset = scrolled(d.pos.offset, d.pos.cursor, importRows, len(d.entries))
+	case paging.Moves(key):
+		d.pos.Cursor = paging.Moved(d.pos.Cursor, len(d.entries), importRows, key)
+		d.pos.Offset = paging.Scrolled(d.pos.Offset, d.pos.Cursor, importRows, len(d.entries))
 	default:
 		// Other keys do nothing on the stations.
 	}
@@ -133,13 +137,13 @@ func (d *importDialog) read(found []stations.Entry) {
 		d.entries = append(d.entries, importEntry{entry: entry, checked: !known, added: known})
 	}
 
-	text := plural(len(found), "station")
+	text := format.Plural(len(found), "station")
 	if added > 0 {
-		text += separator + thousands(added) + alreadyAddedCopy
+		text += style.Separator + format.Thousands(added) + alreadyAddedCopy
 	}
 
 	d.status = flowStatus{text: text, tone: toneDone}
-	d.pos = list{cursor: 0, offset: 0}
+	d.pos = paging.Position{Cursor: 0, Offset: 0}
 	d.focus.at = importListControl
 }
 
@@ -174,11 +178,11 @@ func (d *importDialog) readCmd() tea.Cmd {
 // toggle checks or unchecks the station under the cursor, unless the Radio view lists it
 // already.
 func (d *importDialog) toggle() {
-	if d.pos.cursor >= len(d.entries) || d.entries[d.pos.cursor].added {
+	if d.pos.Cursor >= len(d.entries) || d.entries[d.pos.Cursor].added {
 		return
 	}
 
-	d.entries[d.pos.cursor].checked = !d.entries[d.pos.cursor].checked
+	d.entries[d.pos.Cursor].checked = !d.entries[d.pos.Cursor].checked
 }
 
 // toggleAll checks every station the Radio view does not list yet, or unchecks them all when

@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Expected panels.
@@ -63,8 +65,8 @@ const (
 )
 
 // sgrOf returns the escape sequence the canvas starts a run of style with.
-func sgrOf(style canvas.Style) string {
-	out := canvas.New(1, 1, style).Render()
+func sgrOf(paint canvas.Style) string {
+	out := canvas.New(1, 1, paint).Render()
 
 	return out[:strings.Index(out, " ")]
 }
@@ -88,8 +90,8 @@ func drawn(t *testing.T, s *searchState, width, height int) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
-	area := rect{col: 0, row: 0, width: width, height: height}
+	cv := canvas.New(width, height, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
 	drawSearch(cv, &area, s, &favoriteMarks{}, pal)
 
@@ -109,8 +111,8 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 	// The board highlights the first album.
 	s.move("down")
 
-	cv := canvas.New(80, 24, pal.base)
-	area := rect{col: 0, row: 2, width: 80, height: 17}
+	cv := canvas.New(80, 24, pal.Base)
+	area := layout.Rect{Col: 0, Row: 2, Width: 80, Height: 17}
 	drawSearch(cv, &area, s, &favoriteMarks{}, pal)
 
 	plain := strings.Split(cv.Plain(), "\n")
@@ -118,8 +120,8 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 
 	rendered := strings.Split(cv.Render(), "\n")
 
-	assert.Contains(t, rendered[7], sgrOf(pal.cursorBold)+" Music Has the Right to Children   Boards of Canada · 1998"+
-		strings.Repeat(" ", 19)+sgrOf(pal.base)+" ", "the bar runs to the last inside cell but one")
+	assert.Contains(t, rendered[7], sgrOf(pal.CursorBold)+" Music Has the Right to Children   Boards of Canada · 1998"+
+		strings.Repeat(" ", 19)+sgrOf(pal.Base)+" ", "the bar runs to the last inside cell but one")
 
 	// tests lists text on the board and the style it is drawn in.
 	tests := []struct {
@@ -130,24 +132,24 @@ func TestDrawSearchMatchesBoard(t *testing.T) {
 		// row is the canvas row.
 		row int
 	}{
-		{row: 2, text: "Search", style: pal.accentBold},
-		{row: 2, text: "43 results", style: pal.dim},
-		{row: 3, text: "Local", style: pal.title},
-		{row: 3, text: " 43", style: pal.dim},
-		{row: 3, text: "───", style: pal.border},
-		{row: 3, text: "see all ›", style: pal.muted},
-		{row: 3, text: "18 ms", style: pal.dim},
-		{row: 4, text: "ARTISTS", style: pal.dimBold},
-		{row: 5, text: "Boards of Canada", style: pal.text},
-		{row: 5, text: "6 albums", style: pal.dim},
-		{row: 8, text: "Boards of Canada · 2002", style: pal.muted},
-		{row: 11, text: "Music Has the Right", style: pal.muted},
-		{row: 11, text: "2:31", style: pal.dim},
-		{row: 15, text: "Jellyfin", style: pal.title},
-		{row: 15, text: "error: HTTP 500", style: pal.style(theme.Error, theme.Background, false)},
-		{row: 16, text: "searching…", style: pal.dim},
-		{row: 17, text: "Plex", style: pal.dim},
-		{row: 17, text: "not in search", style: pal.dim},
+		{row: 2, text: "Search", style: pal.AccentBold},
+		{row: 2, text: "43 results", style: pal.Dim},
+		{row: 3, text: "Local", style: pal.Title},
+		{row: 3, text: " 43", style: pal.Dim},
+		{row: 3, text: "───", style: pal.Border},
+		{row: 3, text: "see all ›", style: pal.Muted},
+		{row: 3, text: "18 ms", style: pal.Dim},
+		{row: 4, text: "ARTISTS", style: pal.DimBold},
+		{row: 5, text: "Boards of Canada", style: pal.Text},
+		{row: 5, text: "6 albums", style: pal.Dim},
+		{row: 8, text: "Boards of Canada · 2002", style: pal.Muted},
+		{row: 11, text: "Music Has the Right", style: pal.Muted},
+		{row: 11, text: "2:31", style: pal.Dim},
+		{row: 15, text: "Jellyfin", style: pal.Title},
+		{row: 15, text: "error: HTTP 500", style: pal.Style(theme.Error, theme.Background, false)},
+		{row: 16, text: "searching…", style: pal.Dim},
+		{row: 17, text: "Plex", style: pal.Dim},
+		{row: 17, text: "not in search", style: pal.Dim},
 	}
 
 	for _, tt := range tests {
@@ -212,7 +214,7 @@ func TestDrawSearchNothingFound(t *testing.T) {
 	row := slices.IndexFunc(plain, func(line string) bool { return strings.Contains(line, noResultsCopy) })
 	require.Positive(t, row, cv.Plain())
 	assert.True(t, strings.HasPrefix(plain[row], "│ "+noResultsCopy+" "), plain[row])
-	assert.Equal(t, gofiPalette(t).style(theme.TextDim, theme.Background, false), cv.StyleAt(2, row), "the row is dim")
+	assert.Equal(t, gofiPalette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(2, row), "the row is dim")
 	assert.Contains(t, plain[row-1], "not in search", "it sits below the last group")
 }
 
@@ -222,9 +224,9 @@ func TestColumnsFor(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, searchColumns{first: 2, second: 36, end: 78, firstWidth: 32, secondWidth: 30},
-		columnsFor(&rect{col: 1, row: 3, width: 78, height: 15}))
+		columnsFor(&layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15}))
 	assert.Equal(t, searchColumns{first: 26, second: 68, end: 118, firstWidth: 40, secondWidth: 30},
-		columnsFor(&rect{col: 25, row: 2, width: 94, height: 27}))
+		columnsFor(&layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27}))
 }
 
 // TestStatusSegments covers the status at the right of each kind of group header, in its
@@ -233,8 +235,8 @@ func TestStatusSegments(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	warning := pal.style(theme.Warning, theme.Background, false)
-	failure := pal.style(theme.Error, theme.Background, false)
+	warning := pal.Style(theme.Warning, theme.Background, false)
+	failure := pal.Style(theme.Error, theme.Background, false)
 
 	// tests lists each group and the status it shows.
 	tests := []struct {
@@ -243,7 +245,7 @@ func TestStatusSegments(t *testing.T) {
 		// lead is the text before a finished search's time.
 		lead string
 		// want is the status.
-		want []segment
+		want []style.Segment
 		// group is the group.
 		group searchGroup
 		// room is the room for an error.
@@ -251,32 +253,32 @@ func TestStatusSegments(t *testing.T) {
 	}{
 		{
 			name: "searching", group: searchGroup{status: searchSearching}, room: 40,
-			want: []segment{{style: pal.dim, text: "searching…"}},
+			want: []style.Segment{{Style: pal.Dim, Text: "searching…"}},
 		},
 		{
 			name: "done with see all", group: searchGroup{status: searchDone, took: 18 * time.Millisecond},
 			lead: seeAll, room: 40,
-			want: []segment{{style: pal.muted, text: "see all › · "}, {style: pal.dim, text: "18 ms"}},
+			want: []style.Segment{{Style: pal.Muted, Text: "see all › · "}, {Style: pal.Dim, Text: "18 ms"}},
 		},
 		{
 			name: "done on its own", group: searchGroup{status: searchDone, took: 41 * time.Millisecond}, room: 40,
-			want: []segment{{style: pal.dim, text: "41 ms"}},
+			want: []style.Segment{{Style: pal.Dim, Text: "41 ms"}},
 		},
 		{
 			name: "timed out", group: searchGroup{status: searchTimedOut, err: search.ErrTimedOut}, room: 40,
-			want: []segment{{style: warning, text: "timed out"}},
+			want: []style.Segment{{Style: warning, Text: "timed out"}},
 		},
 		{
 			name: "failed", group: searchGroup{status: searchFailed, err: errHTTP500}, room: 40,
-			want: []segment{{style: failure, text: "error: HTTP 500"}},
+			want: []style.Segment{{Style: failure, Text: "error: HTTP 500"}},
 		},
 		{
 			name: "failed with little room", group: searchGroup{status: searchFailed, err: errHTTP500}, room: 10,
-			want: []segment{{style: failure, text: "error: HT…"}},
+			want: []style.Segment{{Style: failure, Text: "error: HT…"}},
 		},
 		{
 			name: "not in search", group: searchGroup{status: searchOut}, room: 40,
-			want: []segment{{style: pal.dim, text: "not in search"}},
+			want: []style.Segment{{Style: pal.Dim, Text: "not in search"}},
 		},
 		{name: "unknown", group: searchGroup{status: 0}, room: 40, want: nil},
 	}

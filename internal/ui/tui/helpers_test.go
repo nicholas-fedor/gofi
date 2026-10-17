@@ -22,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // mmss builds a duration from minutes and seconds.
@@ -77,20 +79,20 @@ func designState() playback.State {
 
 // gofiPalette returns the palette of the first built-in theme, gofi dark, which the design
 // renders use.
-func gofiPalette(t *testing.T) *palette {
+func gofiPalette(t *testing.T) *style.Palette {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	p := newPalette(themes[0])
+	p := style.New(themes[0])
 
 	return &p
 }
 
 // terminalPalette returns the palette of the built-in Terminal theme, which draws with the
 // terminal's own colors.
-func terminalPalette(t *testing.T) *palette {
+func terminalPalette(t *testing.T) *style.Palette {
 	t.Helper()
 
 	themes, err := theme.Builtin()
@@ -99,7 +101,7 @@ func terminalPalette(t *testing.T) *palette {
 	th, err := theme.Resolve(themes, theme.TerminalID, theme.Dark)
 	require.NoError(t, err)
 
-	p := newPalette(th)
+	p := style.New(th)
 
 	return &p
 }
@@ -166,7 +168,7 @@ func boardListing(key string, length, at int, named []boardAlbum) []sources.Albu
 	return albums
 }
 
-// listingPage returns one page of a listing as a source with pages of defaultPageSize albums
+// listingPage returns one page of a listing as a source with pages of [paging.DefaultPageSize] albums
 // returns it.
 //
 // Parameters:
@@ -177,26 +179,26 @@ func boardListing(key string, length, at int, named []boardAlbum) []sources.Albu
 // Returns:
 //   - sources.Page[sources.Album]: the page.
 func listingPage(albums []sources.Album, index, total int) sources.Page[sources.Album] {
-	first := min(index*defaultPageSize, len(albums))
-	last := min(first+defaultPageSize, len(albums))
+	first := min(index*paging.DefaultPageSize, len(albums))
+	last := min(first+paging.DefaultPageSize, len(albums))
 
 	return sources.Page[sources.Album]{Items: albums[first:last], Total: total}
 }
 
-// failPage fails a page in win as a fetch that missing asked for would.
+// failPage fails a page in win as a fetch that Missing asked for would.
 //
 // Parameters:
 //   - win: the window.
 //   - index: the index of the page.
-func failPage(win *window[sources.Album], index int) {
-	win.loading[index] = struct{}{}
-	win.fail(index, errWindowLoad)
+func failPage(win *paging.Window[sources.Album], index int) {
+	win.Request(index)
+	win.Fail(index, errWindowLoad)
 }
 
 // rowsLoadingAlbums returns the server's first page on the board whose second page is still
 // loading. The board shows its last six albums.
 func rowsLoadingAlbums() []sources.Album {
-	return boardListing(boardServerKey, defaultPageSize, 94, []boardAlbum{
+	return boardListing(boardServerKey, paging.DefaultPageSize, 94, []boardAlbum{
 		{"Protection", "Massive Attack", mmss(50, 13), 1994},
 		{"Third", "Portishead", mmss(49, 18), 2008},
 		{"Tomorrow’s Harvest", "Boards of Canada", mmss(62, 0), 2013},

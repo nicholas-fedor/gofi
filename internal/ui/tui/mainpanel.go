@@ -7,6 +7,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawMainPanel draws the main panel of the compact and full layouts: the Search view, the Now
@@ -20,7 +23,7 @@ import (
 //   - st: the playback state, which marks the playing album.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+func drawMainPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	if vw.addTo.open {
 		defer drawAddToMenu(cv, area, &vw.addTo, pal)
 	}
@@ -43,7 +46,7 @@ func drawMainPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, 
 //   - st: the playback state, which marks what plays.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawTabPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	switch vw.tab {
 	case tabAlbums:
 		drawAlbumsTab(cv, area, st, vw, &vw.shelf, pal)
@@ -74,17 +77,17 @@ func drawTabPanel(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, p
 //   - st: the playback state, which the Now playing view shows.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	switch {
 	case vw.welcome != nil:
-		drawPanel(cv, area, &panelSpec{
-			title: sidebarTitle, count: "", footer: "", background: theme.Background, toolbar: nil, menus: nil,
-			countCells: 0, dashes: 0, focused: false,
+		style.DrawPanel(cv, area, &style.Panel{
+			Title: sidebarTitle, Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: nil,
+			CountCells: 0, Dashes: 0, Focused: false,
 		}, pal)
 	case vw.searching:
 		drawSearch(cv, area, vw.search, &vw.marks, pal)
 	case vw.nowPlaying.open:
-		cover := vw.artwork.playing(st, nowViewTile(), pal.theme.Color(theme.Background))
+		cover := vw.artwork.playing(st, nowViewTile(), pal.Theme.Color(theme.Background))
 		from := nowViewSources{scrobble: &vw.scrobble.report, lineup: vw.lineup, output: vw.nowPlaying.output}
 
 		drawNowPlayingView(cv, area, st, &from, cover, pal)
@@ -103,11 +106,11 @@ func drawCover(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal 
 //   - vw: the TUI state.
 //   - sh: the shelf of the open view.
 //   - pal: the styles to draw with.
-func drawAlbumsTab(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, sh *shelf, pal *palette) {
+func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, sh *shelf, pal *style.Palette) {
 	switch {
 	case sh.detail != nil:
 		album := &sh.detail.album
-		cover := vw.artwork.tile(album.Source, album.Ref, detailTile(), pal.theme.Color(theme.Background))
+		cover := vw.artwork.tile(album.Source, album.Ref, detailTile(), pal.Theme.Color(theme.Background))
 
 		drawAlbumDetail(cv, area, sh.detail, st, cover, &vw.marks, pal)
 	case sh.grid.on:
@@ -138,7 +141,7 @@ func panelHeight(height int) int {
 // Returns:
 //   - int: the number of visible rows.
 func listRows(height int) int {
-	return panelHeight(height) - borderCells - headerRows
+	return panelHeight(height) - style.BorderCells - headerRows
 }
 
 // searchRows returns how many lines of results fit inside the Search view's panel, which takes
@@ -150,7 +153,7 @@ func listRows(height int) int {
 // Returns:
 //   - int: the number of lines.
 func searchRows(height int) int {
-	return panelHeight(height) - borderCells
+	return panelHeight(height) - style.BorderCells
 }
 
 // drawAlbums draws the Albums or the Playlists panel and its visible rows, and the source or sort
@@ -166,24 +169,67 @@ func searchRows(height int) int {
 //   - vw: the TUI state, which holds the menus.
 //   - sh: the shelf, which holds the rows, the name of their source and the cursor.
 //   - pal: the styles to draw with.
-func drawAlbums(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, sh *shelf, pal *palette) {
-	visible := area.height - borderCells - headerRows
-	pos := list{
-		cursor: sh.albumList.cursor,
-		offset: scrolled(sh.albumList.offset, sh.albumList.cursor, visible, sh.albums.bound()),
+func drawAlbums(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, sh *shelf, pal *style.Palette) {
+	visible := area.Height - style.BorderCells - headerRows
+	pos := paging.Position{
+		Cursor: sh.albumList.Cursor,
+		Offset: paging.Scrolled(sh.albumList.Offset, sh.albumList.Cursor, visible, sh.albums.Bound()),
 	}
 
-	spec := albumsPanel(vw, sh, area.width, pos.offset, visible, pal)
-	inside := drawPanel(cv, area, &spec, pal)
+	spec := albumsPanel(vw, sh, area.Width, pos.Offset, visible, pal)
+	inside := style.DrawPanel(cv, area, &spec, pal)
 	tbl := albumTable(&inside, vw, sh, st, &pos, pal)
 
 	drawTable(cv, &inside, &tbl, pal)
 	markAlbumsBorder(cv, area, &spec)
 
 	if !sh.playlists {
-		markColumns(cv, inside.row, tbl.columns, vw.sort.orders)
+		markColumns(cv, inside.Row, tbl.columns, vw.sort.orders)
 	}
 
-	markTableRows(cv, &inside, &tbl, pos.offset, func(index int) any { return albumRowZone{index: index} })
+	markTableRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return albumRowZone{index: index} })
 	drawAlbumMenus(cv, area, &spec, vw, pal)
+}
+
+// mainPanelRect returns where the main panel goes, border included: below the header and the tab
+// strip across the window in the compact layout, and below the header right of the sidebar in
+// the full layout.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - layout.Rect: the main panel.
+func mainPanelRect(width, height int) layout.Rect {
+	if layout.For(width, height) != layout.Full {
+		return layout.Rect{Col: 0, Row: compactTop, Width: width, Height: panelHeight(height)}
+	}
+
+	return layout.Rect{
+		Col: sidebarWidth, Row: fullTop, Width: mainPanelWidth(width, height), Height: panelHeight(height),
+	}
+}
+
+// mainPanelWidth returns the width of the main panel, border included: the whole window in the
+// compact layout, and in the full layout the window less the sidebar, and less the Up next panel
+// where it shows.
+//
+// Parameters:
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - int: the panel width.
+func mainPanelWidth(width, height int) int {
+	if layout.For(width, height) != layout.Full {
+		return width
+	}
+
+	main := width - sidebarWidth
+	if layout.ShowsUpNext(width, height) {
+		main -= upNextWidth
+	}
+
+	return main
 }

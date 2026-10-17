@@ -5,6 +5,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // browseRowZone is a station row of the Radio view's Browse.
@@ -75,7 +77,7 @@ func (z browseRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: the commands for the stations the list may now show, or nil.
@@ -123,7 +125,7 @@ func (z browsePickerZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - tea.Cmd: nil.
 func (browseBackZone) click(model *Model) tea.Cmd {
-	cmd, _ := model.radioKey(escKey)
+	cmd, _ := model.radioKey(keymap.Esc)
 
 	return cmd
 }

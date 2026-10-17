@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -112,17 +113,17 @@ func TestSubsonicEditKeys(t *testing.T) {
 	assert.Equal(t, "Navidromx", d.name.text())
 	assert.Equal(t, toneNone, d.status.tone)
 
-	editKeys(t, d, enterKey, enterKey, enterKey)
+	editKeys(t, d, keymap.Enter, keymap.Enter, keymap.Enter)
 	assert.Same(t, &d.password, d.field())
 
 	d.paste("secret")
 	assert.Equal(t, "secret", d.password.text())
 
-	editKeys(t, d, nextPanelKey)
+	editKeys(t, d, keymap.NextFocus)
 	assert.Nil(t, d.field(), "Test takes no text")
 	d.paste("ignored")
 
-	_, closed := d.key(escKey, "")
+	_, closed := d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	d.release()

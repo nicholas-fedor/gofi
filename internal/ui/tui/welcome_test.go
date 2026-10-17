@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // welcomeRig is a Welcome dialog wired to fakes.
@@ -73,17 +74,17 @@ func TestWelcomeControls(t *testing.T) {
 	}, w.controls())
 	assert.Equal(t, welcomeFolder, w.control())
 
-	_, action := w.key(enterKey, "")
+	_, action := w.key(keymap.Enter, "")
 	assert.Equal(t, welcomeStays, action)
 	assert.Equal(t, welcomeAddFolder, w.control())
 
-	w.key(enterKey, "")
+	w.key(keymap.Enter, "")
 	require.Len(t, w.folders, 2)
 	assert.Equal(t, 1, w.focus.at, "the new folder takes the focus")
 	assert.Equal(t, len(w.controls()), w.focus.count)
 
-	w.key(prevFocusKey, "")
-	w.key(prevFocusKey, "")
+	w.key(keymap.PrevFocus, "")
+	w.key(keymap.PrevFocus, "")
 	assert.Equal(t, welcomeStart, w.control(), "the focus goes round to Start")
 }
 
@@ -94,19 +95,19 @@ func TestWelcomeServerButtons(t *testing.T) {
 	rig := newWelcomeRig(t)
 
 	rig.focusOn(t, welcomeNavidrome)
-	_, action := rig.state.key(enterKey, "")
+	_, action := rig.state.key(keymap.Enter, "")
 	assert.Equal(t, welcomeOpensNavidrome, action)
 
 	rig.focusOn(t, welcomeRadio)
-	_, action = rig.state.key(enterKey, "")
+	_, action = rig.state.key(keymap.Enter, "")
 	assert.Equal(t, welcomeOpensStation, action)
 
 	rig.focusOn(t, welcomeJellyfin)
-	_, action = rig.state.key(enterKey, "")
+	_, action = rig.state.key(keymap.Enter, "")
 	assert.Equal(t, welcomeOpensJellyfin, action)
 
 	rig.focusOn(t, welcomePlex)
-	_, action = rig.state.key(enterKey, "")
+	_, action = rig.state.key(keymap.Enter, "")
 	assert.Equal(t, welcomeOpensPlex, action)
 }
 

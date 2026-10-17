@@ -17,7 +17,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // errDetailGone is the failure the fake loaders report for an album the source cannot list.
@@ -229,7 +231,7 @@ func TestAlbumDetailKeysAct(t *testing.T) {
 			tt.expect(ctrl)
 
 			s := detailLoaded(t, ctrl, 15)
-			s.pos.cursor = 6
+			s.pos.Cursor = 6
 
 			cmd, ok := s.key(tt.key.String())
 			require.True(t, ok)
@@ -247,7 +249,7 @@ func TestAlbumDetailPlayFailureReports(t *testing.T) {
 	ctrl := tuimocks.NewMockControls(t)
 	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(errDetailGone).Once()
 
-	cmd, ok := detailLoaded(t, ctrl, 15).key(enterKey)
+	cmd, ok := detailLoaded(t, ctrl, 15).key(keymap.Enter)
 	require.True(t, ok)
 
 	msg, ok := cmd().(errMsg)
@@ -275,7 +277,7 @@ func TestAlbumDetailKeysWaitForTracks(t *testing.T) {
 func TestAlbumDetailBack(t *testing.T) {
 	t.Parallel()
 
-	cmd, ok := detailLoaded(t, tuimocks.NewMockControls(t), 15).key(escKey)
+	cmd, ok := detailLoaded(t, tuimocks.NewMockControls(t), 15).key(keymap.Esc)
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Equal(t, albumBackMsg{}, cmd())
@@ -310,7 +312,7 @@ func TestAlbumDetailMovesCursor(t *testing.T) {
 
 		require.True(t, ok, step.key.String())
 		assert.Nil(t, cmd)
-		assert.Equal(t, list{cursor: step.cursor, offset: step.offset}, s.pos, step.key.String())
+		assert.Equal(t, paging.Position{Cursor: step.cursor, Offset: step.offset}, s.pos, step.key.String())
 	}
 }
 
@@ -336,7 +338,7 @@ func TestAlbumDetailPassesOtherKeys(t *testing.T) {
 		assert.Nil(t, cmd, key.String())
 	}
 
-	assert.Equal(t, list{cursor: 0, offset: 0}, s.pos)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.pos)
 }
 
 // TestAlbumDetailResize covers resize fitting the track rows to the panel height, scrolling the
@@ -345,15 +347,15 @@ func TestAlbumDetailResize(t *testing.T) {
 	t.Parallel()
 
 	s := detailLoaded(t, tuimocks.NewMockControls(t), 15)
-	s.pos.cursor = 10
+	s.pos.Cursor = 10
 
 	s.resize(17)
 
 	assert.Equal(t, 3, s.rows)
-	assert.Equal(t, list{cursor: 10, offset: 8}, s.pos)
+	assert.Equal(t, paging.Position{Cursor: 10, Offset: 8}, s.pos)
 
 	s.resize(29)
 
 	assert.Equal(t, 15, s.rows)
-	assert.Equal(t, list{cursor: 10, offset: 0}, s.pos, "a panel that fits every track shows them all")
+	assert.Equal(t, paging.Position{Cursor: 10, Offset: 0}, s.pos, "a panel that fits every track shows them all")
 }

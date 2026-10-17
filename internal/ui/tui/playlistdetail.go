@@ -11,6 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // Playlist detail, from the 120x36 playlist detail board.
@@ -19,7 +22,7 @@ const (
 	// takes, before the length. A narrower panel gives it half the room between the title and the
 	// length.
 	detailChannelWidth = 34
-	// loadingVideosCopy follows glyphLoading while a YouTube playlist's videos load. No board
+	// loadingVideosCopy follows style.GlyphLoading while a YouTube playlist's videos load. No board
 	// shows it.
 	loadingVideosCopy = " loading videos"
 )
@@ -34,7 +37,7 @@ const (
 //
 // Returns:
 //   - table: the columns and the marker column, with no rows.
-func detailTable(area *rect, detail *albumDetailState, numbers []string) table {
+func detailTable(area *layout.Rect, detail *albumDetailState, numbers []string) table {
 	if detail.playlist {
 		return playlistTrackTable(area, numbers, detail)
 	}
@@ -58,7 +61,7 @@ func detailTable(area *rect, detail *albumDetailState, numbers []string) table {
 //
 // Returns:
 //   - table: the columns, in the order of a row's cells, and the marker column, with no rows.
-func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) table {
+func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetailState) table {
 	tbl := detailTrackTable(area, numbers)
 	number, title, length := tbl.columns[0], tbl.columns[1], tbl.columns[2]
 
@@ -66,7 +69,7 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 	case recentRef:
 		number.title = ""
 		length = column{
-			title: playedTitle, col: area.col + area.width - 1 - playedWidth, width: playedWidth, alignRight: true,
+			title: playedTitle, col: area.Col + area.Width - 1 - playedWidth, width: playedWidth, alignRight: true,
 		}
 	case favoritesRef:
 		number.title = ""
@@ -79,23 +82,23 @@ func playlistTrackTable(area *rect, numbers []string, detail *albumDetailState) 
 		artistTitle = "Channel"
 	}
 
-	width := max(min(detailChannelWidth, title.width/halves), 0)
+	width := max(min(detailChannelWidth, title.width/layout.Halves), 0)
 	end := length.col
 
 	var origin []column
 
 	if detail.sourced() {
 		source := column{
-			title: nowViewSourceLabel, col: end - margin - sourceWidth, width: sourceWidth, alignRight: false,
+			title: nowViewSourceLabel, col: end - layout.Margin - sourceWidth, width: sourceWidth, alignRight: false,
 		}
 
 		origin, end = []column{source}, source.col
-		width = max(min(width, (end-title.col)/halves), 0)
+		width = max(min(width, (end-title.col)/layout.Halves), 0)
 	}
 
-	artist := column{title: artistTitle, col: end - margin - width, width: width, alignRight: false}
+	artist := column{title: artistTitle, col: end - layout.Margin - width, width: width, alignRight: false}
 
-	title.width = max(artist.col-margin-title.col, 0)
+	title.width = max(artist.col-layout.Margin-title.col, 0)
 	tbl.columns = append(append([]column{number, title, artist}, origin...), length)
 
 	return tbl
@@ -190,9 +193,9 @@ func detailLoadingCopy(detail *albumDetailState) string {
 //   - string: the range, or "" while no track has loaded.
 func playlistFooter(detail *albumDetailState, visible int) string {
 	count := len(detail.tracks)
-	offset := scrolled(detail.pos.offset, detail.pos.cursor, visible, count)
+	offset := paging.Scrolled(detail.pos.Offset, detail.pos.Cursor, visible, count)
 
-	return rangeText(offset, visible, count, thousands(count))
+	return rangeText(offset, visible, count, format.Thousands(count))
 }
 
 // openPlaylist opens the detail of the playlist under the Playlists view's cursor and asks its
@@ -204,7 +207,7 @@ func playlistFooter(detail *albumDetailState, visible int) string {
 func (m *Model) openPlaylist() tea.Cmd {
 	lists := m.view.lists
 
-	playlist, ok := lists.shelf.albums.row(lists.shelf.albumList.cursor)
+	playlist, ok := lists.shelf.albums.Row(lists.shelf.albumList.Cursor)
 	if !ok {
 		return nil
 	}
@@ -302,12 +305,12 @@ func keepPlaylistRow(lists *playlistsState) {
 		return
 	}
 
-	at, ok := lists.shelf.albums.find(func(row *sources.Album) bool { return row.Ref == detail.album.Ref })
+	at, ok := lists.shelf.albums.Find(func(row *sources.Album) bool { return row.Ref == detail.album.Ref })
 	if !ok {
 		return
 	}
 
-	if row, ok := lists.shelf.albums.row(at); ok {
+	if row, ok := lists.shelf.albums.Row(at); ok {
 		detail.album = row
 	}
 }

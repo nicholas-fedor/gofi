@@ -6,13 +6,11 @@ package tui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -180,45 +178,4 @@ func withServices(lineup, more []Source) []Source {
 	slices.SortFunc(rest, compareServers)
 
 	return append(lineup[:1:1], rest...)
-}
-
-// Links returns the queue items the links name, from the YouTube source that plays links.
-//
-// Parameters:
-//   - ctx: bounds the runs of yt-dlp.
-//   - links: the links, in order.
-//
-// Returns:
-//   - []playback.Item: the items, in order.
-//   - int: the index of the one to play first, the start the first link names.
-//   - error: errNoLinks while no YouTube source is on, or the first link's failure.
-func (l storeLibrary) Links(ctx context.Context, links []string) ([]playback.Item, int, error) {
-	paste := l.paste.current()
-	if paste == nil {
-		return nil, 0, errNoLinks
-	}
-
-	var (
-		items []playback.Item
-		start int
-	)
-
-	for i, raw := range links {
-		// The source's error names the link's host alone, so it never repeats a signed URL the
-		// user pasted.
-		tracks, at, err := paste.Link(ctx, raw)
-		if err != nil {
-			return nil, 0, fmt.Errorf("link %d: %w", i+1, err)
-		}
-
-		if i == 0 {
-			start = at
-		}
-
-		for j := range tracks {
-			items = append(items, tracks[j].Item())
-		}
-	}
-
-	return items, start, nil
 }

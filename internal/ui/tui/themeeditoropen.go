@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // newThemeMsg asks the model for the theme editor with a copy of the theme under the Settings
@@ -83,9 +84,10 @@ func (m *Model) openEditor(inPlace func(th *theme.Theme) bool) tea.Cmd {
 		return nil
 	}
 
-	if modeFor(m.width, m.height) != modeFull {
-		return m.view.toasts.push(toastWarning, fmt.Sprintf(editorTooSmallTitle, fullMinWidth, fullMinHeight),
-			fmt.Sprintf(windowSizeBody, m.width, m.height))
+	if layout.For(m.width, m.height) != layout.Full {
+		title := fmt.Sprintf(editorTooSmallTitle, layout.FullMinWidth, layout.FullMinHeight)
+
+		return m.view.toasts.push(toastWarning, title, fmt.Sprintf(windowSizeBody, m.width, m.height))
 	}
 
 	chosen, ok := m.view.settings.current()

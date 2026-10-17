@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -50,12 +52,12 @@ func TestPlexEditKeys(t *testing.T) {
 	d.paste("x")
 	assert.Equal(t, "Plex-2x", d.name.text())
 
-	editKeys(t, d, nextPanelKey, "y")
+	editKeys(t, d, keymap.NextFocus, "y")
 	assert.Equal(t, "Plex-2x", d.name.text(), "a button takes no text")
 	d.paste("z")
 	assert.Equal(t, "Plex-2x", d.name.text())
 
-	_, closed := d.key(escKey, "")
+	_, closed := d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	d.release()
@@ -121,8 +123,8 @@ func TestPlexEditLinkAgain(t *testing.T) {
 	assert.False(t, closed)
 
 	pal := gofiPalette(t)
-	cv := canvas.New(80, 20, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 80, height: 20}, pal)
+	cv := canvas.New(80, 20, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 20}, pal)
 	assert.Contains(t, cv.Plain(), linkAgainCopy)
 	assert.Contains(t, cv.Plain(), "Edit Plex")
 }

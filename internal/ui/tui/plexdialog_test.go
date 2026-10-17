@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // plexClock is a clock the tests move by hand.
@@ -64,23 +65,23 @@ func TestPlexChooses(t *testing.T) {
 	assert.Nil(t, add)
 	require.Equal(t, plexChoosing, d.phase)
 
-	d.key(downKey, "")
+	d.key(keymap.Down, "")
 	assert.Equal(t, 1, d.choice)
 
-	d.key(downKey, "")
-	d.key(downKey, "")
-	add, _ = d.key(enterKey, "")
+	d.key(keymap.Down, "")
+	d.key(keymap.Down, "")
+	add, _ = d.key(keymap.Enter, "")
 	require.NotNil(t, add, "Add source adds the server chosen")
 
 	d.land(add())
 	assert.Contains(t, linker.calls, "add Attic")
 
 	d.phase, d.focus = plexChoosing, focusRing{at: 2, count: 4}
-	_, closed := d.key(enterKey, "")
+	_, closed := d.key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	d.focus.at = 0
-	add, _ = d.key(enterKey, "")
+	add, _ = d.key(keymap.Enter, "")
 	require.NotNil(t, add, "enter on a server adds it")
 }
 
@@ -91,18 +92,18 @@ func TestPlexKeys(t *testing.T) {
 
 	d, _, _ := startedPlex(t, newFakePlex(t), "")
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.False(t, closed)
 	assert.Contains(t, strings.ToLower(typeName(cmd())), "clipboard")
 
 	d.paste("x")
 
-	_, closed = d.key(escKey, "")
+	_, closed = d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.key(nextPanelKey, "")
-	_, closed = d.key(enterKey, "")
+	d.key(keymap.NextFocus, "")
+	_, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	_, closed = d.click(plexCodeControls)

@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // menuCanvas draws the source menu in a panel at the top left of a canvas the panel's size, and
@@ -27,11 +29,11 @@ import (
 //
 // Returns:
 //   - *canvas.Canvas: the canvas.
-func menuCanvas(t *testing.T, panel rect, picker int, menu *sourceMenu) *canvas.Canvas {
+func menuCanvas(t *testing.T, panel layout.Rect, picker int, menu *sourceMenu) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(panel.width, panel.height, pal.base)
+	cv := canvas.New(panel.Width, panel.Height, pal.Base)
 
 	drawSourceMenu(cv, &panel, picker, menu, pal)
 
@@ -60,14 +62,14 @@ func TestDrawSourceMenu(t *testing.T) {
 		// want are the canvas rows.
 		want []string
 		// panel is the panel the menu hangs in.
-		panel rect
+		panel layout.Rect
 		// picker is the column of the source picker.
 		picker int
 		// cursor is the menu cursor.
 		cursor int
 	}{
 		{
-			name: "under the picker", entries: design, panel: rect{col: 0, row: 0, width: 30, height: 8}, picker: 5,
+			name: "under the picker", entries: design, panel: layout.Rect{Col: 0, Row: 0, Width: 30, Height: 8}, picker: 5,
 			cursor: 0,
 			want: []string{
 				"                              ",
@@ -81,7 +83,7 @@ func TestDrawSourceMenu(t *testing.T) {
 			},
 		},
 		{
-			name: "moved left at the edge", entries: design, panel: rect{col: 0, row: 0, width: 26, height: 8},
+			name: "moved left at the edge", entries: design, panel: layout.Rect{Col: 0, Row: 0, Width: 26, Height: 8},
 			picker: 20, cursor: 0,
 			want: []string{
 				"                          ",
@@ -95,7 +97,7 @@ func TestDrawSourceMenu(t *testing.T) {
 			},
 		},
 		{
-			name: "short panel follows the cursor", entries: design, panel: rect{col: 0, row: 0, width: 26, height: 6},
+			name: "short panel follows the cursor", entries: design, panel: layout.Rect{Col: 0, Row: 0, Width: 26, Height: 6},
 			picker: 5, cursor: 2,
 			want: []string{
 				"                          ",
@@ -107,7 +109,7 @@ func TestDrawSourceMenu(t *testing.T) {
 			},
 		},
 		{
-			name: "narrow panel cuts names", entries: long, panel: rect{col: 0, row: 0, width: 20, height: 6},
+			name: "narrow panel cuts names", entries: long, panel: layout.Rect{Col: 0, Row: 0, Width: 20, Height: 6},
 			picker: 4, cursor: 1,
 			want: []string{
 				"                    ",
@@ -119,7 +121,7 @@ func TestDrawSourceMenu(t *testing.T) {
 			},
 		},
 		{
-			name: "too short for a row", entries: design, panel: rect{col: 0, row: 0, width: 30, height: 4},
+			name: "too short for a row", entries: design, panel: layout.Rect{Col: 0, Row: 0, Width: 30, Height: 4},
 			picker: 5, cursor: 0,
 			want: []string{
 				"                              ",
@@ -152,7 +154,7 @@ func TestMenuColors(t *testing.T) {
 	pal := gofiPalette(t)
 	entries := append(designMenu(), menuEntry{name: "den", count: 0, status: StatusOffline, counted: false})
 	menu := sourceMenu{entries: entries, cursor: 0, open: true}
-	rows := strings.Split(menuCanvas(t, rect{col: 0, row: 0, width: 30, height: 9}, 5, &menu).Render(), "\n")
+	rows := strings.Split(menuCanvas(t, layout.Rect{Col: 0, Row: 0, Width: 30, Height: 9}, 5, &menu).Render(), "\n")
 
 	// tests lists a text of the menu, the row it is on and the style it should have.
 	tests := []struct {
@@ -163,18 +165,18 @@ func TestMenuColors(t *testing.T) {
 		// row is the canvas row of the text.
 		row int
 	}{
-		{text: "╭", row: 1, style: pal.style(theme.BorderFocus, theme.Surface, false)},
-		{text: "●", row: 2, style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
-		{text: "Local", row: 2, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
-		{text: "1,046", row: 2, style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
-		{text: "●", row: 3, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "Jellyfin", row: 3, style: pal.style(theme.Text, theme.Surface, false)},
-		{text: "●", row: 4, style: pal.style(theme.Success, theme.Surface, false)},
-		{text: "2,104", row: 4, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "▲", row: 5, style: pal.style(theme.Warning, theme.Surface, false)},
-		{text: "sign in", row: 5, style: pal.style(theme.Warning, theme.Surface, false)},
-		{text: "×", row: 6, style: pal.style(theme.Error, theme.Surface, false)},
-		{text: "offline", row: 6, style: pal.style(theme.Error, theme.Surface, false)},
+		{text: "╭", row: 1, style: pal.Style(theme.BorderFocus, theme.Surface, false)},
+		{text: "●", row: 2, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "Local", row: 2, style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "1,046", row: 2, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "●", row: 3, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "Jellyfin", row: 3, style: pal.Style(theme.Text, theme.Surface, false)},
+		{text: "●", row: 4, style: pal.Style(theme.Success, theme.Surface, false)},
+		{text: "2,104", row: 4, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "▲", row: 5, style: pal.Style(theme.Warning, theme.Surface, false)},
+		{text: "sign in", row: 5, style: pal.Style(theme.Warning, theme.Surface, false)},
+		{text: "×", row: 6, style: pal.Style(theme.Error, theme.Surface, false)},
+		{text: "offline", row: 6, style: pal.Style(theme.Error, theme.Surface, false)},
 	}
 
 	for _, tt := range tests {
@@ -192,7 +194,7 @@ func TestPickerAccent(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	muted, accent := pal.style(theme.TextMuted, theme.Background, false), pal.style(theme.Accent, theme.Background, false)
+	muted, accent := pal.Style(theme.TextMuted, theme.Background, false), pal.Style(theme.Accent, theme.Background, false)
 
 	// tests lists which menu is open, with the style of the source picker and the sort picker.
 	tests := []struct {
@@ -213,13 +215,13 @@ func TestPickerAccent(t *testing.T) {
 			vw := designView(t, "compact-albums-80x24.txt")
 			vw.menu.open, vw.sort.open = tt.source, tt.sort
 
-			spec := albumsPanel(&vw, &vw.shelf, compactMinWidth, 0, listRows(24), pal)
-			require.Len(t, spec.menus, 3)
+			spec := albumsPanel(&vw, &vw.shelf, layout.CompactMinWidth, 0, listRows(24), pal)
+			require.Len(t, spec.Menus, 3)
 
-			assert.Equal(t, localName+menuArrow, spec.menus[0].text)
-			assert.Equal(t, tt.sourceStyle, spec.menus[0].style)
-			assert.Equal(t, "Recently added"+menuArrow, spec.menus[2].text)
-			assert.Equal(t, tt.sortStyle, spec.menus[2].style)
+			assert.Equal(t, localName+style.MenuArrow, spec.Menus[0].Text)
+			assert.Equal(t, tt.sourceStyle, spec.Menus[0].Style)
+			assert.Equal(t, "Recently added"+style.MenuArrow, spec.Menus[2].Text)
+			assert.Equal(t, tt.sortStyle, spec.Menus[2].Style)
 		})
 	}
 }
@@ -236,8 +238,8 @@ func TestDrawSortMenu(t *testing.T) {
 	menu.offer(local.AlbumSorts())
 	menu.cursor, menu.open = 1, true
 
-	cv := canvas.New(24, 8, pal.base)
-	drawSortMenu(cv, &rect{col: 0, row: 0, width: 24, height: 8}, 4, menu.names(artistFilter{}), &menu, pal)
+	cv := canvas.New(24, 8, pal.Base)
+	drawSortMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 24, Height: 8}, 4, menu.names(artistFilter{}), &menu, pal)
 
 	assert.Equal(t, []string{
 		"                        ",
@@ -251,8 +253,8 @@ func TestDrawSortMenu(t *testing.T) {
 	}, strings.Split(cv.Plain(), "\n"))
 
 	rows := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, styleCode(t, pal.style(theme.SelectionFg, theme.SelectionBg, true)), styleAt(t, rows[3], "Name"))
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Surface, false)), styleAt(t, rows[4], "Artist"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true)), styleAt(t, rows[3], "Name"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Surface, false)), styleAt(t, rows[4], "Artist"))
 }
 
 // TestMenuLabels covers the mark, label and label color of each status: the count once known
@@ -368,15 +370,15 @@ func styleAt(t *testing.T, row, text string) string {
 //
 // Parameters:
 //   - t: the test.
-//   - style: the style.
+//   - paint: the style.
 //
 // Returns:
 //   - string: the escape sequence.
-func styleCode(t *testing.T, style canvas.Style) string {
+func styleCode(t *testing.T, paint canvas.Style) string {
 	t.Helper()
 
-	cv := canvas.New(1, 1, style)
-	cv.Text(0, 0, "x", style, 1)
+	cv := canvas.New(1, 1, paint)
+	cv.Text(0, 0, "x", paint, 1)
 
 	out := cv.Render()
 

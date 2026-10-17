@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestHelpKey covers the help overlay's keys: the help key opens it and leaves every other key
@@ -112,6 +114,6 @@ func TestViewHelp(t *testing.T) {
 	vw.searching, vw.tab = false, tabAlbums
 	assert.Empty(t, viewHelp(&vw))
 
-	layout := layoutHelp(&rect{col: 0, row: 0, width: 120, height: 30}, append(helpGroups(), groups...))
-	assert.Len(t, layout.columns, 4, "four groups take four columns")
+	geometry := layoutHelp(&layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, append(helpGroups(), groups...))
+	assert.Len(t, geometry.columns, 4, "four groups take four columns")
 }

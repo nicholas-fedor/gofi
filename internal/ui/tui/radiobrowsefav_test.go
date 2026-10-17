@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -196,7 +197,7 @@ func TestBrowseFavoriteKept(t *testing.T) {
 	assert.True(t, r.isFavorite(t, "Paradise"))
 	assert.Contains(t, toastTitles(r.m), toastFavoredTitle+" | Paradise")
 
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 	r.key(t, "*")
 	assert.Contains(t, toastTitles(r.m), toastStationKnownTitle+" | "+second.Name)
 	assert.False(t, r.isFavorite(t, second.Name))
@@ -214,7 +215,7 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 
 	r := newFavBrowseRig(t)
 
-	r.key(t, addToKey)
+	r.key(t, keymap.AddTo)
 	assert.False(t, r.m.view.addTo.open)
 	assert.Empty(t, toastTitles(r.m))
 
@@ -222,7 +223,7 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 	r.key(t, "*")
 	assert.Equal(t, "*", r.m.view.radio.browse.query.text())
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	r.key(t, browseFilterKey)
 	require.True(t, r.m.view.radio.picking())
 	r.key(t, "*")

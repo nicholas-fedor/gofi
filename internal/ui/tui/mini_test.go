@@ -8,6 +8,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestTooSmall covers sizes below the smallest player drawing the too small notice, and 30x5
@@ -70,7 +73,7 @@ func TestMiniLayouts(t *testing.T) {
 		{
 			name: "60x8 sets the info block beside the box", width: 60, height: 8,
 			wants: map[int]string{
-				2: strings.Repeat(glyphRule, 60),
+				2: strings.Repeat(style.GlyphRule, 60),
 				4: "  Massive Attack   ⇄   ▏◀  │ ▐ ▌ │  ▶▕   ↻   ♪ 72%          ",
 				7: strings.Repeat(" ", 60),
 			},
@@ -101,6 +104,6 @@ func TestMiniLayouts(t *testing.T) {
 func TestPlayerInset(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, margin, playerInset(labelMinWidth-1))
+	assert.Equal(t, layout.Margin, playerInset(labelMinWidth-1))
 	assert.Equal(t, labelInset, playerInset(labelMinWidth))
 }

@@ -13,6 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Now playing board geometry: the main panel of the full layout at 120x36.
@@ -73,8 +75,8 @@ func nowViewRows(t *testing.T, width, height int, st *playback.State) []string {
 func nowViewBoard(t *testing.T) []string {
 	t.Helper()
 
-	return frameRegion(t, "now-playing-120x36.txt", &rect{
-		col: sidebarWidth, row: fullTop, width: nowViewBoardWidth, height: nowViewBoardHeight,
+	return frameRegion(t, "now-playing-120x36.txt", &layout.Rect{
+		Col: sidebarWidth, Row: fullTop, Width: nowViewBoardWidth, Height: nowViewBoardHeight,
 	})
 }
 
@@ -109,11 +111,11 @@ func TestNowPlayingViewColors(t *testing.T) {
 	st := nowViewState()
 	rows := strings.Split(nowViewCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st).Render(), "\n")
 	on := func(fg theme.Token, bold bool) string {
-		return styleCode(t, pal.style(fg, theme.Background, bold))
+		return styleCode(t, pal.Style(fg, theme.Background, bold))
 	}
 
 	assert.Equal(t, on(theme.Accent, true), styleAt(t, rows[0], "Now playing"))
-	assert.Contains(t, rows[1], sgrOf(pal.style(theme.BorderFocus, theme.Background, false))+"│", "the focused border")
+	assert.Contains(t, rows[1], sgrOf(pal.Style(theme.BorderFocus, theme.Background, false))+"│", "the focused border")
 
 	// wants lists text on a row with the style it is drawn in.
 	wants := []struct {
@@ -274,11 +276,11 @@ func TestNowPlayingViewArt(t *testing.T) {
 
 	pal := gofiPalette(t)
 	st := nowViewState()
-	art := "│" + sgrOf(pal.base) + "  " + sgrOf(pal.art) + strings.Repeat(" ", nowViewArtWidth) + sgrOf(pal.base)
+	art := "│" + sgrOf(pal.Base) + "  " + sgrOf(pal.Art) + strings.Repeat(" ", nowViewArtWidth) + sgrOf(pal.Base)
 	rows := strings.Split(nowViewCanvas(t, nowViewBoardWidth, nowViewBoardHeight, &st).Render(), "\n")
 
-	assert.NotContains(t, rows[1], sgrOf(pal.art), "the row above the art")
-	assert.NotContains(t, rows[2+nowViewArtHeight], sgrOf(pal.art), "the row below the art")
+	assert.NotContains(t, rows[1], sgrOf(pal.Art), "the row above the art")
+	assert.NotContains(t, rows[2+nowViewArtHeight], sgrOf(pal.Art), "the row below the art")
 
 	for row := 2; row < 2+nowViewArtHeight; row++ {
 		assert.Contains(t, rows[row], art, "row %d", row)
@@ -286,7 +288,7 @@ func TestNowPlayingViewArt(t *testing.T) {
 
 	idle := nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &playback.State{Volume: 1})
 
-	assert.Equal(t, glyphNote, string([]rune(idle[9])[18]), "the note in the middle of the art")
+	assert.Equal(t, style.GlyphNote, string([]rune(idle[9])[18]), "the note in the middle of the art")
 	assert.Equal(t, " ", string([]rune(nowViewRows(t, nowViewBoardWidth, nowViewBoardHeight, &st)[9])[18]), "no note")
 }
 
@@ -321,7 +323,7 @@ func TestNowPlayingViewFits(t *testing.T) {
 			rows := nowViewRows(t, tt.width, tt.height, &st)
 			styled := strings.Split(nowViewCanvas(t, tt.width, tt.height, &st).Render(), "\n")
 
-			assert.Equal(t, "╰"+strings.Repeat("─", tt.width-borderCells)+"╯", rows[tt.height-1])
+			assert.Equal(t, "╰"+strings.Repeat("─", tt.width-style.BorderCells)+"╯", rows[tt.height-1])
 
 			for row := 1; row < tt.height-1; row++ {
 				assert.True(t, strings.HasPrefix(rows[row], "│") && strings.HasSuffix(rows[row], " │"), "row %d", row)
@@ -330,7 +332,7 @@ func TestNowPlayingViewFits(t *testing.T) {
 			art := 0
 
 			for _, row := range styled {
-				if strings.Contains(row, sgrOf(pal.art)) {
+				if strings.Contains(row, sgrOf(pal.Art)) {
 					art++
 				}
 			}
@@ -370,7 +372,7 @@ func TestNowPlayingViewTiny(t *testing.T) {
 			st := nowViewState()
 			rows := nowViewRows(t, tt.width, tt.height, &st)
 
-			assert.Equal(t, "╰"+strings.Repeat("─", tt.width-borderCells)+"╯", rows[tt.height-1])
+			assert.Equal(t, "╰"+strings.Repeat("─", tt.width-style.BorderCells)+"╯", rows[tt.height-1])
 
 			for row := 1; row < tt.height-1; row++ {
 				assert.True(t, strings.HasPrefix(rows[row], "│") && strings.HasSuffix(rows[row], "│"), "row %d", row)

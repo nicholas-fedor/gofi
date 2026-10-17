@@ -49,7 +49,7 @@ func TestSearchHeldBackRows(t *testing.T) {
 	cv := render(120, 36, &st, &vw, pal)
 	rows := strings.Split(cv.Plain(), "\n")
 
-	dim := pal.style(theme.TextDim, theme.Background, false)
+	dim := pal.Style(theme.TextDim, theme.Background, false)
 
 	for _, held := range []struct {
 		title, uploader, label string

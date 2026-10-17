@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawnBrowse draws Browse alone in a panel of a width, as tall as the 120x36 board's.
@@ -30,10 +32,10 @@ func drawnBrowse(t *testing.T, bs *browseState, width int) (*canvas.Canvas, []st
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, radioBoardHeight, pal.base)
+	cv := canvas.New(width, radioBoardHeight, pal.Base)
 	st := playback.State{}
 
-	drawBrowse(cv, &rect{col: 0, row: 0, width: width, height: radioBoardHeight}, &st, bs, nil, pal)
+	drawBrowse(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: radioBoardHeight}, &st, bs, nil, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -66,7 +68,7 @@ func TestBrowseSearchField(t *testing.T) {
 
 	_, rows := drawnBrowse(t, r.bs, radioBoardWidth)
 	assert.Contains(t, rows[1], "/ "+browseSearchCopy)
-	assert.True(t, strings.HasSuffix(rows[1], strings.Join(browseHints, separator)+" │"), rows[1])
+	assert.True(t, strings.HasSuffix(rows[1], strings.Join(browseHints, style.Separator)+" │"), rows[1])
 	assert.Contains(t, rows[0], "Browse 100+ stations")
 	assert.Contains(t, rows[0], "sort Popular ▾")
 	assert.Contains(t, rows[radioBoardHeight-1], "1–22 of 100+")
@@ -77,11 +79,11 @@ func TestBrowseSearchField(t *testing.T) {
 
 	r.bs.typing = true
 	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
-	assert.Contains(t, rows[1], "/ nts"+glyphCaret)
+	assert.Contains(t, rows[1], "/ nts"+style.GlyphCaret)
 
 	r.bs.query = newTextField(strings.Repeat("x", 40))
 	_, rows = drawnBrowse(t, r.bs, radioBoardWidth)
-	assert.Contains(t, rows[1], "…"+strings.Repeat("x", browseSearchWidth-browseSearchText-2)+glyphCaret)
+	assert.Contains(t, rows[1], "…"+strings.Repeat("x", browseSearchWidth-browseSearchText-2)+style.GlyphCaret)
 }
 
 // TestBrowseNarrow covers a narrow panel leaving out the view keys and the pickers that do not
@@ -113,7 +115,7 @@ func TestBrowseMenus(t *testing.T) {
 	value := strings.Index(rows[2], "any ▾")
 	require.Positive(t, value)
 
-	assert.Equal(t, pal.style(theme.Accent, theme.Background, false), cv.StyleAt(len([]rune(rows[2][:value])), 2))
+	assert.Equal(t, pal.Style(theme.Accent, theme.Background, false), cv.StyleAt(len([]rune(rows[2][:value])), 2))
 	assert.Contains(t, rows[4], anyCopy)
 	assert.Contains(t, rows[5], "eclectic  1,523")
 	assert.Contains(t, zoneTags(cv), menuItemZone{index: 1})

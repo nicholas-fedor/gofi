@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // typeInto types text into the dialog one key press at a time.
@@ -29,9 +30,9 @@ func filledDialog(t *testing.T, adder *fakeAdder) *subsonicDialog {
 	d := newSubsonicDialog(adder, testRun(t))
 
 	typeInto(d, "https://music.home.lan")
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 	typeInto(d, "nick")
-	d.key(nextPanelKey, "")
+	d.key(keymap.NextFocus, "")
 	d.paste(boardPassword)
 
 	require.Equal(t, subsonicPasswordControl, d.focus.at)
@@ -50,7 +51,7 @@ func TestSubsonicDialogTest(t *testing.T) {
 
 	d.focus.at = subsonicTestControl
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	assert.Equal(t, flowStatus{text: connectingCopy, tone: toneBusy}, d.status)
 
@@ -79,13 +80,13 @@ func TestSubsonicDialogAdd(t *testing.T) {
 	adder := newFakeAdder()
 	d := filledDialog(t, adder)
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.True(t, d.password.empty(), "the add takes the password out of its field")
 	assert.True(t, d.adding)
 
-	again, _ := d.key(enterKey, "")
+	again, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
 
 	msg := cmd()
@@ -107,7 +108,7 @@ func TestSubsonicDialogFailures(t *testing.T) {
 	d := newSubsonicDialog(adder, testRun(t))
 
 	d.focus.at = subsonicAddControl
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: "Enter the server URL", tone: toneFailed}, d.status)
 
@@ -115,11 +116,11 @@ func TestSubsonicDialogFailures(t *testing.T) {
 	adder.testErr = fmt.Errorf("log in: %w", subsonic.ErrBadCredentials)
 	d.focus.at = subsonicTestControl
 
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 	stale := cmd()
 
 	d.focus.at = subsonicTestControl
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 
 	_, _, ok := d.land(stale)
 	require.True(t, ok)
@@ -130,7 +131,7 @@ func TestSubsonicDialogFailures(t *testing.T) {
 
 	adder.addErr = errNoSecrets
 	d.focus.at = subsonicAddControl
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 
 	_, closed, _ := d.land(cmd())
 	assert.False(t, closed)
@@ -149,19 +150,19 @@ func TestSubsonicDialogKeys(t *testing.T) {
 
 	d := newSubsonicDialog(newFakeAdder(), testRun(t))
 
-	_, closed := d.key(escKey, "")
+	_, closed := d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
-	d.key(prevFocusKey, "")
+	d.key(keymap.PrevFocus, "")
 	assert.Equal(t, subsonicAddControl, d.focus.at)
-	d.key(prevFocusKey, "")
+	d.key(keymap.PrevFocus, "")
 	assert.Equal(t, subsonicCancelControl, d.focus.at)
 
 	d.key("x", "x")
 	d.paste("pasted")
 	assert.True(t, d.url.empty())
 
-	_, closed = d.key(enterKey, "")
+	_, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	_, _, ok := d.land(stateMsg{})

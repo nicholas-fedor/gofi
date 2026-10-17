@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestWelcomeSkip covers Skip and esc putting the kept theme back and closing the dialog,
@@ -19,14 +21,14 @@ func TestWelcomeSkip(t *testing.T) {
 
 	rig := newWelcomeRig(t)
 	rig.focusOn(t, welcomeDark)
-	rig.state.key(enterKey, "")
+	rig.state.key(keymap.Enter, "")
 
 	rig.focusOn(t, welcomeSkip)
-	cmd, action := rig.state.key(enterKey, "")
+	cmd, action := rig.state.key(keymap.Enter, "")
 	assert.Equal(t, welcomeCloses, action)
 	assert.Equal(t, []tea.Msg{welcomeDismissedMsg{err: nil}}, runBatch(t, cmd))
 
-	cmd, action = rig.state.key(escKey, "")
+	cmd, action = rig.state.key(keymap.Esc, "")
 	assert.Equal(t, welcomeCloses, action)
 
 	rig.store.err = errFake
@@ -47,16 +49,16 @@ func TestWelcomeStart(t *testing.T) {
 
 	rig := newWelcomeRig(t)
 	rig.focusOn(t, welcomeAddFolder)
-	rig.state.key(enterKey, "")
+	rig.state.key(keymap.Enter, "")
 	rig.state.paste("/mnt/nas/music")
 	rig.focusOn(t, welcomeAddFolder)
-	rig.state.key(enterKey, "")
+	rig.state.key(keymap.Enter, "")
 
 	rig.focusOn(t, welcomeLight)
-	rig.state.key(enterKey, "")
+	rig.state.key(keymap.Enter, "")
 
 	rig.focusOn(t, welcomeStart)
-	cmd, action := rig.state.key(enterKey, "")
+	cmd, action := rig.state.key(keymap.Enter, "")
 	require.Equal(t, welcomeCloses, action)
 
 	msgs := runBatch(t, cmd)
@@ -78,7 +80,7 @@ func TestWelcomeStartKeepFails(t *testing.T) {
 	rig.setup.keepErr = errFake
 	rig.focusOn(t, welcomeStart)
 
-	cmd, _ := rig.state.key(enterKey, "")
+	cmd, _ := rig.state.key(keymap.Enter, "")
 	assert.Contains(t, runBatch(t, cmd), libraryScannedMsg{err: errFake, changed: false})
 	assert.Zero(t, rig.setup.scans)
 
@@ -87,6 +89,6 @@ func TestWelcomeStartKeepFails(t *testing.T) {
 	empty.state.folders = []textField{newTextField("")}
 	empty.focusOn(t, welcomeStart)
 
-	cmd, _ = empty.state.key(enterKey, "")
+	cmd, _ = empty.state.key(keymap.Enter, "")
 	assert.Empty(t, runBatch(t, cmd))
 }

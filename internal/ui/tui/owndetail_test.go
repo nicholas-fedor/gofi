@@ -106,23 +106,23 @@ func TestDrawDetailTitle(t *testing.T) {
 	detail := &albumDetailState{album: album}
 	marks := &favoriteMarks{}
 
-	cv := canvas.New(12, 1, pal.base)
+	cv := canvas.New(12, 1, pal.Base)
 	drawDetailTitle(cv, 0, 0, 12, detail, marks, pal)
 	assert.Equal(t, "Mezzanine   ", cv.Plain())
 
 	marks.set(albumMark(&album), true)
 
-	cv = canvas.New(12, 1, pal.base)
+	cv = canvas.New(12, 1, pal.Base)
 	drawDetailTitle(cv, 0, 0, 12, detail, marks, pal)
 	assert.Equal(t, "Mezzanine * ", cv.Plain())
-	assert.Equal(t, pal.accent, cv.StyleAt(10, 0))
+	assert.Equal(t, pal.Accent, cv.StyleAt(10, 0))
 
-	cv = canvas.New(8, 1, pal.base)
+	cv = canvas.New(8, 1, pal.Base)
 	drawDetailTitle(cv, 0, 0, 8, detail, marks, pal)
 	assert.Equal(t, "Mezza… *", cv.Plain())
 
 	detail.playlist = true
-	cv = canvas.New(12, 1, pal.base)
+	cv = canvas.New(12, 1, pal.Base)
 	drawDetailTitle(cv, 0, 0, 12, detail, marks, pal)
 	assert.Equal(t, "Mezzanine   ", cv.Plain(), "a playlist is no favorite")
 

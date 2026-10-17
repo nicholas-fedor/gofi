@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -193,11 +194,11 @@ func TestPlaceSixelCut(t *testing.T) {
 	cv := canvas.New(10, 6, plain)
 	tile := &artTile{ink: nil, sixel: "<s>", cells: nil, size: tileSize{cols: 4, rows: 2}, image: 0}
 
-	drawArtTile(cv, &rect{col: 1, row: 1, width: 3, height: 2}, tile)
+	drawArtTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 3, Height: 2}, tile)
 	assert.Empty(t, cv.Pictures())
 	assert.Equal(t, " ", textAt(t, cv, 1, 1))
 
-	drawArtTile(cv, &rect{col: 1, row: 1, width: 4, height: 2}, tile)
+	drawArtTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 4, Height: 2}, tile)
 	assert.Len(t, cv.Pictures(), 1)
 	assert.Equal(t, sixelBlank, textAt(t, cv, 4, 2))
 }

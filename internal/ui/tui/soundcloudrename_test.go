@@ -13,6 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestSoundCloudRename covers the Edit dialog of a SoundCloud source: it opens on the name in
@@ -27,20 +29,20 @@ func TestSoundCloudRename(t *testing.T) {
 	d := newSoundCloudRename(adder, testRun(t), &src)
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	cv := canvas.New(120, 30, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	plain := cv.Plain()
 	assert.Contains(t, plain, "╭─ Edit SoundCloud ─")
 	assert.Contains(t, plain, "Cancel    Save")
 	assert.Equal(t, formGaps(renameFields), d.gaps())
 
-	_, closed := d.key(enterKey, "")
+	_, closed := d.key(keymap.Enter, "")
 	assert.True(t, closed, "an unchanged name closes the dialog")
 
 	d.name.wipe()
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 	assert.Equal(t, flowStatus{text: missingCopy + nameWhatCopy, tone: toneFailed}, d.status)
@@ -49,12 +51,12 @@ func TestSoundCloudRename(t *testing.T) {
 	d.paste("ork")
 	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status)
 
-	save, closed := d.key(enterKey, "")
+	save, closed := d.key(keymap.Enter, "")
 	require.NotNil(t, save)
 	assert.False(t, closed)
 	assert.Equal(t, flowStatus{text: savingCopy, tone: toneBusy}, d.status)
 
-	again, _ := d.key(enterKey, "")
+	again, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, again, "a save in flight saves nothing more")
 
 	msg, ok := save().(soundcloudRenamedMsg)
@@ -67,7 +69,7 @@ func TestSoundCloudRename(t *testing.T) {
 	assert.True(t, closed)
 
 	adder.addErr = fmt.Errorf("rename: %w", accounts.ErrExists)
-	save, _ = d.key(enterKey, "")
+	save, _ = d.key(keymap.Enter, "")
 	_, closed, _ = d.land(save())
 	assert.False(t, closed)
 	assert.Equal(t, flowStatus{text: nameTakenCopy, tone: toneFailed}, d.status)
@@ -90,7 +92,7 @@ func TestSoundCloudRename(t *testing.T) {
 	_, closed = d.click(renameCancelControl)
 	assert.True(t, closed)
 
-	_, closed = d.key(escKey, "")
+	_, closed = d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	_, _, ok = d.land(soundcloudRenamedMsg{err: nil, owner: nil, src: src, gen: 0})

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // cycleTheme picks the theme family after the picked one for right, or the one before for
@@ -25,7 +26,7 @@ func (w *welcomeState) cycleTheme(key string) {
 	}
 
 	step := 1
-	if key == leftKey {
+	if key == keymap.Left {
 		step = -1
 	}
 

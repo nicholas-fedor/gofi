@@ -14,6 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestNowPlayingInModel covers the Now playing view in the model: o opens it over the Artists
@@ -83,13 +85,13 @@ func TestSettingsInModel(t *testing.T) {
 	assert.Equal(t, []string{settingsCopy, appearanceTitle}, crumbsOf(&m.view))
 	assert.Contains(t, frame[fullTop], "╮╭─ Settings ")
 	assert.True(t, strings.HasPrefix(frame[panelHeight(36)-1], "│▎ ⚙ Settings"), "the Settings row is selected")
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID)
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
 
 	press(t, m, keyCode(tea.KeyDown))
-	assert.Equal(t, "gofi-light", m.palette.theme.ID, "the preview paints the whole TUI")
+	assert.Equal(t, "gofi-light", m.palette.Theme.ID, "the preview paints the whole TUI")
 
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "esc puts the kept theme back")
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "esc puts the kept theme back")
 	require.NotNil(t, m.view.settings, "esc with a preview keeps the view open")
 
 	press(t, m, keyCode(tea.KeyEscape))
@@ -104,14 +106,14 @@ func TestSettingsInModel(t *testing.T) {
 	press(t, m, tabPress(tabQueue))
 	assert.Nil(t, m.view.settings)
 	assert.Equal(t, tabQueue, m.view.tab)
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "leaving the view puts the preview back")
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "leaving the view puts the preview back")
 
 	press(t, m, keyRune(','))
 	press(t, m, keyCode(tea.KeyDown))
 	assert.Nil(t, press(t, m, keyCode(tea.KeyEnter)), "without a store the keep writes nothing")
 	press(t, m, keyRune(','))
 	assert.Nil(t, m.view.settings)
-	assert.Equal(t, "gofi-light", m.palette.theme.ID, "the kept theme stays")
+	assert.Equal(t, "gofi-light", m.palette.Theme.ID, "the kept theme stays")
 	assert.Equal(t, themePick{name: "gofi", mode: appearanceLight}, themePick{name: m.opts.Theme, mode: m.opts.Appearance})
 }
 
@@ -139,13 +141,13 @@ func TestCoversCloseInTheMiniLayout(t *testing.T) {
 
 	press(t, m, keyRune(','))
 	press(t, m, keyCode(tea.KeyDown))
-	require.Equal(t, "gofi-light", m.palette.theme.ID)
+	require.Equal(t, "gofi-light", m.palette.Theme.ID)
 
 	m.Update(tea.WindowSizeMsg{Width: 37, Height: 12})
 	assert.Nil(t, m.view.settings)
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID)
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
 
-	m.Update(tea.WindowSizeMsg{Width: fullMinWidth, Height: 36})
+	m.Update(tea.WindowSizeMsg{Width: layout.FullMinWidth, Height: 36})
 	press(t, m, keyRune('o'))
 	require.True(t, m.view.nowPlaying.open)
 
@@ -161,19 +163,19 @@ func TestCoversCloseInTheMiniLayout(t *testing.T) {
 func TestCoverKeySets(t *testing.T) {
 	t.Parallel()
 
-	for _, key := range []string{"1", "6", searchOpenKey, settingsOpenKey, nowViewKey, sourceMenuKey} {
+	for _, key := range []string{"1", "6", keymap.Search, settingsOpenKey, nowViewKey, keymap.SourceMenu} {
 		assert.True(t, coverLeaves(key), key)
 	}
 
-	for _, key := range []string{"a", "j", enterKey, "[", viewToggleKey, spaceKey} {
+	for _, key := range []string{"a", "j", keymap.Enter, "[", viewToggleKey, keymap.Space} {
 		assert.False(t, coverLeaves(key), key)
 	}
 
-	for _, key := range []string{spaceKey, "n", leftKey, "shift+right", "-", "m", helpKey, "q", quitKey, refreshKey} {
+	for _, key := range []string{keymap.Space, "n", keymap.Left, "shift+right", "-", "m", keymap.Help, "q", keymap.Quit, keymap.Refresh} {
 		assert.True(t, coverPasses(key), key)
 	}
 
-	for _, key := range []string{"a", "A", "j", downKey, enterKey, "[", "]", viewToggleKey, escKey} {
+	for _, key := range []string{"a", "A", "j", keymap.Down, keymap.Enter, "[", "]", viewToggleKey, keymap.Esc} {
 		assert.False(t, coverPasses(key), key)
 	}
 }

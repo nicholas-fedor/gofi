@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // favoritesBoard sets up the TUI state of the boards that mark favorites: the Tracks board with
@@ -40,13 +41,13 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.tab = tabTracks
 		vw.tracks = boardTrackView(t)
 		vw.lineup = tracksLineup()
-		markTracks(vw, slices.Collect(vw.tracks.tracks.all()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
+		markTracks(vw, slices.Collect(vw.tracks.tracks.All()), "Glory Box", "Midnight in a Perfect World", "Reckoner",
 			"Unfinished Sympathy", "Svefn-g-englar", "Only Shallow")
 		vw.toasts = boardToast(toastFavoredTitle, "Reckoner · Radiohead")
 	case "albums-120x36-favorites":
 		albums := boardFavoriteAlbums()
 		deliver(vw.shelf.albums, 0, sources.Page[sources.Album]{Items: albums, Total: len(albums)})
-		vw.shelf.albumList.cursor = 4
+		vw.shelf.albumList.Cursor = 4
 		vw.sort.favorites = true
 
 		for i := range albums {
@@ -84,7 +85,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
 		vw.addTo = addToMenu{
-			request: itemRequest(vw.shelf.detail.tracks[vw.shelf.detail.pos.cursor].Item()),
+			request: itemRequest(vw.shelf.detail.tracks[vw.shelf.detail.pos.Cursor].Item()),
 			names:   []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"}, cursor: 0, open: true,
 		}
 
@@ -105,13 +106,13 @@ func detailFavoritesBoard(vw *view, board string) {
 func markArtistsBoard(vw *view) {
 	artists := []string{"Aphex Twin", "Björk", "Boards of Canada", "Massive Attack", "Radiohead", "Sigur Rós"}
 
-	for artist := range vw.artists.artists.all() {
+	for artist := range vw.artists.artists.All() {
 		if slices.Contains(artists, artist.Name) {
 			vw.marks.set(artistMark(&artist), true)
 		}
 	}
 
-	for album := range vw.artists.albums.all() {
+	for album := range vw.artists.albums.All() {
 		if album.Title == "Blue Lines" || album.Title == "Mezzanine" {
 			vw.marks.set(albumMark(&album), true)
 		}
@@ -201,7 +202,7 @@ func favoriteRadioView(t *testing.T, st *playback.State) *radioState {
 	sortFavoritesFirst(stations)
 
 	rs.stations = stations
-	rs.pos = list{cursor: 1, offset: 0}
+	rs.pos = paging.Position{Cursor: 1, Offset: 0}
 
 	require.True(t, stations[1].favorite)
 
@@ -229,7 +230,7 @@ func favoritesDetail(t *testing.T, row *sources.Album, msg *albumTracksMsg, curs
 	require.True(t, detail.land(msg))
 	require.True(t, detail.loaded)
 
-	detail.pos.cursor = cursor
+	detail.pos.Cursor = cursor
 
 	return detail
 }

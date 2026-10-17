@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Albums panel borders, from the 80x24 and 120x36 design boards.
@@ -43,30 +45,30 @@ const (
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - panelSpec: the panel's title, count, toolbar, menus and footer.
-func albumsPanel(vw *view, sh *shelf, width, first, visible int, pal *palette) panelSpec {
-	picker := pal.style(theme.TextMuted, theme.Background, false)
-	label := pal.style(theme.TextDim, theme.Background, false)
+//   - style.Panel: the panel's title, count, toolbar, menus and footer.
+func albumsPanel(vw *view, sh *shelf, width, first, visible int, pal *style.Palette) style.Panel {
+	picker := pal.Style(theme.TextMuted, theme.Background, false)
+	label := pal.Style(theme.TextDim, theme.Background, false)
 
-	length, _ := sh.albums.length()
+	length, _ := sh.albums.Length()
 	count := countText(sh.albums)
 
 	order := sortPicker(vw, pal)
 	if sh.playlists {
-		order = segment{style: picker, text: sortName(sources.SortAdded) + menuArrow}
+		order = style.Segment{Style: picker, Text: sortName(sources.SortAdded) + style.MenuArrow}
 	}
 
 	// The sort picker comes last, which sortPickerCol counts on.
-	menus := []segment{
+	menus := []style.Segment{
 		sourcePicker(sh.source, &vw.menu, pal),
-		{style: picker, text: separator},
+		{Style: picker, Text: style.Separator},
 		order,
 	}
 	dashes := narrowDashes
 
 	if wide(width) {
-		menus = slices.Insert(menus, len(menus)-1, segment{style: label, text: sortPrefix})
-		menus = slices.Insert(menus, 0, segment{style: label, text: sourcePrefix})
+		menus = slices.Insert(menus, len(menus)-1, style.Segment{Style: label, Text: sortPrefix})
+		menus = slices.Insert(menus, 0, style.Segment{Style: label, Text: sourcePrefix})
 		dashes = wideDashes
 	}
 
@@ -75,19 +77,19 @@ func albumsPanel(vw *view, sh *shelf, width, first, visible int, pal *palette) p
 		title, countCells = playlistsTitle, playlistCountCells
 	}
 
-	return panelSpec{
-		title:  title,
-		count:  count,
-		footer: rangeText(first, visible, length, count),
-		toolbar: []segment{
-			{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + listIcon + " List "},
-			{style: pal.style(theme.TextMuted, theme.SurfaceAlt, false), text: " " + gridIcon + " Grid "},
+	return style.Panel{
+		Title:  title,
+		Count:  count,
+		Footer: rangeText(first, visible, length, count),
+		Toolbar: []style.Segment{
+			{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: " " + listIcon + " List "},
+			{Style: pal.Style(theme.TextMuted, theme.SurfaceAlt, false), Text: " " + gridIcon + " Grid "},
 		},
-		menus:      menus,
-		background: theme.Background,
-		countCells: countCells,
-		dashes:     dashes,
-		focused:    true,
+		Menus:      menus,
+		Background: theme.Background,
+		CountCells: countCells,
+		Dashes:     dashes,
+		Focused:    true,
 	}
 }
 
@@ -98,7 +100,7 @@ func albumsPanel(vw *view, sh *shelf, width, first, visible int, pal *palette) p
 //   - cv: the canvas to mark.
 //   - area: the panel area.
 //   - spec: the panel's borders, whose toolbar holds the List button and then the Grid button.
-func markAlbumsBorder(cv *canvas.Canvas, area *rect, spec *panelSpec) {
+func markAlbumsBorder(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel) {
 	markToolbar(cv, area, spec, []any{viewToggleZone{grid: false}, viewToggleZone{grid: true}})
 	markPickers(cv, area, spec)
 }
@@ -112,14 +114,14 @@ func markAlbumsBorder(cv *canvas.Canvas, area *rect, spec *panelSpec) {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - segment: the picker.
-func sourcePicker(name string, menu *sourceMenu, pal *palette) segment {
-	style := pal.style(theme.TextMuted, theme.Background, false)
+//   - style.Segment: the picker.
+func sourcePicker(name string, menu *sourceMenu, pal *style.Palette) style.Segment {
+	paint := pal.Style(theme.TextMuted, theme.Background, false)
 	if menu.open {
-		style = pal.style(theme.Accent, theme.Background, false)
+		paint = pal.Style(theme.Accent, theme.Background, false)
 	}
 
-	return segment{style: style, text: name + menuArrow}
+	return style.Segment{Style: paint, Text: name + style.MenuArrow}
 }
 
 // sortPicker returns the sort picker of the Albums panel's top border: the name of the order in
@@ -131,11 +133,11 @@ func sourcePicker(name string, menu *sourceMenu, pal *palette) segment {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - segment: the picker.
-func sortPicker(vw *view, pal *palette) segment {
-	style := pal.style(theme.TextMuted, theme.Background, false)
+//   - style.Segment: the picker.
+func sortPicker(vw *view, pal *style.Palette) style.Segment {
+	paint := pal.Style(theme.TextMuted, theme.Background, false)
 	if vw.sort.open {
-		style = pal.style(theme.Accent, theme.Background, false)
+		paint = pal.Style(theme.Accent, theme.Background, false)
 	}
 
 	name := sortName(vw.sort.inUse(vw.artist))
@@ -143,7 +145,7 @@ func sortPicker(vw *view, pal *palette) segment {
 		name = favoritesOnlyCopy
 	}
 
-	return segment{style: style, text: name + menuArrow}
+	return style.Segment{Style: paint, Text: name + style.MenuArrow}
 }
 
 // drawAlbumMenus draws the menu open over the Albums panel: the source menu under the source
@@ -155,7 +157,7 @@ func sortPicker(vw *view, pal *palette) segment {
 //   - spec: the panel's borders, whose menus hold both pickers.
 //   - vw: the TUI state, which holds both menus.
 //   - pal: the styles to draw with.
-func drawAlbumMenus(cv *canvas.Canvas, area *rect, spec *panelSpec, vw *view, pal *palette) {
+func drawAlbumMenus(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, vw *view, pal *style.Palette) {
 	switch {
 	case vw.menu.open:
 		drawSourceMenu(cv, area, sourcePickerCol(area, spec), &vw.menu, pal)
@@ -179,12 +181,12 @@ func drawAlbumMenus(cv *canvas.Canvas, area *rect, spec *panelSpec, vw *view, pa
 //
 // Returns:
 //   - int: the column.
-func sourcePickerCol(area *rect, spec *panelSpec) int {
-	col := menusCol(area, spec.menus)
+func sourcePickerCol(area *layout.Rect, spec *style.Panel) int {
+	col := style.MenusCol(area, spec.Menus)
 
-	for _, seg := range spec.menus {
-		width := canvas.Width(seg.text)
-		if strings.HasSuffix(seg.text, menuArrow) {
+	for _, seg := range spec.Menus {
+		width := canvas.Width(seg.Text)
+		if strings.HasSuffix(seg.Text, style.MenuArrow) {
 			return col + width - 1 - menuArrowLead
 		}
 
@@ -204,11 +206,11 @@ func sourcePickerCol(area *rect, spec *panelSpec) int {
 //
 // Returns:
 //   - int: the column.
-func sortPickerCol(area *rect, spec *panelSpec) int {
-	col := menusCol(area, spec.menus)
+func sortPickerCol(area *layout.Rect, spec *style.Panel) int {
+	col := style.MenusCol(area, spec.Menus)
 
-	for _, seg := range spec.menus[:max(len(spec.menus)-1, 0)] {
-		col += canvas.Width(seg.text)
+	for _, seg := range spec.Menus[:max(len(spec.Menus)-1, 0)] {
+		col += canvas.Width(seg.Text)
 	}
 
 	return col
@@ -223,5 +225,5 @@ func sortPickerCol(area *rect, spec *panelSpec) int {
 // Returns:
 //   - bool: whether the panel is at least as wide as the full layout's narrowest main panel.
 func wide(width int) bool {
-	return width >= fullMinWidth-sidebarWidth
+	return width >= layout.FullMinWidth-sidebarWidth
 }

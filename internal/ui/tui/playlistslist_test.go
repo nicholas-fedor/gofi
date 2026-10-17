@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // TestPlaylistsView covers key 7 on a model whose one playlist source is YouTube: the Playlists
@@ -32,7 +33,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	assert.Equal(t, tabPlaylists, m.view.tab)
 	assert.Empty(t, lister.queries, "the Playlists view asks for no albums")
-	assert.Equal(t, []sources.ListQuery{{Offset: 0, Limit: defaultPageSize}}, lister.pages)
+	assert.Equal(t, []sources.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.pages)
 
 	frame := plainFrame(m)
 	rows := splitFrame(m)
@@ -56,7 +57,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	pressAndLoad(t, m, ctrlKey('r'))
 	assert.Len(t, lister.pages, 2, "a refresh lists the playlists again")
-	assert.Equal(t, 0, m.view.lists.shelf.albumList.cursor, "from the first playlist")
+	assert.Equal(t, 0, m.view.lists.shelf.albumList.Cursor, "from the first playlist")
 
 	pressAndLoad(t, m, keyRune('2'))
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Albums 1,046 ─")
@@ -165,6 +166,6 @@ func TestStalePlaylistPages(t *testing.T) {
 	_, cmd := m.Update(albumPageMsg{key: boardYouTubeKey, page: page, gen: gen, playlists: false})
 	assert.Nil(t, cmd)
 
-	length, _ := m.view.lists.shelf.albums.length()
+	length, _ := m.view.lists.shelf.albums.Length()
 	assert.Equal(t, 3, length, "the stale pages are dropped")
 }

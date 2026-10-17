@@ -108,7 +108,7 @@ func TestNewSettingsState(t *testing.T) {
 			rig := newSettingsRig(t, boardThemes(t), tt.kept)
 			rig.state.detect(tt.detected)
 
-			assert.Equal(t, tt.cursor, rig.state.list.cursor)
+			assert.Equal(t, tt.cursor, rig.state.list.Cursor)
 			assert.Equal(t, focusThemes, rig.state.focus)
 			assert.Empty(t, rig.applied, "opening paints nothing")
 		})
@@ -130,12 +130,12 @@ func TestSettingsResize(t *testing.T) {
 	require.Less(t, last, 3*themeListRows, "three pages reach the last theme")
 
 	rig.pressAll("pgdown", "pgdown", "pgdown")
-	assert.Equal(t, last, rig.state.list.cursor, "three pages from the top end on the last theme")
-	assert.Equal(t, last-themeListRows+1, rig.state.list.offset)
+	assert.Equal(t, last, rig.state.list.Cursor, "three pages from the top end on the last theme")
+	assert.Equal(t, last-themeListRows+1, rig.state.list.Offset)
 
 	rig.state.resize(17)
 	assert.Equal(t, 3, rig.state.rows)
-	assert.Equal(t, last-3+1, rig.state.list.offset)
+	assert.Equal(t, last-3+1, rig.state.list.Offset)
 
 	assert.Equal(t, 1, themeRows(5, 24), "at least one row shows")
 }

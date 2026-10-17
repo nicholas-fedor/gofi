@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawnLastfm draws the Link Last.fm dialog over the area above the 120x36 player and returns
@@ -18,8 +20,8 @@ func drawnLastfm(t *testing.T, dialog *lastfmDialog) []string {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
-	dialog.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	cv := canvas.New(120, 30, pal.Base)
+	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	return strings.Split(cv.Plain(), "\n")
 }
@@ -37,7 +39,7 @@ func TestLastfmDialogDraw(t *testing.T) {
 	assert.Contains(t, rows[7], "╭─ Link Last.fm ─")
 	assert.Contains(t, rows[9], "Create an API account at last.fm/api/account/create")
 	assert.Contains(t, rows[12], strings.Repeat(glyphMask, len(lastfmAccount.Key)))
-	assert.Contains(t, rows[15], strings.Repeat(glyphMask, len(lastfmAccount.Secret))+glyphCaret)
+	assert.Contains(t, rows[15], strings.Repeat(glyphMask, len(lastfmAccount.Secret))+style.GlyphCaret)
 	assert.Contains(t, rows[20], "Cancel    Continue")
 	assert.Equal(t, linkFormGaps(lastfmFormFields), dialog.gaps())
 

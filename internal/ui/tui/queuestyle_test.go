@@ -18,8 +18,8 @@ func TestQueueRowStyles(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	playing := pal.style(theme.Playing, theme.Background, false)
-	playingBold := pal.style(theme.Playing, theme.Background, true)
+	playing := pal.Style(theme.Playing, theme.Background, false)
+	playingBold := pal.Style(theme.Playing, theme.Background, true)
 
 	// cases pairs a role with the styles of its rows.
 	cases := []struct {
@@ -30,23 +30,23 @@ func TestQueueRowStyles(t *testing.T) {
 		{
 			name: "played",
 			want: queueStyles{
-				marker: playing, index: pal.dim, title: pal.dim, other: pal.dim, length: pal.dim, favorite: pal.accent,
+				marker: playing, index: pal.Dim, title: pal.Dim, other: pal.Dim, length: pal.Dim, favorite: pal.Accent,
 			},
 			role: queuePlayed,
 		},
 		{
 			name: "playing",
 			want: queueStyles{
-				marker: playing, index: pal.dim, title: playingBold, other: pal.text, length: pal.muted,
-				favorite: pal.accent,
+				marker: playing, index: pal.Dim, title: playingBold, other: pal.Text, length: pal.Muted,
+				favorite: pal.Accent,
 			},
 			role: queuePlaying,
 		},
 		{
 			name: "up next",
 			want: queueStyles{
-				marker: playing, index: pal.dim, title: pal.text, other: pal.text, length: pal.muted,
-				favorite: pal.accent,
+				marker: playing, index: pal.Dim, title: pal.Text, other: pal.Text, length: pal.Muted,
+				favorite: pal.Accent,
 			},
 			role: queueUpNext,
 		},
@@ -61,14 +61,14 @@ func TestQueueRowStyles(t *testing.T) {
 	}
 
 	cursor := queueCursorStyles(pal)
-	assert.Equal(t, pal.cursorBold, cursor.title)
-	assert.Equal(t, pal.cursor, cursor.other)
-	assert.Equal(t, pal.cursor, cursor.index)
-	assert.Equal(t, pal.cursor, cursor.favorite)
+	assert.Equal(t, pal.CursorBold, cursor.title)
+	assert.Equal(t, pal.Cursor, cursor.other)
+	assert.Equal(t, pal.Cursor, cursor.index)
+	assert.Equal(t, pal.Cursor, cursor.favorite)
 
 	gone := queueGoneStyles(pal)
 	assert.Equal(t, queueStyles{
-		marker: playing, index: pal.dim, title: pal.dim, other: pal.dim, length: pal.dim, favorite: pal.accent,
+		marker: playing, index: pal.Dim, title: pal.Dim, other: pal.Dim, length: pal.Dim, favorite: pal.Accent,
 	}, gone)
 }
 

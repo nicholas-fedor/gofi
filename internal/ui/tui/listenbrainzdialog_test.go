@@ -14,7 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestListenBrainzDialogLinks covers linking ListenBrainz: the token, typed masked, leaves its
@@ -36,7 +39,7 @@ func TestListenBrainzDialogLinks(t *testing.T) {
 	before, after := dialog.token.shown()
 	assert.Equal(t, strings.Repeat(glyphMask, len(boardToken)), before+after, "the token shows masked")
 
-	cmd, closed := dialog.key(enterKey, "")
+	cmd, closed := dialog.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.True(t, dialog.token.empty(), "the token left its field")
@@ -92,14 +95,14 @@ func TestListenBrainzDialogControls(t *testing.T) {
 	_, closed := dialog.click(listenBrainzTokenControl)
 	assert.False(t, closed, "a click on the field focuses it")
 
-	dialog.key(nextPanelKey, "")
+	dialog.key(keymap.NextFocus, "")
 	dialog.paste("ignored")
 	assert.Len(t, dialog.token.runes, 1, "the paste reaches no button")
 
-	_, closed = dialog.key(enterKey, "")
+	_, closed = dialog.key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = dialog.key(escKey, "")
+	_, closed = dialog.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	_, closed = dialog.key("down", "")
@@ -129,13 +132,13 @@ func TestListenBrainzDialogDraw(t *testing.T) {
 	dialog.paste(boardToken)
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
-	dialog.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	cv := canvas.New(120, 30, pal.Base)
+	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[8], "╭─ Link ListenBrainz ─")
 	assert.Contains(t, rows[10], "Copy your user token from listenbrainz.org/settings")
-	assert.Contains(t, rows[13], strings.Repeat(glyphMask, len(boardToken))+glyphCaret)
+	assert.Contains(t, rows[13], strings.Repeat(glyphMask, len(boardToken))+style.GlyphCaret)
 	assert.Contains(t, rows[18], "Cancel    Link")
 	assert.NotContains(t, cv.Plain(), boardToken, "the token never shows")
 	assert.Equal(t, linkFormGaps(1), dialog.gaps())

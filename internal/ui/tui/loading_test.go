@@ -13,6 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestLoadingPlayerSizes covers the player while the current track opens, at every player size:
@@ -94,22 +96,22 @@ func TestLoadingMarkStyle(t *testing.T) {
 	st := designState()
 	st.Loading = true
 
-	row := canvas.New(40, 1, pal.base)
+	row := canvas.New(40, 1, pal.Base)
 	drawProgress(row, 0, 0, 40, &st, pal)
 	require.True(t, strings.HasPrefix(row.Plain(), "◐ loading ━"), row.Plain())
-	assert.Equal(t, pal.accent, row.StyleAt(0, 0), "the mark is in the accent")
+	assert.Equal(t, pal.Accent, row.StyleAt(0, 0), "the mark is in the accent")
 
-	low := canvas.New(49, 1, pal.base)
-	drawTimes(low, transport{center: 30, row: 0, gap: modeGap, boxed: false, icons: false}, margin, 49, &st, pal)
+	low := canvas.New(49, 1, pal.Base)
+	drawTimes(low, transport{center: 30, row: 0, gap: modeGap, boxed: false, icons: false}, layout.Margin, 49, &st, pal)
 	require.True(t, strings.HasPrefix(low.Plain(), "  ◐ loading"), low.Plain())
-	assert.Equal(t, pal.accent, low.StyleAt(margin, 0))
+	assert.Equal(t, pal.Accent, low.StyleAt(layout.Margin, 0))
 
 	st.Loading = false
 
-	row = canvas.New(40, 1, pal.base)
+	row = canvas.New(40, 1, pal.Base)
 	drawProgress(row, 0, 0, 40, &st, pal)
 	assert.NotContains(t, row.Plain(), loadingShort, "the elapsed time is back")
-	assert.Equal(t, pal.muted, row.StyleAt(0, 0))
+	assert.Equal(t, pal.Muted, row.StyleAt(0, 0))
 }
 
 // TestElapsedTexts covers the texts in the elapsed time's place: the times, muted, and the
@@ -119,15 +121,15 @@ func TestElapsedTexts(t *testing.T) {
 
 	pal := gofiPalette(t)
 
-	texts, style := elapsedTexts(&playback.State{}, pal, "1:12:04 listening", "1:12:04")
+	texts, paint := elapsedTexts(&playback.State{}, pal, "1:12:04 listening", "1:12:04")
 	assert.Equal(t, []string{"1:12:04 listening", "1:12:04"}, texts)
-	assert.Equal(t, pal.muted, style)
+	assert.Equal(t, pal.Muted, paint)
 
-	texts, style = elapsedTexts(&playback.State{Loading: true}, pal, "0:00")
+	texts, paint = elapsedTexts(&playback.State{Loading: true}, pal, "0:00")
 	assert.Equal(t, []string{loadingText, loadingShort}, texts)
-	assert.Equal(t, pal.accent, style)
+	assert.Equal(t, pal.Accent, paint)
 
-	assert.Equal(t, loadingText, fitted(texts, 10))
-	assert.Equal(t, loadingShort, fitted(texts, 9), "the text must leave a cell")
-	assert.Equal(t, loadingShort, fitted(texts, 0), "the last text when none fits")
+	assert.Equal(t, loadingText, style.FirstFit(texts, 10))
+	assert.Equal(t, loadingShort, style.FirstFit(texts, 9), "the text must leave a cell")
+	assert.Equal(t, loadingShort, style.FirstFit(texts, 0), "the last text when none fits")
 }

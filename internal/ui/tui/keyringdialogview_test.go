@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // drawnKeyring draws the No keyring available dialog over the rows above the player at 120x36.
@@ -27,7 +28,7 @@ func drawnKeyring(t *testing.T, d *keyringDialog) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.width, area.height, gofiPalette(t).base)
+	cv := canvas.New(area.Width, area.Height, gofiPalette(t).Base)
 
 	d.draw(cv, &area, gofiPalette(t))
 
@@ -54,18 +55,18 @@ func TestKeyringDraw(t *testing.T) {
 
 	assert.Contains(t, rows[21], "Continue")
 
-	picked := pal.style(theme.SelectionFg, theme.SelectionBg, false)
+	picked := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 	assert.Equal(t, picked, cv.StyleAt(30, 12), "the picked note")
 	assert.Equal(t, picked, cv.StyleAt(89, 11), "the fill spans the inside")
-	assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(33, 11), "the picked name")
-	assert.Equal(t, pal.style(theme.TextDim, theme.Surface, false), cv.StyleAt(33, 15), "a note not picked")
-	assert.Equal(t, pal.style(theme.Text, theme.Surface, true), cv.StyleAt(33, 14), "a name not picked")
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(33, 11), "the picked name")
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(33, 15), "a note not picked")
+	assert.Equal(t, pal.Style(theme.Text, theme.Surface, true), cv.StyleAt(33, 14), "a name not picked")
 
-	d.key(downKey, "")
+	d.key(keymap.Down, "")
 
 	cv, rows = drawnKeyring(t, d)
 	assert.Contains(t, rows[14], "● Unlock a keyring, then retry")
-	assert.Equal(t, pal.style(theme.TextDim, theme.Surface, false), cv.StyleAt(33, 12))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(33, 12))
 }
 
 // TestKeyringClick covers a click on a choice picking it without closing the dialog, a click on

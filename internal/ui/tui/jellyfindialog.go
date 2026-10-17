@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // jellyfinDialog is the Add Jellyfin dialog: the server's address and its Quick Connect code,
@@ -205,9 +206,9 @@ func (d *jellyfinDialog) field() *textField {
 //   - bool: whether the dialog closed.
 func (d *jellyfinDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

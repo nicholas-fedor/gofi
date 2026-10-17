@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // pushed is a toast as a test pushes it.
@@ -220,8 +221,8 @@ func TestToastKey(t *testing.T) {
 		// left is how many toasts the stack holds after the key.
 		left int
 	}{
-		{name: "esc clears the stack", key: escKey, toasts: true, handled: true, left: 0},
-		{name: "esc over no toasts", key: escKey, toasts: false, handled: false, left: 0},
+		{name: "esc clears the stack", key: keymap.Esc, toasts: true, handled: true, left: 0},
+		{name: "esc over no toasts", key: keymap.Esc, toasts: false, handled: false, left: 0},
 		{name: "another key", key: "q", toasts: true, handled: false, left: 2},
 	}
 

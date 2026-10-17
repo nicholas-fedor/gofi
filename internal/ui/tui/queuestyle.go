@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // queueRole is where an entry stands in play order against the playing entry.
@@ -67,21 +68,21 @@ func queueRoleOf(at, playing int) queueRole {
 //
 // Returns:
 //   - queueStyles: the row's styles.
-func queueRowStyles(role queueRole, pal *palette) queueStyles {
+func queueRowStyles(role queueRole, pal *style.Palette) queueStyles {
 	styles := queueStyles{
-		marker:   pal.style(theme.Playing, theme.Background, false),
-		index:    pal.dim,
-		title:    pal.text,
-		other:    pal.text,
-		length:   pal.muted,
-		favorite: pal.accent,
+		marker:   pal.Style(theme.Playing, theme.Background, false),
+		index:    pal.Dim,
+		title:    pal.Text,
+		other:    pal.Text,
+		length:   pal.Muted,
+		favorite: pal.Accent,
 	}
 
 	switch role {
 	case queuePlayed:
-		styles.title, styles.other, styles.length = pal.dim, pal.dim, pal.dim
+		styles.title, styles.other, styles.length = pal.Dim, pal.Dim, pal.Dim
 	case queuePlaying:
-		styles.title = pal.style(theme.Playing, theme.Background, true)
+		styles.title = pal.Style(theme.Playing, theme.Background, true)
 	default:
 		// Up next entries keep the body text.
 	}
@@ -98,14 +99,14 @@ func queueRowStyles(role queueRole, pal *palette) queueStyles {
 //
 // Returns:
 //   - queueStyles: the row's styles.
-func queueGoneStyles(pal *palette) queueStyles {
+func queueGoneStyles(pal *style.Palette) queueStyles {
 	return queueStyles{
-		marker:   pal.style(theme.Playing, theme.Background, false),
-		index:    pal.dim,
-		title:    pal.dim,
-		other:    pal.dim,
-		length:   pal.dim,
-		favorite: pal.accent,
+		marker:   pal.Style(theme.Playing, theme.Background, false),
+		index:    pal.Dim,
+		title:    pal.Dim,
+		other:    pal.Dim,
+		length:   pal.Dim,
+		favorite: pal.Accent,
 	}
 }
 
@@ -116,13 +117,13 @@ func queueGoneStyles(pal *palette) queueStyles {
 //
 // Returns:
 //   - queueStyles: the row's styles, with a bold title.
-func queueCursorStyles(pal *palette) queueStyles {
+func queueCursorStyles(pal *style.Palette) queueStyles {
 	return queueStyles{
-		marker:   pal.cursor,
-		index:    pal.cursor,
-		title:    pal.cursorBold,
-		other:    pal.cursor,
-		length:   pal.cursor,
-		favorite: pal.cursor,
+		marker:   pal.Cursor,
+		index:    pal.Cursor,
+		title:    pal.CursorBold,
+		other:    pal.Cursor,
+		length:   pal.Cursor,
+		favorite: pal.Cursor,
 	}
 }

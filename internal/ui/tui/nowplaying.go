@@ -12,6 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Now playing panel geometry, from the full layout boards and the player bar states.
@@ -48,21 +50,22 @@ const (
 //   - st: the playback state to show.
 //   - vw: the TUI state, which holds the sources and their status.
 //   - pal: the styles to draw with.
-func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pal *palette) {
+func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pal *style.Palette) {
 	width := cv.Width()
-	surface := paletteOn(pal.theme, theme.Surface)
+	surface := style.On(pal.Theme, theme.Surface)
 
-	drawRoundBox(cv, &rect{col: 0, row: row, width: width, height: nowPlayingRows}, surface.border, surface.base)
-	cv.Text(margin, row, nowPlayingLabel, surface.mutedBold, -1)
-	drawArt(cv, row+1, st, vw.artwork.playing(st, playerTile(), pal.theme.Color(theme.Surface)), pal)
+	box := layout.Rect{Col: 0, Row: row, Width: width, Height: nowPlayingRows}
+	style.DrawRoundBox(cv, &box, surface.Border, surface.Base)
+	cv.Text(layout.Margin, row, nowPlayingLabel, surface.MutedBold, -1)
+	drawArt(cv, row+1, st, vw.artwork.playing(st, playerTile(), pal.Theme.Color(theme.Surface)), pal)
 
 	end := width - nowPlayingEndInset
-	area := rect{col: nowPlayingInfoCol, row: row + 1, width: end - nowPlayingInfoCol, height: artRows}
-	tr := transport{center: width/halves - 1, row: area.row + 1, gap: wideModeGap, boxed: true, icons: true}
+	area := layout.Rect{Col: nowPlayingInfoCol, Row: row + 1, Width: end - nowPlayingInfoCol, Height: artRows}
+	tr := transport{center: width/layout.Halves - 1, row: area.Row + 1, gap: wideModeGap, boxed: true, icons: true}
 	free := drawBlockPlayer(cv, &area, tr, st, &vw.marks, vw.modeIcons(), &surface)
 
 	cv.Mark(artCol, row+1, artWidth, artRows, nowViewZone{})
-	markInfoBlock(cv, area.col, area.row, tr)
+	markInfoBlock(cv, area.Col, area.Row, tr)
 
 	if next, ok := nextItem(st); ok {
 		lines := trackLines(&next, &surface)
@@ -85,14 +88,14 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 //   - st: the playback state.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artTile, pal *palette) {
-	cv.Fill(artCol, row, artWidth, artRows, pal.art)
-	drawArtTile(cv, &rect{col: artCol, row: row, width: artWidth, height: artRows}, cover)
+func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artTile, pal *style.Palette) {
+	cv.Fill(artCol, row, artWidth, artRows, pal.Art)
+	drawArtTile(cv, &layout.Rect{Col: artCol, Row: row, Width: artWidth, Height: artRows}, cover)
 
 	if _, ok := current(st); !ok {
-		note := pal.style(theme.TextDim, theme.ArtPlaceholder, false)
+		note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
 
-		cv.Text(artCol+(artWidth-1)/halves, row+(artRows-1)/halves, glyphNote, note, 1)
+		cv.Text(artCol+(artWidth-1)/layout.Halves, row+(artRows-1)/layout.Halves, style.GlyphNote, note, 1)
 	}
 }
 
@@ -109,7 +112,7 @@ func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artTile, pal
 //   - st: the playback state.
 //   - vw: the TUI state, which holds the sources and their status.
 //   - pal: the styles on the panel's surface.
-func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, vw *view, pal *palette) {
+func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, vw *view, pal *style.Palette) {
 	item, ok := current(st)
 	room := end - start - 1 - sourceMarkGap
 
@@ -133,8 +136,8 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 	text := canvas.Fit(name, end-start-1-sourceMarkGap)
 	col := end - canvas.Width(text)
 
-	cv.Text(col, row, text, pal.dim, -1)
-	cv.Text(col-sourceMarkGap-1, row, look.mark, pal.style(look.tone, theme.Surface, false), 1)
+	cv.Text(col, row, text, pal.Dim, -1)
+	cv.Text(col-sourceMarkGap-1, row, look.mark, pal.Style(look.tone, theme.Surface, false), 1)
 }
 
 // drawFormat draws the current track's format, as trackFormat gives it, right-aligned to end and
@@ -153,15 +156,15 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 // Returns:
 //   - int: the column just right of the room left for the source's line, or end when the
 //     format does not show.
-func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal *palette) int {
-	format := trackFormat(st)
-	col := end - canvas.Width(format)
+func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal *style.Palette) int {
+	encoding := trackFormat(st)
+	col := end - canvas.Width(encoding)
 
-	if format == "" || cv.Width() < upNextMinWidth || col-formatGap < least {
+	if encoding == "" || cv.Width() < layout.UpNextMinWidth || col-formatGap < least {
 		return end
 	}
 
-	cv.Text(col, row, format, pal.dim, -1)
+	cv.Text(col, row, encoding, pal.Dim, -1)
 
 	return col - formatGap
 }
@@ -183,11 +186,11 @@ func trackFormat(st *playback.State) string {
 		return ""
 	}
 
-	format := item.Format
+	encoding := item.Format
 
-	format.Bitrate = 0
+	encoding.Bitrate = 0
 
-	return formatText(format)
+	return formatText(encoding)
 }
 
 // sourceLabel is the display name of a source.

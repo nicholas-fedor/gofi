@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // keyringBoard returns the No keyring available dialog as its board shows it: for adding a
@@ -26,24 +28,24 @@ func TestKeyringChoose(t *testing.T) {
 	d := keyringBoard()
 	assert.Equal(t, keyringFileControl, d.choice)
 
-	_, closed := d.key(downKey, "")
+	_, closed := d.key(keymap.Down, "")
 	assert.False(t, closed)
 	assert.Equal(t, keyringRetryControl, d.choice)
 
-	d.key(downKey, "")
-	d.key(downKey, "")
+	d.key(keymap.Down, "")
+	d.key(keymap.Down, "")
 	assert.Equal(t, keyringDoctorControl, d.focus.at)
 	assert.Equal(t, keyringSkipControl, d.choice, "the buttons pick nothing")
 
-	d.key(downKey, "")
+	d.key(keymap.Down, "")
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, keyringPickedMsg{flow: serverFlow{key: "", kind: flowJellyfin}, choice: keyringSkipControl}, cmd())
 
 	d = keyringBoard()
-	cmd, closed = d.key(enterKey, "")
+	cmd, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	picked, ok := cmd().(keyringPickedMsg)
@@ -59,7 +61,7 @@ func TestKeyringKeys(t *testing.T) {
 
 	d := keyringBoard()
 
-	cmd, closed := d.key(escKey, "")
+	cmd, closed := d.key(keymap.Esc, "")
 	assert.True(t, closed)
 	assert.Nil(t, cmd)
 
@@ -69,7 +71,7 @@ func TestKeyringKeys(t *testing.T) {
 
 	d.focus.at = keyringDoctorControl
 
-	cmd, closed = d.key(enterKey, "")
+	cmd, closed = d.key(keymap.Enter, "")
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, typeName(tea.SetClipboard(doctorCopy)()), typeName(cmd()))

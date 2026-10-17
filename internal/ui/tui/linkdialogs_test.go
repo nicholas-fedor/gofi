@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestDrawLinkIntro covers the line that names the page to visit: its text in the body text on
@@ -19,17 +20,17 @@ func TestDrawLinkIntro(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(64, 4, pal.base)
-	drawLinkIntro(cv, &rect{col: 0, row: 0, width: 64, height: 4}, plexOpenCopy, lastfmAuthPageCopy,
+	cv := canvas.New(64, 4, pal.Base)
+	drawLinkIntro(cv, &layout.Rect{Col: 0, Row: 0, Width: 64, Height: 4}, plexOpenCopy, lastfmAuthPageCopy,
 		lastfmAllowCopy, pal)
 
-	link := pal.style(theme.Accent, theme.Surface, true)
+	link := pal.Style(theme.Accent, theme.Surface, true)
 	link.Underline = true
 
 	row := cv.Render()
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Surface, false)), styleAt(t, row, "Open"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Surface, false)), styleAt(t, row, "Open"))
 	assert.Equal(t, styleCode(t, link), styleAt(t, row, lastfmAuthPageCopy))
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Surface, false)), styleAt(t, row, " and allow"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Surface, false)), styleAt(t, row, " and allow"))
 }
 
 // TestLinkFormLayout covers a link dialog's form sitting two rows below where a form starts,

@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser: the help
@@ -92,7 +93,7 @@ func browserMenuBoard(t *testing.T) *youtubeDialog {
 	landOpen(t, d)
 
 	d.focus = youtubeBrowserControl
-	youtubeKeys(t, d, enterKey)
+	youtubeKeys(t, d, keymap.Enter)
 	require.True(t, d.menu.open)
 
 	t.Cleanup(d.release)

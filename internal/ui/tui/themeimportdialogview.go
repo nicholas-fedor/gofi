@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Layout of the Import theme dialog, from its board.
@@ -90,25 +92,25 @@ func (d *themeImportDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *themeImportDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *themeImportDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, themeImportTitle, themeImportWidth, themeImportHeight, pal)
-	col, width := box.col+dialogInset, box.width-dialogInsets
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
 	at := d.focus.at
 
-	cv.Text(col, box.row+formTop, themeFileCopy, pal.style(theme.TextMuted, theme.Surface, false), width)
-	drawFormField(cv, &rect{col: col, row: box.row + formTop + 1, width: width, height: 1}, &formField{
+	cv.Text(col, box.Row+formTop, themeFileCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
+	drawFormField(cv, &layout.Rect{Col: col, Row: box.Row + formTop + 1, Width: width, Height: 1}, &formField{
 		tag: formZone{index: themeFileControl}, field: &d.file, label: themeFileCopy, focused: at == themeFileControl,
 	}, pal)
 
 	status := d.status
 	if d.imported != nil {
-		d.drawDetails(cv, &rect{col: col, row: box.row, width: width, height: box.height}, pal)
+		d.drawDetails(cv, &layout.Rect{Col: col, Row: box.Row, Width: width, Height: box.Height}, pal)
 
 		status = readStatus(d.imported)
 	}
 
-	drawStatus(cv, col, box.row+themeStatusRow, width, &status, pal)
-	drawButtonRow(cv, &rect{col: col, row: box.row + box.height - buttonsToBottom - 1, width: width, height: 1},
+	drawStatus(cv, col, box.Row+themeStatusRow, width, &status, pal)
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + box.Height - buttonsToBottom - 1, Width: width, Height: 1},
 		[]button{{
 			tag: formZone{index: themeOriginalControl}, label: keepOriginalCopy, kind: buttonPlain,
 			focused: at == themeOriginalControl,
@@ -132,9 +134,9 @@ func (d *themeImportDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - inside: the dialog's columns inside its insets, from the dialog's top row.
 //   - pal: the styles to draw with.
-func (d *themeImportDialog) drawDetails(cv *canvas.Canvas, inside *rect, pal *palette) {
-	label, value := pal.style(theme.TextMuted, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
-	room := inside.width - themeLabelCells
+func (d *themeImportDialog) drawDetails(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
+	label, value := pal.Style(theme.TextMuted, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
+	room := inside.Width - themeLabelCells
 	kept := d.imported.Adjusted
 
 	for i, detail := range []struct {
@@ -145,17 +147,17 @@ func (d *themeImportDialog) drawDetails(cv *canvas.Canvas, inside *rect, pal *pa
 		{label: nameLabel, value: kept.Name, bold: true},
 		{label: variantLabel, value: kept.Appearance.String(), bold: false},
 	} {
-		row := inside.row + themeDetailsRow + i
-		style := value
+		row := inside.Row + themeDetailsRow + i
+		paint := value
 
-		style.Bold = detail.bold
+		paint.Bold = detail.bold
 
-		cv.Text(inside.col, row, detail.label, label, themeLabelCells)
-		cv.Text(inside.col+themeLabelCells, row, canvas.Fit(detail.value, room), style, room)
+		cv.Text(inside.Col, row, detail.label, label, themeLabelCells)
+		cv.Text(inside.Col+themeLabelCells, row, canvas.Fit(detail.value, room), paint, room)
 	}
 
 	for i, swatch := range importSwatches(kept) {
-		cv.Fill(inside.col+i*(themeSwatchCells+1), inside.row+themeSwatchesRow, themeSwatchCells, 1, canvas.Style{
+		cv.Fill(inside.Col+i*(themeSwatchCells+1), inside.Row+themeSwatchesRow, themeSwatchCells, 1, canvas.Style{
 			FG: nil, BG: swatch, Bold: false, Italic: false, Underline: false,
 		})
 	}
@@ -165,12 +167,12 @@ func (d *themeImportDialog) drawDetails(cv *canvas.Canvas, inside *rect, pal *pa
 		changes = append(changes, change.String())
 	}
 
-	room = inside.width - themeChangesIndent
+	room = inside.Width - themeChangesIndent
 
-	listed := canvas.Fit(strings.Join(changes, separator), room)
+	listed := canvas.Fit(strings.Join(changes, style.Separator), room)
 
-	cv.Text(inside.col+themeChangesIndent, inside.row+themeStatusRow+1, listed,
-		pal.style(theme.TextDim, theme.Surface, false), room)
+	cv.Text(inside.Col+themeChangesIndent, inside.Row+themeStatusRow+1, listed,
+		pal.Style(theme.TextDim, theme.Surface, false), room)
 }
 
 // importSwatches returns the colors the dialog shows a theme by, from left to right, as its

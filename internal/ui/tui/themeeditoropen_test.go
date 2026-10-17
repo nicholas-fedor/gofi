@@ -59,14 +59,14 @@ func TestThemeEditorOpens(t *testing.T) {
 	t.Parallel()
 
 	rig := editorRig(t, &fakeThemeKeeper{})
-	before := rig.model.palette.theme
+	before := rig.model.palette.Theme
 
 	rig.send(t, keyRune('n'))
 
 	editor := openedEditor(t, rig)
 	assert.Equal(t, newThemeTitle, editor.title)
 	assert.Equal(t, "gofi Dark copy", editor.name.text())
-	assert.Same(t, editor.draft, rig.model.palette.theme, "the screen paints in the draft")
+	assert.Same(t, editor.draft, rig.model.palette.Theme, "the screen paints in the draft")
 
 	rig.send(t, keyRune(' '))
 	rig.send(t, keyRune('1'))
@@ -74,7 +74,7 @@ func TestThemeEditorOpens(t *testing.T) {
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Nil(t, rig.model.view.dialog)
-	assert.Same(t, before, rig.model.palette.theme, "the screen paints as before")
+	assert.Same(t, before, rig.model.palette.Theme, "the screen paints as before")
 
 	assert.Nil(t, themeNewZone{}.click(rig.model))
 	assert.Equal(t, newThemeTitle, openedEditor(t, rig).title)
@@ -85,7 +85,7 @@ func TestThemeEditorOpens(t *testing.T) {
 	rig.model.closeDialog()
 
 	settings := rig.model.view.settings
-	settings.list.cursor = len(settings.choices) - 1
+	settings.list.Cursor = len(settings.choices) - 1
 	rig.send(t, keyRune('e'))
 	assert.Equal(t, editThemeTitle, openedEditor(t, rig).title)
 	assert.Equal(t, "Dusk", openedEditor(t, rig).name.text())

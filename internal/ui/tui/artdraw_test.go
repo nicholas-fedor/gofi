@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // Where the art tiles of the 120x36 boards start.
@@ -50,7 +51,7 @@ func TestDrawArtTile(t *testing.T) {
 	under := canvas.Style{FG: nil, BG: ansi.BrightBlack}
 
 	cv := canvas.New(4, 3, under)
-	drawArtTile(cv, &rect{col: 1, row: 1, width: 1, height: 2}, tile)
+	drawArtTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 1, Height: 2}, tile)
 
 	assert.Equal(t, canvas.Style{FG: red, BG: blue}, cv.StyleAt(1, 1))
 	assert.Equal(t, canvas.Style{FG: red, BG: red}, cv.StyleAt(1, 2))
@@ -58,7 +59,7 @@ func TestDrawArtTile(t *testing.T) {
 	assert.Equal(t, under, cv.StyleAt(2, 1), "the tile is cut to its area")
 	assert.Equal(t, " ", textAt(t, cv, 2, 1))
 
-	drawArtTile(cv, &rect{col: 0, row: 0, width: 4, height: 3}, nil)
+	drawArtTile(cv, &layout.Rect{Col: 0, Row: 0, Width: 4, Height: 3}, nil)
 	assert.Equal(t, under, cv.StyleAt(0, 0), "a nil tile draws nothing")
 }
 
@@ -112,7 +113,7 @@ func TestArtTilesDrawn(t *testing.T) {
 				landing(t, m, key)
 			}
 
-			bg, ok := m.palette.theme.RGB(tt.bg)
+			bg, ok := m.palette.Theme.RGB(tt.bg)
 			require.True(t, ok)
 
 			cv := m.frame()
@@ -213,7 +214,7 @@ func TestArtTilesCompact(t *testing.T) {
 	truecolor(t, m)
 	landing(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 
-	background, ok := m.palette.theme.RGB(theme.Background)
+	background, ok := m.palette.Theme.RGB(theme.Background)
 	require.True(t, ok)
 
 	cover := art.Render(quadrants(), albumCardWidth, albumCardArtRows, art.TrueColor, background)
@@ -239,7 +240,7 @@ func TestArtTiles256(t *testing.T) {
 	landing(t, m, tea.ColorProfileMsg{Profile: colorprofile.ANSI256})
 	landing(t, m, stateMsg(playingAlbum(sources.LocalKey, coverRef)))
 
-	surface, ok := m.palette.theme.RGB(theme.Surface)
+	surface, ok := m.palette.Theme.RGB(theme.Surface)
 	require.True(t, ok)
 
 	cv := m.frame()
@@ -258,7 +259,7 @@ func TestDrawPlaceholders(t *testing.T) {
 	tile := &artTile{ink: graphics.ID(0x123456), cells: nil, size: tileSize{cols: 3, rows: 2}, image: 0x123456}
 
 	cv := canvas.New(5, 3, under)
-	drawArtTile(cv, &rect{col: 1, row: 1, width: 2, height: 5}, tile)
+	drawArtTile(cv, &layout.Rect{Col: 1, Row: 1, Width: 2, Height: 5}, tile)
 
 	assert.Equal(t, graphics.Placeholder(0, 0), textAt(t, cv, 1, 1))
 	assert.Equal(t, graphics.Placeholder(1, 1), textAt(t, cv, 2, 2))

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -71,7 +72,7 @@ func TestLastfmDialogStartFails(t *testing.T) {
 	dialog.focus.at = lastfmSecretControl
 	dialog.paste("s-wrong")
 
-	cmd, _ := dialog.key(enterKey, "")
+	cmd, _ := dialog.key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 
 	again, _, ok := dialog.land(cmd())

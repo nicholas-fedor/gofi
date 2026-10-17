@@ -9,6 +9,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // cursorZone marks where the row under the cursor shows its title, so a menu that acts on the row,
@@ -53,13 +56,13 @@ func markCursor(cv *canvas.Canvas, col, row int) {
 //   - panel: the main panel, including its border.
 //   - menu: the menu.
 //   - pal: the styles to draw with.
-func drawAddToMenu(cv *canvas.Canvas, panel *rect, menu *addToMenu, pal *palette) {
+func drawAddToMenu(cv *canvas.Canvas, panel *layout.Rect, menu *addToMenu, pal *style.Palette) {
 	anchor, ok := cursorAnchor(cv, panel)
 	if !ok {
 		return
 	}
 
-	shown := min(len(menu.names), panel.height-borderCells-addToFixedRows)
+	shown := min(len(menu.names), panel.Height-style.BorderCells-addToFixedRows)
 	if shown < 0 {
 		return
 	}
@@ -69,35 +72,35 @@ func drawAddToMenu(cv *canvas.Canvas, panel *rect, menu *addToMenu, pal *palette
 		content = max(content, canvas.Width(name))
 	}
 
-	width := min(content+addToRowChrome, panel.width-borderCells)
+	width := min(content+addToRowChrome, panel.Width-style.BorderCells)
 	height := shown + addToFixedRows
 
-	box := rect{
-		col: max(min(anchor.col-addToInset, panel.col+panel.width-1-width), panel.col+1), row: anchor.row + 1,
-		width: width, height: height,
+	box := layout.Rect{
+		Col: max(min(anchor.Col-addToInset, panel.Col+panel.Width-1-width), panel.Col+1), Row: anchor.Row + 1,
+		Width: width, Height: height,
 	}
 
-	if box.row+box.height > panel.row+panel.height-1 {
-		box.row = max(anchor.row-box.height, panel.row+1)
+	if box.Row+box.Height > panel.Row+panel.Height-1 {
+		box.Row = max(anchor.Row-box.Height, panel.Row+1)
 	}
 
-	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
-	drawRoundBox(cv, &box, edge, fill)
-	cv.Mark(box.col, box.row, box.width, box.height, menuBoxZone{})
+	edge, fill := pal.Style(theme.BorderFocus, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
+	style.DrawRoundBox(cv, &box, edge, fill)
+	cv.Mark(box.Col, box.Row, box.Width, box.Height, menuBoxZone{})
 
-	title := canvas.Fit(addToTitle, max(box.width-addToTitleChrome, 0))
-	cv.Text(box.col+margin, box.row, " "+title+" ", pal.style(theme.Accent, theme.Surface, true), -1)
-	cv.Text(box.col+margin, box.row, " ", fill, 1)
-	cv.Text(box.col+margin+1+canvas.Width(title), box.row, " ", fill, 1)
+	title := canvas.Fit(addToTitle, max(box.Width-addToTitleChrome, 0))
+	cv.Text(box.Col+layout.Margin, box.Row, " "+title+" ", pal.Style(theme.Accent, theme.Surface, true), -1)
+	cv.Text(box.Col+layout.Margin, box.Row, " ", fill, 1)
+	cv.Text(box.Col+layout.Margin+1+canvas.Width(title), box.Row, " ", fill, 1)
 
-	first := scrolled(0, min(menu.cursor, len(menu.names)-1), shown, len(menu.names))
+	first := paging.Scrolled(0, min(menu.cursor, len(menu.names)-1), shown, len(menu.names))
 	for i := range shown {
-		drawAddToRow(cv, &box, box.row+1+i, first+i, menu, pal)
+		drawAddToRow(cv, &box, box.Row+1+i, first+i, menu, pal)
 	}
 
-	rule := box.row + 1 + shown
-	cv.Text(box.col+1, rule, strings.Repeat(glyphRule, box.width-borderCells),
-		pal.style(theme.Border, theme.Surface, false), -1)
+	rule := box.Row + 1 + shown
+	cv.Text(box.Col+1, rule, strings.Repeat(style.GlyphRule, box.Width-style.BorderCells),
+		pal.Style(theme.Border, theme.Surface, false), -1)
 	drawAddToRow(cv, &box, rule+1, len(menu.names), menu, pal)
 }
 
@@ -111,24 +114,24 @@ func drawAddToMenu(cv *canvas.Canvas, panel *rect, menu *addToMenu, pal *palette
 //   - index: the row's place among the playlists, len(menu.names) for the row that creates one.
 //   - menu: the menu.
 //   - pal: the styles to draw with.
-func drawAddToRow(cv *canvas.Canvas, box *rect, line, index int, menu *addToMenu, pal *palette) {
+func drawAddToRow(cv *canvas.Canvas, box *layout.Rect, line, index int, menu *addToMenu, pal *style.Palette) {
 	name, tone := newPlaylistCopy, theme.TextDim
 	if index < len(menu.names) {
 		name, tone = menu.names[index], theme.Text
 	}
 
 	shown := menuRow{
-		mark: "", name: name, label: "", markStyle: pal.style(tone, theme.Surface, false),
-		nameStyle: pal.style(tone, theme.Surface, false), labelStyle: pal.style(tone, theme.Surface, false),
+		mark: "", name: name, label: "", markStyle: pal.Style(tone, theme.Surface, false),
+		nameStyle: pal.Style(tone, theme.Surface, false), labelStyle: pal.Style(tone, theme.Surface, false),
 	}
 
 	if index == menu.cursor {
 		shown.highlight(pal)
-		cv.Fill(box.col+1, line, box.width-borderCells, 1, pal.style(theme.SelectionFg, theme.SelectionBg, false))
+		cv.Fill(box.Col+1, line, box.Width-style.BorderCells, 1, pal.Style(theme.SelectionFg, theme.SelectionBg, false))
 	}
 
 	drawMenuRow(cv, box, line, &shown, addToInset)
-	cv.Mark(box.col+1, line, box.width-borderCells, 1, menuItemZone{index: index})
+	cv.Mark(box.Col+1, line, box.Width-style.BorderCells, 1, menuItemZone{index: index})
 }
 
 // cursorAnchor returns where the row under the cursor shows its title, as the open view marked
@@ -139,19 +142,19 @@ func drawAddToRow(cv *canvas.Canvas, box *rect, line, index int, menu *addToMenu
 //   - panel: the main panel, including its border.
 //
 // Returns:
-//   - rect: the title's cell.
+//   - layout.Rect: the title's cell.
 //   - bool: whether the panel holds room for a menu.
-func cursorAnchor(cv *canvas.Canvas, panel *rect) (rect, bool) {
-	if panel.width <= borderCells+addToRowChrome || panel.height <= borderCells+addToFixedRows {
-		return rect{col: 0, row: 0, width: 0, height: 0}, false
+func cursorAnchor(cv *canvas.Canvas, panel *layout.Rect) (layout.Rect, bool) {
+	if panel.Width <= style.BorderCells+addToRowChrome || panel.Height <= style.BorderCells+addToFixedRows {
+		return layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, false
 	}
 
 	zones := cv.Zones()
 	for _, zone := range slices.Backward(zones) {
 		if _, ok := zone.Tag.(cursorZone); ok {
-			return rect{col: zone.Col, row: zone.Row, width: 1, height: 1}, true
+			return layout.Rect{Col: zone.Col, Row: zone.Row, Width: 1, Height: 1}, true
 		}
 	}
 
-	return rect{col: panel.col + 1 + addToInset, row: panel.row, width: 1, height: 1}, true
+	return layout.Rect{Col: panel.Col + 1 + addToInset, Row: panel.Row, Width: 1, Height: 1}, true
 }

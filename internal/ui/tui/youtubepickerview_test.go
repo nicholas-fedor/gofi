@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestYouTubePickerAccent covers the picker whose menu is open: its name and arrow take the
@@ -24,15 +25,15 @@ func TestYouTubePickerAccent(t *testing.T) {
 	d := browserMenuBoard(t)
 	area := dialogArea(120, 36)
 
-	cv := canvas.New(120, 36, pal.base)
+	cv := canvas.New(120, 36, pal.Base)
 	drawFitted(cv, &area, d, pal)
 
 	rendered := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, sgrOf(pal.style(theme.Accent, theme.SurfaceAlt, false)), styleOf(t, rendered[13], "Brave"))
+	assert.Equal(t, sgrOf(pal.Style(theme.Accent, theme.SurfaceAlt, false)), styleOf(t, rendered[13], "Brave"))
 	assert.NotContains(t, cv.Plain(), pickerKeysCopy)
 
 	d.menu.open = false
-	cv = canvas.New(120, 36, pal.base)
+	cv = canvas.New(120, 36, pal.Base)
 	drawFitted(cv, &area, d, pal)
 	assert.Contains(t, cv.Plain(), pickerKeysCopy)
 }
@@ -73,7 +74,7 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 	d := browserMenuBoard(t)
 	area := dialogArea(120, 26)
 
-	cv := canvas.New(120, 26, pal.base)
+	cv := canvas.New(120, 26, pal.Base)
 	drawFitted(cv, &area, d, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
@@ -89,10 +90,10 @@ func TestYouTubeMenuOverShortArea(t *testing.T) {
 	}
 
 	require.GreaterOrEqual(t, entry, 0, "the menu shows")
-	assert.Less(t, entry, area.row+area.height)
-	assert.GreaterOrEqual(t, box.height, 0)
+	assert.Less(t, entry, area.Row+area.Height)
+	assert.GreaterOrEqual(t, box.Height, 0)
 
-	gone := canvas.New(120, 36, pal.base)
-	d.drawOver(gone, &rect{col: 28, row: 0, width: youtubeWidth, height: 3}, pal)
+	gone := canvas.New(120, 36, pal.Base)
+	d.drawOver(gone, &layout.Rect{Col: 28, Row: 0, Width: youtubeWidth, Height: 3}, pal)
 	assert.NotContains(t, gone.Plain(), "Whale")
 }

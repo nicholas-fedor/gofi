@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // scrobbleLinksMsg delivers how the scrobbling services are linked.
@@ -111,7 +112,7 @@ func (s *settingsState) linkValue(service string) paneValue {
 		text = linkedAsCopy + user
 	}
 
-	return statusValue(glyphDone, theme.Success, text+separator+strconv.Itoa(queued)+queuedCopy, unlinkCopy)
+	return statusValue(style.GlyphDone, theme.Success, text+style.Separator+strconv.Itoa(queued)+queuedCopy, unlinkCopy)
 }
 
 // loadLinks reads how the scrobbling services are linked, outside the update loop.

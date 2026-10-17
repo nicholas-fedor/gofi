@@ -20,6 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // radioClock is a clock the tests move by hand.
@@ -131,7 +133,7 @@ func radioBoardView(t *testing.T, st *playback.State) *radioState {
 	rs := newRadioState(&fakeRadioLister{stations: nil, err: nil}, &fakeRadioPlayer{},
 		testRun(t), clock.now)
 
-	rs.resize(radioBoardHeight - borderCells)
+	rs.resize(radioBoardHeight - style.BorderCells)
 	rs.land(&radioStationsMsg{err: nil, stations: radioBoardStations()})
 	rs.observe(st)
 
@@ -177,9 +179,9 @@ func drawnRadio(t *testing.T, width, height int, st *playback.State, rs *radioSt
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
+	cv := canvas.New(width, height, pal.Base)
 
-	drawRadio(cv, &rect{col: 0, row: 0, width: width, height: height}, st, rs, pal)
+	drawRadio(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, st, rs, pal)
 
 	return cv
 }
@@ -238,25 +240,25 @@ func TestDrawRadioStyles(t *testing.T) {
 		style canvas.Style
 		row   int
 	}{
-		{"title", "Radio", pal.style(theme.Accent, theme.Background, true), 0},
-		{"count", "9 stations", pal.style(theme.TextDim, theme.Background, false), 0},
-		{"add", radioAddButton, pal.style(theme.AccentFg, theme.Accent, true), 0},
-		{"import", radioImportButton, pal.style(theme.Text, theme.SurfaceAlt, false), 0},
-		{"browse", radioBrowseButton, pal.style(theme.Text, theme.SurfaceAlt, false), 0},
-		{"header", "Station", pal.style(theme.TextMuted, theme.Background, true), 1},
-		{"marker", glyphPlaying, pal.style(theme.Playing, theme.Background, false), 3},
-		{"playing name", "SomaFM · Groove", pal.style(theme.Playing, theme.Background, true), 3},
-		{"genre", "Ambient / downtempo", pal.style(theme.TextMuted, theme.Background, false), 3},
-		{"country", "US", pal.style(theme.TextDim, theme.Background, false), 3},
-		{"native", "✓ native", pal.style(theme.Success, theme.Background, false), 3},
-		{"plain name", "Radio Paradise", pal.style(theme.Text, theme.Background, false), 4},
-		{"cursor name", "NTS Radio 1", pal.cursorBold, 5},
-		{"cursor decoder", "▸ ffmpeg", pal.cursor, 5},
-		{"ffmpeg", "▸ ffmpeg", pal.style(theme.Warning, theme.Background, false), 6},
-		{"needs ffmpeg", "× needs ffmpeg", pal.style(theme.Error, theme.Background, false), 11},
-		{"label", radioStreamLabel, pal.style(theme.TextDim, theme.Background, true), 14},
-		{"stream title", radioBoardTitle, pal.style(theme.Text, theme.Background, true), 15},
-		{"station line", "SomaFM · Groove Salad · MP3", pal.style(theme.TextMuted, theme.Background, false), 16},
+		{"title", "Radio", pal.Style(theme.Accent, theme.Background, true), 0},
+		{"count", "9 stations", pal.Style(theme.TextDim, theme.Background, false), 0},
+		{"add", radioAddButton, pal.Style(theme.AccentFg, theme.Accent, true), 0},
+		{"import", radioImportButton, pal.Style(theme.Text, theme.SurfaceAlt, false), 0},
+		{"browse", radioBrowseButton, pal.Style(theme.Text, theme.SurfaceAlt, false), 0},
+		{"header", "Station", pal.Style(theme.TextMuted, theme.Background, true), 1},
+		{"marker", style.GlyphPlaying, pal.Style(theme.Playing, theme.Background, false), 3},
+		{"playing name", "SomaFM · Groove", pal.Style(theme.Playing, theme.Background, true), 3},
+		{"genre", "Ambient / downtempo", pal.Style(theme.TextMuted, theme.Background, false), 3},
+		{"country", "US", pal.Style(theme.TextDim, theme.Background, false), 3},
+		{"native", "✓ native", pal.Style(theme.Success, theme.Background, false), 3},
+		{"plain name", "Radio Paradise", pal.Style(theme.Text, theme.Background, false), 4},
+		{"cursor name", "NTS Radio 1", pal.CursorBold, 5},
+		{"cursor decoder", "▸ ffmpeg", pal.Cursor, 5},
+		{"ffmpeg", "▸ ffmpeg", pal.Style(theme.Warning, theme.Background, false), 6},
+		{"needs ffmpeg", "× needs ffmpeg", pal.Style(theme.Error, theme.Background, false), 11},
+		{"label", radioStreamLabel, pal.Style(theme.TextDim, theme.Background, true), 14},
+		{"stream title", radioBoardTitle, pal.Style(theme.Text, theme.Background, true), 15},
+		{"station line", "SomaFM · Groove Salad · MP3", pal.Style(theme.TextMuted, theme.Background, false), 16},
 	}
 
 	for _, tt := range tests {
@@ -294,7 +296,7 @@ func TestDrawRadioStates(t *testing.T) {
 	failedRows := strings.Split(drawnRadio(t, radioBoardWidth, 10, &idle, failed).Plain(), "\n")
 	assert.True(t, strings.HasPrefix(failedRows[3], "│  × load failed · ctrl+r "), failedRows[3])
 
-	low := drawnRadio(t, radioBoardWidth, borderCells+headerRows, &idle, failed).Plain()
+	low := drawnRadio(t, radioBoardWidth, style.BorderCells+headerRows, &idle, failed).Plain()
 	assert.NotContains(t, low, "load failed", "a panel with no room for rows shows no failure row")
 
 	unknown := newView()
@@ -314,7 +316,7 @@ func TestDrawRadioStates(t *testing.T) {
 	assert.Equal(t, blank, rows[7], "no title is on air yet")
 	assert.Equal(t, "│ Groove Salad"+strings.Repeat(" ", radioBoardWidth-15)+"│", rows[8], "only the station is known")
 
-	cramped := borderCells + headerRows + radioStreamGap + radioStreamRows - 1
+	cramped := style.BorderCells + headerRows + radioStreamGap + radioStreamRows - 1
 	squeezed := drawnRadio(t, radioBoardWidth, cramped, &st, unknown).Plain()
 	assert.NotContains(t, squeezed, radioStreamLabel, "a panel too low for the block shows only the list")
 	assert.Contains(t, squeezed, "▶ Groove Salad")
@@ -342,9 +344,9 @@ func TestDrawRadioNoStations(t *testing.T) {
 
 	assert.True(t, strings.HasPrefix(rows[0], "╭─ Radio 0 stations ─"), rows[0])
 	assert.True(t, strings.HasPrefix(rows[3], "│  "+noStationsCopy+" "), rows[3])
-	assert.Equal(t, gofiPalette(t).style(theme.TextDim, theme.Background, false), cv.StyleAt(3, 3), "the row is dim")
+	assert.Equal(t, gofiPalette(t).Style(theme.TextDim, theme.Background, false), cv.StyleAt(3, 3), "the row is dim")
 
-	low := drawnRadio(t, radioBoardWidth, borderCells+headerRows, &idle, view).Plain()
+	low := drawnRadio(t, radioBoardWidth, style.BorderCells+headerRows, &idle, view).Plain()
 	assert.NotContains(t, low, noStationsCopy, "a panel with no room for rows shows no note")
 }
 

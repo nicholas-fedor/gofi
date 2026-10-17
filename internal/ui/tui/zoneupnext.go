@@ -55,7 +55,7 @@ func (z upNextPanelZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.

@@ -10,6 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // scrobbleMark is one service on the Scrobble row: its name, and how the current play stands
@@ -81,16 +83,16 @@ func scrobbleMarks(report *scrobble.Report, st *playback.State) []scrobbleMark {
 func scrobbleLook(play scrobble.PlayState) statusLook {
 	switch play {
 	case scrobble.PlayCounted:
-		return statusLook{mark: glyphLoading, word: "", tone: theme.Accent}
+		return statusLook{mark: style.GlyphLoading, word: "", tone: theme.Accent}
 	case scrobble.PlaySent:
-		return statusLook{mark: glyphDone, word: "", tone: theme.Success}
+		return statusLook{mark: style.GlyphDone, word: "", tone: theme.Success}
 	case scrobble.PlayQueued:
-		return statusLook{mark: glyphSignIn, word: "", tone: theme.Warning}
+		return statusLook{mark: style.GlyphSignIn, word: "", tone: theme.Warning}
 	case scrobble.PlayRefused:
-		return statusLook{mark: glyphFailed, word: "", tone: theme.Error}
+		return statusLook{mark: style.GlyphFailed, word: "", tone: theme.Error}
 	default:
 		// A play that has not counted, and one the service does not take, get the dim dot.
-		return statusLook{mark: glyphStatus, word: "", tone: theme.TextDim}
+		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.TextDim}
 	}
 }
 
@@ -104,14 +106,14 @@ func scrobbleLook(play scrobble.PlayState) statusLook {
 //   - row: the canvas row.
 //   - marks: the services, in display order.
 //   - pal: the styles to draw with.
-func drawNowViewScrobble(cv *canvas.Canvas, inside *rect, row int, marks []scrobbleMark, pal *palette) {
+func drawNowViewScrobble(cv *canvas.Canvas, inside *layout.Rect, row int, marks []scrobbleMark, pal *style.Palette) {
 	if len(marks) == 0 {
 		return
 	}
 
-	col := inside.col + nowViewInfoCol
+	col := inside.Col + nowViewInfoCol
 
-	nowViewTextAt(cv, inside, col, row, canvas.Fit(nowViewScrobbleLabel, nowViewValueCol-1), pal.dim)
+	nowViewTextAt(cv, inside, col, row, canvas.Fit(nowViewScrobbleLabel, nowViewValueCol-1), pal.Dim)
 
 	col += nowViewValueCol
 
@@ -120,11 +122,11 @@ func drawNowViewScrobble(cv *canvas.Canvas, inside *rect, row int, marks []scrob
 			col += scrobbleGap
 		}
 
-		nowViewTextAt(cv, inside, col, row, mark.look.mark, pal.style(mark.look.tone, theme.Background, false))
+		nowViewTextAt(cv, inside, col, row, mark.look.mark, pal.Style(mark.look.tone, theme.Background, false))
 
 		col += canvas.Width(mark.look.mark) + scrobbleMarkGap
 
-		nowViewTextAt(cv, inside, col, row, mark.name, pal.muted)
+		nowViewTextAt(cv, inside, col, row, mark.name, pal.Muted)
 
 		col += canvas.Width(mark.name)
 	}

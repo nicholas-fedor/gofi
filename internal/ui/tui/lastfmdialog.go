@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // lastfmPhase is where the Link Last.fm dialog's sign-in stands.
@@ -211,9 +212,9 @@ func (d *lastfmDialog) field() *textField {
 //   - bool: whether the dialog closed.
 func (d *lastfmDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

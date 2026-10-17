@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // TestPlaylistColumns covers the playlists table at the compact layout's width, beside the
@@ -28,21 +30,21 @@ func TestPlaylistColumns(t *testing.T) {
 	tests := []struct {
 		cols                  map[string]int
 		name                  string
-		area                  rect
+		area                  layout.Rect
 		nameWidth, ownerWidth int
 	}{
 		{
-			name: "80 columns", area: rect{col: 1, row: 3, width: 78, height: 15},
+			name: "80 columns", area: layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15},
 			cols:      map[string]int{"Playlist": 3, "Owner": 38, "Videos": 61, "Length": 69},
 			nameWidth: 33, ownerWidth: 21,
 		},
 		{
-			name: "120 columns beside the sidebar", area: rect{col: 25, row: 2, width: 94, height: 27},
+			name: "120 columns beside the sidebar", area: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
 			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 101, "Length": 109},
 			nameWidth: albumMaxWidth, ownerWidth: artistMaxWidth,
 		},
 		{
-			name: "200 columns beside the Up next panel", area: rect{col: 25, row: 2, width: 134, height: 41},
+			name: "200 columns beside the Up next panel", area: layout.Rect{Col: 25, Row: 2, Width: 134, Height: 41},
 			cols:      map[string]int{"Playlist": 27, "Owner": 67, "Videos": 141, "Length": 149},
 			nameWidth: albumMaxWidth, ownerWidth: artistMaxWidth,
 		},
@@ -54,7 +56,7 @@ func TestPlaylistColumns(t *testing.T) {
 
 			vw := view{now: designNow, lists: newPlaylistsState(t.Context())}
 			vw.lists.key = boardYouTubeKey
-			tbl := albumTable(&tt.area, &vw, &vw.lists.shelf, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.lists.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range tbl.columns {
@@ -68,7 +70,7 @@ func TestPlaylistColumns(t *testing.T) {
 			assert.Less(t, cols["Owner"]+widths["Owner"], cols["Videos"], "the owner ends before the count")
 
 			length := tbl.columns[3]
-			assert.Equal(t, tt.area.col+tt.area.width-1, length.col+length.width, "the length ends one cell before the border")
+			assert.Equal(t, tt.area.Col+tt.area.Width-1, length.col+length.width, "the length ends one cell before the border")
 		})
 	}
 }
@@ -111,7 +113,7 @@ func TestPlaylistsCopy(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	sh := shelf{albums: newWindow[sources.Album](defaultPageSize), source: youtubeDisplay, playlists: true}
+	sh := shelf{albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: youtubeDisplay, playlists: true}
 
 	rows := albumRows(&sh, 0, 5, cardBuilder(&sh, &playback.Item{}), pal)
 	require.Len(t, rows, 1)
@@ -152,8 +154,8 @@ func TestPlaylistsPanel(t *testing.T) {
 	vw := designView(t, "playlists-120x36.txt")
 
 	spec := albumsPanel(&vw, &vw.lists.shelf, 96, 0, listRows(36), pal)
-	assert.Equal(t, playlistsTitle, spec.title)
-	assert.Equal(t, "14", spec.count)
+	assert.Equal(t, playlistsTitle, spec.Title)
+	assert.Equal(t, "14", spec.Count)
 
 	albums, albumsSt, st := designView(t, "albums-120x36-playing.txt"), historyState(), youtubeBoardPlayback()
 	top := strings.Split(render(120, 36, &st, &vw, pal).Plain(), "\n")[fullTop]

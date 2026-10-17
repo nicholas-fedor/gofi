@@ -61,7 +61,7 @@ func (m *Model) loadAlbums() tea.Cmd {
 		visible = m.view.shelf.grid.visible()
 	}
 
-	return m.fetchAlbums(m.view.shelf.albums.missing(m.view.shelf.albumList.cursor, visible))
+	return m.fetchAlbums(m.view.shelf.albums.Missing(m.view.shelf.albumList.Cursor, visible))
 }
 
 // fetchAlbums asks the active source for pages of albums under the current generation, filtered
@@ -69,7 +69,7 @@ func (m *Model) loadAlbums() tea.Cmd {
 // favorite albums alone while Favorites only lists them.
 //
 // Parameters:
-//   - pages: the indexes of the pages, which [window.missing] has marked in flight.
+//   - pages: the indexes of the pages, which [paging.Window.Missing] has marked in flight.
 //
 // Returns:
 //   - tea.Cmd: one command per page, or nil when there is no source or no page.
@@ -88,7 +88,9 @@ func (m *Model) fetchAlbums(pages []int) tea.Cmd {
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
-		query := sources.AlbumQuery{Artist: m.view.artist.ref, Offset: index * win.size, Limit: win.size, Sort: order}
+		query := sources.AlbumQuery{
+			Artist: m.view.artist.ref, Offset: index * win.Size(), Limit: win.Size(), Sort: order,
+		}
 
 		cmds = append(cmds, askAlbums(ctx, gen, &src, index, query))
 	}
@@ -118,16 +120,16 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
-		m.view.shelf.albums.fail(msg.index, msg.err)
+		m.view.shelf.albums.Fail(msg.index, msg.err)
 
 		m.view.shelf.held = ""
 
 		return nil
 	}
 
-	m.view.shelf.albums.store(msg.index, msg.page)
+	m.view.shelf.albums.Store(msg.index, msg.page)
 
-	total, more := m.view.shelf.albums.length()
+	total, more := m.view.shelf.albums.Length()
 	counts := !m.view.artist.set() && !m.view.sort.samples(m.view.artist) && !m.view.sort.favoritesOnly(m.view.artist)
 
 	if !more && counts {
@@ -141,7 +143,7 @@ func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
 
 	// Once every page around the cursor has landed without the album, it is not near enough
 	// to find, and the cursor stays where it is.
-	if m.view.shelf.albums.idle() {
+	if m.view.shelf.albums.Idle() {
 		m.view.shelf.held = ""
 	}
 

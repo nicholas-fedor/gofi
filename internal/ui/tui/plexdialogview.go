@@ -6,8 +6,11 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Layout of the Link Plex dialog, from its board.
@@ -22,10 +25,6 @@ const (
 	plexStatusRow = 8
 	// plexChoicesRow is the row of the first server while the servers show.
 	plexChoicesRow = 4
-	// glyphChosen marks the server chosen.
-	glyphChosen = "●"
-	// glyphNotChosen marks the other servers.
-	glyphNotChosen = "○"
 )
 
 // click focuses the control at a place in the focus order and presses it, as enter does.
@@ -79,7 +78,7 @@ func (d *plexDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *plexDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *plexDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	if d.phase == plexChoosing {
 		d.drawChoices(cv, area, pal)
 
@@ -87,20 +86,20 @@ func (d *plexDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 	}
 
 	box := drawFlowDialog(cv, area, plexTitle, plexWidth, plexHeight, pal)
-	col, width := box.col+dialogInset, box.width-dialogInsets
-	text := pal.style(theme.Text, theme.Surface, false)
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	text := pal.Style(theme.Text, theme.Surface, false)
 
-	link := pal.style(theme.Accent, theme.Surface, true)
+	link := pal.Style(theme.Accent, theme.Surface, true)
 
 	link.Underline = true
 
-	at := col + cv.Text(col, box.row+formTop, plexOpenCopy, text, width)
+	at := col + cv.Text(col, box.Row+formTop, plexOpenCopy, text, width)
 
-	at += cv.Text(at, box.row+formTop, plexLinkCopy, link, -1)
-	cv.Text(at, box.row+formTop, plexEnterCopy, text, max(col+width-at, 0))
+	at += cv.Text(at, box.Row+formTop, plexLinkCopy, link, -1)
+	cv.Text(at, box.Row+formTop, plexEnterCopy, text, max(col+width-at, 0))
 
 	if d.link != nil && d.phase != plexFailed {
-		drawCodeBox(cv, &box, box.row+plexCodeRow, d.link.Code(), pal)
+		drawCodeBox(cv, &box, box.Row+plexCodeRow, d.link.Code(), pal)
 	}
 
 	status := d.status
@@ -108,8 +107,8 @@ func (d *plexDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 		status = d.waitingStatus()
 	}
 
-	drawStatus(cv, col, box.row+plexStatusRow, width, &status, pal)
-	drawButtonRow(cv, &rect{col: col, row: box.row + plexStatusRow + statusToButtons, width: width, height: 1},
+	drawStatus(cv, col, box.Row+plexStatusRow, width, &status, pal)
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + plexStatusRow + statusToButtons, Width: width, Height: 1},
 		[]button{{
 			tag: formZone{index: plexCopyControl}, label: copyLinkCopy, kind: buttonSecondary,
 			focused: d.focus.at == plexCopyControl,
@@ -127,31 +126,33 @@ func (d *plexDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *plexDialog) drawChoices(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *plexDialog) drawChoices(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	statusRow := max(plexStatusRow, plexChoicesRow+len(d.choices)+1)
 	box := drawFlowDialog(cv, area, plexTitle, plexWidth, statusRow+statusToButtons+buttonsToBottom+1, pal)
-	col, width := box.col+dialogInset, box.width-dialogInsets
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
 
-	cv.Text(col, box.row+formTop, chooseServerCopy, pal.style(theme.Text, theme.Surface, false), width)
+	cv.Text(col, box.Row+formTop, chooseServerCopy, pal.Style(theme.Text, theme.Surface, false), width)
 
 	for i := range d.choices {
-		mark := glyphNotChosen
+		mark := style.GlyphNotChosen
 		if i == d.choice {
-			mark = glyphChosen
+			mark = style.GlyphChosen
 		}
 
-		style := pal.style(theme.Text, theme.Surface, true)
+		paint := pal.Style(theme.Text, theme.Surface, true)
 
-		style.Underline = d.focus.at == i
+		paint.Underline = d.focus.at == i
 
-		row := box.row + plexChoicesRow + i
-		cv.Text(col, row, mark, pal.style(theme.Accent, theme.Surface, false), 1)
-		cv.Text(col+borderCells, row, canvas.Fit(d.choices[i].Name, width-borderCells), style, width-borderCells)
+		row := box.Row + plexChoicesRow + i
+		cv.Text(col, row, mark, pal.Style(theme.Accent, theme.Surface, false), 1)
+
+		name := width - style.BorderCells
+		cv.Text(col+style.BorderCells, row, canvas.Fit(d.choices[i].Name, name), paint, name)
 		cv.Mark(col, row, width, 1, formZone{index: i})
 	}
 
-	drawStatus(cv, col, box.row+statusRow, width, &d.status, pal)
-	drawButtonRow(cv, &rect{col: col, row: box.row + statusRow + statusToButtons, width: width, height: 1}, nil,
+	drawStatus(cv, col, box.Row+statusRow, width, &d.status, pal)
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + statusRow + statusToButtons, Width: width, Height: 1}, nil,
 		[]button{
 			{
 				tag: formZone{index: len(d.choices)}, label: cancelCopy, kind: buttonPlain,
@@ -175,6 +176,7 @@ func (d *plexDialog) waitingStatus() flowStatus {
 	}
 
 	return flowStatus{
-		text: plexWaitingCopy + separator + plexExpiresCopy + countdown(d.expires.Sub(d.now())), tone: toneBusy,
+		text: plexWaitingCopy + style.Separator + plexExpiresCopy + format.Countdown(d.expires.Sub(d.now())),
+		tone: toneBusy,
 	}
 }

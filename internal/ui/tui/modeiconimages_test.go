@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/icon"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // The columns and row of the 120x36 player's shuffle and repeat icons, from the boards.
@@ -49,8 +50,8 @@ func TestModeIconsKitty(t *testing.T) {
 	}
 
 	for _, shape := range []icon.Shape{icon.Shuffle, icon.Repeat, icon.RepeatOne} {
-		accent, _ := m.palette.theme.RGB(theme.Accent)
-		surface, _ := m.palette.theme.RGB(theme.Surface)
+		accent, _ := m.palette.Theme.RGB(theme.Accent)
+		surface, _ := m.palette.Theme.RGB(theme.Surface)
 		assert.NotNil(t, tiles[modeIconKey{shape: shape, ink: accent, bg: surface}], "shape %d", shape)
 	}
 
@@ -94,7 +95,7 @@ func TestModeIconsWithoutPictures(t *testing.T) {
 	assert.Empty(t, terminal.view.artwork.icons.tiles)
 
 	landing(t, terminal, stateMsg(playingAlbum(sources.LocalKey, "")))
-	assert.Equal(t, glyphShuffle, textAt(t, terminal.frame(), shuffleIconCol, modeIconRow))
+	assert.Equal(t, style.GlyphShuffle, textAt(t, terminal.frame(), shuffleIconCol, modeIconRow))
 }
 
 // TestModeIconTile covers looking up a picture: none without icons, for a color the terminal

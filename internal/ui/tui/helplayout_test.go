@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestLayoutHelp covers how the overlay fits its area: the board's spacing where it fits, packed
@@ -20,9 +22,9 @@ func TestLayoutHelp(t *testing.T) {
 		// name names the case.
 		name string
 		// area is where the overlay centers.
-		area rect
+		area layout.Rect
 		// want is the overlay's box.
-		want rect
+		want layout.Rect
 		// columns is how many columns the groups fill.
 		columns int
 		// footer is how many lines the mouse line takes.
@@ -30,28 +32,28 @@ func TestLayoutHelp(t *testing.T) {
 	}{
 		{name: "board", area: helpBoardArea(), want: helpBoardBox(), columns: 3, footer: 1},
 		{
-			name: "offset", area: rect{col: 10, row: 5, width: 100, height: 20}, want: helpBoardBox(), columns: 3,
+			name: "offset", area: layout.Rect{Col: 10, Row: 5, Width: 100, Height: 20}, want: helpBoardBox(), columns: 3,
 			footer: 1,
 		},
 		{
-			name: "packed", area: rect{col: 0, row: 0, width: 80, height: 19}, want: rect{col: 0, row: 1, width: 79, height: 17},
+			name: "packed", area: layout.Rect{Col: 0, Row: 0, Width: 80, Height: 19}, want: layout.Rect{Col: 0, Row: 1, Width: 79, Height: 17},
 			columns: 3, footer: 2,
 		},
 		{
-			name: "tight", area: rect{col: 1, row: 3, width: 78, height: 30},
-			want: rect{col: 1, row: 9, width: 77, height: 17}, columns: 3, footer: 2,
+			name: "tight", area: layout.Rect{Col: 1, Row: 3, Width: 78, Height: 30},
+			want: layout.Rect{Col: 1, Row: 9, Width: 77, Height: 17}, columns: 3, footer: 2,
 		},
 		{
-			name: "two columns", area: rect{col: 0, row: 0, width: 60, height: 30},
-			want: rect{col: 2, row: 2, width: 55, height: 25}, columns: 2, footer: 2,
+			name: "two columns", area: layout.Rect{Col: 0, Row: 0, Width: 60, Height: 30},
+			want: layout.Rect{Col: 2, Row: 2, Width: 55, Height: 25}, columns: 2, footer: 2,
 		},
 		{
-			name: "one column", area: rect{col: 0, row: 0, width: 37, height: 20},
-			want: rect{col: 3, row: 0, width: 30, height: 20}, columns: 1, footer: 5,
+			name: "one column", area: layout.Rect{Col: 0, Row: 0, Width: 37, Height: 20},
+			want: layout.Rect{Col: 3, Row: 0, Width: 30, Height: 20}, columns: 1, footer: 5,
 		},
 		{
-			name: "narrower than a column", area: rect{col: 0, row: 0, width: 20, height: 10},
-			want: rect{col: 0, row: 0, width: 20, height: 10}, columns: 1, footer: 5,
+			name: "narrower than a column", area: layout.Rect{Col: 0, Row: 0, Width: 20, Height: 10},
+			want: layout.Rect{Col: 0, Row: 0, Width: 20, Height: 10}, columns: 1, footer: 5,
 		},
 	}
 
@@ -59,11 +61,11 @@ func TestLayoutHelp(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			layout := layoutHelp(&tt.area, helpGroups())
+			geometry := layoutHelp(&tt.area, helpGroups())
 
-			assert.Equal(t, tt.want, layout.box)
-			assert.Len(t, layout.columns, tt.columns)
-			assert.Len(t, layout.footer, tt.footer)
+			assert.Equal(t, tt.want, geometry.box)
+			assert.Len(t, geometry.columns, tt.columns)
+			assert.Len(t, geometry.footer, tt.footer)
 		})
 	}
 }

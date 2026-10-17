@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // zoneModel returns a model whose Settings view shows a settings section board over a parsing
@@ -66,12 +68,12 @@ func TestSettingsZoneScroll(t *testing.T) {
 
 	m, rig := zoneModel(t, "settings-playback-120x36")
 
-	assert.Nil(t, settingsLineZone{stop: 0}.scroll(m, downKey))
+	assert.Nil(t, settingsLineZone{stop: 0}.scroll(m, keymap.Down))
 	assert.Equal(t, 2, rig.state.stop())
 	assert.False(t, rig.state.listFocus)
 
 	rig.state.section = sectionAppearance
-	assert.Nil(t, settingsLineZone{stop: 0}.scroll(m, downKey))
+	assert.Nil(t, settingsLineZone{stop: 0}.scroll(m, keymap.Down))
 }
 
 // TestSettingsZonesWithoutTheView covers clicks on the Settings view's zones once it closed:
@@ -92,7 +94,7 @@ func TestSettingsZonesWithoutTheView(t *testing.T) {
 		assert.Nil(t, zone.click(m), "%T", zone)
 	}
 
-	assert.Nil(t, settingsLineZone{stop: 0}.scroll(m, upKey))
+	assert.Nil(t, settingsLineZone{stop: 0}.scroll(m, keymap.Up))
 }
 
 // TestSettingsMouse covers the Settings view in the model under the mouse: a click on a section

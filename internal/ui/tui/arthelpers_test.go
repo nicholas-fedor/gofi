@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/art"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // fakeCovers is a cover loader that serves covers from memory and records what it is asked,
@@ -289,10 +290,10 @@ func assertTile(t *testing.T, cv *canvas.Canvas, col, row int, want [][]art.Cell
 
 	for y, cells := range want {
 		for x, cell := range cells {
-			style := cv.StyleAt(col+x, row+y)
+			paint := cv.StyleAt(col+x, row+y)
 
-			assert.Equal(t, cell.Top, style.FG, "the upper pixel of cell %d,%d", col+x, row+y)
-			assert.Equal(t, cell.Bottom, style.BG, "the lower pixel of cell %d,%d", col+x, row+y)
+			assert.Equal(t, cell.Top, paint.FG, "the upper pixel of cell %d,%d", col+x, row+y)
+			assert.Equal(t, cell.Bottom, paint.BG, "the lower pixel of cell %d,%d", col+x, row+y)
 			assert.Equal(t, art.HalfBlock, textAt(t, cv, col+x, row+y))
 		}
 	}
@@ -324,12 +325,12 @@ func cellTile(cells [][]art.Cell) *artTile {
 //   - row: the tile's first row.
 //   - size: the tile's size.
 //   - pal: the palette the frame was painted with.
-func assertPlaceholder(t *testing.T, cv *canvas.Canvas, col, row int, size tileSize, pal *palette) {
+func assertPlaceholder(t *testing.T, cv *canvas.Canvas, col, row int, size tileSize, pal *style.Palette) {
 	t.Helper()
 
 	for y := range size.rows {
 		for x := range size.cols {
-			assert.Equal(t, pal.theme.Color(theme.ArtPlaceholder), cv.StyleAt(col+x, row+y).BG,
+			assert.Equal(t, pal.Theme.Color(theme.ArtPlaceholder), cv.StyleAt(col+x, row+y).BG,
 				"the placeholder at %d,%d", col+x, row+y)
 			assert.NotEqual(t, art.HalfBlock, textAt(t, cv, col+x, row+y))
 		}

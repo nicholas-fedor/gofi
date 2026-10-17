@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestSoundCloudPasteWins covers the race of the wait and the paste: with the wait for the
@@ -36,7 +37,7 @@ func TestSoundCloudPasteWins(t *testing.T) {
 
 	d.paste(authorized(t, adder.fake, d.link))
 
-	paste, closed := d.key(enterKey, "")
+	paste, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, paste)
 
@@ -63,7 +64,7 @@ func TestSoundCloudPasteAfterWait(t *testing.T) {
 	d.waiting = false
 	d.paste(authorized(t, adder.fake, d.link))
 
-	paste, _ := d.key(enterKey, "")
+	paste, _ := d.key(keymap.Enter, "")
 
 	add, _, _ := d.land(paste())
 	require.NotNil(t, add, "the paste starts the add")
@@ -113,7 +114,7 @@ func TestSoundCloudNoListener(t *testing.T) {
 
 	d.paste(authorized(t, adder.fake, d.link))
 
-	paste, _ := d.key(enterKey, "")
+	paste, _ := d.key(keymap.Enter, "")
 	d.land(paste())
 
 	_, closed, _ := d.land(<-waited)
@@ -126,7 +127,7 @@ func TestSoundCloudNoListener(t *testing.T) {
 func TestSoundCloudCancelCloses(t *testing.T) {
 	t.Parallel()
 
-	for _, key := range []string{escKey, enterKey} {
+	for _, key := range []string{keymap.Esc, keymap.Enter} {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
 
@@ -146,7 +147,7 @@ func TestSoundCloudCancelCloses(t *testing.T) {
 	}
 
 	d := soundcloudFormDialog(t, newFakeSoundCloud(t))
-	start, _ := d.key(enterKey, "")
+	start, _ := d.key(keymap.Enter, "")
 
 	d.release()
 
@@ -164,7 +165,7 @@ func TestSoundCloudPasteRefused(t *testing.T) {
 
 	d, _ := startedDialog(t, newFakeSoundCloud(t))
 
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: pasteMissingCopy, tone: toneFailed}, d.status)
 
@@ -180,7 +181,7 @@ func TestSoundCloudPasteRefused(t *testing.T) {
 		d.address.wipe()
 		d.paste(tt.address)
 
-		paste, _ := d.key(enterKey, "")
+		paste, _ := d.key(keymap.Enter, "")
 		require.NotNil(t, paste)
 
 		d.land(paste())

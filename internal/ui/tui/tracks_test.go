@@ -18,6 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // TestTrackOpen covers what opening the view asks for and lists: the first page of a source
@@ -114,12 +116,12 @@ func TestTrackOpenFollows(t *testing.T) {
 	require.Nil(t, cmd)
 
 	assert.Nil(t, state.open(), "the pages around the cursor have loaded")
-	assert.Equal(t, 1, state.pos.cursor)
+	assert.Equal(t, 1, state.pos.Cursor)
 	assert.Equal(t, []int{0}, browser.offsets())
 
 	lineup.refresh()
 	landTrackPages(t, state, state.open())
-	assert.Equal(t, 0, state.pos.cursor)
+	assert.Equal(t, 0, state.pos.Cursor)
 	assert.Equal(t, []int{0, 0}, browser.offsets())
 
 	require.True(t, lineup.next())
@@ -255,11 +257,11 @@ func TestTrackResize(t *testing.T) {
 		landTrackPages(t, state, cmd)
 	}
 
-	require.Equal(t, 100, state.pos.cursor)
-	assert.Equal(t, 76, state.pos.offset)
+	require.Equal(t, 100, state.pos.Cursor)
+	assert.Equal(t, 76, state.pos.Offset)
 
 	landTrackPages(t, state, state.resize(10))
-	assert.Equal(t, 91, state.pos.offset)
+	assert.Equal(t, 91, state.pos.Offset)
 
 	landTrackPages(t, state, state.resize(100))
 	assert.Equal(t, []int{0, 100, 200}, browser.offsets())
@@ -281,7 +283,7 @@ func TestTracksInModel(t *testing.T) {
 		Browser: listingBrowser("server:1", 3, 3), err: nil, listing: trackListing("server:1", 5), queries: nil,
 		total: 5,
 	}
-	m, ctrl := tabsModel(t, compactMinWidth, compactMinHeight, files, server)
+	m, ctrl := tabsModel(t, layout.CompactMinWidth, layout.CompactMinHeight, files, server)
 
 	pressAndLoad(t, m, keyRune('3'))
 	require.Equal(t, tabTracks, m.view.tab)
@@ -289,8 +291,8 @@ func TestTracksInModel(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "╭─ Tracks 150")
 
 	pressAndLoad(t, m, keyRune('G'))
-	assert.Equal(t, total-1, m.view.tracks.pos.cursor)
-	assert.Equal(t, []int{0, defaultPageSize}, files.offsets(), "the end key loads the last page")
+	assert.Equal(t, total-1, m.view.tracks.pos.Cursor)
+	assert.Equal(t, []int{0, paging.DefaultPageSize}, files.offsets(), "the end key loads the last page")
 
 	last := files.listing[total-1].Item()
 
@@ -306,7 +308,7 @@ func TestTracksInModel(t *testing.T) {
 
 	assert.Equal(t, "server:1", m.view.tracks.sourceKey)
 	assert.Equal(t, gen, m.view.tracks.gen)
-	assert.Equal(t, 0, m.view.tracks.pos.cursor, "the next source lists from the top")
+	assert.Equal(t, 0, m.view.tracks.pos.Cursor, "the next source lists from the top")
 	assert.Equal(t, []int{0}, server.offsets())
 	assert.Contains(t, plainFrame(m), "╭─ Tracks 5")
 }
@@ -327,7 +329,7 @@ func TestTracksAddAlbum(t *testing.T) {
 	}
 	files.listing[1].AlbumRef = "al-1"
 
-	m, ctrl := tabsModel(t, compactMinWidth, compactMinHeight, files)
+	m, ctrl := tabsModel(t, layout.CompactMinWidth, layout.CompactMinHeight, files)
 
 	pressAndLoad(t, m, keyRune('3'))
 	require.Equal(t, tabTracks, m.view.tab)

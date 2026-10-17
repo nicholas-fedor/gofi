@@ -17,6 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // artistsPlaying returns the playback state of the Artists board: Dissolved Girl playing from
@@ -67,8 +70,8 @@ func artistsCanvasWith(t *testing.T, s *artistsState, st *playback.State, marks 
 	t.Helper()
 
 	pal := gofiPalette(t)
-	area := rect{col: 0, row: 0, width: fullMinWidth - sidebarWidth, height: panelHeight(36)}
-	cv := canvas.New(area.width, area.height, pal.base)
+	area := layout.Rect{Col: 0, Row: 0, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36)}
+	cv := canvas.New(area.Width, area.Height, pal.Base)
 
 	drawArtists(cv, &area, st, s, &sourceMenu{}, marks, pal)
 
@@ -87,19 +90,19 @@ func artistsCanvasWith(t *testing.T, s *artistsState, st *playback.State, marks 
 func artistsStyleAtCol(t *testing.T, row string, col int) string {
 	t.Helper()
 
-	style, at := "", 0
+	paint, at := "", 0
 
 	for row != "" {
 		if strings.HasPrefix(row, "\x1b[") {
 			end := strings.IndexByte(row, 'm') + 1
-			style, row = row[:end], row[end:]
+			paint, row = row[:end], row[end:]
 
 			continue
 		}
 
 		cluster, width := ansi.FirstGraphemeCluster(row, ansi.GraphemeWidth)
 		if at == col {
-			return style
+			return paint
 		}
 
 		at += width
@@ -117,7 +120,7 @@ func artistsStyleAtCol(t *testing.T, row string, col int) string {
 func TestDrawArtistsMatchesBoard(t *testing.T) {
 	t.Parallel()
 
-	area := rect{col: sidebarWidth, row: fullTop, width: fullMinWidth - sidebarWidth, height: panelHeight(36)}
+	area := layout.Rect{Col: sidebarWidth, Row: fullTop, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36)}
 	want := frameRegion(t, "artists-120x36.txt", &area)
 	s, _, _ := artistsBoardState(t)
 	st := artistsPlaying()
@@ -150,19 +153,19 @@ func TestDrawArtistsStyles(t *testing.T) {
 		style canvas.Style
 		row   int
 	}{
-		{name: "Artists header", row: 1, text: "Artists", style: pal.style(theme.TextMuted, theme.Background, true)},
-		{name: "artist count", row: 1, text: "336", style: pal.style(theme.TextDim, theme.Background, false)},
-		{name: "Albums header", row: 1, text: "Albums", style: pal.style(theme.Accent, theme.Background, true)},
-		{name: "Tracks header", row: 1, text: "Tracks", style: pal.style(theme.TextMuted, theme.Background, true)},
-		{name: "artist", row: 3, text: "Air", style: pal.style(theme.Text, theme.Background, false)},
-		{name: "year", row: 3, text: "1991", style: pal.style(theme.TextMuted, theme.Background, false)},
-		{name: "length", row: 3, text: "6:18", style: pal.style(theme.TextMuted, theme.Background, false)},
-		{name: "trail", row: 17, text: "Massive", style: pal.style(theme.Text, theme.SurfaceAlt, true)},
-		{name: "selection", row: 5, text: "Mezzanine", style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
-		{name: "selected year", row: 5, text: "1998", style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
-		{name: "marker", row: 8, text: glyphPlaying, style: pal.style(theme.Playing, theme.Background, false)},
-		{name: "playing", row: 8, text: "Dissolved", style: pal.style(theme.Playing, theme.Background, true)},
-		{name: "playing length", row: 8, text: "6:05", style: pal.style(theme.TextMuted, theme.Background, false)},
+		{name: "Artists header", row: 1, text: "Artists", style: pal.Style(theme.TextMuted, theme.Background, true)},
+		{name: "artist count", row: 1, text: "336", style: pal.Style(theme.TextDim, theme.Background, false)},
+		{name: "Albums header", row: 1, text: "Albums", style: pal.Style(theme.Accent, theme.Background, true)},
+		{name: "Tracks header", row: 1, text: "Tracks", style: pal.Style(theme.TextMuted, theme.Background, true)},
+		{name: "artist", row: 3, text: "Air", style: pal.Style(theme.Text, theme.Background, false)},
+		{name: "year", row: 3, text: "1991", style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{name: "length", row: 3, text: "6:18", style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{name: "trail", row: 17, text: "Massive", style: pal.Style(theme.Text, theme.SurfaceAlt, true)},
+		{name: "selection", row: 5, text: "Mezzanine", style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
+		{name: "selected year", row: 5, text: "1998", style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{name: "marker", row: 8, text: style.GlyphPlaying, style: pal.Style(theme.Playing, theme.Background, false)},
+		{name: "playing", row: 8, text: "Dissolved", style: pal.Style(theme.Playing, theme.Background, true)},
+		{name: "playing length", row: 8, text: "6:05", style: pal.Style(theme.TextMuted, theme.Background, false)},
 	}
 
 	for _, tt := range tests {
@@ -175,14 +178,14 @@ func TestDrawArtistsStyles(t *testing.T) {
 		style    canvas.Style
 		row, col int
 	}{
-		{name: "artist rule", row: 2, col: 10, style: pal.style(theme.Border, theme.Background, false)},
-		{name: "album rule", row: 2, col: 40, style: pal.style(theme.Accent, theme.Background, false)},
-		{name: "track rule", row: 2, col: 80, style: pal.style(theme.Border, theme.Background, false)},
-		{name: "divider", row: 10, col: 27, style: pal.style(theme.Border, theme.Background, false)},
-		{name: "number", row: 3, col: 61, style: pal.style(theme.Text, theme.Background, false)},
-		{name: "playing number", row: 8, col: 61, style: pal.style(theme.Playing, theme.Background, false)},
-		{name: "trail fill", row: 17, col: 26, style: pal.style(theme.Text, theme.SurfaceAlt, true)},
-		{name: "selection fill", row: 5, col: 28, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
+		{name: "artist rule", row: 2, col: 10, style: pal.Style(theme.Border, theme.Background, false)},
+		{name: "album rule", row: 2, col: 40, style: pal.Style(theme.Accent, theme.Background, false)},
+		{name: "track rule", row: 2, col: 80, style: pal.Style(theme.Border, theme.Background, false)},
+		{name: "divider", row: 10, col: 27, style: pal.Style(theme.Border, theme.Background, false)},
+		{name: "number", row: 3, col: 61, style: pal.Style(theme.Text, theme.Background, false)},
+		{name: "playing number", row: 8, col: 61, style: pal.Style(theme.Playing, theme.Background, false)},
+		{name: "trail fill", row: 17, col: 26, style: pal.Style(theme.Text, theme.SurfaceAlt, true)},
+		{name: "selection fill", row: 5, col: 28, style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
 	}
 
 	for _, tt := range cells {
@@ -203,14 +206,14 @@ func TestDrawArtistsFocus(t *testing.T) {
 	s.focus = artistsPaneTracks
 	rows := strings.Split(artistsCanvas(t, s, &st).Render(), "\n")
 
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[5], "Mezzanine"))
-	assert.Equal(t, styleCode(t, pal.style(theme.SelectionFg, theme.SelectionBg, true)), styleAt(t, rows[3], "Angel"))
-	assert.Equal(t, styleCode(t, pal.style(theme.Accent, theme.Background, true)), styleAt(t, rows[1], "Tracks"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[5], "Mezzanine"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true)), styleAt(t, rows[3], "Angel"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Accent, theme.Background, true)), styleAt(t, rows[1], "Tracks"))
 
 	s.focus = artistsPaneArtists
 	rows = strings.Split(artistsCanvas(t, s, &st).Render(), "\n")
 
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Background, false)), styleAt(t, rows[5], "Mezzanine"),
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Background, false)), styleAt(t, rows[5], "Mezzanine"),
 		"a column right of the focus shows no cursor")
 }
 
@@ -223,7 +226,7 @@ func TestDrawArtistsScrolls(t *testing.T) {
 	st := artistsPlaying()
 
 	s.focus = artistsPaneArtists
-	s.artistList = list{cursor: 40, offset: 0}
+	s.artistList = paging.Position{Cursor: 40, Offset: 0}
 
 	rows := strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
 
@@ -240,19 +243,19 @@ func TestArtistsPanel(t *testing.T) {
 	pal := gofiPalette(t)
 	s, _, _ := artistsBoardState(t)
 
-	wideSpec := artistsPanel(s, &sourceMenu{}, fullMinWidth-sidebarWidth, pal)
-	require.Len(t, wideSpec.menus, 2)
-	assert.Equal(t, sourcePrefix, wideSpec.menus[0].text)
-	assert.Equal(t, "Local ▾", wideSpec.menus[1].text)
-	assert.Equal(t, "336", wideSpec.count)
-	assert.Empty(t, wideSpec.footer)
+	wideSpec := artistsPanel(s, &sourceMenu{}, layout.FullMinWidth-sidebarWidth, pal)
+	require.Len(t, wideSpec.Menus, 2)
+	assert.Equal(t, sourcePrefix, wideSpec.Menus[0].Text)
+	assert.Equal(t, "Local ▾", wideSpec.Menus[1].Text)
+	assert.Equal(t, "336", wideSpec.Count)
+	assert.Empty(t, wideSpec.Footer)
 
-	narrow := artistsPanel(s, &sourceMenu{}, compactMinWidth, pal)
-	require.Len(t, narrow.menus, 1)
-	assert.Equal(t, "Local ▾", narrow.menus[0].text)
+	narrow := artistsPanel(s, &sourceMenu{}, layout.CompactMinWidth, pal)
+	require.Len(t, narrow.Menus, 1)
+	assert.Equal(t, "Local ▾", narrow.Menus[0].Text)
 
 	fresh, _ := newArtistsTest(t, artistsRows(36), artistsBoardBrowser())
-	assert.Empty(t, artistsPanel(fresh, &sourceMenu{}, compactMinWidth, pal).menus)
+	assert.Empty(t, artistsPanel(fresh, &sourceMenu{}, layout.CompactMinWidth, pal).Menus)
 }
 
 // TestArtistsPanes covers the columns splitting the inside of the panel in the board's shares,
@@ -263,20 +266,20 @@ func TestArtistsPanes(t *testing.T) {
 	// tests lists the inside of a panel and the column and width of each of its columns.
 	tests := []struct {
 		name   string
-		inside rect
+		inside layout.Rect
 		cols   [artistsColumns]int
 		widths [artistsColumns]int
 	}{
 		{
-			name: "120x36 board", inside: rect{col: 25, row: 2, width: 94, height: 27},
+			name: "120x36 board", inside: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
 			cols: [artistsColumns]int{25, 52, 83}, widths: [artistsColumns]int{26, 30, 35},
 		},
 		{
-			name: "80x24 compact", inside: rect{col: 1, row: 3, width: 78, height: 15},
+			name: "80x24 compact", inside: layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15},
 			cols: [artistsColumns]int{1, 23, 48}, widths: [artistsColumns]int{21, 24, 30},
 		},
 		{
-			name: "too narrow", inside: rect{col: 1, row: 3, width: 2, height: 0},
+			name: "too narrow", inside: layout.Rect{Col: 1, Row: 3, Width: 2, Height: 0},
 			cols: [artistsColumns]int{1, 2, 3}, widths: [artistsColumns]int{0, 0, 0},
 		},
 	}
@@ -285,9 +288,9 @@ func TestArtistsPanes(t *testing.T) {
 		panes := artistsPanes(&tt.inside)
 
 		for i, pane := range panes {
-			assert.Equal(t, tt.cols[i], pane.col, "%s column %d", tt.name, i)
-			assert.Equal(t, tt.widths[i], pane.width, "%s width %d", tt.name, i)
-			assert.Equal(t, max(tt.inside.height-1, 0), pane.height, tt.name)
+			assert.Equal(t, tt.cols[i], pane.Col, "%s column %d", tt.name, i)
+			assert.Equal(t, tt.widths[i], pane.Width, "%s width %d", tt.name, i)
+			assert.Equal(t, max(tt.inside.Height-1, 0), pane.Height, tt.name)
 		}
 	}
 }
@@ -335,7 +338,7 @@ func TestArtistsTracksDiscNumbers(t *testing.T) {
 
 	s.tracks, s.tracksDone = tracks, true
 
-	area := rect{col: 0, row: 0, width: 36, height: 10}
+	area := layout.Rect{Col: 0, Row: 0, Width: 36, Height: 10}
 	col := s.column(artistsPaneTracks, &area, &playback.Item{})
 
 	numbers := make([]string, 0, len(col.lines))

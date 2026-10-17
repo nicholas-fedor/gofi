@@ -6,8 +6,12 @@ package tui
 import (
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // statusLook is how a source's status shows beside its name.
@@ -84,10 +88,6 @@ const (
 
 // Status marks and words, from the source menu and sidebar boards.
 const (
-	// glyphStatus marks a source that is connected or not checked yet.
-	glyphStatus = "●"
-	// glyphSignIn marks a server that needs signing in again.
-	glyphSignIn = "▲"
 	// signInCopy replaces the count of a server that needs signing in again.
 	signInCopy = "sign in"
 	// offlineCopy replaces the count of a server that could not be reached.
@@ -103,18 +103,18 @@ const (
 //   - picker: the column of the source picker in the panel's top border.
 //   - menu: the menu, with its entries and cursor.
 //   - pal: the styles to draw with.
-func drawSourceMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sourceMenu, pal *palette) {
+func drawSourceMenu(cv *canvas.Canvas, panel *layout.Rect, picker int, menu *sourceMenu, pal *style.Palette) {
 	rows := make([]menuRow, 0, len(menu.entries))
 	for i := range menu.entries {
 		rows = append(rows, menuRowOf(&menu.entries[i], pal))
 	}
 
-	layout := menuLayout{
+	geometry := menuLayout{
 		rows: rows, cursor: menu.cursor, inset: menuNameInset, chrome: menuChrome, end: 0, labelCells: menuCountCells,
 		rule: 0,
 	}
 
-	drawMenu(cv, panel, picker, &layout, pal)
+	drawMenu(cv, panel, picker, &geometry, pal)
 }
 
 // drawSortMenu draws the open sort menu over the top of a panel, under its sort picker, as
@@ -128,8 +128,10 @@ func drawSourceMenu(cv *canvas.Canvas, panel *rect, picker int, menu *sourceMenu
 //   - names: the menu's entries, in order, Favorites only last when the menu offers it.
 //   - menu: the menu, with its cursor.
 //   - pal: the styles to draw with.
-func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, names []string, menu *sortMenu, pal *palette) {
-	plain := pal.style(theme.Text, theme.Surface, false)
+func drawSortMenu(
+	cv *canvas.Canvas, panel *layout.Rect, picker int, names []string, menu *sortMenu, pal *style.Palette,
+) {
+	plain := pal.Style(theme.Text, theme.Surface, false)
 	rows := make([]menuRow, 0, len(names))
 
 	for _, name := range names {
@@ -143,11 +145,11 @@ func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, names []string, me
 		rule = len(names) - 1
 	}
 
-	layout := menuLayout{
+	geometry := menuLayout{
 		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: 0, labelCells: 0, rule: rule,
 	}
 
-	drawMenu(cv, panel, picker, &layout, pal)
+	drawMenu(cv, panel, picker, &geometry, pal)
 }
 
 // drawMenu draws an open menu over the top of a panel, on the row under its top border, with a
@@ -161,36 +163,36 @@ func drawSortMenu(cv *canvas.Canvas, panel *rect, picker int, names []string, me
 //   - cv: the canvas to draw on.
 //   - panel: the panel the menu hangs in, including its border.
 //   - picker: the column of the picker's text in the panel's top border.
-//   - layout: the menu's rows, its cursor and where its names go.
+//   - geometry: the menu's rows, its cursor and where its names go.
 //   - pal: the styles to draw with.
-func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pal *palette) {
+func drawMenu(cv *canvas.Canvas, panel *layout.Rect, picker int, geometry *menuLayout, pal *style.Palette) {
 	ruled := 0
-	if layout.rule > 0 {
+	if geometry.rule > 0 {
 		ruled = 1
 	}
 
-	rows := min(len(layout.rows), panel.height-2*borderCells-ruled)
+	rows := min(len(geometry.rows), panel.Height-2*style.BorderCells-ruled)
 	if rows <= 0 {
 		return
 	}
 
-	content := min(menuContent(layout.rows, layout.labelCells), panel.width-borderCells-layout.chrome)
-	width := content + layout.chrome
-	col := max(min(picker-layout.inset, panel.col+panel.width-1-width), panel.col+1)
+	content := min(menuContent(geometry.rows, geometry.labelCells), panel.Width-style.BorderCells-geometry.chrome)
+	width := content + geometry.chrome
+	col := max(min(picker-geometry.inset, panel.Col+panel.Width-1-width), panel.Col+1)
 
-	if layout.end > 0 {
-		col = max(min(layout.end+1, panel.col+panel.width-1)-width, panel.col+1)
+	if geometry.end > 0 {
+		col = max(min(geometry.end+1, panel.Col+panel.Width-1)-width, panel.Col+1)
 	}
 
-	box := rect{col: col, row: panel.row + 1, width: width, height: rows + ruled + borderCells}
+	box := layout.Rect{Col: col, Row: panel.Row + 1, Width: width, Height: rows + ruled + style.BorderCells}
 
-	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
-	drawRoundBox(cv, &box, edge, fill)
-	cv.Mark(box.col, box.row, box.width, box.height, menuBoxZone{})
+	edge, fill := pal.Style(theme.BorderFocus, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
+	style.DrawRoundBox(cv, &box, edge, fill)
+	cv.Mark(box.Col, box.Row, box.Width, box.Height, menuBoxZone{})
 
-	first := scrolled(0, layout.cursor, rows, len(layout.rows))
+	first := paging.Scrolled(0, geometry.cursor, rows, len(geometry.rows))
 	for i := range rows {
-		drawMenuEntry(cv, &box, layout, first, first+i, pal)
+		drawMenuEntry(cv, &box, geometry, first, first+i, pal)
 	}
 }
 
@@ -200,31 +202,31 @@ func drawMenu(cv *canvas.Canvas, panel *rect, picker int, layout *menuLayout, pa
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - box: the menu, including its border.
-//   - layout: the menu's rows, its cursor and its rule.
+//   - geometry: the menu's rows, its cursor and its rule.
 //   - first: the first entry that shows.
 //   - index: the entry.
 //   - pal: the styles to draw with.
-func drawMenuEntry(cv *canvas.Canvas, box *rect, layout *menuLayout, first, index int, pal *palette) {
-	line := box.row + 1 + index - first
-	shown := layout.rows[index]
-	ruled := layout.rule > 0 && layout.rule >= first
+func drawMenuEntry(cv *canvas.Canvas, box *layout.Rect, geometry *menuLayout, first, index int, pal *style.Palette) {
+	line := box.Row + 1 + index - first
+	shown := geometry.rows[index]
+	ruled := geometry.rule > 0 && geometry.rule >= first
 
-	if ruled && index >= layout.rule {
+	if ruled && index >= geometry.rule {
 		line++
 	}
 
-	if ruled && index == layout.rule {
-		cv.Text(box.col+1, line-1, strings.Repeat(glyphRule, box.width-borderCells),
-			pal.style(theme.Border, theme.Surface, false), -1)
+	if ruled && index == geometry.rule {
+		cv.Text(box.Col+1, line-1, strings.Repeat(style.GlyphRule, box.Width-style.BorderCells),
+			pal.Style(theme.Border, theme.Surface, false), -1)
 	}
 
-	if index == layout.cursor {
+	if index == geometry.cursor {
 		shown.highlight(pal)
-		cv.Fill(box.col+1, line, box.width-borderCells, 1, pal.style(theme.SelectionFg, theme.SelectionBg, false))
+		cv.Fill(box.Col+1, line, box.Width-style.BorderCells, 1, pal.Style(theme.SelectionFg, theme.SelectionBg, false))
 	}
 
-	drawMenuRow(cv, box, line, &shown, layout.inset)
-	cv.Mark(box.col+1, line, box.width-borderCells, 1, menuItemZone{index: index})
+	drawMenuRow(cv, box, line, &shown, geometry.inset)
+	cv.Mark(box.Col+1, line, box.Width-style.BorderCells, 1, menuItemZone{index: index})
 }
 
 // highlight turns the row into the one the cursor shows: every text in the selection colors,
@@ -232,10 +234,10 @@ func drawMenuEntry(cv *canvas.Canvas, box *rect, layout *menuLayout, first, inde
 //
 // Parameters:
 //   - pal: the styles to draw with.
-func (r *menuRow) highlight(pal *palette) {
-	plain := pal.style(theme.SelectionFg, theme.SelectionBg, false)
+func (r *menuRow) highlight(pal *style.Palette) {
+	plain := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 
-	r.markStyle, r.nameStyle, r.labelStyle = plain, pal.style(theme.SelectionFg, theme.SelectionBg, true), plain
+	r.markStyle, r.nameStyle, r.labelStyle = plain, pal.Style(theme.SelectionFg, theme.SelectionBg, true), plain
 }
 
 // drawMenuRow draws one entry on its row of a menu: the mark when it has one, the name, and the
@@ -249,17 +251,17 @@ func (r *menuRow) highlight(pal *palette) {
 //   - shown: the entry's texts and styles.
 //   - inset: how far the name starts from the menu's left border. The mark goes two cells before
 //     the name.
-func drawMenuRow(cv *canvas.Canvas, box *rect, line int, shown *menuRow, inset int) {
-	nameCol := box.col + inset
-	labelCol := box.col + box.width - menuLabelInset - canvas.Width(shown.label)
-	nameWidth := box.col + box.width - menuLabelInset - nameCol
+func drawMenuRow(cv *canvas.Canvas, box *layout.Rect, line int, shown *menuRow, inset int) {
+	nameCol := box.Col + inset
+	labelCol := box.Col + box.Width - menuLabelInset - canvas.Width(shown.label)
+	nameWidth := box.Col + box.Width - menuLabelInset - nameCol
 
 	if shown.label != "" {
 		nameWidth = labelCol - menuLabelGap - nameCol
 	}
 
 	if shown.mark != "" {
-		cv.Text(nameCol-margin, line, shown.mark, shown.markStyle, 1)
+		cv.Text(nameCol-layout.Margin, line, shown.mark, shown.markStyle, 1)
 	}
 
 	cv.Text(nameCol, line, canvas.Fit(shown.name, nameWidth), shown.nameStyle, nameWidth)
@@ -297,7 +299,7 @@ func menuContent(rows []menuRow, labelCells int) int {
 //
 // Returns:
 //   - menuRow: the entry's texts and styles.
-func menuRowOf(entry *menuEntry, pal *palette) menuRow {
+func menuRowOf(entry *menuEntry, pal *style.Palette) menuRow {
 	look := lookOf(entry.status)
 	label, labelTone := menuLabel(entry, &look)
 
@@ -305,9 +307,9 @@ func menuRowOf(entry *menuEntry, pal *palette) menuRow {
 		mark:       look.mark,
 		name:       entry.name,
 		label:      label,
-		markStyle:  pal.style(look.tone, theme.Surface, false),
-		nameStyle:  pal.style(theme.Text, theme.Surface, false),
-		labelStyle: pal.style(labelTone, theme.Surface, false),
+		markStyle:  pal.Style(look.tone, theme.Surface, false),
+		nameStyle:  pal.Style(theme.Text, theme.Surface, false),
+		labelStyle: pal.Style(labelTone, theme.Surface, false),
 	}
 }
 
@@ -326,7 +328,7 @@ func menuLabel(entry *menuEntry, look *statusLook) (string, theme.Token) {
 	case look.word != "":
 		return look.word, look.tone
 	case entry.counted:
-		return thousands(entry.count), theme.TextDim
+		return format.Thousands(entry.count), theme.TextDim
 	default:
 		return "", theme.TextDim
 	}
@@ -344,13 +346,13 @@ func menuLabel(entry *menuEntry, look *statusLook) (string, theme.Token) {
 func lookOf(status Status) statusLook {
 	switch status {
 	case StatusConnected:
-		return statusLook{mark: glyphStatus, word: "", tone: theme.Success}
+		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.Success}
 	case StatusSignIn:
-		return statusLook{mark: glyphSignIn, word: signInCopy, tone: theme.Warning}
+		return statusLook{mark: style.GlyphSignIn, word: signInCopy, tone: theme.Warning}
 	case StatusOffline:
-		return statusLook{mark: glyphFailed, word: offlineCopy, tone: theme.Error}
+		return statusLook{mark: style.GlyphFailed, word: offlineCopy, tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot.
-		return statusLook{mark: glyphStatus, word: "", tone: theme.TextDim}
+		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.TextDim}
 	}
 }

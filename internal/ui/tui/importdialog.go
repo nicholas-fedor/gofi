@@ -7,6 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // importDialog is the Import M3U/PLS dialog, which the Radio view's i opens: the playlist's path,
@@ -29,7 +31,7 @@ type importDialog struct {
 	// path is the playlist's path.
 	path textField
 	// pos is the cursor on the stations and the first one shown.
-	pos list
+	pos paging.Position
 	// focus is the control in focus.
 	focus focusRing
 	// gen numbers the calls, so the outcome of a call older than the last one is dropped.
@@ -107,8 +109,6 @@ const (
 	fileMissingCopy = "File not found"
 	// noneCheckedCopy is the status line of an import with no station checked.
 	noneCheckedCopy = "Check a station to import"
-	// toggleKey checks or unchecks the station under the cursor.
-	toggleKey = spaceKey
 	// toggleAllKey checks every station not added yet, or unchecks them all once they are.
 	toggleAllKey = "a"
 )
@@ -137,7 +137,7 @@ func newImportDialog(editor StationEditor, run runFunc, listed []radioStation) *
 
 	return &importDialog{
 		editor: editor, run: run, known: known, status: flowStatus{text: "", tone: toneNone},
-		path: newTextField(""), entries: nil, pos: list{cursor: 0, offset: 0},
+		path: newTextField(""), entries: nil, pos: paging.Position{Cursor: 0, Offset: 0},
 		focus: focusRing{at: importFileControl, count: importControls}, gen: 0, busy: false,
 	}
 }
@@ -174,7 +174,7 @@ func (d *importDialog) click(at int) (tea.Cmd, bool) {
 	switch {
 	case at >= importControls && at-importControls < len(d.entries):
 		d.focus.at = importListControl
-		d.pos.point(at-importControls, importRows, len(d.entries))
+		d.pos.Point(at-importControls, importRows, len(d.entries))
 		d.toggle()
 
 		return nil, false
@@ -205,9 +205,9 @@ func (d *importDialog) click(at int) (tea.Cmd, bool) {
 //   - bool: whether the dialog closed.
 func (d *importDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.at == importListControl:
 		d.listKey(key)

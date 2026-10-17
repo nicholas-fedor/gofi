@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawIdleHint draws the idle hint on the album's row of an info block. Where that row is too
@@ -20,10 +21,10 @@ import (
 //   - row: the title row.
 //   - ends: the column just right of the space for each row.
 //   - pal: the styles to draw with.
-func drawIdleHint(cv *canvas.Canvas, col, row int, ends [blockRows]int, pal *palette) {
+func drawIdleHint(cv *canvas.Canvas, col, row int, ends [blockRows]int, pal *style.Palette) {
 	last := blockRows - 1
 	if canvas.Width(idleHint) <= ends[last]-col {
-		cv.Text(col, row+last, idleHint, pal.dim, -1)
+		cv.Text(col, row+last, idleHint, pal.Dim, -1)
 
 		return
 	}
@@ -35,6 +36,6 @@ func drawIdleHint(cv *canvas.Canvas, col, row int, ends [blockRows]int, pal *pal
 		first++
 	}
 
-	cv.Text(col, row+1, strings.Join(words[:first], " "), pal.dim, -1)
-	cv.Text(col, row+last, canvas.Fit(strings.Join(words[first:], " "), ends[last]-col), pal.dim, -1)
+	cv.Text(col, row+1, strings.Join(words[:first], " "), pal.Dim, -1)
+	cv.Text(col, row+last, canvas.Fit(strings.Join(words[first:], " "), ends[last]-col), pal.Dim, -1)
 }

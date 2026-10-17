@@ -13,18 +13,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // Keys that open the Search view and change its scope.
 const (
-	// searchOpenKey opens the Search view from any view of the compact and full layouts. In the
-	// results it moves focus back to the input.
-	searchOpenKey = "/"
 	// seeAllKey scopes a search of every source to the source of the group under the cursor, as
 	// the group's see all › offers. The arrow points the way the › does.
-	seeAllKey = rightKey
+	seeAllKey = keymap.Right
 	// allSourcesKey scopes a search of one source back to every source in search.
-	allSourcesKey = leftKey
+	allSourcesKey = keymap.Left
 )
 
 // searchMsg handles the messages of the Search view: the debounce ticks and the answers, which
@@ -157,7 +155,7 @@ func (m *Model) typeKey(key, text string) tea.Cmd {
 		return m.closeSearch()
 	case "backspace":
 		return state.backspace()
-	case downKey, nextPanelKey, enterKey:
+	case keymap.Down, keymap.NextFocus, keymap.Enter:
 		_, ok := state.selected()
 
 		m.view.typing = !ok
@@ -183,7 +181,7 @@ func (m *Model) resultKey(key string) tea.Cmd {
 	state := m.view.search
 
 	switch key {
-	case "esc", searchOpenKey:
+	case "esc", keymap.Search:
 		m.view.typing = true
 	case "up", "k":
 		if state.atTop() {
@@ -217,13 +215,13 @@ func (m *Model) resultKey(key string) tea.Cmd {
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) resultAction(key string) tea.Cmd {
 	switch {
-	case key == enterKey:
+	case key == keymap.Enter:
 		return m.searchEnter()
 	case key == "a":
 		return m.searchAdd()
-	case key == favoriteKey:
+	case key == keymap.Favorite:
 		return m.toggleFavorite()
-	case key == addToKey, key == addToShiftKey:
+	case key == keymap.AddTo, key == keymap.AddToShift:
 		return m.openAddTo()
 	case isTabKey(key):
 		return tea.Batch(m.closeSearch(), m.browse(key))

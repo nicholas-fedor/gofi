@@ -9,6 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Layout of the SoundCloud dialog, from its boards, in rows counted from the top border.
@@ -62,7 +64,7 @@ func (d *soundcloudDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *soundcloudDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *soundcloudDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	if d.phase == soundcloudAuthorize {
 		d.drawWait(cv, area, pal)
 
@@ -81,20 +83,20 @@ func (d *soundcloudDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *soundcloudDialog) drawForm(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *soundcloudDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	buttons := d.formButtonsRow()
 	box := drawFlowDialog(cv, area, d.title, soundcloudWidth, buttons+buttonsToBottom+1, pal)
-	col, width, at := box.col+dialogInset, box.width-dialogInsets, d.focus.at
-	label := pal.style(theme.TextMuted, theme.Surface, false)
+	col, width, at := box.Col+dialogInset, box.Width-dialogInsets, d.focus.at
+	label := pal.Style(theme.TextMuted, theme.Surface, false)
 
-	cv.Text(col, box.row+formTop, canvas.Fit(soundcloudAppCopy, width), pal.style(theme.TextDim, theme.Surface, false),
+	cv.Text(col, box.Row+formTop, canvas.Fit(soundcloudAppCopy, width), pal.Style(theme.TextDim, theme.Surface, false),
 		width)
 
-	lead := cv.Text(col, box.row+soundcloudRedirectRow, redirectLabelCopy, label, width)
-	cv.Text(col+lead, box.row+soundcloudRedirectRow, canvas.Fit(soundcloud.RedirectURI, max(width-lead, 0)),
-		pal.style(theme.Text, theme.Surface, false), max(width-lead, 0))
+	lead := cv.Text(col, box.Row+soundcloudRedirectRow, redirectLabelCopy, label, width)
+	cv.Text(col+lead, box.Row+soundcloudRedirectRow, canvas.Fit(soundcloud.RedirectURI, max(width-lead, 0)),
+		pal.Style(theme.Text, theme.Surface, false), max(width-lead, 0))
 
-	row := box.row + soundcloudFieldsRow
+	row := box.Row + soundcloudFieldsRow
 
 	for _, field := range []formField{
 		{
@@ -108,13 +110,13 @@ func (d *soundcloudDialog) drawForm(cv *canvas.Canvas, area *rect, pal *palette)
 	} {
 		cv.Text(col, row, canvas.Fit(field.label, width), label, width)
 		cv.Mark(col, row, width, 1, field.tag)
-		drawFormField(cv, &rect{col: col, row: row + 1, width: width, height: 1}, &field, pal)
+		drawFormField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &field, pal)
 
 		row += fieldStride
 	}
 
-	drawStatus(cv, col, box.row+soundcloudStatusRow, width, &d.status, pal)
-	drawButtonRow(cv, &rect{col: col, row: box.row + buttons, width: width, height: 1}, nil, []button{
+	drawStatus(cv, col, box.Row+soundcloudStatusRow, width, &d.status, pal)
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + buttons, Width: width, Height: 1}, nil, []button{
 		{
 			tag: formZone{index: soundcloudCancelControl}, label: cancelCopy, kind: buttonPlain,
 			focused: at == soundcloudCancelControl,
@@ -134,23 +136,23 @@ func (d *soundcloudDialog) drawForm(cv *canvas.Canvas, area *rect, pal *palette)
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *soundcloudDialog) drawWait(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *soundcloudDialog) drawWait(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, d.title, soundcloudWidth, soundcloudWaitHeight, pal)
-	col, width, at := box.col+dialogInset, box.width-dialogInsets, d.focus.at
-	row := box.row + soundcloudPasteRow
+	col, width, at := box.Col+dialogInset, box.Width-dialogInsets, d.focus.at
+	row := box.Row + soundcloudPasteRow
 	tag := formZone{index: soundcloudAddressControl}
 
 	drawLinkIntro(cv, &box, plexOpenCopy, soundcloudAuthorizeCopy, soundcloudAllowCopy, pal)
-	drawStatus(cv, col, box.row+soundcloudWaitStatusRow, width, &d.status, pal)
+	drawStatus(cv, col, box.Row+soundcloudWaitStatusRow, width, &d.status, pal)
 
-	cv.Text(col, row, canvas.Fit(pasteLabelCopy, width), pal.style(theme.TextMuted, theme.Surface, false), width)
+	cv.Text(col, row, canvas.Fit(pasteLabelCopy, width), pal.Style(theme.TextMuted, theme.Surface, false), width)
 	cv.Mark(col, row, width, 1, tag)
-	drawFormField(cv, &rect{col: col, row: row + 1, width: width, height: 1}, &formField{
+	drawFormField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &formField{
 		tag: tag, field: &d.address, label: pasteLabelCopy, focused: at == soundcloudAddressControl,
 	}, pal)
 
-	drawButtonRow(cv, &rect{
-		col: col, row: box.row + soundcloudWaitButtonsRow, width: width + soundcloudCancelOverhang, height: 1,
+	drawButtonRow(cv, &layout.Rect{
+		Col: col, Row: box.Row + soundcloudWaitButtonsRow, Width: width + soundcloudCancelOverhang, Height: 1,
 	}, []button{{
 		tag: formZone{index: soundcloudCopyControl}, label: copyLinkCopy, kind: buttonSecondary,
 		focused: at == soundcloudCopyControl,

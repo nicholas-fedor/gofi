@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // queueBoardTrack is a queue entry as the Queue board lists it.
@@ -48,8 +49,8 @@ func queueBoardFile() string {
 }
 
 // queueBoardArea returns where the Queue panel sits on the 120x36 board, border included.
-func queueBoardArea() rect {
-	return rect{col: 24, row: 1, width: 96, height: 29}
+func queueBoardArea() layout.Rect {
+	return layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 }
 
 // queueBoardState returns the playback state the Queue board shows: eleven Mezzanine tracks,
@@ -159,15 +160,15 @@ func boardQueueState(st *playback.State, height int) *queueState {
 //
 // Returns:
 //   - []string: the canvas rows as plain text.
-func drawnQueue(t *testing.T, width, height int, area *rect, st *playback.State, state *queueState) []string {
+func drawnQueue(t *testing.T, width, height int, area *layout.Rect, st *playback.State, state *queueState) []string {
 	t.Helper()
 
 	if state == nil {
-		state = boardQueueState(st, area.height)
+		state = boardQueueState(st, area.Height)
 	}
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
+	cv := canvas.New(width, height, pal.Base)
 
 	drawQueue(cv, area, st, state, queueBoardMarks(st), pal)
 
@@ -206,8 +207,8 @@ func TestDrawQueueMatchesBoard(t *testing.T) {
 	got := drawnQueue(t, width, height, &area, &st, nil)
 	require.Len(t, got, height)
 
-	for row := area.row; row < area.row+area.height; row++ {
-		assert.Equal(t, queueCut(want[row], area.col, area.width), queueCut(got[row], area.col, area.width), "row %d", row)
+	for row := area.Row; row < area.Row+area.Height; row++ {
+		assert.Equal(t, queueCut(want[row], area.Col, area.Width), queueCut(got[row], area.Col, area.Width), "row %d", row)
 	}
 }
 
@@ -219,9 +220,9 @@ func TestDrawQueueCompact(t *testing.T) {
 	t.Parallel()
 
 	// The compact boards draw the main panel on rows 2 to 18 of 24.
-	area := rect{col: 0, row: 0, width: 80, height: 17}
+	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}
 	st := queueBoardState()
-	got := drawnQueue(t, area.width, area.height, &area, &st, nil)
+	got := drawnQueue(t, area.Width, area.Height, &area, &st, nil)
 
 	want := []string{
 		"╭─ Queue 18 tracks · 1 h 38 min ──────  ⇄ Shuffle ─ ↻ Repeat all ─ Clear  ─────╮",
@@ -252,14 +253,14 @@ func TestDrawQueueScrollsToCursor(t *testing.T) {
 	t.Parallel()
 
 	// panel shows six entries below its header.
-	area := rect{col: 0, row: 0, width: 80, height: 10}
+	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 10}
 	st := queueBoardState()
 
 	state := newQueueState(nil, nil)
-	state.resize(area.height)
+	state.resize(area.Height)
 	state.place(&st, len(st.Queue)-1)
 
-	got := drawnQueue(t, area.width, area.height, &area, &st, state)
+	got := drawnQueue(t, area.Width, area.Height, &area, &st, state)
 	assert.Contains(t, got[3], " 13  Roads")
 	assert.Contains(t, got[8], " 18  All I Need")
 
@@ -267,10 +268,10 @@ func TestDrawQueueScrollsToCursor(t *testing.T) {
 	state.offset = 12
 	st.Queue = st.Queue[:3]
 
-	got = drawnQueue(t, area.width, area.height, &area, &st, state)
+	got = drawnQueue(t, area.Width, area.Height, &area, &st, state)
 	assert.Contains(t, got[3], "  1  Angel")
 	assert.Contains(t, got[5], "  3  Teardrop")
-	assert.Equal(t, "│"+strings.Repeat(" ", area.width-2)+"│", got[6])
+	assert.Equal(t, "│"+strings.Repeat(" ", area.Width-2)+"│", got[6])
 }
 
 // TestDrawQueueToolbar covers the toolbar naming the repeat mode, and a panel too narrow for it
@@ -309,11 +310,11 @@ func TestDrawQueueToolbar(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			area := rect{col: 0, row: 0, width: tc.width, height: 6}
+			area := layout.Rect{Col: 0, Row: 0, Width: tc.width, Height: 6}
 			st := queueBoardState()
 			st.Repeat = tc.repeat
 
-			got := drawnQueue(t, area.width, area.height, &area, &st, nil)
+			got := drawnQueue(t, area.Width, area.Height, &area, &st, nil)
 			assert.Equal(t, tc.want, got[0])
 		})
 	}
@@ -323,15 +324,15 @@ func TestDrawQueueToolbar(t *testing.T) {
 func TestDrawQueueEmpty(t *testing.T) {
 	t.Parallel()
 
-	area := rect{col: 0, row: 0, width: 80, height: 6}
+	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 6}
 	st := playback.State{}
 
-	got := drawnQueue(t, area.width, area.height, &area, &st, newQueueState(nil, nil))
+	got := drawnQueue(t, area.Width, area.Height, &area, &st, newQueueState(nil, nil))
 
 	assert.True(t, strings.HasPrefix(got[0], "╭─ Queue ───"), got[0])
 	assert.Contains(t, got[1], "#  Title")
-	assert.Equal(t, "│"+strings.Repeat(" ", area.width-2)+"│", got[3])
-	assert.Equal(t, "╰"+strings.Repeat("─", area.width-2)+"╯", got[5])
+	assert.Equal(t, "│"+strings.Repeat(" ", area.Width-2)+"│", got[3])
+	assert.Equal(t, "╰"+strings.Repeat("─", area.Width-2)+"╯", got[5])
 }
 
 // TestQueueLayout covers the columns at the board's width, at the compact layout's width, and
@@ -342,13 +343,13 @@ func TestQueueLayout(t *testing.T) {
 	// cases pairs the inside of a panel and a queue length with the columns they give.
 	cases := []struct {
 		name   string
-		inside rect
+		inside layout.Rect
 		want   queueColumns
 		count  int
 	}{
 		{
 			name:   "board",
-			inside: rect{col: 25, row: 2, width: 94, height: 27},
+			inside: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
 			want: queueColumns{
 				marker: 25, indexEnd: 29, title: 31, titleWidth: 30, artist: 63, artistWidth: 22,
 				album: 87, albumWidth: 23, lengthEnd: 118,
@@ -357,7 +358,7 @@ func TestQueueLayout(t *testing.T) {
 		},
 		{
 			name:   "compact",
-			inside: rect{col: 1, row: 1, width: 78, height: 13},
+			inside: layout.Rect{Col: 1, Row: 1, Width: 78, Height: 13},
 			want: queueColumns{
 				marker: 1, indexEnd: 5, title: 7, titleWidth: 24, artist: 33, artistWidth: 17,
 				album: 52, albumWidth: 18, lengthEnd: 78,
@@ -366,7 +367,7 @@ func TestQueueLayout(t *testing.T) {
 		},
 		{
 			name:   "thousand entries",
-			inside: rect{col: 25, row: 2, width: 94, height: 27},
+			inside: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
 			want: queueColumns{
 				marker: 25, indexEnd: 30, title: 32, titleWidth: 30, artist: 64, artistWidth: 22,
 				album: 88, albumWidth: 22, lengthEnd: 118,
@@ -375,7 +376,7 @@ func TestQueueLayout(t *testing.T) {
 		},
 		{
 			name:   "too narrow",
-			inside: rect{col: 1, row: 1, width: 10, height: 4},
+			inside: layout.Rect{Col: 1, Row: 1, Width: 10, Height: 4},
 			want: queueColumns{
 				marker: 1, indexEnd: 5, title: 7, titleWidth: 0, artist: 7, artistWidth: 0,
 				album: 7, albumWidth: 0, lengthEnd: 10,

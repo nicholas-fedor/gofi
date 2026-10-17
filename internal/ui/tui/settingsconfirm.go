@@ -8,6 +8,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // settingsConfirm is a confirm dialog the Settings view opens as a flow dialog, such as the one
@@ -90,23 +93,25 @@ func (d *settingsConfirm) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *settingsConfirm) draw(cv *canvas.Canvas, area *rect, pal *palette) {
-	content := max(canvas.Width(d.title)+borderCells, buttonWidth(cancelCopy)+dialogButtonGap+buttonWidth(d.action))
+func (d *settingsConfirm) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	buttons := buttonWidth(cancelCopy) + dialogButtonGap + buttonWidth(d.action)
+	content := max(canvas.Width(d.title)+style.BorderCells, buttons)
+
 	for _, line := range d.lines {
 		content = max(content, canvas.Width(line.text))
 	}
 
 	width := max(content+dialogInsets, dialogMinWidth)
 	box := drawFlowDialog(cv, area, d.title, width, len(d.lines)+dialogChrome, pal)
-	textWidth := box.width - dialogInsets
+	textWidth := box.Width - dialogInsets
 
 	for i, line := range d.lines {
-		cv.Text(box.col+dialogInset, box.row+dialogTextRow+i, canvas.Fit(line.text, textWidth),
-			pal.style(line.tone, theme.Surface, false), textWidth)
+		cv.Text(box.Col+dialogInset, box.Row+dialogTextRow+i, canvas.Fit(line.text, textWidth),
+			pal.Style(line.tone, theme.Surface, false), textWidth)
 	}
 
-	drawButtonRow(cv, &rect{
-		col: box.col + dialogInset, row: box.row + box.height - 1 - dialogButtonsUp, width: textWidth, height: 1,
+	drawButtonRow(cv, &layout.Rect{
+		Col: box.Col + dialogInset, Row: box.Row + box.Height - 1 - dialogButtonsUp, Width: textWidth, Height: 1,
 	}, nil, []button{
 		{
 			tag: formZone{index: confirmCancelControl}, label: cancelCopy, kind: buttonPlain,
@@ -132,13 +137,13 @@ func (d *settingsConfirm) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - bool: whether the dialog closed.
 func (d *settingsConfirm) key(key, _ string) (tea.Cmd, bool) {
 	switch key {
-	case confirmKey:
+	case keymap.Confirm:
 		return d.click(confirmActionControl)
-	case cancelKey, escKey:
+	case keymap.Cancel, keymap.Esc:
 		return nil, true
-	case enterKey:
+	case keymap.Enter:
 		return d.click(d.focus.at)
-	case leftKey, rightKey:
+	case keymap.Left, keymap.Right:
 		d.focus.next()
 
 		return nil, false

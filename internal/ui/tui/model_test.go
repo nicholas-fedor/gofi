@@ -247,14 +247,14 @@ func TestAppearance(t *testing.T) {
 	auto, _ := newTestModel(t, "auto")
 	assert.NotNil(t, auto.Init(), "auto asks the terminal for its background")
 
-	dark := auto.palette.base.BG
+	dark := auto.palette.Base.BG
 	auto.Update(tea.BackgroundColorMsg{Color: color.White})
-	assert.NotEqual(t, dark, auto.palette.base.BG, "a light terminal gets the light variant")
+	assert.NotEqual(t, dark, auto.palette.Base.BG, "a light terminal gets the light variant")
 
 	forced, _ := newTestModel(t, "light")
 	assert.Nil(t, forced.Init())
 	forced.Update(tea.BackgroundColorMsg{Color: color.Black})
-	assert.NotEqual(t, dark, forced.palette.base.BG, "a forced appearance ignores the terminal")
+	assert.NotEqual(t, dark, forced.palette.Base.BG, "a forced appearance ignores the terminal")
 
 	unknown := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources:    nil,
@@ -263,7 +263,7 @@ func TestAppearance(t *testing.T) {
 		Appearance: "dark",
 		Log:        zerolog.Nop(),
 	})
-	assert.Equal(t, dark, unknown.palette.base.BG, "an unknown theme falls back to gofi")
+	assert.Equal(t, dark, unknown.palette.Base.BG, "an unknown theme falls back to gofi")
 }
 
 // TestStateReloadsStations covers a snapshot whose station says something new about its

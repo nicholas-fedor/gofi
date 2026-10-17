@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // albumLines returns the count and the visible lines of the Albums column: nothing until an
@@ -66,7 +67,7 @@ func (s *artistsState) noArtists() bool {
 		return false
 	}
 
-	length, more := s.artists.length()
+	length, more := s.artists.Length()
 
 	return length == 0 && !more
 }
@@ -116,5 +117,5 @@ func (s *artistsState) trackLines(first, rows int, numbers []string, playing *pl
 		lines = append(lines, artistsTrackLine(numbers[i], &s.tracks[i], playing))
 	}
 
-	return thousands(len(s.tracks)), lines
+	return format.Thousands(len(s.tracks)), lines
 }

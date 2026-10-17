@@ -10,6 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Tracks table columns, from the 120x36 design board.
@@ -25,7 +28,7 @@ const (
 	// as the Artist column shows it, and a server's tracks in the server's own order, as
 	// [sources.TrackBrowser] describes.
 	trackSortLabel = "Artist"
-	// trackLoadingCopy follows glyphLoading while the first page loads, before the name of the
+	// trackLoadingCopy follows style.GlyphLoading while the first page loads, before the name of the
 	// source.
 	trackLoadingCopy = " loading tracks from "
 	// trackUnlistedCopy is the note of a source that lists no tracks, before its name.
@@ -47,28 +50,29 @@ const (
 //   - vw: the TUI state, which holds the Tracks view, the source and sort menus and which tracks
 //     are favorites.
 //   - pal: the styles to draw with.
-func drawTracks(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal *palette) {
+func drawTracks(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	state, menu, marks := vw.tracks, &vw.menu, &vw.marks
-	visible := area.height - borderCells - headerRows
-	pos := list{
-		cursor: state.pos.cursor, offset: scrolled(state.pos.offset, state.pos.cursor, visible, state.tracks.bound()),
+	visible := area.Height - style.BorderCells - headerRows
+	pos := paging.Position{
+		Cursor: state.pos.Cursor,
+		Offset: paging.Scrolled(state.pos.Offset, state.pos.Cursor, visible, state.tracks.Bound()),
 	}
 
-	spec := tracksPanel(state, vw, area.width, pos.offset, visible, pal)
-	inside := drawPanel(cv, area, &spec, pal)
+	spec := tracksPanel(state, vw, area.Width, pos.Offset, visible, pal)
+	inside := style.DrawPanel(cv, area, &spec, pal)
 	playing, _ := current(st)
 	columns := trackColumns(&inside)
 
 	tbl := table{
 		columns:   columns,
-		rows:      trackRows(state, pos.offset, visible, &playing, marks, pal),
-		markerCol: inside.col,
-		cursor:    pos.cursor - pos.offset,
+		rows:      trackRows(state, pos.Offset, visible, &playing, marks, pal),
+		markerCol: inside.Col,
+		cursor:    pos.Cursor - pos.Offset,
 		others:    len(columns) - 1,
 	}
 
 	drawTable(cv, &inside, &tbl, pal)
-	markTableRows(cv, &inside, &tbl, pos.offset, func(index int) any { return trackRowZone{index: index} })
+	markTableRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return trackRowZone{index: index} })
 	markSourcePicker(cv, area, &spec)
 
 	switch {
@@ -93,21 +97,21 @@ func drawTracks(cv *canvas.Canvas, area *rect, st *playback.State, vw *view, pal
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - panelSpec: the panel's title, count, menus and footer.
-func tracksPanel(state *trackState, vw *view, width, first, visible int, pal *palette) panelSpec {
-	length, _ := state.tracks.length()
+//   - style.Panel: the panel's title, count, menus and footer.
+func tracksPanel(state *trackState, vw *view, width, first, visible int, pal *style.Palette) style.Panel {
+	length, _ := state.tracks.Length()
 	count := countText(state.tracks)
 
-	return panelSpec{
-		title:      tabTracks.title(),
-		count:      count,
-		footer:     rangeText(first, visible, length, count),
-		background: theme.Background,
-		toolbar:    nil,
-		menus:      trackMenus(state, vw, width, pal),
-		countCells: 0,
-		dashes:     0,
-		focused:    true,
+	return style.Panel{
+		Title:      tabTracks.title(),
+		Count:      count,
+		Footer:     rangeText(first, visible, length, count),
+		Background: theme.Background,
+		Toolbar:    nil,
+		Menus:      trackMenus(state, vw, width, pal),
+		CountCells: 0,
+		Dashes:     0,
+		Focused:    true,
 	}
 }
 
@@ -123,14 +127,14 @@ func tracksPanel(state *trackState, vw *view, width, first, visible int, pal *pa
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the pickers, or nil before the view lists a source.
-func trackMenus(state *trackState, vw *view, width int, pal *palette) []segment {
+//   - []style.Segment: the pickers, or nil before the view lists a source.
+func trackMenus(state *trackState, vw *view, width int, pal *style.Palette) []style.Segment {
 	if state.source == "" {
 		return nil
 	}
 
-	picker := pal.style(theme.TextMuted, theme.Background, false)
-	label := pal.style(theme.TextDim, theme.Background, false)
+	picker := pal.Style(theme.TextMuted, theme.Background, false)
+	label := pal.Style(theme.TextDim, theme.Background, false)
 
 	order, orderStyle := trackSortLabel, picker
 	if state.favorites {
@@ -138,18 +142,18 @@ func trackMenus(state *trackState, vw *view, width int, pal *palette) []segment 
 	}
 
 	if vw.sort.open {
-		orderStyle = pal.style(theme.Accent, theme.Background, false)
+		orderStyle = pal.Style(theme.Accent, theme.Background, false)
 	}
 
-	menus := []segment{
+	menus := []style.Segment{
 		sourcePicker(state.source, &vw.menu, pal),
-		{style: picker, text: separator},
-		{style: orderStyle, text: order + menuArrow},
+		{Style: picker, Text: style.Separator},
+		{Style: orderStyle, Text: order + style.MenuArrow},
 	}
 
 	if wide(width) {
-		menus = slices.Insert(menus, len(menus)-1, segment{style: label, text: sortPrefix})
-		menus = slices.Insert(menus, 0, segment{style: label, text: sourcePrefix})
+		menus = slices.Insert(menus, len(menus)-1, style.Segment{Style: label, Text: sortPrefix})
+		menus = slices.Insert(menus, 0, style.Segment{Style: label, Text: sourcePrefix})
 	}
 
 	return menus
@@ -164,17 +168,17 @@ func trackMenus(state *trackState, vw *view, width int, pal *palette) []segment 
 //
 // Returns:
 //   - []column: the title, artist, album and length columns, in the order of a row's cells.
-func trackColumns(area *rect) []column {
+func trackColumns(area *layout.Rect) []column {
 	// The length ends one cell before the border, as the rule below the header does.
-	lengthCol := area.col + area.width - 1 - lengthWidth
-	titleCol := area.col + margin
+	lengthCol := area.Col + area.Width - 1 - lengthWidth
+	titleCol := area.Col + layout.Margin
 	room := max(lengthCol-titleCol, 0)
 	artistCol := titleCol + room*trackTitleShares/trackShares
 	albumCol := artistCol + room*trackArtistShares/trackShares
 
 	return []column{
-		{title: "Title", col: titleCol, width: max(artistCol-margin-titleCol, 0), alignRight: false},
-		{title: "Artist", col: artistCol, width: max(albumCol-margin-artistCol, 0), alignRight: false},
+		{title: "Title", col: titleCol, width: max(artistCol-layout.Margin-titleCol, 0), alignRight: false},
+		{title: "Artist", col: artistCol, width: max(albumCol-layout.Margin-artistCol, 0), alignRight: false},
 		{title: "Album", col: albumCol, width: max(lengthCol-lengthGap-albumCol, 0), alignRight: false},
 		{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
 	}
@@ -196,7 +200,7 @@ func trackColumns(area *rect) []column {
 //   - []tableRow: the rows, from the first visible one down, or nil before the view lists a
 //     source.
 func trackRows(
-	state *trackState, first, visible int, playing *playback.Item, marks *favoriteMarks, pal *palette,
+	state *trackState, first, visible int, playing *playback.Item, marks *favoriteMarks, pal *style.Palette,
 ) []tableRow {
 	switch {
 	case state.gen == 0:
@@ -227,14 +231,14 @@ func trackRows(
 // Returns:
 //   - []tableRow: the rows, from the first visible one down.
 func listedTracks(
-	state *trackState, first, visible int, playing *playback.Item, marks *favoriteMarks, pal *palette,
+	state *trackState, first, visible int, playing *playback.Item, marks *favoriteMarks, pal *style.Palette,
 ) []tableRow {
 	win := state.tracks
-	length, more := win.length()
+	length, more := win.Length()
 	rows := make([]tableRow, 0, max(visible, 0))
 
 	for i := first; i < first+visible; i++ {
-		track, ok := win.row(i)
+		track, ok := win.Row(i)
 
 		switch {
 		case ok:
@@ -247,13 +251,13 @@ func listedTracks(
 			return append(rows, emptyRow(noTracksCopy, pal))
 		case i >= length && !more:
 			return rows
-		case win.err != nil:
+		case win.Err() != nil:
 			return append(rows, failedRow(pal))
 		case length == 0:
 			return append(rows, trackLoadingRow(state.source, pal))
 		default:
 			rows = append(rows, tableRow{
-				cells: []string{glyphPending}, note: nil, playing: false, pending: true, favorite: false,
+				cells: []string{style.GlyphPending}, note: nil, playing: false, pending: true, favorite: false,
 			})
 		}
 	}
@@ -288,10 +292,13 @@ func trackTableRow(track *sources.Track, playing *playback.Item) tableRow {
 //
 // Returns:
 //   - tableRow: the row.
-func trackLoadingRow(source string, pal *palette) tableRow {
-	return tableRow{cells: nil, note: []segment{
-		{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
-		{style: pal.style(theme.TextMuted, theme.Background, false), text: trackLoadingCopy + source + glyphPending},
+func trackLoadingRow(source string, pal *style.Palette) tableRow {
+	return tableRow{cells: nil, note: []style.Segment{
+		{Style: pal.Style(theme.Accent, theme.Background, false), Text: style.GlyphLoading},
+		{
+			Style: pal.Style(theme.TextMuted, theme.Background, false),
+			Text:  trackLoadingCopy + source + style.GlyphPending,
+		},
 	}, playing: false, pending: false, favorite: false}
 }
 
@@ -304,8 +311,8 @@ func trackLoadingRow(source string, pal *palette) tableRow {
 //
 // Returns:
 //   - tableRow: the row.
-func trackUnlistedRow(source string, pal *palette) tableRow {
-	return tableRow{cells: nil, note: []segment{
-		{style: pal.style(theme.TextMuted, theme.Background, false), text: trackUnlistedCopy + source},
+func trackUnlistedRow(source string, pal *style.Palette) tableRow {
+	return tableRow{cells: nil, note: []style.Segment{
+		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: trackUnlistedCopy + source},
 	}, playing: false, pending: false, favorite: false}
 }

@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // settingsOpenKey opens the Settings view, and closes it while it shows.
@@ -28,7 +30,7 @@ const settingsOpenKey = ","
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key goes no further.
 func (m *Model) coverKey(key string) (tea.Cmd, bool) {
-	if m.view.menuOpen() || m.view.sources.removing != "" || !browses(modeFor(m.width, m.height)) {
+	if m.view.menuOpen() || m.view.sources.removing != "" || !layout.Browses(layout.For(m.width, m.height)) {
 		return nil, false
 	}
 
@@ -68,9 +70,9 @@ func (m *Model) playingListKey(key string) (tea.Cmd, bool) {
 	}
 
 	switch key {
-	case favoriteKey:
+	case keymap.Favorite:
 		return m.toggleFavorite(), true
-	case addToKey, addToShiftKey:
+	case keymap.AddTo, keymap.AddToShift:
 		return m.openAddTo(), true
 	default:
 		return nil, false
@@ -94,7 +96,7 @@ func (m *Model) settingsKey(key string) (tea.Cmd, bool) {
 	}
 
 	switch {
-	case key == escKey, key == settingsOpenKey:
+	case key == keymap.Esc, key == settingsOpenKey:
 		m.closeSettings()
 
 		return nil, true
@@ -213,7 +215,7 @@ func tabHidden(vw *view) bool {
 //   - bool: whether the key closes the view that covers the open tab.
 func coverLeaves(key string) bool {
 	switch key {
-	case searchOpenKey, settingsOpenKey, nowViewKey, sourceMenuKey, sortMenuKey:
+	case keymap.Search, settingsOpenKey, nowViewKey, keymap.SourceMenu, keymap.SortMenu:
 		return true
 	default:
 		return slices.ContainsFunc(tabs(), func(each tab) bool { return each.key() == key })
@@ -230,9 +232,9 @@ func coverLeaves(key string) bool {
 //   - bool: whether the model handles the key.
 func coverPasses(key string) bool {
 	switch key {
-	case spaceKey, "n", "p", leftKey, rightKey, "shift+left", "shift+right", "+", "=", "-", "m", "s", "r":
+	case keymap.Space, "n", "p", keymap.Left, keymap.Right, "shift+left", "shift+right", "+", "=", "-", "m", "s", "r":
 		return true
-	case helpKey, "q", quitKey, refreshKey, nextPanelKey, "shift+tab":
+	case keymap.Help, "q", keymap.Quit, keymap.Refresh, keymap.NextFocus, "shift+tab":
 		return true
 	default:
 		return false

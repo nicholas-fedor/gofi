@@ -14,6 +14,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestMarkTransport covers the zones of the controls: each control's glyphs and a cell either
@@ -42,7 +45,7 @@ func TestMarkTransport(t *testing.T) {
 		for col, key := range map[int]string{
 			tr.shuffleCol() - 1: "s", tr.shuffleCol() + 1: "s", tr.prevCol(): "p", tr.prevCol() + skipWidth: "p",
 			tr.nextCol() - 1: "n", tr.nextCol() + 1: "n", tr.repeatCol(): "r", tr.repeatCol() + 2: "r",
-			tr.center: spaceKey,
+			tr.center: keymap.Space,
 		} {
 			zone, ok := zones.At(col, tr.row)
 			require.True(t, ok, "column %d", col)
@@ -50,7 +53,7 @@ func TestMarkTransport(t *testing.T) {
 		}
 
 		zone, ok := zones.At(tr.center, tr.row-1)
-		assert.Equal(t, tr.boxed, ok && zone.Tag == transportZone{key: spaceKey}, "the box's top row")
+		assert.Equal(t, tr.boxed, ok && zone.Tag == transportZone{key: keymap.Space}, "the box's top row")
 	}
 }
 
@@ -93,7 +96,7 @@ func TestQueueViewZone(t *testing.T) {
 
 	for _, size := range [][2]int{{120, 36}, {80, 24}} {
 		r := newMouseRig(t, size[0], size[1])
-		top := size[1] - playerRows(modeFor(size[0], size[1]))
+		top := size[1] - playerRows(layout.For(size[0], size[1]))
 
 		r.clickText(t, "Dissolved Girl", top)
 		r.clickText(t, "Next", top)
@@ -173,7 +176,7 @@ func TestIdlePlayer(t *testing.T) {
 	drain(t, r.m, send(r.m, stateMsg(playback.State{})))
 
 	r.ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()
-	r.clickText(t, glyphPlay, 36-nowPlayingRows)
+	r.clickText(t, style.GlyphPlay, 36-nowPlayingRows)
 
 	for _, zone := range r.m.pointer.zones {
 		assert.NotEqual(t, volumeZone{}, zone.Tag)

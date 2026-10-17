@@ -9,7 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // themeImportDialog is the Import theme dialog, which shows over the Settings view: the file to
@@ -173,9 +176,9 @@ func (d *themeImportDialog) keep(th *theme.Theme) tea.Cmd {
 //   - bool: whether the dialog closed.
 func (d *themeImportDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false
@@ -311,34 +314,17 @@ func (d *themeImportDialog) release() {}
 //   - flowStatus: the status line.
 func readStatus(imported *theme.Imported) flowStatus {
 	if n := len(imported.Unmet); n > 0 {
-		text := hardToReadCopy + separator + counted(n, "pair", "pairs") + belowPolicyCopy
+		text := hardToReadCopy + style.Separator + format.Count(n, "pair", "pairs") + belowPolicyCopy
 
 		return flowStatus{text: text, tone: toneFailed}
 	}
 
 	if n := len(imported.Adjustments); n > 0 {
 		//nolint:misspell // The board spells it so.
-		text := readableCopy + separator + counted(n, "colour", "colours") + adjustedCopy
+		text := readableCopy + style.Separator + format.Count(n, "colour", "colours") + adjustedCopy
 
 		return flowStatus{text: text, tone: toneDone}
 	}
 
 	return flowStatus{text: readableCopy, tone: toneDone}
-}
-
-// counted returns a count, with thousands separators, and its noun.
-//
-// Parameters:
-//   - n: the count.
-//   - one: the noun for one.
-//   - many: the noun for any other count.
-//
-// Returns:
-//   - string: such as "2 colors" or "1,046 tracks".
-func counted(n int, one, many string) string {
-	if n == 1 {
-		return "1 " + one
-	}
-
-	return thousands(n) + " " + many
 }

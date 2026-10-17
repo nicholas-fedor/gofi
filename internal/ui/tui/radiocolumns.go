@@ -3,6 +3,8 @@
 
 package tui
 
+import "github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+
 // radioColumns are the columns of the station list, left to right.
 type radioColumns struct {
 	// station is the station's name.
@@ -46,13 +48,13 @@ const (
 //
 // Returns:
 //   - radioColumns: the columns.
-func radioLayout(inside *rect) radioColumns {
+func radioLayout(inside *layout.Rect) radioColumns {
 	// The decoder ends one cell before the border, as the rule below the header does.
-	decoderCol := inside.col + inside.width - 1 - radioDecoderWidth
+	decoderCol := inside.Col + inside.Width - 1 - radioDecoderWidth
 	countryCol := decoderCol - radioColumnGap - radioCountryWidth
 	kbpsCol := countryCol - radioColumnGap - radioKbpsWidth
 	codecCol := kbpsCol - radioColumnGap - radioCodecWidth
-	stationCol := inside.col + margin
+	stationCol := inside.Col + layout.Margin
 
 	// The station and the genre split what the columns at the right leave, by the board's
 	// shares, so the station stays the wider at every width.

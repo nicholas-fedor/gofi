@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // welcomeControl is a control of the Welcome dialog that takes focus.
@@ -173,7 +174,7 @@ func (w *welcomeState) controls() []welcomeControl {
 // Returns:
 //   - tea.Cmd: the pause before the count, or nil.
 func (w *welcomeState) edit(key, text string) tea.Cmd {
-	if w.control() == welcomeTheme && (key == leftKey || key == rightKey) {
+	if w.control() == welcomeTheme && (key == keymap.Left || key == keymap.Right) {
 		w.cycleTheme(key)
 
 		return nil
@@ -229,9 +230,9 @@ func (w *welcomeState) folderTexts() []string {
 //   - welcomeAction: what the key asks of the model.
 func (w *welcomeState) key(key, text string) (tea.Cmd, welcomeAction) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return w.skip(), welcomeCloses
-	case key == enterKey:
+	case key == keymap.Enter:
 		return w.press()
 	case w.focus.move(key):
 		return nil, welcomeStays
@@ -306,7 +307,7 @@ func (w *welcomeState) press() (tea.Cmd, welcomeAction) {
 		w.folders = append(w.folders, newTextField(""))
 		w.focus = focusRing{at: len(w.folders) - 1, count: len(w.controls())}
 	case welcomeTheme:
-		w.cycleTheme(rightKey)
+		w.cycleTheme(keymap.Right)
 	case welcomeAuto, welcomeDark, welcomeLight:
 		w.repaint(themePick{name: w.pick.name, mode: appearanceOf(w.control())})
 	case welcomeSkip:

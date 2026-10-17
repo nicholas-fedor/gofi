@@ -8,6 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // keyringOption is a choice of the dialog as it shows.
@@ -91,25 +93,25 @@ func (d *keyringDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *keyringDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *keyringDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, keyringTitle, keyringWidth, keyringHeight, pal)
-	col, width := box.col+dialogInset, box.width-dialogInsets
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
 	text := col + keyringTextIndent
 
-	drawStatus(cv, col, box.row+formTop, width, &d.status, pal)
-	cv.Text(text, box.row+keyringChooseRow, canvas.Fit(chooseKeepCopy, width-keyringTextIndent),
-		pal.style(theme.TextMuted, theme.Surface, false), width-keyringTextIndent)
+	drawStatus(cv, col, box.Row+formTop, width, &d.status, pal)
+	cv.Text(text, box.Row+keyringChooseRow, canvas.Fit(chooseKeepCopy, width-keyringTextIndent),
+		pal.Style(theme.TextMuted, theme.Surface, false), width-keyringTextIndent)
 
 	for i, choice := range keyringChoiceList(&d.words) {
-		place := rect{
-			col: col, row: box.row + keyringChoicesRow + i*keyringChoiceStride, width: width,
-			height: keyringChoiceRows,
+		place := layout.Rect{
+			Col: col, Row: box.Row + keyringChoicesRow + i*keyringChoiceStride, Width: width,
+			Height: keyringChoiceRows,
 		}
 
 		d.drawChoice(cv, &place, i, &choice, pal)
 	}
 
-	drawButtonRow(cv, &rect{col: col, row: box.row + box.height - buttonsToBottom - 1, width: width, height: 1},
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + box.Height - buttonsToBottom - 1, Width: width, Height: 1},
 		[]button{{
 			tag: formZone{index: keyringDoctorControl}, label: doctorCopy, kind: buttonSecondary,
 			focused: d.focus.at == keyringDoctorControl,
@@ -129,24 +131,26 @@ func (d *keyringDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - index: the choice's control.
 //   - choice: the choice.
 //   - pal: the styles to draw with.
-func (d *keyringDialog) drawChoice(cv *canvas.Canvas, place *rect, index int, choice *keyringOption, pal *palette) {
-	mark, fill := glyphNotChosen, theme.Surface
+func (d *keyringDialog) drawChoice(
+	cv *canvas.Canvas, place *layout.Rect, index int, choice *keyringOption, pal *style.Palette,
+) {
+	mark, fill := style.GlyphNotChosen, theme.Surface
 	markTone, nameTone, noteTone := theme.TextDim, theme.Text, theme.TextDim
 
 	if index == d.choice {
-		mark, fill = glyphChosen, theme.SelectionBg
+		mark, fill = style.GlyphChosen, theme.SelectionBg
 		markTone, nameTone, noteTone = theme.SelectionFg, theme.SelectionFg, theme.SelectionFg
 
-		cv.Fill(place.col, place.row, place.width, place.height, pal.style(theme.SelectionFg, fill, false))
+		cv.Fill(place.Col, place.Row, place.Width, place.Height, pal.Style(theme.SelectionFg, fill, false))
 	}
 
-	room := place.width - keyringNameIndent
-	text := place.col + keyringNameIndent
+	room := place.Width - keyringNameIndent
+	text := place.Col + keyringNameIndent
 
-	cv.Text(place.col+keyringChoiceIndent, place.row, mark, pal.style(markTone, fill, false), 1)
-	cv.Text(text, place.row, canvas.Fit(choice.name, room), pal.style(nameTone, fill, true), room)
-	cv.Text(text, place.row+1, canvas.Fit(choice.note, room), pal.style(noteTone, fill, false), room)
-	cv.Mark(place.col, place.row, place.width, place.height, formZone{index: index})
+	cv.Text(place.Col+keyringChoiceIndent, place.Row, mark, pal.Style(markTone, fill, false), 1)
+	cv.Text(text, place.Row, canvas.Fit(choice.name, room), pal.Style(nameTone, fill, true), room)
+	cv.Text(text, place.Row+1, canvas.Fit(choice.note, room), pal.Style(noteTone, fill, false), room)
+	cv.Mark(place.Col, place.Row, place.Width, place.Height, formZone{index: index})
 }
 
 // keyringChoiceList returns the dialog's choices, in focus order.

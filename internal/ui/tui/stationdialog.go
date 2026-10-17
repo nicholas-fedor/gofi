@@ -5,6 +5,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // stationDialog is the Add station dialog, which the Radio view's n and the first run's Radio
@@ -236,9 +238,9 @@ func (d *stationDialog) gaps() []int {
 //   - bool: whether the dialog closed.
 func (d *stationDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // queuer is the part of the playback controller that plays and adds items, which the Radio and
@@ -114,7 +116,7 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 	}
 
 	key := press.String()
-	if !m.view.help.open && (key != helpKey || !m.helpAllowed()) {
+	if !m.view.help.open && (key != keymap.Help || !m.helpAllowed()) {
 		return false
 	}
 
@@ -129,7 +131,7 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
-	return browses(modeFor(m.width, m.height)) && !vw.menuOpen() && vw.sources.removing == "" &&
+	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() && vw.sources.removing == "" &&
 		(!vw.searching || !vw.typing) && !m.radioTyping()
 }
 
@@ -181,7 +183,7 @@ func (m *Model) press(key string) tea.Cmd {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the view took the key.
 func (m *Model) viewKey(key string) (tea.Cmd, bool) {
-	if m.view.menuOpen() || !browses(modeFor(m.width, m.height)) {
+	if m.view.menuOpen() || !layout.Browses(layout.For(m.width, m.height)) {
 		return nil, false
 	}
 

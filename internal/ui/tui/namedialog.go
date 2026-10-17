@@ -11,6 +11,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // nameDialog is a dialog with one Name field, which names one of gofi's own playlists: the New
@@ -134,7 +137,7 @@ func (d *nameDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *nameDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *nameDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(1), pal)
 	at := d.focus.at
 
@@ -196,9 +199,9 @@ func (d *nameDialog) keep() tea.Cmd {
 //   - bool: whether the dialog closed.
 func (d *nameDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

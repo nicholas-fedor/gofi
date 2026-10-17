@@ -29,6 +29,25 @@ func TestCount(t *testing.T) {
 	assert.Equal(t, "1,046 entries", Count(1046, "entry", "entries"))
 }
 
+// TestPlural covers the singular noun for one, the noun with an s for any other count, and the
+// thousands separators.
+func TestPlural(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "1 result", Plural(1, "result"))
+	assert.Equal(t, "0 results", Plural(0, "result"))
+	assert.Equal(t, "1,284 results", Plural(1284, "result"))
+}
+
+// TestNoun covers the singular noun for one and the noun with an s for any other count.
+func TestNoun(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "source", Noun(1, "source"))
+	assert.Equal(t, "sources", Noun(0, "source"))
+	assert.Equal(t, "sources", Noun(3, "source"))
+}
+
 // TestClock covers minutes and seconds, hours from one hour, seconds cut rather than rounded,
 // and a negative length reading as zero.
 func TestClock(t *testing.T) {

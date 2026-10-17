@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestPanelHeight covers the main panel taking the same rows in both layouts that draw it, so
@@ -21,4 +23,15 @@ func TestPanelHeight(t *testing.T) {
 	assert.Equal(t, 25, listRows(36))
 	assert.Equal(t, 39, listRows(50))
 	assert.Equal(t, 27, searchRows(36))
+}
+
+// TestMainPanelWidth covers the main panel taking the whole window in the compact layout, and
+// the window less the sidebar in the full layout, less the Up next panel too from 180 columns.
+func TestMainPanelWidth(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, layout.CompactMinWidth, mainPanelWidth(layout.CompactMinWidth, layout.CompactMinHeight))
+	assert.Equal(t, layout.FullMinWidth-sidebarWidth, mainPanelWidth(layout.FullMinWidth, 36))
+	assert.Equal(t, 200-sidebarWidth-upNextWidth, mainPanelWidth(200, 50))
+	assert.Equal(t, 37, mainPanelWidth(37, 12), "the mini player has no main panel to take from")
 }

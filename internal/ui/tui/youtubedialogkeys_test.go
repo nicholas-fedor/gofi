@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // youtubeKeys hands the dialog key presses in turn, as the model does, and fails the test when
@@ -45,14 +46,14 @@ func TestYouTubeFocusKeys(t *testing.T) {
 	for _, want := range []int{
 		youtubeGoogleControl, youtubeCancelControl, youtubeAddControl, youtubeCookiesControl,
 	} {
-		youtubeKeys(t, d, nextPanelKey)
+		youtubeKeys(t, d, keymap.NextFocus)
 		assert.Equal(t, want, d.focus)
 	}
 
-	youtubeKeys(t, d, prevFocusKey)
+	youtubeKeys(t, d, keymap.PrevFocus)
 	assert.Equal(t, youtubeAddControl, d.focus)
 
-	youtubeKeys(t, d, upKey, upKey, downKey)
+	youtubeKeys(t, d, keymap.Up, keymap.Up, keymap.Down)
 	assert.Equal(t, youtubeCancelControl, d.focus)
 }
 
@@ -64,27 +65,27 @@ func TestYouTubeCheckKeys(t *testing.T) {
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
-	youtubeKeys(t, d, spaceKey)
+	youtubeKeys(t, d, keymap.Space)
 	assert.Equal(t, youtube.ModeCookies, checks(d))
 	assert.Equal(t, youtubeCookiesControl, d.focus)
 
-	youtubeKeys(t, d, downKey)
+	youtubeKeys(t, d, keymap.Down)
 	assert.Equal(t, youtubeBrowserControl, d.focus, "the cookies' fields take focus once checked")
 
 	d.focus = youtubeGoogleControl
-	youtubeKeys(t, d, enterKey)
+	youtubeKeys(t, d, keymap.Enter)
 	assert.Equal(t, youtube.ModeBoth, checks(d))
 	assert.Equal(t, youtubeGoogleControl, d.focus)
 
-	youtubeKeys(t, d, downKey, enterKey)
+	youtubeKeys(t, d, keymap.Down, keymap.Enter)
 	assert.Equal(t, youtubeSecretControl, d.focus, "enter in the Client ID moves on")
 
 	d.focus = youtubeCookiesControl
-	youtubeKeys(t, d, enterKey)
+	youtubeKeys(t, d, keymap.Enter)
 	assert.Equal(t, youtube.ModeGoogle, checks(d))
 
 	d.focus = youtubeGoogleControl
-	youtubeKeys(t, d, spaceKey)
+	youtubeKeys(t, d, keymap.Space)
 	assert.Equal(t, youtube.ModeNone, checks(d), "both unchecked is no account")
 	assert.Equal(t, youtubeGoogleControl, d.focus)
 }
@@ -99,21 +100,21 @@ func TestYouTubePickerKeys(t *testing.T) {
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeCookies)
 	d.focus = youtubeBrowserControl
 
-	youtubeKeys(t, d, rightKey)
+	youtubeKeys(t, d, keymap.Right)
 	assert.Equal(t, "floorp", d.browserName())
 
-	youtubeKeys(t, d, spaceKey, leftKey, leftKey, leftKey, "x")
+	youtubeKeys(t, d, keymap.Space, keymap.Left, keymap.Left, keymap.Left, "x")
 	assert.Equal(t, "edge", d.browserName())
 
 	d.browser = len(d.browsers) - 1
-	youtubeKeys(t, d, rightKey)
+	youtubeKeys(t, d, keymap.Right)
 	assert.Equal(t, "brave", d.browserName(), "right goes round to the first")
 
-	youtubeKeys(t, d, leftKey)
+	youtubeKeys(t, d, keymap.Left)
 	assert.Equal(t, "zen", d.browserName(), "left goes round to the last")
 	assert.True(t, d.picked)
 
-	youtubeKeys(t, d, enterKey)
+	youtubeKeys(t, d, keymap.Enter)
 	assert.Equal(t, pickerMenu{control: youtubeBrowserControl, cursor: d.browser, open: true}, d.menu)
 }
 
@@ -148,16 +149,16 @@ func TestYouTubeCloseKeys(t *testing.T) {
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeNone)
 
-	_, closed := d.key(escKey, "")
+	_, closed := d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	d.focus = youtubeCancelControl
-	_, closed = d.key(enterKey, "")
+	_, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	code := youtubeCodeBoard(t)
 	code.focus = youtubeCodeCancelControl
-	_, closed = code.key(enterKey, "")
+	_, closed = code.key(keymap.Enter, "")
 	assert.True(t, closed)
 }
 
@@ -168,17 +169,17 @@ func TestYouTubeCopyLink(t *testing.T) {
 
 	d := youtubeCodeBoard(t)
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.SetClipboard("https://www.google.com/device")(), cmd())
 
-	youtubeKeys(t, d, spaceKey, "a")
+	youtubeKeys(t, d, keymap.Space, "a")
 	assert.Equal(t, youtubeWaiting, d.phase)
 
 	d.link = nil
 
-	cmd, closed = d.key(enterKey, "")
+	cmd, closed = d.key(keymap.Enter, "")
 	assert.Nil(t, cmd, "without a code there is nothing to copy")
 	assert.False(t, closed)
 }

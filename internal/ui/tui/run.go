@@ -87,15 +87,6 @@ const streamBuffer = 150 * time.Millisecond
 // The art cache loads the covers the TUI draws.
 var _ CoverLoader = (*covers.Cache)(nil)
 
-// radioOptions returns what the Radio view's dialogs and Browse work with: the library admin,
-// which keeps the stations, and the radio-browser.info client and the picks.
-//
-// Returns:
-//   - RadioOptions: the options.
-func (a *instanceAdmins) radioOptions() RadioOptions {
-	return RadioOptions{Stations: a.library, Directory: a.radio.directory, Picks: a.radio.picks}
-}
-
 // Run owns a data directory and runs the TUI until the user quits or ctx is canceled. The saved
 // queue is restored stopped, with the current entry at its saved position for play to resume
 // from, and saved again on the way out. The album covers are kept in the art cache, whose

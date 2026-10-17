@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestArtistsWithoutArtists covers a source that has loaded its artists and has none: the
@@ -34,7 +35,7 @@ func TestArtistsWithoutArtists(t *testing.T) {
 	assert.Equal(t, artistsGapEmpty, lines[0].gap)
 
 	pal := gofiPalette(t)
-	assert.Equal(t, []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: artistsEmptyCopy}},
+	assert.Equal(t, []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: artistsEmptyCopy}},
 		artistsNote(artistsGapEmpty, "", pal))
 
 	albums, albumRows := s.albumLines(0, 10)

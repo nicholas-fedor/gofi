@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // readBoardPlaylist returns the Import dialog over the Radio board's stations with the board's
@@ -30,7 +31,7 @@ func readBoardPlaylist(t *testing.T) (*importDialog, *fakeEditor) {
 	d := newImportDialog(editor, testRun(t), radioBoardStations())
 	typeKeys(d, importBoardPath)
 
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 	assert.Equal(t, flowStatus{text: readingCopy, tone: toneBusy}, d.status)
 
@@ -67,14 +68,14 @@ func TestImportToggles(t *testing.T) {
 
 	d, _ := readBoardPlaylist(t)
 
-	d.key(spaceKey, " ")
+	d.key(keymap.Space, " ")
 	assert.False(t, d.entries[0].checked)
 
-	d.key(spaceKey, " ")
+	d.key(keymap.Space, " ")
 	assert.True(t, d.entries[0].checked)
 
 	d.key("G", "G")
-	d.key(spaceKey, " ")
+	d.key(keymap.Space, " ")
 	assert.False(t, d.entries[5].checked, "a station listed already stays unchecked")
 
 	d.key(toggleAllKey, "a")
@@ -83,7 +84,7 @@ func TestImportToggles(t *testing.T) {
 	d.key(toggleAllKey, "a")
 	assert.Len(t, d.checked(), 4)
 
-	d.key(nextPanelKey, "")
+	d.key(keymap.NextFocus, "")
 	assert.Equal(t, importCancelControl, d.focus.at)
 }
 
@@ -94,15 +95,15 @@ func TestImportImports(t *testing.T) {
 
 	d, editor := readBoardPlaylist(t)
 
-	d.key(downKey, "")
-	d.key(spaceKey, " ")
+	d.key(keymap.Down, "")
+	d.key(keymap.Space, " ")
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.Equal(t, flowStatus{text: importingCopy, tone: toneBusy}, d.status)
 
-	again, _ := d.key(enterKey, "")
+	again, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, again, "an import in flight is not started twice")
 
 	msg := cmd()
@@ -127,21 +128,21 @@ func TestImportFailures(t *testing.T) {
 	editor := newFakeEditor()
 	d := newImportDialog(editor, testRun(t), nil)
 
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: "Enter the file", tone: toneFailed}, d.status)
 
 	d, editor = readBoardPlaylist(t)
 	d.key(toggleAllKey, "a")
 
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: noneCheckedCopy, tone: toneFailed}, d.status)
 
 	d.key(toggleAllKey, "a")
 
 	editor.importErr = stations.ErrBadURL
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 	_, closed, _ := d.land(cmd())
 	assert.False(t, closed)
 	assert.Equal(t, toneFailed, d.status.tone)
@@ -162,19 +163,19 @@ func TestImportFieldKeys(t *testing.T) {
 	d.key(backspaceKey, "")
 	assert.Equal(t, flowStatus{text: "", tone: toneNone}, d.status)
 
-	d.key(downKey, "")
+	d.key(keymap.Down, "")
 	assert.Equal(t, importListControl, d.focus.at)
 	assert.Nil(t, d.paste("x"), "a paste off the field lands nowhere")
 	assert.Equal(t, "~/radio.m3", d.path.text())
 
-	d.key(nextPanelKey, "")
+	d.key(keymap.NextFocus, "")
 	d.key("x", "x")
 	assert.Equal(t, importCancelControl, d.focus.at, "a key no control takes does nothing")
 
-	_, closed := d.key(enterKey, "")
+	_, closed := d.key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = d.key(escKey, "")
+	_, closed = d.key(keymap.Esc, "")
 	assert.True(t, closed)
 	d.release()
 }
@@ -188,7 +189,7 @@ func TestImportClicks(t *testing.T) {
 
 	_, closed := d.click(importControls + 2)
 	assert.False(t, closed)
-	assert.Equal(t, 2, d.pos.cursor)
+	assert.Equal(t, 2, d.pos.Cursor)
 	assert.False(t, d.entries[2].checked)
 
 	d.click(importFileControl)

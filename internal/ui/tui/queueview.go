@@ -9,6 +9,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // queueColumns are the columns of the Queue list inside a panel.
@@ -69,29 +73,30 @@ const (
 //   - marks: which entries are favorites.
 //   - pal: the styles to draw with.
 func drawQueue(
-	cv *canvas.Canvas, area *rect, st *playback.State, state *queueState, marks *favoriteMarks, pal *palette,
+	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *queueState, marks *favoriteMarks,
+	pal *style.Palette,
 ) {
 	count := queueCount(st.Queue)
 
-	inside := drawPanel(cv, area, &panelSpec{
-		title:      queuePanelTitle,
-		count:      count,
-		footer:     queueFooter(len(st.Queue), st.Index()),
-		toolbar:    nil,
-		menus:      nil,
-		background: theme.Background,
-		countCells: 0,
-		dashes:     0,
-		focused:    true,
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title:      queuePanelTitle,
+		Count:      count,
+		Footer:     queueFooter(len(st.Queue), st.Index()),
+		Toolbar:    nil,
+		Menus:      nil,
+		Background: theme.Background,
+		CountCells: 0,
+		Dashes:     0,
+		Focused:    true,
 	}, pal)
 
-	titleEnd := area.col + margin + canvas.Width(" "+queuePanelTitle) + 1
+	titleEnd := area.Col + layout.Margin + canvas.Width(" "+queuePanelTitle) + 1
 	if count != "" {
 		titleEnd += canvas.Width(" " + count)
 	}
 
 	toolbar := queueToolbar(st, pal)
-	markQueueToolbar(cv, area.row, drawQueueToolbar(cv, area, titleEnd, toolbar, pal), toolbar)
+	markQueueToolbar(cv, area.Row, drawQueueToolbar(cv, area, titleEnd, toolbar, pal), toolbar)
 	drawQueueList(cv, &inside, st, state, marks, pal)
 }
 
@@ -108,25 +113,25 @@ func drawQueue(
 //
 // Returns:
 //   - queueColumns: the columns.
-func queueLayout(inside *rect, count int) queueColumns {
-	indexEnd := inside.col + queueMarkerCells + max(len(strconv.Itoa(count)), queueIndexDigits)
-	title := indexEnd + margin
-	lengthEnd := inside.col + inside.width - 1
+func queueLayout(inside *layout.Rect, count int) queueColumns {
+	indexEnd := inside.Col + queueMarkerCells + max(len(strconv.Itoa(count)), queueIndexDigits)
+	title := indexEnd + layout.Margin
+	lengthEnd := inside.Col + inside.Width - 1
 
 	room := max(lengthEnd-lengthWidth-title, 0)
 	titleRoom := room * queueTitleShare / queueTitleParts
-	artistRoom := (room - titleRoom) / halves
+	artistRoom := (room - titleRoom) / layout.Halves
 	albumRoom := room - titleRoom - artistRoom
 
 	return queueColumns{
-		marker:      inside.col,
+		marker:      inside.Col,
 		indexEnd:    indexEnd,
 		title:       title,
-		titleWidth:  max(titleRoom-margin, 0),
+		titleWidth:  max(titleRoom-layout.Margin, 0),
 		artist:      title + titleRoom,
-		artistWidth: max(artistRoom-margin, 0),
+		artistWidth: max(artistRoom-layout.Margin, 0),
 		album:       title + titleRoom + artistRoom,
-		albumWidth:  max(albumRoom-margin, 0),
+		albumWidth:  max(albumRoom-layout.Margin, 0),
 		lengthEnd:   lengthEnd,
 	}
 }
@@ -139,17 +144,17 @@ func queueLayout(inside *rect, count int) queueColumns {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the buttons and the rules between them.
-func queueToolbar(st *playback.State, pal *palette) []segment {
-	button := pal.style(theme.Text, theme.SurfaceAlt, false)
-	rule := pal.style(theme.BorderFocus, theme.Background, false)
+//   - []style.Segment: the buttons and the rules between them.
+func queueToolbar(st *playback.State, pal *style.Palette) []style.Segment {
+	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
+	rule := pal.Style(theme.BorderFocus, theme.Background, false)
 
-	return []segment{
-		{style: button, text: " " + glyphShuffle + " Shuffle "},
-		{style: rule, text: glyphRule},
-		{style: button, text: " " + glyphRepeat + " Repeat " + st.Repeat.String() + " "},
-		{style: rule, text: glyphRule},
-		{style: button, text: " Clear "},
+	return []style.Segment{
+		{Style: button, Text: " " + style.GlyphShuffle + " Shuffle "},
+		{Style: rule, Text: style.GlyphRule},
+		{Style: button, Text: " " + style.GlyphRepeat + " Repeat " + st.Repeat.String() + " "},
+		{Style: rule, Text: style.GlyphRule},
+		{Style: button, Text: " Clear "},
 	}
 }
 
@@ -166,20 +171,22 @@ func queueToolbar(st *playback.State, pal *palette) []segment {
 //
 // Returns:
 //   - int: the column of the toolbar's first button, or -1 when the toolbar does not show.
-func drawQueueToolbar(cv *canvas.Canvas, area *rect, titleEnd int, toolbar []segment, pal *palette) int {
-	start := area.col + area.width - queueToolbarInset - menusWidth(toolbar)
+func drawQueueToolbar(
+	cv *canvas.Canvas, area *layout.Rect, titleEnd int, toolbar []style.Segment, pal *style.Palette,
+) int {
+	start := area.Col + area.Width - queueToolbarInset - style.MenusWidth(toolbar)
 	if start-1-titleEnd < queueToolbarDashes {
 		return -1
 	}
 
-	cv.Text(start-1, area.row, " ", pal.base, 1)
+	cv.Text(start-1, area.Row, " ", pal.Base, 1)
 
 	col := start
 	for _, seg := range toolbar {
-		col += cv.Text(col, area.row, seg.text, seg.style, -1)
+		col += cv.Text(col, area.Row, seg.Text, seg.Style, -1)
 	}
 
-	cv.Text(col, area.row, " ", pal.base, 1)
+	cv.Text(col, area.Row, " ", pal.Base, 1)
 
 	return start
 }
@@ -192,17 +199,21 @@ func drawQueueToolbar(cv *canvas.Canvas, area *rect, titleEnd int, toolbar []seg
 //   - row: the toolbar's row.
 //   - col: the column of the first button, or -1 when the toolbar does not show.
 //   - toolbar: the buttons and the rules between them, as queueToolbar returns them.
-func markQueueToolbar(cv *canvas.Canvas, row, col int, toolbar []segment) {
+func markQueueToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment) {
 	if col < 0 {
 		return
 	}
 
 	tags := []any{
-		queueToolZone{key: queueShuffleKey}, nil, transportZone{key: repeatKey}, nil, queueToolZone{key: queueClearKey},
+		queueToolZone{key: queueShuffleKey},
+		nil,
+		transportZone{key: keymap.Repeat},
+		nil,
+		queueToolZone{key: queueClearKey},
 	}
 
 	for i, seg := range toolbar {
-		width := canvas.Width(seg.text)
+		width := canvas.Width(seg.Text)
 
 		if i < len(tags) && tags[i] != nil {
 			cv.Mark(col, row, width, 1, tags[i])
@@ -219,8 +230,8 @@ func markQueueToolbar(cv *canvas.Canvas, row, col int, toolbar []segment) {
 //   - inside: the inside of the panel.
 //   - cols: the columns of the list.
 //   - pal: the styles to draw with.
-func drawQueueHeader(cv *canvas.Canvas, inside *rect, cols *queueColumns, pal *palette) {
-	row, header := inside.row, pal.mutedBold
+func drawQueueHeader(cv *canvas.Canvas, inside *layout.Rect, cols *queueColumns, pal *style.Palette) {
+	row, header := inside.Row, pal.MutedBold
 
 	cv.Text(cols.indexEnd-1, row, "#", header, 1)
 	cv.Text(cols.title, row, "Title", header, cols.titleWidth)
@@ -229,7 +240,7 @@ func drawQueueHeader(cv *canvas.Canvas, inside *rect, cols *queueColumns, pal *p
 	cv.Text(cols.lengthEnd-lengthWidth, row, lengthTitle, header, lengthWidth)
 
 	// The rule leaves the last inside cell free, as the design does.
-	drawRule(cv, inside.col, row+1, inside.width-1, pal.border)
+	style.DrawRule(cv, inside.Col, row+1, inside.Width-1, pal.Border)
 }
 
 // drawQueueList draws the header and the visible entries below it, with the cursor row
@@ -245,18 +256,19 @@ func drawQueueHeader(cv *canvas.Canvas, inside *rect, cols *queueColumns, pal *p
 //   - marks: which entries are favorites.
 //   - pal: the styles to draw with.
 func drawQueueList(
-	cv *canvas.Canvas, inside *rect, st *playback.State, state *queueState, marks *favoriteMarks, pal *palette,
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, state *queueState, marks *favoriteMarks,
+	pal *style.Palette,
 ) {
 	entries, playing := st.Queue, st.Index()
 	cols := queueLayout(inside, len(entries))
-	visible := inside.height - headerRows
+	visible := inside.Height - headerRows
 	cursor := state.position(st)
 	first := state.top(st, visible)
 
 	drawQueueHeader(cv, inside, &cols, pal)
 
 	for at := first; at < first+visible && at < len(entries); at++ {
-		row, item := inside.row+headerRows+at-first, &entries[at].Item
+		row, item := inside.Row+headerRows+at-first, &entries[at].Item
 		length := queueLength(item)
 
 		styles := queueRowStyles(queueRoleOf(at, playing), pal)
@@ -266,13 +278,13 @@ func drawQueueList(
 
 		if at == cursor {
 			styles = queueCursorStyles(pal)
-			cv.Fill(inside.col, row, inside.width-1, 1, styles.other)
+			cv.Fill(inside.Col, row, inside.Width-1, 1, styles.other)
 			markCursor(cv, cols.title, row)
 		}
 
 		switch {
 		case at == playing:
-			cv.Text(cols.marker, row, glyphPlaying, styles.marker, 1)
+			cv.Text(cols.marker, row, style.GlyphPlaying, styles.marker, 1)
 		case queueFavorite(item, marks):
 			cv.Text(cols.marker, row, glyphFavorite, styles.favorite, 1)
 		default:
@@ -280,7 +292,7 @@ func drawQueueList(
 		}
 
 		cols.drawEntry(cv, row, at, item, length, &styles)
-		cv.Mark(inside.col, row, inside.width-1, 1, queueRowZone{index: at})
+		cv.Mark(inside.Col, row, inside.Width-1, 1, queueRowZone{index: at})
 	}
 }
 
@@ -294,7 +306,7 @@ func drawQueueList(
 // Returns:
 //   - int: the position of the first visible entry.
 func (s *queueState) top(st *playback.State, visible int) int {
-	return scrolled(s.offset, s.position(st), visible, len(st.Queue))
+	return paging.Scrolled(s.offset, s.position(st), visible, len(st.Queue))
 }
 
 // point puts the cursor on an entry a click picked, keeping the entries that show where they
@@ -322,7 +334,7 @@ func (c *queueColumns) drawEntry(
 	cv *canvas.Canvas, row, at int, item *playback.Item, length string, styles *queueStyles,
 ) {
 	num := strconv.Itoa(at + 1)
-	albumWidth := max(min(c.albumWidth, c.lengthEnd-canvas.Width(length)-margin-c.album), 0)
+	albumWidth := max(min(c.albumWidth, c.lengthEnd-canvas.Width(length)-layout.Margin-c.album), 0)
 
 	cv.Text(c.indexEnd-canvas.Width(num), row, num, styles.index, -1)
 	cv.Text(c.title, row, canvas.Fit(item.Title, c.titleWidth), styles.title, -1)

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // searchMarkCol is the cell of the Search view's gutter at 120 columns, right against the
@@ -44,7 +45,7 @@ func favSearchRig(t *testing.T) (*listsRig, sources.Results) {
 	searcher.reply = answerWith(0, found, nil)
 
 	searched(t, r.m, "boards")
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 	require.False(t, r.m.view.typing)
 
 	line, ok := r.m.view.search.selected()
@@ -90,16 +91,16 @@ func TestSearchFavorite(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastFavoredTitle+" | Boards of Canada")
 	assert.Equal(t, " ", searchMark(t, r.m, "Boards of Canada"), "the results mark no artist")
 
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 	r.key(t, "*")
 	assert.True(t, r.m.view.marks.is(albumMark(&found.Albums[0])))
 	assert.Equal(t, glyphFavorite, searchMark(t, r.m, found.Albums[0].Title))
 
-	assert.Equal(t, r.m.palette.cursor.FG, cellStyle(r.m, found.Albums[0].Title).FG,
+	assert.Equal(t, r.m.palette.Cursor.FG, cellStyle(r.m, found.Albums[0].Title).FG,
 		"the cursor row's mark takes the selection text")
 
 	for range len(found.Albums) {
-		r.key(t, downKey)
+		r.key(t, keymap.Down)
 	}
 
 	line, ok := r.m.view.search.selected()
@@ -112,10 +113,10 @@ func TestSearchFavorite(t *testing.T) {
 	assert.True(t, r.m.view.marks.track(&track))
 	assert.Equal(t, glyphFavorite, searchMark(t, r.m, track.Title))
 
-	r.key(t, upKey)
-	assert.Equal(t, r.m.palette.accent.FG, cellStyle(r.m, track.Title).FG, "a mark away from the cursor is the accent")
+	r.key(t, keymap.Up)
+	assert.Equal(t, r.m.palette.Accent.FG, cellStyle(r.m, track.Title).FG, "a mark away from the cursor is the accent")
 
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 	r.key(t, "*")
 	assert.False(t, r.m.view.marks.track(&track))
 	assert.Equal(t, " ", searchMark(t, r.m, track.Title))
@@ -128,11 +129,11 @@ func TestSearchFavoriteTyping(t *testing.T) {
 
 	r, _ := favSearchRig(t)
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	require.True(t, r.m.view.typing)
 
 	r.key(t, "*")
-	r.key(t, addToKey)
+	r.key(t, keymap.AddTo)
 
 	assert.Equal(t, "boards*P", r.m.view.search.query)
 	assert.False(t, r.m.view.addTo.open)
@@ -151,11 +152,11 @@ func TestSearchAddTo(t *testing.T) {
 	_, err := r.own.Create(t.Context(), "Late Night")
 	require.NoError(t, err)
 
-	r.key(t, addToKey)
+	r.key(t, keymap.AddTo)
 	assert.False(t, r.m.view.addTo.open, "an artist opens no menu")
 
-	r.key(t, downKey)
-	r.key(t, addToKey)
+	r.key(t, keymap.Down)
+	r.key(t, keymap.AddTo)
 	require.True(t, r.m.view.addTo.open)
 	assert.True(t, r.m.view.addTo.request.album)
 	assert.Equal(t, found.Albums[0].Title, r.m.view.addTo.request.title)
@@ -167,16 +168,16 @@ func TestSearchAddTo(t *testing.T) {
 	assert.Equal(t, 1, r.m.view.addTo.cursor, "the menu takes the keys")
 	assert.Equal(t, before, r.m.view.search.cursor)
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	require.False(t, r.m.view.addTo.open)
 	assert.False(t, r.m.view.typing, "esc closes the menu alone")
 
 	// The board's frame shows five of the six albums, so five rows lead to the first track.
 	for range len(found.Albums) - 1 {
-		r.key(t, downKey)
+		r.key(t, keymap.Down)
 	}
 
-	r.key(t, addToKey)
+	r.key(t, keymap.AddTo)
 	require.True(t, r.m.view.addTo.open)
 	assert.False(t, r.m.view.addTo.request.album)
 	assert.Equal(t, found.Tracks[0].Title, r.m.view.addTo.request.title)

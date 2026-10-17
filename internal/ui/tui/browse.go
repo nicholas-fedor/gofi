@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
@@ -31,13 +33,13 @@ func (m *Model) browse(key string) tea.Cmd {
 		}
 	}
 
-	if key == searchOpenKey {
+	if key == keymap.Search {
 		m.openSearch()
 
 		return nil
 	}
 
-	if key == findKey && m.openFind() {
+	if key == keymap.Find && m.openFind() {
 		return nil
 	}
 
@@ -46,9 +48,9 @@ func (m *Model) browse(key string) tea.Cmd {
 	}
 
 	switch key {
-	case favoriteKey:
+	case keymap.Favorite:
 		return m.toggleFavorite()
-	case addToKey, addToShiftKey:
+	case keymap.AddTo, keymap.AddToShift:
 		return m.openAddTo()
 	default:
 		return m.tabKey(key)
@@ -84,7 +86,7 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 		return m.switchSource(m.lineup.previous), true
 	case "]":
 		return m.switchSource(m.lineup.next), true
-	case sourceMenuKey:
+	case keymap.SourceMenu:
 		if m.view.shelf.detail != nil {
 			return nil, false
 		}
@@ -113,7 +115,7 @@ func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 		return m.stepPlaylists(-1), true
 	case "]":
 		return m.stepPlaylists(1), true
-	case sourceMenuKey:
+	case keymap.SourceMenu:
 		if m.view.lists.shelf.detail != nil {
 			return nil, false
 		}
@@ -137,26 +139,26 @@ func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) albumKey(key string) tea.Cmd {
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return m.openDetail()
-	case addKey, addAlbumKey, addAlbumShiftKey:
+	case keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
 		return m.addAlbum()
-	case sortMenuKey:
+	case keymap.SortMenu:
 		m.openSort()
 
 		return nil
-	case escKey:
+	case keymap.Esc:
 		if !m.view.artist.set() {
 			return nil
 		}
 
 		return m.leaveArtist()
 	default:
-		length, _ := m.view.shelf.albums.length()
+		length, _ := m.view.shelf.albums.Length()
 
 		// A key that moves the cursor puts it where the user wants it.
 		m.view.shelf.held = ""
-		m.view.shelf.albumList.cursor = moved(m.view.shelf.albumList.cursor, length, listRows(m.height), key)
+		m.view.shelf.albumList.Cursor = paging.Moved(m.view.shelf.albumList.Cursor, length, listRows(m.height), key)
 		m.follow()
 
 		return m.loadAlbums()
@@ -185,7 +187,7 @@ func (m *Model) withAlbum(fn albumAction) tea.Cmd {
 		return nil
 	}
 
-	album, ok := m.view.shelf.albums.row(m.view.shelf.albumList.cursor)
+	album, ok := m.view.shelf.albums.Row(m.view.shelf.albumList.Cursor)
 	if !ok {
 		return nil
 	}
@@ -270,9 +272,9 @@ func (m *Model) showSource() {
 
 	m.view.shelf.source = src.Name
 	m.view.sort.offer(src.Sorts)
-	m.view.shelf.albums.reset()
+	m.view.shelf.albums.Reset()
 
-	m.view.shelf.albumList = list{cursor: 0, offset: 0}
+	m.view.shelf.albumList = paging.Position{Cursor: 0, Offset: 0}
 	m.view.shelf.held = ""
 }
 
@@ -315,50 +317,4 @@ func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
 	}
 
 	return nil
-}
-
-// moved returns where a list cursor goes for a movement key.
-//
-// Parameters:
-//   - cursor: the current cursor.
-//   - count: how many rows the list has.
-//   - page: how many rows page up and page down move.
-//   - key: the key press. Other keys keep the cursor where it is, within the list.
-//
-// Returns:
-//   - int: the new cursor, from 0 to count-1, or 0 for an empty list.
-func moved(cursor, count, page int, key string) int {
-	switch key {
-	case "j", "down":
-		cursor++
-	case "k", "up":
-		cursor--
-	case "g", "home":
-		cursor = 0
-	case "G", "end":
-		cursor = count
-	case "pgdown":
-		cursor += page
-	case "pgup":
-		cursor -= page
-	default:
-		// Other keys only clamp the cursor.
-	}
-
-	return max(min(cursor, count-1), 0)
-}
-
-// listMoves reports whether a key moves the cursor. It asks moved where the key takes the
-// middle row of a three-row list: every key moved handles leaves that row, and every other key
-// stays on it, so the two agree on the list keys.
-//
-// Parameters:
-//   - key: the key press, as [tea.KeyPressMsg.String] names it.
-//
-// Returns:
-//   - bool: whether the key is a list key.
-func listMoves(key string) bool {
-	const middle, rows, page = 1, 3, 1
-
-	return moved(middle, rows, page, key) != middle
 }

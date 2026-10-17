@@ -17,11 +17,11 @@ import "github.com/nicholas-fedor/gofi/internal/library/favorites"
 func (s *artistsState) favored(pane artistsPane, at int, marks *favoriteMarks) bool {
 	switch pane {
 	case artistsPaneArtists:
-		artist, ok := s.artists.row(at)
+		artist, ok := s.artists.Row(at)
 
 		return ok && marks.is(artistMark(&artist))
 	case artistsPaneAlbums:
-		album, ok := s.albums.row(at)
+		album, ok := s.albums.Row(at)
 
 		return ok && marks.is(albumMark(&album))
 	case artistsPaneTracks:
@@ -40,11 +40,11 @@ func (s *artistsState) favored(pane artistsPane, at int, marks *favoriteMarks) b
 // Returns:
 //   - []favorites.Key: keys with the view's.
 func (s *artistsState) favoriteKeys(keys []favorites.Key) []favorites.Key {
-	for artist := range s.artists.all() {
+	for artist := range s.artists.All() {
 		keys = append(keys, artistMark(&artist))
 	}
 
-	for album := range s.albums.all() {
+	for album := range s.albums.All() {
 		keys = append(keys, albumMark(&album))
 	}
 

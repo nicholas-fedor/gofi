@@ -27,7 +27,7 @@ func TestSearchOpenAndClose(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	selected := sgrOf(gofiPalette(t).cursorBold)
+	selected := sgrOf(gofiPalette(t).CursorBold)
 
 	send(m, keyRune('3'))
 	require.Contains(t, strings.Split(m.View().Content, "\n")[1], selected, "the Tracks tab is highlighted")

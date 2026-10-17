@@ -144,8 +144,8 @@ func TestOwnPlaylists(t *testing.T) {
 
 	pal := &m.palette
 	assert.Equal(t, rowStyles{
-		primary: pal.dim, secondary: pal.dim, other: pal.dim, marker: pal.dim,
-		favorite: pal.style(theme.Accent, theme.Background, false),
+		primary: pal.Dim, secondary: pal.Dim, other: pal.Dim, marker: pal.Dim,
+		favorite: pal.Style(theme.Accent, theme.Background, false),
 	},
 		detailTrackStyles(new(detailRow(detail, 1, "2", &playback.Item{})), pal), "an entry that cannot play is dim")
 }
@@ -209,7 +209,7 @@ func TestPlaylistsChanged(t *testing.T) {
 	pressAndLoad(t, m, keyRune('j'))
 	drain(t, m, send(m, playlistsChangedMsg{}))
 	assert.Contains(t, plainFrame(m), "Late Night", "the detail stays open")
-	assert.Equal(t, 1, m.view.lists.shelf.detail.pos.cursor, "the detail keeps its cursor")
+	assert.Equal(t, 1, m.view.lists.shelf.detail.pos.Cursor, "the detail keeps its cursor")
 
 	_, err = lib.Rename(t.Context(), "Late Night", "Late Late Night")
 	require.NoError(t, err)

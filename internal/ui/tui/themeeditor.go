@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // themeEditor is the theme editor, a flow dialog over the Settings view that makes a new theme
@@ -136,7 +137,7 @@ const (
 	coloursCopy = "colours"
 	// editorSaveKey saves the theme from any control. It is the source menu's key, which the
 	// editor shadows while it takes every key.
-	editorSaveKey = sourceMenuKey
+	editorSaveKey = keymap.SourceMenu
 	// channelMax is the greatest value of a color channel.
 	channelMax = 255
 	// tokenColumnRows is how many tokens each column of the list holds.

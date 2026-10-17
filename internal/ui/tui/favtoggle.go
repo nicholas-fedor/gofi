@@ -33,8 +33,6 @@ type favoriteToggledMsg struct {
 
 // Keys and copy of the favorites, from the keymap board and the favorites toasts legend.
 const (
-	// favoriteKey marks or unmarks the row under the cursor, or what plays in the Now playing view.
-	favoriteKey = "*"
 	// toastFavoredTitle reports a favorite marked.
 	toastFavoredTitle = "Added to favorites"
 	// toastUnfavoredTitle reports a favorite unmarked.

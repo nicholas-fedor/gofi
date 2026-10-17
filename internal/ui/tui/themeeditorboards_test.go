@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // Sample data of the theme editor boards.
@@ -47,7 +48,7 @@ func themeEditorBoard(t *testing.T, vw *view, board string) bool {
 		vw.dialog = editorBoard(t, boardHardAccent)
 	case "settings-appearance-120x36-theme-discard":
 		editor := editorBoard(t, boardAccent)
-		editor.key(escKey, "")
+		editor.key(keymap.Esc, "")
 		vw.dialog = editor
 	case "settings-appearance-120x36-theme-saved":
 		state := boardCursorRig(t).state
@@ -82,10 +83,10 @@ func editorBoard(t *testing.T, accent string) *themeEditor {
 	editor := newBoardEditor(t, "gofi-dark")
 
 	for range boardAccentRow {
-		editor.key(downKey, "")
+		editor.key(keymap.Down, "")
 	}
 
-	editor.key(enterKey, "")
+	editor.key(keymap.Enter, "")
 	editor.key(clearKey, "")
 	editor.paste(accent)
 	require.Equal(t, accent, editor.values[theme.Accent])

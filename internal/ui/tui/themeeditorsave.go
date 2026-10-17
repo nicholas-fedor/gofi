@@ -10,8 +10,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // themeSavedMsg delivers the outcome of saving the theme the editor made or changed.
@@ -69,9 +71,9 @@ func (d *themeEditor) contrastStatus() (flowStatus, string) {
 		pairs = append(pairs, theme.Shortfall(d.draft, rule))
 	}
 
-	text := hardToReadCopy + separator + counted(len(unmet), "pair", "pairs") + belowPolicyCopy
+	text := hardToReadCopy + style.Separator + format.Count(len(unmet), "pair", "pairs") + belowPolicyCopy
 
-	return flowStatus{text: text, tone: toneFailed}, strings.Join(pairs, separator)
+	return flowStatus{text: text, tone: toneFailed}, strings.Join(pairs, style.Separator)
 }
 
 // failing reports whether a token is drawn on another in a pair below the contrast policy.

@@ -22,7 +22,7 @@ func drawnPlex(t *testing.T, d *plexDialog) (*canvas.Canvas, string) {
 
 	pal := gofiPalette(t)
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.width, area.height, pal.base)
+	cv := canvas.New(area.Width, area.Height, pal.Base)
 
 	d.draw(cv, &area, pal)
 
@@ -47,9 +47,9 @@ func TestPlexDrawChoices(t *testing.T) {
 	assert.NotContains(t, frame, "K 7 Q 4")
 
 	col, row := 37, 13
-	style := gofiPalette(t).style(theme.Text, theme.Surface, true)
-	style.Underline = true
-	assert.Equal(t, style, cv.StyleAt(col, row), "the server in focus is underlined")
+	paint := gofiPalette(t).Style(theme.Text, theme.Surface, true)
+	paint.Underline = true
+	assert.Equal(t, paint, cv.StyleAt(col, row), "the server in focus is underlined")
 }
 
 // TestPlexDrawStates covers the dialog before plex.tv gives a code, connecting with no code, a

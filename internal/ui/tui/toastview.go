@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Toast layout, from the notifications and toast component boards.
@@ -48,13 +50,13 @@ const (
 //   - area: the panel the stack sits in, including its border.
 //   - state: the toasts to show.
 //   - pal: the styles to draw with.
-func drawToasts(cv *canvas.Canvas, area *rect, state *toastState, pal *palette) {
-	right := area.col + area.width - 1 - toastInset
-	bottom := area.row + area.height - 1 - toastInset
+func drawToasts(cv *canvas.Canvas, area *layout.Rect, state *toastState, pal *style.Palette) {
+	right := area.Col + area.Width - 1 - toastInset
+	bottom := area.Row + area.Height - 1 - toastInset
 	// The toasts fit between the top border and the bottom inset, and between the left border
 	// and the right inset with a gutter cell to spare.
-	width := min(toastWidth, right-area.col-toastGutter)
-	count := min(len(state.shown), (bottom-area.row)/toastHeight)
+	width := min(toastWidth, right-area.Col-toastGutter)
+	count := min(len(state.shown), (bottom-area.Row)/toastHeight)
 
 	if width <= toastTitleChrome || count <= 0 {
 		return
@@ -64,15 +66,15 @@ func drawToasts(cv *canvas.Canvas, area *rect, state *toastState, pal *palette) 
 	shown := state.shown[skipped:]
 
 	for i := range shown {
-		box := rect{
-			col:    right - width + 1,
-			row:    bottom - (count-i)*toastHeight + 1,
-			width:  width,
-			height: toastHeight,
+		box := layout.Rect{
+			Col:    right - width + 1,
+			Row:    bottom - (count-i)*toastHeight + 1,
+			Width:  width,
+			Height: toastHeight,
 		}
 
 		drawToast(cv, &box, &shown[i], pal)
-		cv.Mark(box.col, box.row, box.width, box.height, toastZone{index: skipped + i})
+		cv.Mark(box.Col, box.Row, box.Width, box.Height, toastZone{index: skipped + i})
 	}
 }
 
@@ -84,30 +86,30 @@ func drawToasts(cv *canvas.Canvas, area *rect, state *toastState, pal *palette) 
 //   - box: where the toast goes, including its border.
 //   - item: the toast.
 //   - pal: the styles to draw with.
-func drawToast(cv *canvas.Canvas, box *rect, item *toast, pal *palette) {
+func drawToast(cv *canvas.Canvas, box *layout.Rect, item *toast, pal *style.Palette) {
 	mark, tone := item.kind.look()
-	edge := pal.style(tone, theme.Surface, false)
-	fill := pal.style(theme.Text, theme.Surface, false)
-	gutter := pal.style(theme.Text, theme.Background, false)
+	edge := pal.Style(tone, theme.Surface, false)
+	fill := pal.Style(theme.Text, theme.Surface, false)
+	gutter := pal.Style(theme.Text, theme.Background, false)
 
-	cv.Fill(box.col-toastGutter, box.row, box.width+2*toastGutter, box.height, gutter)
-	drawRoundBox(cv, box, edge, fill)
+	cv.Fill(box.Col-toastGutter, box.Row, box.Width+2*toastGutter, box.Height, gutter)
+	style.DrawRoundBox(cv, box, edge, fill)
 
-	title := canvas.Fit(item.title, box.width-toastTitleChrome)
-	titleCol := box.col + toastTitleInset
+	title := canvas.Fit(item.title, box.Width-toastTitleChrome)
+	titleCol := box.Col + toastTitleInset
 
-	cv.Text(box.col+toastMarkInset-1, box.row, " ", fill, 1)
-	cv.Text(box.col+toastMarkInset, box.row, mark, edge, 1)
-	cv.Text(titleCol-1, box.row, " ", fill, 1)
+	cv.Text(box.Col+toastMarkInset-1, box.Row, " ", fill, 1)
+	cv.Text(box.Col+toastMarkInset, box.Row, mark, edge, 1)
+	cv.Text(titleCol-1, box.Row, " ", fill, 1)
 
-	end := titleCol + cv.Text(titleCol, box.row, title, pal.style(theme.Text, theme.Surface, true), -1)
+	end := titleCol + cv.Text(titleCol, box.Row, title, pal.Style(theme.Text, theme.Surface, true), -1)
 
-	cv.Text(end, box.row, " ", fill, 1)
+	cv.Text(end, box.Row, " ", fill, 1)
 
-	bodyWidth := box.width - toastBodyChrome
+	bodyWidth := box.Width - toastBodyChrome
 
 	cv.Text(
-		box.col+toastBodyInset, box.row+1, canvas.Fit(item.body, bodyWidth),
-		pal.style(theme.TextMuted, theme.Surface, false), bodyWidth,
+		box.Col+toastBodyInset, box.Row+1, canvas.Fit(item.body, bodyWidth),
+		pal.Style(theme.TextMuted, theme.Surface, false), bodyWidth,
 	)
 }

@@ -9,15 +9,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Key lines of the details of gofi's own lists, from the Favorites and gofi playlist boards.
 const (
 	// favoritesHint names the keys of the Favorites detail.
-	favoritesHint = "x remove" + separator + detailBackHint
+	favoritesHint = "x remove" + style.Separator + detailBackHint
 	// ownPlaylistHint names the keys of the detail of one of the user's own playlists.
-	ownPlaylistHint = "e rename" + separator + "x remove" + separator + "J/K move" + separator + "X delete" +
-		separator + detailBackHint
+	ownPlaylistHint = "e rename" + style.Separator + "x remove" + style.Separator + "J/K move" + style.Separator +
+		"X delete" + style.Separator + detailBackHint
 	// noFavoritesCopy is the one row of Favorites while nothing is a favorite. No board shows it.
 	noFavoritesCopy = "No favorites yet"
 )
@@ -122,16 +124,16 @@ func detailHint(detail *albumDetailState) string {
 //   - marks: whether the album is a favorite.
 //   - pal: the styles to draw with.
 func drawDetailTitle(
-	cv *canvas.Canvas, col, row, width int, detail *albumDetailState, marks *favoriteMarks, pal *palette,
+	cv *canvas.Canvas, col, row, width int, detail *albumDetailState, marks *favoriteMarks, pal *style.Palette,
 ) {
 	if detail.playlist || !marks.is(albumMark(&detail.album)) {
-		cv.Text(col, row, canvas.Fit(detail.album.Title, width), pal.title, -1)
+		cv.Text(col, row, canvas.Fit(detail.album.Title, width), pal.Title, -1)
 
 		return
 	}
 
-	written := cv.Text(col, row, canvas.Fit(detail.album.Title, width-margin), pal.title, -1)
-	cv.Text(col+written+1, row, glyphFavorite, pal.accent, 1)
+	written := cv.Text(col, row, canvas.Fit(detail.album.Title, width-layout.Margin), pal.Title, -1)
+	cv.Text(col+written+1, row, glyphFavorite, pal.Accent, 1)
 }
 
 // builtinItem returns the queue item of the row of Favorites or Recently played at a place, for a

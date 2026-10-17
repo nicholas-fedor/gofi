@@ -28,8 +28,8 @@ func TestRadioCells(t *testing.T) {
 		}
 	}
 
-	// format returns the stream format of a station's stored details.
-	format := func(codec string, kbps int, variable bool) string {
+	// encoding returns the stream format of a station's stored details.
+	encoding := func(codec string, kbps int, variable bool) string {
 		stream := stationStream(station(codec, kbps, variable))
 
 		return radioStreamFormat(&stream)
@@ -40,13 +40,13 @@ func TestRadioCells(t *testing.T) {
 	assert.Equal(t, "~900", radioKbpsText(station("", 900, true)))
 	assert.Equal(t, "1411", radioKbpsText(station("", 1411, false)), "the column has no room for a separator")
 
-	assert.Equal(t, "MP3 128 kbps", format("MP3", 128, false))
-	assert.Equal(t, "FLAC ~900 kbps", format("FLAC", 900, true))
-	assert.Equal(t, "Vorbis 128 kbps", format("VORBIS", 128, false))
-	assert.Equal(t, "FLAC 1,411 kbps", format("FLAC", 1411, false))
-	assert.Equal(t, "AAC", format("AAC", 0, false))
-	assert.Equal(t, "64 kbps", format("", 64, false))
-	assert.Empty(t, format("", 0, false))
+	assert.Equal(t, "MP3 128 kbps", encoding("MP3", 128, false))
+	assert.Equal(t, "FLAC ~900 kbps", encoding("FLAC", 900, true))
+	assert.Equal(t, "Vorbis 128 kbps", encoding("VORBIS", 128, false))
+	assert.Equal(t, "FLAC 1,411 kbps", encoding("FLAC", 1411, false))
+	assert.Equal(t, "AAC", encoding("AAC", 0, false))
+	assert.Equal(t, "64 kbps", encoding("", 64, false))
+	assert.Empty(t, encoding("", 0, false))
 
 	// tests lists each decoder and its label.
 	tests := []struct {
@@ -77,20 +77,20 @@ func TestRadioStyles(t *testing.T) {
 	none := playback.Item{}
 
 	heard := radioStyles(&station, &playing, pal)
-	assert.Equal(t, pal.style(theme.Playing, theme.Background, true), heard.primary)
-	assert.Equal(t, pal.style(theme.Playing, theme.Background, false), heard.marker)
-	assert.Equal(t, pal.style(theme.TextMuted, theme.Background, false), heard.other)
-	assert.Equal(t, pal.style(theme.TextDim, theme.Background, false), heard.country)
-	assert.Equal(t, pal.style(theme.Success, theme.Background, false), heard.decoder)
+	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), heard.primary)
+	assert.Equal(t, pal.Style(theme.Playing, theme.Background, false), heard.marker)
+	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), heard.other)
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), heard.country)
+	assert.Equal(t, pal.Style(theme.Success, theme.Background, false), heard.decoder)
 
 	quiet := radioStyles(&station, &none, pal)
-	assert.Equal(t, pal.style(theme.Text, theme.Background, false), quiet.primary)
+	assert.Equal(t, pal.Style(theme.Text, theme.Background, false), quiet.primary)
 
 	cursor := radioCursorStyles(pal)
-	assert.Equal(t, pal.cursorBold, cursor.primary)
+	assert.Equal(t, pal.CursorBold, cursor.primary)
 
-	for _, style := range []any{cursor.other, cursor.country, cursor.decoder, cursor.marker} {
-		assert.Equal(t, pal.cursor, style)
+	for _, paint := range []any{cursor.other, cursor.country, cursor.decoder, cursor.marker} {
+		assert.Equal(t, pal.Cursor, paint)
 	}
 }
 

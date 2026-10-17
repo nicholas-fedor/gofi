@@ -44,7 +44,7 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 	case "playlists-120x36-navidrome":
 		vw.lists.key, vw.lists.shelf.source, vw.active = boardServerKey, boardServerName, 2
 		// The board highlights Sunday Morning, the third playlist.
-		vw.lists.shelf.albumList.cursor = 2
+		vw.lists.shelf.albumList.Cursor = 2
 
 		deliver(vw.lists.shelf.albums, 0, serverPlaylistPage())
 	case "album-detail-120x36-discs":
@@ -154,7 +154,7 @@ func discsDetail(t *testing.T) *albumDetailState {
 		},
 	}
 
-	format := playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
+	encoding := playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
 
 	var (
 		tracks []sources.Track
@@ -165,7 +165,7 @@ func discsDetail(t *testing.T) *albumDetailState {
 		for i, song := range songs {
 			tracks = append(tracks, sources.Track{
 				Source: sources.LocalKey, Ref: fmt.Sprintf("/music/oknotok/%d-%02d.flac", disc+1, i+1), Title: song.title,
-				Artist: "Radiohead", Album: "OK Computer OKNOTOK 1997 2017", AlbumRef: boardDiscsRef, Format: format,
+				Artist: "Radiohead", Album: "OK Computer OKNOTOK 1997 2017", AlbumRef: boardDiscsRef, Format: encoding,
 				Year: 2017, Disc: disc + 1, Number: i + 1, Duration: song.length,
 			})
 			length += song.length

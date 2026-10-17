@@ -64,7 +64,7 @@ func TestSettingsAdd(t *testing.T) {
 
 	assert.Equal(t, []string{themeSetting + "=dusk", appearanceSetting + "=" + appearanceAuto}, rig.store.writes)
 	assert.Equal(t, "dusk/"+appearanceAuto, rig.applied[len(rig.applied)-1])
-	assert.Equal(t, kept, rig.state.choices[rig.state.list.cursor].theme)
+	assert.Equal(t, kept, rig.state.choices[rig.state.list.Cursor].theme)
 	assert.Equal(t, rig.state.pick, rig.state.kept)
 }
 

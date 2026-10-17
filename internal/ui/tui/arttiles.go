@@ -7,6 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // artWant is one art tile the frame shows: an album, the tile's size, and the panel behind it.
@@ -35,7 +37,7 @@ func (m *Model) loadArt() tea.Cmd {
 		return nil
 	}
 
-	covers.follow(m.palette.theme)
+	covers.follow(m.palette.Theme)
 
 	wanted := m.wantedArt()
 	covers.memo.bound(len(wanted))
@@ -43,7 +45,7 @@ func (m *Model) loadArt() tea.Cmd {
 	var cmds []tea.Cmd
 
 	for _, want := range wanted {
-		key, ok := covers.key(want.source, want.album, want.size, m.palette.theme.Color(want.bg))
+		key, ok := covers.key(want.source, want.album, want.size, m.palette.Theme.Color(want.bg))
 		if !ok || covers.memo.touch(key) || covers.pending[key] || covers.waiting(key) {
 			continue
 		}
@@ -68,7 +70,7 @@ func (m *Model) loadArt() tea.Cmd {
 // Returns:
 //   - []artWant: the tiles, in no particular order.
 func (m *Model) wantedArt() []artWant {
-	if modeFor(m.width, m.height) != modeFull {
+	if layout.For(m.width, m.height) != layout.Full {
 		return nil
 	}
 
@@ -123,15 +125,15 @@ func (m *Model) panelArt() []artWant {
 //   - []artWant: the tiles of the loaded albums in view.
 func (m *Model) gridArt(sh *shelf) []artWant {
 	area := mainPanelRect(m.width, m.height)
-	size := gridSizeOf(area.width, area.height)
-	rows := cardRows(sh.albums.bound(), size.cols)
-	first := scrolled(sh.grid.top, sh.albumList.cursor/size.cols, size.rows, rows) * size.cols
+	size := gridSizeOf(area.Width, area.Height)
+	rows := paging.CardRows(sh.albums.Bound(), size.cols)
+	first := paging.Scrolled(sh.grid.top, sh.albumList.Cursor/size.cols, size.rows, rows) * size.cols
 	cards := size.cols * size.rows
 
 	wanted := make([]artWant, 0, cards)
 
 	for i := first; i < first+cards; i++ {
-		if album, ok := sh.albums.row(i); ok {
+		if album, ok := sh.albums.Row(i); ok {
 			wanted = append(wanted, artWant{
 				source: album.Source, album: album.Ref, bg: theme.Background, size: cardTile(),
 			})

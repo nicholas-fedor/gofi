@@ -15,7 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // sourceCard is one card of the Sources view as it is drawn.
@@ -122,7 +124,7 @@ func (s *sourcesState) albums(key string) string {
 		return ""
 	}
 
-	return plural(total, "album")
+	return format.Plural(total, "album")
 }
 
 // cards returns the cards of every source, in display order, with the cursor's card focused.
@@ -175,10 +177,10 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 		parts = append(parts, homeShort(folder))
 	}
 
-	status := cardStatus{mark: glyphStatus, word: readyCopy, tone: theme.Success}
+	status := cardStatus{mark: style.GlyphStatus, word: readyCopy, tone: theme.Success}
 	if s.local.scanning {
 		status = cardStatus{
-			mark: glyphStatus, word: scanningCopy + " " + strconv.Itoa(s.local.percent) + "%", tone: theme.Accent,
+			mark: style.GlyphStatus, word: scanningCopy + " " + strconv.Itoa(s.local.percent) + "%", tone: theme.Accent,
 		}
 	}
 
@@ -197,7 +199,7 @@ func (s *sourcesState) localCard(src *Source) sourceCard {
 
 	return sourceCard{
 		status: status, name: src.Name, kind: filesCopy,
-		details: joinDetails(strings.Join(parts, separator), s.albums(src.Key), watching, searchWord(src)),
+		details: joinDetails(strings.Join(parts, style.Separator), s.albums(src.Key), watching, searchWord(src)),
 		stored:  noCredentialsCopy, buttons: []string{editButtonCopy}, focused: false,
 	}
 }
@@ -246,24 +248,24 @@ func (s *sourcesState) serverCard(src *Source) sourceCard {
 //   - cardStatus: the mark, the word and their color.
 func (s *sourcesState) statusOf(src *Source) cardStatus {
 	if _, running := s.testing[src.Key]; running {
-		return cardStatus{mark: glyphLoading, word: checkingCopy, tone: theme.Accent}
+		return cardStatus{mark: style.GlyphLoading, word: checkingCopy, tone: theme.Accent}
 	}
 
 	switch src.Status {
 	case StatusConnected:
-		return cardStatus{mark: glyphStatus, word: connectedCopy, tone: theme.Success}
+		return cardStatus{mark: style.GlyphStatus, word: connectedCopy, tone: theme.Success}
 	case StatusSignIn:
 		word := signInCopy
 		if src.Kind == accounts.KindPlex {
 			word = notLinkedCopy
 		}
 
-		return cardStatus{mark: glyphSignIn, word: word, tone: theme.Warning}
+		return cardStatus{mark: style.GlyphSignIn, word: word, tone: theme.Warning}
 	case StatusOffline:
-		return cardStatus{mark: glyphFailed, word: offlineCopy, tone: theme.Error}
+		return cardStatus{mark: style.GlyphFailed, word: offlineCopy, tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot, as in the sidebar.
-		return cardStatus{mark: glyphStatus, word: notCheckedCopy, tone: theme.TextDim}
+		return cardStatus{mark: style.GlyphStatus, word: notCheckedCopy, tone: theme.TextDim}
 	}
 }
 

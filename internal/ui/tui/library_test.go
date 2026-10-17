@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // browsingModel builds an 80x24 model over the browsers, without sending it a window size, so
@@ -162,7 +163,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 	assert.True(t, counted)
 	assert.Equal(t, 10, count, "the local files count their albums from the start")
 
-	length, more := m.view.shelf.albums.length()
+	length, more := m.view.shelf.albums.Length()
 	assert.Zero(t, length)
 	assert.True(t, more)
 	assert.Equal(t, localName, m.view.shelf.source)
@@ -180,11 +181,11 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	drain(t, m, cmd)
 
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: defaultPageSize}}, files.queries)
+	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries)
 	assert.Equal(t, []error{nil}, files.albumCtxErrs)
 	assert.Empty(t, server.queries, "no server is asked until it is chosen")
 
-	length, more := m.view.shelf.albums.length()
+	length, more := m.view.shelf.albums.Length()
 	assert.Equal(t, 40, length)
 	assert.False(t, more)
 
@@ -211,7 +212,7 @@ func TestScrollPrefetches(t *testing.T) {
 		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 	}
 
-	assert.Equal(t, 39, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 39, m.view.shelf.albumList.Cursor)
 	assert.Equal(t, []int{0, 100}, files.offsets(), "row 39 plus the prefetch reaches the second page")
 
 	pressAndLoad(t, m, keyRune('j'))
@@ -246,13 +247,13 @@ func TestSwitchDropsStalePages(t *testing.T) {
 	})
 	assert.Nil(t, cmd)
 
-	length, more := m.view.shelf.albums.length()
+	length, more := m.view.shelf.albums.Length()
 	assert.Zero(t, length, "neither stale page landed")
 	assert.True(t, more)
 
 	drain(t, m, fresh)
 
-	album, ok := m.view.shelf.albums.row(0)
+	album, ok := m.view.shelf.albums.Row(0)
 	require.True(t, ok)
 	assert.Equal(t, "server:1", album.Source)
 	assert.Equal(t, []error{nil}, server.albumCtxErrs)
@@ -276,7 +277,7 @@ func TestLoadFailure(t *testing.T) {
 	drain(t, m, cmd)
 	pressAndLoad(t, m, keyRune(']'))
 
-	require.ErrorIs(t, m.view.shelf.albums.err, errRefused)
+	require.ErrorIs(t, m.view.shelf.albums.Err(), errRefused)
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
@@ -346,7 +347,7 @@ func TestPageReports(t *testing.T) {
 
 			require.True(t, m.lineup.next())
 
-			m.view.shelf.albums.missing(0, listRows(24))
+			m.view.shelf.albums.Missing(0, listRows(24))
 
 			_, gen := m.lineup.generation()
 			if tt.stale {

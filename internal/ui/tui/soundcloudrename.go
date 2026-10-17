@@ -10,6 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // soundcloudRenameDialog is the Edit dialog of a SoundCloud source: its name alone, since
@@ -128,7 +131,7 @@ func (d *soundcloudRenameDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *soundcloudRenameDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *soundcloudRenameDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(renameFields), pal)
 	at := d.focus.at
 
@@ -168,9 +171,9 @@ func (d *soundcloudRenameDialog) gaps() []int {
 //   - bool: whether the dialog closed.
 func (d *soundcloudRenameDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

@@ -85,7 +85,7 @@ func TestNowPlayingViewGainColors(t *testing.T) {
 	st.Gain = playback.AppliedGain{DB: -0.3, Peak: 1.04, Source: playback.GainFromTrack, Limited: true}
 	row := strings.Split(nowViewCanvasOn(t, nowViewBoardWidth, nowViewBoardHeight, &st, nowViewOutput).Render(), "\n")[8]
 	on := func(fg theme.Token) string {
-		return styleCode(t, pal.style(fg, theme.Background, false))
+		return styleCode(t, pal.Style(fg, theme.Background, false))
 	}
 
 	assert.Equal(t, on(theme.TextDim), styleAt(t, row, nowViewGainLabel))

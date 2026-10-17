@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // paneLook is where the cursor of a section's pane is, as it is drawn.
@@ -36,18 +38,18 @@ type paneSpot struct {
 //   - lines: the section's lines.
 //   - look: where the cursor is.
 //   - pal: the styles to draw with.
-func drawPane(cv *canvas.Canvas, pane *rect, lines []paneLine, look *paneLook, pal *palette) {
+func drawPane(cv *canvas.Canvas, pane *layout.Rect, lines []paneLine, look *paneLook, pal *style.Palette) {
 	offset := 0
-	if look.cursor+borderCells > pane.height {
-		offset = min(look.cursor+borderCells-pane.height, max(len(lines)-pane.height, 0))
+	if look.cursor+style.BorderCells > pane.Height {
+		offset = min(look.cursor+style.BorderCells-pane.Height, max(len(lines)-pane.Height, 0))
 	}
 
 	stop := 0
 
 	for i := range lines {
-		row := pane.row + i - offset
-		if i >= offset && row < pane.row+pane.height {
-			line := rect{col: pane.col, row: row, width: pane.width, height: 1}
+		row := pane.Row + i - offset
+		if i >= offset && row < pane.Row+pane.Height {
+			line := layout.Rect{Col: pane.Col, Row: row, Width: pane.Width, Height: 1}
 			drawPaneLine(cv, &line, &lines[i], &paneSpot{stop: stop, cursor: i == look.cursor, button: look.button},
 				pal)
 		}
@@ -68,27 +70,27 @@ func drawPane(cv *canvas.Canvas, pane *rect, lines []paneLine, look *paneLook, p
 //   - pl: the line.
 //   - spot: where the line sits among the lines the cursor stops on.
 //   - pal: the styles to draw with.
-func drawPaneLine(cv *canvas.Canvas, line *rect, pl *paneLine, spot *paneSpot, pal *palette) {
+func drawPaneLine(cv *canvas.Canvas, line *layout.Rect, pl *paneLine, spot *paneSpot, pal *style.Palette) {
 	if spot.cursor {
-		cv.Fill(line.col, line.row, line.width, 1, pal.cursor)
+		cv.Fill(line.Col, line.Row, line.Width, 1, pal.Cursor)
 	}
 
 	if pl.act != nil {
-		cv.Mark(line.col, line.row, line.width, 1, settingsLineZone{stop: spot.stop})
+		cv.Mark(line.Col, line.Row, line.Width, 1, settingsLineZone{stop: spot.stop})
 	}
 
 	switch pl.kind {
 	case paneRule:
-		drawRule(cv, line.col, line.row, line.width, pal.border)
+		style.DrawRule(cv, line.Col, line.Row, line.Width, pal.Border)
 	case paneHint:
-		cv.Text(line.col, line.row, canvas.Fit(pl.label, line.width), pal.dim, line.width)
+		cv.Text(line.Col, line.Row, canvas.Fit(pl.label, line.Width), pal.Dim, line.Width)
 	case paneTitle, paneRow:
 		drawPaneRow(cv, line, pl, spot, pal)
 	case paneItem:
 		drawPaneItem(cv, line, pl, spot, pal)
 	case panePath:
-		cv.Text(line.col, line.row, canvas.Fit(pl.label, pathInset-1), pal.muted, -1)
-		cv.Text(line.col+pathInset, line.row, canvas.Fit(pl.value.text, max(line.width-pathInset, 0)), pal.text, -1)
+		cv.Text(line.Col, line.Row, canvas.Fit(pl.label, pathInset-1), pal.Muted, -1)
+		cv.Text(line.Col+pathInset, line.Row, canvas.Fit(pl.value.text, max(line.Width-pathInset, 0)), pal.Text, -1)
 	case paneBlank:
 		// A blank row draws nothing.
 	default:
@@ -105,20 +107,20 @@ func drawPaneLine(cv *canvas.Canvas, line *rect, pl *paneLine, spot *paneSpot, p
 //   - pl: the line.
 //   - spot: where the line sits among the lines the cursor stops on.
 //   - pal: the styles to draw with.
-func drawPaneRow(cv *canvas.Canvas, line *rect, pl *paneLine, spot *paneSpot, pal *palette) {
-	label := pal.text
+func drawPaneRow(cv *canvas.Canvas, line *layout.Rect, pl *paneLine, spot *paneSpot, pal *style.Palette) {
+	label := pal.Text
 
 	switch {
 	case spot.cursor:
-		label = pal.cursorBold
+		label = pal.CursorBold
 	case pl.kind == paneTitle:
-		label = pal.title
+		label = pal.Title
 	default:
 		// A row away from the cursor shows its label in the body text.
 	}
 
 	start := drawPaneValue(cv, line, &pl.value, spot, pal)
-	cv.Text(line.col, line.row, canvas.Fit(pl.label, max(start-line.col-1, 0)), label, -1)
+	cv.Text(line.Col, line.Row, canvas.Fit(pl.label, max(start-line.Col-1, 0)), label, -1)
 }
 
 // drawPaneItem draws a row of a list: its first column in from the pane's edge, its other
@@ -130,29 +132,29 @@ func drawPaneRow(cv *canvas.Canvas, line *rect, pl *paneLine, spot *paneSpot, pa
 //   - pl: the line.
 //   - spot: where the line sits among the lines the cursor stops on.
 //   - pal: the styles to draw with.
-func drawPaneItem(cv *canvas.Canvas, line *rect, pl *paneLine, spot *paneSpot, pal *palette) {
+func drawPaneItem(cv *canvas.Canvas, line *layout.Rect, pl *paneLine, spot *paneSpot, pal *style.Palette) {
 	end := drawPaneValue(cv, line, &pl.value, spot, pal)
 
 	columns := append([]paneCell{{text: pl.label, at: itemInset, tone: theme.Text}}, pl.cells...)
 	for i, cell := range columns {
 		limit := end - 1
 		if i+1 < len(columns) {
-			limit = line.col + columns[i+1].at - 1
+			limit = line.Col + columns[i+1].at - 1
 		}
 
-		style := pal.style(cell.tone, theme.Background, false)
+		paint := pal.Style(cell.tone, theme.Background, false)
 
 		switch {
 		case spot.cursor && i == 0:
-			style = pal.cursorBold
+			paint = pal.CursorBold
 		case spot.cursor:
-			style = pal.cursor
+			paint = pal.Cursor
 		default:
 			// Away from the cursor, each column keeps its own color.
 		}
 
-		col := line.col + cell.at
-		cv.Text(col, line.row, canvas.Fit(cell.text, max(limit-col, 0)), style, -1)
+		col := line.Col + cell.at
+		cv.Text(col, line.Row, canvas.Fit(cell.text, max(limit-col, 0)), paint, -1)
 	}
 }
 
@@ -168,28 +170,28 @@ func drawPaneItem(cv *canvas.Canvas, line *rect, pl *paneLine, spot *paneSpot, p
 // Returns:
 //   - int: the first column the value takes, or the column after the row when it shows
 //     nothing.
-func drawPaneValue(cv *canvas.Canvas, line *rect, value *paneValue, spot *paneSpot, pal *palette) int {
-	end := line.col + line.width
+func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *paneValue, spot *paneSpot, pal *style.Palette) int {
+	end := line.Col + line.Width
 
 	switch value.kind {
 	case valueText:
-		return drawStatusText(cv, end, line.row, value, spot, pal)
+		return drawStatusText(cv, end, line.Row, value, spot, pal)
 	case valuePills:
-		return drawPills(cv, end, line.row, value, spot.stop, pal)
+		return drawPills(cv, end, line.Row, value, spot.stop, pal)
 	case valueStepper:
-		return drawStepper(cv, end, line.row, value.text, spot.stop, pal)
+		return drawStepper(cv, end, line.Row, value.text, spot.stop, pal)
 	case valueButtons:
-		return drawPaneButtons(cv, end, line.row, value.buttons, spot, pal)
+		return drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
 	case valueStatus:
-		start := drawPaneButtons(cv, end, line.row, value.buttons, spot, pal)
+		start := drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
 
-		return drawStatusText(cv, start-paneButtonGap, line.row, value, spot, pal)
+		return drawStatusText(cv, start-paneButtonGap, line.Row, value, spot, pal)
 	case valueCursorButton:
 		if !spot.cursor {
 			return end
 		}
 
-		return drawPaneButtons(cv, end, line.row, value.buttons, spot, pal)
+		return drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
 	case valueNone:
 		return end
 	default:
@@ -211,34 +213,34 @@ func drawPaneValue(cv *canvas.Canvas, line *rect, value *paneValue, spot *paneSp
 //
 // Returns:
 //   - int: the first column the buttons take.
-func drawPaneButtons(cv *canvas.Canvas, end, row int, labels []string, spot *paneSpot, pal *palette) int {
-	segments := make([]segment, 0, len(labels))
+func drawPaneButtons(cv *canvas.Canvas, end, row int, labels []string, spot *paneSpot, pal *style.Palette) int {
+	segments := make([]style.Segment, 0, len(labels))
 
 	for i, label := range labels {
-		style := pal.style(theme.Text, theme.SurfaceAlt, false)
+		paint := pal.Style(theme.Text, theme.SurfaceAlt, false)
 
-		style.Underline = spot.cursor && len(labels) > 1 && i == spot.button
+		paint.Underline = spot.cursor && len(labels) > 1 && i == spot.button
 
-		segments = append(segments, segment{style: style, text: label})
+		segments = append(segments, style.Segment{Style: paint, Text: label})
 	}
 
 	width := paneButtonGap * max(len(segments)-1, 0)
 	for _, seg := range segments {
-		width += buttonWidth(seg.text)
+		width += buttonWidth(seg.Text)
 	}
 
 	col := end - width
 	start := col
-	pad := pal.style(theme.Text, theme.SurfaceAlt, false)
+	pad := pal.Style(theme.Text, theme.SurfaceAlt, false)
 
 	for i, seg := range segments {
 		cv.Text(col, row, " ", pad, 1)
 
-		written := cv.Text(col+1, row, seg.text, seg.style, -1)
+		written := cv.Text(col+1, row, seg.Text, seg.Style, -1)
 		cv.Text(col+1+written, row, " ", pad, 1)
-		cv.Mark(col, row, written+borderCells, 1, settingsButtonZone{stop: spot.stop, button: i})
+		cv.Mark(col, row, written+style.BorderCells, 1, settingsButtonZone{stop: spot.stop, button: i})
 
-		col += written + borderCells + paneButtonGap
+		col += written + style.BorderCells + paneButtonGap
 	}
 
 	return start
@@ -257,22 +259,22 @@ func drawPaneButtons(cv *canvas.Canvas, end, row int, labels []string, spot *pan
 //
 // Returns:
 //   - int: the first column the pills take.
-func drawPills(cv *canvas.Canvas, end, row int, value *paneValue, stop int, pal *palette) int {
-	pills := make([]segment, 0, len(value.pills))
+func drawPills(cv *canvas.Canvas, end, row int, value *paneValue, stop int, pal *style.Palette) int {
+	pills := make([]style.Segment, 0, len(value.pills))
 
 	for i, label := range value.pills {
-		style := pal.style(theme.TextMuted, theme.SurfaceAlt, false)
+		paint := pal.Style(theme.TextMuted, theme.SurfaceAlt, false)
 		if i == value.chosen {
-			style = pal.style(theme.AccentFg, theme.Accent, true)
+			paint = pal.Style(theme.AccentFg, theme.Accent, true)
 		}
 
-		pills = append(pills, segment{style: style, text: " " + label + " "})
+		pills = append(pills, style.Segment{Style: paint, Text: " " + label + " "})
 	}
 
 	cols := drawRightAligned(cv, end, row, pillGap, pills)
 
 	for i := range pills {
-		cv.Mark(cols[i], row, canvas.Width(pills[i].text), 1, settingsPillZone{stop: stop, pill: i})
+		cv.Mark(cols[i], row, canvas.Width(pills[i].Text), 1, settingsPillZone{stop: stop, pill: i})
 	}
 
 	if len(cols) == 0 {
@@ -295,21 +297,21 @@ func drawPills(cv *canvas.Canvas, end, row int, value *paneValue, stop int, pal 
 //
 // Returns:
 //   - int: the first column the status takes.
-func drawStatusText(cv *canvas.Canvas, end, row int, value *paneValue, spot *paneSpot, pal *palette) int {
+func drawStatusText(cv *canvas.Canvas, end, row int, value *paneValue, spot *paneSpot, pal *style.Palette) int {
 	text := value.text
 	if value.mark != "" {
 		text = " " + text
 	}
 
-	mark, style := pal.style(value.markTone, theme.Background, false), pal.style(value.tone, theme.Background, false)
+	mark, paint := pal.Style(value.markTone, theme.Background, false), pal.Style(value.tone, theme.Background, false)
 	if spot.cursor {
-		mark, style = pal.cursor, pal.cursor
+		mark, paint = pal.Cursor, pal.Cursor
 	}
 
 	start := end - canvas.Width(value.mark) - canvas.Width(text)
 
 	cv.Text(start, row, value.mark, mark, -1)
-	cv.Text(start+canvas.Width(value.mark), row, text, style, -1)
+	cv.Text(start+canvas.Width(value.mark), row, text, paint, -1)
 
 	return start
 }
@@ -327,19 +329,19 @@ func drawStatusText(cv *canvas.Canvas, end, row int, value *paneValue, spot *pan
 //
 // Returns:
 //   - int: the first column the stepper takes.
-func drawStepper(cv *canvas.Canvas, end, row int, text string, stop int, pal *palette) int {
-	arrow, shown := pal.style(theme.TextMuted, theme.SurfaceAlt, false), pal.style(theme.Text, theme.SurfaceAlt, false)
+func drawStepper(cv *canvas.Canvas, end, row int, text string, stop int, pal *style.Palette) int {
+	arrow, shown := pal.Style(theme.TextMuted, theme.SurfaceAlt, false), pal.Style(theme.Text, theme.SurfaceAlt, false)
 
-	cols := drawRightAligned(cv, end, row, 0, []segment{
-		{style: shown, text: " "},
-		{style: arrow, text: glyphStepDown},
-		{style: shown, text: " " + text + " "},
-		{style: arrow, text: glyphStepUp},
-		{style: shown, text: " "},
+	cols := drawRightAligned(cv, end, row, 0, []style.Segment{
+		{Style: shown, Text: " "},
+		{Style: arrow, Text: style.GlyphStepDown},
+		{Style: shown, Text: " " + text + " "},
+		{Style: arrow, Text: style.GlyphStepUp},
+		{Style: shown, Text: " "},
 	})
 
-	cv.Mark(cols[0], row, borderCells, 1, settingsStepZone{stop: stop, by: -1})
-	cv.Mark(cols[3], row, borderCells, 1, settingsStepZone{stop: stop, by: 1})
+	cv.Mark(cols[0], row, style.BorderCells, 1, settingsStepZone{stop: stop, by: -1})
+	cv.Mark(cols[3], row, style.BorderCells, 1, settingsStepZone{stop: stop, by: 1})
 
 	return cols[0]
 }

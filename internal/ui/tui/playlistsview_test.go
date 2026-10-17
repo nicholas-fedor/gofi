@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // refreshingPlaylists is a server's browser that keeps its answers, as the listing cache does,
@@ -41,17 +42,17 @@ func TestPlaylistsState(t *testing.T) {
 	assert.Empty(t, lists.key)
 
 	deliver(lists.shelf.albums, 0, boardPlaylistPage())
-	lists.shelf.albumList = list{cursor: 3, offset: 1}
+	lists.shelf.albumList = paging.Position{Cursor: 3, Offset: 1}
 	lists.shelf.detail = likedMusicDetail(t)
 
 	lists.show(&Source{Key: boardServerKey, Name: boardServerName})
 
 	after, next := lists.generation()
-	length, more := lists.shelf.albums.length()
+	length, more := lists.shelf.albums.Length()
 
 	assert.Equal(t, boardServerKey, lists.key)
 	assert.Equal(t, boardServerName, lists.shelf.source)
-	assert.Equal(t, list{cursor: 0, offset: 0}, lists.shelf.albumList)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, lists.shelf.albumList)
 	assert.Nil(t, lists.shelf.detail)
 	assert.Zero(t, length)
 	assert.True(t, more, "the new listing has not loaded")

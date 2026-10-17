@@ -66,7 +66,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 		return true
 	case "playlists-120x36-soundcloud":
 		// The board highlights Late Night Drive, the third playlist.
-		vw.lists.shelf.albumList.cursor = 2
+		vw.lists.shelf.albumList.Cursor = 2
 	case "search-120x36-soundcloud":
 		vw.search = soundcloudSearchState(t, searchRows(36))
 		vw.searching = true

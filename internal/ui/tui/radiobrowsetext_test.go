@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestBrowseLayout covers the columns of the 120x36 Browse board, and a panel too narrow for the
@@ -16,7 +18,7 @@ import (
 func TestBrowseLayout(t *testing.T) {
 	t.Parallel()
 
-	inside := rect{col: radioBoardCol + 1, row: 0, width: radioBoardWidth - borderCells, height: 1}
+	inside := layout.Rect{Col: radioBoardCol + 1, Row: 0, Width: radioBoardWidth - style.BorderCells, Height: 1}
 	cols := browseLayout(&inside)
 
 	// tests lists each column's first cell and width on the board.
@@ -40,7 +42,7 @@ func TestBrowseLayout(t *testing.T) {
 
 	assert.Len(t, cols.all(), len(tests))
 
-	narrow := browseLayout(&rect{col: 0, row: 0, width: 30, height: 1})
+	narrow := browseLayout(&layout.Rect{Col: 0, Row: 0, Width: 30, Height: 1})
 	assert.Zero(t, narrow.station.width)
 	assert.Zero(t, narrow.tags.width)
 }

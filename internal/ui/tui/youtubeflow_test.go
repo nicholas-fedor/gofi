@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestProbeStatus covers the status line of each thing the check of yt-dlp can find: yt-dlp and
@@ -101,7 +102,7 @@ func TestYouTubeFailedStatus(t *testing.T) {
 	}
 
 	for _, text := range []string{badProfileCopy, badClientCopy, deniedCopy, apiDisabledCopy, quotaCopy} {
-		assert.LessOrEqual(t, len([]rune(text)), youtubeWidth-dialogInsets-borderCells, "%q fits the line", text)
+		assert.LessOrEqual(t, len([]rune(text)), youtubeWidth-dialogInsets-style.BorderCells, "%q fits the line", text)
 	}
 }
 

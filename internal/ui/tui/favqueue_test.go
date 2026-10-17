@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // queueMarkCol is the cell of the Queue view's marker at 120 columns, where the board shows the
@@ -88,7 +90,7 @@ func TestQueueFavorite(t *testing.T) {
 
 	r, items := queueRig(t)
 
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 	r.key(t, "*")
 
 	assert.True(t, r.m.view.marks.is(trackMark(items[1].Source, items[1].Ref)))
@@ -99,7 +101,7 @@ func TestQueueFavorite(t *testing.T) {
 	assert.Contains(t, toastTitles(r.m), toastUnfavoredTitle+" | Teardrop · Massive Attack")
 	assert.Equal(t, " ", queueMark(t, r.m, "Teardrop"))
 
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 	r.key(t, "*")
 
 	station, err := r.favs.Station(t.Context(), "Groove Salad")
@@ -110,10 +112,10 @@ func TestQueueFavorite(t *testing.T) {
 	assert.True(t, found[station.Key()], "a queued stream is its station")
 	assert.Equal(t, glyphFavorite, queueMark(t, r.m, "Groove Salad"))
 
-	r.key(t, upKey)
-	r.key(t, upKey)
+	r.key(t, keymap.Up)
+	r.key(t, keymap.Up)
 	r.key(t, "*")
-	assert.Equal(t, glyphPlaying, queueMark(t, r.m, "Angel"), "the playing marker wins")
+	assert.Equal(t, style.GlyphPlaying, queueMark(t, r.m, "Angel"), "the playing marker wins")
 	assert.True(t, r.m.view.marks.is(trackMark(items[0].Source, items[0].Ref)))
 }
 
@@ -164,8 +166,8 @@ func TestQueueAddTo(t *testing.T) {
 
 	r, items := queueRig(t)
 
-	r.key(t, downKey)
-	r.key(t, addToKey)
+	r.key(t, keymap.Down)
+	r.key(t, keymap.AddTo)
 
 	require.True(t, r.m.view.addTo.open)
 	assert.Equal(t, "Teardrop", r.m.view.addTo.request.title)
@@ -174,9 +176,9 @@ func TestQueueAddTo(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, items[1].Ref, loaded[0].Ref)
 
-	r.key(t, escKey)
-	r.key(t, downKey)
-	r.key(t, addToKey)
+	r.key(t, keymap.Esc)
+	r.key(t, keymap.Down)
+	r.key(t, keymap.AddTo)
 
 	assert.False(t, r.m.view.addTo.open)
 	assert.Contains(t, toastTitles(r.m), toastNoStationTitle+" | "+toastNoStationBody)
@@ -208,7 +210,7 @@ func TestQueueUnavailable(t *testing.T) {
 	assert.NotContains(t, rows[at], "5:00")
 
 	col := strings.Index(rows[at], "Teardrop")
-	dim := r.m.palette.dim
+	dim := r.m.palette.Dim
 	assert.Equal(t, dim.FG, frame.StyleAt(len([]rune(rows[at][:col])), at).FG, "the row dims")
 }
 

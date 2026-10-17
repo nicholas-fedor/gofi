@@ -9,8 +9,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // scrobbleUnlinkedMsg delivers the outcome of unlinking a scrobbling service.
@@ -52,18 +55,18 @@ const (
 //   - page: the page.
 //   - tail: the text after the page, or "".
 //   - pal: the styles to draw with.
-func drawLinkIntro(cv *canvas.Canvas, box *rect, lead, page, tail string, pal *palette) {
-	col, width := box.col+dialogInset, box.width-dialogInsets
-	text := pal.style(theme.Text, theme.Surface, false)
+func drawLinkIntro(cv *canvas.Canvas, box *layout.Rect, lead, page, tail string, pal *style.Palette) {
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	text := pal.Style(theme.Text, theme.Surface, false)
 
-	link := pal.style(theme.Accent, theme.Surface, true)
+	link := pal.Style(theme.Accent, theme.Surface, true)
 
 	link.Underline = true
 
-	at := col + cv.Text(col, box.row+formTop, lead, text, width)
+	at := col + cv.Text(col, box.Row+formTop, lead, text, width)
 
-	at += cv.Text(at, box.row+formTop, page, link, max(col+width-at, 0))
-	cv.Text(at, box.row+formTop, tail, text, max(col+width-at, 0))
+	at += cv.Text(at, box.Row+formTop, page, link, max(col+width-at, 0))
+	cv.Text(at, box.Row+formTop, tail, text, max(col+width-at, 0))
 }
 
 // drawLinkForm draws a link dialog's form below its intro line: its fields, the status line,
@@ -76,12 +79,12 @@ func drawLinkIntro(cv *canvas.Canvas, box *rect, lead, page, tail string, pal *p
 //   - status: the status line.
 //   - buttons: the buttons at the right.
 //   - pal: the styles to draw with.
-func drawLinkForm(cv *canvas.Canvas, box *rect, fields []formField, status *flowStatus, buttons []button,
-	pal *palette,
+func drawLinkForm(cv *canvas.Canvas, box *layout.Rect, fields []formField, status *flowStatus, buttons []button,
+	pal *style.Palette,
 ) {
 	below := *box
 
-	below.row += linkIntroRows
+	below.Row += linkIntroRows
 
 	drawForm(cv, &below, fields, status, nil, buttons, pal)
 }
@@ -166,7 +169,7 @@ func (m *Model) openScrobbleUnlink(service string) {
 	case queued == 1:
 		drops = dropsCopy + "1" + queuedPlayCopy
 	case queued > 1:
-		drops = dropsCopy + thousands(queued) + queuedPlaysCopy
+		drops = dropsCopy + format.Thousands(queued) + queuedPlaysCopy
 	default:
 		// No play waits.
 	}

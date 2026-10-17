@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // helpState is the state of the help overlay, which lists the keys over whatever shows under it.
@@ -36,10 +38,8 @@ type helpEntry struct {
 
 // Keys and copy of the help overlay, from the help overlay board.
 const (
-	// helpKey opens the help overlay, and closes it while it shows.
-	helpKey = "?"
 	// helpCloseKey closes the help overlay, as its footer says.
-	helpCloseKey = escKey
+	helpCloseKey = keymap.Esc
 	// helpTitle is the title in the top border of the overlay.
 	helpTitle = "Keyboard shortcuts"
 	// helpClose is the close hint at the right of the footer.
@@ -59,15 +59,15 @@ const (
 //   - bool: whether the overlay took the key press, so it goes no further.
 func (h *helpState) key(key string) bool {
 	if !h.open {
-		h.open = key == helpKey
+		h.open = key == keymap.Help
 
 		return h.open
 	}
 
 	switch key {
-	case helpKey, helpCloseKey:
+	case keymap.Help, helpCloseKey:
 		h.open = false
-	case quitKey:
+	case keymap.Quit:
 		return false
 	default:
 		// Every other key waits for the overlay to close.
@@ -97,33 +97,33 @@ func helpGroups() []helpGroup {
 
 	return []helpGroup{
 		{title: "GLOBAL", entries: []helpEntry{
-			{caps: helpKey, text: "this help", keys: []string{helpKey}},
-			{caps: searchOpenKey, text: "search", keys: []string{searchOpenKey}},
+			{caps: keymap.Help, text: "this help", keys: []string{keymap.Help}},
+			{caps: keymap.Search, text: "search", keys: []string{keymap.Search}},
 			{caps: lowest.key() + viewsDash + highest.key(), text: "library views", keys: viewKeys},
-			{caps: nextPanelKey, text: "next panel", keys: []string{nextPanelKey}},
+			{caps: keymap.NextFocus, text: "next panel", keys: []string{keymap.NextFocus}},
 			{caps: "q", text: "quit", keys: []string{"q"}},
-			{caps: refreshKey, text: "refresh source", keys: []string{refreshKey}},
-			{caps: sourceMenuKey, text: "source menu", keys: []string{sourceMenuKey}},
-			{caps: sortMenuKey, text: "sort menu", keys: []string{sortMenuKey}},
+			{caps: keymap.Refresh, text: "refresh source", keys: []string{keymap.Refresh}},
+			{caps: keymap.SourceMenu, text: "source menu", keys: []string{keymap.SourceMenu}},
+			{caps: keymap.SortMenu, text: "sort menu", keys: []string{keymap.SortMenu}},
 		}},
 		{title: "PLAYBACK", entries: []helpEntry{
-			{caps: spaceKey, text: "play / pause", keys: []string{spaceKey}},
+			{caps: keymap.Space, text: "play / pause", keys: []string{keymap.Space}},
 			{caps: "n  p", text: "next / prev track", keys: []string{"n", "p"}},
-			{caps: "← →", text: seek, keys: []string{leftKey, rightKey}},
+			{caps: "← →", text: seek, keys: []string{keymap.Left, keymap.Right}},
 			{caps: "+ −", text: "volume", keys: []string{"+", "=", "-"}},
 			{caps: "s  r", text: "shuffle / repeat", keys: []string{"s", "r"}},
 			{caps: "m", text: "mute", keys: []string{"m"}},
 		}},
 		{title: "LISTS", entries: []helpEntry{
-			{caps: "↑↓ j k", text: "move", keys: []string{upKey, downKey, "j", "k"}},
-			{caps: enterKey, text: "open / play", keys: []string{enterKey}},
-			{caps: addKey, text: "add to queue", keys: []string{addKey}},
-			{caps: addAlbumKey, text: "add album", keys: []string{addAlbumKey, addAlbumShiftKey}},
+			{caps: "↑↓ j k", text: "move", keys: []string{keymap.Up, keymap.Down, "j", "k"}},
+			{caps: keymap.Enter, text: "open / play", keys: []string{keymap.Enter}},
+			{caps: keymap.Add, text: "add to queue", keys: []string{keymap.Add}},
+			{caps: keymap.AddAlbum, text: "add album", keys: []string{keymap.AddAlbum, keymap.AddAlbumShift}},
 			{caps: viewToggleKey, text: "list / grid", keys: []string{viewToggleKey}},
-			{caps: escKey, text: "back", keys: []string{escKey}},
+			{caps: keymap.Esc, text: "back", keys: []string{keymap.Esc}},
 			{caps: "[ ]", text: "change source", keys: []string{"[", "]"}},
-			{caps: favoriteKey, text: "favorite", keys: []string{favoriteKey}},
-			{caps: addToKey, text: "add to playlist", keys: []string{addToKey, addToShiftKey}},
+			{caps: keymap.Favorite, text: "favorite", keys: []string{keymap.Favorite}},
+			{caps: keymap.AddTo, text: "add to playlist", keys: []string{keymap.AddTo, keymap.AddToShift}},
 		}},
 	}
 }

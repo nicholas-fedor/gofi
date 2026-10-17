@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // sidebarCanvas draws the sidebar alone on a canvas as wide as it, with the sidebar from the
@@ -22,9 +23,9 @@ func sidebarCanvas(t *testing.T, height int, st *playback.State, vw *view) *canv
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(sidebarWidth, height, pal.base)
+	cv := canvas.New(sidebarWidth, height, pal.Base)
 
-	drawSidebar(cv, &rect{col: 0, row: fullTop, width: sidebarWidth, height: height - fullTop}, st, vw, pal)
+	drawSidebar(cv, &layout.Rect{Col: 0, Row: fullTop, Width: sidebarWidth, Height: height - fullTop}, st, vw, pal)
 
 	return cv
 }
@@ -122,7 +123,7 @@ func TestSidebarFit(t *testing.T) {
 	}
 
 	// The lowest full layout's sidebar is 21 rows tall.
-	rows := strings.Split(sidebarCanvas(t, fullMinHeight-nowPlayingRows, &playback.State{}, &vw).Plain(), "\n")
+	rows := strings.Split(sidebarCanvas(t, layout.FullMinHeight-nowPlayingRows, &playback.State{}, &vw).Plain(), "\n")
 
 	assert.Equal(t, "│  ≡ Queue           5 │", rows[6], "an empty queue has no length")
 	assert.Equal(t, "│▎ ● a very lo…  1,046 │", rows[10], "the name keeps two cells before the count")
@@ -149,23 +150,23 @@ func TestSidebarColors(t *testing.T) {
 		style canvas.Style
 		row   int
 	}{
-		{text: "Library", row: 1, style: pal.style(theme.TextMuted, theme.Surface, true)},
-		{text: "╭", row: 1, style: pal.style(theme.Border, theme.Surface, false)},
-		{text: "♫", row: 2, style: pal.style(theme.TextMuted, theme.Surface, false)},
-		{text: "Artists", row: 2, style: pal.style(theme.Text, theme.Surface, false)},
-		{text: "▎", row: 3, style: pal.style(theme.Accent, theme.SelectionBg, false)},
-		{text: "◉", row: 3, style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
-		{text: "Albums", row: 3, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
-		{text: "◇", row: 5, style: pal.style(theme.TextMuted, theme.Surface, false)},
-		{text: "18", row: 6, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "SOURCES", row: 9, style: pal.style(theme.TextDim, theme.Surface, true)},
-		{text: "Local", row: 10, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
-		{text: "●", row: 11, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "●", row: 12, style: pal.style(theme.Success, theme.Surface, false)},
-		{text: "2,104", row: 12, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "sign in", row: 13, style: pal.style(theme.Warning, theme.Surface, false)},
-		{text: "Add source", row: 14, style: pal.style(theme.TextDim, theme.Surface, false)},
-		{text: "⚙", row: 28, style: pal.style(theme.TextMuted, theme.Surface, false)},
+		{text: "Library", row: 1, style: pal.Style(theme.TextMuted, theme.Surface, true)},
+		{text: "╭", row: 1, style: pal.Style(theme.Border, theme.Surface, false)},
+		{text: "♫", row: 2, style: pal.Style(theme.TextMuted, theme.Surface, false)},
+		{text: "Artists", row: 2, style: pal.Style(theme.Text, theme.Surface, false)},
+		{text: "▎", row: 3, style: pal.Style(theme.Accent, theme.SelectionBg, false)},
+		{text: "◉", row: 3, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "Albums", row: 3, style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "◇", row: 5, style: pal.Style(theme.TextMuted, theme.Surface, false)},
+		{text: "18", row: 6, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "SOURCES", row: 9, style: pal.Style(theme.TextDim, theme.Surface, true)},
+		{text: "Local", row: 10, style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "●", row: 11, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "●", row: 12, style: pal.Style(theme.Success, theme.Surface, false)},
+		{text: "2,104", row: 12, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "sign in", row: 13, style: pal.Style(theme.Warning, theme.Surface, false)},
+		{text: "Add source", row: 14, style: pal.Style(theme.TextDim, theme.Surface, false)},
+		{text: "⚙", row: 28, style: pal.Style(theme.TextMuted, theme.Surface, false)},
 	}
 
 	for _, tt := range tests {

@@ -164,6 +164,6 @@ func availableQueue(
 // Returns:
 //   - bool: whether enter plays nothing.
 func (s *albumDetailState) heldBack() bool {
-	return s.playlist && !videoSource(s.album.Source) && s.pos.cursor < len(s.tracks) &&
-		isGone(s.gone, &s.tracks[s.pos.cursor])
+	return s.playlist && !videoSource(s.album.Source) && s.pos.Cursor < len(s.tracks) &&
+		isGone(s.gone, &s.tracks[s.pos.Cursor])
 }

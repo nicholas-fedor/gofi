@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestSoundCloudDialogKeys covers the keys of the Add SoundCloud form: typing fills the field in
@@ -29,11 +30,11 @@ func TestSoundCloudDialogKeys(t *testing.T) {
 	d.key("a", "a")
 	assert.Equal(t, "a", d.id.text())
 
-	_, closed := d.key(enterKey, "")
+	_, closed := d.key(keymap.Enter, "")
 	assert.False(t, closed)
 	assert.Equal(t, soundcloudSecretControl, d.focus.at, "enter on the client ID moves on")
 
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: missingCopy + clientSecretWhat, tone: toneFailed}, d.status)
 
@@ -55,16 +56,16 @@ func TestSoundCloudDialogKeys(t *testing.T) {
 		assert.Equal(t, step.want, d.focus.at, "after %s", step.key)
 	}
 
-	_, closed = d.key(enterKey, "")
+	_, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = d.key(escKey, "")
+	_, closed = d.key(keymap.Esc, "")
 	assert.True(t, closed, "esc closes the dialog")
 
 	d.id.wipe()
 	d.focus.at = soundcloudAddControl
 
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: missingCopy + clientIDWhat, tone: toneFailed}, d.status)
 }
@@ -78,10 +79,10 @@ func TestSoundCloudDialogStart(t *testing.T) {
 	adder := newFakeSoundCloud(t)
 	d := soundcloudFormDialog(t, adder)
 
-	start, _ := d.key(enterKey, "")
+	start, _ := d.key(keymap.Enter, "")
 	require.NotNil(t, start)
 
-	again, _ := d.key(enterKey, "")
+	again, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, again, "a start in flight starts nothing more")
 
 	wait, _, ok := d.land(start())
@@ -109,7 +110,7 @@ func TestSoundCloudDialogWaitKeys(t *testing.T) {
 	d.key("tab", "")
 	assert.Equal(t, soundcloudCopyControl, d.focus.at)
 
-	copied, closed := d.key(enterKey, "")
+	copied, closed := d.key(keymap.Enter, "")
 	require.NotNil(t, copied)
 	assert.False(t, closed)
 	assert.Equal(t, tea.SetClipboard(d.link.URL())(), copied(), "Copy link copies the sign-in page's link")

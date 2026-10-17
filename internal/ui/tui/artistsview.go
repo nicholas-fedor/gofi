@@ -9,6 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // artistsCellKind is how a value of a row is drawn.
@@ -63,7 +66,7 @@ type artistsColumn struct {
 	// lines are the visible lines, from the top one down.
 	lines []artistsLine
 	// area holds the column's cells, from its header down to the last row its divider reaches.
-	area rect
+	area layout.Rect
 	// first is the place in the column's listing of the row the first line shows.
 	first int
 	// cursor is the position of the cursor row in lines, which may fall outside them.
@@ -129,9 +132,9 @@ const (
 
 // Copy of the lines of the Artists view that hold no row.
 const (
-	// artistsLoadingArtists follows glyphLoading while the first page of artists loads.
+	// artistsLoadingArtists follows style.GlyphLoading while the first page of artists loads.
 	artistsLoadingArtists = " loading artists"
-	// artistsLoadingAlbums follows glyphLoading while the first page of an artist's albums loads.
+	// artistsLoadingAlbums follows style.GlyphLoading while the first page of an artist's albums loads.
 	artistsLoadingAlbums = " loading albums"
 	// artistsUnlistedCopy says the source cannot list its artists.
 	artistsUnlistedCopy = "no artist list"
@@ -150,15 +153,15 @@ const (
 //
 // Returns:
 //   - artistsColumn: the column.
-func (s *artistsState) column(pane artistsPane, area *rect, playing *playback.Item) artistsColumn {
-	visible := area.height - headerRows
-	inner, end := area.col+artistsInset, area.col+area.width-artistsInset
+func (s *artistsState) column(pane artistsPane, area *layout.Rect, playing *playback.Item) artistsColumn {
+	visible := area.Height - headerRows
+	inner, end := area.Col+artistsInset, area.Col+area.Width-artistsInset
 	pos := s.position(pane)
-	offset := scrolled(pos.offset, pos.cursor, visible, s.count(pane))
+	offset := paging.Scrolled(pos.Offset, pos.Cursor, visible, s.count(pane))
 
 	col := artistsColumn{
 		title: "", count: "", loading: "", cells: nil, lines: nil, area: *area, first: offset,
-		cursor: pos.cursor - offset, mark: artistsPlain,
+		cursor: pos.Cursor - offset, mark: artistsPlain,
 	}
 
 	switch {
@@ -194,7 +197,7 @@ func (s *artistsState) column(pane artistsPane, area *rect, playing *playback.It
 			number = max(number, canvas.Width(each))
 		}
 
-		length, title := end-lengthWidth, area.col+artistsTitleInset+number-artistsNumberWidth
+		length, title := end-lengthWidth, area.Col+artistsTitleInset+number-artistsNumberWidth
 
 		col.title, col.loading = tabTracks.title(), loadingTracksCopy
 		col.cells = []artistsCell{
@@ -224,17 +227,17 @@ func (s *artistsState) column(pane artistsPane, area *rect, playing *playback.It
 //   - menu: the source menu.
 //   - marks: which artists, albums and tracks are favorites.
 //   - pal: the styles to draw with.
-func drawArtists(cv *canvas.Canvas, area *rect, st *playback.State, artists *artistsState, menu *sourceMenu,
-	marks *favoriteMarks, pal *palette,
+func drawArtists(cv *canvas.Canvas, area *layout.Rect, st *playback.State, artists *artistsState, menu *sourceMenu,
+	marks *favoriteMarks, pal *style.Palette,
 ) {
-	spec := artistsPanel(artists, menu, area.width, pal)
-	inside := drawPanel(cv, area, &spec, pal)
+	spec := artistsPanel(artists, menu, area.Width, pal)
+	inside := style.DrawPanel(cv, area, &spec, pal)
 	panes := artistsPanes(&inside)
-	divider := pal.style(theme.Border, theme.Background, false)
+	divider := pal.Style(theme.Border, theme.Background, false)
 
 	for _, pane := range panes[:artistsColumns-1] {
-		for row := pane.row; row < pane.row+pane.height; row++ {
-			cv.Text(pane.col+pane.width, row, edgeVertical, divider, 1)
+		for row := pane.Row; row < pane.Row+pane.Height; row++ {
+			cv.Text(pane.Col+pane.Width, row, style.EdgeVertical, divider, 1)
 		}
 	}
 
@@ -266,23 +269,23 @@ func drawArtists(cv *canvas.Canvas, area *rect, st *playback.State, artists *art
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - panelSpec: the panel's title, count and menus.
-func artistsPanel(artists *artistsState, menu *sourceMenu, width int, pal *palette) panelSpec {
-	var menus []segment
+//   - style.Panel: the panel's title, count and menus.
+func artistsPanel(artists *artistsState, menu *sourceMenu, width int, pal *style.Palette) style.Panel {
+	var menus []style.Segment
 
 	if artists.source != "" {
-		menus = []segment{sourcePicker(artists.source, menu, pal)}
+		menus = []style.Segment{sourcePicker(artists.source, menu, pal)}
 
 		if wide(width) {
-			label := segment{style: pal.style(theme.TextDim, theme.Background, false), text: sourcePrefix}
+			label := style.Segment{Style: pal.Style(theme.TextDim, theme.Background, false), Text: sourcePrefix}
 
 			menus = slices.Insert(menus, 0, label)
 		}
 	}
 
-	return panelSpec{
-		title: tabArtists.title(), count: countText(artists.artists), footer: "", background: theme.Background,
-		toolbar: nil, menus: menus, countCells: 0, dashes: 0, focused: true,
+	return style.Panel{
+		Title: tabArtists.title(), Count: countText(artists.artists), Footer: "", Background: theme.Background,
+		Toolbar: nil, Menus: menus, CountCells: 0, Dashes: 0, Focused: true,
 	}
 }
 
@@ -294,15 +297,15 @@ func artistsPanel(artists *artistsState, menu *sourceMenu, width int, pal *palet
 //   - inside: the inside of the panel.
 //
 // Returns:
-//   - [artistsColumns]rect: the columns, left to right, each from its header down.
-func artistsPanes(inside *rect) [artistsColumns]rect {
+//   - [artistsColumns]layout.Rect: the columns, left to right, each from its header down.
+func artistsPanes(inside *layout.Rect) [artistsColumns]layout.Rect {
 	shares := [artistsColumns]int{artistsArtistsShare, artistsAlbumsShare, artistsTracksShare}
 	total := artistsArtistsShare + artistsAlbumsShare + artistsTracksShare
-	width := max(inside.width-1-(artistsColumns-1), 0)
+	width := max(inside.Width-1-(artistsColumns-1), 0)
 
-	var panes [artistsColumns]rect
+	var panes [artistsColumns]layout.Rect
 
-	col, used := inside.col, 0
+	col, used := inside.Col, 0
 
 	for i, share := range shares {
 		cells := width * share / total
@@ -310,7 +313,7 @@ func artistsPanes(inside *rect) [artistsColumns]rect {
 			cells = width - used
 		}
 
-		panes[i] = rect{col: col, row: inside.row, width: cells, height: max(inside.height-1, 0)}
+		panes[i] = layout.Rect{Col: col, Row: inside.Row, Width: cells, Height: max(inside.Height-1, 0)}
 
 		col, used = col+cells+1, used+cells
 	}

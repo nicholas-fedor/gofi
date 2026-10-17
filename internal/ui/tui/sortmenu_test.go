@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // TestSortMenuOrders covers the order a listing uses: the chosen order where the source offers
@@ -98,9 +100,9 @@ func TestRandomSampleTotal(t *testing.T) {
 		t.Run(fmt.Sprint(order), func(t *testing.T) {
 			t.Parallel()
 
-			win := newWindow[int](defaultPageSize)
+			win := paging.NewWindow[int](paging.DefaultPageSize)
 			pages := map[int]sources.Page[int]{
-				0: sourcePage(0, defaultPageSize, defaultPageSize),
+				0: sourcePage(0, paging.DefaultPageSize, paging.DefaultPageSize),
 				1: {Items: []int{}, Total: sources.TotalUnknown},
 			}
 
@@ -108,8 +110,8 @@ func TestRandomSampleTotal(t *testing.T) {
 				deliver(win, index, pages[index])
 			}
 
-			length, more := win.length()
-			assert.Equal(t, defaultPageSize, length)
+			length, more := win.Length()
+			assert.Equal(t, paging.DefaultPageSize, length)
 			assert.False(t, more)
 		})
 	}
@@ -126,8 +128,8 @@ func TestDrawSortMenuFavorites(t *testing.T) {
 	menu.offer(local.AlbumSorts())
 	menu.liked, menu.cursor, menu.open = true, 4, true
 
-	cv := canvas.New(24, 10, pal.base)
-	drawSortMenu(cv, &rect{col: 0, row: 0, width: 24, height: 10}, 4, menu.names(artistFilter{}), &menu, pal)
+	cv := canvas.New(24, 10, pal.Base)
+	drawSortMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 24, Height: 10}, 4, menu.names(artistFilter{}), &menu, pal)
 
 	assert.Equal(t, []string{
 		"                        ",

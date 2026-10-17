@@ -6,6 +6,9 @@ package tui
 import (
 	"strconv"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Album table columns of the widest panels, from the 200x50 board.
@@ -64,9 +67,9 @@ const (
 //
 // Returns:
 //   - []column: the columns.
-func albumColumns(area *rect) []column {
+func albumColumns(area *layout.Rect) []column {
 	// The last column ends one cell before the border, as the rule below the header does.
-	right := area.col + area.width - 1
+	right := area.Col + area.Width - 1
 	if columns, ok := genreColumns(area, right); ok {
 		return columns
 	}
@@ -74,22 +77,22 @@ func albumColumns(area *rect) []column {
 	lengthCol := right - lengthWidth
 	yearCol := lengthCol - lengthGap - yearWidth
 
-	albumCol := area.col + margin
-	albumWidth := min((yearCol-albumCol)/halves, albumMaxWidth)
-	artistCol := albumCol + albumWidth + margin
+	albumCol := area.Col + layout.Margin
+	albumWidth := min((yearCol-albumCol)/layout.Halves, albumMaxWidth)
+	artistCol := albumCol + albumWidth + layout.Margin
 
 	columns := []column{{title: "Album", col: albumCol, width: albumWidth, alignRight: false}}
 
 	var tracks []column
 
-	if wide(area.width + borderCells) {
+	if wide(area.Width + style.BorderCells) {
 		tracksCol := lengthCol - lengthGap - tracksWidth
 
 		yearCol = tracksCol - lengthGap - yearWidth
 		tracks = []column{{title: "Trk", col: tracksCol, width: tracksWidth, alignRight: true}}
 	}
 
-	artistWidth := min(yearCol-margin-artistCol, artistMaxWidth)
+	artistWidth := min(yearCol-layout.Margin-artistCol, artistMaxWidth)
 
 	columns = append(columns,
 		column{title: "Artist", col: artistCol, width: artistWidth, alignRight: false},
@@ -111,15 +114,15 @@ func albumColumns(area *rect) []column {
 // Returns:
 //   - []column: the columns, in the order of a row's cells.
 //   - bool: whether the genre has genreMinWidth cells or more, so the columns show.
-func genreColumns(area *rect, right int) ([]column, bool) {
+func genreColumns(area *layout.Rect, right int) ([]column, bool) {
 	addedCol := right - addedWidth
 	lengthCol := addedCol - lengthGap - lengthWidth
 	tracksCol := lengthCol - lengthGap - tracksWidth
 	yearCol := tracksCol - lengthGap - yearWidth
 
-	albumCol := area.col + margin
-	artistCol := albumCol + genreAlbumWidth + margin
-	genreCol := artistCol + genreArtistWidth + margin
+	albumCol := area.Col + layout.Margin
+	artistCol := albumCol + genreAlbumWidth + layout.Margin
+	genreCol := artistCol + genreArtistWidth + layout.Margin
 
 	genreWidth := yearCol - lengthGap - genreCol
 	if genreWidth < genreMinWidth {

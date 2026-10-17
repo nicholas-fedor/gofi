@@ -7,13 +7,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // albumGrid is the cover grid of the Albums tab or the Playlists view, which shows in place of
 // its list while it is on. It browses the list's rows with the list's cursor, so the same row
 // stays under the cursor when the view toggles, and enter and a act on it through the list's keys.
 type albumGrid struct {
-	// fetch asks the listed source for pages of albums or playlists, which missing has marked in
+	// fetch asks the listed source for pages of albums or playlists, which Missing has marked in
 	// flight.
 	fetch func(pages []int) tea.Cmd
 	// size is how many cards fit across and down the main panel, as fit last measured it.
@@ -42,10 +45,10 @@ const (
 	// albumCardTextRows is the title, artist and year lines below the art.
 	albumCardTextRows = 3
 	// albumCardBoxWidth is the width of a card with the outline the cursor draws around it.
-	albumCardBoxWidth = albumCardWidth + borderCells
+	albumCardBoxWidth = albumCardWidth + style.BorderCells
 	// albumCardHeight is the height of a card with its outline. Card rows follow one another with no
 	// blank row between them.
-	albumCardHeight = albumCardArtRows + albumCardTextRows + borderCells
+	albumCardHeight = albumCardArtRows + albumCardTextRows + style.BorderCells
 	// albumCardGap is the blank column between two cards.
 	albumCardGap = 1
 )
@@ -77,7 +80,7 @@ func newAlbumGrid(fetch func(pages []int) tea.Cmd) albumGrid {
 // Returns:
 //   - gridSize: the columns and rows of cards.
 func gridSizeOf(width, height int) gridSize {
-	inside, rows := width-borderCells, height-borderCells
+	inside, rows := width-style.BorderCells, height-style.BorderCells
 
 	return gridSize{
 		cols: max((inside+albumCardGap)/(albumCardBoxWidth+albumCardGap), 1),
@@ -108,7 +111,7 @@ func (g *albumGrid) fit(width, height int) {
 // Returns:
 //   - tea.Cmd: the command that fetches the pages missing around the cursor, or nil.
 //   - bool: whether the grid handled the key.
-func (g *albumGrid) key(key string, albums *window[sources.Album], pos *list) (tea.Cmd, bool) {
+func (g *albumGrid) key(key string, albums *paging.Window[sources.Album], pos *paging.Position) (tea.Cmd, bool) {
 	if key == viewToggleKey {
 		return g.toggle(albums, pos), true
 	}
@@ -117,19 +120,19 @@ func (g *albumGrid) key(key string, albums *window[sources.Album], pos *list) (t
 		return nil, false
 	}
 
-	length, _ := albums.length()
+	length, _ := albums.Length()
 
-	cursor, ok := gridMoved(pos.cursor, length, g.size, key)
+	cursor, ok := gridMoved(pos.Cursor, length, g.size, key)
 	if !ok {
 		return nil, false
 	}
 
 	// The grid scrolls from the rows it drew, which kept the cursor in view.
-	rows := cardRows(albums.bound(), g.size.cols)
+	rows := paging.CardRows(albums.Bound(), g.size.cols)
 
-	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows, rows)
-	pos.cursor = cursor
-	g.top = scrolled(g.top, cursor/g.size.cols, g.size.rows, rows)
+	g.top = paging.Scrolled(g.top, pos.Cursor/g.size.cols, g.size.rows, rows)
+	pos.Cursor = cursor
+	g.top = paging.Scrolled(g.top, cursor/g.size.cols, g.size.rows, rows)
 
 	return g.load(albums, cursor), true
 }
@@ -143,13 +146,33 @@ func (g *albumGrid) key(key string, albums *window[sources.Album], pos *list) (t
 //
 // Returns:
 //   - tea.Cmd: the fetch command, or nil when no page is missing.
-func (g *albumGrid) load(albums *window[sources.Album], cursor int) tea.Cmd {
-	pages := albums.missing(cursor, g.visible())
+func (g *albumGrid) load(albums *paging.Window[sources.Album], cursor int) tea.Cmd {
+	pages := albums.Missing(cursor, g.visible())
 	if len(pages) == 0 {
 		return nil
 	}
 
 	return g.fetch(pages)
+}
+
+// point puts the cursor on a card that a click picked, keeping the card rows that show where
+// they are.
+//
+// Parameters:
+//   - albums: the albums the grid shows.
+//   - pos: the cursor the list and the grid share.
+//   - index: the card.
+//
+// Returns:
+//   - tea.Cmd: the command that fetches the albums the grid shows, or nil.
+func (g *albumGrid) point(albums *paging.Window[sources.Album], pos *paging.Position, index int) tea.Cmd {
+	rows := paging.CardRows(albums.Bound(), g.size.cols)
+
+	g.top = paging.Scrolled(g.top, pos.Cursor/g.size.cols, g.size.rows, rows)
+	pos.Cursor = index
+	g.top = paging.Scrolled(g.top, index/g.size.cols, g.size.rows, rows)
+
+	return g.load(albums, index)
 }
 
 // toggle shows the grid in place of the list, or the list in place of the grid. The grid opens
@@ -161,15 +184,15 @@ func (g *albumGrid) load(albums *window[sources.Album], cursor int) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the command that fetches the pages the grid shows, or nil.
-func (g *albumGrid) toggle(albums *window[sources.Album], pos *list) tea.Cmd {
+func (g *albumGrid) toggle(albums *paging.Window[sources.Album], pos *paging.Position) tea.Cmd {
 	g.on = !g.on
 	if !g.on {
 		return nil
 	}
 
-	g.top = scrolled(g.top, pos.cursor/g.size.cols, g.size.rows, cardRows(albums.bound(), g.size.cols))
+	g.top = paging.Scrolled(g.top, pos.Cursor/g.size.cols, g.size.rows, paging.CardRows(albums.Bound(), g.size.cols))
 
-	return g.load(albums, pos.cursor)
+	return g.load(albums, pos.Cursor)
 }
 
 // visible returns how many cards the grid shows at once, which the albums around the cursor are
@@ -201,17 +224,17 @@ func gridMoved(cursor, count int, size gridSize, key string) (int, bool) {
 	row, col, lastRow := at/size.cols, at%size.cols, last/size.cols
 
 	switch key {
-	case "h", leftKey:
+	case "h", keymap.Left:
 		return max(at-1, 0), true
-	case "l", rightKey:
+	case "l", keymap.Right:
 		return min(at+1, last), true
 	case "g", "home":
 		return 0, true
 	case "G", "end":
 		return last, true
-	case "k", upKey:
+	case "k", keymap.Up:
 		row = max(row-1, 0)
-	case "j", downKey:
+	case "j", keymap.Down:
 		row = min(row+1, lastRow)
 	case "pgup":
 		row = max(row-size.rows, 0)

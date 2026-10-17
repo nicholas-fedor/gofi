@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // confirmDialog is a dialog that asks before an action is taken. It is drawn as the flow
@@ -17,7 +19,7 @@ type confirmDialog struct {
 	// action names the primary button, such as "Remove".
 	action string
 	// lines are the rows of text, each in its own style on the surface.
-	lines []segment
+	lines []style.Segment
 }
 
 // Dialog layout, from the flow boards.
@@ -57,33 +59,35 @@ const (
 //   - area: the panel the dialog shows over, including its border.
 //   - dialog: the dialog.
 //   - pal: the styles to draw with.
-func drawConfirm(cv *canvas.Canvas, area *rect, dialog *confirmDialog, pal *palette) {
+func drawConfirm(cv *canvas.Canvas, area *layout.Rect, dialog *confirmDialog, pal *style.Palette) {
 	cancel, action := " "+cancelCopy+" ", " "+dialog.action+" "
 
-	content := max(canvas.Width(dialog.title)+borderCells, canvas.Width(cancel)+dialogButtonGap+canvas.Width(action))
+	buttons := canvas.Width(cancel) + dialogButtonGap + canvas.Width(action)
+	content := max(canvas.Width(dialog.title)+style.BorderCells, buttons)
+
 	for _, line := range dialog.lines {
-		content = max(content, canvas.Width(line.text))
+		content = max(content, canvas.Width(line.Text))
 	}
 
-	width := min(max(content+dialogInsets, dialogMinWidth), area.width-2*dialogMargin)
+	width := min(max(content+dialogInsets, dialogMinWidth), area.Width-2*dialogMargin)
 	height := len(dialog.lines) + dialogChrome
-	box := rect{
-		col: area.col + (area.width-width)/2, row: area.row + (area.height-height)/2, width: width, height: height,
+	box := layout.Rect{
+		Col: area.Col + (area.Width-width)/2, Row: area.Row + (area.Height-height)/2, Width: width, Height: height,
 	}
 
-	surface := pal.style(theme.Text, theme.Surface, false)
+	surface := pal.Style(theme.Text, theme.Surface, false)
 	drawDialogFrame(cv, &box, dialog.title, pal)
-	cv.Mark(box.col, box.row, box.width, box.height, dialogZone{})
+	cv.Mark(box.Col, box.Row, box.Width, box.Height, dialogZone{})
 
 	textWidth := width - dialogInsets
 	for i, line := range dialog.lines {
-		cv.Text(box.col+dialogInset, box.row+dialogTextRow+i, canvas.Fit(line.text, textWidth), line.style, textWidth)
+		cv.Text(box.Col+dialogInset, box.Row+dialogTextRow+i, canvas.Fit(line.Text, textWidth), line.Style, textWidth)
 	}
 
-	row := box.row + height - 1 - dialogButtonsUp
-	end := box.col + width - dialogInset - canvas.Width(action)
+	row := box.Row + height - 1 - dialogButtonsUp
+	end := box.Col + width - dialogInset - canvas.Width(action)
 
-	cv.Text(end, row, action, pal.style(theme.AccentFg, theme.Accent, true), -1)
+	cv.Text(end, row, action, pal.Style(theme.AccentFg, theme.Accent, true), -1)
 	cv.Text(end-dialogButtonGap-canvas.Width(cancel), row, cancel, surface, -1)
 	cv.Mark(end, row, canvas.Width(action), 1, dialogButtonZone{confirm: true})
 	cv.Mark(end-dialogButtonGap-canvas.Width(cancel), row, canvas.Width(cancel), 1, dialogButtonZone{confirm: false})

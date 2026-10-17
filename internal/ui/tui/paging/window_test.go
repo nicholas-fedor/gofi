@@ -1,10 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package paging
 
 import (
 	"errors"
+	"math"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -13,14 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// testVisible is how many rows the lists in these tests show, so missing covers 80 rows on each
+// testVisible is how many rows the lists in these tests show, so Missing covers 80 rows on each
 // side of the cursor.
 const testVisible = 30
 
 // errWindowLoad stands in for a source that cannot be reached.
 var errWindowLoad = errors.New("connection refused")
 
-// sourcePage returns one page of a listing as a source with pages of defaultPageSize rows
+// sourcePage returns one page of a listing as a source with pages of DefaultPageSize rows
 // returns it. Each row holds its own index, so a lookup shows where its value came from.
 //
 // Parameters:
@@ -31,9 +33,9 @@ var errWindowLoad = errors.New("connection refused")
 // Returns:
 //   - sources.Page[int]: the page.
 func sourcePage(index, length, reported int) sources.Page[int] {
-	first := index * defaultPageSize
+	first := index * DefaultPageSize
 
-	items := make([]int, max(min(defaultPageSize, length-first), 0))
+	items := make([]int, max(min(DefaultPageSize, length-first), 0))
 	for i := range items {
 		items[i] = first + i
 	}
@@ -41,18 +43,18 @@ func sourcePage(index, length, reported int) sources.Page[int] {
 	return sources.Page[int]{Items: items, Total: reported}
 }
 
-// deliver lands a page in win as a fetch that missing asked for would.
+// deliver lands a page in win as a fetch that Missing asked for would.
 //
 // Parameters:
 //   - win: the window.
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func deliver[T any](win *window[T], index int, page sources.Page[T]) {
-	win.loading[index] = struct{}{}
-	win.store(index, page)
+func deliver[T any](win *Window[T], index int, page sources.Page[T]) {
+	win.Request(index)
+	win.Store(index, page)
 }
 
-// loadedWindow returns a window of defaultPageSize rows per page with pages of a listing landed
+// loadedWindow returns a window of DefaultPageSize rows per page with pages of a listing landed
 // in the order given.
 //
 // Parameters:
@@ -61,9 +63,9 @@ func deliver[T any](win *window[T], index int, page sources.Page[T]) {
 //   - loaded: the indexes of the pages to land, in order.
 //
 // Returns:
-//   - *window[int]: the window, with nothing in flight.
-func loadedWindow(length, reported int, loaded ...int) *window[int] {
-	win := newWindow[int](defaultPageSize)
+//   - *Window[int]: the window, with nothing in flight.
+func loadedWindow(length, reported int, loaded ...int) *Window[int] {
+	win := NewWindow[int](DefaultPageSize)
 	for _, index := range loaded {
 		deliver(win, index, sourcePage(index, length, reported))
 	}
@@ -83,29 +85,29 @@ func TestNewWindow(t *testing.T) {
 		want int
 	}{
 		{name: "given size", size: 25, want: 25},
-		{name: "zero selects the default", size: 0, want: defaultPageSize},
-		{name: "negative selects the default", size: -1, want: defaultPageSize},
+		{name: "zero selects the default", size: 0, want: DefaultPageSize},
+		{name: "negative selects the default", size: -1, want: DefaultPageSize},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			win := newWindow[int](tt.size)
-			assert.Equal(t, tt.want, win.size)
-			require.NoError(t, win.err)
+			win := NewWindow[int](tt.size)
+			assert.Equal(t, tt.want, win.Size())
+			require.NoError(t, win.Err())
 
-			rows, more := win.length()
+			rows, more := win.Length()
 			assert.Zero(t, rows)
 			assert.True(t, more, "an unknown total may have rows to come")
 
-			_, ok := win.lastPage()
+			_, ok := win.LastPage()
 			assert.False(t, ok)
 		})
 	}
 }
 
-// TestWindowMissing covers the pages missing asks for at the start, the middle and the end of a
+// TestWindowMissing covers the pages Missing asks for at the start, the middle and the end of a
 // listing: the visible rows plus prefetchRows on each side of the cursor, up to the last row once
 // the total is known, without the pages loaded or in flight. The pages it asks for go in flight.
 func TestWindowMissing(t *testing.T) {
@@ -114,9 +116,9 @@ func TestWindowMissing(t *testing.T) {
 	unknown := sources.TotalUnknown
 
 	// tests describe a window over a listing, the pages in flight from it, the cursor, and the pages
-	// missing asks for. Each window has its own listing, so the subtests share nothing.
+	// Missing asks for. Each window has its own listing, so the subtests share nothing.
 	tests := []struct {
-		win    *window[int]
+		win    *Window[int]
 		name   string
 		flying []int
 		want   []int
@@ -145,7 +147,7 @@ func TestWindowMissing(t *testing.T) {
 				tt.win.loading[index] = struct{}{}
 			}
 
-			assert.Equal(t, tt.want, tt.win.missing(tt.cursor, testVisible))
+			assert.Equal(t, tt.want, tt.win.Missing(tt.cursor, testVisible))
 			assert.Len(t, tt.win.loading, len(tt.flying)+len(tt.want))
 
 			for _, index := range tt.want {
@@ -187,7 +189,7 @@ func TestWindowStore(t *testing.T) {
 
 			win := loadedWindow(tt.length, tt.reported, tt.loaded...)
 
-			length, more := win.length()
+			length, more := win.Length()
 			assert.Equal(t, tt.want, length)
 			assert.Equal(t, tt.more, more)
 			assert.Empty(t, win.loading, "every page that landed is out of flight")
@@ -200,51 +202,51 @@ func TestWindowStore(t *testing.T) {
 func TestWindowStoreRows(t *testing.T) {
 	t.Parallel()
 
-	win := newWindow[int](defaultPageSize)
+	win := NewWindow[int](DefaultPageSize)
 	page := sourcePage(0, 1000, sources.TotalUnknown)
-	page.Items = append(page.Items, defaultPageSize)
+	page.Items = append(page.Items, DefaultPageSize)
 	deliver(win, 0, page)
 
 	page.Items[0] = -1
 
-	got, ok := win.row(0)
+	got, ok := win.Row(0)
 	require.True(t, ok)
 	assert.Zero(t, got, "the window keeps its own copy")
 
-	length, more := win.length()
-	assert.Equal(t, defaultPageSize, length, "the row past the page is dropped")
+	length, more := win.Length()
+	assert.Equal(t, DefaultPageSize, length, "the row past the page is dropped")
 	assert.True(t, more)
 }
 
-// TestWindowIgnoresStrays covers store and fail ignoring pages that missing has not asked for,
+// TestWindowIgnoresStrays covers Store and Fail ignoring pages that Missing has not asked for,
 // such as the late arrivals of a listing a reset dropped.
 func TestWindowIgnoresStrays(t *testing.T) {
 	t.Parallel()
 
 	// tests are the ways a stray page can land.
 	tests := []struct {
-		land func(win *window[int])
+		land func(win *Window[int])
 		name string
 	}{
-		{land: func(win *window[int]) { win.store(0, sourcePage(0, 1000, 1000)) }, name: "page"},
-		{land: func(win *window[int]) { win.fail(0, errWindowLoad) }, name: "failure"},
+		{land: func(win *Window[int]) { win.Store(0, sourcePage(0, 1000, 1000)) }, name: "page"},
+		{land: func(win *Window[int]) { win.Fail(0, errWindowLoad) }, name: "failure"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			win := newWindow[int](defaultPageSize)
-			require.Equal(t, []int{0}, win.missing(0, testVisible))
+			win := NewWindow[int](DefaultPageSize)
+			require.Equal(t, []int{0}, win.Missing(0, testVisible))
 
-			win.reset()
+			win.Reset()
 			tt.land(win)
-			require.NoError(t, win.err)
+			require.NoError(t, win.Err())
 
-			length, more := win.length()
+			length, more := win.Length()
 			assert.Zero(t, length)
 			assert.True(t, more)
-			assert.Equal(t, []int{0}, win.missing(0, testVisible), "the page is asked for again")
+			assert.Equal(t, []int{0}, win.Missing(0, testVisible), "the page is asked for again")
 		})
 	}
 }
@@ -256,31 +258,31 @@ func TestWindowIgnoresStrays(t *testing.T) {
 func TestWindowFailure(t *testing.T) {
 	t.Parallel()
 
-	win := newWindow[int](defaultPageSize)
-	require.Equal(t, []int{0, 1}, win.missing(30, testVisible))
+	win := NewWindow[int](DefaultPageSize)
+	require.Equal(t, []int{0, 1}, win.Missing(30, testVisible))
 
-	win.fail(0, errWindowLoad)
-	require.ErrorIs(t, win.err, errWindowLoad)
+	win.Fail(0, errWindowLoad)
+	require.ErrorIs(t, win.Err(), errWindowLoad)
 	assert.NotContains(t, win.loading, 0, "the failed page is out of flight")
-	assert.Nil(t, win.missing(30, testVisible), "the failed page is not asked for again")
-	assert.Nil(t, win.missing(500, testVisible), "nor is any other page")
+	assert.Nil(t, win.Missing(30, testVisible), "the failed page is not asked for again")
+	assert.Nil(t, win.Missing(500, testVisible), "nor is any other page")
 
-	win.store(1, sourcePage(1, 1000, sources.TotalUnknown))
-	require.ErrorIs(t, win.err, errWindowLoad, "a later page landing keeps the error")
+	win.Store(1, sourcePage(1, 1000, sources.TotalUnknown))
+	require.ErrorIs(t, win.Err(), errWindowLoad, "a later page landing keeps the error")
 
-	_, ok := win.row(0)
+	_, ok := win.Row(0)
 	assert.False(t, ok, "the failed page is not loaded")
 
-	got, ok := win.row(100)
+	got, ok := win.Row(100)
 	require.True(t, ok, "the page in flight landed")
 	assert.Equal(t, 100, got)
 
-	win.reset()
-	require.Equal(t, []int{0, 1}, win.missing(30, testVisible), "the retry asks for the pages again")
-	win.store(0, sourcePage(0, 1000, sources.TotalUnknown))
-	require.NoError(t, win.err)
+	win.Reset()
+	require.Equal(t, []int{0, 1}, win.Missing(30, testVisible), "the retry asks for the pages again")
+	win.Store(0, sourcePage(0, 1000, sources.TotalUnknown))
+	require.NoError(t, win.Err())
 
-	got, ok = win.row(0)
+	got, ok = win.Row(0)
 	require.True(t, ok)
 	assert.Zero(t, got)
 }
@@ -290,26 +292,26 @@ func TestWindowFailure(t *testing.T) {
 func TestWindowReset(t *testing.T) {
 	t.Parallel()
 
-	win := newWindow[int](25)
+	win := NewWindow[int](25)
 	deliver(win, 0, sources.Page[int]{Items: make([]int, 25), Total: 60})
-	require.Equal(t, []int{1, 2}, win.missing(0, testVisible), "the known total stops at page 2")
-	win.fail(1, errWindowLoad)
+	require.Equal(t, []int{1, 2}, win.Missing(0, testVisible), "the known total stops at page 2")
+	win.Fail(1, errWindowLoad)
 
-	win.reset()
+	win.Reset()
 
-	assert.Equal(t, 25, win.size)
+	assert.Equal(t, 25, win.Size())
 	assert.Empty(t, win.pages)
 	assert.Empty(t, win.loading)
-	require.NoError(t, win.err)
+	require.NoError(t, win.Err())
 
-	length, more := win.length()
+	length, more := win.Length()
 	assert.Zero(t, length)
 	assert.True(t, more)
 
-	_, ok := win.lastPage()
+	_, ok := win.LastPage()
 	assert.False(t, ok)
 
-	assert.Equal(t, []int{0, 1, 2, 3}, win.missing(0, testVisible), "the total is unknown again")
+	assert.Equal(t, []int{0, 1, 2, 3}, win.Missing(0, testVisible), "the total is unknown again")
 }
 
 // TestWindowLastPage covers the page G fetches: the page holding the last row once the total is
@@ -339,7 +341,7 @@ func TestWindowLastPage(t *testing.T) {
 
 			win := loadedWindow(tt.length, tt.reported, 0)
 
-			got, ok := win.lastPage()
+			got, ok := win.LastPage()
 			assert.Equal(t, tt.ok, ok)
 			assert.Equal(t, tt.want, got)
 		})
@@ -374,7 +376,7 @@ func TestWindowRow(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, ok := win.row(tt.row)
+			got, ok := win.Row(tt.row)
 			assert.Equal(t, tt.ok, ok)
 			assert.Equal(t, tt.want, got)
 		})
@@ -387,14 +389,37 @@ func TestWindowFind(t *testing.T) {
 
 	win := loadedWindow(950, 950, 2, 0)
 
-	index, ok := win.find(func(row *int) bool { return *row == 250 })
+	index, ok := win.Find(func(row *int) bool { return *row == 250 })
 	assert.True(t, ok)
 	assert.Equal(t, 250, index)
 
-	_, ok = win.find(func(row *int) bool { return *row == 150 })
+	_, ok = win.Find(func(row *int) bool { return *row == 150 })
 	assert.False(t, ok, "page 1 is not loaded")
-	assert.True(t, win.idle())
+	assert.True(t, win.Idle())
 
-	require.NotEmpty(t, win.missing(150, testVisible))
-	assert.False(t, win.idle())
+	require.NotEmpty(t, win.Missing(150, testVisible))
+	assert.False(t, win.Idle())
+}
+
+// TestWindowBound covers the rows a list scrolls through: no bound while more rows may follow,
+// and the rows the listing holds once its total is known.
+func TestWindowBound(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, math.MaxInt, loadedWindow(1000, sources.TotalUnknown, 0).Bound(), "more rows may follow")
+	assert.Equal(t, 150, loadedWindow(150, sources.TotalUnknown, 0, 1).Bound(), "a short page ends the listing")
+	assert.Equal(t, 1000, loadedWindow(1000, 1000, 0).Bound(), "the source reports the total")
+}
+
+// TestWindowAll covers every loaded row coming out once, whatever order the pages landed in.
+func TestWindowAll(t *testing.T) {
+	t.Parallel()
+
+	rows := slices.Sorted(loadedWindow(1000, sources.TotalUnknown, 2, 0).All())
+
+	require.Len(t, rows, 2*DefaultPageSize)
+	assert.Equal(t, 0, rows[0])
+	assert.Equal(t, DefaultPageSize-1, rows[DefaultPageSize-1])
+	assert.Equal(t, 2*DefaultPageSize, rows[DefaultPageSize])
+	assert.Equal(t, 3*DefaultPageSize-1, rows[len(rows)-1])
 }

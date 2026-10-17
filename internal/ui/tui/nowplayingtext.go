@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Now playing view copy for where a track sits on its album, from the 120x36 design board.
@@ -124,7 +125,7 @@ func gainText(gain playback.AppliedGain) (value, note string) {
 	}
 
 	if gain.Limited {
-		note = separator + gainLimited
+		note = style.Separator + gainLimited
 	}
 
 	return value, note

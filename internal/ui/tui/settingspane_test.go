@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestPaneChoiceKeys covers a choice under the cursor: left and right move to the pill beside
@@ -87,7 +89,7 @@ func TestPaneMoves(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.False(t, used, "space plays and pauses")
 
-	_, used = rig.state.key(escKey)
+	_, used = rig.state.key(keymap.Esc)
 	assert.True(t, used)
 	assert.True(t, rig.state.listFocus)
 }

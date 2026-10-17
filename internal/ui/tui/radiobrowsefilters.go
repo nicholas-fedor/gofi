@@ -3,7 +3,10 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+import (
+	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+)
 
 // browseFilters are what a query of Browse asks for besides its search text. A filter left ""
 // matches every station.
@@ -104,9 +107,9 @@ const (
 	// nameCopy names browseByName, as the Name field of the station dialogs does.
 	nameCopy = stationNameCopy
 	// listLoadingCopy is the entry of a menu whose list is on its way.
-	listLoadingCopy = glyphLoading + " loading…"
+	listLoadingCopy = style.GlyphLoading + " loading…"
 	// listFailedCopy is the entry of a menu whose list could not be loaded.
-	listFailedCopy = glyphFailed + " " + browseOfflineCopy
+	listFailedCopy = style.GlyphFailed + " " + browseOfflineCopy
 	// pickPage is how far page up and page down move a picker's cursor.
 	pickPage = 10
 )

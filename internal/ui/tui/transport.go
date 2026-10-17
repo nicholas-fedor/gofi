@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // transport places the transport controls on one row, mirrored around the play/pause button:
@@ -96,7 +98,7 @@ func (tr transport) followCol() int {
 		return tr.iconsEnd() + tr.gap
 	}
 
-	return tr.repeatCol() + canvas.Width(glyphRepeat) + tr.gap
+	return tr.repeatCol() + canvas.Width(style.GlyphRepeat) + tr.gap
 }
 
 // half returns how far the play/pause button reaches either side of its center.
@@ -164,25 +166,25 @@ func (tr transport) slotEnd() int {
 //   - st: the playback state, for the status, shuffle and repeat.
 //   - icons: the pictures of the mode icons, or nil to keep the glyphs.
 //   - pal: the styles to draw with.
-func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, icons *modeIcons, pal *palette) {
-	skips, button, frame := pal.text, pal.accent, pal.accent
+func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, icons *modeIcons, pal *style.Palette) {
+	skips, button, frame := pal.Text, pal.Accent, pal.Accent
 
 	if _, ok := current(st); !ok {
-		skips, button, frame = pal.dim, pal.muted, pal.border
+		skips, button, frame = pal.Dim, pal.Muted, pal.Border
 	}
 
 	prev, next := skips, skips
 	if _, live := radioCurrent(st); live {
-		prev = pal.dim
+		prev = pal.Dim
 
 		if _, more := nextItem(st); !more {
-			next = pal.dim
+			next = pal.Dim
 		}
 	}
 
 	modes := modeStyles(tr, st, pal)
 
-	cv.Text(tr.shuffleCol(), tr.row, glyphShuffle, modes.shuffle, 1)
+	cv.Text(tr.shuffleCol(), tr.row, style.GlyphShuffle, modes.shuffle, 1)
 	cv.Text(tr.prevCol(), tr.row, glyphPrevBar+glyphPrev, prev, skipWidth)
 	cv.Text(tr.nextCol(), tr.row, glyphNext+glyphNextBar, next, skipWidth)
 
@@ -203,7 +205,7 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, icons *m
 		return
 	}
 
-	cv.Text(tr.center, tr.row, glyphPlay, button, 1)
+	cv.Text(tr.center, tr.row, style.GlyphPlay, button, 1)
 }
 
 // drawEndVolume draws the volume ending just before column end, when it leaves a blank cell
@@ -216,13 +218,13 @@ func drawTransport(cv *canvas.Canvas, tr transport, st *playback.State, icons *m
 //   - end: the column just right of the volume.
 //   - st: the playback state, for the volume.
 //   - pal: the styles to draw with.
-func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State, pal *palette) {
+func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State, pal *style.Palette) {
 	if _, ok := current(st); !ok {
 		return
 	}
 
 	texts := []string{volumeText(st.Volume), percentText(st.Volume)}
-	width := drawRightOf(cv, tr.slotEnd(), end, tr.row, texts, pal.muted)
+	width := drawRightOf(cv, tr.slotEnd(), end, tr.row, texts, pal.Muted)
 
 	cv.Mark(end-width, tr.row, width, 1, volumeZone{})
 }
@@ -239,7 +241,7 @@ func drawEndVolume(cv *canvas.Canvas, tr transport, end int, st *playback.State,
 //   - end: the column just right of the total time.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *palette) {
+func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *style.Palette) {
 	if _, ok := current(st); !ok {
 		return
 	}
@@ -250,12 +252,12 @@ func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State
 		return
 	}
 
-	texts, style := elapsedTexts(st, pal, clock(st.Position))
-	if elapsed := fitted(texts, tr.shuffleCol()-col); col+canvas.Width(elapsed) < tr.shuffleCol() {
-		cv.Text(col, tr.row, elapsed, style, -1)
+	texts, paint := elapsedTexts(st, pal, format.Clock(st.Position))
+	if elapsed := style.FirstFit(texts, tr.shuffleCol()-col); col+canvas.Width(elapsed) < tr.shuffleCol() {
+		cv.Text(col, tr.row, elapsed, paint, -1)
 	}
 
-	drawRightOf(cv, tr.end(st.Repeat), end, tr.row, []string{clock(st.Duration)}, pal.muted)
+	drawRightOf(cv, tr.end(st.Repeat), end, tr.row, []string{format.Clock(st.Duration)}, pal.Muted)
 }
 
 // drawRightOf draws the first of texts that, ending just before column end, starts after a
@@ -267,15 +269,15 @@ func drawTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State
 //   - end: the column just right of the text.
 //   - row: the row to draw on.
 //   - texts: the candidates, widest first.
-//   - style: the style of the text.
+//   - paint: the style of the text.
 //
 // Returns:
 //   - int: the width of the text drawn, or 0 when none fits.
-func drawRightOf(cv *canvas.Canvas, limit, end, row int, texts []string, style canvas.Style) int {
+func drawRightOf(cv *canvas.Canvas, limit, end, row int, texts []string, paint canvas.Style) int {
 	for _, text := range texts {
 		start := end - canvas.Width(text)
 		if start > limit {
-			return cv.Text(start, row, text, style, -1)
+			return cv.Text(start, row, text, paint, -1)
 		}
 	}
 
@@ -294,7 +296,7 @@ func repeatGlyph(mode playback.Repeat) string {
 		return glyphRepeatOne
 	}
 
-	return glyphRepeat
+	return style.GlyphRepeat
 }
 
 // repeatOn reports whether a repeat mode repeats anything.
@@ -324,7 +326,7 @@ func repeatOn(mode playback.Repeat) bool {
 // Returns:
 //   - string: the note glyph and the percentage.
 func volumeText(volume float64) string {
-	return glyphNote + " " + percentText(volume)
+	return style.GlyphNote + " " + percentText(volume)
 }
 
 // percentText formats the volume as a percentage, such as "72%".
@@ -346,12 +348,12 @@ func percentText(volume float64) string {
 //   - left: the column of the box's left side.
 //   - right: the column of the box's right side.
 //   - row: the row inside the box.
-//   - style: the style of the box.
-func drawFrame(cv *canvas.Canvas, left, right, row int, style canvas.Style) {
-	rule := strings.Repeat(glyphRule, right-left-1)
+//   - paint: the style of the box.
+func drawFrame(cv *canvas.Canvas, left, right, row int, paint canvas.Style) {
+	rule := strings.Repeat(style.GlyphRule, right-left-1)
 
-	cv.Text(left, row-1, cornerTopLeft+rule+cornerTopRight, style, -1)
-	cv.Text(left, row, edgeVertical, style, 1)
-	cv.Text(right, row, edgeVertical, style, 1)
-	cv.Text(left, row+1, cornerBottomLeft+rule+cornerBottomRight, style, -1)
+	cv.Text(left, row-1, style.CornerTopLeft+rule+style.CornerTopRight, paint, -1)
+	cv.Text(left, row, style.EdgeVertical, paint, 1)
+	cv.Text(right, row, style.EdgeVertical, paint, 1)
+	cv.Text(left, row+1, style.CornerBottomLeft+rule+style.CornerBottomRight, paint, -1)
 }

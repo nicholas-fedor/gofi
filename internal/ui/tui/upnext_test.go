@@ -61,7 +61,7 @@ func TestLiveEntryLength(t *testing.T) {
 
 	assert.Equal(t, "  UP NEXT                                         1 · live", strings.TrimRight(rows[1], " "))
 	assert.Equal(t, "   1 Dead Air                                         live", strings.TrimRight(rows[2], " "))
-	assert.Equal(t, pal.dim, cv.StyleAt(strings.Index(rows[2], "live"), 2), "live is drawn as lengths are")
+	assert.Equal(t, pal.Dim, cv.StyleAt(strings.Index(rows[2], "live"), 2), "live is drawn as lengths are")
 
 	wide := designView(t, "compact-albums")
 	frame := render(200, 50, &st, &wide, pal).Plain()

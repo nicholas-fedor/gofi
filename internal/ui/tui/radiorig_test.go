@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -146,29 +147,29 @@ func (r *radioRig) screen() string {
 //   - tea.KeyPressMsg: the key press.
 func namedKey(key string) tea.KeyPressMsg {
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return keyCode(tea.KeyEnter)
-	case escKey:
+	case keymap.Esc:
 		return keyCode(tea.KeyEscape)
-	case downKey:
+	case keymap.Down:
 		return keyCode(tea.KeyDown)
-	case upKey:
+	case keymap.Up:
 		return keyCode(tea.KeyUp)
-	case leftKey:
+	case keymap.Left:
 		return keyCode(tea.KeyLeft)
-	case rightKey:
+	case keymap.Right:
 		return keyCode(tea.KeyRight)
-	case nextPanelKey:
+	case keymap.NextFocus:
 		return keyCode(tea.KeyTab)
-	case spaceKey:
+	case keymap.Space:
 		return tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
 	case backspaceKey:
 		return keyCode(tea.KeyBackspace)
-	case refreshKey:
+	case keymap.Refresh:
 		return ctrlKey('r')
-	case sortMenuKey:
+	case keymap.SortMenu:
 		return ctrlKey('o')
-	case quitKey:
+	case keymap.Quit:
 		return ctrlKey('c')
 	default:
 		return keyRune([]rune(key)[0])

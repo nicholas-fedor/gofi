@@ -54,7 +54,7 @@ func TestSettingsThemeKeys(t *testing.T) {
 
 			assert.Nil(t, cmd)
 			assert.Equal(t, tt.handled, handled)
-			assert.Equal(t, tt.cursor, rig.state.list.cursor)
+			assert.Equal(t, tt.cursor, rig.state.list.Cursor)
 			assert.Equal(t, tt.applied, rig.applied)
 			assert.Empty(t, rig.store.writes, "moving writes nothing")
 		})
@@ -79,11 +79,11 @@ func TestSettingsAppearanceKeys(t *testing.T) {
 
 	rig.pressAll("k", "j")
 	assert.Equal(t, focusAppearance, rig.state.focus, "up leaves the choice and down comes back")
-	assert.Equal(t, 8, rig.state.list.cursor)
+	assert.Equal(t, 8, rig.state.list.Cursor)
 	assert.Empty(t, rig.applied, "moving between the controls paints nothing")
 
 	rig.pressAll("up", "k", "k", "k", "k", "k")
-	require.Equal(t, 3, rig.state.list.cursor, "back on Catppuccin Mocha")
+	require.Equal(t, 3, rig.state.list.Cursor, "back on Catppuccin Mocha")
 
 	rig.state.focus = focusAppearance
 	rig.applied = nil
@@ -92,7 +92,7 @@ func TestSettingsAppearanceKeys(t *testing.T) {
 	assert.True(t, handled)
 	assert.Nil(t, cmd)
 	assert.Equal(t, themePick{name: "catppuccin", mode: appearanceLight}, rig.state.pick)
-	assert.Equal(t, 4, rig.state.list.cursor, "light moves to Catppuccin Latte")
+	assert.Equal(t, 4, rig.state.list.Cursor, "light moves to Catppuccin Latte")
 	assert.Equal(t, []string{"catppuccin/dark", "catppuccin/light"}, rig.applied)
 
 	cmd, handled = rig.pressAll("right")
@@ -102,10 +102,10 @@ func TestSettingsAppearanceKeys(t *testing.T) {
 	cmd, _ = rig.pressAll("h", "h")
 	require.NotNil(t, cmd)
 	assert.Equal(t, tea.RequestBackgroundColor(), cmd(), "auto asks for the terminal background")
-	assert.Equal(t, 3, rig.state.list.cursor, "auto on a dark terminal is Catppuccin Mocha")
+	assert.Equal(t, 3, rig.state.list.Cursor, "auto on a dark terminal is Catppuccin Mocha")
 
 	rig.state.detect(theme.Light)
-	assert.Equal(t, 4, rig.state.list.cursor, "a light terminal moves auto to Catppuccin Latte")
+	assert.Equal(t, 4, rig.state.list.Cursor, "a light terminal moves auto to Catppuccin Latte")
 
 	_, handled = rig.pressAll("space")
 	assert.False(t, handled)
@@ -173,7 +173,7 @@ func TestSettingsRevert(t *testing.T) {
 	assert.True(t, handled)
 	assert.Equal(t, themePick{name: "gofi", mode: appearanceAuto}, rig.state.pick)
 	assert.Equal(t, appearanceAuto, rig.state.chosen)
-	assert.Equal(t, 0, rig.state.list.cursor)
+	assert.Equal(t, 0, rig.state.list.Cursor)
 	assert.Equal(t, []string{"gofi/auto"}, rig.applied)
 	assert.Empty(t, rig.store.writes)
 	assert.False(t, rig.state.revert(), "nothing is left to put back")
@@ -206,7 +206,7 @@ func TestSettingsPreviewPaintsTheCursorTheme(t *testing.T) {
 			rig := newSettingsRig(t, builtin, themePick{name: "gofi", mode: tt.mode})
 			rig.state.detect(tt.detected)
 
-			for rig.state.list.cursor < len(builtin)-1 {
+			for rig.state.list.Cursor < len(builtin)-1 {
 				rig.pressAll("j")
 
 				name, mode, _ := strings.Cut(rig.applied[len(rig.applied)-1], "/")
@@ -214,7 +214,7 @@ func TestSettingsPreviewPaintsTheCursorTheme(t *testing.T) {
 
 				painted, resolveErr := theme.Resolve(builtin, name, cmp.Or(forced, tt.detected))
 				require.NoError(t, resolveErr)
-				assert.Equal(t, builtin[rig.state.list.cursor].ID, painted.ID, "preview %s/%s", name, mode)
+				assert.Equal(t, builtin[rig.state.list.Cursor].ID, painted.ID, "preview %s/%s", name, mode)
 			}
 		})
 	}

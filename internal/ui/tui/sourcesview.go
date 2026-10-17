@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // SourceAdmin changes the sources the Sources view lists, and reads what its cards show beyond
@@ -162,10 +164,6 @@ const (
 	inSearchKey = "i"
 	// removeSourceKey asks to remove the focused source.
 	removeSourceKey = "x"
-	// confirmKey removes the source the remove dialog asks about.
-	confirmKey = "y"
-	// cancelKey closes the remove dialog, as esc does.
-	cancelKey = "n"
 )
 
 // newSourcesState returns the Sources view of the sources in lineup, with the first card
@@ -220,13 +218,13 @@ func (s *sourcesState) ask() {
 //   - bool: false for ctrl+c only, which the model handles.
 func (s *sourcesState) dialogKey(key string) (tea.Cmd, bool) {
 	switch key {
-	case confirmKey, enterKey:
+	case keymap.Confirm, keymap.Enter:
 		return s.remove(), true
-	case cancelKey, escKey:
+	case keymap.Cancel, keymap.Esc:
 		s.removing = ""
 
 		return nil, true
-	case quitKey:
+	case keymap.Quit:
 		return nil, false
 	default:
 		return nil, true
@@ -276,8 +274,8 @@ func (s *sourcesState) key(key string) (tea.Cmd, bool) {
 	}
 
 	// The page keys go to the first card and the last.
-	if listMoves(key) {
-		s.cursor = moved(s.cursor, len(s.lineup.list), len(s.lineup.list), key)
+	if paging.Moves(key) {
+		s.cursor = paging.Moved(s.cursor, len(s.lineup.list), len(s.lineup.list), key)
 
 		return nil, true
 	}
@@ -295,7 +293,7 @@ func (s *sourcesState) key(key string) (tea.Cmd, bool) {
 		s.ask()
 
 		return nil, true
-	case enterKey:
+	case keymap.Enter:
 		return s.press(), true
 	default:
 		return nil, false

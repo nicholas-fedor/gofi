@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each
@@ -36,15 +37,15 @@ func TestArtistsKeyClaims(t *testing.T) {
 		{"k", true},
 		{"g", true},
 		{"G", true},
-		{upKey, true},
-		{downKey, true},
+		{keymap.Up, true},
+		{keymap.Down, true},
 		{"home", true},
 		{"end", true},
 		{"pgup", true},
 		{"pgdown", true},
 		{"left", true},
 		{"right", true},
-		{enterKey, true},
+		{keymap.Enter, true},
 		{"a", true},
 		{"A", true},
 		{"1", false},
@@ -56,10 +57,10 @@ func TestArtistsKeyClaims(t *testing.T) {
 		{"s", false},
 		{"q", false},
 		{"+", false},
-		{spaceKey, false},
+		{keymap.Space, false},
 		{"shift+left", false},
-		{refreshKey, false},
-		{escKey, false},
+		{keymap.Refresh, false},
+		{keymap.Esc, false},
 	}
 
 	s, _ := newArtistsTest(t, artistsRows(36), artistsBoardBrowser())
@@ -77,7 +78,7 @@ func TestArtistsFocusKeys(t *testing.T) {
 
 	s, _ := newArtistsTest(t, artistsRows(36), artistsBoardBrowser())
 	right, left := "right", "left"
-	esc := escKey
+	esc := keymap.Esc
 
 	settleArtists(t, s, s.open())
 	pressArtists(t, s, right)
@@ -95,7 +96,7 @@ func TestArtistsFocusKeys(t *testing.T) {
 	assert.Equal(t, artistsPaneTracks, s.focus, "the Tracks column is the last")
 
 	pressArtists(t, s, "G")
-	assert.Equal(t, 10, s.trackList.cursor)
+	assert.Equal(t, 10, s.trackList.Cursor)
 
 	pressArtists(t, s, esc, esc)
 	assert.Equal(t, artistsPaneArtists, s.focus)
@@ -118,7 +119,7 @@ func TestArtistsPlay(t *testing.T) {
 
 	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
 
-	msgs := pressArtists(t, s, enterKey)
+	msgs := pressArtists(t, s, keymap.Enter)
 	require.Len(t, msgs, 1)
 	assert.Equal(t, tracksMsg{loadErr: nil, playErr: nil, key: s.sourceKey, gen: s.gen}, msgs[0])
 
@@ -126,10 +127,10 @@ func TestArtistsPlay(t *testing.T) {
 
 	pressArtists(t, s, "right")
 	assert.Empty(t, pressArtists(t, s, "G", "k", "k", "k", "k",
-		"k", enterKey))
+		"k", keymap.Enter))
 
 	s.focus = artistsPaneArtists
-	assert.Empty(t, pressArtists(t, s, enterKey))
+	assert.Empty(t, pressArtists(t, s, keymap.Enter))
 	assert.Equal(t, artistsPaneAlbums, s.focus)
 }
 
@@ -172,7 +173,7 @@ func TestArtistsKeyFailures(t *testing.T) {
 	files.err = errWindowLoad
 	s.focus = artistsPaneAlbums
 
-	msgs = pressArtists(t, s, enterKey)
+	msgs = pressArtists(t, s, keymap.Enter)
 	require.Len(t, msgs, 1)
 
 	failed, ok := msgs[0].(tracksMsg)
@@ -191,7 +192,7 @@ func TestArtistsKeysOnNothing(t *testing.T) {
 	for _, pane := range []artistsPane{artistsPaneArtists, artistsPaneAlbums, artistsPaneTracks} {
 		s.focus = pane
 
-		for _, key := range []string{enterKey, addKey, addAlbumKey} {
+		for _, key := range []string{keymap.Enter, keymap.Add, keymap.AddAlbum} {
 			cmd, taken := s.key(key)
 			assert.True(t, taken)
 			assert.Nil(t, cmd, "%s in column %d", key, pane)

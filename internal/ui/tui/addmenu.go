@@ -9,6 +9,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // addMenu is the state of the add source menu, which hangs under the Sources panel's add source
@@ -53,10 +57,10 @@ func addKinds() []addKind {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the button, as the panel's menus.
-func addButton(pal *palette) []segment {
-	return []segment{
-		{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + glyphAdd + " " + addSourceCopy + " "},
+//   - []style.Segment: the button, as the panel's menus.
+func addButton(pal *style.Palette) []style.Segment {
+	return []style.Segment{
+		{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: " " + style.GlyphAdd + " " + addSourceCopy + " "},
 	}
 }
 
@@ -68,12 +72,12 @@ func addButton(pal *palette) []segment {
 //   - panel: the Sources panel, including its border.
 //   - menu: the menu.
 //   - pal: the styles to draw with.
-func drawAddMenu(cv *canvas.Canvas, panel *rect, menu *addMenu, pal *palette) {
+func drawAddMenu(cv *canvas.Canvas, panel *layout.Rect, menu *addMenu, pal *style.Palette) {
 	if !menu.open {
 		return
 	}
 
-	plain := pal.style(theme.Text, theme.Surface, false)
+	plain := pal.Style(theme.Text, theme.Surface, false)
 	kinds := addKinds()
 	rows := make([]menuRow, 0, len(kinds))
 
@@ -84,13 +88,13 @@ func drawAddMenu(cv *canvas.Canvas, panel *rect, menu *addMenu, pal *palette) {
 	}
 
 	button := addButton(pal)
-	end := menusCol(panel, button) + menusWidth(button) - 1
-	layout := menuLayout{
+	end := style.MenusCol(panel, button) + style.MenusWidth(button) - 1
+	geometry := menuLayout{
 		rows: rows, cursor: menu.cursor, inset: sortNameInset, chrome: sortChrome, end: end, labelCells: 0,
 		rule: 0,
 	}
 
-	drawMenu(cv, panel, end, &layout, pal)
+	drawMenu(cv, panel, end, &geometry, pal)
 }
 
 // openAddMenu opens the add source menu over the Sources view, with the cursor on its first
@@ -100,7 +104,7 @@ func drawAddMenu(cv *canvas.Canvas, panel *rect, menu *addMenu, pal *palette) {
 // Returns:
 //   - tea.Cmd: the command the Sources view starts as it opens, or nil.
 func (m *Model) openAddMenu() tea.Cmd {
-	if !browses(modeFor(m.width, m.height)) {
+	if !layout.Browses(layout.For(m.width, m.height)) {
 		return nil
 	}
 
@@ -131,11 +135,11 @@ func (m *Model) addPress(key string) tea.Cmd {
 	kinds := addKinds()
 
 	switch key {
-	case "q", quitKey:
+	case "q", keymap.Quit:
 		return tea.Quit
-	case upKey, "k", downKey, "j":
-		menu.cursor = moved(menu.cursor, len(kinds), 0, key)
-	case enterKey:
+	case keymap.Up, "k", keymap.Down, "j":
+		menu.cursor = paging.Moved(menu.cursor, len(kinds), 0, key)
+	case keymap.Enter:
 		menu.open = false
 
 		flow := serverFlow{form: nil, key: "", kind: kinds[max(min(menu.cursor, len(kinds)-1), 0)].flow}
@@ -144,7 +148,7 @@ func (m *Model) addPress(key string) tea.Cmd {
 		}
 
 		return m.withSecrets(flow)
-	case escKey, addSourceKey:
+	case keymap.Esc, addSourceKey:
 		menu.open = false
 	default:
 		// Other keys wait for the menu to close.

@@ -7,6 +7,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Full layout geometry, from the 120x36 and 200x50 design boards.
@@ -34,20 +36,20 @@ const (
 //   - st: the playback state to show.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
+func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	box := boxOf(vw)
-	place := rect{col: (width - fullBoxWidth) / halves, row: 0, width: fullBoxWidth, height: 1}
+	place := layout.Rect{Col: (width - fullBoxWidth) / layout.Halves, Row: 0, Width: fullBoxWidth, Height: 1}
 
-	cv.Fill(0, 0, width, height, pal.style(theme.Text, theme.Surface, false))
+	cv.Fill(0, 0, width, height, pal.Style(theme.Text, theme.Surface, false))
 	drawHeader(cv, crumbsOf(vw), &box, &place, pal)
 
 	rows := panelHeight(height)
 
-	drawSidebar(cv, &rect{col: 0, row: fullTop, width: sidebarWidth, height: rows}, st, vw, pal)
+	drawSidebar(cv, &layout.Rect{Col: 0, Row: fullTop, Width: sidebarWidth, Height: rows}, st, vw, pal)
 
-	if showsUpNext(width, height) {
-		panel := rect{col: width - upNextWidth, row: fullTop, width: upNextWidth, height: rows}
+	if layout.ShowsUpNext(width, height) {
+		panel := layout.Rect{Col: width - upNextWidth, Row: fullTop, Width: upNextWidth, Height: rows}
 		look := upNextLook{scroll: vw.upNext, cursor: -1}
 
 		if vw.focus == focusUpNext && vw.nextList != nil {
@@ -61,7 +63,7 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
 
 	mainPal := *pal
 
-	mainPal.blurred = vw.focus != focusMain
+	mainPal.Blurred = vw.focus != focusMain
 
 	drawMainPanel(cv, &main, st, vw, &mainPal)
 	drawNowPlaying(cv, height-nowPlayingRows, st, vw, pal)

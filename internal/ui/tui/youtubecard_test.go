@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // youtubeSourcesBoard returns the Sources view the YouTube card board shows: the Sources board
@@ -212,7 +213,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	assert.Equal(t, signInMsg{key: boardYouTubeKey}, clicked())
 	assert.Equal(t, at, sources.cursor, "the click focuses the card")
 
-	enter, handled := sources.key(enterKey)
+	enter, handled := sources.key(keymap.Enter)
 	require.True(t, handled)
 	require.NotNil(t, enter)
 	assert.Equal(t, signInMsg{key: boardYouTubeKey}, enter(), "enter presses Sign in")

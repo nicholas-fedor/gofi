@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // stateMsg delivers a new playback snapshot.
@@ -40,7 +42,7 @@ type Model struct {
 	// held is the theme and appearance the settings hold, as their latest change reported them.
 	held themePick
 	// palette holds the styles of the current theme.
-	palette palette
+	palette style.Palette
 	// opts holds the settings the model was built with.
 	opts Options
 	// sixel draws the sixel images the frame places once it is on the screen.
@@ -98,7 +100,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		lineup:   lineup,
 		log:      opts.Log,
 		opts:     *opts,
-		palette:  palette{},
+		palette:  style.Palette{},
 		state:    playback.State{},
 		view:     newView(ctx, opts, lineup),
 		detected: theme.Dark,
@@ -231,7 +233,7 @@ func (m *Model) View() tea.View {
 	}
 
 	if item, ok := current(&m.state); ok {
-		out.WindowTitle = item.Title + separator + appName
+		out.WindowTitle = item.Title + style.Separator + appName
 	}
 
 	return out
@@ -319,7 +321,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
 	m.follow()
 
-	if !browses(modeFor(width, height)) {
+	if !layout.Browses(layout.For(width, height)) {
 		m.view.closeMenus()
 
 		m.view.help.open = false
@@ -333,7 +335,7 @@ func (m *Model) resize(width, height int) tea.Cmd {
 	m.view.search.resize(searchRows(height))
 	m.view.queue.resize(panelHeight(height))
 
-	browsed := m.view.radio.resize(panelHeight(height) - borderCells)
+	browsed := m.view.radio.resize(panelHeight(height) - style.BorderCells)
 
 	if m.view.shelf.detail != nil {
 		m.view.shelf.detail.resize(panelHeight(height))

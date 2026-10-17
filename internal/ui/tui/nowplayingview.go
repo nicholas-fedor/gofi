@@ -11,6 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // nowViewSources is what the Now playing view's details read beside the current track: the
@@ -73,11 +75,11 @@ const (
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawNowPlayingView(
-	cv *canvas.Canvas, area *rect, st *playback.State, from *nowViewSources, cover *artTile, pal *palette,
+	cv *canvas.Canvas, area *layout.Rect, st *playback.State, from *nowViewSources, cover *artTile, pal *style.Palette,
 ) {
-	inside := drawPanel(cv, area, &panelSpec{
-		title: nowViewTitle, count: "", footer: "", toolbar: nil, menus: nil, background: theme.Background,
-		countCells: 0, dashes: 0, focused: true,
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title: nowViewTitle, Count: "", Footer: "", Toolbar: nil, Menus: nil, Background: theme.Background,
+		CountCells: 0, Dashes: 0, Focused: true,
 	}, pal)
 
 	drawNowViewArt(cv, &inside, st, cover, pal)
@@ -95,22 +97,22 @@ func drawNowPlayingView(
 //   - st: the playback state.
 //   - cover: the current track's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
-func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, cover *artTile, pal *palette) {
-	col, row := inside.col+nowViewArtCol, inside.row+nowViewArtRow
-	width := min(nowViewArtWidth, inside.width-nowViewArtCol)
-	height := min(nowViewArtHeight, inside.height-nowViewArtRow)
+func drawNowViewArt(cv *canvas.Canvas, inside *layout.Rect, st *playback.State, cover *artTile, pal *style.Palette) {
+	col, row := inside.Col+nowViewArtCol, inside.Row+nowViewArtRow
+	width := min(nowViewArtWidth, inside.Width-nowViewArtCol)
+	height := min(nowViewArtHeight, inside.Height-nowViewArtRow)
 
 	if width <= 0 || height <= 0 {
 		return
 	}
 
-	cv.Fill(col, row, width, height, pal.art)
-	drawArtTile(cv, &rect{col: col, row: row, width: width, height: height}, cover)
+	cv.Fill(col, row, width, height, pal.Art)
+	drawArtTile(cv, &layout.Rect{Col: col, Row: row, Width: width, Height: height}, cover)
 
 	if _, ok := current(st); !ok {
-		note := pal.style(theme.TextDim, theme.ArtPlaceholder, false)
+		note := pal.Style(theme.TextDim, theme.ArtPlaceholder, false)
 
-		cv.Text(col+(width-1)/halves, row+(height-1)/halves, glyphNote, note, 1)
+		cv.Text(col+(width-1)/layout.Halves, row+(height-1)/layout.Halves, style.GlyphNote, note, 1)
 	}
 }
 
@@ -124,13 +126,15 @@ func drawNowViewArt(cv *canvas.Canvas, inside *rect, st *playback.State, cover *
 //   - st: the playback state.
 //   - from: the sources, the audio output and the scrobbler's report the details name.
 //   - pal: the styles to draw with.
-func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, from *nowViewSources, pal *palette) {
-	row := inside.row + nowViewInfoRow
+func drawNowViewInfo(
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, from *nowViewSources, pal *style.Palette,
+) {
+	row := inside.Row + nowViewInfoRow
 
 	item, ok := current(st)
 	if !ok {
-		nowViewText(cv, inside, row, idleTitle, pal.mutedBold)
-		nowViewText(cv, inside, row+blockRows-1, idleHint, pal.dim)
+		nowViewText(cv, inside, row, idleTitle, pal.MutedBold)
+		nowViewText(cv, inside, row+blockRows-1, idleHint, pal.Dim)
 
 		return
 	}
@@ -139,17 +143,17 @@ func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, from *
 
 	// The artist and the album stand out more here than in the player, and the album line says
 	// where the track sits on the album, which the player leaves out.
-	lines[1].style, lines[2].style = pal.accent, pal.muted
-	lines[2].text = joinDetails(lines[2].text, trackPlace(&item))
+	lines[1].Style, lines[2].Style = pal.Accent, pal.Muted
+	lines[2].Text = joinDetails(lines[2].Text, trackPlace(&item))
 
 	for i, line := range lines {
-		nowViewText(cv, inside, row+i, line.text, line.style)
+		nowViewText(cv, inside, row+i, line.Text, line.Style)
 	}
 
 	details := nowViewDetails(&item, st.Gain, from)
 
 	drawNowViewDetails(cv, inside, details, pal)
-	drawNowViewScrobble(cv, inside, inside.row+nowViewDetailRow+len(details), scrobbleMarks(from.scrobble, st), pal)
+	drawNowViewScrobble(cv, inside, inside.Row+nowViewDetailRow+len(details), scrobbleMarks(from.scrobble, st), pal)
 }
 
 // drawNowViewUpNext draws the up next header and at most nowViewUpNextMax entries below it, as
@@ -161,30 +165,30 @@ func drawNowViewInfo(cv *canvas.Canvas, inside *rect, st *playback.State, from *
 //   - inside: the inside of the panel.
 //   - next: the entries that play next.
 //   - pal: the styles to draw with.
-func drawNowViewUpNext(cv *canvas.Canvas, inside *rect, next []playback.Entry, pal *palette) {
+func drawNowViewUpNext(cv *canvas.Canvas, inside *layout.Rect, next []playback.Entry, pal *style.Palette) {
 	if len(next) == 0 {
 		return
 	}
 
-	header := inside.row + nowViewUpNextRow
-	col, end := inside.col+nowViewInfoCol, inside.col+inside.width-nowViewEndInset
+	header := inside.Row + nowViewUpNextRow
+	col, end := inside.Col+nowViewInfoCol, inside.Col+inside.Width-nowViewEndInset
 
-	nowViewText(cv, inside, header, upNextHeader, pal.dimBold)
+	nowViewText(cv, inside, header, upNextHeader, pal.DimBold)
 
-	for i := range min(len(next), nowViewUpNextMax, inside.row+inside.height-header-1) {
+	for i := range min(len(next), nowViewUpNextMax, inside.Row+inside.Height-header-1) {
 		item, row := &next[i].Item, header+1+i
 		length := entryLength(item)
 		lengthCol := end - canvas.Width(length)
 		titleCol := col + nowViewUpNextTitleCol
 
-		title := pal.muted
+		title := pal.Muted
 		if i == 0 {
-			title = pal.title
+			title = pal.Title
 		}
 
-		nowViewTextAt(cv, inside, col, row, canvas.Fit(strconv.Itoa(i+1), titleCol-col), pal.dim)
-		nowViewTextAt(cv, inside, titleCol, row, canvas.Fit(item.Title, lengthCol-margin-titleCol), title)
-		nowViewTextAt(cv, inside, lengthCol, row, length, pal.dim)
+		nowViewTextAt(cv, inside, col, row, canvas.Fit(strconv.Itoa(i+1), titleCol-col), pal.Dim)
+		nowViewTextAt(cv, inside, titleCol, row, canvas.Fit(item.Title, lengthCol-layout.Margin-titleCol), title)
+		nowViewTextAt(cv, inside, lengthCol, row, length, pal.Dim)
 
 		if end > col {
 			cv.Mark(col, row, end-col, 1, upNextEntryZone{id: next[i].ID})
@@ -199,9 +203,9 @@ func drawNowViewUpNext(cv *canvas.Canvas, inside *rect, next []playback.Entry, p
 //   - inside: the inside of the panel.
 //   - row: the canvas row.
 //   - text: the text to write.
-//   - style: the style of the text.
-func nowViewText(cv *canvas.Canvas, inside *rect, row int, text string, style canvas.Style) {
-	nowViewTextAt(cv, inside, inside.col+nowViewInfoCol, row, text, style)
+//   - paint: the style of the text.
+func nowViewText(cv *canvas.Canvas, inside *layout.Rect, row int, text string, paint canvas.Style) {
+	nowViewTextAt(cv, inside, inside.Col+nowViewInfoCol, row, text, paint)
 }
 
 // nowViewTextAt writes text from col on a row of the panel, cut before the text's end. Text that
@@ -213,11 +217,11 @@ func nowViewText(cv *canvas.Canvas, inside *rect, row int, text string, style ca
 //   - col: the first column.
 //   - row: the canvas row.
 //   - text: the text to write.
-//   - style: the style of the text.
-func nowViewTextAt(cv *canvas.Canvas, inside *rect, col, row int, text string, style canvas.Style) {
-	if col < inside.col || row >= inside.row+inside.height {
+//   - paint: the style of the text.
+func nowViewTextAt(cv *canvas.Canvas, inside *layout.Rect, col, row int, text string, paint canvas.Style) {
+	if col < inside.Col || row >= inside.Row+inside.Height {
 		return
 	}
 
-	cv.Text(col, row, canvas.Fit(text, inside.col+inside.width-nowViewEndInset-col), style, -1)
+	cv.Text(col, row, canvas.Fit(text, inside.Col+inside.Width-nowViewEndInset-col), paint, -1)
 }

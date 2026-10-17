@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // boardHeader returns the top row of a design board under testdata/design.
@@ -31,7 +32,7 @@ func header(t *testing.T, crumbs []string, box *searchBox) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(80, 1, pal.base)
+	cv := canvas.New(80, 1, pal.Base)
 
 	place := compactBoxPlace(80)
 	drawHeader(cv, crumbs, box, &place, pal)
@@ -124,8 +125,8 @@ func TestSearchBoxCaret(t *testing.T) {
 		// typing is whether the input has focus.
 		typing bool
 	}{
-		{name: "input", want: pal.style(theme.Accent, theme.SurfaceAlt, false), typing: true},
-		{name: "results", want: pal.style(theme.TextDim, theme.SurfaceAlt, false), typing: false},
+		{name: "input", want: pal.Style(theme.Accent, theme.SurfaceAlt, false), typing: true},
+		{name: "results", want: pal.Style(theme.TextDim, theme.SurfaceAlt, false), typing: false},
 	}
 
 	for _, tt := range tests {
@@ -135,7 +136,7 @@ func TestSearchBoxCaret(t *testing.T) {
 			box := searchBox{query: "boards", scope: allSources, open: true, typing: tt.typing}
 			row := header(t, []string{searchTitle}, &box).Render()
 
-			assert.Equal(t, sgrOf(tt.want), styleOf(t, row, glyphCaret))
+			assert.Equal(t, sgrOf(tt.want), styleOf(t, row, style.GlyphCaret))
 		})
 	}
 }

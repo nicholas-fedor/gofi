@@ -52,12 +52,12 @@ func (m *Model) keepAlbum() {
 		return
 	}
 
-	index, ok := m.view.shelf.albums.find(func(album *sources.Album) bool { return album.Ref == ref })
+	index, ok := m.view.shelf.albums.Find(func(album *sources.Album) bool { return album.Ref == ref })
 	if !ok {
 		return
 	}
 
-	m.view.shelf.albumList.cursor = index
+	m.view.shelf.albumList.Cursor = index
 	m.view.shelf.held = ""
 }
 
@@ -110,12 +110,12 @@ func (m *Model) relistLocal() tea.Cmd {
 	}
 
 	held := ""
-	if album, loaded := m.view.shelf.albums.row(m.view.shelf.albumList.cursor); loaded {
+	if album, loaded := m.view.shelf.albums.Row(m.view.shelf.albumList.Cursor); loaded {
 		held = album.Ref
 	}
 
 	m.lineup.refresh()
-	m.view.shelf.albums.reset()
+	m.view.shelf.albums.Reset()
 
 	m.view.shelf.held = held
 

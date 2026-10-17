@@ -10,6 +10,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // queueControls is the part of the playback controller the Queue view drives.
@@ -58,16 +62,8 @@ const (
 	queueShuffleKey = "S"
 	// queueShuffleShiftKey is queueShuffleKey as a terminal that reports the shift key names it.
 	queueShuffleShiftKey = "shift+s"
-	// queueDownKey moves the entry under the cursor one place down.
-	queueDownKey = "J"
-	// queueDownShiftKey is queueDownKey as a terminal that reports the shift key names it.
-	queueDownShiftKey = "shift+j"
 	// queueDownArrowKey moves the entry under the cursor one place down, as J does.
 	queueDownArrowKey = "shift+down"
-	// queueUpKey moves the entry under the cursor one place up.
-	queueUpKey = "K"
-	// queueUpShiftKey is queueUpKey as a terminal that reports the shift key names it.
-	queueUpShiftKey = "shift+k"
 	// queueUpArrowKey moves the entry under the cursor one place up, as K does.
 	queueUpArrowKey = "shift+up"
 )
@@ -109,20 +105,20 @@ func (s *queueState) fit(rows int) {
 //   - bool: whether the key was the Queue view's to handle.
 func (s *queueState) key(key string, st *playback.State) (tea.Cmd, bool) {
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return s.withEntry(st, s.ctrl.Jump), true
 	case queueRemoveKey:
 		return s.withEntry(st, s.ctrl.Remove), true
-	case queueDownKey, queueDownShiftKey, queueDownArrowKey:
+	case keymap.MoveDown, keymap.MoveDownShift, queueDownArrowKey:
 		return s.shift(st, 1), true
-	case queueUpKey, queueUpShiftKey, queueUpArrowKey:
+	case keymap.MoveUp, keymap.MoveUpShift, queueUpArrowKey:
 		return s.shift(st, -1), true
 	case queueClearKey:
 		return s.call(s.ctrl.Clear), true
 	case queueShuffleKey, queueShuffleShiftKey:
 		return s.call(s.ctrl.Reshuffle), true
 	default:
-		if !listMoves(key) {
+		if !paging.Moves(key) {
 			return nil, false
 		}
 
@@ -138,11 +134,11 @@ func (s *queueState) key(key string, st *playback.State) (tea.Cmd, bool) {
 //   - st: the playback state whose queue shows.
 //   - key: the list key.
 func (s *queueState) move(st *playback.State, key string) {
-	at := moved(s.position(st), len(st.Queue), s.rows, key)
+	at := paging.Moved(s.position(st), len(st.Queue), s.rows, key)
 
 	s.place(st, at)
 
-	s.offset = scrolled(s.offset, at, s.rows, len(st.Queue))
+	s.offset = paging.Scrolled(s.offset, at, s.rows, len(st.Queue))
 }
 
 // open puts the cursor on the playing entry, or on the first entry when nothing plays, and
@@ -155,7 +151,7 @@ func (s *queueState) open(st *playback.State) {
 
 	s.place(st, at)
 
-	s.offset = min(max(at-s.rows/halves, 0), max(len(st.Queue)-s.rows, 0))
+	s.offset = min(max(at-s.rows/layout.Halves, 0), max(len(st.Queue)-s.rows, 0))
 }
 
 // place puts the cursor on the entry at a position.
@@ -193,7 +189,7 @@ func (s *queueState) position(st *playback.State) int {
 // Parameters:
 //   - height: the panel height, border included.
 func (s *queueState) resize(height int) {
-	s.rows = max(height-borderCells-headerRows, 0)
+	s.rows = max(height-style.BorderCells-headerRows, 0)
 }
 
 // shift moves the entry under the cursor by offset places in the play order. The cursor keeps

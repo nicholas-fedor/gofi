@@ -6,14 +6,15 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Loading copy, from the loading boards. It follows the reconnecting mark of the live player.
 const (
 	// loadingText takes the elapsed time's place while the current entry opens.
-	loadingText = "◐ loading"
+	loadingText = style.GlyphLoading + " loading"
 	// loadingShort is loadingText where it does not fit.
-	loadingShort = "◐"
+	loadingShort = style.GlyphLoading
 )
 
 // elapsedTexts returns the texts that show how far the current entry has played, longest first,
@@ -28,28 +29,10 @@ const (
 // Returns:
 //   - []string: the texts to try in turn.
 //   - canvas.Style: the style to draw them in.
-func elapsedTexts(st *playback.State, pal *palette, times ...string) ([]string, canvas.Style) {
+func elapsedTexts(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
 	if st.Loading {
-		return []string{loadingText, loadingShort}, pal.accent
+		return []string{loadingText, loadingShort}, pal.Accent
 	}
 
-	return times, pal.muted
-}
-
-// fitted returns the first of texts narrower than room, or the last of them when none is.
-//
-// Parameters:
-//   - texts: the candidates, widest first. There must be at least one.
-//   - room: the cells the text must stay under.
-//
-// Returns:
-//   - string: the text.
-func fitted(texts []string, room int) string {
-	for _, text := range texts {
-		if canvas.Width(text) < room {
-			return text
-		}
-	}
-
-	return texts[len(texts)-1]
+	return times, pal.Muted
 }

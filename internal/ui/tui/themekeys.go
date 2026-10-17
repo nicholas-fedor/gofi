@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // appearanceKey handles a key press while the Auto, Dark and Light choice has focus.
@@ -25,13 +27,13 @@ func (s *settingsState) appearanceKey(key string) (tea.Cmd, bool) {
 	at := max(slices.Index(modes, s.pick.mode), 0)
 
 	switch key {
-	case upKey, "k":
+	case keymap.Up, "k":
 		s.focus = focusThemes
 
 		return nil, true
-	case leftKey, "h":
+	case keymap.Left, "h":
 		return s.choose(modes[max(at-1, 0)]), true
-	case rightKey, "l":
+	case keymap.Right, "l":
 		return s.choose(modes[min(at+1, len(modes)-1)]), true
 	default:
 		return nil, false
@@ -55,9 +57,9 @@ func (s *settingsState) appearanceKey(key string) (tea.Cmd, bool) {
 //     parent.
 func (s *settingsState) appearancePaneKey(key string) (tea.Cmd, bool) {
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return s.keep(), true
-	case escKey:
+	case keymap.Esc:
 		if !s.revert() {
 			s.listFocus = true
 		}
@@ -72,7 +74,7 @@ func (s *settingsState) appearancePaneKey(key string) (tea.Cmd, bool) {
 			return s.appearanceKey(key)
 		}
 
-		if key == leftKey || key == rightKey {
+		if key == keymap.Left || key == keymap.Right {
 			return nil, true
 		}
 
@@ -118,11 +120,11 @@ func (s *settingsState) choose(mode string) tea.Cmd {
 //   - themeChoice: the row.
 //   - bool: false when the list is empty.
 func (s *settingsState) current() (themeChoice, bool) {
-	if s.list.cursor >= len(s.choices) {
+	if s.list.Cursor >= len(s.choices) {
 		return themeChoice{theme: nil, mode: ""}, false
 	}
 
-	return s.choices[s.list.cursor], true
+	return s.choices[s.list.Cursor], true
 }
 
 // detect takes the terminal's appearance when it changes, and moves the cursor to the theme the
@@ -138,10 +140,10 @@ func (s *settingsState) detect(appearance theme.Appearance) {
 // follow moves the cursor to the theme the pick paints with and keeps it in view.
 func (s *settingsState) follow() {
 	if row := s.rowOf(s.pick); row >= 0 {
-		s.list.cursor = row
+		s.list.Cursor = row
 	}
 
-	s.list.offset = s.scroll(s.rows)
+	s.list.Offset = s.scroll(s.rows)
 }
 
 // keep makes the pick the kept one and writes it to the settings, when the view has a store.
@@ -208,7 +210,7 @@ func (s *settingsState) rowOf(pick themePick) int {
 // Returns:
 //   - int: the first visible row.
 func (s *settingsState) scroll(rows int) int {
-	return scrolled(s.list.offset, s.list.cursor, rows, len(s.choices))
+	return paging.Scrolled(s.list.Offset, s.list.Cursor, rows, len(s.choices))
 }
 
 // themeKey handles a key press while the theme list has focus.
@@ -220,9 +222,9 @@ func (s *settingsState) scroll(rows int) int {
 //   - bool: whether the view used the key.
 func (s *settingsState) themeKey(key string) bool {
 	switch key {
-	case upKey, "k", "g", "home", "G", "end", "pgup", "pgdown":
-	case downKey, "j":
-		if s.list.cursor >= len(s.choices)-1 {
+	case keymap.Up, "k", "g", "home", "G", "end", "pgup", "pgdown":
+	case keymap.Down, "j":
+		if s.list.Cursor >= len(s.choices)-1 {
 			s.focus = focusAppearance
 
 			return true
@@ -231,13 +233,13 @@ func (s *settingsState) themeKey(key string) bool {
 		return false
 	}
 
-	cursor := moved(s.list.cursor, len(s.choices), s.rows, key)
-	if cursor == s.list.cursor || len(s.choices) == 0 {
+	cursor := paging.Moved(s.list.Cursor, len(s.choices), s.rows, key)
+	if cursor == s.list.Cursor || len(s.choices) == 0 {
 		return true
 	}
 
-	s.list.cursor = cursor
-	s.list.offset = s.scroll(s.rows)
+	s.list.Cursor = cursor
+	s.list.Offset = s.scroll(s.rows)
 	s.pick = s.resolver.pickFor(s.choices[cursor].theme, s.chosen)
 	s.apply(s.pick.name, s.pick.mode)
 

@@ -97,12 +97,12 @@ func (i *modeIcons) tile(shape icon.Shape, ink, bg color.Color) *artTile {
 //   - tea.Cmd: the uploads, and the deletes of the replaced images, or nil.
 func (m *Model) loadModeIcons() tea.Cmd {
 	covers := m.view.artwork
-	if covers == nil || m.palette.theme == nil {
+	if covers == nil || m.palette.Theme == nil {
 		return nil
 	}
 
 	want := modeIconsFor{
-		theme: m.palette.theme, cell: covers.gfx.answers.Cell, protocol: covers.gfx.protocol, profile: covers.profile,
+		theme: m.palette.Theme, cell: covers.gfx.answers.Cell, protocol: covers.gfx.protocol, profile: covers.profile,
 	}
 	if want == covers.icons.made && covers.icons.tiles != nil {
 		return nil

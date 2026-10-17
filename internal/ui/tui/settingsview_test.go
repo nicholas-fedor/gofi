@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Where the Settings panel sits on the settings board.
@@ -55,7 +57,7 @@ func boardThemes(t *testing.T) []*theme.Theme {
 func settingsBoardPanel(t *testing.T) string {
 	t.Helper()
 
-	area := rect{col: sidebarWidth, row: fullTop, width: settingsPanelWidth, height: settingsPanelHeight}
+	area := layout.Rect{Col: sidebarWidth, Row: fullTop, Width: settingsPanelWidth, Height: settingsPanelHeight}
 
 	return strings.Join(frameRegion(t, settingsBoard, &area), "\n")
 }
@@ -66,9 +68,9 @@ func drawBoardSettings(t *testing.T, rig *settingsRig) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.base)
+	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
 
-	drawSettings(cv, &rect{col: 0, row: 0, width: settingsPanelWidth, height: settingsPanelHeight}, rig.state, pal)
+	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state, pal)
 
 	return cv
 }
@@ -109,21 +111,21 @@ func TestSettingsStyles(t *testing.T) {
 		style canvas.Style
 		row   int
 	}{
-		{"focused title", "Settings", pal.accentBold, 0},
-		{"section title", "Appearance", pal.title, 1},
-		{"button", "Import…", pal.style(theme.Text, theme.SurfaceAlt, false), 3},
-		{"kept theme", "gofi Dark ▾", pal.accentBold, 3},
-		{"note", "every view", pal.dim, 4},
-		{"selected section", "Appearance", pal.style(theme.Text, theme.SurfaceAlt, true), 4},
-		{"mark of the kept theme", glyphInUse, pal.accent, 7},
-		{"kept theme name", "gofi Dark", pal.title, 7},
-		{"theme name", "gofi Light", pal.text, 8},
-		{"theme appearance", "light", pal.dim, 8},
-		{"cursor row name", "Catppuccin Mocha", pal.cursorBold, 10},
-		{"cursor row appearance", "dark", pal.cursor, 10},
-		{"hint", "Preview", pal.dim, 17},
-		{"chosen appearance", "Auto", pal.style(theme.AccentFg, theme.Accent, true), 19},
-		{"other appearance", "Light", pal.style(theme.TextMuted, theme.SurfaceAlt, false), 19},
+		{"focused title", "Settings", pal.AccentBold, 0},
+		{"section title", "Appearance", pal.Title, 1},
+		{"button", "Import…", pal.Style(theme.Text, theme.SurfaceAlt, false), 3},
+		{"kept theme", "gofi Dark ▾", pal.AccentBold, 3},
+		{"note", "every view", pal.Dim, 4},
+		{"selected section", "Appearance", pal.Style(theme.Text, theme.SurfaceAlt, true), 4},
+		{"mark of the kept theme", glyphInUse, pal.Accent, 7},
+		{"kept theme name", "gofi Dark", pal.Title, 7},
+		{"theme name", "gofi Light", pal.Text, 8},
+		{"theme appearance", "light", pal.Dim, 8},
+		{"cursor row name", "Catppuccin Mocha", pal.CursorBold, 10},
+		{"cursor row appearance", "dark", pal.Cursor, 10},
+		{"hint", "Preview", pal.Dim, 17},
+		{"chosen appearance", "Auto", pal.Style(theme.AccentFg, theme.Accent, true), 19},
+		{"other appearance", "Light", pal.Style(theme.TextMuted, theme.SurfaceAlt, false), 19},
 	}
 
 	for _, tt := range tests {
@@ -148,9 +150,9 @@ func TestSettingsAppearanceFocus(t *testing.T) {
 	rows := strings.Split(cv.Render(), "\n")
 
 	assert.Equal(t, settingsBoardPanel(t), cv.Plain(), "focus changes no text")
-	assert.Equal(t, styleCode(t, pal.cursorBold), styleAt(t, rows[19], "Appearance"))
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[10], "Catppuccin"))
-	assert.Equal(t, styleCode(t, pal.style(theme.TextDim, theme.SurfaceAlt, false)), styleAt(t, rows[10], "dark"))
+	assert.Equal(t, styleCode(t, pal.CursorBold), styleAt(t, rows[19], "Appearance"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[10], "Catppuccin"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.TextDim, theme.SurfaceAlt, false)), styleAt(t, rows[10], "dark"))
 }
 
 // TestDrawSections covers the selected section filling the section list's width with the
@@ -170,10 +172,10 @@ func TestDrawSections(t *testing.T) {
 		fill, mark, bold canvas.Style
 	}{
 		{
-			"controls in focus", false, pal.style(theme.Text, theme.SurfaceAlt, false),
-			pal.style(theme.Accent, theme.SurfaceAlt, false), pal.style(theme.Text, theme.SurfaceAlt, true),
+			"controls in focus", false, pal.Style(theme.Text, theme.SurfaceAlt, false),
+			pal.Style(theme.Accent, theme.SurfaceAlt, false), pal.Style(theme.Text, theme.SurfaceAlt, true),
 		},
-		{"list in focus", true, pal.cursor, pal.style(theme.Accent, theme.SelectionBg, false), pal.cursorBold},
+		{"list in focus", true, pal.Cursor, pal.Style(theme.Accent, theme.SelectionBg, false), pal.CursorBold},
 	}
 
 	for _, tt := range tests {
@@ -183,16 +185,16 @@ func TestDrawSections(t *testing.T) {
 			state := newBoardRig(t).state
 			state.listFocus = tt.listFocus
 
-			got := canvas.New(20, 9, pal.base)
-			drawSections(got, &rect{col: 0, row: 0, width: 20, height: 9}, state, pal)
+			got := canvas.New(20, 9, pal.Base)
+			drawSections(got, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 9}, state, pal)
 
-			want := canvas.New(20, 9, pal.base)
+			want := canvas.New(20, 9, pal.Base)
 			for i, name := range []string{"Playback", "Library", "", "Sources", "Scrobbling", "Notifications", "Advanced"} {
-				want.Text(2, 1+i, name, pal.muted, -1)
+				want.Text(2, 1+i, name, pal.Muted, -1)
 			}
 
 			want.Fill(0, 3, 18, 1, tt.fill)
-			want.Text(0, 3, glyphSelected, tt.mark, -1)
+			want.Text(0, 3, style.GlyphSelected, tt.mark, -1)
 			want.Text(2, 3, "Appearance", tt.bold, -1)
 
 			assert.Equal(t, want.Render(), got.Render())
@@ -212,13 +214,13 @@ func TestSettingsListFocusLook(t *testing.T) {
 	state := settingsBoardState(t, "settings-playback-120x36")
 	state.listFocus = true
 	rows := strings.Split(drawnSettingsBoard(t, state).Render(), "\n")
-	assert.Equal(t, styleCode(t, pal.text), styleAt(t, rows[11], "ReplayGain"), "no row takes the cursor")
+	assert.Equal(t, styleCode(t, pal.Text), styleAt(t, rows[11], "ReplayGain"), "no row takes the cursor")
 
 	rig := boardCursorRig(t)
 	rig.state.listFocus = true
 	rows = strings.Split(drawBoardSettings(t, rig).Render(), "\n")
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[10], "Catppuccin"))
-	assert.Equal(t, styleCode(t, pal.text), styleAt(t, rows[19], "Appearance"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.SurfaceAlt, true)), styleAt(t, rows[10], "Catppuccin"))
+	assert.Equal(t, styleCode(t, pal.Text), styleAt(t, rows[19], "Appearance"))
 }
 
 // TestSettingsShortPanel covers a panel too short for every theme, such as the compact
@@ -232,8 +234,8 @@ func TestSettingsShortPanel(t *testing.T) {
 	rig.state.resize(17)
 	rig.pressAll("G")
 
-	cv := canvas.New(80, 17, pal.base)
-	drawSettings(cv, &rect{col: 0, row: 0, width: 80, height: 17}, rig.state, pal)
+	cv := canvas.New(80, 17, pal.Base)
+	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}, rig.state, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
 
@@ -254,8 +256,8 @@ func TestSettingsNoThemes(t *testing.T) {
 	pal := gofiPalette(t)
 	rig := newSettingsRig(t, nil, themePick{name: "gofi", mode: appearanceAuto})
 
-	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.base)
-	drawSettings(cv, &rect{col: 0, row: 0, width: settingsPanelWidth, height: settingsPanelHeight}, rig.state, pal)
+	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
+	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state, pal)
 
 	plain := cv.Plain()
 
@@ -283,12 +285,12 @@ func TestSettingsScroll(t *testing.T) {
 	last := len(builtin) - 1
 	rig := newSettingsRig(t, builtin, themePick{name: "one", mode: appearanceLight})
 	rig.state.resize(17)
-	require.Equal(t, last, rig.state.list.cursor, "One Light is the last theme")
-	require.Equal(t, last-3+1, rig.state.list.offset)
+	require.Equal(t, last, rig.state.list.Cursor, "One Light is the last theme")
+	require.Equal(t, last-3+1, rig.state.list.Offset)
 
 	pal := gofiPalette(t)
-	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.base)
-	drawSettings(cv, &rect{col: 0, row: 0, width: settingsPanelWidth, height: settingsPanelHeight}, rig.state, pal)
+	cv := canvas.New(settingsPanelWidth, settingsPanelHeight, pal.Base)
+	drawSettings(cv, &layout.Rect{Col: 0, Row: 0, Width: settingsPanelWidth, Height: settingsPanelHeight}, rig.state, pal)
 
 	lines := strings.Split(cv.Plain(), "\n")
 

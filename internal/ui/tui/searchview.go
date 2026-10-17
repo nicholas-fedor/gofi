@@ -4,8 +4,11 @@
 package tui
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // searchColumns are the columns of the search results inside a panel.
@@ -69,29 +72,29 @@ const (
 //   - state: the search to show.
 //   - marks: which matches are favorites.
 //   - pal: the styles to draw with.
-func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, marks *favoriteMarks, pal *palette) {
-	rows := area.height - borderCells
+func drawSearch(cv *canvas.Canvas, area *layout.Rect, state *searchState, marks *favoriteMarks, pal *style.Palette) {
+	rows := area.Height - style.BorderCells
 	lines, at := state.frame(rows)
 	first := scrollTo(state.offset, at, rows, len(lines))
 
-	inside := drawPanel(cv, area, &panelSpec{
-		title:      searchTitle,
-		count:      state.counts(),
-		footer:     state.footer(lines, first, rows),
-		toolbar:    nil,
-		menus:      nil,
-		background: theme.Background,
-		countCells: 0,
-		dashes:     0,
-		focused:    true,
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title:      searchTitle,
+		Count:      state.counts(),
+		Footer:     state.footer(lines, first, rows),
+		Toolbar:    nil,
+		Menus:      nil,
+		Background: theme.Background,
+		CountCells: 0,
+		Dashes:     0,
+		Focused:    true,
 	}, pal)
 
 	cols := columnsFor(&inside)
-	plain := itemStyles{primary: pal.text, muted: pal.muted, dim: pal.dim, mark: pal.accent}
-	selected := itemStyles{primary: pal.cursorBold, muted: pal.cursorBold, dim: pal.cursorBold, mark: pal.cursor}
+	plain := itemStyles{primary: pal.Text, muted: pal.Muted, dim: pal.Dim, mark: pal.Accent}
+	selected := itemStyles{primary: pal.CursorBold, muted: pal.CursorBold, dim: pal.CursorBold, mark: pal.Cursor}
 
-	for i := 0; i < inside.height && first+i < len(lines); i++ {
-		row, line := inside.row+i, &lines[first+i]
+	for i := 0; i < inside.Height && first+i < len(lines); i++ {
+		row, line := inside.Row+i, &lines[first+i]
 
 		if first+i == at {
 			drawSearchCursor(cv, &inside, row, &cols, state, line, marks, &selected)
@@ -114,7 +117,7 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, marks *favori
 		}
 	}
 
-	if row := inside.row + len(lines) - first; state.nothingFound() && row < inside.row+inside.height {
+	if row := inside.Row + len(lines) - first; state.nothingFound() && row < inside.Row+inside.Height {
 		drawNote(cv, cols.first, row, emptyRow(noResultsCopy, pal).note)
 	}
 }
@@ -132,13 +135,13 @@ func drawSearch(cv *canvas.Canvas, area *rect, state *searchState, marks *favori
 //   - line: the line.
 //   - marks: which matches are favorites.
 //   - selected: the styles of the cursor row.
-func drawSearchCursor(cv *canvas.Canvas, inside *rect, row int, cols *searchColumns, state *searchState,
+func drawSearchCursor(cv *canvas.Canvas, inside *layout.Rect, row int, cols *searchColumns, state *searchState,
 	line *searchLine, marks *favoriteMarks, selected *itemStyles,
 ) {
 	markCursor(cv, cols.first, row)
 	markSearchLine(cv, inside, row, state, line)
 
-	cv.Fill(inside.col, row, inside.width-1, 1, selected.primary)
+	cv.Fill(inside.Col, row, inside.Width-1, 1, selected.primary)
 	drawSearchItem(cv, row, cols, state, line, selected)
 	drawSearchMark(cv, row, cols, state, line, marks, selected)
 }
@@ -151,16 +154,16 @@ func drawSearchCursor(cv *canvas.Canvas, inside *rect, row int, cols *searchColu
 //   - row: the canvas row of the line.
 //   - state: the search the line belongs to.
 //   - line: the line.
-func markSearchLine(cv *canvas.Canvas, inside *rect, row int, state *searchState, line *searchLine) {
+func markSearchLine(cv *canvas.Canvas, inside *layout.Rect, row int, state *searchState, line *searchLine) {
 	key := state.groups[line.group].source.Key
 
 	switch line.what {
 	case lineItem:
 		pick := searchPick{key: key, kind: line.kind, index: line.index}
 
-		cv.Mark(inside.col, row, inside.width-1, 1, searchRowZone{pick: pick})
+		cv.Mark(inside.Col, row, inside.Width-1, 1, searchRowZone{pick: pick})
 	case lineHeader:
-		cv.Mark(inside.col, row, inside.width-1, 1, searchGroupZone{key: key})
+		cv.Mark(inside.Col, row, inside.Width-1, 1, searchGroupZone{key: key})
 	case lineLabel, lineBlank:
 		// Labels and blank lines take no clicks.
 	default:
@@ -201,7 +204,7 @@ func (s *searchState) footer(lines []searchLine, first, rows int) string {
 		}
 	}
 
-	return rangeText(before, shown, total, thousands(total))
+	return rangeText(before, shown, total, format.Thousands(total))
 }
 
 // columnsFor returns the columns of the results inside a panel. The details start a little
@@ -212,16 +215,16 @@ func (s *searchState) footer(lines []searchLine, first, rows int) string {
 //
 // Returns:
 //   - searchColumns: the columns.
-func columnsFor(inside *rect) searchColumns {
-	first := inside.col + resultInset
-	second := inside.col + inside.width/2 - searchSecondInset
-	end := inside.col + inside.width - 1
+func columnsFor(inside *layout.Rect) searchColumns {
+	first := inside.Col + resultInset
+	second := inside.Col + inside.Width/2 - searchSecondInset
+	end := inside.Col + inside.Width - 1
 
 	return searchColumns{
 		first:       first,
 		second:      second,
 		end:         end,
-		firstWidth:  second - margin - first,
+		firstWidth:  second - layout.Margin - first,
 		secondWidth: min(end-searchLengthRoom-second, searchSecondMax),
 	}
 }
@@ -237,17 +240,17 @@ func columnsFor(inside *rect) searchColumns {
 //   - group: the group.
 //   - pal: the styles to draw with.
 func drawSearchHeader(cv *canvas.Canvas, row int, cols *searchColumns, state *searchState, group *searchGroup,
-	pal *palette,
+	pal *style.Palette,
 ) {
-	name := pal.style(theme.Text, theme.Background, true)
+	name := pal.Style(theme.Text, theme.Background, true)
 	if group.status == searchOut {
-		name = pal.dim
+		name = pal.Dim
 	}
 
 	col := cols.first + cv.Text(cols.first, row, canvas.Fit(group.source.Name, cols.firstWidth), name, -1)
 
 	if group.status == searchDone {
-		col += cv.Text(col, row, " "+thousands(resultCount(&group.results)), pal.dim, -1)
+		col += cv.Text(col, row, " "+format.Thousands(resultCount(&group.results)), pal.Dim, -1)
 	}
 
 	lead := ""
@@ -259,13 +262,13 @@ func drawSearchHeader(cv *canvas.Canvas, row int, cols *searchColumns, state *se
 
 	start := cols.end
 	for _, seg := range status {
-		start -= canvas.Width(seg.text)
+		start -= canvas.Width(seg.Text)
 	}
 
-	drawRule(cv, col+searchRuleGap, row, start-searchRuleGap-col-searchRuleGap, pal.border)
+	style.DrawRule(cv, col+searchRuleGap, row, start-searchRuleGap-col-searchRuleGap, pal.Border)
 
 	for _, seg := range status {
-		start += cv.Text(start, row, seg.text, seg.style, -1)
+		start += cv.Text(start, row, seg.Text, seg.Style, -1)
 	}
 }
 
@@ -299,12 +302,12 @@ func drawSearchMark(cv *canvas.Canvas, row int, cols *searchColumns, state *sear
 //   - line: the label's line.
 //   - pal: the styles to draw with.
 func drawSearchLabel(cv *canvas.Canvas, row int, cols *searchColumns, state *searchState, line *searchLine,
-	pal *palette,
+	pal *style.Palette,
 ) {
-	col := cols.first + cv.Text(cols.first, row, kindLabel(&state.groups[line.group], line.kind), pal.dimBold, -1)
+	col := cols.first + cv.Text(cols.first, row, kindLabel(&state.groups[line.group], line.kind), pal.DimBold, -1)
 	count := kindCount(&state.groups[line.group].results, line.kind)
 
-	cv.Text(col, row, " "+thousands(count), pal.dim, -1)
+	cv.Text(col, row, " "+format.Thousands(count), pal.Dim, -1)
 }
 
 // statusSegments returns a group's status for the right of its header.
@@ -316,26 +319,26 @@ func drawSearchLabel(cv *canvas.Canvas, row int, cols *searchColumns, state *sea
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the status, left to right.
-func statusSegments(group *searchGroup, lead string, room int, pal *palette) []segment {
+//   - []style.Segment: the status, left to right.
+func statusSegments(group *searchGroup, lead string, room int, pal *style.Palette) []style.Segment {
 	switch group.status {
 	case searchSearching:
-		return []segment{{style: pal.dim, text: "searching…"}}
+		return []style.Segment{{Style: pal.Dim, Text: "searching…"}}
 	case searchDone:
-		took := segment{style: pal.dim, text: tookText(group.took)}
+		took := style.Segment{Style: pal.Dim, Text: tookText(group.took)}
 		if lead == "" {
-			return []segment{took}
+			return []style.Segment{took}
 		}
 
-		return []segment{{style: pal.muted, text: lead}, took}
+		return []style.Segment{{Style: pal.Muted, Text: lead}, took}
 	case searchTimedOut:
-		return []segment{{style: pal.style(theme.Warning, theme.Background, false), text: "timed out"}}
+		return []style.Segment{{Style: pal.Style(theme.Warning, theme.Background, false), Text: "timed out"}}
 	case searchFailed:
 		text := canvas.Fit(errorPrefix+group.err.Error(), room)
 
-		return []segment{{style: pal.style(theme.Error, theme.Background, false), text: text}}
+		return []style.Segment{{Style: pal.Style(theme.Error, theme.Background, false), Text: text}}
 	case searchOut:
-		return []segment{{style: pal.dim, text: "not in search"}}
+		return []style.Segment{{Style: pal.Dim, Text: "not in search"}}
 	default:
 		return nil
 	}

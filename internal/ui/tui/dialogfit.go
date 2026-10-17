@@ -5,13 +5,15 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // dialogDrawer is a dialog drawn in the middle of an area, as the flow dialogs and the Welcome
 // dialog are.
 type dialogDrawer interface {
 	// draw draws the dialog in the middle of area.
-	draw(cv *canvas.Canvas, area *rect, pal *palette)
+	draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 }
 
 // gapLister is a dialog that names the rows of it that a short area may leave out.
@@ -34,7 +36,7 @@ type fullDialog interface {
 // dialog over it keeps every row whatever rows of its box are left out.
 type overDrawer interface {
 	// drawOver draws over the dialog's box as it shows.
-	drawOver(cv *canvas.Canvas, box *rect, pal *palette)
+	drawOver(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette)
 }
 
 // offscreenRows is how tall the area is that a dialog is drawn in off the screen, taller than
@@ -52,16 +54,16 @@ const offscreenRows = 200
 //   - area: what the dialog shows over.
 //   - dialog: the dialog.
 //   - pal: the styles to draw with.
-func drawFitted(cv *canvas.Canvas, area *rect, dialog dialogDrawer, pal *palette) {
-	tall := rect{col: area.col, row: 0, width: area.width, height: offscreenRows}
-	off := canvas.New(cv.Width(), tall.height, pal.base)
+func drawFitted(cv *canvas.Canvas, area *layout.Rect, dialog dialogDrawer, pal *style.Palette) {
+	tall := layout.Rect{Col: area.Col, Row: 0, Width: area.Width, Height: offscreenRows}
+	off := canvas.New(cv.Width(), tall.Height, pal.Base)
 	dialog.draw(off, &tall, pal)
 
 	box, ok := dialogBox(off)
-	if !ok || box.height <= area.height {
+	if !ok || box.Height <= area.Height {
 		dialog.draw(cv, area, pal)
 
-		box.row = area.row + (area.height-box.height)/halves
+		box.Row = area.Row + (area.Height-box.Height)/layout.Halves
 		drawOver(cv, &box, dialog, pal)
 
 		return
@@ -73,14 +75,14 @@ func drawFitted(cv *canvas.Canvas, area *rect, dialog dialogDrawer, pal *palette
 		gaps = lister.gaps()
 	}
 
-	rows := keptRows(box.height, area.height, gaps)
+	rows := keptRows(box.Height, area.Height, gaps)
 	for i := range rows {
-		rows[i] += box.row
+		rows[i] += box.Row
 	}
 
-	cv.PasteRows(off, rows, box.col, box.width, area.row)
+	cv.PasteRows(off, rows, box.Col, box.Width, area.Row)
 
-	box.row, box.height = area.row, len(rows)
+	box.Row, box.Height = area.Row, len(rows)
 	drawOver(cv, &box, dialog, pal)
 }
 
@@ -91,7 +93,7 @@ func drawFitted(cv *canvas.Canvas, area *rect, dialog dialogDrawer, pal *palette
 //   - box: the dialog's box as it shows, borders included.
 //   - dialog: the dialog.
 //   - pal: the styles to draw with.
-func drawOver(cv *canvas.Canvas, box *rect, dialog dialogDrawer, pal *palette) {
+func drawOver(cv *canvas.Canvas, box *layout.Rect, dialog dialogDrawer, pal *style.Palette) {
 	if over, ok := dialog.(overDrawer); ok {
 		over.drawOver(cv, box, pal)
 	}
@@ -107,18 +109,18 @@ func drawOver(cv *canvas.Canvas, box *rect, dialog dialogDrawer, pal *palette) {
 //   - height: the window height.
 //
 // Returns:
-//   - rect: the area.
-func dialogArea(width, height int) rect {
-	if modeFor(width, height) == modeCompact {
+//   - layout.Rect: the area.
+func dialogArea(width, height int) layout.Rect {
+	if layout.For(width, height) == layout.Compact {
 		panel := mainPanelRect(width, height)
 
-		return rect{
-			col: panel.col + 1, row: panel.row + 1, width: panel.width - borderCells,
-			height: panel.height - borderCells,
+		return layout.Rect{
+			Col: panel.Col + 1, Row: panel.Row + 1, Width: panel.Width - style.BorderCells,
+			Height: panel.Height - style.BorderCells,
 		}
 	}
 
-	return rect{col: 0, row: 0, width: width, height: height - playerRows(modeFor(width, height))}
+	return layout.Rect{Col: 0, Row: 0, Width: width, Height: height - playerRows(layout.For(width, height))}
 }
 
 // dialogBox returns the box a dialog drew, as its dialog zone covers it.
@@ -127,16 +129,16 @@ func dialogArea(width, height int) rect {
 //   - cv: the canvas the dialog drew on.
 //
 // Returns:
-//   - rect: the box, including its border.
+//   - layout.Rect: the box, including its border.
 //   - bool: whether the canvas holds a dialog's box.
-func dialogBox(cv *canvas.Canvas) (rect, bool) {
+func dialogBox(cv *canvas.Canvas) (layout.Rect, bool) {
 	for _, zone := range cv.Zones() {
 		if _, ok := zone.Tag.(dialogZone); ok {
-			return rect{col: zone.Col, row: zone.Row, width: zone.Width, height: zone.Height}, true
+			return layout.Rect{Col: zone.Col, Row: zone.Row, Width: zone.Width, Height: zone.Height}, true
 		}
 	}
 
-	return rect{col: 0, row: 0, width: 0, height: 0}, false
+	return layout.Rect{Col: 0, Row: 0, Width: 0, Height: 0}, false
 }
 
 // formGaps returns the blank rows of a form dialog with fields fields, as formHeight lays it out,
@@ -190,7 +192,7 @@ func keptRows(height, room int, gaps []int) []int {
 	switch {
 	case len(kept) <= room:
 		return kept
-	case room >= borderCells:
+	case room >= style.BorderCells:
 		return append(kept[:room-1], height-1)
 	default:
 		return kept[:max(room, 0)]
@@ -212,8 +214,8 @@ func (vw *view) dialogShows(width, height int) bool {
 	}
 
 	if _, full := vw.dialog.(fullDialog); full {
-		return modeFor(width, height) == modeFull
+		return layout.For(width, height) == layout.Full
 	}
 
-	return browses(modeFor(width, height))
+	return layout.Browses(layout.For(width, height))
 }

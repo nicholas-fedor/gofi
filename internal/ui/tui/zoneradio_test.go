@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // clickRadio clicks the first zone with a tag in the rig's frame, after the double-click time,
@@ -64,11 +65,11 @@ func TestRadioButtonClicks(t *testing.T) {
 
 	clickRadio(t, r, radioButtonZone{key: radioNewKey})
 	assert.IsType(t, &stationDialog{}, r.m.view.dialog)
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 
 	clickRadio(t, r, radioButtonZone{key: radioImportKey})
 	assert.IsType(t, &importDialog{}, r.m.view.dialog)
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 
 	clickRadio(t, r, radioButtonZone{key: radioBrowseKey})
 	assert.True(t, r.m.view.radio.browsing())
@@ -85,11 +86,11 @@ func TestBrowseClicks(t *testing.T) {
 	r.key(t, radioBrowseKey)
 
 	clickRadio(t, r, browseRowZone{index: 3})
-	assert.Equal(t, 3, r.m.view.radio.browse.pos.cursor)
+	assert.Equal(t, 3, r.m.view.radio.browse.pos.Cursor)
 
 	col, row := zoneCell(t, r.m, browseRowZone{index: 3})
 	drain(t, r.m, send(r.m, tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelDown}))
-	assert.Equal(t, 4, r.m.view.radio.browse.pos.cursor)
+	assert.Equal(t, 4, r.m.view.radio.browse.pos.Cursor)
 
 	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
 		return len(items) == 1 && items[0].Title == "Ellinikos 93.2"
@@ -103,7 +104,7 @@ func TestBrowseClicks(t *testing.T) {
 
 	clickRadio(t, r, browseSearchZone{})
 	assert.True(t, r.m.view.radio.typing())
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 
 	clickRadio(t, r, browsePickerZone{kind: pickTag})
 	require.True(t, r.m.view.radio.picking())
@@ -133,7 +134,7 @@ func TestBrowseZonesClosed(t *testing.T) {
 
 	assert.Nil(t, browseRowZone{index: 0}.click(r.m))
 	assert.Nil(t, browseRowZone{index: 0}.open(r.m))
-	assert.Nil(t, browseRowZone{index: 0}.scroll(r.m, downKey))
+	assert.Nil(t, browseRowZone{index: 0}.scroll(r.m, keymap.Down))
 	assert.Nil(t, browsePickerZone{kind: pickTag}.click(r.m))
 	assert.False(t, r.m.view.radio.browsing())
 }

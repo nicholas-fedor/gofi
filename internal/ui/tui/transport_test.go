@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestTransportColumns covers the controls mirroring around the play/pause button, with the
@@ -136,7 +137,7 @@ func volumePlace(t *testing.T, rows []string, volume float64) string {
 func TestRepeatGlyph(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, glyphRepeat, repeatGlyph(playback.Repeat(9)))
+	assert.Equal(t, style.GlyphRepeat, repeatGlyph(playback.Repeat(9)))
 	assert.Equal(t, glyphRepeatOne, repeatGlyph(playback.RepeatOne))
 	assert.False(t, repeatOn(playback.Repeat(9)))
 }

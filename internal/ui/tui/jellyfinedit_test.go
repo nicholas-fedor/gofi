@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -54,11 +56,11 @@ func TestNewJellyfinEdit(t *testing.T) {
 	assert.Equal(t, formZone{index: jellyfinURLControl + 1}, d.zone(jellyfinURLControl))
 	assert.Equal(t, formGaps(jellyfinFields+1), d.gaps())
 
-	editKeys(t, d, enterKey)
+	editKeys(t, d, keymap.Enter)
 	assert.Same(t, &d.url, d.field(), "enter moves on from the name")
 
 	d.focus.at = jellyfinUsePasswordControl + 1
-	editKeys(t, d, enterKey)
+	editKeys(t, d, keymap.Enter)
 	assert.True(t, d.withPassword)
 	assert.Equal(t, focusRing{at: jellyfinUserControl + 1, count: jellyfinPasswordControls + 1}, d.focus)
 }
@@ -165,8 +167,8 @@ func TestJellyfinEditDraw(t *testing.T) {
 	pal := gofiPalette(t)
 	d := jellyfinEdit(t, nil)
 
-	cv := canvas.New(80, 30, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 80, height: 30}, pal)
+	cv := canvas.New(80, 30, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 
 	quick := cv.Plain()
 	assert.Contains(t, quick, "Edit Jellyfin")
@@ -176,8 +178,8 @@ func TestJellyfinEditDraw(t *testing.T) {
 
 	d.switchMode()
 
-	cv = canvas.New(80, 30, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 80, height: 30}, pal)
+	cv = canvas.New(80, 30, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
 
 	password := cv.Plain()
 	assert.Contains(t, password, quickConnectCopy)

@@ -9,6 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/icon"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // modeStyle is the styles of the shuffle and repeat controls.
@@ -71,20 +74,20 @@ func (tr transport) iconsEnd() int {
 //
 // Returns:
 //   - modeStyle: the styles.
-func modeStyles(tr transport, st *playback.State, pal *palette) modeStyle {
-	off := pal.dim
+func modeStyles(tr transport, st *playback.State, pal *style.Palette) modeStyle {
+	off := pal.Dim
 	if _, ok := current(st); !ok && tr.icons {
-		off = pal.border
+		off = pal.Border
 	}
 
 	styles := modeStyle{shuffle: off, repeat: off}
 
 	if st.Shuffle {
-		styles.shuffle = pal.accent
+		styles.shuffle = pal.Accent
 	}
 
 	if repeatOn(st.Repeat) {
-		styles.repeat = pal.accent
+		styles.repeat = pal.Accent
 	}
 
 	return styles
@@ -116,7 +119,7 @@ func drawModeIcons(
 		{ink: shuffle, shape: icon.Shuffle, col: tr.shuffleStart()},
 		{ink: repeat, shape: shape, col: tr.repeatStart()},
 	} {
-		area := rect{col: each.col, row: tr.row, width: modeIconWidth, height: 1}
+		area := layout.Rect{Col: each.col, Row: tr.row, Width: modeIconWidth, Height: 1}
 
 		drawArtTile(cv, &area, icons.tile(each.shape, each.ink, cv.StyleAt(each.col, tr.row).BG))
 	}
@@ -131,14 +134,14 @@ func drawModeIcons(
 //   - repeat: the repeat glyph, whose width the plain repeat control takes.
 func markModes(cv *canvas.Canvas, tr transport, repeat string) {
 	if tr.icons {
-		cv.Mark(tr.shuffleStart(), tr.row, modeIconWidth, 1, transportZone{key: shuffleKey})
-		cv.Mark(tr.repeatStart(), tr.row, modeIconWidth, 1, transportZone{key: repeatKey})
+		cv.Mark(tr.shuffleStart(), tr.row, modeIconWidth, 1, transportZone{key: keymap.Shuffle})
+		cv.Mark(tr.repeatStart(), tr.row, modeIconWidth, 1, transportZone{key: keymap.Repeat})
 
 		return
 	}
 
-	padded(cv, tr, tr.shuffleCol(), 1, shuffleKey)
-	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), repeatKey)
+	padded(cv, tr, tr.shuffleCol(), 1, keymap.Shuffle)
+	padded(cv, tr, tr.repeatCol(), canvas.Width(repeat), keymap.Repeat)
 }
 
 // padded marks a control on the controls' row, its glyphs and controlPad cells either side.

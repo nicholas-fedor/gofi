@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // errEditor stands in for a station the editor refuses.
@@ -32,16 +33,16 @@ func TestRadioKeysOpenDialogs(t *testing.T) {
 	assert.Equal(t, addStationCopy, add.title())
 	assert.Contains(t, r.screen(), "╭─ Add station ─")
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	require.Nil(t, r.m.view.dialog)
 
-	r.key(t, downKey)
+	r.key(t, keymap.Down)
 	r.key(t, radioEditKey)
 	edit, ok := r.m.view.dialog.(*stationDialog)
 	require.True(t, ok)
 	assert.Equal(t, "Radio Paradise · Main Mix", edit.name.text(), "e edits the station under the cursor")
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	r.key(t, radioImportKey)
 	imported, ok := r.m.view.dialog.(*importDialog)
 	require.True(t, ok)
@@ -85,15 +86,15 @@ func TestRadioAddStationFlow(t *testing.T) {
 
 	r.key(t, radioNewKey)
 	r.typeText("NTS Radio 2")
-	r.key(t, nextPanelKey)
+	r.key(t, keymap.NextFocus)
 	r.typeText("https://stream-relay-geo.ntslive.net/stream2")
-	r.key(t, nextPanelKey)
+	r.key(t, keymap.NextFocus)
 	r.typeText("Eclectic")
-	r.key(t, nextPanelKey)
+	r.key(t, keymap.NextFocus)
 	r.typeText("GB")
 
 	r.lister.stations = append(r.lister.stations, radioStation{name: "NTS Radio 2"})
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 
 	assert.Nil(t, r.m.view.dialog, "the dialog closes once the station is added")
 	assert.Equal(t, []string{"NTS Radio 2=https://stream-relay-geo.ntslive.net/stream2"}, r.editor.added)
@@ -111,8 +112,8 @@ func TestRadioEditAndRemove(t *testing.T) {
 
 	r.key(t, radioEditKey)
 	r.key(t, backspaceKey)
-	r.key(t, enterKey)
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
+	r.key(t, keymap.Enter)
 	assert.Nil(t, r.m.view.dialog)
 	require.Len(t, r.editor.updates, 1)
 	assert.Equal(t, "SomaFM · Groove Salad", r.editor.updates[0].was)
@@ -228,7 +229,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 	asked := len(r.dir.asked())
 	require.Positive(t, asked)
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	assert.False(t, r.m.view.radio.browsing())
 	assert.Equal(t, []string{tabRadio.title()}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "Radio 9 stations")
@@ -268,7 +269,7 @@ func TestRadioBrowseTyping(t *testing.T) {
 	require.NotNil(t, quit, "ctrl+c still quits")
 	assert.IsType(t, tea.QuitMsg{}, quit())
 
-	r.key(t, escKey)
+	r.key(t, keymap.Esc)
 	assert.False(t, r.m.view.radio.typing())
 	assert.Nil(t, r.m.radioPaste("more"), "a paste without the field in focus lands nowhere")
 

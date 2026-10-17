@@ -9,6 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // Copy of the YouTube card.
@@ -45,7 +46,7 @@ func (s *sourcesState) youtubeCard(src *Source) sourceCard {
 	}
 
 	if total, counted := s.lineup.ownTotal(src); counted && (!known || login.Mode() != youtube.ModeNone) {
-		parts = append(parts, plural(total, playlistWord))
+		parts = append(parts, format.Plural(total, playlistWord))
 	}
 
 	card := sourceCard{

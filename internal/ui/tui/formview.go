@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // buttonKind is how a dialog button is drawn, from the controls board.
@@ -73,10 +75,6 @@ const (
 
 // Flow dialog glyphs and layout, from the flow boards.
 const (
-	// glyphDone marks a call that succeeded.
-	glyphDone = "✓"
-	// glyphUnderline draws the line under the field in focus.
-	glyphUnderline = "▔"
 	// fieldTextInset is how far a field's text starts inside its fill.
 	fieldTextInset = 1
 	// formTop is the row of a form's first label, below the top border and a blank row.
@@ -103,17 +101,19 @@ const (
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - rect: the box, including its border.
-func drawFlowDialog(cv *canvas.Canvas, area *rect, title string, width, height int, pal *palette) rect {
-	width, height = min(width, area.width), min(height, area.height)
+//   - layout.Rect: the box, including its border.
+func drawFlowDialog(
+	cv *canvas.Canvas, area *layout.Rect, title string, width, height int, pal *style.Palette,
+) layout.Rect {
+	width, height = min(width, area.Width), min(height, area.Height)
 
-	box := rect{
-		col: area.col + (area.width-width)/halves, row: area.row + (area.height-height)/halves, width: width,
-		height: height,
+	box := layout.Rect{
+		Col: area.Col + (area.Width-width)/layout.Halves, Row: area.Row + (area.Height-height)/layout.Halves,
+		Width: width, Height: height,
 	}
 
 	drawDialogFrame(cv, &box, title, pal)
-	cv.Mark(box.col, box.row, box.width, box.height, dialogZone{})
+	cv.Mark(box.Col, box.Row, box.Width, box.Height, dialogZone{})
 
 	return box
 }
@@ -126,15 +126,15 @@ func drawFlowDialog(cv *canvas.Canvas, area *rect, title string, width, height i
 //   - box: the box, including its border.
 //   - title: the title.
 //   - pal: the styles to draw with.
-func drawDialogFrame(cv *canvas.Canvas, box *rect, title string, pal *palette) {
-	surface := pal.style(theme.Text, theme.Surface, false)
-	drawRoundBox(cv, box, pal.style(theme.BorderFocus, theme.Surface, false), surface)
+func drawDialogFrame(cv *canvas.Canvas, box *layout.Rect, title string, pal *style.Palette) {
+	surface := pal.Style(theme.Text, theme.Surface, false)
+	style.DrawRoundBox(cv, box, pal.Style(theme.BorderFocus, theme.Surface, false), surface)
 
-	fitted := canvas.Fit(title, max(box.width-dialogInsets, 0))
-	written := cv.Text(box.col+margin+1, box.row, fitted, pal.style(theme.Accent, theme.Surface, true), -1)
+	fitted := canvas.Fit(title, max(box.Width-dialogInsets, 0))
+	written := cv.Text(box.Col+layout.Margin+1, box.Row, fitted, pal.Style(theme.Accent, theme.Surface, true), -1)
 
-	cv.Text(box.col+margin, box.row, " ", surface, 1)
-	cv.Text(box.col+margin+1+written, box.row, " ", surface, 1)
+	cv.Text(box.Col+layout.Margin, box.Row, " ", surface, 1)
+	cv.Text(box.Col+layout.Margin+1+written, box.Row, " ", surface, 1)
 }
 
 // formHeight returns the height of a form dialog with fields fields: the top border and a
@@ -163,15 +163,16 @@ func formHeight(fields int) int {
 //   - right: the buttons at the right.
 //   - pal: the styles to draw with.
 func drawForm(
-	cv *canvas.Canvas, box *rect, fields []formField, status *flowStatus, left, right []button, pal *palette,
+	cv *canvas.Canvas, box *layout.Rect, fields []formField, status *flowStatus, left, right []button,
+	pal *style.Palette,
 ) {
-	col, width := box.col+dialogInset, box.width-dialogInsets
-	label := pal.style(theme.TextMuted, theme.Surface, false)
-	row := box.row + formTop
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	label := pal.Style(theme.TextMuted, theme.Surface, false)
+	row := box.Row + formTop
 
 	for i := range fields {
 		cv.Text(col, row, canvas.Fit(fields[i].label, width), label, width)
-		drawFormField(cv, &rect{col: col, row: row + 1, width: width, height: 1}, &fields[i], pal)
+		drawFormField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &fields[i], pal)
 
 		if fields[i].tag != nil {
 			cv.Mark(col, row, width, 1, fields[i].tag)
@@ -181,7 +182,7 @@ func drawForm(
 	}
 
 	drawStatus(cv, col, row, width, status, pal)
-	drawButtonRow(cv, &rect{col: col, row: row + statusToButtons, width: width, height: 1}, left, right, pal)
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: row + statusToButtons, Width: width, Height: 1}, left, right, pal)
 }
 
 // drawFormField draws a form's field, with the caret and its line while it has focus. A field
@@ -192,9 +193,9 @@ func drawForm(
 //   - place: the fill's row, first column and width.
 //   - field: the field and whether it has focus.
 //   - pal: the styles to draw with.
-func drawFormField(cv *canvas.Canvas, place *rect, field *formField, pal *palette) {
+func drawFormField(cv *canvas.Canvas, place *layout.Rect, field *formField, pal *style.Palette) {
 	if field.tag != nil {
-		cv.Mark(place.col, place.row, place.width, 1, field.tag)
+		cv.Mark(place.Col, place.Row, place.Width, 1, field.tag)
 	}
 
 	if field.focused {
@@ -215,8 +216,8 @@ func drawFormField(cv *canvas.Canvas, place *rect, field *formField, pal *palett
 //   - left: the buttons at the left.
 //   - right: the buttons at the right.
 //   - pal: the styles to draw with.
-func drawButtonRow(cv *canvas.Canvas, place *rect, left, right []button, pal *palette) {
-	drawButtons(cv, place.col, place.row, dialogButtonGap, left, pal)
+func drawButtonRow(cv *canvas.Canvas, place *layout.Rect, left, right []button, pal *style.Palette) {
+	drawButtons(cv, place.Col, place.Row, dialogButtonGap, left, pal)
 
 	width := 0
 	for i := range right {
@@ -224,7 +225,7 @@ func drawButtonRow(cv *canvas.Canvas, place *rect, left, right []button, pal *pa
 	}
 
 	width += dialogButtonGap * max(len(right)-1, 0)
-	drawButtons(cv, place.col+place.width-width, place.row, dialogButtonGap, right, pal)
+	drawButtons(cv, place.Col+place.Width-width, place.Row, dialogButtonGap, right, pal)
 }
 
 // drawField draws a text field without focus on the input fill, its text one cell in. Text
@@ -235,14 +236,14 @@ func drawButtonRow(cv *canvas.Canvas, place *rect, left, right []button, pal *pa
 //   - place: the fill's row, first column and width.
 //   - field: the field.
 //   - pal: the styles to draw with.
-func drawField(cv *canvas.Canvas, place *rect, field *textField, pal *palette) {
-	fill := pal.style(theme.Text, theme.SurfaceAlt, false)
-	cv.Fill(place.col, place.row, place.width, 1, fill)
+func drawField(cv *canvas.Canvas, place *layout.Rect, field *textField, pal *style.Palette) {
+	fill := pal.Style(theme.Text, theme.SurfaceAlt, false)
+	cv.Fill(place.Col, place.Row, place.Width, 1, fill)
 
 	before, after := field.shown()
-	room := place.width - fieldTextInset
+	room := place.Width - fieldTextInset
 
-	cv.Text(place.col+fieldTextInset, place.row, canvas.FitTail(before+after, room), fill, room)
+	cv.Text(place.Col+fieldTextInset, place.Row, canvas.FitTail(before+after, room), fill, room)
 }
 
 // drawFocusedField draws the text field in focus on the input fill: its text one cell in with
@@ -254,27 +255,27 @@ func drawField(cv *canvas.Canvas, place *rect, field *textField, pal *palette) {
 //   - place: the fill's row, first column and width.
 //   - field: the field.
 //   - pal: the styles to draw with.
-func drawFocusedField(cv *canvas.Canvas, place *rect, field *textField, pal *palette) {
-	fill := pal.style(theme.Text, theme.SurfaceAlt, false)
-	cv.Fill(place.col, place.row, place.width, 1, fill)
+func drawFocusedField(cv *canvas.Canvas, place *layout.Rect, field *textField, pal *style.Palette) {
+	fill := pal.Style(theme.Text, theme.SurfaceAlt, false)
+	cv.Fill(place.Col, place.Row, place.Width, 1, fill)
 
 	before, after := field.shown()
-	room := place.width - fieldTextInset - caretCells
+	room := place.Width - fieldTextInset - caretCells
 
 	if canvas.Width(before)+canvas.Width(after) > room {
 		before, after = canvas.FitTail(before, room), ""
 	}
 
-	col := place.col + fieldTextInset
+	col := place.Col + fieldTextInset
 
-	col += cv.Text(col, place.row, before, fill, -1)
+	col += cv.Text(col, place.Row, before, fill, -1)
 
-	cv.Text(col, place.row, glyphCaret, pal.style(theme.Accent, theme.SurfaceAlt, false), caretCells)
-	cv.Text(col+caretCells, place.row, after, fill, max(place.col+place.width-col-caretCells, 0))
+	cv.Text(col, place.Row, style.GlyphCaret, pal.Style(theme.Accent, theme.SurfaceAlt, false), caretCells)
+	cv.Text(col+caretCells, place.Row, after, fill, max(place.Col+place.Width-col-caretCells, 0))
 
-	line := pal.style(theme.BorderFocus, theme.Surface, false)
-	for i := range place.width {
-		cv.Text(place.col+i, place.row+1, glyphUnderline, line, 1)
+	line := pal.Style(theme.BorderFocus, theme.Surface, false)
+	for i := range place.Width {
+		cv.Text(place.Col+i, place.Row+1, style.GlyphUnderline, line, 1)
 	}
 }
 
@@ -287,7 +288,7 @@ func drawFocusedField(cv *canvas.Canvas, place *rect, field *textField, pal *pal
 //   - gap: the cells between buttons.
 //   - buttons: the buttons.
 //   - pal: the styles to draw with.
-func drawButtons(cv *canvas.Canvas, col, row, gap int, buttons []button, pal *palette) {
+func drawButtons(cv *canvas.Canvas, col, row, gap int, buttons []button, pal *style.Palette) {
 	for i := range buttons {
 		if i > 0 {
 			col += gap
@@ -309,36 +310,36 @@ func drawButtons(cv *canvas.Canvas, col, row, gap int, buttons []button, pal *pa
 //
 // Returns:
 //   - int: the cells the button takes.
-func drawButton(cv *canvas.Canvas, col, row int, btn *button, pal *palette) int {
-	var style canvas.Style
+func drawButton(cv *canvas.Canvas, col, row int, btn *button, pal *style.Palette) int {
+	var paint canvas.Style
 
 	switch btn.kind {
 	case buttonPrimary:
-		style = pal.style(theme.AccentFg, theme.Accent, true)
+		paint = pal.Style(theme.AccentFg, theme.Accent, true)
 	case buttonSecondary:
-		style = pal.style(theme.Text, theme.SurfaceAlt, false)
+		paint = pal.Style(theme.Text, theme.SurfaceAlt, false)
 	case buttonPlain:
-		style = pal.style(theme.Text, theme.Surface, false)
+		paint = pal.Style(theme.Text, theme.Surface, false)
 	default:
-		style = pal.style(theme.Text, theme.Surface, false)
+		paint = pal.Style(theme.Text, theme.Surface, false)
 	}
 
 	label := btn.label
 
-	cv.Text(col, row, " ", style, 1)
+	cv.Text(col, row, " ", paint, 1)
 
-	style.Underline = btn.focused
+	paint.Underline = btn.focused
 
-	written := cv.Text(col+1, row, label, style, -1)
+	written := cv.Text(col+1, row, label, paint, -1)
 
-	style.Underline = false
-	cv.Text(col+1+written, row, " ", style, 1)
+	paint.Underline = false
+	cv.Text(col+1+written, row, " ", paint, 1)
 
 	if btn.tag != nil {
-		cv.Mark(col, row, written+borderCells, 1, btn.tag)
+		cv.Mark(col, row, written+style.BorderCells, 1, btn.tag)
 	}
 
-	return written + borderCells
+	return written + style.BorderCells
 }
 
 // buttonWidth returns the cells a button with label takes: the label and a space either side.
@@ -349,7 +350,7 @@ func drawButton(cv *canvas.Canvas, col, row int, btn *button, pal *palette) int 
 // Returns:
 //   - int: the width.
 func buttonWidth(label string) int {
-	return canvas.Width(label) + borderCells
+	return canvas.Width(label) + style.BorderCells
 }
 
 // drawStatus draws the status line of a flow dialog: its mark in the tone's color, then its
@@ -362,29 +363,29 @@ func buttonWidth(label string) int {
 //   - width: the cells the line may take.
 //   - status: the status.
 //   - pal: the styles to draw with.
-func drawStatus(cv *canvas.Canvas, col, row, width int, status *flowStatus, pal *palette) {
+func drawStatus(cv *canvas.Canvas, col, row, width int, status *flowStatus, pal *style.Palette) {
 	var mark string
 
 	var tone theme.Token
 
 	switch status.tone {
 	case toneBusy:
-		mark, tone = glyphLoading, theme.Accent
+		mark, tone = style.GlyphLoading, theme.Accent
 	case toneDone:
-		mark, tone = glyphDone, theme.Success
+		mark, tone = style.GlyphDone, theme.Success
 	case toneFailed:
-		mark, tone = glyphFailed, theme.Error
+		mark, tone = style.GlyphFailed, theme.Error
 	case toneWarn:
-		mark, tone = glyphSignIn, theme.Warning
+		mark, tone = style.GlyphSignIn, theme.Warning
 	case toneNone:
 		return
 	default:
 		return
 	}
 
-	cv.Text(col, row, mark, pal.style(tone, theme.Surface, false), 1)
+	cv.Text(col, row, mark, pal.Style(tone, theme.Surface, false), 1)
 
 	room := width - canvas.Width(mark) - 1
-	cv.Text(col+canvas.Width(mark)+1, row, canvas.Fit(status.text, room), pal.style(theme.Text, theme.Surface, false),
+	cv.Text(col+canvas.Width(mark)+1, row, canvas.Fit(status.text, room), pal.Style(theme.Text, theme.Surface, false),
 		room)
 }

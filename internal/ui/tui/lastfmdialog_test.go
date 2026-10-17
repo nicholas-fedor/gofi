@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -40,7 +41,7 @@ func startedLink(t *testing.T) *scrobble.LastfmLink {
 // typeAccount types the API account into the dialog's fields.
 func typeAccount(dialog *lastfmDialog) {
 	dialog.paste(lastfmAccount.Key)
-	dialog.key(nextPanelKey, "")
+	dialog.key(keymap.NextFocus, "")
 	dialog.paste(lastfmAccount.Secret)
 }
 
@@ -63,7 +64,7 @@ func TestLastfmDialogLinks(t *testing.T) {
 	dialog := newLastfmDialog(t.Context(), linker, testRun(t))
 	typeAccount(dialog)
 
-	cmd, closed := dialog.key(enterKey, "")
+	cmd, closed := dialog.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 	assert.True(t, dialog.apiKey.empty())
@@ -89,7 +90,7 @@ func TestLastfmDialogLinks(t *testing.T) {
 	assert.Equal(t, flowStatus{text: "Linked as nick", tone: toneDone}, dialog.status)
 	assert.True(t, link.Page().Empty(), "the sign-in is dropped once it is stored")
 
-	_, closed = dialog.key(enterKey, "")
+	_, closed = dialog.key(keymap.Enter, "")
 	assert.True(t, closed, "Done closes the dialog")
 }
 
@@ -106,13 +107,13 @@ func TestLastfmDialogControls(t *testing.T) {
 	dialog.key("a", "a")
 	assert.Equal(t, toneNone, dialog.status.tone)
 
-	dialog.key(enterKey, "")
+	dialog.key(keymap.Enter, "")
 	assert.Equal(t, lastfmSecretControl, dialog.focus.at, "enter moves on from the API key")
 
 	_, closed := dialog.click(lastfmCancelControl)
 	assert.True(t, closed)
 
-	_, closed = dialog.key(escKey, "")
+	_, closed = dialog.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	link := startedLink(t)
@@ -123,7 +124,7 @@ func TestLastfmDialogControls(t *testing.T) {
 	assert.False(t, closed)
 	assert.Equal(t, lastfmWaitCancelControl, dialog.focus.at)
 
-	_, closed = dialog.key(enterKey, "")
+	_, closed = dialog.key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the waiting dialog")
 
 	dialog.gen = 4

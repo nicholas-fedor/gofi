@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // boardThemeFile is the file the Import theme board names.
@@ -177,18 +178,18 @@ func TestThemeImportReads(t *testing.T) {
 	assert.NotNil(t, d.paste("c"))
 	assert.Nil(t, d.imported, "a change drops the file read")
 
-	read, _ = d.key(enterKey, "")
+	read, _ = d.key(keymap.Enter, "")
 	d.land(read())
 	assert.Equal(t, []string{"ab", "abc"}, keeper.reads)
 
 	keeper.readErr = theme.ErrUnknownFormat
-	read, _ = d.key(enterKey, "")
+	read, _ = d.key(keymap.Enter, "")
 	d.land(read())
 	assert.Nil(t, d.imported)
 	assert.Equal(t, toneFailed, d.status.tone)
 
 	empty := newThemeImportDialog(keeper, testRun(t), nil)
-	cmd, _ = empty.key(enterKey, "")
+	cmd, _ = empty.key(keymap.Enter, "")
 	assert.Nil(t, cmd, "an empty path reads nothing")
 }
 
@@ -203,7 +204,7 @@ func TestThemeImportKeeps(t *testing.T) {
 	d.keeper = keeper
 
 	d.focus.at = themeImportControl
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	assert.False(t, closed)
 	require.NotNil(t, cmd)
 
@@ -248,11 +249,11 @@ func TestThemeImportKeys(t *testing.T) {
 
 	d := themeImportBoard(t)
 
-	_, closed := d.key(escKey, "")
+	_, closed := d.key(keymap.Esc, "")
 	assert.True(t, closed)
 
 	d.focus.at = themeCancelControl
-	_, closed = d.key(enterKey, "")
+	_, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed)
 
 	cmd, closed := d.key("x", "x")

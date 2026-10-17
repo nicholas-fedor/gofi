@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestStationDialogAdd covers adding a station: the name, enter, the stream address pasted in,
@@ -22,18 +23,18 @@ func TestStationDialogAdd(t *testing.T) {
 	d := newStationDialog(setup, testRun(t))
 
 	typeKeys(d, "FIP")
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 	d.paste("https://icecast.radiofrance.fr/fip-hifi.aac")
-	d.key(nextPanelKey, "")
+	d.key(keymap.NextFocus, "")
 	typeKeys(d, "Jazz")
-	d.key(nextPanelKey, "")
+	d.key(keymap.NextFocus, "")
 	typeKeys(d, "fr")
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	assert.Equal(t, flowStatus{text: addingCopy, tone: toneBusy}, d.status)
 
-	again, _ := d.key(enterKey, "")
+	again, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
 
 	_, closed, ok := d.land(cmd())
@@ -53,10 +54,10 @@ func TestStationDialogURLEnter(t *testing.T) {
 	d := newStationDialog(setup, testRun(t))
 
 	typeKeys(d, "FIP")
-	d.key(enterKey, "")
+	d.key(keymap.Enter, "")
 	typeKeys(d, "https://fip.example/live")
 
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 
 	_, closed, _ := d.land(cmd())
@@ -74,19 +75,19 @@ func TestStationDialogFailures(t *testing.T) {
 	d := newStationDialog(setup, testRun(t))
 
 	d.focus.at = stationFields + 1
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: "Enter the station name", tone: toneFailed}, d.status)
 
 	d.name = newTextField("FIP")
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, flowStatus{text: "Enter the stream URL", tone: toneFailed}, d.status)
 
 	d.url = newTextField("ftp://fip")
 	setup.stationErr = stations.ErrBadURL
 
-	cmd, _ = d.key(enterKey, "")
+	cmd, _ = d.key(keymap.Enter, "")
 	_, closed, _ := d.land(cmd())
 	assert.False(t, closed)
 	assert.Equal(t, toneFailed, d.status.tone)
@@ -104,10 +105,10 @@ func TestStationDialogFailures(t *testing.T) {
 	d.focus.at = stationFields
 	d.paste("x")
 
-	_, closed = d.key(enterKey, "")
+	_, closed = d.key(keymap.Enter, "")
 	assert.True(t, closed, "Cancel closes the dialog")
 
-	_, closed = d.key(escKey, "")
+	_, closed = d.key(keymap.Esc, "")
 	assert.True(t, closed)
 	d.release()
 }
@@ -131,7 +132,7 @@ func TestEditStationDialog(t *testing.T) {
 	d.focus.at = stationCountryControl
 	d.country = newTextField("GB")
 
-	cmd, _ := d.key(enterKey, "")
+	cmd, _ := d.key(keymap.Enter, "")
 	assert.Equal(t, flowStatus{text: savingCopy, tone: toneBusy}, d.status)
 
 	editor.updateErr = stations.ErrExists

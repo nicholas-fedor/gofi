@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // kinds returns what each line holds, top down.
@@ -91,7 +92,7 @@ func TestPaneToggle(t *testing.T) {
 func TestPaneValues(t *testing.T) {
 	t.Parallel()
 
-	status := statusValue(glyphDone, theme.Success, "linked", unlinkCopy)
+	status := statusValue(style.GlyphDone, theme.Success, "linked", unlinkCopy)
 	assert.Equal(t, valueStatus, status.kind)
 	assert.Equal(t, theme.TextMuted, status.tone)
 	assert.Equal(t, []string{unlinkCopy}, status.buttons)

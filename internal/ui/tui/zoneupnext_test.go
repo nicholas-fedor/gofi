@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestUpNextPanelMouse covers the Up next panel of a 200-column window: a click on an entry
@@ -75,7 +77,7 @@ func TestNowPlayingViewUpNextZones(t *testing.T) {
 		zone, ok := zones.At(nowViewTextCol, 15+i)
 		require.True(t, ok, "entry %d", i+1)
 		assert.Equal(t, upNextEntryZone{id: next[i].ID}, zone.Tag)
-		assert.Equal(t, nowViewBoardWidth-nowViewTextCol-borderCells, zone.Width, "entry %d", i+1)
+		assert.Equal(t, nowViewBoardWidth-nowViewTextCol-style.BorderCells, zone.Width, "entry %d", i+1)
 	}
 
 	for _, row := range []int{14, 21} {

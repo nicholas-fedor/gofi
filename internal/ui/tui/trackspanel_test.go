@@ -17,11 +17,14 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // tracksBoardArea is where the Tracks panel sits on the 120x36 board: the full layout's main
 // panel.
-var tracksBoardArea = rect{col: sidebarWidth, row: fullTop, width: fullMinWidth - sidebarWidth, height: panelHeight(36)}
+var tracksBoardArea = layout.Rect{Col: sidebarWidth, Row: fullTop, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36)}
 
 // boardTrackView returns the Tracks view the 120x36 board shows: the local files, with the
 // board's first page landed, the total of 8,412 tracks and the cursor on Reckoner.
@@ -39,21 +42,21 @@ func boardTrackView(t *testing.T) *trackState {
 		index: 0, gen: 1,
 	}), "the rows around the cursor have loaded")
 
-	state.pos.cursor = boardTrackCursor
+	state.pos.Cursor = boardTrackCursor
 
 	return state
 }
 
 // tracksCanvas draws the Tracks panel alone on a canvas the size of area, with the panel filling
 // it.
-func tracksCanvas(t *testing.T, area rect, st *playback.State, state *trackState) *canvas.Canvas {
+func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *trackState) *canvas.Canvas {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(area.width, area.height, pal.base)
+	cv := canvas.New(area.Width, area.Height, pal.Base)
 
 	vw := view{tracks: state, sort: newSortMenu()}
-	drawTracks(cv, &rect{col: 0, row: 0, width: area.width, height: area.height}, st, &vw, pal)
+	drawTracks(cv, &layout.Rect{Col: 0, Row: 0, Width: area.Width, Height: area.Height}, st, &vw, pal)
 
 	return cv
 }
@@ -79,7 +82,7 @@ func TestTracksMatchesDesign(t *testing.T) {
 	require.Len(t, got, len(want))
 
 	for row := range want {
-		assert.Equal(t, want[row], got[row], "board row %d", tracksBoardArea.row+row)
+		assert.Equal(t, want[row], got[row], "board row %d", tracksBoardArea.Row+row)
 	}
 }
 
@@ -100,27 +103,27 @@ func TestTracksColors(t *testing.T) {
 		style canvas.Style
 		row   int
 	}{
-		{text: "Tracks", row: 0, style: pal.style(theme.Accent, theme.Background, true)},
-		{text: "8,412", row: 0, style: pal.style(theme.TextDim, theme.Background, false)},
-		{text: "source", row: 0, style: pal.style(theme.TextDim, theme.Background, false)},
-		{text: "Local ▾", row: 0, style: pal.style(theme.TextMuted, theme.Background, false)},
-		{text: "·", row: 0, style: pal.style(theme.TextMuted, theme.Background, false)},
-		{text: "sort", row: 0, style: pal.style(theme.TextDim, theme.Background, false)},
-		{text: "Artist ▾", row: 0, style: pal.style(theme.TextMuted, theme.Background, false)},
-		{text: "Title", row: 1, style: pal.style(theme.TextMuted, theme.Background, true)},
-		{text: "Length", row: 1, style: pal.style(theme.TextMuted, theme.Background, true)},
-		{text: "▶", row: 3, style: pal.style(theme.Playing, theme.Background, false)},
-		{text: "Dissolved Girl", row: 3, style: pal.style(theme.Playing, theme.Background, true)},
-		{text: "Massive Attack", row: 3, style: pal.style(theme.Text, theme.Background, false)},
-		{text: "Mezzanine", row: 3, style: pal.style(theme.Text, theme.Background, false)},
-		{text: "6:05", row: 3, style: pal.style(theme.TextMuted, theme.Background, false)},
-		{text: "Glory Box", row: 4, style: pal.style(theme.Text, theme.Background, false)},
-		{text: "Dummy", row: 4, style: pal.style(theme.Text, theme.Background, false)},
-		{text: "5:06", row: 4, style: pal.style(theme.TextMuted, theme.Background, false)},
-		{text: "Reckoner", row: 7, style: pal.style(theme.SelectionFg, theme.SelectionBg, true)},
-		{text: "In Rainbows", row: 7, style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
-		{text: "4:50", row: 7, style: pal.style(theme.SelectionFg, theme.SelectionBg, false)},
-		{text: "1–25 of 8,412", row: 28, style: pal.style(theme.TextDim, theme.Background, false)},
+		{text: "Tracks", row: 0, style: pal.Style(theme.Accent, theme.Background, true)},
+		{text: "8,412", row: 0, style: pal.Style(theme.TextDim, theme.Background, false)},
+		{text: "source", row: 0, style: pal.Style(theme.TextDim, theme.Background, false)},
+		{text: "Local ▾", row: 0, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "·", row: 0, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "sort", row: 0, style: pal.Style(theme.TextDim, theme.Background, false)},
+		{text: "Artist ▾", row: 0, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "Title", row: 1, style: pal.Style(theme.TextMuted, theme.Background, true)},
+		{text: "Length", row: 1, style: pal.Style(theme.TextMuted, theme.Background, true)},
+		{text: "▶", row: 3, style: pal.Style(theme.Playing, theme.Background, false)},
+		{text: "Dissolved Girl", row: 3, style: pal.Style(theme.Playing, theme.Background, true)},
+		{text: "Massive Attack", row: 3, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "Mezzanine", row: 3, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "6:05", row: 3, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "Glory Box", row: 4, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "Dummy", row: 4, style: pal.Style(theme.Text, theme.Background, false)},
+		{text: "5:06", row: 4, style: pal.Style(theme.TextMuted, theme.Background, false)},
+		{text: "Reckoner", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, true)},
+		{text: "In Rainbows", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "4:50", row: 7, style: pal.Style(theme.SelectionFg, theme.SelectionBg, false)},
+		{text: "1–25 of 8,412", row: 28, style: pal.Style(theme.TextDim, theme.Background, false)},
 	}
 
 	for _, tt := range tests {
@@ -161,8 +164,8 @@ func TestTrackColumns(t *testing.T) {
 		starts []int
 		width  int
 	}{
-		{width: compactMinWidth, starts: nil},
-		{width: fullMinWidth - sidebarWidth, starts: []int{3, 35, 60, 88}},
+		{width: layout.CompactMinWidth, starts: nil},
+		{width: layout.FullMinWidth - sidebarWidth, starts: []int{3, 35, 60, 88}},
 		{width: 200 - sidebarWidth - upNextWidth, starts: nil},
 	}
 
@@ -171,19 +174,19 @@ func TestTrackColumns(t *testing.T) {
 			t.Parallel()
 
 			// The panel's left border is column 0.
-			inside := rect{col: 1, row: 1, width: tt.width - borderCells, height: 10}
+			inside := layout.Rect{Col: 1, Row: 1, Width: tt.width - style.BorderCells, Height: 10}
 			columns := trackColumns(&inside)
 			require.Len(t, columns, 4)
 
 			length := columns[3]
-			assert.Equal(t, inside.col+inside.width-1, length.col+length.width, "the length ends a cell early")
+			assert.Equal(t, inside.Col+inside.Width-1, length.col+length.width, "the length ends a cell early")
 
 			for i, col := range columns {
 				assert.Positive(t, col.width, "%s has room", col.title)
 
 				if i > 0 {
 					prev := columns[i-1]
-					assert.LessOrEqual(t, prev.col+prev.width+margin, col.col, "%s follows %s", col.title, prev.title)
+					assert.LessOrEqual(t, prev.col+prev.width+layout.Margin, col.col, "%s follows %s", col.title, prev.title)
 				}
 
 				if tt.starts != nil {
@@ -199,16 +202,16 @@ func TestTrackColumns(t *testing.T) {
 func TestTracksPanelNarrow(t *testing.T) {
 	t.Parallel()
 
-	spec := tracksPanel(boardTrackView(t), &view{}, compactMinWidth, 0, listRows(compactMinHeight), gofiPalette(t))
+	spec := tracksPanel(boardTrackView(t), &view{}, layout.CompactMinWidth, 0, listRows(layout.CompactMinHeight), gofiPalette(t))
 
-	texts := make([]string, 0, len(spec.menus))
-	for _, seg := range spec.menus {
-		texts = append(texts, seg.text)
+	texts := make([]string, 0, len(spec.Menus))
+	for _, seg := range spec.Menus {
+		texts = append(texts, seg.Text)
 	}
 
 	assert.Equal(t, []string{"Local ▾", " · ", "Artist ▾"}, texts)
-	assert.Equal(t, "8,412", spec.count)
-	assert.Equal(t, "1–13 of 8,412", spec.footer)
+	assert.Equal(t, "8,412", spec.Count)
+	assert.Equal(t, "1–13 of 8,412", spec.Footer)
 }
 
 // TestTracksNotes covers the panel's rows that hold no track, drawn at 80x24: nothing before the
@@ -218,7 +221,7 @@ func TestTracksPanelNarrow(t *testing.T) {
 func TestTracksNotes(t *testing.T) {
 	t.Parallel()
 
-	page := sources.Page[sources.Track]{Items: trackListing(boardServerKey, defaultPageSize), Total: sources.TotalUnknown}
+	page := sources.Page[sources.Track]{Items: trackListing(boardServerKey, paging.DefaultPageSize), Total: sources.TotalUnknown}
 
 	// tests lists the browser of the Navidrome server the view lists, or none for a source set
 	// that holds no source, the page that lands, the cursor, the panel rows to check and their
@@ -228,7 +231,7 @@ func TestTracksNotes(t *testing.T) {
 		land    *trackPageMsg
 		want    map[int]string
 		name    string
-		pos     list
+		pos     paging.Position
 	}{
 		{
 			name: "no source",
@@ -249,7 +252,7 @@ func TestTracksNotes(t *testing.T) {
 			name:    "rows loading",
 			browser: emptyTracks,
 			land:    &trackPageMsg{err: nil, key: boardServerKey, page: page, index: 0, gen: 1},
-			pos:     list{cursor: 99, offset: 90},
+			pos:     paging.Position{Cursor: 99, Offset: 90},
 			want: map[int]string{
 				0:  "╭─ Tracks 100+ ─────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
 				12: "│  Track 99                 Artist              Album                     3:00 │",
@@ -299,7 +302,7 @@ func TestTracksNotes(t *testing.T) {
 				srcs = append(srcs, trackSource(boardServerKey, boardServerName, tt.browser(t)))
 			}
 
-			state, _, _ := newTestTracks(t, listRows(compactMinHeight), &bytes.Buffer{}, srcs...)
+			state, _, _ := newTestTracks(t, listRows(layout.CompactMinHeight), &bytes.Buffer{}, srcs...)
 
 			// The pages the view asks for land only as the case says.
 			_ = state.open()
@@ -310,7 +313,7 @@ func TestTracksNotes(t *testing.T) {
 
 			state.pos = tt.pos
 
-			area := rect{col: 0, row: 0, width: compactMinWidth, height: panelHeight(compactMinHeight)}
+			area := layout.Rect{Col: 0, Row: 0, Width: layout.CompactMinWidth, Height: panelHeight(layout.CompactMinHeight)}
 			rows := strings.Split(tracksCanvas(t, area, &playback.State{}, state).Plain(), "\n")
 
 			for row, want := range tt.want {

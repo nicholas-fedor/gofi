@@ -128,16 +128,16 @@ func TestSettingsZones(t *testing.T) {
 
 	r.clickText(t, "Catppuccin Latte", 0)
 	assert.Equal(t, focusThemes, settings.focus)
-	assert.Equal(t, "Catppuccin Latte", settings.choices[settings.list.cursor].theme.Name)
+	assert.Equal(t, "Catppuccin Latte", settings.choices[settings.list.Cursor].theme.Name)
 	assert.NotEqual(t, settings.kept, settings.pick, "the click previews the theme")
 
 	col, row := r.cellOf(t, "Catppuccin Latte", 0)
 	r.wheel(t, col, row, tea.MouseWheelUp)
-	assert.NotEqual(t, "Catppuccin Latte", settings.choices[settings.list.cursor].theme.Name, "the wheel moves the cursor")
+	assert.NotEqual(t, "Catppuccin Latte", settings.choices[settings.list.Cursor].theme.Name, "the wheel moves the cursor")
 
 	r.doubleClick(t, col, row)
 	assert.Equal(t, settings.pick, settings.kept, "the double-click keeps the theme")
-	assert.Equal(t, "Catppuccin Latte", settings.choices[settings.list.cursor].theme.Name)
+	assert.Equal(t, "Catppuccin Latte", settings.choices[settings.list.Cursor].theme.Name)
 
 	_, choice := r.cellOf(t, "Auto", 0)
 	col, row = r.cellIn(t, " Light ", choice, 0)

@@ -14,7 +14,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // seekBar returns the zone of the progress bar on the rig's frame, failing the test when the
@@ -39,7 +41,7 @@ func seekBar(t *testing.T, r *mouseRig) canvas.Zone {
 func TestBarPosition(t *testing.T) {
 	t.Parallel()
 
-	bar := rect{col: 10, row: 0, width: 20, height: 1}
+	bar := layout.Rect{Col: 10, Row: 0, Width: 20, Height: 1}
 
 	// tests lists each column with the position it stands for in a 100 s track.
 	tests := []struct {
@@ -57,7 +59,7 @@ func TestBarPosition(t *testing.T) {
 		assert.Equal(t, tt.want, barPosition(&bar, tt.col, 100*time.Second), "column %d", tt.col)
 	}
 
-	assert.Zero(t, barPosition(&rect{col: 0, row: 0, width: 0, height: 1}, 0, time.Minute), "a bar of no width")
+	assert.Zero(t, barPosition(&layout.Rect{Col: 0, Row: 0, Width: 0, Height: 1}, 0, time.Minute), "a bar of no width")
 }
 
 // TestDragSeek covers dragging the progress bar: the press starts the drag, the bar and the
@@ -70,7 +72,7 @@ func TestDragSeek(t *testing.T) {
 	r := newMouseRig(t, 120, 36)
 	bar := seekBar(t, r)
 	length := r.m.state.Duration
-	area := rect{col: bar.Col, row: bar.Row, width: bar.Width, height: bar.Height}
+	area := layout.Rect{Col: bar.Col, Row: bar.Row, Width: bar.Width, Height: bar.Height}
 
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: bar.Col + 10, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
 	require.True(t, r.m.pointer.drag.on)
@@ -79,7 +81,7 @@ func TestDragSeek(t *testing.T) {
 
 	at := barPosition(&area, bar.Col+60, length)
 	assert.Equal(t, at, r.m.pointer.drag.pos)
-	assert.Contains(t, r.rows()[bar.Row], clock(at), "the elapsed time follows the drag")
+	assert.Contains(t, r.rows()[bar.Row], format.Clock(at), "the elapsed time follows the drag")
 	assert.Equal(t, glyphKnob, string([]rune(r.rows()[bar.Row])[bar.Col+60]), "the knob follows the drag")
 
 	drain(t, r.m, send(r.m, tea.MouseMotionMsg{X: bar.Col + bar.Width + 9, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
@@ -90,7 +92,7 @@ func TestDragSeek(t *testing.T) {
 
 	drain(t, r.m, send(r.m, tea.MouseReleaseMsg{X: bar.Col + 40, Y: bar.Row, Button: tea.MouseLeft, Mod: 0}))
 	assert.False(t, r.m.pointer.drag.on)
-	assert.Contains(t, r.rows()[bar.Row], clock(r.m.state.Position), "the bar shows the state again")
+	assert.Contains(t, r.rows()[bar.Row], format.Clock(r.m.state.Position), "the bar shows the state again")
 }
 
 // TestDragEndsOnPress covers a drag whose release never came: the next press ends it without a

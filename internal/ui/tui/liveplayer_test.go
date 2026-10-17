@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestLivePlayerSizes covers the live player below the compact layout and in each mini layout:
@@ -185,13 +187,13 @@ func TestLivePlayerNext(t *testing.T) {
 	assert.True(t, strings.HasSuffix(mini[len(mini)-3], "Ambient beats & grooves   "),
 		"the block mini shows no next track, so the description keeps its place")
 
-	pal := paletteOn(gofiPalette(t).theme, theme.Surface)
+	pal := style.On(gofiPalette(t).Theme, theme.Surface)
 	vw := designView(t, "radio-120x36.txt")
 	rendered := strings.Split(render(120, 36, &st, &vw, gofiPalette(t)).Render(), "\n")
 	controls := rendered[len(rendered)-nowPlayingRows+2]
 
-	assert.Equal(t, styleCode(t, pal.dim), styleAt(t, controls, glyphPrevBar+glyphPrev), "a stream cannot go back")
-	assert.Equal(t, styleCode(t, pal.text), styleAt(t, controls, glyphNext+glyphNextBar), "the next entry can play")
+	assert.Equal(t, styleCode(t, pal.Dim), styleAt(t, controls, glyphPrevBar+glyphPrev), "a stream cannot go back")
+	assert.Equal(t, styleCode(t, pal.Text), styleAt(t, controls, glyphNext+glyphNextBar), "the next entry can play")
 }
 
 // TestLivePlayerStyles covers the colors of the 120x36 board's live player: the bold title and
@@ -201,7 +203,7 @@ func TestLivePlayerNext(t *testing.T) {
 func TestLivePlayerStyles(t *testing.T) {
 	t.Parallel()
 
-	surface := paletteOn(gofiPalette(t).theme, theme.Surface)
+	surface := style.On(gofiPalette(t).Theme, theme.Surface)
 	st := radioScreenPlayback()
 	vw := designView(t, "radio-120x36.txt")
 	rows := strings.Split(render(120, 36, &st, &vw, gofiPalette(t)).Render(), "\n")
@@ -214,16 +216,16 @@ func TestLivePlayerStyles(t *testing.T) {
 		style canvas.Style
 		row   int
 	}{
-		{"title", "Bonobo - Kerala", surface.title, 1},
-		{"station", "SomaFM · Groove Salad", surface.muted, 2},
-		{"previous", glyphPrevBar + glyphPrev, surface.dim, 2},
-		{"next", glyphNext + glyphNextBar, surface.dim, 2},
-		{"description", "Ambient beats", surface.dim, 2},
-		{"source mark", glyphStatus, surface.style(theme.Success, theme.Surface, false), 3},
-		{"source", "Internet radio", surface.dim, 3},
-		{"badge", "LIVE", surface.style(theme.AccentFg, theme.Accent, true), 4},
-		{"listening", "1:12:04 listening", surface.muted, 4},
-		{"format", "MP3 · 128", surface.dim, 4},
+		{"title", "Bonobo - Kerala", surface.Title, 1},
+		{"station", "SomaFM · Groove Salad", surface.Muted, 2},
+		{"previous", glyphPrevBar + glyphPrev, surface.Dim, 2},
+		{"next", glyphNext + glyphNextBar, surface.Dim, 2},
+		{"description", "Ambient beats", surface.Dim, 2},
+		{"source mark", style.GlyphStatus, surface.Style(theme.Success, theme.Surface, false), 3},
+		{"source", "Internet radio", surface.Dim, 3},
+		{"badge", "LIVE", surface.Style(theme.AccentFg, theme.Accent, true), 4},
+		{"listening", "1:12:04 listening", surface.Muted, 4},
+		{"format", "MP3 · 128", surface.Dim, 4},
 	}
 
 	for _, tt := range tests {
@@ -290,7 +292,7 @@ func TestDrawLiveRow(t *testing.T) {
 		t.Run(strconv.Itoa(tt.width), func(t *testing.T) {
 			t.Parallel()
 
-			cv := canvas.New(tt.width, 1, pal.base)
+			cv := canvas.New(tt.width, 1, pal.Base)
 			drawLiveRow(cv, 0, 0, tt.width, &st, pal)
 
 			assert.Equal(t, tt.want, strings.TrimRight(cv.Plain(), " "))
@@ -325,9 +327,9 @@ func TestDrawLiveTimes(t *testing.T) {
 		t.Run(strconv.Itoa(tt.end), func(t *testing.T) {
 			t.Parallel()
 
-			cv := canvas.New(tt.end, 1, pal.base)
+			cv := canvas.New(tt.end, 1, pal.Base)
 			drawTransport(cv, tr, &st, nil, pal)
-			drawLiveTimes(cv, tr, margin, tt.end, &st, pal)
+			drawLiveTimes(cv, tr, layout.Margin, tt.end, &st, pal)
 
 			want := controls + tt.after
 
@@ -336,8 +338,8 @@ func TestDrawLiveTimes(t *testing.T) {
 	}
 
 	long := radioScreenPlayback()
-	cv := canvas.New(40, 1, pal.base)
-	drawLiveTimes(cv, transport{center: 18, row: 0, gap: modeGap, boxed: false, icons: false}, margin, 40, &long, pal)
+	cv := canvas.New(40, 1, pal.Base)
+	drawLiveTimes(cv, transport{center: 18, row: 0, gap: modeGap, boxed: false, icons: false}, layout.Margin, 40, &long, pal)
 	assert.NotContains(t, cv.Plain(), "1:12:04", "a time that reaches the controls is left out")
 }
 
@@ -353,19 +355,19 @@ func TestLiveReconnecting(t *testing.T) {
 	for width, want := range map[int]string{
 		48: " ● LIVE  ◐ reconnecting     MP3 · 128 kbps · ICY", 23: " ● LIVE  ◐ reconnecting", 22: " ● LIVE  ◐", 8: " ● LIVE",
 	} {
-		cv := canvas.New(width, 1, pal.base)
+		cv := canvas.New(width, 1, pal.Base)
 		drawLiveRow(cv, 0, 0, width, &st, pal)
 		assert.Equal(t, want, strings.TrimRight(cv.Plain(), " "), "width %d", width)
 	}
 
-	cv := canvas.New(48, 1, pal.base)
+	cv := canvas.New(48, 1, pal.Base)
 	drawLiveRow(cv, 0, 0, 48, &st, pal)
 
-	assert.Equal(t, pal.accent, cv.StyleAt(9, 0), "the mark is in the accent")
+	assert.Equal(t, pal.Accent, cv.StyleAt(9, 0), "the mark is in the accent")
 
-	low := canvas.New(49, 1, pal.base)
+	low := canvas.New(49, 1, pal.Base)
 	tr := transport{center: 30, row: 0, gap: modeGap, boxed: false, icons: false}
-	drawLiveTimes(low, tr, margin, 49, &st, pal)
+	drawLiveTimes(low, tr, layout.Margin, 49, &st, pal)
 	assert.True(t, strings.HasPrefix(low.Plain(), "  ◐ reconnecting"), low.Plain())
 }
 

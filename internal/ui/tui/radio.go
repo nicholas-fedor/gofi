@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // radioLister lists the radio stations the Radio view shows.
@@ -93,7 +95,7 @@ type radioState struct {
 	// again when it changes, because the report fills the station's unknown details.
 	stream playback.Stream
 	// pos is the cursor and the first visible row.
-	pos list
+	pos paging.Position
 	// rows is how many rows fit inside the panel, or 0 when not known yet.
 	rows int
 	// loaded reports whether the stations have arrived, or failed to.
@@ -151,7 +153,7 @@ func newRadioState(lister radioLister, player queuer, run runFunc, now func() ti
 	return &radioState{
 		lister: lister, player: player, browse: nil, finder: radioFinder{root: nil, dir: nil, noter: nil, adder: nil},
 		err: nil, run: run, now: now, since: time.Time{}, seen: time.Time{}, title: radioStreamKey{title: "", entry: 0},
-		stream: playback.Stream{}, stations: nil, pos: list{cursor: 0, offset: 0}, rows: 0, loaded: false,
+		stream: playback.Stream{}, stations: nil, pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0, loaded: false,
 		streaming: false, browseOpen: false,
 	}
 }
@@ -169,14 +171,14 @@ func newRadioState(lister radioLister, player queuer, run runFunc, now func() ti
 //     to the caller.
 func (s *radioState) key(key string) (tea.Cmd, bool) {
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return s.withStation(radioPlay), true
 	case radioAddKey:
 		return s.withStation(radioQueue), true
-	case refreshKey:
+	case keymap.Refresh:
 		return s.load(), true
 	default:
-		if !listMoves(key) {
+		if !paging.Moves(key) {
 			return nil, false
 		}
 
@@ -199,12 +201,12 @@ func (s *radioState) land(msg *radioStationsMsg) {
 	}
 
 	// The cursor stays on its station, which a change to the favorites may move.
-	if s.pos.cursor < len(s.stations) {
-		url := s.stations[s.pos.cursor].url
+	if s.pos.Cursor < len(s.stations) {
+		url := s.stations[s.pos.Cursor].url
 
 		at := slices.IndexFunc(msg.stations, func(station radioStation) bool { return station.url == url })
 		if at >= 0 {
-			s.pos.cursor = at
+			s.pos.Cursor = at
 		}
 	}
 
@@ -250,8 +252,8 @@ func (s *radioState) load() tea.Cmd {
 func (s *radioState) move(key string) {
 	visible := s.listRows()
 
-	s.pos.cursor = moved(s.pos.cursor, len(s.stations), visible, key)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, visible, len(s.stations))
+	s.pos.Cursor = paging.Moved(s.pos.Cursor, len(s.stations), visible, key)
+	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, visible, len(s.stations))
 }
 
 // observe takes in a playback snapshot. It notes whether a radio station is current, and when
@@ -324,11 +326,11 @@ func (s *radioState) resize(rows int) tea.Cmd {
 //   - tea.Cmd: the command, which delivers an errMsg when fn fails, or nil when the list is
 //     empty.
 func (s *radioState) withStation(fn radioAction) tea.Cmd {
-	if s.pos.cursor >= len(s.stations) {
+	if s.pos.Cursor >= len(s.stations) {
 		return nil
 	}
 
-	item, player := radioItem(&s.stations[s.pos.cursor]), s.player
+	item, player := radioItem(&s.stations[s.pos.Cursor]), s.player
 
 	return s.run(func(ctx context.Context) tea.Msg {
 		err := fn(ctx, player, item)

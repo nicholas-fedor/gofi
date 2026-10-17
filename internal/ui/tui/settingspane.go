@@ -9,6 +9,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // paneKind is what one line of a section's pane holds.
@@ -141,10 +144,6 @@ const (
 	// paneButtonGap is the blank cells between two buttons, and between a status and its
 	// button.
 	paneButtonGap = 2
-	// glyphStepDown lowers a stepper's value.
-	glyphStepDown = "‹"
-	// glyphStepUp raises a stepper's value.
-	glyphStepUp = "›"
 )
 
 // Labels of the On and Off pills, and the values they stand for.
@@ -244,22 +243,22 @@ func (s *settingsState) paneKey(key string, lines []paneLine) (tea.Cmd, bool) {
 	stops := paneStops(lines)
 
 	switch key {
-	case escKey:
+	case keymap.Esc:
 		s.listFocus = true
 
 		return nil, true
-	case leftKey, "h":
+	case keymap.Left, "h":
 		return s.change(lines, stops, -1), true
-	case rightKey, "l":
+	case keymap.Right, "l":
 		return s.change(lines, stops, 1), true
-	case enterKey:
+	case keymap.Enter:
 		return s.press(lines, stops), true
 	default:
-		if !listMoves(key) {
+		if !paging.Moves(key) {
 			return nil, false
 		}
 
-		s.moveTo(moved(s.stop(), len(stops), max(len(stops)/halves, 1), key))
+		s.moveTo(paging.Moved(s.stop(), len(stops), max(len(stops)/layout.Halves, 1), key))
 
 		return nil, true
 	}

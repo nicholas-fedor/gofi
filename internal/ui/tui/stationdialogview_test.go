@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawnStation draws a station dialog alone in the 120x30 area above the 120x36 board's player.
@@ -25,8 +27,8 @@ func drawnStation(t *testing.T, d *stationDialog) (*canvas.Canvas, []string) {
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
-	d.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	cv := canvas.New(120, 30, pal.Base)
+	d.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -66,7 +68,7 @@ func TestEditStationDialogDraw(t *testing.T) {
 	text := strings.Join(rows, "\n")
 
 	assert.Contains(t, text, "╭─ Edit station ─")
-	assert.Contains(t, text, "NTS Radio 1"+glyphCaret)
+	assert.Contains(t, text, "NTS Radio 1"+style.GlyphCaret)
 	assert.Contains(t, text, "Eclectic"+strings.Repeat(" ", 32)+"UK")
 	assert.Regexp(t, `│   Remove +Cancel    Save   │`, text)
 }

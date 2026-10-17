@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Welcome dialog layout and copy, from the first run board.
@@ -115,19 +117,19 @@ func (w *welcomeState) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (w *welcomeState) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (w *welcomeState) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, welcomeTitle, welcomeWidth, welcomeChrome+folderStride*len(w.folders), pal)
-	col := box.col + welcomeIndent
+	col := box.Col + welcomeIndent
 	focus := w.control()
 
-	cv.Text(box.col+dialogInset, box.row+introRow, welcomeIntro, pal.style(theme.Text, theme.Surface, false),
-		box.width-dialogInsets)
+	cv.Text(box.Col+dialogInset, box.Row+introRow, welcomeIntro, pal.Style(theme.Text, theme.Surface, false),
+		box.Width-dialogInsets)
 
-	row := box.row + foldersRow
-	drawStep(cv, box.col+dialogInset, row, 1, foldersStep, pal)
+	row := box.Row + foldersRow
+	drawStep(cv, box.Col+dialogInset, row, 1, foldersStep, pal)
 
 	for i := range w.folders {
-		place := rect{col: col, row: row + 1 + i*folderStride, width: folderWidth, height: 1}
+		place := layout.Rect{Col: col, Row: row + 1 + i*folderStride, Width: folderWidth, Height: 1}
 		drawFormField(cv, &place, &formField{
 			tag: welcomeZone{index: i}, field: &w.folders[i], label: "", focused: w.focus.at == i,
 		}, pal)
@@ -135,44 +137,44 @@ func (w *welcomeState) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 
 	row += 1 + folderStride*len(w.folders)
 
-	style := pal.style(theme.Accent, theme.Surface, false)
+	paint := pal.Style(theme.Accent, theme.Surface, false)
 
-	style.Underline = focus == welcomeAddFolder
+	paint.Underline = focus == welcomeAddFolder
 
-	added := cv.Text(col+folderWidth+addFolderGap, row-folderStride, addFolderCopy, style, -1)
+	added := cv.Text(col+folderWidth+addFolderGap, row-folderStride, addFolderCopy, paint, -1)
 	cv.Mark(col+folderWidth+addFolderGap, row-folderStride, added, 1, w.zoneOf(welcomeAddFolder))
-	cv.Text(col, row, w.count.countText(), pal.style(theme.TextMuted, theme.Surface, false), -1)
+	cv.Text(col, row, w.count.countText(), pal.Style(theme.TextMuted, theme.Surface, false), -1)
 
 	row += stepGap
-	drawStep(cv, box.col+dialogInset, row, stepServers, serversStep, pal)
+	drawStep(cv, box.Col+dialogInset, row, stepServers, serversStep, pal)
 	drawButtons(cv, col, row+1, welcomeButtonGap, []button{
 		{
-			tag: w.zoneOf(welcomeJellyfin), label: glyphAdd + " " + jellyfinSourceName, kind: buttonSecondary,
+			tag: w.zoneOf(welcomeJellyfin), label: style.GlyphAdd + " " + jellyfinSourceName, kind: buttonSecondary,
 			focused: focus == welcomeJellyfin,
 		},
 		{
-			tag: w.zoneOf(welcomeNavidrome), label: glyphAdd + " " + navidromeName, kind: buttonSecondary,
+			tag: w.zoneOf(welcomeNavidrome), label: style.GlyphAdd + " " + navidromeName, kind: buttonSecondary,
 			focused: focus == welcomeNavidrome,
 		},
 		{
-			tag: w.zoneOf(welcomePlex), label: glyphAdd + " " + plexSourceName, kind: buttonSecondary,
+			tag: w.zoneOf(welcomePlex), label: style.GlyphAdd + " " + plexSourceName, kind: buttonSecondary,
 			focused: focus == welcomePlex,
 		},
 		{
-			tag: w.zoneOf(welcomeRadio), label: glyphAdd + " " + tabRadio.title(), kind: buttonSecondary,
+			tag: w.zoneOf(welcomeRadio), label: style.GlyphAdd + " " + tabRadio.title(), kind: buttonSecondary,
 			focused: focus == welcomeRadio,
 		},
 	}, pal)
 
 	row += 1 + stepGap
-	drawStep(cv, box.col+dialogInset, row, stepTheme, themeTitle, pal)
+	drawStep(cv, box.Col+dialogInset, row, stepTheme, themeTitle, pal)
 	w.drawTheme(cv, col, row+1, focus, pal)
 
-	end := box.col + box.width - welcomeButtonsInset
+	end := box.Col + box.Width - welcomeButtonsInset
 	start := end - buttonWidth(startCopy)
 	skip := start - dialogButtonGap - buttonWidth(skipCopy)
 
-	drawButtons(cv, skip, box.row+box.height-1-dialogButtonsUp, dialogButtonGap, []button{
+	drawButtons(cv, skip, box.Row+box.Height-1-dialogButtonsUp, dialogButtonGap, []button{
 		{tag: w.zoneOf(welcomeSkip), label: skipCopy, kind: buttonPlain, focused: focus == welcomeSkip},
 		{tag: w.zoneOf(welcomeStart), label: startCopy, kind: buttonPrimary, focused: focus == welcomeStart},
 	}, pal)
@@ -187,17 +189,17 @@ func (w *welcomeState) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - row: the row.
 //   - focus: the control in focus.
 //   - pal: the styles to draw with.
-func (w *welcomeState) drawTheme(cv *canvas.Canvas, col, row int, focus welcomeControl, pal *palette) {
+func (w *welcomeState) drawTheme(cv *canvas.Canvas, col, row int, focus welcomeControl, pal *style.Palette) {
 	name := w.pick.name
 	if chosen, ok := w.resolver.resolve(w.pick); ok {
 		name = chosen.Name
 	}
 
-	style := pal.style(theme.Accent, theme.Surface, true)
+	paint := pal.Style(theme.Accent, theme.Surface, true)
 
-	style.Underline = focus == welcomeTheme
+	paint.Underline = focus == welcomeTheme
 
-	picker := cv.Text(col, row, name+menuArrow, style, -1)
+	picker := cv.Text(col, row, name+style.MenuArrow, paint, -1)
 	cv.Mark(col, row, picker, 1, w.zoneOf(welcomeTheme))
 
 	col += picker + pickerGap
@@ -240,9 +242,9 @@ func (w *welcomeState) zoneOf(control welcomeControl) welcomeZone {
 //   - number: the step's number.
 //   - title: the step's title.
 //   - pal: the styles to draw with.
-func drawStep(cv *canvas.Canvas, col, row, number int, title string, pal *palette) {
+func drawStep(cv *canvas.Canvas, col, row, number int, title string, pal *style.Palette) {
 	badge := " " + strconv.Itoa(number) + " "
 
-	cv.Text(col, row, badge, pal.style(theme.AccentFg, theme.Accent, true), -1)
-	cv.Text(col+canvas.Width(badge)+1, row, title, pal.style(theme.Text, theme.Surface, true), -1)
+	cv.Text(col, row, badge, pal.Style(theme.AccentFg, theme.Accent, true), -1)
+	cv.Text(col+canvas.Width(badge)+1, row, title, pal.Style(theme.Text, theme.Surface, true), -1)
 }

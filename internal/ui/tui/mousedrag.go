@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // seekZone is the progress bar of a player, which a click or a drag seeks along. It shows only
@@ -19,7 +20,7 @@ type seekZone struct{}
 // seekDrag is a drag of the progress bar, from the press on the bar to the release.
 type seekDrag struct {
 	// bar is the progress bar's cells, as the press found them.
-	bar rect
+	bar layout.Rect
 	// pos is the position under the pointer, which the bar shows until the release seeks to it.
 	pos time.Duration
 	// on reports whether a drag is under way.
@@ -32,7 +33,7 @@ type seekDrag struct {
 //   - zone: the progress bar's zone.
 //   - col: the column pressed.
 func (m *Model) startSeek(zone *canvas.Zone, col int) {
-	bar := rect{col: zone.Col, row: zone.Row, width: zone.Width, height: zone.Height}
+	bar := layout.Rect{Col: zone.Col, Row: zone.Row, Width: zone.Width, Height: zone.Height}
 
 	m.pointer.drag = seekDrag{bar: bar, pos: barPosition(&bar, col, m.state.Duration), on: true}
 }
@@ -82,12 +83,12 @@ func (m *Model) endSeek(at tea.Mouse) tea.Cmd {
 //
 // Returns:
 //   - [time.Duration]: the position, from zero to less than length.
-func barPosition(bar *rect, col int, length time.Duration) time.Duration {
-	if bar.width <= 0 {
+func barPosition(bar *layout.Rect, col int, length time.Duration) time.Duration {
+	if bar.Width <= 0 {
 		return 0
 	}
 
-	cell := min(max(col-bar.col, 0), bar.width-1)
+	cell := min(max(col-bar.Col, 0), bar.Width-1)
 
-	return length * time.Duration(cell) / time.Duration(bar.width)
+	return length * time.Duration(cell) / time.Duration(bar.Width)
 }

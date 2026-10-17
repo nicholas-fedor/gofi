@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestRadioLayoutShares covers the station and genre columns sharing what the columns at the
@@ -20,14 +22,14 @@ func TestRadioLayoutShares(t *testing.T) {
 		// name names the case.
 		name string
 		// inside is the inside of the panel.
-		inside rect
+		inside layout.Rect
 		// station and genre are the columns' widths.
 		station, genre int
 	}{
-		{name: "120x36 board", inside: rect{col: 24, row: 2, width: 94, height: 30}, station: 29, genre: 23},
-		{name: "80x24", inside: rect{col: 1, row: 3, width: 78, height: 14}, station: 21, genre: 15},
-		{name: "200x50", inside: rect{col: 24, row: 2, width: 134, height: 44}, station: 52, genre: 40},
-		{name: "too narrow", inside: rect{col: 1, row: 3, width: 30, height: 14}, station: 0, genre: 0},
+		{name: "120x36 board", inside: layout.Rect{Col: 24, Row: 2, Width: 94, Height: 30}, station: 29, genre: 23},
+		{name: "80x24", inside: layout.Rect{Col: 1, Row: 3, Width: 78, Height: 14}, station: 21, genre: 15},
+		{name: "200x50", inside: layout.Rect{Col: 24, Row: 2, Width: 134, Height: 44}, station: 52, genre: 40},
+		{name: "too narrow", inside: layout.Rect{Col: 1, Row: 3, Width: 30, Height: 14}, station: 0, genre: 0},
 	}
 
 	for _, tt := range tests {

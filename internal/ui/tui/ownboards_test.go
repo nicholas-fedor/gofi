@@ -70,7 +70,7 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 	vw.lineup = playlistsLineup()
 	vw.tab, vw.active = tabPlaylists, -1
 	vw.lists.key, vw.lists.shelf.source, vw.lists.shelf.creates = sources.PlaylistsKey, ownName, true
-	vw.lists.shelf.albumList.cursor = boardOwnCursor
+	vw.lists.shelf.albumList.Cursor = boardOwnCursor
 
 	deliver(vw.lists.shelf.albums, 0, boardOwnPage())
 

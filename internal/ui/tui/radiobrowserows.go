@@ -6,8 +6,12 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // browseMarks is what marks a station row of Browse: the station that plays, and the favorites.
@@ -31,13 +35,15 @@ type browseMarks struct {
 //   - offset: the first visible station.
 //   - marks: the station that plays and the favorites.
 //   - pal: the styles to draw with.
-func drawBrowseRows(cv *canvas.Canvas, rows *rect, bs *browseState, offset int, marks *browseMarks, pal *palette) {
+func drawBrowseRows(
+	cv *canvas.Canvas, rows *layout.Rect, bs *browseState, offset int, marks *browseMarks, pal *style.Palette,
+) {
 	cols := browseLayout(rows)
 
-	for i := range rows.height {
-		index, row := offset+i, rows.row+i
+	for i := range rows.Height {
+		index, row := offset+i, rows.Row+i
 
-		found, ok := bs.results.row(index)
+		found, ok := bs.results.Row(index)
 		if !ok {
 			note, last := browseNote(bs, index, pal)
 			drawNote(cv, cols.station.col, row, note)
@@ -50,16 +56,16 @@ func drawBrowseRows(cv *canvas.Canvas, rows *rect, bs *browseState, offset int, 
 		}
 
 		styles := browseRowStyles(&found, marks.playing, pal)
-		if index == bs.pos.cursor {
+		if index == bs.pos.Cursor {
 			styles = radioCursorStyles(pal)
-			cv.Fill(rows.col, row, rows.width-1, 1, styles.other)
+			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.other)
 		}
 
-		drawRadioMarker(cv, rows.col, row, browsePlays(marks.playing, &found), browseFavorite(&found, marks.streams),
+		drawRadioMarker(cv, rows.Col, row, browsePlays(marks.playing, &found), browseFavorite(&found, marks.streams),
 			&styles)
 
 		drawBrowseCells(cv, row, &cols, &found, &styles)
-		cv.Mark(rows.col, row, rows.width-1, 1, browseRowZone{index: index})
+		cv.Mark(rows.Col, row, rows.Width-1, 1, browseRowZone{index: index})
 	}
 }
 
@@ -73,25 +79,27 @@ func drawBrowseRows(cv *canvas.Canvas, rows *rect, bs *browseState, offset int, 
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the note, or nil for a row past the end of the listing.
+//   - []style.Segment: the note, or nil for a row past the end of the listing.
 //   - bool: whether the rows below show nothing.
-func browseNote(bs *browseState, index int, pal *palette) ([]segment, bool) {
-	length, more := bs.results.length()
+func browseNote(bs *browseState, index int, pal *style.Palette) ([]style.Segment, bool) {
+	length, more := bs.results.Length()
 
 	switch {
-	case bs.results.err != nil:
+	case bs.results.Err() != nil:
 		return browseOffline(pal), true
 	case length == 0 && !more:
 		return emptyRow(noBrowseCopy, pal).note, true
 	case index >= length && !more:
 		return nil, true
 	case length == 0:
-		return []segment{
-			{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
-			{style: pal.style(theme.TextDim, theme.Background, false), text: browseLoadingCopy},
+		return []style.Segment{
+			{Style: pal.Style(theme.Accent, theme.Background, false), Text: style.GlyphLoading},
+			{Style: pal.Style(theme.TextDim, theme.Background, false), Text: browseLoadingCopy},
 		}, true
 	default:
-		return []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: glyphPending}}, false
+		pending := style.Segment{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.GlyphPending}
+
+		return []style.Segment{pending}, false
 	}
 }
 
@@ -102,11 +110,11 @@ func browseNote(bs *browseState, index int, pal *palette) ([]segment, bool) {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the note.
-func browseOffline(pal *palette) []segment {
-	return []segment{
-		{style: pal.style(theme.Error, theme.Background, false), text: glyphFailed + " " + browseOfflineCopy},
-		{style: pal.style(theme.TextDim, theme.Background, false), text: separator + refreshKey},
+//   - []style.Segment: the note.
+func browseOffline(pal *style.Palette) []style.Segment {
+	return []style.Segment{
+		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + " " + browseOfflineCopy},
+		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator + keymap.Refresh},
 	}
 }
 
@@ -121,13 +129,13 @@ func browseOffline(pal *palette) []segment {
 //
 // Returns:
 //   - radioRowStyles: the row's styles.
-func browseRowStyles(found *browser.Station, playing *playback.Item, pal *palette) radioRowStyles {
+func browseRowStyles(found *browser.Station, playing *playback.Item, pal *style.Palette) radioRowStyles {
 	plain := plainStyles(&tableRow{
 		cells: nil, note: nil, playing: browsePlays(playing, found), pending: false, favorite: false,
 	}, pal)
 
 	return radioRowStyles{
-		primary: plain.primary, other: plain.other, country: pal.style(theme.TextDim, theme.Background, false),
+		primary: plain.primary, other: plain.other, country: pal.Style(theme.TextDim, theme.Background, false),
 		decoder: plain.other, marker: plain.marker, favorite: plain.favorite,
 	}
 }
@@ -163,7 +171,7 @@ func drawBrowseCells(cv *canvas.Canvas, row int, cols *browseColumns, found *bro
 		{cols.kbps, browseKbpsText(found), styles.other},
 		{cols.country, found.CountryCode, styles.country},
 		{cols.tags, browseTagsText(found.Tags, cols.tags.width), styles.other},
-		{cols.votes, thousands(found.Votes), styles.other},
+		{cols.votes, format.Thousands(found.Votes), styles.other},
 	}
 
 	for _, cell := range cells {

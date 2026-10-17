@@ -8,6 +8,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Album detail layout inside the panel, from the design board. Rows count from the first row
@@ -43,10 +46,10 @@ const (
 	// detailNumberWidth is the width of the track number column.
 	detailNumberWidth = 3
 	// detailTitleCol is the column of the track title, after the number and a gap.
-	detailTitleCol = detailNumberCol + detailNumberWidth + margin
+	detailTitleCol = detailNumberCol + detailNumberWidth + layout.Margin
 	// minDetailWidth is the narrowest inside of a panel the view draws in, which holds the
 	// number, a title cell and the length. A narrower panel stays empty.
-	minDetailWidth = detailTitleCol + 1 + margin + lengthWidth + 1
+	minDetailWidth = detailTitleCol + 1 + layout.Margin + lengthWidth + 1
 )
 
 // Album detail copy.
@@ -56,7 +59,7 @@ const (
 	// detailMetaSeparator joins the parts of the meta row, which the board spaces wider than the
 	// footer.
 	detailMetaSeparator = "  ·  "
-	// loadingTracksCopy follows glyphLoading while an album's tracks load, in the album detail and
+	// loadingTracksCopy follows style.GlyphLoading while an album's tracks load, in the album detail and
 	// in the Artists view's Tracks column.
 	loadingTracksCopy = " loading tracks"
 	// detailAddGlyph starts the Add to queue button, as it starts Add source in the sidebar.
@@ -79,38 +82,38 @@ const (
 //   - marks: which tracks, and whether the album, are favorites.
 //   - pal: the styles to draw with.
 func drawAlbumDetail(
-	cv *canvas.Canvas, area *rect, detail *albumDetailState, st *playback.State, cover *artTile,
-	marks *favoriteMarks, pal *palette,
+	cv *canvas.Canvas, area *layout.Rect, detail *albumDetailState, st *playback.State, cover *artTile,
+	marks *favoriteMarks, pal *style.Palette,
 ) {
-	spec := panelSpec{
-		title: detail.album.Title, count: "", footer: detailFooter(detail), background: theme.Background,
-		toolbar: nil, menus: nil, countCells: 0, dashes: 0, focused: true,
+	spec := style.Panel{
+		Title: detail.album.Title, Count: "", Footer: detailFooter(detail), Background: theme.Background,
+		Toolbar: nil, Menus: nil, CountCells: 0, Dashes: 0, Focused: true,
 	}
 
 	if detail.playlist {
-		spec.footer = playlistFooter(detail, detailTrackRows(area.height))
+		spec.Footer = playlistFooter(detail, detailTrackRows(area.Height))
 	}
 
-	inner := drawPanel(cv, area, &spec, pal)
+	inner := style.DrawPanel(cv, area, &spec, pal)
 
-	if inner.width < minDetailWidth || inner.height < detailHeadRows {
+	if inner.Width < minDetailWidth || inner.Height < detailHeadRows {
 		return
 	}
 
-	artWidth := min(detailArtCols, inner.width-detailArtInset)
+	artWidth := min(detailArtCols, inner.Width-detailArtInset)
 
-	cv.Fill(inner.col+detailArtInset, inner.row+detailArtInset, artWidth, detailArtRows, pal.art)
-	drawArtTile(cv, &rect{
-		col: inner.col + detailArtInset, row: inner.row + detailArtInset, width: artWidth, height: detailArtRows,
+	cv.Fill(inner.Col+detailArtInset, inner.Row+detailArtInset, artWidth, detailArtRows, pal.Art)
+	drawArtTile(cv, &layout.Rect{
+		Col: inner.Col + detailArtInset, Row: inner.Row + detailArtInset, Width: artWidth, Height: detailArtRows,
 	}, cover)
 	drawDetailHead(cv, &inner, detail, marks, pal)
 
-	if inner.height <= detailHeadRows+headerRows {
+	if inner.Height <= detailHeadRows+headerRows {
 		return
 	}
 
-	tracks := rect{
-		col: inner.col, row: inner.row + detailHeadRows, width: inner.width, height: inner.height - detailHeadRows,
+	tracks := layout.Rect{
+		Col: inner.Col, Row: inner.Row + detailHeadRows, Width: inner.Width, Height: inner.Height - detailHeadRows,
 	}
 
 	drawDetailTracks(cv, &tracks, detail, st, marks, pal)
@@ -124,7 +127,7 @@ func drawAlbumDetail(
 // Returns:
 //   - int: the number of track rows, or 0 when none fit.
 func detailTrackRows(height int) int {
-	return max(height-borderCells-detailHeadRows-headerRows, 0)
+	return max(height-style.BorderCells-detailHeadRows-headerRows, 0)
 }
 
 // drawDetailHead draws the album's text right of the cover art: the title with the back hint at
@@ -138,35 +141,37 @@ func detailTrackRows(height int) int {
 //   - detail: the view's state.
 //   - marks: whether the album is a favorite, which marks its title.
 //   - pal: the styles to draw with.
-func drawDetailHead(cv *canvas.Canvas, inner *rect, detail *albumDetailState, marks *favoriteMarks, pal *palette) {
-	col := inner.col + detailInfoCol
-	end := inner.col + inner.width - 1
+func drawDetailHead(
+	cv *canvas.Canvas, inner *layout.Rect, detail *albumDetailState, marks *favoriteMarks, pal *style.Palette,
+) {
+	col := inner.Col + detailInfoCol
+	end := inner.Col + inner.Width - 1
 	hint := detailHint(detail)
 	hintCol := end - canvas.Width(hint)
 
-	cv.Text(hintCol, inner.row+detailTitleRow, hint, pal.dim, -1)
-	cv.Mark(end-canvas.Width(detailBackHint), inner.row+detailTitleRow, canvas.Width(detailBackHint), 1,
+	cv.Text(hintCol, inner.Row+detailTitleRow, hint, pal.Dim, -1)
+	cv.Mark(end-canvas.Width(detailBackHint), inner.Row+detailTitleRow, canvas.Width(detailBackHint), 1,
 		detailBackZone{})
-	drawDetailTitle(cv, col, inner.row+detailTitleRow, hintCol-margin-col, detail, marks, pal)
-	cv.Text(col, inner.row+detailArtistRow, canvas.Fit(detail.album.Artist, end-col), pal.accent, -1)
-	cv.Text(col, inner.row+detailMetaRow, canvas.Fit(detailMeta(detail), end-col), pal.muted, -1)
-	cv.Text(col, inner.row+detailFormatRow, canvas.Fit(formatText(sharedFormat(detail.tracks)), end-col), pal.dim, -1)
+	drawDetailTitle(cv, col, inner.Row+detailTitleRow, hintCol-layout.Margin-col, detail, marks, pal)
+	cv.Text(col, inner.Row+detailArtistRow, canvas.Fit(detail.album.Artist, end-col), pal.Accent, -1)
+	cv.Text(col, inner.Row+detailMetaRow, canvas.Fit(detailMeta(detail), end-col), pal.Muted, -1)
+	cv.Text(col, inner.Row+detailFormatRow, canvas.Fit(formatText(sharedFormat(detail.tracks)), end-col), pal.Dim, -1)
 
-	buttons := []segment{
-		{style: pal.style(theme.AccentFg, theme.Accent, true), text: " " + glyphPlay + " Play "},
-		{style: pal.style(theme.Text, theme.SurfaceAlt, false), text: " " + glyphShuffle + " Shuffle "},
-		{style: pal.style(theme.Text, theme.SurfaceAlt, false), text: " " + detailAddGlyph + " Add to queue "},
+	buttons := []style.Segment{
+		{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: " " + style.GlyphPlay + " Play "},
+		{Style: pal.Style(theme.Text, theme.SurfaceAlt, false), Text: " " + style.GlyphShuffle + " Shuffle "},
+		{Style: pal.Style(theme.Text, theme.SurfaceAlt, false), Text: " " + detailAddGlyph + " Add to queue "},
 	}
 
 	tags := []any{detailPlayZone{shuffle: false}, detailPlayZone{shuffle: true}, detailAddZone{}}
 
 	for i, button := range buttons {
-		if col+canvas.Width(button.text) > end {
+		if col+canvas.Width(button.Text) > end {
 			return
 		}
 
-		written := cv.Text(col, inner.row+detailButtonsRow, button.text, button.style, -1)
-		cv.Mark(col, inner.row+detailButtonsRow, written, 1, tags[i])
+		written := cv.Text(col, inner.Row+detailButtonsRow, button.Text, button.Style, -1)
+		cv.Mark(col, inner.Row+detailButtonsRow, written, 1, tags[i])
 
 		col += written + detailButtonGap
 	}
@@ -184,12 +189,13 @@ func drawDetailHead(cv *canvas.Canvas, inner *rect, detail *albumDetailState, ma
 //   - marks: which tracks are favorites.
 //   - pal: the styles to draw with.
 func drawDetailTracks(
-	cv *canvas.Canvas, area *rect, detail *albumDetailState, st *playback.State, marks *favoriteMarks, pal *palette,
+	cv *canvas.Canvas, area *layout.Rect, detail *albumDetailState, st *playback.State, marks *favoriteMarks,
+	pal *style.Palette,
 ) {
 	numbers := detail.numbers()
 	tbl := detailTable(area, detail, numbers)
 
-	header := pal.style(theme.TextMuted, theme.Background, true)
+	header := pal.Style(theme.TextMuted, theme.Background, true)
 
 	for _, col := range tbl.columns {
 		title := canvas.Fit(col.title, col.width)
@@ -199,13 +205,13 @@ func drawDetailTracks(
 			start += col.width - canvas.Width(title)
 		}
 
-		cv.Text(start, area.row, title, header, -1)
+		cv.Text(start, area.Row, title, header, -1)
 	}
 
 	// The rule leaves the last inside cell free, as the design does.
-	drawRule(cv, area.col, area.row+1, area.width-1, pal.border)
+	style.DrawRule(cv, area.Col, area.Row+1, area.Width-1, pal.Border)
 
-	first := area.row + headerRows
+	first := area.Row + headerRows
 
 	if note := detailNote(detail, pal); note != nil {
 		drawNote(cv, tbl.columns[1].col, first, note)
@@ -214,8 +220,8 @@ func drawDetailTracks(
 	}
 
 	playing := queued(st)
-	visible := area.height - headerRows
-	offset := scrolled(detail.pos.offset, detail.pos.cursor, visible, len(detail.tracks))
+	visible := area.Height - headerRows
+	offset := paging.Scrolled(detail.pos.Offset, detail.pos.Cursor, visible, len(detail.tracks))
 
 	for i := range visible {
 		at := offset + i
@@ -229,14 +235,14 @@ func drawDetailTracks(
 		data.favorite = detail.marked(at, marks)
 
 		styles := detailTrackStyles(&data, pal)
-		if at == detail.pos.cursor {
+		if at == detail.pos.Cursor {
 			styles = detailCursorStyles(pal)
-			cv.Fill(area.col, row, area.width-1, 1, styles.primary)
+			cv.Fill(area.Col, row, area.Width-1, 1, styles.primary)
 			markCursor(cv, tbl.columns[1].col, row)
 		}
 
 		drawTableRow(cv, row, &tbl, &data, &styles)
-		cv.Mark(area.col, row, area.width-1, 1, detailRowZone{index: at})
+		cv.Mark(area.Col, row, area.Width-1, 1, detailRowZone{index: at})
 	}
 }
 
@@ -248,15 +254,15 @@ func drawDetailTracks(
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []segment: the note, or nil once tracks show.
-func detailNote(detail *albumDetailState, pal *palette) []segment {
+//   - []style.Segment: the note, or nil once tracks show.
+func detailNote(detail *albumDetailState, pal *style.Palette) []style.Segment {
 	switch {
 	case detail.err != nil:
 		return failedRow(pal).note
 	case !detail.loaded:
-		return []segment{
-			{style: pal.accent, text: glyphLoading},
-			{style: pal.muted, text: detailLoadingCopy(detail) + glyphPending},
+		return []style.Segment{
+			{Style: pal.Accent, Text: style.GlyphLoading},
+			{Style: pal.Muted, Text: detailLoadingCopy(detail) + style.GlyphPending},
 		}
 	case len(detail.tracks) == 0 && detail.builtin() != "":
 		return emptyRow(builtinEmptyCopy(detail), pal).note
@@ -277,28 +283,28 @@ func detailNote(detail *albumDetailState, pal *palette) []segment {
 //
 // Returns:
 //   - table: the columns and the marker column, with no rows.
-func detailTrackTable(area *rect, numbers []string) table {
+func detailTrackTable(area *layout.Rect, numbers []string) table {
 	width := detailNumberWidth
 	for _, number := range numbers {
 		width = max(width, canvas.Width(number))
 	}
 
-	numberCol := area.col + detailNumberCol
+	numberCol := area.Col + detailNumberCol
 	if width > detailNumberWidth {
 		numberCol++
 	}
 
-	lengthCol := area.col + area.width - 1 - lengthWidth
-	titleCol := numberCol + width + margin
+	lengthCol := area.Col + area.Width - 1 - lengthWidth
+	titleCol := numberCol + width + layout.Margin
 
 	return table{
 		columns: []column{
 			{title: "#", col: numberCol, width: width, alignRight: true},
-			{title: "Title", col: titleCol, width: lengthCol - margin - titleCol, alignRight: false},
+			{title: "Title", col: titleCol, width: lengthCol - layout.Margin - titleCol, alignRight: false},
 			{title: lengthTitle, col: lengthCol, width: lengthWidth, alignRight: true},
 		},
 		rows:      nil,
-		markerCol: area.col,
+		markerCol: area.Col,
 		cursor:    0,
 		others:    mutedFrom,
 	}
@@ -346,23 +352,23 @@ func detailPlays(item *playback.Item, track *sources.Track) bool {
 //
 // Returns:
 //   - rowStyles: the row's styles, by column.
-func detailTrackStyles(data *tableRow, pal *palette) rowStyles {
-	title := pal.text
+func detailTrackStyles(data *tableRow, pal *style.Palette) rowStyles {
+	title := pal.Text
 	if data.playing {
-		title = pal.style(theme.Playing, theme.Background, true)
+		title = pal.Style(theme.Playing, theme.Background, true)
 	}
 
-	favorite := pal.style(theme.Accent, theme.Background, false)
+	favorite := pal.Style(theme.Accent, theme.Background, false)
 
 	if data.pending {
-		return rowStyles{primary: pal.dim, secondary: pal.dim, other: pal.dim, marker: pal.dim, favorite: favorite}
+		return rowStyles{primary: pal.Dim, secondary: pal.Dim, other: pal.Dim, marker: pal.Dim, favorite: favorite}
 	}
 
 	return rowStyles{
-		primary:   pal.dim,
+		primary:   pal.Dim,
 		secondary: title,
-		other:     pal.muted,
-		marker:    pal.style(theme.Playing, theme.Background, false),
+		other:     pal.Muted,
+		marker:    pal.Style(theme.Playing, theme.Background, false),
 		favorite:  favorite,
 	}
 }
@@ -374,8 +380,8 @@ func detailTrackStyles(data *tableRow, pal *palette) rowStyles {
 //
 // Returns:
 //   - rowStyles: the row's styles, by column.
-func detailCursorStyles(pal *palette) rowStyles {
+func detailCursorStyles(pal *style.Palette) rowStyles {
 	return rowStyles{
-		primary: pal.cursor, secondary: pal.cursorBold, other: pal.cursor, marker: pal.cursor, favorite: pal.cursor,
+		primary: pal.Cursor, secondary: pal.CursorBold, other: pal.Cursor, marker: pal.Cursor, favorite: pal.Cursor,
 	}
 }

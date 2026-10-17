@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestOwnListsRows covers gofi's own lists as the Playlists view lists them: Favorites, which
@@ -141,11 +142,11 @@ func TestOwnListsPlay(t *testing.T) {
 	}
 
 	r.ctrl.EXPECT().Add(mock.Anything, queued).Return(nil).Once()
-	r.key(t, addKey)
+	r.key(t, keymap.Add)
 
 	r.ctrl.EXPECT().Play(mock.Anything, queued, 1).Return(nil).Once()
-	r.key(t, enterKey)
+	r.key(t, keymap.Enter)
 	require.NotNil(t, r.m.view.lists.shelf.detail)
-	r.key(t, downKey)
-	r.key(t, enterKey)
+	r.key(t, keymap.Down)
+	r.key(t, keymap.Enter)
 }

@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // artistsLoader loads the tracks of what a key acts on, such as an album, as queue items.
@@ -22,14 +24,14 @@ type artistsLoader func(ctx context.Context, browser sources.Browser) ([]playbac
 // track it adds just the track.
 //
 // Parameters:
-//   - key: enterKey, addKey, addAlbumKey or addAlbumShiftKey.
+//   - key: keymap.Enter, keymap.Add, keymap.AddAlbum or keymap.AddAlbumShift.
 //
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on nothing loaded.
 func (s *artistsState) act(key string) tea.Cmd {
 	switch s.focus {
 	case artistsPaneArtists:
-		if key == enterKey {
+		if key == keymap.Enter {
 			s.forward()
 
 			return nil
@@ -37,7 +39,7 @@ func (s *artistsState) act(key string) tea.Cmd {
 
 		return s.withArtist(addAll)
 	case artistsPaneAlbums:
-		if key == enterKey {
+		if key == keymap.Enter {
 			return s.withAlbum(playAll)
 		}
 
@@ -53,7 +55,7 @@ func (s *artistsState) act(key string) tea.Cmd {
 func (s *artistsState) forward() {
 	switch s.focus {
 	case artistsPaneArtists:
-		if length, _ := s.albums.length(); length > 0 {
+		if length, _ := s.albums.Length(); length > 0 {
 			s.focus = artistsPaneAlbums
 		}
 	case artistsPaneAlbums:
@@ -79,15 +81,15 @@ func (s *artistsState) forward() {
 //     playback keys, are left to the model, as is esc in the Artists column.
 func (s *artistsState) key(key string) (tea.Cmd, bool) {
 	switch key {
-	case leftKey:
+	case keymap.Left:
 		s.focus = max(s.focus-1, artistsPaneArtists)
 
 		return nil, true
-	case rightKey:
+	case keymap.Right:
 		s.forward()
 
 		return nil, true
-	case escKey:
+	case keymap.Esc:
 		if s.focus == artistsPaneArtists {
 			return nil, false
 		}
@@ -95,10 +97,10 @@ func (s *artistsState) key(key string) (tea.Cmd, bool) {
 		s.focus--
 
 		return nil, true
-	case enterKey, addKey, addAlbumKey, addAlbumShiftKey:
+	case keymap.Enter, keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.act(key), true
 	default:
-		if !listMoves(key) {
+		if !paging.Moves(key) {
 			return nil, false
 		}
 
@@ -140,13 +142,13 @@ func (s *artistsState) load(fn artistsLoader, action albumAction) tea.Cmd {
 func (s *artistsState) move(key string) tea.Cmd {
 	switch s.focus {
 	case artistsPaneArtists:
-		length, _ := s.artists.length()
+		length, _ := s.artists.Length()
 
 		s.artistList = artistsMoved(s.artistList, length, s.rows, key)
 
 		return tea.Batch(s.loadArtists(), s.pickArtist())
 	case artistsPaneAlbums:
-		length, _ := s.albums.length()
+		length, _ := s.albums.Length()
 
 		s.albumList = artistsMoved(s.albumList, length, s.rows, key)
 
@@ -164,19 +166,19 @@ func (s *artistsState) move(key string) tea.Cmd {
 // album and plays it from the track under the cursor, a adds the track, and A adds the album.
 //
 // Parameters:
-//   - key: enterKey, addKey, addAlbumKey or addAlbumShiftKey.
+//   - key: keymap.Enter, keymap.Add, keymap.AddAlbum or keymap.AddAlbumShift.
 //
 // Returns:
 //   - tea.Cmd: the controller command, or nil when no track has loaded.
 func (s *artistsState) trackAction(key string) tea.Cmd {
-	if s.trackList.cursor >= len(s.tracks) {
+	if s.trackList.Cursor >= len(s.tracks) {
 		return nil
 	}
 
-	items, ctrl, start := albumQueue(s.tracks), s.ctrl, s.trackList.cursor
+	items, ctrl, start := albumQueue(s.tracks), s.ctrl, s.trackList.Cursor
 
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return s.call(func(ctx context.Context) error {
 			err := ctrl.Play(ctx, items, start)
 			if err != nil {
@@ -185,7 +187,7 @@ func (s *artistsState) trackAction(key string) tea.Cmd {
 
 			return nil
 		})
-	case addKey:
+	case keymap.Add:
 		return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items[start:start+1]) })
 	default:
 		return s.call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
@@ -200,7 +202,7 @@ func (s *artistsState) trackAction(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no loaded album.
 func (s *artistsState) withAlbum(action albumAction) tea.Cmd {
-	album, ok := s.albums.row(s.albumList.cursor)
+	album, ok := s.albums.Row(s.albumList.Cursor)
 	if !ok || album.Ref == "" {
 		return nil
 	}
@@ -219,7 +221,7 @@ func (s *artistsState) withAlbum(action albumAction) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no loaded artist.
 func (s *artistsState) withArtist(action albumAction) tea.Cmd {
-	artist, ok := s.artists.row(s.artistList.cursor)
+	artist, ok := s.artists.Row(s.artistList.Cursor)
 	if !ok || artist.Ref == "" {
 		return nil
 	}
@@ -240,10 +242,10 @@ func (s *artistsState) withArtist(action albumAction) tea.Cmd {
 //   - key: the movement key.
 //
 // Returns:
-//   - list: the new cursor and scroll position.
-func artistsMoved(pos list, length, rows int, key string) list {
-	pos.cursor = moved(pos.cursor, length, rows, key)
-	pos.offset = scrolled(pos.offset, pos.cursor, rows, length)
+//   - paging.Position: the new cursor and scroll position.
+func artistsMoved(pos paging.Position, length, rows int, key string) paging.Position {
+	pos.Cursor = paging.Moved(pos.Cursor, length, rows, key)
+	pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, rows, length)
 
 	return pos
 }

@@ -74,14 +74,14 @@ func (s *artistsState) landAlbums(msg *artistsAlbumsMsg) tea.Cmd {
 
 	if msg.err != nil {
 		s.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
-		s.albums.fail(msg.index, msg.err)
+		s.albums.Fail(msg.index, msg.err)
 
 		return nil
 	}
 
-	s.albums.store(msg.index, msg.page)
+	s.albums.Store(msg.index, msg.page)
 
-	length, _ := s.albums.length()
+	length, _ := s.albums.Length()
 
 	s.albumList = artistsClamped(s.albumList, length, s.rows)
 
@@ -107,14 +107,14 @@ func (s *artistsState) landArtists(msg *artistsPageMsg) tea.Cmd {
 
 	if msg.err != nil {
 		s.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load artists")
-		s.artists.fail(msg.index, msg.err)
+		s.artists.Fail(msg.index, msg.err)
 
 		return nil
 	}
 
-	s.artists.store(msg.index, msg.page)
+	s.artists.Store(msg.index, msg.page)
 
-	length, more := s.artists.length()
+	length, more := s.artists.Length()
 	if !more {
 		s.lineup.tallied(msg.key, kindArtists, length)
 	}

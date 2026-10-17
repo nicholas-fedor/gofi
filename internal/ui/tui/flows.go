@@ -8,6 +8,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // flowDialog is a dialog of the add and link flows. It shows over the screen and takes every
@@ -26,7 +29,7 @@ type flowDialog interface {
 	// release drops what the dialog holds that must not outlive it, such as a password.
 	release()
 	// draw draws the dialog in the middle of area.
-	draw(cv *canvas.Canvas, area *rect, pal *palette)
+	draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette)
 }
 
 // serverAddedMsg delivers the outcome of adding a server, or of signing in to one again. A
@@ -82,7 +85,7 @@ func (m *Model) closeDialog() {
 //   - bool: whether a dialog took the key.
 func (m *Model) flowKey(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == quitKey:
+	case key == keymap.Quit:
 		return nil, false
 	case m.view.dialogShows(m.width, m.height):
 		cmd, closed := m.view.dialog.key(key, text)
@@ -113,7 +116,7 @@ func (m *Model) flowMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	if !browses(modeFor(m.width, m.height)) {
+	if !layout.Browses(layout.For(m.width, m.height)) {
 		return nil, false
 	}
 
@@ -345,7 +348,7 @@ func (m *Model) openDialog(dialog flowDialog) bool {
 //   - cv: the canvas to draw on.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawDialogs(cv *canvas.Canvas, vw *view, pal *palette) {
+func drawDialogs(cv *canvas.Canvas, vw *view, pal *style.Palette) {
 	area := dialogArea(cv.Width(), cv.Height())
 
 	if vw.welcome != nil {
@@ -356,7 +359,7 @@ func drawDialogs(cv *canvas.Canvas, vw *view, pal *palette) {
 		return
 	}
 
-	if _, over := vw.dialog.(panelDialog); over && modeFor(cv.Width(), cv.Height()) == modeFull {
+	if _, over := vw.dialog.(panelDialog); over && layout.For(cv.Width(), cv.Height()) == layout.Full {
 		area = mainPanelRect(cv.Width(), cv.Height())
 	}
 

@@ -10,16 +10,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
-
-// list is the cursor and scroll position of one list.
-type list struct {
-	// cursor is the highlighted row.
-	cursor int
-	// offset is the first visible row.
-	offset int
-}
 
 // rowBuilder returns the table row of a loaded row of the Albums tab, an album or a playlist.
 type rowBuilder func(album *sources.Album) tableRow
@@ -48,8 +45,6 @@ const (
 	listIcon = "≡"
 	// gridIcon is the grid view toggle icon.
 	gridIcon = "▦"
-	// menuArrow marks a toolbar picker that opens a menu.
-	menuArrow = " ▾"
 	// albumCountCells is how many cells the album count keeps free in the title: a space and
 	// five characters, such as 1,046, as the boards show.
 	albumCountCells = 6
@@ -57,19 +52,10 @@ const (
 
 // Rows of the Albums list that hold no album, from the design boards.
 const (
-	// glyphPending fills the album column of a row that is still loading.
-	glyphPending = "…"
-	// glyphLoading starts the row shown while the first page loads.
-	glyphLoading = "◐"
-	// glyphFailed starts the row shown where a page failed to load.
-	glyphFailed = "×"
-	// loadingCopy follows glyphLoading, before the name of the source.
+	// loadingCopy follows style.GlyphLoading, before the name of the source.
 	loadingCopy = " loading albums from "
-	// failedCopy follows glyphFailed.
+	// failedCopy follows style.GlyphFailed.
 	failedCopy = " load failed"
-	// refreshKey refreshes the active source from any tab, or the Playlists view's source while
-	// that view shows, which also loads a failed listing again.
-	refreshKey = "ctrl+r"
 	// noAlbumsCopy is the one row of a listing that holds no albums. No board shows it.
 	noAlbumsCopy = "No albums yet"
 )
@@ -88,15 +74,17 @@ const (
 //
 // Returns:
 //   - table: the table to draw.
-func albumTable(area *rect, vw *view, sh *shelf, st *playback.State, pos *list, pal *palette) table {
+func albumTable(
+	area *layout.Rect, vw *view, sh *shelf, st *playback.State, pos *paging.Position, pal *style.Palette,
+) table {
 	playing, _ := current(st)
 	columns, build := albumLayout(area, vw, sh, &playing)
 
 	return table{
 		columns:   columns,
-		rows:      albumRows(sh, pos.offset, area.height-headerRows, build, pal),
-		markerCol: area.col,
-		cursor:    pos.cursor - pos.offset,
+		rows:      albumRows(sh, pos.Offset, area.Height-headerRows, build, pal),
+		markerCol: area.Col,
+		cursor:    pos.Cursor - pos.Offset,
 		others:    mutedFrom,
 	}
 }
@@ -114,7 +102,7 @@ func albumTable(area *rect, vw *view, sh *shelf, st *playback.State, pos *list, 
 // Returns:
 //   - []column: the columns.
 //   - rowBuilder: the row of a loaded album or playlist.
-func albumLayout(area *rect, vw *view, sh *shelf, playing *playback.Item) ([]column, rowBuilder) {
+func albumLayout(area *layout.Rect, vw *view, sh *shelf, playing *playback.Item) ([]column, rowBuilder) {
 	if sh.playlists {
 		build := func(album *sources.Album) tableRow { return playlistRow(album, playing) }
 
@@ -154,26 +142,26 @@ func albumLayout(area *rect, vw *view, sh *shelf, playing *playback.Item) ([]col
 //
 // Returns:
 //   - []tableRow: the rows, from the first visible one down.
-func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *palette) []tableRow {
+func albumRows(sh *shelf, first, visible int, build rowBuilder, pal *style.Palette) []tableRow {
 	win := sh.albums
-	length, more := win.length()
+	length, more := win.Length()
 	rows := make([]tableRow, 0, max(visible, 0))
 
 	for i := first; i < first+visible; i++ {
-		album, ok := win.row(i)
+		album, ok := win.Row(i)
 
 		switch {
 		case ok:
 			rows = append(rows, build(&album))
 		case i >= length && !more:
 			return endRows(rows, sh, i == length, pal)
-		case win.err != nil:
+		case win.Err() != nil:
 			return append(rows, failedRow(pal))
 		case length == 0:
 			return append(rows, loadingRow(loadingLead(sh), sh.source, pal))
 		default:
 			rows = append(rows, tableRow{
-				cells: []string{glyphPending}, note: nil, playing: false, pending: true, favorite: false,
+				cells: []string{style.GlyphPending}, note: nil, playing: false, pending: true, favorite: false,
 			})
 		}
 	}
@@ -213,10 +201,10 @@ func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table
 //
 // Returns:
 //   - tableRow: the row.
-func loadingRow(lead, source string, pal *palette) tableRow {
-	return tableRow{cells: nil, note: []segment{
-		{style: pal.style(theme.Accent, theme.Background, false), text: glyphLoading},
-		{style: pal.style(theme.TextMuted, theme.Background, false), text: lead + source + glyphPending},
+func loadingRow(lead, source string, pal *style.Palette) tableRow {
+	return tableRow{cells: nil, note: []style.Segment{
+		{Style: pal.Style(theme.Accent, theme.Background, false), Text: style.GlyphLoading},
+		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: lead + source + style.GlyphPending},
 	}, playing: false, pending: false, favorite: false}
 }
 
@@ -228,9 +216,9 @@ func loadingRow(lead, source string, pal *palette) tableRow {
 //
 // Returns:
 //   - tableRow: the row.
-func emptyRow(note string, pal *palette) tableRow {
+func emptyRow(note string, pal *style.Palette) tableRow {
 	return tableRow{
-		cells: nil, note: []segment{{style: pal.style(theme.TextDim, theme.Background, false), text: note}},
+		cells: nil, note: []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: note}},
 		playing: false, pending: false, favorite: false,
 	}
 }
@@ -242,11 +230,11 @@ func emptyRow(note string, pal *palette) tableRow {
 //
 // Returns:
 //   - tableRow: the row, which names the key that loads the listing again.
-func failedRow(pal *palette) tableRow {
-	return tableRow{cells: nil, note: []segment{
-		{style: pal.style(theme.Error, theme.Background, false), text: glyphFailed + failedCopy},
-		{style: pal.style(theme.TextDim, theme.Background, false), text: separator},
-		{style: pal.style(theme.TextMuted, theme.Background, false), text: refreshKey},
+func failedRow(pal *style.Palette) tableRow {
+	return tableRow{cells: nil, note: []style.Segment{
+		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + failedCopy},
+		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator},
+		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: keymap.Refresh},
 	}, playing: false, pending: false, favorite: false}
 }
 
@@ -271,16 +259,16 @@ func isPlaying(item *playback.Item, album *sources.Album) bool {
 //
 // Returns:
 //   - string: the count, or "" while nothing has loaded.
-func countText[T any](win *window[T]) string {
-	length, more := win.length()
+func countText[T any](win *paging.Window[T]) string {
+	length, more := win.Length()
 
 	switch {
 	case !more:
-		return thousands(length)
+		return format.Thousands(length)
 	case length == 0:
 		return ""
 	default:
-		return thousands(length) + "+"
+		return format.Thousands(length) + "+"
 	}
 }
 
@@ -346,33 +334,5 @@ func rangeText(first, visible, length int, count string) string {
 
 	last := min(first+visible, length)
 
-	return fmt.Sprintf("%s–%s of %s", thousands(first+1), thousands(last), count)
-}
-
-// thousands formats n with commas between groups of three digits.
-//
-// Parameters:
-//   - n: the number.
-//
-// Returns:
-//   - string: the formatted number.
-func thousands(n int) string {
-	digits := strconv.Itoa(n)
-	if n < 0 {
-		return "-" + thousands(-n)
-	}
-
-	const group = 3
-
-	out := make([]byte, 0, len(digits)+len(digits)/group)
-
-	for i := range len(digits) {
-		if i > 0 && (len(digits)-i)%group == 0 {
-			out = append(out, ',')
-		}
-
-		out = append(out, digits[i])
-	}
-
-	return string(out)
+	return fmt.Sprintf("%s–%s of %s", format.Thousands(first+1), format.Thousands(last), count)
 }

@@ -13,6 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Expected panels.
@@ -86,8 +88,8 @@ func panelCanvas(t *testing.T, s *sourcesState, width, height int) *canvas.Canva
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
-	area := rect{col: 0, row: 0, width: width, height: height}
+	cv := canvas.New(width, height, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
 	drawSourcesPanel(cv, &area, s, pal)
 
@@ -105,21 +107,21 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 	s := boardSources(t)
 
 	// The board draws the panel at columns 24 to 119 and rows 1 to 29 of the full frame.
-	cv := canvas.New(120, 36, pal.base)
-	area := rect{col: 24, row: 1, width: 96, height: 29}
+	cv := canvas.New(120, 36, pal.Base)
+	area := layout.Rect{Col: 24, Row: 1, Width: 96, Height: 29}
 	drawSourcesPanel(cv, &area, s, pal)
 
 	plain := strings.Split(cv.Plain(), "\n")
-	region := make([]string, 0, area.height)
+	region := make([]string, 0, area.Height)
 
-	for _, row := range plain[area.row : area.row+area.height] {
-		region = append(region, string([]rune(row)[area.col:area.col+area.width]))
+	for _, row := range plain[area.Row : area.Row+area.Height] {
+		region = append(region, string([]rune(row)[area.Col:area.Col+area.Width]))
 	}
 
 	assert.Equal(t, sourcesPanel, strings.Join(region, "\n"))
 
 	rendered := strings.Split(cv.Render(), "\n")
-	focus := pal.style(theme.BorderFocus, theme.Background, false)
+	focus := pal.Style(theme.BorderFocus, theme.Background, false)
 
 	// tests lists text on the board and the style it is drawn in.
 	tests := []struct {
@@ -130,23 +132,23 @@ func TestDrawSourcesMatchesBoard(t *testing.T) {
 		// row is the canvas row.
 		row int
 	}{
-		{row: 1, text: "Sources", style: pal.accentBold},
-		{row: 1, text: " 4 configured", style: pal.dim},
-		{row: 1, text: " + Add source ", style: pal.style(theme.AccentFg, theme.Accent, true)},
-		{row: 3, text: "Local", style: pal.title},
-		{row: 3, text: "files", style: pal.dim},
-		{row: 3, text: "● scanning 62%", style: pal.style(theme.Accent, theme.Background, true)},
-		{row: 4, text: "~/Music · /mnt/nas/music", style: pal.muted},
-		{row: 5, text: "Credentials none", style: pal.dim},
-		{row: 8, text: "● connected", style: pal.style(theme.Success, theme.Background, true)},
-		{row: 10, text: " Test ", style: pal.style(theme.Text, theme.SurfaceAlt, false)},
+		{row: 1, text: "Sources", style: pal.AccentBold},
+		{row: 1, text: " 4 configured", style: pal.Dim},
+		{row: 1, text: " + Add source ", style: pal.Style(theme.AccentFg, theme.Accent, true)},
+		{row: 3, text: "Local", style: pal.Title},
+		{row: 3, text: "files", style: pal.Dim},
+		{row: 3, text: "● scanning 62%", style: pal.Style(theme.Accent, theme.Background, true)},
+		{row: 4, text: "~/Music · /mnt/nas/music", style: pal.Muted},
+		{row: 5, text: "Credentials none", style: pal.Dim},
+		{row: 8, text: "● connected", style: pal.Style(theme.Success, theme.Background, true)},
+		{row: 10, text: " Test ", style: pal.Style(theme.Text, theme.SurfaceAlt, false)},
 		{row: 13, text: "╭─", style: focus},
-		{row: 13, text: "Navidrome", style: pal.accentBold},
+		{row: 13, text: "Navidrome", style: pal.AccentBold},
 		{row: 13, text: "─ ", style: focus},
-		{row: 13, text: "Subsonic", style: pal.dim},
-		{row: 18, text: "▲ not linked", style: pal.style(theme.Warning, theme.Background, true)},
-		{row: 20, text: " Sign in ", style: pal.style(theme.Text, theme.SurfaceAlt, false)},
-		{row: 21, text: "╰─", style: pal.border},
+		{row: 13, text: "Subsonic", style: pal.Dim},
+		{row: 18, text: "▲ not linked", style: pal.Style(theme.Warning, theme.Background, true)},
+		{row: 20, text: " Sign in ", style: pal.Style(theme.Text, theme.SurfaceAlt, false)},
+		{row: 21, text: "╰─", style: pal.Border},
 	}
 
 	for _, tt := range tests {
@@ -174,10 +176,10 @@ func TestDrawSourcesDialog(t *testing.T) {
 
 	rendered := strings.Split(cv.Render(), "\n")
 
-	assert.Equal(t, sgrOf(pal.mutedBold), styleOf(t, rendered[0], "Sources"), "the panel loses its focus")
-	assert.Equal(t, sgrOf(pal.style(theme.Accent, theme.Surface, true)), styleOf(t, rendered[10], "Remove Navidrome"))
-	assert.Equal(t, sgrOf(pal.style(theme.AccentFg, theme.Accent, true)), styleOf(t, rendered[15], " Remove "))
-	assert.Equal(t, sgrOf(pal.style(theme.Text, theme.Surface, false)), styleOf(t, rendered[15], " Cancel "))
+	assert.Equal(t, sgrOf(pal.MutedBold), styleOf(t, rendered[0], "Sources"), "the panel loses its focus")
+	assert.Equal(t, sgrOf(pal.Style(theme.Accent, theme.Surface, true)), styleOf(t, rendered[10], "Remove Navidrome"))
+	assert.Equal(t, sgrOf(pal.Style(theme.AccentFg, theme.Accent, true)), styleOf(t, rendered[15], " Remove "))
+	assert.Equal(t, sgrOf(pal.Style(theme.Text, theme.Surface, false)), styleOf(t, rendered[15], " Cancel "))
 }
 
 // TestDrawSourcesPages covers a panel too short for every card: the cards page with the
@@ -227,11 +229,11 @@ func TestDrawCardCutsLongText(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(40, 4, pal.base)
-	box := rect{col: 0, row: 0, width: 40, height: 4}
+	cv := canvas.New(40, 4, pal.Base)
+	box := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 4}
 
 	drawCard(cv, &box, &sourceCard{
-		status: cardStatus{mark: glyphStatus, word: connectedCopy, tone: theme.Success},
+		status: cardStatus{mark: style.GlyphStatus, word: connectedCopy, tone: theme.Success},
 		name:   "a-very-long-server-name", kind: "Subsonic",
 		details: "https://music.example.com · someone · 2,104 albums · in search",
 		stored:  keyringCopy, buttons: []string{testCopy}, focused: false,
@@ -251,15 +253,15 @@ func TestDrawSourcesKeys(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 3, pal.base)
-	drawSourcesKeys(cv, &rect{col: 24, row: 1, width: 95, height: 1}, pal)
+	cv := canvas.New(120, 3, pal.Base)
+	drawSourcesKeys(cv, &layout.Rect{Col: 24, Row: 1, Width: 95, Height: 1}, pal)
 
 	row := strings.Split(cv.Plain(), "\n")[1]
 	assert.Equal(t, strings.Repeat(" ", 70)+"n add · e edit · t test · i in search · x remove"+"  ", row)
-	assert.Equal(t, sgrOf(pal.style(theme.TextDim, theme.Background, false)),
+	assert.Equal(t, sgrOf(pal.Style(theme.TextDim, theme.Background, false)),
 		styleOf(t, strings.Split(cv.Render(), "\n")[1], "x remove"))
 
-	narrow := canvas.New(40, 1, pal.base)
-	drawSourcesKeys(narrow, &rect{col: 0, row: 0, width: 40, height: 1}, pal)
+	narrow := canvas.New(40, 1, pal.Base)
+	drawSourcesKeys(narrow, &layout.Rect{Col: 0, Row: 0, Width: 40, Height: 1}, pal)
 	assert.Equal(t, strings.Repeat(" ", 40), narrow.Plain())
 }

@@ -8,6 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // helpBox is the help overlay's box, drawn as drawFitted fits a dialog to its area. It keeps the
@@ -36,7 +38,7 @@ var (
 //   - area: where to center the overlay, such as the window above the player.
 //   - groups: the groups of keys, from the left.
 //   - pal: the styles to draw with.
-func drawHelp(cv *canvas.Canvas, area *rect, groups []helpGroup, pal *palette) {
+func drawHelp(cv *canvas.Canvas, area *layout.Rect, groups []helpGroup, pal *style.Palette) {
 	cv.Restyle(dimmer(pal))
 
 	drawFitted(cv, area, &helpBox{groups: groups, layout: helpLayout{}}, pal)
@@ -49,41 +51,43 @@ func drawHelp(cv *canvas.Canvas, area *rect, groups []helpGroup, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - area: where to center the overlay.
 //   - pal: the styles to draw with.
-func (h *helpBox) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (h *helpBox) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	h.layout = layoutHelp(area, h.groups)
 
-	layout := &h.layout
-	box := &layout.box
+	geometry := &h.layout
+	box := &geometry.box
 
-	if box.width <= helpInsetLeft+helpInsetRight || box.height <= borderCells {
+	if box.Width <= helpInsetLeft+helpInsetRight || box.Height <= style.BorderCells {
 		return
 	}
 
-	edge, fill := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
-	drawRoundBox(cv, box, edge, fill)
-	cv.Mark(box.col, box.row, box.width, box.height, dialogZone{})
+	edge, fill := pal.Style(theme.BorderFocus, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
+	style.DrawRoundBox(cv, box, edge, fill)
+	cv.Mark(box.Col, box.Row, box.Width, box.Height, dialogZone{})
 
 	// The title keeps the corner and one rule cell clear on either side.
-	titleWidth := box.width - margin - margin
+	titleWidth := box.Width - layout.Margin - layout.Margin
 	title := canvas.Fit(" "+helpTitle+" ", titleWidth)
-	cv.Text(box.col+margin, box.row, title, pal.style(theme.Accent, theme.Surface, true), titleWidth)
+	cv.Text(box.Col+layout.Margin, box.Row, title, pal.Style(theme.Accent, theme.Surface, true), titleWidth)
 
-	footerTop := box.row + box.height - 1 - len(layout.footer)
-	bodyTop := box.row + 1 + helpTopRows
-	col := box.col + helpInsetLeft
-	right := box.col + box.width - helpInsetRight
+	footerTop := box.Row + box.Height - 1 - len(geometry.footer)
+	bodyTop := box.Row + 1 + helpTopRows
+	col := box.Col + helpInsetLeft
+	right := box.Col + box.Width - helpInsetRight
 
 	// Columns past the right of a box cut to its area are left out.
-	for i := 0; i < len(layout.columns) && col < right; i++ {
-		column := &layout.columns[i]
-		place := rect{col: col, row: bodyTop, width: min(column.width, right-col), height: footerTop - 1 - bodyTop}
+	for i := 0; i < len(geometry.columns) && col < right; i++ {
+		column := &geometry.columns[i]
+		place := layout.Rect{
+			Col: col, Row: bodyTop, Width: min(column.width, right-col), Height: footerTop - 1 - bodyTop,
+		}
 
 		drawHelpColumn(cv, column, &place, pal)
 
-		col += column.width + layout.gap
+		col += column.width + geometry.gap
 	}
 
-	drawHelpFooter(cv, layout, footerTop, pal)
+	drawHelpFooter(cv, geometry, footerTop, pal)
 }
 
 // gaps returns the overlay's blank rows, counted from its top border, in the order a short area
@@ -93,7 +97,7 @@ func (h *helpBox) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 // Returns:
 //   - []int: the rows, of the layout last drawn.
 func (h *helpBox) gaps() []int {
-	footerTop := h.layout.box.height - 1 - len(h.layout.footer)
+	footerTop := h.layout.box.Height - 1 - len(h.layout.footer)
 
 	return []int{footerTop - 1, helpTopRows, helpTopRows + helpHeadRows}
 }
@@ -106,14 +110,14 @@ func (h *helpBox) gaps() []int {
 //   - column: the column.
 //   - area: where the column goes.
 //   - pal: the styles to draw with.
-func drawHelpColumn(cv *canvas.Canvas, column *helpColumn, area *rect, pal *palette) {
-	heading := pal.style(theme.TextDim, theme.Surface, true)
-	keys := pal.style(theme.Accent, theme.Surface, true)
-	texts := pal.style(theme.TextMuted, theme.Surface, false)
-	keyWidth := min(column.keys, area.width)
-	textWidth := max(area.width-column.keys, 0)
-	end := area.row + area.height
-	row := area.row
+func drawHelpColumn(cv *canvas.Canvas, column *helpColumn, area *layout.Rect, pal *style.Palette) {
+	heading := pal.Style(theme.TextDim, theme.Surface, true)
+	keys := pal.Style(theme.Accent, theme.Surface, true)
+	texts := pal.Style(theme.TextMuted, theme.Surface, false)
+	keyWidth := min(column.keys, area.Width)
+	textWidth := max(area.Width-column.keys, 0)
+	end := area.Row + area.Height
+	row := area.Row
 
 	for i := range column.groups {
 		group := &column.groups[i]
@@ -122,7 +126,7 @@ func drawHelpColumn(cv *canvas.Canvas, column *helpColumn, area *rect, pal *pale
 		}
 
 		if row < end {
-			cv.Text(area.col, row, canvas.Fit(group.title, area.width), heading, area.width)
+			cv.Text(area.Col, row, canvas.Fit(group.title, area.Width), heading, area.Width)
 		}
 
 		row += helpHeadRows
@@ -130,8 +134,8 @@ func drawHelpColumn(cv *canvas.Canvas, column *helpColumn, area *rect, pal *pale
 		for j := 0; j < len(group.entries) && row < end; j++ {
 			entry := &group.entries[j]
 
-			cv.Text(area.col, row, canvas.Fit(entry.caps, keyWidth), keys, keyWidth)
-			cv.Text(area.col+column.keys, row, canvas.Fit(entry.text, textWidth), texts, textWidth)
+			cv.Text(area.Col, row, canvas.Fit(entry.caps, keyWidth), keys, keyWidth)
+			cv.Text(area.Col+column.keys, row, canvas.Fit(entry.text, textWidth), texts, textWidth)
 
 			row++
 		}
@@ -143,23 +147,23 @@ func drawHelpColumn(cv *canvas.Canvas, column *helpColumn, area *rect, pal *pale
 //
 // Parameters:
 //   - cv: the canvas to draw on.
-//   - layout: the overlay's layout, with its box and footer lines.
+//   - geometry: the overlay's layout, with its box and footer lines.
 //   - top: the row of the first footer line.
 //   - pal: the styles to draw with.
-func drawHelpFooter(cv *canvas.Canvas, layout *helpLayout, top int, pal *palette) {
-	style := pal.style(theme.TextDim, theme.Surface, false)
-	col := layout.box.col + helpInsetLeft
-	width := layout.box.width - helpInsetLeft - helpInsetRight
+func drawHelpFooter(cv *canvas.Canvas, geometry *helpLayout, top int, pal *style.Palette) {
+	paint := pal.Style(theme.TextDim, theme.Surface, false)
+	col := geometry.box.Col + helpInsetLeft
+	width := geometry.box.Width - helpInsetLeft - helpInsetRight
 
-	for i, line := range layout.footer {
+	for i, line := range geometry.footer {
 		// A box too short for the whole footer keeps its top border.
-		if top+i > layout.box.row {
-			cv.Text(col, top+i, canvas.Fit(line, width), style, width)
+		if top+i > geometry.box.Row {
+			cv.Text(col, top+i, canvas.Fit(line, width), paint, width)
 		}
 	}
 
 	closeCol := max(col+width-canvas.Width(helpClose), col)
-	cv.Text(closeCol, top+len(layout.footer)-1, helpClose, style, width)
+	cv.Text(closeCol, top+len(geometry.footer)-1, helpClose, paint, width)
 }
 
 // dimmer returns the restyle that dims the screen behind the help overlay, as the help overlay
@@ -176,8 +180,8 @@ func drawHelpFooter(cv *canvas.Canvas, layout *helpLayout, top int, pal *palette
 //
 // Returns:
 //   - func(canvas.Style) canvas.Style: the dimmed style of a cell, given its style.
-func dimmer(pal *palette) func(canvas.Style) canvas.Style {
-	th := pal.theme
+func dimmer(pal *style.Palette) func(canvas.Style) canvas.Style {
+	th := pal.Theme
 	tokens := theme.Tokens()
 	themed := make(map[color.Color]bool, len(tokens))
 
@@ -188,18 +192,18 @@ func dimmer(pal *palette) func(canvas.Style) canvas.Style {
 	lit := map[color.Color]bool{th.Color(theme.SelectionBg): true, th.Color(theme.Accent): true}
 	dim, alt, art := th.Color(theme.TextDim), th.Color(theme.SurfaceAlt), th.Color(theme.ArtPlaceholder)
 
-	return func(style canvas.Style) canvas.Style {
+	return func(paint canvas.Style) canvas.Style {
 		// The art placeholder has no text, and only the dim note glyph is drawn on it.
-		placeholder := style.BG == art && (style.FG == nil || style.FG == dim)
+		placeholder := paint.BG == art && (paint.FG == nil || paint.FG == dim)
 
-		if themed[style.FG] {
-			style.FG = dim
+		if themed[paint.FG] {
+			paint.FG = dim
 		}
 
-		if style.BG != nil && lit[style.BG] && !placeholder {
-			style.BG = alt
+		if paint.BG != nil && lit[paint.BG] && !placeholder {
+			paint.BG = alt
 		}
 
-		return style
+		return paint
 	}
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // fakeSoundCloud starts real sign-ins against a fake SoundCloud, each listening on a free
@@ -344,7 +345,7 @@ func startedDialog(t *testing.T, adder soundcloudAdder) (*soundcloudDialog, tea.
 
 	d := soundcloudFormDialog(t, adder)
 
-	start, closed := d.key(enterKey, "")
+	start, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, start)
 

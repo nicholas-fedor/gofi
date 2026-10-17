@@ -8,6 +8,8 @@ import (
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // queueRowZone is a row of the Queue view.
@@ -102,7 +104,7 @@ func (z queueRowZone) click(model *Model) tea.Cmd {
 func (z queueRowZone) open(model *Model) tea.Cmd {
 	z.click(model)
 
-	cmd, _ := model.view.queue.key(enterKey, &model.state)
+	cmd, _ := model.view.queue.key(keymap.Enter, &model.state)
 
 	return cmd
 }
@@ -111,7 +113,7 @@ func (z queueRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -144,7 +146,7 @@ func (z queueToolZone) click(model *Model) tea.Cmd {
 func (z radioRowZone) click(model *Model) tea.Cmd {
 	radio := model.view.radio
 
-	radio.pos.point(z.index, radio.listRows(), len(radio.stations))
+	radio.pos.Point(z.index, radio.listRows(), len(radio.stations))
 
 	return nil
 }
@@ -159,7 +161,7 @@ func (z radioRowZone) click(model *Model) tea.Cmd {
 func (z radioRowZone) open(model *Model) tea.Cmd {
 	z.click(model)
 
-	cmd, _ := model.view.radio.key(enterKey)
+	cmd, _ := model.view.radio.key(keymap.Enter)
 
 	return cmd
 }
@@ -168,7 +170,7 @@ func (z radioRowZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.
@@ -286,7 +288,7 @@ func (z sourceCardZone) open(model *Model) tea.Cmd {
 //
 // Parameters:
 //   - model: the model.
-//   - key: upKey or downKey.
+//   - key: keymap.Up or keymap.Down.
 //
 // Returns:
 //   - tea.Cmd: nil.

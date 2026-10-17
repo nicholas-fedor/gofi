@@ -12,6 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // boardGrid is the shape of the grid on the 120x36 board: five cards across and two rows down.
@@ -44,8 +47,8 @@ func (f *fakeFetch) fetch(pages []int) tea.Cmd {
 
 // boardWindow returns the design albums with the first page loaded and the total known, as the
 // boards list them.
-func boardWindow() *window[sources.Album] {
-	win := newWindow[sources.Album](defaultPageSize)
+func boardWindow() *paging.Window[sources.Album] {
+	win := paging.NewWindow[sources.Album](paging.DefaultPageSize)
 	deliver(win, 0, listingPage(designAlbums(), 0, designAlbumCount))
 
 	return win
@@ -76,8 +79,8 @@ func TestGridSizeOf(t *testing.T) {
 		// want is the shape of the grid.
 		want gridSize
 	}{
-		{"compact 80x24", compactMinWidth, panelHeight(compactMinHeight), gridSize{cols: 4, rows: 1}},
-		{"full 120x36", fullMinWidth - sidebarWidth, panelHeight(36), boardGrid},
+		{"compact 80x24", layout.CompactMinWidth, panelHeight(layout.CompactMinHeight), gridSize{cols: 4, rows: 1}},
+		{"full 120x36", layout.FullMinWidth - sidebarWidth, panelHeight(36), boardGrid},
 		{"wide 200x50", 200 - sidebarWidth - upNextWidth, panelHeight(50), gridSize{cols: 7, rows: 3}},
 		{"too small", 10, 5, gridSize{cols: 1, rows: 1}},
 	}
@@ -156,8 +159,8 @@ func TestAlbumGridToggle(t *testing.T) {
 	t.Parallel()
 
 	grid, fake := boardAlbumGrid()
-	win := newWindow[sources.Album](defaultPageSize)
-	pos := list{cursor: 0, offset: 0}
+	win := paging.NewWindow[sources.Album](paging.DefaultPageSize)
+	pos := paging.Position{Cursor: 0, Offset: 0}
 
 	cmd, ok := grid.key(viewToggleKey, win, &pos)
 	require.True(t, ok)
@@ -171,12 +174,12 @@ func TestAlbumGridToggle(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Len(t, fake.asked, 1, "going back to the list fetches nothing")
 
-	pos.cursor = 12
+	pos.Cursor = 12
 	grid.top = 0
 
 	_, ok = grid.key(viewToggleKey, boardWindow(), &pos)
 	require.True(t, ok)
-	assert.Equal(t, 12, pos.cursor, "the grid opens on the list's album")
+	assert.Equal(t, 12, pos.Cursor, "the grid opens on the list's album")
 	assert.Equal(t, 1, grid.top, "the grid opens scrolled to the cursor's row")
 }
 
@@ -197,11 +200,11 @@ func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 		// handled reports whether the grid handles the key.
 		handled bool
 	}{
-		{"down in the list", downKey, false, false},
+		{"down in the list", keymap.Down, false, false},
 		{"right in the list", "right", false, false},
-		{"enter", enterKey, true, false},
+		{"enter", keymap.Enter, true, false},
 		{"a", "a", true, false},
-		{"esc", escKey, true, false},
+		{"esc", keymap.Esc, true, false},
 		{"source keys", "]", true, false},
 		{"tab keys", "1", true, false},
 		{"shift right seeks", "shift+right", true, false},
@@ -214,7 +217,7 @@ func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 
 			grid, fake := boardAlbumGrid()
 			grid.on = tt.on
-			pos := list{cursor: 2, offset: 0}
+			pos := paging.Position{Cursor: 2, Offset: 0}
 
 			cmd, ok := grid.key(tt.key, boardWindow(), &pos)
 
@@ -223,7 +226,7 @@ func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 			assert.Empty(t, fake.asked)
 
 			if !tt.handled {
-				assert.Equal(t, 2, pos.cursor, "a key left to the list does not move the cursor")
+				assert.Equal(t, 2, pos.Cursor, "a key left to the list does not move the cursor")
 			}
 		})
 	}
@@ -237,7 +240,7 @@ func TestAlbumGridScrolls(t *testing.T) {
 	grid, _ := boardAlbumGrid()
 	grid.on = true
 	win := boardWindow()
-	pos := list{cursor: 7, offset: 0}
+	pos := paging.Position{Cursor: 7, Offset: 0}
 
 	// steps list each key press with the cursor and first row it leaves.
 	steps := []struct {
@@ -248,11 +251,11 @@ func TestAlbumGridScrolls(t *testing.T) {
 		// top is the first visible card row after it.
 		top int
 	}{
-		{downKey, 12, 1},
-		{downKey, 17, 2},
-		{upKey, 12, 2},
+		{keymap.Down, 12, 1},
+		{keymap.Down, 17, 2},
+		{keymap.Up, 12, 2},
 		{"left", 11, 2},
-		{upKey, 6, 1},
+		{keymap.Up, 6, 1},
 		{"pgdown", 16, 2},
 		{"g", 0, 0},
 	}
@@ -260,13 +263,13 @@ func TestAlbumGridScrolls(t *testing.T) {
 	for _, step := range steps {
 		_, ok := grid.key(step.key, win, &pos)
 		require.True(t, ok)
-		assert.Equal(t, step.cursor, pos.cursor, "cursor after %s", step.key)
+		assert.Equal(t, step.cursor, pos.Cursor, "cursor after %s", step.key)
 		assert.Equal(t, step.top, grid.top, "first row after %s", step.key)
 	}
 
-	pos.cursor, grid.top = 0, 40
+	pos.Cursor, grid.top = 0, 40
 
-	_, ok := grid.key(downKey, win, &pos)
+	_, ok := grid.key(keymap.Down, win, &pos)
 	require.True(t, ok)
 	assert.Equal(t, 0, grid.top, "a first row the cursor left behind starts where the grid drew it")
 }
@@ -282,10 +285,10 @@ func TestAlbumGridPrefetch(t *testing.T) {
 
 	grid, fake := boardAlbumGrid()
 	grid.on = true
-	win := newWindow[sources.Album](pageSize)
+	win := paging.NewWindow[sources.Album](pageSize)
 	deliver(win, 0, listingPage(designAlbums()[:pageSize], 0, designAlbumCount))
 
-	pos := list{cursor: 0, offset: 0}
+	pos := paging.Position{Cursor: 0, Offset: 0}
 
 	cmd, ok := grid.key("G", win, &pos)
 	require.True(t, ok)
@@ -319,9 +322,9 @@ func TestAlbumGridInModel(t *testing.T) {
 		width, height int
 		size          gridSize
 	}{
-		{width: fullMinWidth, height: 36, size: boardGrid},
+		{width: layout.FullMinWidth, height: 36, size: boardGrid},
 		{width: 200, height: 50, size: gridSize{cols: 7, rows: 3}},
-		{width: compactMinWidth, height: compactMinHeight, size: gridSize{cols: 4, rows: 1}},
+		{width: layout.CompactMinWidth, height: layout.CompactMinHeight, size: gridSize{cols: 4, rows: 1}},
 	}
 
 	for _, tt := range sizes {
@@ -337,7 +340,7 @@ func TestAlbumGridInModel(t *testing.T) {
 
 	// The mock expects no seek, so an arrow that seeks fails the test.
 	pressAndLoad(t, m, keyCode(tea.KeyRight))
-	assert.Equal(t, 1, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 1, m.view.shelf.albumList.Cursor)
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.NotNil(t, m.view.shelf.detail)
@@ -356,5 +359,5 @@ func TestAlbumGridInModel(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune('v'))
 	assert.False(t, m.view.shelf.grid.on)
-	assert.Equal(t, 1, m.view.shelf.albumList.cursor, "the list keeps the grid's album")
+	assert.Equal(t, 1, m.view.shelf.albumList.Cursor, "the list keeps the grid's album")
 }

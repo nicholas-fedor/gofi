@@ -10,6 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // toastKind is how serious a toast is. It sets the toast's mark, its color and how long it
@@ -66,6 +68,19 @@ const (
 	glyphInfo = "i"
 )
 
+// dismiss takes one toast off the stack.
+//
+// Parameters:
+//   - index: the toast's place in the stack, oldest first. A place the stack does not hold
+//     changes nothing.
+func (s *toastState) dismiss(index int) {
+	if index < 0 || index >= len(s.shown) {
+		return
+	}
+
+	s.shown = slices.Delete(slices.Clone(s.shown), index, index+1)
+}
+
 // evictee returns the toast an overfull stack drops: the oldest timed toast before the newest
 // one, or the oldest toast when every toast before the newest is an error.
 //
@@ -91,7 +106,7 @@ func (s *toastState) evictee() int {
 // Returns:
 //   - bool: whether the key dismissed the toasts.
 func (s *toastState) key(key string) bool {
-	if len(s.shown) == 0 || key != escKey {
+	if len(s.shown) == 0 || key != keymap.Esc {
 		return false
 	}
 
@@ -161,9 +176,9 @@ func (s *toastState) tick(msg toastTickMsg) {
 func (k toastKind) look() (string, theme.Token) {
 	switch k {
 	case toastError:
-		return glyphFailed, theme.Error
+		return style.GlyphFailed, theme.Error
 	case toastWarning:
-		return glyphSignIn, theme.Warning
+		return style.GlyphSignIn, theme.Warning
 	default:
 		// Info, and any kind not named, takes the info look.
 		return glyphInfo, theme.Accent

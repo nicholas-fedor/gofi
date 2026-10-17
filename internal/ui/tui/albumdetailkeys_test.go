@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // detailModel builds a 120x36 model over the board's local albums and a server, with the local
@@ -72,7 +73,7 @@ func TestAlbumDetailInModel(t *testing.T) {
 
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
 	assert.Nil(t, m.view.shelf.detail)
-	assert.Equal(t, 1, m.view.shelf.albumList.cursor, "the list keeps its cursor")
+	assert.Equal(t, 1, m.view.shelf.albumList.Cursor, "the list keeps its cursor")
 	assert.Contains(t, splitFrame(m)[0], "gofi › Albums ")
 }
 
@@ -164,7 +165,7 @@ func TestAlbumDetailReports(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, StatusOffline, src.Status)
 	require.ErrorIs(t, m.view.shelf.detail.err, errRefused)
-	assert.Contains(t, plainFrame(m), glyphFailed+failedCopy)
+	assert.Contains(t, plainFrame(m), style.GlyphFailed+failedCopy)
 
 	m.view.shelf.detail = nil
 	assert.Nil(t, m.reloadDetail(), "no detail, nothing to reload")

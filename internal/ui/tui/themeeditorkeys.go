@@ -8,7 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // themeEditorZone is a control of the theme editor: a field, the appearance choice, a token of
@@ -67,13 +70,13 @@ func (d *themeEditor) key(key, text string) (tea.Cmd, bool) {
 	}
 
 	switch key {
-	case escKey:
+	case keymap.Esc:
 		return d.cancel()
 	case editorSaveKey:
 		return d.save(), false
-	case nextPanelKey:
+	case keymap.NextFocus:
 		d.focusOn((d.focus.at + 1) % editorControls)
-	case prevFocusKey:
+	case keymap.PrevFocus:
 		d.focusOn((d.focus.at + editorControls - 1) % editorControls)
 	default:
 		return d.controlKey(key, text)
@@ -221,7 +224,7 @@ func (d *themeEditor) cancel() (tea.Cmd, bool) {
 		name = d.startName
 	}
 
-	line := name + separator + counted(d.changes(), colourCopy, coloursCopy) + changedCopy
+	line := name + style.Separator + format.Count(d.changes(), colourCopy, coloursCopy) + changedCopy
 
 	d.confirm = newSettingsConfirm(discardTitle, discardCopy, []confirmLine{{text: line, tone: theme.TextMuted}},
 		func() tea.Cmd {
@@ -276,7 +279,7 @@ func (d *themeEditor) controlKey(key, text string) (tea.Cmd, bool) {
 	case editorRedControl, editorGreenControl, editorBlueControl:
 		d.stepKey(key)
 	case editorCancelControl, editorSaveControl:
-		if key == enterKey {
+		if key == keymap.Enter {
 			return d.press(d.focus.at, 0)
 		}
 	default:
@@ -296,7 +299,7 @@ func (d *themeEditor) controlKey(key, text string) (tea.Cmd, bool) {
 //   - edited: takes in a change of the text.
 func (d *themeEditor) fieldKey(field *textField, key, text string, edited func()) {
 	switch {
-	case key == enterKey:
+	case key == keymap.Enter:
 		d.focusOn(editorListControl)
 	case field.cursorKey(key):
 	case field.edit(key, text):
@@ -329,19 +332,19 @@ func (d *themeEditor) listKey(key string) {
 	count := len(theme.Tokens())
 
 	switch key {
-	case upKey, "k":
+	case keymap.Up, "k":
 		d.moveCursor(d.cursor - 1)
-	case downKey, "j":
+	case keymap.Down, "j":
 		d.moveCursor(d.cursor + 1)
-	case leftKey, "h":
+	case keymap.Left, "h":
 		if d.cursor >= tokenColumnRows {
 			d.moveCursor(d.cursor - tokenColumnRows)
 		}
-	case rightKey, "l":
+	case keymap.Right, "l":
 		if d.cursor+tokenColumnRows < count {
 			d.moveCursor(d.cursor + tokenColumnRows)
 		}
-	case enterKey:
+	case keymap.Enter:
 		d.focusOn(editorHexControl)
 	default:
 		// No other key moves in the list.
@@ -357,11 +360,11 @@ func (d *themeEditor) modeKey(key string) {
 	at := max(slices.Index(d.modes, d.appearance), 0)
 
 	switch key {
-	case leftKey, "h":
+	case keymap.Left, "h":
 		d.choose(at - 1)
-	case rightKey, "l":
+	case keymap.Right, "l":
 		d.choose(at + 1)
-	case enterKey:
+	case keymap.Enter:
 		d.focusOn(editorListControl)
 	default:
 		// No other key changes the choice.
@@ -383,11 +386,11 @@ func (d *themeEditor) stepKey(key string) {
 	channel := d.focus.at - editorRedControl
 
 	switch key {
-	case leftKey, "h":
+	case keymap.Left, "h":
 		d.nudge(channel, -1)
-	case rightKey, "l":
+	case keymap.Right, "l":
 		d.nudge(channel, 1)
-	case enterKey:
+	case keymap.Enter:
 		d.focusOn(editorListControl)
 	default:
 		// No other key steps.

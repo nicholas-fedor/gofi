@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestFieldMenuBox covers where a field's menu goes: below the field when the area has room,
@@ -19,29 +20,29 @@ import (
 func TestFieldMenuBox(t *testing.T) {
 	t.Parallel()
 
-	area := rect{col: 0, row: 0, width: 120, height: 30}
+	area := layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}
 
 	tests := []struct {
 		name    string
-		fill    rect
-		want    rect
+		fill    layout.Rect
+		want    layout.Rect
 		entries int
 	}{
 		{
-			name: "below", fill: rect{col: 34, row: 15, width: 27, height: 1}, entries: 12,
-			want: rect{col: 33, row: 16, width: 13, height: 14},
+			name: "below", fill: layout.Rect{Col: 34, Row: 15, Width: 27, Height: 1}, entries: 12,
+			want: layout.Rect{Col: 33, Row: 16, Width: 13, Height: 14},
 		},
 		{
-			name: "above", fill: rect{col: 34, row: 25, width: 27, height: 1}, entries: 12,
-			want: rect{col: 33, row: 11, width: 13, height: 14},
+			name: "above", fill: layout.Rect{Col: 34, Row: 25, Width: 27, Height: 1}, entries: 12,
+			want: layout.Rect{Col: 33, Row: 11, Width: 13, Height: 14},
 		},
 		{
-			name: "clamped", fill: rect{col: 34, row: 10, width: 27, height: 1}, entries: 40,
-			want: rect{col: 33, row: 0, width: 13, height: 30},
+			name: "clamped", fill: layout.Rect{Col: 34, Row: 10, Width: 27, Height: 1}, entries: 40,
+			want: layout.Rect{Col: 33, Row: 0, Width: 13, Height: 30},
 		},
 		{
-			name: "at the right edge", fill: rect{col: 115, row: 2, width: 4, height: 1}, entries: 2,
-			want: rect{col: 107, row: 3, width: 13, height: 4},
+			name: "at the right edge", fill: layout.Rect{Col: 115, Row: 2, Width: 4, Height: 1}, entries: 2,
+			want: layout.Rect{Col: 107, Row: 3, Width: 13, Height: 4},
 		},
 	}
 
@@ -64,8 +65,8 @@ func TestDrawPickerMenu(t *testing.T) {
 	pal := gofiPalette(t)
 	rows := pickerRows{names: []string{"One", "Two", "Three", "Four"}, dimmed: []bool{false, true}, cursor: 3}
 
-	cv := canvas.New(20, 4, pal.base)
-	drawPickerMenu(cv, &rect{col: 0, row: 0, width: 20, height: 4}, &rect{col: 2, row: 0, width: 8, height: 1}, &rows,
+	cv := canvas.New(20, 4, pal.Base)
+	drawPickerMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 4}, &layout.Rect{Col: 2, Row: 0, Width: 8, Height: 1}, &rows,
 		pal)
 
 	assert.Equal(t, strings.Join([]string{
@@ -76,16 +77,16 @@ func TestDrawPickerMenu(t *testing.T) {
 	}, "\n"), cv.Plain())
 
 	rendered := strings.Split(cv.Render(), "\n")
-	assert.Equal(t, sgrOf(pal.style(theme.SelectionFg, theme.SelectionBg, true)), styleOf(t, rendered[2], "Four"))
+	assert.Equal(t, sgrOf(pal.Style(theme.SelectionFg, theme.SelectionBg, true)), styleOf(t, rendered[2], "Four"))
 
-	tall := canvas.New(20, 8, pal.base)
-	drawPickerMenu(tall, &rect{col: 0, row: 0, width: 20, height: 8}, &rect{col: 2, row: 0, width: 8, height: 1},
+	tall := canvas.New(20, 8, pal.Base)
+	drawPickerMenu(tall, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 8}, &layout.Rect{Col: 2, Row: 0, Width: 8, Height: 1},
 		&rows, pal)
-	assert.Equal(t, sgrOf(pal.style(theme.TextDim, theme.Surface, false)), styleOf(t, strings.Split(tall.Render(),
+	assert.Equal(t, sgrOf(pal.Style(theme.TextDim, theme.Surface, false)), styleOf(t, strings.Split(tall.Render(),
 		"\n")[3], "Two"))
 
-	none := canvas.New(20, 4, pal.base)
-	drawPickerMenu(none, &rect{col: 0, row: 0, width: 20, height: 1}, &rect{col: 2, row: 0, width: 8, height: 1},
+	none := canvas.New(20, 4, pal.Base)
+	drawPickerMenu(none, &layout.Rect{Col: 0, Row: 0, Width: 20, Height: 1}, &layout.Rect{Col: 2, Row: 0, Width: 8, Height: 1},
 		&rows, pal)
-	assert.Equal(t, canvas.New(20, 4, pal.base).Plain(), none.Plain())
+	assert.Equal(t, canvas.New(20, 4, pal.Base).Plain(), none.Plain())
 }

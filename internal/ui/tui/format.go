@@ -10,6 +10,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Format text, from the album detail, Now playing, Radio and 200x50 boards.
@@ -31,12 +33,12 @@ const (
 // formatText describes how a track is encoded, such as "FLAC · 16-bit · 44.1 kHz · 1,011 kbps".
 //
 // Parameters:
-//   - format: the format, with unknown fields at their zero values.
+//   - encoding: the format, with unknown fields at their zero values.
 //
 // Returns:
 //   - string: the known parts joined by separator, or "" when none is known.
-func formatText(format playback.Format) string {
-	return strings.Join(formatParts(format, ""), separator)
+func formatText(encoding playback.Format) string {
+	return strings.Join(formatParts(encoding, ""), style.Separator)
 }
 
 // streamFormatText describes how a live stream is encoded, as the radio player's format line
@@ -60,7 +62,7 @@ func streamFormatText(stream *playback.Stream) string {
 		parts = append(parts, icyLabel)
 	}
 
-	return strings.Join(parts, separator)
+	return strings.Join(parts, style.Separator)
 }
 
 // kbpsText formats a bitrate with a thousands separator, such as 1,011 kbps.
@@ -76,7 +78,7 @@ func kbpsText(kbps int, mark string) string {
 		return ""
 	}
 
-	return mark + thousands(kbps) + kbpsSuffix
+	return mark + format.Thousands(kbps) + kbpsSuffix
 }
 
 // rateText formats a sample rate in kHz, such as 44.1 kHz.
@@ -118,27 +120,27 @@ func codecText(label string) string {
 // the sample rate and the bitrate.
 //
 // Parameters:
-//   - format: the format, with unknown fields at their zero values.
+//   - encoding: the format, with unknown fields at their zero values.
 //   - mark: what comes before the bitrate, such as variableMark, or "".
 //
 // Returns:
 //   - []string: the parts.
-func formatParts(format playback.Format, mark string) []string {
+func formatParts(encoding playback.Format, mark string) []string {
 	var parts []string
 
-	if format.Codec != "" {
-		parts = append(parts, codecText(format.Codec))
+	if encoding.Codec != "" {
+		parts = append(parts, codecText(encoding.Codec))
 	}
 
-	if format.BitDepth > 0 {
-		parts = append(parts, strconv.Itoa(format.BitDepth)+bitDepthSuffix)
+	if encoding.BitDepth > 0 {
+		parts = append(parts, strconv.Itoa(encoding.BitDepth)+bitDepthSuffix)
 	}
 
-	if rate := rateText(format.SampleRate); rate != "" {
+	if rate := rateText(encoding.SampleRate); rate != "" {
 		parts = append(parts, rate)
 	}
 
-	if kbps := kbpsText(format.Bitrate, mark); kbps != "" {
+	if kbps := kbpsText(encoding.Bitrate, mark); kbps != "" {
 		parts = append(parts, kbps)
 	}
 

@@ -3,7 +3,10 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/audio"
+import (
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+)
 
 // nowPlayingView is the state of the Now playing view, which shows the current track large in
 // the main panel's place.
@@ -36,7 +39,7 @@ func (s *nowPlayingView) key(key string) bool {
 	}
 
 	switch {
-	case key == nowViewKey, key == escKey:
+	case key == nowViewKey, key == keymap.Esc:
 		s.open = false
 
 		return true

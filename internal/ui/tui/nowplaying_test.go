@@ -12,7 +12,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // TestNowPlaying covers the full layout's Now playing panel in the states the boards do not
@@ -102,15 +104,15 @@ func TestNowPlayingColors(t *testing.T) {
 	vw := designView(t, "albums-120x36-playing.txt")
 	rows := strings.Split(render(120, 36, &st, &vw, pal).Render(), "\n")
 
-	assert.Equal(t, styleCode(t, pal.style(theme.TextMuted, theme.Surface, true)), styleAt(t, rows[30], "Now playing"))
-	assert.Equal(t, styleCode(t, pal.style(theme.TextMuted, theme.Surface, true)), styleAt(t, rows[30], "Next"))
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Surface, true)), styleAt(t, rows[31], "Man Next Door"))
-	assert.Equal(t, styleCode(t, pal.style(theme.Success, theme.Surface, false)), styleAt(t, rows[33], "●"))
-	assert.Equal(t, styleCode(t, pal.style(theme.TextDim, theme.Surface, false)), styleAt(t, rows[33], "Local"))
-	assert.Contains(t, rows[32], sgrOf(pal.art)+strings.Repeat(" ", artWidth), "the art placeholder")
+	assert.Equal(t, styleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), styleAt(t, rows[30], "Now playing"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), styleAt(t, rows[30], "Next"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Surface, true)), styleAt(t, rows[31], "Man Next Door"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.Success, theme.Surface, false)), styleAt(t, rows[33], "●"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.TextDim, theme.Surface, false)), styleAt(t, rows[33], "Local"))
+	assert.Contains(t, rows[32], sgrOf(pal.Art)+strings.Repeat(" ", artWidth), "the art placeholder")
 
 	idle := strings.Split(render(120, 36, &playback.State{Volume: 1}, &vw, pal).Render(), "\n")
-	assert.Equal(t, styleCode(t, pal.style(theme.TextMuted, theme.Surface, true)), styleAt(t, idle[31], "Nothing playing"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.TextMuted, theme.Surface, true)), styleAt(t, idle[31], "Nothing playing"))
 }
 
 // TestNowPlayingFormat covers the track's format after its source, dim, in windows wide enough
@@ -140,8 +142,8 @@ func TestNowPlayingFormat(t *testing.T) {
 		width, height int
 	}{
 		{name: "200 columns", st: &flac, width: 200, height: 50, want: "  ● Local  FLAC · 16-bit · 44.1 kHz  │"},
-		{name: "beside the Up next panel", st: &flac, width: upNextMinWidth, height: 40, want: "  ● Local  FLAC · 16-bit · 44.1 kHz  │"},
-		{name: "without the Up next panel", st: &flac, width: upNextMinWidth - 1, height: 40, want: "  ● Local  │"},
+		{name: "beside the Up next panel", st: &flac, width: layout.UpNextMinWidth, height: 40, want: "  ● Local  FLAC · 16-bit · 44.1 kHz  │"},
+		{name: "without the Up next panel", st: &flac, width: layout.UpNextMinWidth - 1, height: 40, want: "  ● Local  │"},
 		{name: "no format known", st: &plain, width: 200, height: 50, want: "  ● Local  │"},
 		{name: "no room for the format", st: &long, width: 200, height: 50, want: "  ● Local  │"},
 		{name: "a server's track", st: &server, width: 200, height: 50, want: "  ● Navidrome  MP3 · 44.1 kHz  │"},
@@ -166,7 +168,7 @@ func TestNowPlayingFormat(t *testing.T) {
 	vw := designView(t, "albums-200x50-playing.txt")
 	rows := strings.Split(render(200, 50, &flac, &vw, pal).Render(), "\n")
 
-	assert.Equal(t, styleCode(t, pal.style(theme.TextDim, theme.Surface, false)), styleAt(t, rows[47], "FLAC"))
+	assert.Equal(t, styleCode(t, pal.Style(theme.TextDim, theme.Surface, false)), styleAt(t, rows[47], "FLAC"))
 }
 
 // TestSourceLabel covers sourceLabel naming known, empty and unknown sources, and clock
@@ -181,6 +183,6 @@ func TestSourceLabel(t *testing.T) {
 	assert.Equal(t, "SoundCloud", sourceLabel("soundcloud:6"), "SoundCloud keeps its capital C")
 	assert.Equal(t, "Unknown", sourceLabel(""))
 	assert.Equal(t, "Funkwhale", sourceLabel("funkwhale"))
-	assert.Equal(t, "1:02:03", clock(time.Hour+2*time.Minute+3*time.Second))
-	assert.Equal(t, "0:00", clock(-time.Second))
+	assert.Equal(t, "1:02:03", format.Clock(time.Hour+2*time.Minute+3*time.Second))
+	assert.Equal(t, "0:00", format.Clock(-time.Second))
 }

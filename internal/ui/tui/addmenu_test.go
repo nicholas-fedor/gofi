@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // addMenuWidth is the width of the add source menu on the board: Navidrome / Subsonic, a space
@@ -61,14 +63,14 @@ func TestAddMenuBoard(t *testing.T) {
 			pressAndLoad(t, rig.m, keyRune('n'))
 			require.True(t, rig.m.view.adding.open)
 
-			top := mainPanelRect(tt.width, tt.height).row
+			top := mainPanelRect(tt.width, tt.height).Row
 			button, _ := rig.cellIn(t, " + "+addSourceCopy+" ", top, 0)
 			rows := rig.rows()
 			end := tt.col + addMenuWidth - 1
 
 			assert.Equal(t, button+canvas.Width(" + "+addSourceCopy+" ")-1, end, "the menu ends under the button's last cell")
-			assert.Equal(t, "╭"+strings.Repeat("─", addMenuWidth-borderCells)+"╮", cells(rows[top+1], tt.col, addMenuWidth))
-			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-borderCells)+"╯", cells(rows[top+7], tt.col, addMenuWidth))
+			assert.Equal(t, "╭"+strings.Repeat("─", addMenuWidth-style.BorderCells)+"╮", cells(rows[top+1], tt.col, addMenuWidth))
+			assert.Equal(t, "╰"+strings.Repeat("─", addMenuWidth-style.BorderCells)+"╯", cells(rows[top+7], tt.col, addMenuWidth))
 
 			for i, name := range []string{"Jellyfin", "Navidrome / Subsonic", "Plex", "SoundCloud", "YouTube"} {
 				row := top + 2 + i
@@ -81,9 +83,9 @@ func TestAddMenuBoard(t *testing.T) {
 
 			pal := &rig.m.palette
 			cv := rig.m.frame()
-			assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(tt.col+2, top+2))
-			assert.Equal(t, pal.style(theme.Text, theme.Surface, false), cv.StyleAt(tt.col+2, top+3))
-			assert.Equal(t, pal.style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(tt.col, top+1))
+			assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(tt.col+2, top+2))
+			assert.Equal(t, pal.Style(theme.Text, theme.Surface, false), cv.StyleAt(tt.col+2, top+3))
+			assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(tt.col, top+1))
 		})
 	}
 }
@@ -251,18 +253,18 @@ func TestDrawAddMenuNarrow(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	panel := rect{col: 0, row: 0, width: 20, height: 8}
-	cv := canvas.New(panel.width, panel.height, pal.base)
+	panel := layout.Rect{Col: 0, Row: 0, Width: 20, Height: 8}
+	cv := canvas.New(panel.Width, panel.Height, pal.Base)
 
 	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: false}, pal)
-	assert.Equal(t, strings.Repeat(" ", panel.width), strings.Split(cv.Plain(), "\n")[1], "a closed menu draws nothing")
+	assert.Equal(t, strings.Repeat(" ", panel.Width), strings.Split(cv.Plain(), "\n")[1], "a closed menu draws nothing")
 
 	drawAddMenu(cv, &panel, &addMenu{cursor: 1, open: true}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Equal(t, " ╭────────────────╮ ", rows[1])
 	assert.Equal(t, " │ Navidrome / S… │ ", rows[3])
-	assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(3, 3))
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(3, 3))
 }
 
 // cells returns width cells of a row from a column, for rows whose cells each hold one rune.

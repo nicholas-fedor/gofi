@@ -9,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // openPlaylists readies the Playlists view as it opens. The first time it opens, and when the
@@ -115,14 +117,14 @@ func (m *Model) loadPlaylists() tea.Cmd {
 		visible = lists.shelf.grid.visible()
 	}
 
-	return m.fetchPlaylists(lists.shelf.albums.missing(lists.shelf.albumList.cursor, visible))
+	return m.fetchPlaylists(lists.shelf.albums.Missing(lists.shelf.albumList.Cursor, visible))
 }
 
 // fetchPlaylists asks the Playlists view's source for pages of its playlists under the view's
 // generation, which land as pages of albums.
 //
 // Parameters:
-//   - pages: the indexes of the pages, which [window.missing] has marked in flight.
+//   - pages: the indexes of the pages, which [paging.Window.Missing] has marked in flight.
 //
 // Returns:
 //   - tea.Cmd: one command per page, or nil when the view lists no source or there is no page.
@@ -135,7 +137,7 @@ func (m *Model) fetchPlaylists(pages []int) tea.Cmd {
 	}
 
 	ctx, gen := lists.generation()
-	size := lists.shelf.albums.size
+	size := lists.shelf.albums.Size()
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
@@ -186,15 +188,15 @@ func (m *Model) landPlaylists(msg *albumPageMsg) tea.Cmd {
 
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load playlists")
-		lists.shelf.albums.fail(msg.index, msg.err)
+		lists.shelf.albums.Fail(msg.index, msg.err)
 
 		return nil
 	}
 
-	lists.shelf.albums.store(msg.index, msg.page)
+	lists.shelf.albums.Store(msg.index, msg.page)
 	keepPlaylistRow(lists)
 
-	if total, more := lists.shelf.albums.length(); !more {
+	if total, more := lists.shelf.albums.Length(); !more {
 		m.lineup.tallied(msg.key, kindPlaylists, total)
 	}
 
@@ -216,7 +218,7 @@ func (m *Model) playlistKey(key string) tea.Cmd {
 	lists := m.view.lists
 
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		if lists.shelf.creating() {
 			m.openNewPlaylist(nil)
 
@@ -224,12 +226,12 @@ func (m *Model) playlistKey(key string) tea.Cmd {
 		}
 
 		return m.openPlaylist()
-	case addKey, addAlbumKey, addAlbumShiftKey:
+	case keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
 		return m.withPlaylist(addAll)
 	default:
 		length := lists.shelf.rows()
 
-		lists.shelf.albumList.cursor = moved(lists.shelf.albumList.cursor, length, listRows(m.height), key)
+		lists.shelf.albumList.Cursor = paging.Moved(lists.shelf.albumList.Cursor, length, listRows(m.height), key)
 		lists.shelf.follow(listRows(m.height))
 
 		return m.loadPlaylists()
@@ -253,7 +255,7 @@ func (m *Model) withPlaylist(fn albumAction) tea.Cmd {
 		return nil
 	}
 
-	playlist, ok := lists.shelf.albums.row(lists.shelf.albumList.cursor)
+	playlist, ok := lists.shelf.albums.Row(lists.shelf.albumList.Cursor)
 	if !ok {
 		return nil
 	}
@@ -313,8 +315,8 @@ func (s *shelf) follow(rows int) {
 	length := s.rows()
 	pos := &s.albumList
 
-	pos.cursor = max(min(pos.cursor, length-1), 0)
-	pos.offset = scrolled(pos.offset, pos.cursor, rows, s.bound())
+	pos.Cursor = max(min(pos.Cursor, length-1), 0)
+	pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, rows, s.bound())
 }
 
 // rows returns how many rows the shelf's list holds as far as it knows: its albums or playlists,
@@ -323,7 +325,7 @@ func (s *shelf) follow(rows int) {
 // Returns:
 //   - int: the rows.
 func (s *shelf) rows() int {
-	length, more := s.albums.length()
+	length, more := s.albums.Length()
 	if s.creates && !more {
 		return length + 1
 	}
@@ -331,17 +333,17 @@ func (s *shelf) rows() int {
 	return length
 }
 
-// bound returns how many rows the shelf's list scrolls through, as [window.bound] gives it, with
+// bound returns how many rows the shelf's list scrolls through, as [paging.Window.Bound] gives it, with
 // the row that creates a playlist.
 //
 // Returns:
 //   - int: the rows, or [math.MaxInt] for no bound.
 func (s *shelf) bound() int {
-	if _, more := s.albums.length(); s.creates && !more {
+	if _, more := s.albums.Length(); s.creates && !more {
 		return s.rows()
 	}
 
-	return s.albums.bound()
+	return s.albums.Bound()
 }
 
 // creating reports whether the cursor is on the row that creates a playlist.
@@ -349,7 +351,7 @@ func (s *shelf) bound() int {
 // Returns:
 //   - bool: whether it is.
 func (s *shelf) creating() bool {
-	length, more := s.albums.length()
+	length, more := s.albums.Length()
 
-	return s.creates && !more && s.albumList.cursor == length
+	return s.creates && !more && s.albumList.Cursor == length
 }

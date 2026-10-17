@@ -10,6 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Up next list geometry and divider labels.
@@ -38,28 +40,28 @@ const (
 //   - vw: the TUI state with the cursor.
 //   - divider: the divider row, which the rows stop above.
 //   - pal: the styles to draw with.
-func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int, pal *palette) {
+func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	end := width - playerInset(width)
 	top := 1
 
 	if height >= titleBarMinHeight {
-		cv.Text(margin, 0, appName, pal.accentBold, -1)
-		cv.Text(end-1, 0, "?", pal.mutedBold, 1)
+		cv.Text(layout.Margin, 0, appName, pal.AccentBold, -1)
+		cv.Text(end-1, 0, "?", pal.MutedBold, 1)
 	}
 
 	next := upNext(st)
 
 	if height >= headerMinHeight {
-		cv.Text(margin, top, upNextHeader, pal.dimBold, -1)
+		cv.Text(layout.Margin, top, upNextHeader, pal.DimBold, -1)
 
 		summary := queueSummary(next)
-		cv.Text(end-canvas.Width(summary), top, summary, pal.dim, -1)
+		cv.Text(end-canvas.Width(summary), top, summary, pal.Dim, -1)
 
 		top++
 	}
 
-	drawQueueRows(cv, &rect{col: 0, row: top, width: end, height: divider - top}, next, vw.cursor, pal)
+	drawQueueRows(cv, &layout.Rect{Col: 0, Row: top, Width: end, Height: divider - top}, next, vw.cursor, pal)
 }
 
 // drawQueueRows draws up next entries from the top of area down, highlighting the cursor row
@@ -71,33 +73,35 @@ func drawQueueArea(cv *canvas.Canvas, st *playback.State, vw *view, divider int,
 //   - entries: the up next entries.
 //   - cursor: the index of the highlighted entry.
 //   - pal: the styles to draw with.
-func drawQueueRows(cv *canvas.Canvas, area *rect, entries []playback.Entry, cursor int, pal *palette) {
+func drawQueueRows(cv *canvas.Canvas, area *layout.Rect, entries []playback.Entry, cursor int, pal *style.Palette) {
 	// Wide windows add an artist column between the title and the length.
-	width, end := cv.Width(), area.col+area.width
+	width, end := cv.Width(), area.Col+area.Width
 	artist := width >= artistMinWidth
 
-	for i := 0; i < area.height && i < len(entries); i++ {
+	for i := 0; i < area.Height && i < len(entries); i++ {
 		item := entries[i].Item
-		row := area.row + i
+		row := area.Row + i
 
-		index, title, other := pal.dim, pal.text, pal.dim
+		index, title, other := pal.Dim, pal.Text, pal.Dim
 		if i == cursor {
-			cv.Fill(0, row, width, 1, pal.cursor)
+			cv.Fill(0, row, width, 1, pal.Cursor)
 
-			index, title, other = pal.cursor, pal.cursorBold, pal.cursor
+			index, title, other = pal.Cursor, pal.CursorBold, pal.Cursor
 		}
 
 		num := strconv.Itoa(i + 1)
 		cv.Text(queueIndexEnd-canvas.Width(num), row, num, index, -1)
 
 		length := entryLength(&item)
-		titleEnd := end - canvas.Width(length) - margin
+		titleEnd := end - canvas.Width(length) - layout.Margin
 
 		if artist {
-			artistCol := width/halves + artistOffset
+			artistCol := width/layout.Halves + artistOffset
 
-			titleEnd = artistCol - margin
-			cv.Text(artistCol, row, canvas.Fit(item.Artist, end-artistCol-margin-canvas.Width(length)), other, -1)
+			titleEnd = artistCol - layout.Margin
+
+			room := end - artistCol - layout.Margin - canvas.Width(length)
+			cv.Text(artistCol, row, canvas.Fit(item.Artist, room), other, -1)
 		}
 
 		cv.Text(queueTitleCol, row, canvas.Fit(item.Title, titleEnd-queueTitleCol), title, -1)
@@ -112,13 +116,13 @@ func drawQueueRows(cv *canvas.Canvas, area *rect, entries []playback.Entry, curs
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the row of the rule.
 //   - pal: the styles to draw with.
-func drawDivider(cv *canvas.Canvas, row int, pal *palette) {
+func drawDivider(cv *canvas.Canvas, row int, pal *style.Palette) {
 	width := cv.Width()
 
-	drawRule(cv, 0, row, width, pal.border)
+	style.DrawRule(cv, 0, row, width, pal.Border)
 
 	if width >= labelMinWidth {
-		cv.Text(margin, row, nowPlayingLabel, pal.mutedBold, -1)
+		cv.Text(layout.Margin, row, nowPlayingLabel, pal.MutedBold, -1)
 	}
 }
 
@@ -129,10 +133,10 @@ func drawDivider(cv *canvas.Canvas, row int, pal *palette) {
 //   - cv: the canvas to draw on, sized to the window.
 //   - row: the row of the divider.
 //   - pal: the styles to draw with.
-func drawNextLabel(cv *canvas.Canvas, row int, pal *palette) {
-	col := cv.Width() - margin - canvas.Width(nextLabel)
+func drawNextLabel(cv *canvas.Canvas, row int, pal *style.Palette) {
+	col := cv.Width() - layout.Margin - canvas.Width(nextLabel)
 
-	cv.Text(col, row, nextLabel, pal.mutedBold, -1)
+	cv.Text(col, row, nextLabel, pal.MutedBold, -1)
 	cv.Mark(col, row, canvas.Width(nextLabel), 1, queueViewZone{})
 }
 
@@ -175,13 +179,13 @@ func queueSummary(entries []playback.Entry) string {
 	}
 
 	if timed == 0 && len(entries) > 0 {
-		return strconv.Itoa(len(entries)) + separator + liveLength
+		return strconv.Itoa(len(entries)) + style.Separator + liveLength
 	}
 
 	return fmt.Sprintf(
 		"%d%s%d min",
 		len(entries),
-		separator,
+		style.Separator,
 		int(total.Round(time.Minute)/time.Minute),
 	)
 }

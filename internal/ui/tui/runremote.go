@@ -186,3 +186,12 @@ func superviseController(ctx context.Context, ctrl *playback.Controller, log *ze
 		log.Error().Err(err).Msg("controller stopped")
 	}
 }
+
+// radioOptions returns what the Radio view's dialogs and Browse work with: the library admin,
+// which keeps the stations, and the radio-browser.info client and the picks.
+//
+// Returns:
+//   - RadioOptions: the options.
+func (a *instanceAdmins) radioOptions() RadioOptions {
+	return RadioOptions{Stations: a.library, Directory: a.radio.directory, Picks: a.radio.picks}
+}

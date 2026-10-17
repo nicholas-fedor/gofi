@@ -19,7 +19,7 @@ func (m *Model) openDetail() tea.Cmd {
 		return nil
 	}
 
-	album, ok := m.view.shelf.albums.row(m.view.shelf.albumList.cursor)
+	album, ok := m.view.shelf.albums.Row(m.view.shelf.albumList.Cursor)
 	if !ok {
 		return nil
 	}

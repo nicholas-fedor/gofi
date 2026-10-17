@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // render draws one frame of the given size, with the help overlay over it while it shows. The
@@ -22,36 +24,36 @@ import (
 //
 // Returns:
 //   - *canvas.Canvas: the frame.
-func render(width, height int, st *playback.State, vw *view, pal *palette) *canvas.Canvas {
-	cv := canvas.New(width, height, pal.base)
+func render(width, height int, st *playback.State, vw *view, pal *style.Palette) *canvas.Canvas {
+	cv := canvas.New(width, height, pal.Base)
 
-	mode := modeFor(width, height)
+	mode := layout.For(width, height)
 
 	switch mode {
-	case modeTooSmall:
+	case layout.TooSmall:
 		drawTooSmall(cv, pal)
-	case modeFull:
+	case layout.Full:
 		drawFull(cv, st, vw, pal)
-	case modeCompact:
+	case layout.Compact:
 		plain := *vw
 
 		plain.artwork = nil
 
 		drawCompact(cv, st, &plain, pal)
-	case modeMini:
+	case layout.Mini:
 		drawMini(cv, st, vw, pal)
 	default:
-		// modeFor returns only the modes above.
+		// layout.For returns only the modes above.
 	}
 
-	if browses(mode) {
+	if layout.Browses(mode) {
 		area := mainPanelRect(width, height)
 
 		drawToasts(cv, &area, &vw.toasts, pal)
 		drawDialogs(cv, vw, pal)
 	}
 
-	if vw.help.open && browses(mode) {
+	if vw.help.open && layout.Browses(mode) {
 		area := dialogArea(width, height)
 
 		drawHelp(cv, &area, append(helpGroups(), viewHelp(vw)...), pal)
@@ -69,8 +71,8 @@ func render(width, height int, st *playback.State, vw *view, pal *palette) *canv
 //
 // Returns:
 //   - int: the rows below the area the full layout's dialogs and help overlay show over.
-func playerRows(mode layoutMode) int {
-	if mode == modeFull {
+func playerRows(mode layout.Mode) int {
+	if mode == layout.Full {
 		return nowPlayingRows
 	}
 

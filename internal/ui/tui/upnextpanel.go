@@ -7,6 +7,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // upNextScroll is how far the wheel has scrolled the Up next panel from where the panel follows
@@ -57,46 +61,46 @@ const (
 //   - st: the playback state whose queue is shown.
 //   - look: how far the wheel has scrolled the panel, and its cursor.
 //   - pal: the styles to draw with.
-func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, look *upNextLook, pal *palette) {
-	inside := drawPanel(cv, area, &panelSpec{
-		title: upNextTitle, count: queueSummary(upNext(st)), footer: "", toolbar: nil, menus: nil,
-		background: theme.Surface, countCells: 0, dashes: 0, focused: look.cursor >= 0,
+func drawUpNextPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, look *upNextLook, pal *style.Palette) {
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title: upNextTitle, Count: queueSummary(upNext(st)), Footer: "", Toolbar: nil, Menus: nil,
+		Background: theme.Surface, CountCells: 0, Dashes: 0, Focused: look.cursor >= 0,
 	}, pal)
 
-	surface := paletteOn(pal.theme, theme.Surface)
+	surface := style.On(pal.Theme, theme.Surface)
 	playing := st.Index()
-	first := look.scroll.first(st, inside.height)
+	first := look.scroll.first(st, inside.Height)
 
-	for i := 0; i < inside.height && first+i < len(st.Queue); i++ {
-		index, row := first+i, inside.row+i
+	for i := 0; i < inside.Height && first+i < len(st.Queue); i++ {
+		index, row := first+i, inside.Row+i
 
-		title, length := surface.text, surface.muted
+		title, length := surface.Text, surface.Muted
 
 		switch {
 		case playing < 0 || index > playing:
 			// Entries after the current one keep the body text.
 		case index < playing:
-			title, length = surface.dim, surface.dim
+			title, length = surface.Dim, surface.Dim
 		default:
-			marker := surface.style(theme.Playing, theme.Surface, false)
+			marker := surface.Style(theme.Playing, theme.Surface, false)
 
-			title = surface.style(theme.Playing, theme.Surface, true)
+			title = surface.Style(theme.Playing, theme.Surface, true)
 
-			cv.Text(inside.col+upNextMarkerInset, row, glyphPlaying, marker, 1)
+			cv.Text(inside.Col+upNextMarkerInset, row, style.GlyphPlaying, marker, 1)
 		}
 
 		if index == look.cursor {
-			title, length = surface.cursorBold, surface.cursor
+			title, length = surface.CursorBold, surface.Cursor
 
-			cv.Fill(inside.col, row, inside.width, 1, surface.cursor)
+			cv.Fill(inside.Col, row, inside.Width, 1, surface.Cursor)
 
 			if index == playing {
-				cv.Text(inside.col+upNextMarkerInset, row, glyphPlaying, surface.cursor, 1)
+				cv.Text(inside.Col+upNextMarkerInset, row, style.GlyphPlaying, surface.Cursor, 1)
 			}
 		}
 
 		drawUpNextRow(cv, &inside, row, &st.Queue[index].Item, title, length)
-		cv.Mark(inside.col, row, inside.width, 1, upNextPanelZone{id: st.Queue[index].ID, rows: inside.height})
+		cv.Mark(inside.Col, row, inside.Width, 1, upNextPanelZone{id: st.Queue[index].ID, rows: inside.Height})
 	}
 }
 
@@ -110,13 +114,13 @@ func drawUpNextPanel(cv *canvas.Canvas, area *rect, st *playback.State, look *up
 //   - item: the entry's item.
 //   - title: the style of the title.
 //   - length: the style of the length.
-func drawUpNextRow(cv *canvas.Canvas, inside *rect, row int, item *playback.Item, title, length canvas.Style) {
+func drawUpNextRow(cv *canvas.Canvas, inside *layout.Rect, row int, item *playback.Item, title, length canvas.Style) {
 	text := entryLength(item)
-	end := inside.col + inside.width - upNextEndInset
+	end := inside.Col + inside.Width - upNextEndInset
 	lengthCol := end - canvas.Width(text)
-	titleCol := inside.col + upNextTitleInset
+	titleCol := inside.Col + upNextTitleInset
 
-	cv.Text(titleCol, row, canvas.Fit(item.Title, lengthCol-margin-titleCol), title, -1)
+	cv.Text(titleCol, row, canvas.Fit(item.Title, lengthCol-layout.Margin-titleCol), title, -1)
 	cv.Text(lengthCol, row, text, length, -1)
 }
 
@@ -179,7 +183,7 @@ func (s *upNextScroll) hold(st *playback.State, rows, first int) {
 //   - at: the position of the entry to show.
 func (s *upNextScroll) reveal(st *playback.State, rows, at int) {
 	first := s.first(st, rows)
-	if shown := scrolled(first, at, rows, len(st.Queue)); shown != first {
+	if shown := paging.Scrolled(first, at, rows, len(st.Queue)); shown != first {
 		s.hold(st, rows, shown)
 	}
 }
@@ -190,14 +194,14 @@ func (s *upNextScroll) reveal(st *playback.State, rows, at int) {
 // Parameters:
 //   - st: the playback state whose queue is shown.
 //   - rows: how many entries fit.
-//   - key: upKey to show the entry above the first, or downKey to show the one below the last.
+//   - key: keymap.Up to show the entry above the first, or keymap.Down to show the one below the last.
 func (s *upNextScroll) scroll(st *playback.State, rows int, key string) {
 	first := s.first(st, rows)
 
 	switch key {
-	case upKey:
+	case keymap.Up:
 		first--
-	case downKey:
+	case keymap.Down:
 		first++
 	default:
 		return

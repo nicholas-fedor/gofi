@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // warningRow draws a dialog of width over the rows above the player at 120x36, and returns the
@@ -29,13 +31,13 @@ func warningRow(t *testing.T, d dialogDrawer, width int) (string, canvas.Style) 
 
 	pal := gofiPalette(t)
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.width, area.height, pal.base)
+	cv := canvas.New(area.Width, area.Height, pal.Base)
 
 	d.draw(cv, &area, pal)
 
 	// Both dialogs are as tall as a form of three fields.
-	col := (area.width-width)/halves + dialogInset
-	row := (area.height-formHeight(subsonicFields))/halves + formTop + 2
+	col := (area.Width-width)/layout.Halves + dialogInset
+	row := (area.Height-formHeight(subsonicFields))/layout.Halves + formTop + 2
 	line := []rune(strings.Split(cv.Plain(), "\n")[row])
 
 	return strings.TrimSpace(string(line[col : col+width-dialogInsets])), cv.StyleAt(col, row)
@@ -48,7 +50,7 @@ func warningRow(t *testing.T, d dialogDrawer, width int) (string, canvas.Style) 
 func TestSubsonicPlainWarning(t *testing.T) {
 	t.Parallel()
 
-	dim := gofiPalette(t).style(theme.TextDim, theme.Surface, false)
+	dim := gofiPalette(t).Style(theme.TextDim, theme.Surface, false)
 
 	for address, want := range map[string]string{
 		"http://music.example.com:4533": plainWarningCopy,
@@ -60,17 +62,17 @@ func TestSubsonicPlainWarning(t *testing.T) {
 		d := subsonicBoard(t)
 		d.url = newTextField(address)
 
-		text, style := warningRow(t, d, subsonicWidth)
+		text, paint := warningRow(t, d, subsonicWidth)
 		assert.Equal(t, want, text, address)
 
 		if want != "" {
-			assert.Equal(t, dim, style, "the warning is dim")
+			assert.Equal(t, dim, paint, "the warning is dim")
 		}
 
 		d.focus.at = subsonicURLControl
 
 		text, _ = warningRow(t, d, subsonicWidth)
-		assert.Equal(t, strings.Repeat(glyphUnderline, subsonicWidth-dialogInsets), text,
+		assert.Equal(t, strings.Repeat(style.GlyphUnderline, subsonicWidth-dialogInsets), text,
 			"the field's line holds the row while it has focus, %s", address)
 	}
 }

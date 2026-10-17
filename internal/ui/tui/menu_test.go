@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // ctrlKey builds the key press for ctrl and a letter.
@@ -96,7 +97,7 @@ func TestMenuSelect(t *testing.T) {
 	m, browsers := menuModel(t)
 	_, gen := m.lineup.generation()
 
-	m.view.shelf.albumList.cursor = 7
+	m.view.shelf.albumList.Cursor = 7
 
 	press(t, m, ctrlKey('s'))
 	press(t, m, keyRune('j'))
@@ -105,11 +106,11 @@ func TestMenuSelect(t *testing.T) {
 
 	assert.False(t, m.view.menu.open)
 	assert.Equal(t, "server 2", m.view.shelf.source)
-	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.shelf.albumList)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, m.view.shelf.albumList)
 	assert.Empty(t, browsers[1].queries, "the source between is not asked")
 	assert.Equal(t, []int{0}, browsers[2].offsets())
 
-	length, more := m.view.shelf.albums.length()
+	length, more := m.view.shelf.albums.Length()
 	assert.Equal(t, 20, length)
 	assert.False(t, more)
 
@@ -148,7 +149,7 @@ func TestMenuTakesKeys(t *testing.T) {
 
 	assert.True(t, m.view.menu.open)
 	assert.Equal(t, tabAlbums, m.view.tab)
-	assert.Equal(t, 0, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 0, m.view.shelf.albumList.Cursor)
 	assert.Len(t, browsers[0].queries, 1, "nothing was asked again")
 
 	_, after := m.lineup.generation()
@@ -230,8 +231,8 @@ func TestMenuLiveUpdates(t *testing.T) {
 		assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
 		assert.Contains(t, plainFrame(m), "× server 1  offline")
 
-		m.view.shelf.albums.reset()
-		m.view.shelf.albums.missing(0, listRows(24))
+		m.view.shelf.albums.Reset()
+		m.view.shelf.albums.Missing(0, listRows(24))
 		m.Update(albumPageMsg{
 			err: nil, key: "server:1", page: listingPage(browsers[1].listing, 0, 30), index: 0, gen: gen,
 		})

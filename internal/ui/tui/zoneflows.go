@@ -5,6 +5,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // formZone is a control of the open flow dialog, such as a field or a button of Add Navidrome /
@@ -73,7 +75,7 @@ func (z welcomeZone) click(model *Model) tea.Cmd {
 // Returns:
 //   - bool: whether a dialog of the flows holds the mouse.
 func (vw *view) flowHolds(width, height int) bool {
-	return vw.dialogShows(width, height) || (browses(modeFor(width, height)) && vw.welcome != nil)
+	return vw.dialogShows(width, height) || (layout.Browses(layout.For(width, height)) && vw.welcome != nil)
 }
 
 // flowTakes reports whether a click on a zone reaches the dialog of the flows on top: the open

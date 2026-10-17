@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // fakeTracks is a source's browser that lists tracks from memory and records the pages it is
@@ -135,7 +136,7 @@ func boardTracks() []sources.Track {
 		{"So What", "Miles Davis", "Kind of Blue", mmss(9, 22)},
 	}
 
-	tracks := trackListing(sources.LocalKey, defaultPageSize)
+	tracks := trackListing(sources.LocalKey, paging.DefaultPageSize)
 	for i, track := range named {
 		tracks[i].Title, tracks[i].Artist, tracks[i].Album = track.title, track.artist, track.album
 		tracks[i].Duration = track.length

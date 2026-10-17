@@ -52,7 +52,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 		// The boards list the playlists alone, the second while the current video opens.
 	case "playlists-120x36-source-menu", "playlists-80x24":
 		// The boards highlight Late Night Trip Hop, the third playlist.
-		vw.lists.shelf.albumList.cursor = 2
+		vw.lists.shelf.albumList.Cursor = 2
 	case "playlist-detail-120x36":
 		vw.lists.shelf.detail = likedMusicDetail(t)
 	case "search-120x36-youtube":

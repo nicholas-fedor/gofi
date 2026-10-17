@@ -3,7 +3,11 @@
 
 package tui
 
-import tea "charm.land/bubbletea/v2"
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+)
 
 // keyringDialog is the No keyring available dialog. It shows when a flow needs the secrets
 // store and the OS keyring cannot be reached, in place of the flow, and credentials never fall
@@ -106,9 +110,9 @@ func newKeyringDialog(flow serverFlow, choice int, words keyringWords) *keyringD
 //   - bool: whether the dialog closed.
 func (d *keyringDialog) key(key, _ string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		if d.focus.at < keyringChoices {

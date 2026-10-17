@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // counts describes the results for the panel title, such as "43 results · 2 of 3 sources".
@@ -45,7 +47,8 @@ func (s *searchState) counts() string {
 		}
 	}
 
-	return fmt.Sprintf("%s · %d of %d %s", plural(found, "result"), finished, asked, noun(asked, "source"))
+	return fmt.Sprintf("%s · %d of %d %s",
+		format.Plural(found, "result"), finished, asked, format.Noun(asked, "source"))
 }
 
 // nothingFound reports whether the search has finished and found nothing: every source it asked
@@ -76,34 +79,6 @@ func (s *searchState) nothingFound() bool {
 	}
 
 	return answered
-}
-
-// noun returns word, with an s when n is not 1.
-//
-// Parameters:
-//   - n: how many there are.
-//   - word: the singular word.
-//
-// Returns:
-//   - string: the word for n.
-func noun(n int, word string) string {
-	if n == 1 {
-		return word
-	}
-
-	return word + "s"
-}
-
-// plural returns n and the word for it, such as "1 result" or "1,284 results".
-//
-// Parameters:
-//   - n: how many there are.
-//   - word: the singular word.
-//
-// Returns:
-//   - string: the count and the word.
-func plural(n int, word string) string {
-	return thousands(n) + " " + noun(n, word)
 }
 
 // resultCount returns how many matches results hold.
@@ -147,7 +122,7 @@ func albumCount(albums int) string {
 		return ""
 	}
 
-	return plural(albums, "album")
+	return format.Plural(albums, "album")
 }
 
 // joinDetails joins the details that are known with " · ".
@@ -166,7 +141,7 @@ func joinDetails(details ...string) string {
 		}
 	}
 
-	return strings.Join(known, separator)
+	return strings.Join(known, style.Separator)
 }
 
 // tookText formats how long a source took to answer, such as "18 ms" or "1.2 s".
@@ -196,5 +171,5 @@ func trackLength(length time.Duration) string {
 		return ""
 	}
 
-	return clock(length)
+	return format.Clock(length)
 }

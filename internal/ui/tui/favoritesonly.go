@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // favoriteAlbums lists the favorite albums of one source, newest first, for Favorites only on
@@ -153,7 +154,7 @@ func (m *Model) chooseFavorites() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) trackKey(key string) tea.Cmd {
-	if key == sortMenuKey && m.sortAllowed() {
+	if key == keymap.SortMenu && m.sortAllowed() {
 		m.openSort()
 
 		return nil

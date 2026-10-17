@@ -4,12 +4,12 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Layout of the sign-in codes, from the Link Plex and Quick Connect boards.
@@ -18,8 +18,6 @@ const (
 	codePadding = 2
 	// codeBoxRows is the rows a code's box takes: its borders and the code.
 	codeBoxRows = 3
-	// secondsPerMinute splits a countdown into minutes and seconds.
-	secondsPerMinute = 60
 )
 
 // spacedCode returns a sign-in code with a space between its characters, as the boards show
@@ -44,7 +42,7 @@ func spacedCode(code string) string {
 //   - row: the row of the code box's top border.
 //   - code: the code.
 //   - pal: the styles to draw with.
-func drawCodeBox(cv *canvas.Canvas, box *rect, row int, code string, pal *palette) {
+func drawCodeBox(cv *canvas.Canvas, box *layout.Rect, row int, code string, pal *style.Palette) {
 	drawCodeText(cv, box, row, spacedCode(code), codePadding, pal)
 }
 
@@ -59,24 +57,11 @@ func drawCodeBox(cv *canvas.Canvas, box *rect, row int, code string, pal *palett
 //   - shown: the code as it shows, such as "K 7 Q 4" or "GQVQ-JKEC".
 //   - padding: the blank cells either side of the code.
 //   - pal: the styles to draw with.
-func drawCodeText(cv *canvas.Canvas, box *rect, row int, shown string, padding int, pal *palette) {
-	width := canvas.Width(shown) + 2*padding + borderCells
+func drawCodeText(cv *canvas.Canvas, box *layout.Rect, row int, shown string, padding int, pal *style.Palette) {
+	width := canvas.Width(shown) + 2*padding + style.BorderCells
 
-	place := rect{col: box.col + (box.width-width)/halves, row: row, width: width, height: codeBoxRows}
-	border, inside := pal.style(theme.BorderFocus, theme.Surface, false), pal.style(theme.Text, theme.Surface, false)
-	drawRoundBox(cv, &place, border, inside)
-	cv.Text(place.col+1+padding, row+1, shown, pal.style(theme.Accent, theme.Surface, true), -1)
-}
-
-// countdown returns how long is left until a time, as minutes and seconds, such as 14:32.
-//
-// Parameters:
-//   - left: the time left, which reads as 0:00 once it is gone.
-//
-// Returns:
-//   - string: the countdown.
-func countdown(left time.Duration) string {
-	seconds := max(int(left/time.Second), 0)
-
-	return fmt.Sprintf("%d:%02d", seconds/secondsPerMinute, seconds%secondsPerMinute)
+	place := layout.Rect{Col: box.Col + (box.Width-width)/layout.Halves, Row: row, Width: width, Height: codeBoxRows}
+	border, inside := pal.Style(theme.BorderFocus, theme.Surface, false), pal.Style(theme.Text, theme.Surface, false)
+	style.DrawRoundBox(cv, &place, border, inside)
+	cv.Text(place.Col+1+padding, row+1, shown, pal.Style(theme.Accent, theme.Surface, true), -1)
 }

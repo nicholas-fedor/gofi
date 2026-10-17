@@ -27,7 +27,7 @@ func drawnThemeImport(t *testing.T, d *themeImportDialog) (*canvas.Canvas, []str
 	t.Helper()
 
 	area := dialogArea(120, 36)
-	cv := canvas.New(area.width, area.height, gofiPalette(t).base)
+	cv := canvas.New(area.Width, area.Height, gofiPalette(t).Base)
 
 	d.draw(cv, &area, gofiPalette(t))
 
@@ -56,8 +56,8 @@ func TestThemeImportDraw(t *testing.T) {
 	rose := boardImport(t).Adjusted
 	assert.Equal(t, rose.Color(theme.Background), cv.StyleAt(27, 15).BG, "the first swatch")
 	assert.Equal(t, rose.Color(theme.Text), cv.StyleAt(65, 15).BG, "the last swatch")
-	assert.Equal(t, pal.style(theme.Text, theme.Surface, true), cv.StyleAt(37, 12), "the name is bold")
-	assert.Equal(t, pal.style(theme.TextDim, theme.Surface, false), cv.StyleAt(29, 18))
+	assert.Equal(t, pal.Style(theme.Text, theme.Surface, true), cv.StyleAt(37, 12), "the name is bold")
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Surface, false), cv.StyleAt(29, 18))
 
 	empty := newThemeImportDialog(&fakeThemeKeeper{}, testRun(t), nil)
 	_, rows = drawnThemeImport(t, empty)

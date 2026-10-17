@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestTextFieldEdits covers typing, pasting and deleting at the cursor, which the arrows,
@@ -28,7 +29,7 @@ func TestTextFieldEdits(t *testing.T) {
 	assert.Equal(t, "musicx", field.text(), "text drops the spaces around it")
 
 	require.True(t, field.cursorKey(endKey))
-	require.True(t, field.cursorKey(leftKey))
+	require.True(t, field.cursorKey(keymap.Left))
 	assert.True(t, field.edit(backspaceKey, ""))
 	assert.Equal(t, " musix", string(field.runes))
 	assert.True(t, field.edit(deleteKey, ""))
@@ -44,7 +45,7 @@ func TestTextFieldEdits(t *testing.T) {
 	assert.True(t, field.edit(clearKey, ""))
 	assert.True(t, field.empty())
 
-	require.True(t, field.cursorKey(rightKey))
+	require.True(t, field.cursorKey(keymap.Right))
 	assert.Zero(t, field.cursor, "the cursor stays in the text")
 	assert.False(t, field.cursorKey("x"))
 	assert.False(t, field.edit("f1", ""), "a key that types nothing changes nothing")
@@ -62,7 +63,7 @@ func TestMaskedField(t *testing.T) {
 	outgrown := field.runes[:cap(field.runes)]
 
 	field.insert("ssword")
-	field.cursorKey(leftKey)
+	field.cursorKey(keymap.Left)
 
 	before, after := field.shown()
 	assert.Equal(t, "•••••••", before)
@@ -88,13 +89,13 @@ func TestFocusRing(t *testing.T) {
 
 	ring := focusRing{at: 0, count: 3}
 
-	require.True(t, ring.move(prevFocusKey))
+	require.True(t, ring.move(keymap.PrevFocus))
 	assert.Equal(t, 2, ring.at)
-	require.True(t, ring.move(nextPanelKey))
+	require.True(t, ring.move(keymap.NextFocus))
 	assert.Zero(t, ring.at)
-	require.True(t, ring.move(downKey))
-	require.True(t, ring.move(downKey))
-	require.True(t, ring.move(upKey))
+	require.True(t, ring.move(keymap.Down))
+	require.True(t, ring.move(keymap.Down))
+	require.True(t, ring.move(keymap.Up))
 	assert.Equal(t, 1, ring.at)
-	assert.False(t, ring.move(enterKey))
+	assert.False(t, ring.move(keymap.Enter))
 }

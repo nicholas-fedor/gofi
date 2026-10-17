@@ -8,6 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Layout of the Add Jellyfin dialog, from its Quick Connect board.
@@ -67,7 +69,7 @@ func (d *jellyfinDialog) gaps() []int {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *jellyfinDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *jellyfinDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	width := jellyfinWidth
 	if d.editing != "" {
 		width = subsonicWidth
@@ -93,12 +95,12 @@ func (d *jellyfinDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
-func (d *jellyfinDialog) drawName(cv *canvas.Canvas, box *rect, pal *palette) {
-	col, width := box.col+dialogInset, box.width-dialogInsets
+func (d *jellyfinDialog) drawName(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
 
-	cv.Text(col, box.row+formTop, stationNameCopy, pal.style(theme.TextMuted, theme.Surface, false), width)
-	cv.Mark(col, box.row+formTop, width, 1, d.zone(jellyfinNameControl))
-	drawFormField(cv, &rect{col: col, row: box.row + formTop + 1, width: width, height: 1}, &formField{
+	cv.Text(col, box.Row+formTop, stationNameCopy, pal.Style(theme.TextMuted, theme.Surface, false), width)
+	cv.Mark(col, box.Row+formTop, width, 1, d.zone(jellyfinNameControl))
+	drawFormField(cv, &layout.Rect{Col: col, Row: box.Row + formTop + 1, Width: width, Height: 1}, &formField{
 		tag: d.zone(jellyfinNameControl), field: &d.name, label: stationNameCopy,
 		focused: d.at() == jellyfinNameControl,
 	}, pal)
@@ -111,7 +113,7 @@ func (d *jellyfinDialog) drawName(cv *canvas.Canvas, box *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
-func (d *jellyfinDialog) drawPassword(cv *canvas.Canvas, box *rect, pal *palette) {
+func (d *jellyfinDialog) drawPassword(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	at := d.at()
 	fields := []formField{
 		{tag: d.zone(jellyfinURLControl), field: &d.url, label: serverURLCopy, focused: at == jellyfinURLControl},
@@ -153,23 +155,23 @@ func (d *jellyfinDialog) drawPassword(cv *canvas.Canvas, box *rect, pal *palette
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
-func (d *jellyfinDialog) drawQuickConnect(cv *canvas.Canvas, box *rect, pal *palette) {
-	col, width := box.col+dialogInset, box.width-dialogInsets
-	label := pal.style(theme.TextMuted, theme.Surface, false)
+func (d *jellyfinDialog) drawQuickConnect(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
+	label := pal.Style(theme.TextMuted, theme.Surface, false)
 	at, shift := d.at(), d.lead()*fieldStride
 
 	if d.editing != "" {
 		d.drawName(cv, box, pal)
 	}
 
-	cv.Text(col, box.row+formTop+shift, serverURLCopy, label, width)
-	drawFormField(cv, &rect{col: col, row: box.row + formTop + shift + 1, width: width, height: 1}, &formField{
+	cv.Text(col, box.Row+formTop+shift, serverURLCopy, label, width)
+	drawFormField(cv, &layout.Rect{Col: col, Row: box.Row + formTop + shift + 1, Width: width, Height: 1}, &formField{
 		tag: d.zone(jellyfinURLControl), field: &d.url, label: serverURLCopy, focused: at == jellyfinURLControl,
 	}, pal)
 
 	if d.qc != nil {
-		cv.Text(col, box.row+quickCodeLabelRow+shift, quickConnectCodeCopy, label, width)
-		drawCodeBox(cv, box, box.row+quickCodeRow+shift, d.qc.Code(), pal)
+		cv.Text(col, box.Row+quickCodeLabelRow+shift, quickConnectCodeCopy, label, width)
+		drawCodeBox(cv, box, box.Row+quickCodeRow+shift, d.qc.Code(), pal)
 	}
 
 	right := []button{{
@@ -184,8 +186,10 @@ func (d *jellyfinDialog) drawQuickConnect(cv *canvas.Canvas, box *rect, pal *pal
 		})
 	}
 
-	drawStatus(cv, col, box.row+quickStatusRow+shift, width, &d.status, pal)
-	drawButtonRow(cv, &rect{col: col, row: box.row + quickStatusRow + shift + statusToButtons, width: width, height: 1},
+	drawStatus(cv, col, box.Row+quickStatusRow+shift, width, &d.status, pal)
+
+	buttons := layout.Rect{Col: col, Row: box.Row + quickStatusRow + shift + statusToButtons, Width: width, Height: 1}
+	drawButtonRow(cv, &buttons,
 		[]button{{
 			tag: d.zone(jellyfinUsePasswordControl), label: usePasswordCopy, kind: buttonSecondary,
 			focused: at == jellyfinUsePasswordControl,

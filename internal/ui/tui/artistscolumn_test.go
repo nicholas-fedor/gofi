@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // artistsPanelRows draws the Artists panel at 120x36 with nothing playing and returns its plain
@@ -84,13 +86,13 @@ func TestArtistsColumnNotes(t *testing.T) {
 	assert.Contains(t, rows[3], "1991 │ × load failed · ctrl+r")
 
 	files.albums["artist-14"] = nil
-	s.albums.reset()
-	s.albums.missing(0, s.rows)
+	s.albums.Reset()
+	s.albums.Missing(0, s.rows)
 	rows = artistsPanelRows(t, s)
 	assert.Contains(t, rows[3], "│ ◐ loading albums…")
 
 	pal := gofiPalette(t)
-	cv := canvas.New(12, 1, pal.base)
+	cv := canvas.New(12, 1, pal.Base)
 	drawArtistsNote(cv, 1, 0, 10, artistsNote(artistsGapFailed, "", pal))
 	assert.Equal(t, " × load fa… ", cv.Plain())
 	assert.Nil(t, artistsNote(artistsNoGap, "", pal))
@@ -104,26 +106,26 @@ func TestArtistsWindowLines(t *testing.T) {
 	line := func(artist *sources.Artist) artistsLine {
 		return artistsLine{cells: []string{artist.Name}, gap: artistsNoGap, playing: false, pending: false}
 	}
-	page := sources.Page[sources.Artist]{Items: artistsBoardBrowser().artists[:defaultPageSize], Total: 250}
+	page := sources.Page[sources.Artist]{Items: artistsBoardBrowser().artists[:paging.DefaultPageSize], Total: 250}
 
-	win := newWindow[sources.Artist](defaultPageSize)
+	win := paging.NewWindow[sources.Artist](paging.DefaultPageSize)
 	deliver(win, 0, page)
 
-	lines := artistsWindowLines(win, defaultPageSize-1, 3, line)
+	lines := artistsWindowLines(win, paging.DefaultPageSize-1, 3, line)
 	require.Len(t, lines, 3)
 	assert.Equal(t, []string{"Artist 99"}, lines[0].cells)
 	assert.True(t, lines[1].pending)
-	assert.Equal(t, []string{glyphPending}, lines[2].cells)
+	assert.Equal(t, []string{style.GlyphPending}, lines[2].cells)
 
-	win.loading[1] = struct{}{}
-	win.fail(1, errWindowLoad)
+	win.Request(1)
+	win.Fail(1, errWindowLoad)
 
-	lines = artistsWindowLines(win, defaultPageSize-1, 3, line)
+	lines = artistsWindowLines(win, paging.DefaultPageSize-1, 3, line)
 	require.Len(t, lines, 2)
 	assert.Equal(t, artistsGapFailed, lines[1].gap)
 
 	assert.Empty(t, artistsWindowLines(win, 250, 3, line), "rows past the end stay blank")
-	assert.Equal(t, artistsGapLoading, artistsWindowLines(newWindow[sources.Artist](0), 0, 3, line)[0].gap)
+	assert.Equal(t, artistsGapLoading, artistsWindowLines(paging.NewWindow[sources.Artist](0), 0, 3, line)[0].gap)
 }
 
 // TestArtistsStyle covers the style of each kind of value on each kind of line.
@@ -156,6 +158,6 @@ func TestArtistsStyle(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, pal.style(tt.fg, tt.bg, tt.bold), artistsStyle(tt.kind, tt.line, tt.mark, pal), tt.name)
+		assert.Equal(t, pal.Style(tt.fg, tt.bg, tt.bold), artistsStyle(tt.kind, tt.line, tt.mark, pal), tt.name)
 	}
 }

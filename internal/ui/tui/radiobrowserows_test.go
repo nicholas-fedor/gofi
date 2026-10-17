@@ -15,6 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // drawnBrowseRows draws Browse's visible stations alone on a canvas the width of the board's
@@ -32,8 +36,8 @@ func drawnBrowseRows(t *testing.T, bs *browseState, playing *playback.Item) (*ca
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(radioBoardWidth, bs.rows, pal.base)
-	rows := rect{col: 1, row: 0, width: radioBoardWidth - borderCells, height: bs.rows}
+	cv := canvas.New(radioBoardWidth, bs.rows, pal.Base)
+	rows := layout.Rect{Col: 1, Row: 0, Width: radioBoardWidth - style.BorderCells, Height: bs.rows}
 
 	drawBrowseRows(cv, &rows, bs, 0, &browseMarks{playing: playing, streams: nil}, pal)
 
@@ -49,29 +53,28 @@ func TestBrowseRowNotes(t *testing.T) {
 	r := newBrowseRig(t)
 	none := playback.Item{}
 
-	r.bs.results.missing(0, r.bs.rows)
+	r.bs.results.Missing(0, r.bs.rows)
 	_, rows := drawnBrowseRows(t, r.bs, &none)
-	assert.Contains(t, rows[0], glyphLoading+browseLoadingCopy)
+	assert.Contains(t, rows[0], style.GlyphLoading+browseLoadingCopy)
 
 	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: nil, Total: sources.TotalUnknown})
 	_, rows = drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], noBrowseCopy)
 
-	r.bs.results.reset()
-	r.bs.results.missing(0, r.bs.rows)
-	r.bs.results.fail(0, errDirectory)
+	r.bs.results.Reset()
+	r.bs.results.Missing(0, r.bs.rows)
+	r.bs.results.Fail(0, errDirectory)
 	_, rows = drawnBrowseRows(t, r.bs, &none)
-	assert.Contains(t, rows[0], glyphFailed+" "+browseOfflineCopy+separator+refreshKey)
+	assert.Contains(t, rows[0], style.GlyphFailed+" "+browseOfflineCopy+style.Separator+keymap.Refresh)
 
-	r.bs.results.reset()
 	r.bs.rows = 3
-	r.bs.results.size = 2
+	r.bs.results = paging.NewWindow[browser.Station](2)
 	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: browseBoardStations()[:2], Total: 9})
 	_, rows = drawnBrowseRows(t, r.bs, &none)
-	assert.Equal(t, glyphPending, strings.TrimSpace(rows[2]), "a station still loading")
+	assert.Equal(t, style.GlyphPending, strings.TrimSpace(rows[2]), "a station still loading")
 
-	r.bs.results.missing(2, r.bs.rows)
-	r.bs.results.fail(1, errDirectory)
+	r.bs.results.Missing(2, r.bs.rows)
+	r.bs.results.Fail(1, errDirectory)
 	_, rows = drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[2], browseOfflineCopy, "a later page that failed")
 }
@@ -86,18 +89,18 @@ func TestBrowseRowLooks(t *testing.T) {
 	found := browseBoardStations()
 
 	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: found[:3], Total: 3})
-	r.bs.pos.cursor = 1
+	r.bs.pos.Cursor = 1
 
 	playing := playback.Item{Ref: found[0].StreamURL()}
 	cv, rows := drawnBrowseRows(t, r.bs, &playing)
 
-	cols := browseLayout(&rect{col: 1, row: 0, width: radioBoardWidth - borderCells, height: 1})
+	cols := browseLayout(&layout.Rect{Col: 1, Row: 0, Width: radioBoardWidth - style.BorderCells, Height: 1})
 
-	require.True(t, strings.HasPrefix(rows[0], " "+glyphPlaying+" "+found[0].Name[:10]), rows[0])
-	assert.Equal(t, pal.style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.col, 0))
-	assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(cols.station.col, 1))
+	require.True(t, strings.HasPrefix(rows[0], " "+style.GlyphPlaying+" "+found[0].Name[:10]), rows[0])
+	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.col, 0))
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(cols.station.col, 1))
 
-	assert.Equal(t, pal.style(theme.TextDim, theme.Background, false), cv.StyleAt(cols.country.col, 2))
-	assert.Equal(t, pal.style(theme.TextMuted, theme.Background, false), cv.StyleAt(cols.codec.col, 2))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(cols.country.col, 2))
+	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(cols.codec.col, 2))
 	assert.Len(t, rows, r.bs.rows)
 }

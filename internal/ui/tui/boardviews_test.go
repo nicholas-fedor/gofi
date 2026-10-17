@@ -42,14 +42,14 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 		vw.lineup = menuEntries(vw.sources.lineup, kindAlbums)
 	case "albums-120x36-filter":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 		vw.search = findBoardState(t, searchRows(36))
 		vw.searching, vw.typing = true, true
 	case "albums-120x36-sidebar-focus":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album, and puts the sidebar's cursor on
 		// Radio, the fifth row.
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 		vw.focus, vw.sidebar = focusSidebar, 4
 	case "now-playing-120x36":
 		st := nowViewState()

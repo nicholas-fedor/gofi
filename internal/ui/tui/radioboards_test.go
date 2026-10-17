@@ -12,6 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // The Radio boards' samples, from the 120x36 frames.
@@ -118,7 +120,7 @@ func importBoard(t *testing.T, listed []radioStation) *importDialog {
 	d := newImportDialog(editor, testRun(t), listed)
 	typeKeys(d, importBoardPath)
 
-	cmd, closed := d.key(enterKey, "")
+	cmd, closed := d.key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
 
@@ -150,18 +152,18 @@ func browseBoard(t *testing.T, rs *radioState, board string) {
 	switch board {
 	case "radio-120x36-browse":
 		found := browseBoardStations()
-		for index := 0; index*defaultPageSize < len(found); index++ {
-			page := found[index*defaultPageSize : min((index+1)*defaultPageSize, len(found))]
+		for index := 0; index*paging.DefaultPageSize < len(found); index++ {
+			page := found[index*paging.DefaultPageSize : min((index+1)*paging.DefaultPageSize, len(found))]
 			deliver(bs.results, index, sources.Page[browser.Station]{Items: page, Total: sources.TotalUnknown})
 		}
 
-		bs.pos = list{cursor: browseBoardCursor, offset: 0}
+		bs.pos = paging.Position{Cursor: browseBoardCursor, Offset: 0}
 		favorBrowseBoard(rs, &found[browseBoardCursor])
 	case "radio-120x36-browse-loading":
-		bs.results.missing(0, bs.rows)
+		bs.results.Missing(0, bs.rows)
 	default:
-		bs.results.missing(0, bs.rows)
-		bs.results.fail(0, errBrowseBoard)
+		bs.results.Missing(0, bs.rows)
+		bs.results.Fail(0, errBrowseBoard)
 	}
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // Sample data of the settings section boards.
@@ -175,7 +176,7 @@ func settingsBoardDialog(t *testing.T, board string) flowDialog {
 	case "settings-scrobbling-120x36-link-lastfm":
 		dialog := newLastfmDialog(t.Context(), nil, testRun(t))
 		dialog.paste(boardAPIKey)
-		dialog.key(nextPanelKey, "")
+		dialog.key(keymap.NextFocus, "")
 		dialog.paste(boardAPIKey)
 
 		return dialog

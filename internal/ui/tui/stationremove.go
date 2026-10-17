@@ -10,6 +10,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // stationRemoveDialog asks before a station is removed, drawn as the Sources view's remove
@@ -86,13 +89,13 @@ func (d *stationRemoveDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *stationRemoveDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *stationRemoveDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	before := len(cv.Zones())
 
 	drawConfirm(cv, area, &confirmDialog{
 		title:  removeCopy + " " + d.station.name,
 		action: removeCopy,
-		lines:  []segment{{style: pal.style(theme.TextMuted, theme.Surface, false), text: d.station.url}},
+		lines:  []style.Segment{{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: d.station.url}},
 	}, pal)
 
 	// The buttons reach this dialog as the flow dialogs' controls do.
@@ -123,9 +126,9 @@ func (d *stationRemoveDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) 
 //   - bool: whether the dialog closed.
 func (d *stationRemoveDialog) key(key, _ string) (tea.Cmd, bool) {
 	switch key {
-	case confirmKey, enterKey:
+	case keymap.Confirm, keymap.Enter:
 		return d.remove(), true
-	case cancelKey, escKey:
+	case keymap.Cancel, keymap.Esc:
 		return nil, true
 	default:
 		return nil, false

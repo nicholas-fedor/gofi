@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // playlistsState is the state of the Playlists view: the source it lists, which it chooses apart
@@ -45,9 +46,9 @@ func newPlaylistsState(ctx context.Context) *playlistsState {
 	return &playlistsState{
 		parent: ctx, ctx: genCtx, cancel: cancel, key: "", gen: 1,
 		shelf: shelf{
-			albums: newWindow[sources.Album](defaultPageSize), detail: nil, source: "", held: "",
+			albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), detail: nil, source: "", held: "",
 			grid:      albumGrid{fetch: nil, size: gridSize{cols: 1, rows: 1}, top: 0, on: false},
-			albumList: list{cursor: 0, offset: 0}, playlists: true, creates: false,
+			albumList: paging.Position{Cursor: 0, Offset: 0}, playlists: true, creates: false,
 		},
 	}
 }
@@ -78,9 +79,9 @@ func (s *playlistsState) generation() (context.Context, uint64) {
 //   - src: the source.
 func (s *playlistsState) show(src *Source) {
 	s.key, s.shelf.source, s.shelf.creates = src.Key, src.Name, src.Key == sources.PlaylistsKey
-	s.shelf.albums.reset()
+	s.shelf.albums.Reset()
 
-	s.shelf.albumList = list{cursor: 0, offset: 0}
+	s.shelf.albumList = paging.Position{Cursor: 0, Offset: 0}
 	s.shelf.detail = nil
 	s.shelf.grid.top = 0
 	s.bump()

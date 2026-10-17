@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // historyState is the sample playback state of the full layout boards: the design state with
@@ -220,14 +221,14 @@ func TestFullColors(t *testing.T) {
 	vw := designView(t, "albums-120x36-playing.txt")
 	rows := strings.Split(render(120, 36, &st, &vw, pal).Render(), "\n")
 
-	surface := sgrOf(pal.style(theme.Text, theme.Surface, false))
+	surface := sgrOf(pal.Style(theme.Text, theme.Surface, false))
 
 	assert.Contains(t, rows[0], surface+"  ", "the header")
-	assert.Contains(t, rows[20], surface+strings.Repeat(" ", sidebarWidth-borderCells), "inside the sidebar")
-	assert.Equal(t, styleCode(t, pal.style(theme.Text, theme.Background, false)), styleAt(t, rows[20], "Hounds of Love"),
+	assert.Contains(t, rows[20], surface+strings.Repeat(" ", sidebarWidth-style.BorderCells), "inside the sidebar")
+	assert.Equal(t, styleCode(t, pal.Style(theme.Text, theme.Background, false)), styleAt(t, rows[20], "Hounds of Love"),
 		"inside the main panel")
-	assert.Contains(t, rows[20], sgrOf(pal.style(theme.BorderFocus, theme.Background, false))+"│", "the main panel has focus")
-	assert.Equal(t, styleCode(t, pal.style(theme.Accent, theme.Background, true)), styleAt(t, rows[1], " Albums"))
+	assert.Contains(t, rows[20], sgrOf(pal.Style(theme.BorderFocus, theme.Background, false))+"│", "the main panel has focus")
+	assert.Equal(t, styleCode(t, pal.Style(theme.Accent, theme.Background, true)), styleAt(t, rows[1], " Albums"))
 }
 
 // fullModel builds a model over the three sources of the menu tests, sized to the 120x36 board,
@@ -288,7 +289,7 @@ func TestFullListRows(t *testing.T) {
 	m := fullModel(t)
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 
-	assert.Equal(t, listRows(36), m.view.shelf.albumList.cursor)
+	assert.Equal(t, listRows(36), m.view.shelf.albumList.Cursor)
 	assert.Contains(t, plainFrame(m), "2–26 of 40", "the cursor on row 26 scrolls the 25 rows by one")
 }
 

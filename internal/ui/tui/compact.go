@@ -7,6 +7,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Compact layout geometry, from the 80x24 design board.
@@ -29,7 +31,7 @@ const (
 //   - st: the playback state to show.
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
-func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) {
+func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
 	width, height := cv.Width(), cv.Height()
 	box := boxOf(vw)
 	place := compactBoxPlace(width)
@@ -59,22 +61,22 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *palette) 
 //   - marks: whether the current item is a favorite.
 //   - pal: the styles to draw with.
 func drawCompactPlayer(
-	cv *canvas.Canvas, row int, st *playback.State, marks *favoriteMarks, icons *modeIcons, pal *palette,
+	cv *canvas.Canvas, row int, st *playback.State, marks *favoriteMarks, icons *modeIcons, pal *style.Palette,
 ) {
 	width := cv.Width()
-	surface := paletteOn(pal.theme, theme.Surface)
+	surface := style.On(pal.Theme, theme.Surface)
 
-	cv.Fill(0, row, width, compactPlayerRows, surface.base)
+	cv.Fill(0, row, width, compactPlayerRows, surface.Base)
 	drawDivider(cv, row, &surface)
 
-	area, tr := insetBlock(width, row+1, width/halves-compactShift)
+	area, tr := insetBlock(width, row+1, width/layout.Halves-compactShift)
 	free := drawBlockPlayer(cv, &area, tr, st, marks, icons, &surface)
 
-	markInfoBlock(cv, area.col, area.row, tr)
+	markInfoBlock(cv, area.Col, area.Row, tr)
 
 	next, ok := nextItem(st)
 	if !ok {
-		drawLiveDescription(cv, free[blockRows-1], area.col+area.width, row+blockRows, st, &surface)
+		drawLiveDescription(cv, free[blockRows-1], area.Col+area.Width, row+blockRows, st, &surface)
 
 		return
 	}
@@ -82,5 +84,5 @@ func drawCompactPlayer(
 	drawNextLabel(cv, row, &surface)
 
 	lines := trackLines(&next, &surface)
-	drawNextBlock(cv, free, area.col+area.width, row+1, lines[:])
+	drawNextBlock(cv, free, area.Col+area.Width, row+1, lines[:])
 }

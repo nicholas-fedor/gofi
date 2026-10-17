@@ -107,28 +107,28 @@ func TestSettingsChanged(t *testing.T) {
 	t.Parallel()
 
 	m, _ := fullTestModel(t)
-	require.Equal(t, "gofi-dark", m.palette.theme.ID)
+	require.Equal(t, "gofi-dark", m.palette.Theme.ID)
 
 	_, cmd := m.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
-	assert.Equal(t, "nord", m.palette.theme.ID, "the whole TUI repaints")
+	assert.Equal(t, "nord", m.palette.Theme.ID, "the whole TUI repaints")
 	assert.Equal(t, themePick{name: "nord", mode: appearanceDark}, themePick{name: m.opts.Theme, mode: m.opts.Appearance})
 	assert.Nil(t, cmd)
 
 	m.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
-	assert.Equal(t, "nord", m.palette.theme.ID, "the theme on screen stays")
+	assert.Equal(t, "nord", m.palette.Theme.ID, "the theme on screen stays")
 
 	press(t, m, keyRune(','))
 	press(t, m, keyCode(tea.KeyDown))
 
-	preview := m.palette.theme.ID
+	preview := m.palette.Theme.ID
 	require.NotEqual(t, "nord", preview)
 
 	m.Update(settingsChangedMsg{pick: themePick{name: "gofi", mode: appearanceDark}})
-	assert.Equal(t, preview, m.palette.theme.ID, "the preview stays")
+	assert.Equal(t, preview, m.palette.Theme.ID, "the preview stays")
 	assert.Equal(t, themePick{name: "gofi", mode: appearanceDark}, m.view.settings.kept)
 
 	press(t, m, keyCode(tea.KeyEscape))
-	assert.Equal(t, "gofi-dark", m.palette.theme.ID, "esc puts back the theme the settings hold")
+	assert.Equal(t, "gofi-dark", m.palette.Theme.ID, "esc puts back the theme the settings hold")
 }
 
 // TestSettingsChangedOverTheFirstRun covers a change while the first run previews a theme: the
@@ -139,10 +139,10 @@ func TestSettingsChangedOverTheFirstRun(t *testing.T) {
 	rig := newFlowRig(t, true)
 	require.NotNil(t, rig.model.view.welcome)
 
-	shown := rig.model.palette.theme.ID
+	shown := rig.model.palette.Theme.ID
 
 	rig.model.Update(settingsChangedMsg{pick: themePick{name: "nord", mode: appearanceDark}})
-	assert.Equal(t, shown, rig.model.palette.theme.ID)
+	assert.Equal(t, shown, rig.model.palette.Theme.ID)
 	assert.Equal(t, themePick{name: "nord", mode: appearanceDark}, rig.model.view.welcome.kept)
 }
 

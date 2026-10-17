@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // searchPick identifies one result row, so the cursor stays on the same match when answers
@@ -132,7 +133,7 @@ func (s *searchState) move(key string) {
 	}
 
 	current := max(indexOf(items, at), 0)
-	s.pick(lines, items[moved(current, len(items), max(s.rows-1, 1), key)])
+	s.pick(lines, items[paging.Moved(current, len(items), max(s.rows-1, 1), key)])
 }
 
 // nextGroup moves the cursor to the first row of the next group that shows rows, or back to
@@ -320,5 +321,5 @@ func scrollTo(offset, at, rows, total int) int {
 		return 0
 	}
 
-	return scrolled(offset, at, rows, total)
+	return paging.Scrolled(offset, at, rows, total)
 }

@@ -14,6 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // themeChoice is one row of the theme list.
@@ -115,7 +117,7 @@ type settingsState struct {
 	// stops holds each section's cursor, as its place among the lines the cursor stops on.
 	stops [sectionCount]int
 	// list is the cursor and scroll position of the theme list.
-	list list
+	list paging.Position
 	// rows is how many theme rows fit in the panel.
 	rows int
 	// button is the button in focus on the cursor's line, among several.
@@ -189,7 +191,7 @@ func newSettingsState(deps *settingsDeps) *settingsState {
 		live:   deps.live, kept: deps.kept, pick: deps.kept, chosen: deps.kept.mode, choices: choices,
 		links: nil, resolver: themeResolver{themes: slices.Clone(deps.themes), detected: deps.detected},
 		desktop: desktopCheck{check: doctor.Check{Err: nil, Name: "", Detail: "", Warn: ""}, asked: false, done: false},
-		stops:   [sectionCount]int{}, list: list{cursor: 0, offset: 0}, rows: len(choices), button: 0,
+		stops:   [sectionCount]int{}, list: paging.Position{Cursor: 0, Offset: 0}, rows: len(choices), button: 0,
 		focus: focusThemes, section: sectionAppearance, listFocus: false,
 	}
 
@@ -274,18 +276,18 @@ func (s *settingsState) listKey(key string) (tea.Cmd, bool) {
 	count := int(sectionCount)
 
 	switch key {
-	case enterKey, rightKey, "l":
+	case keymap.Enter, keymap.Right, "l":
 		return s.openSection(s.section), true
-	case leftKey, "h":
+	case keymap.Left, "h":
 		return nil, true
-	case escKey:
+	case keymap.Esc:
 		return nil, false
 	default:
-		if !listMoves(key) {
+		if !paging.Moves(key) {
 			return nil, false
 		}
 
-		return s.showSection(settingsSection(moved(int(s.section), count, count, key))), true
+		return s.showSection(settingsSection(paging.Moved(int(s.section), count, count, key))), true
 	}
 }
 
@@ -326,7 +328,7 @@ func (s *settingsState) paneFocus() settingsFocus {
 //   - height: the height of the main panel, border included.
 func (s *settingsState) resize(height int) {
 	s.rows = themeRows(height, len(s.choices))
-	s.list.offset = s.scroll(s.rows)
+	s.list.Offset = s.scroll(s.rows)
 }
 
 // sectionIndex returns the shown section's place in the list.

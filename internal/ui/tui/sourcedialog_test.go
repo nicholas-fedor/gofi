@@ -11,6 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // confirmCanvas draws dialog over an empty area of the given size and returns the canvas.
@@ -18,8 +20,8 @@ func confirmCanvas(t *testing.T, dialog *confirmDialog, width, height int) *canv
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
-	area := rect{col: 0, row: 0, width: width, height: height}
+	cv := canvas.New(width, height, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
 	drawConfirm(cv, &area, dialog, pal)
 
@@ -35,7 +37,7 @@ func TestDrawConfirm(t *testing.T) {
 	pal := gofiPalette(t)
 	dialog := confirmDialog{
 		title: "Remove Plex", action: removeCopy,
-		lines: []segment{{style: pal.style(theme.TextMuted, theme.Surface, false), text: "Not linked"}},
+		lines: []style.Segment{{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: "Not linked"}},
 	}
 
 	cv := confirmCanvas(t, &dialog, 44, 9)
@@ -54,8 +56,8 @@ func TestDrawConfirm(t *testing.T) {
 
 	rendered := strings.Split(cv.Render(), "\n")
 
-	assert.Equal(t, sgrOf(pal.style(theme.BorderFocus, theme.Surface, false)), styleOf(t, rendered[1], "╭─"))
-	assert.Equal(t, sgrOf(pal.style(theme.TextMuted, theme.Surface, false)), styleOf(t, rendered[3], "Not linked"))
+	assert.Equal(t, sgrOf(pal.Style(theme.BorderFocus, theme.Surface, false)), styleOf(t, rendered[1], "╭─"))
+	assert.Equal(t, sgrOf(pal.Style(theme.TextMuted, theme.Surface, false)), styleOf(t, rendered[3], "Not linked"))
 }
 
 // TestDrawConfirmNarrow covers a dialog in an area narrower than its lines: it keeps a margin
@@ -66,7 +68,7 @@ func TestDrawConfirmNarrow(t *testing.T) {
 	pal := gofiPalette(t)
 	dialog := confirmDialog{
 		title: "Remove a-server-with-a-long-name", action: removeCopy,
-		lines: []segment{{style: pal.muted, text: "https://music.example.com · someone · 2,104 albums"}},
+		lines: []style.Segment{{Style: pal.Muted, Text: "https://music.example.com · someone · 2,104 albums"}},
 	}
 
 	cv := confirmCanvas(t, &dialog, 34, 8)

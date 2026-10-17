@@ -7,8 +7,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // cardButton is one button a card shows, and where.
@@ -16,7 +19,7 @@ type cardButton struct {
 	// label is the button's label, such as Test.
 	label string
 	// place is where the button shows.
-	place rect
+	place layout.Rect
 }
 
 // Card layout, from the Sources board.
@@ -58,43 +61,43 @@ const (
 //   - area: where the panel goes, including its border.
 //   - state: the view.
 //   - pal: the styles to draw with.
-func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *palette) {
+func drawSourcesPanel(cv *canvas.Canvas, area *layout.Rect, state *sourcesState, pal *style.Palette) {
 	cards := state.cards()
 	count := len(cards)
 	cursor := max(min(state.cursor, count-1), 0)
 	first, footer := 0, ""
 
-	visible := (area.height - borderCells) / cardStride
+	visible := (area.Height - style.BorderCells) / cardStride
 	if visible > 0 && count > visible {
 		first = cursor / visible * visible
-		footer = rangeText(first, visible, count, thousands(count))
+		footer = rangeText(first, visible, count, format.Thousands(count))
 	}
 
 	menus := addButton(pal)
-	inside := drawPanel(cv, area, &panelSpec{
-		title: sourcesTitle, count: thousands(count) + " " + configuredCopy, footer: footer,
-		background: theme.Background, toolbar: nil, menus: menus, countCells: 0, dashes: 0,
-		focused: state.removing == "",
+	inside := style.DrawPanel(cv, area, &style.Panel{
+		Title: sourcesTitle, Count: format.Thousands(count) + " " + configuredCopy, Footer: footer,
+		Background: theme.Background, Toolbar: nil, Menus: menus, CountCells: 0, Dashes: 0,
+		Focused: state.removing == "",
 	}, pal)
 
-	cv.Mark(menusCol(area, menus), area.row, menusWidth(menus), 1, addSourceZone{})
+	cv.Mark(style.MenusCol(area, menus), area.Row, style.MenusWidth(menus), 1, addSourceZone{})
 	drawSourcesKeys(cv, &inside, pal)
 
 	// The focused card is the panel's cursor, which keeps its look while the panel has no focus.
 	sharp := *pal
 
-	sharp.blurred = false
+	sharp.Blurred = false
 
 	for i := first; i < min(first+visible, count); i++ {
-		box := rect{
-			col: inside.col, row: inside.row + 1 + (i-first)*cardStride, width: inside.width - cardGap,
-			height: cardHeight,
+		box := layout.Rect{
+			Col: inside.Col, Row: inside.Row + 1 + (i-first)*cardStride, Width: inside.Width - cardGap,
+			Height: cardHeight,
 		}
 
-		cv.Mark(box.col, box.row, box.width, box.height, sourceCardZone{index: i})
+		cv.Mark(box.Col, box.Row, box.Width, box.Height, sourceCardZone{index: i})
 
 		for _, button := range drawCard(cv, &box, &cards[i], &sharp) {
-			cv.Mark(button.place.col, button.place.row, button.place.width, button.place.height,
+			cv.Mark(button.place.Col, button.place.Row, button.place.Width, button.place.Height,
 				cardButtonZone{index: i, label: button.label})
 		}
 	}
@@ -107,9 +110,9 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 	drawConfirm(cv, area, &confirmDialog{
 		title:  removeCopy + " " + cards[at].name,
 		action: removeCopy,
-		lines: []segment{
-			{style: pal.style(theme.TextMuted, theme.Surface, false), text: cards[at].details},
-			{style: pal.style(theme.TextDim, theme.Surface, false), text: credentialsLine(&cards[at])},
+		lines: []style.Segment{
+			{Style: pal.Style(theme.TextMuted, theme.Surface, false), Text: cards[at].details},
+			{Style: pal.Style(theme.TextDim, theme.Surface, false), Text: credentialsLine(&cards[at])},
 		},
 	}, pal)
 }
@@ -121,12 +124,12 @@ func drawSourcesPanel(cv *canvas.Canvas, area *rect, state *sourcesState, pal *p
 //   - cv: the canvas to draw on.
 //   - inside: the inside of the panel.
 //   - pal: the styles to draw with.
-func drawSourcesKeys(cv *canvas.Canvas, inside *rect, pal *palette) {
-	keys := strings.Join(sourcesKeys(), separator)
-	start := inside.col + inside.width - 1 - canvas.Width(keys)
+func drawSourcesKeys(cv *canvas.Canvas, inside *layout.Rect, pal *style.Palette) {
+	keys := strings.Join(sourcesKeys(), style.Separator)
+	start := inside.Col + inside.Width - 1 - canvas.Width(keys)
 
-	if start > inside.col {
-		cv.Text(start, inside.row, keys, pal.style(theme.TextDim, theme.Background, false), -1)
+	if start > inside.Col {
+		cv.Text(start, inside.Row, keys, pal.Style(theme.TextDim, theme.Background, false), -1)
 	}
 }
 
@@ -154,35 +157,35 @@ func sourcesKeys() []string {
 //
 // Returns:
 //   - []cardButton: where the card's buttons show, right to left, or none.
-func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) []cardButton {
+func drawCard(cv *canvas.Canvas, box *layout.Rect, card *sourceCard, pal *style.Palette) []cardButton {
 	status := card.status.mark + " " + card.status.word
-	room := box.width - cardTitleChrome - canvas.Width(card.kind) - canvas.Width(status)
+	room := box.Width - cardTitleChrome - canvas.Width(card.kind) - canvas.Width(status)
 	name := canvas.Fit(card.name, max(room, 1))
 
-	drawPanel(cv, box, &panelSpec{
-		title: name, count: "", footer: "", toolbar: nil,
-		menus:      []segment{{style: pal.style(card.status.tone, theme.Background, true), text: status}},
-		background: theme.Background, countCells: 0, dashes: 0, focused: card.focused,
+	style.DrawPanel(cv, box, &style.Panel{
+		Title: name, Count: "", Footer: "", Toolbar: nil,
+		Menus:      []style.Segment{{Style: pal.Style(card.status.tone, theme.Background, true), Text: status}},
+		Background: theme.Background, CountCells: 0, Dashes: 0, Focused: card.focused,
 	}, pal)
 
-	edge := pal.border
+	edge := pal.Border
 	if card.focused {
-		edge = pal.style(theme.BorderFocus, theme.Background, false)
+		edge = pal.Style(theme.BorderFocus, theme.Background, false)
 	} else {
 		// A card away from the focus keeps its name in the body text, brighter than the muted
 		// title of a panel without focus, as the Sources board draws it.
-		cv.Text(box.col+margin+1, box.row, name, pal.title, -1)
+		cv.Text(box.Col+layout.Margin+1, box.Row, name, pal.Title, -1)
 	}
 
 	// The kind follows the name after a rule cell, where the toolbar of a panel would start.
-	col := box.col + margin + 1 + canvas.Width(name) + 1
-	cv.Text(col, box.row, glyphRule+" ", edge, -1)
+	col := box.Col + layout.Margin + 1 + canvas.Width(name) + 1
+	cv.Text(col, box.Row, style.GlyphRule+" ", edge, -1)
 
-	col += kindInset + cv.Text(col+kindInset, box.row, card.kind, pal.dim, -1)
-	cv.Text(col, box.row, " ", pal.base, 1)
+	col += kindInset + cv.Text(col+kindInset, box.Row, card.kind, pal.Dim, -1)
+	cv.Text(col, box.Row, " ", pal.Base, 1)
 
-	textCol, end := box.col+cardInset, box.col+box.width-cardInset
-	cv.Text(textCol, box.row+cardDetailsRow, canvas.Fit(card.details, end-textCol), pal.muted, end-textCol)
+	textCol, end := box.Col+cardInset, box.Col+box.Width-cardInset
+	cv.Text(textCol, box.Row+cardDetailsRow, canvas.Fit(card.details, end-textCol), pal.Muted, end-textCol)
 
 	shown := make([]cardButton, 0, len(card.buttons))
 
@@ -194,16 +197,16 @@ func drawCard(cv *canvas.Canvas, box *rect, card *sourceCard, pal *palette) []ca
 		button := " " + label + " "
 		start := end - canvas.Width(button)
 
-		cv.Text(start, box.row+cardCredentialsRow, button, pal.style(theme.Text, theme.SurfaceAlt, false), -1)
+		cv.Text(start, box.Row+cardCredentialsRow, button, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
 
-		place := rect{col: start, row: box.row + cardCredentialsRow, width: canvas.Width(button), height: 1}
+		place := layout.Rect{Col: start, Row: box.Row + cardCredentialsRow, Width: canvas.Width(button), Height: 1}
 
 		shown = append(shown, cardButton{label: label, place: place})
 		end = start - 1
 	}
 
 	line := canvas.Fit(credentialsLine(card), end-textCol)
-	cv.Text(textCol, box.row+cardCredentialsRow, line, pal.dim, end-textCol)
+	cv.Text(textCol, box.Row+cardCredentialsRow, line, pal.Dim, end-textCol)
 
 	return shown
 }

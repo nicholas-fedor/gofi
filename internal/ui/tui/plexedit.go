@@ -10,6 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // plexEditDialog is the Edit dialog of a Plex server: its name, and Link again, which hands over
@@ -111,7 +114,7 @@ func (d *plexEditDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *plexEditDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *plexEditDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(plexEditFields), pal)
 	at := d.focus.at
 
@@ -156,9 +159,9 @@ func (d *plexEditDialog) gaps() []int {
 //   - bool: whether the dialog closed.
 func (d *plexEditDialog) key(key, text string) (tea.Cmd, bool) {
 	switch {
-	case key == escKey:
+	case key == keymap.Esc:
 		return nil, true
-	case key == enterKey:
+	case key == keymap.Enter:
 		return d.press()
 	case d.focus.move(key):
 		return nil, false

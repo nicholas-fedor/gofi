@@ -12,14 +12,16 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // Keys of Browse, from the keymap board.
 const (
 	// browseFilterKey opens the first filter's picker. Left and right move to the others.
-	browseFilterKey = findKey
+	browseFilterKey = keymap.Find
 	// browseSearchKey puts the focus in the search field.
-	browseSearchKey = searchOpenKey
+	browseSearchKey = keymap.Search
 )
 
 // key handles a key press of Browse while its search field does not have focus: the list keys
@@ -35,11 +37,11 @@ const (
 //   - bool: whether Browse handled the key. Esc and the playback keys are left to the caller.
 func (s *browseState) key(key string) (tea.Cmd, bool) {
 	switch key {
-	case enterKey:
+	case keymap.Enter:
 		return s.play(), true
-	case addKey:
+	case keymap.Add:
 		return s.add(), true
-	case refreshKey:
+	case keymap.Refresh:
 		return s.restart(), true
 	case browseSearchKey:
 		s.typing = true
@@ -47,10 +49,10 @@ func (s *browseState) key(key string) (tea.Cmd, bool) {
 		return nil, true
 	case browseFilterKey:
 		return s.openPicker(pickTag), true
-	case sortMenuKey:
+	case keymap.SortMenu:
 		return s.openPicker(pickSort), true
 	default:
-		if !listMoves(key) {
+		if !paging.Moves(key) {
 			return nil, false
 		}
 
@@ -70,11 +72,11 @@ func (s *browseState) key(key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the timer of the pause, the search, or nil.
 func (s *browseState) typeKey(key, text string) tea.Cmd {
 	switch key {
-	case escKey, nextPanelKey, downKey:
+	case keymap.Esc, keymap.NextFocus, keymap.Down:
 		s.typing = false
 
 		return nil
-	case enterKey:
+	case keymap.Enter:
 		s.typing = false
 
 		if s.query.text() == s.asked {

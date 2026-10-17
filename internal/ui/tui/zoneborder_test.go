@@ -13,33 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
-
-// TestToolbarCol covers the column the toolbar starts at, which the drawn border agrees with: in a
-// panel whose count keeps free cells, one whose count fills them, and one without a count.
-func TestToolbarCol(t *testing.T) {
-	t.Parallel()
-
-	pal := gofiPalette(t)
-	area := rect{col: 3, row: 0, width: 90, height: 4}
-	toolbar := []segment{
-		{style: pal.text, text: " " + listIcon + " List "}, {style: pal.text, text: " " + gridIcon + " Grid "},
-	}
-
-	for _, count := range []string{"", "12", "1,046", "123,456"} {
-		spec := panelSpec{
-			title: "Albums", count: count, footer: "", background: theme.Background, toolbar: toolbar, menus: nil,
-			countCells: albumCountCells, dashes: narrowDashes, focused: true,
-		}
-
-		cv := canvas.New(100, 4, pal.base)
-		drawPanel(cv, &area, &spec, pal)
-
-		top := []rune(strings.Split(cv.Plain(), "\n")[0])
-		assert.Equal(t, toolbar[0].text+toolbar[1].text,
-			string(top[toolbarCol(&area, &spec):toolbarCol(&area, &spec)+16]), "count %q", count)
-	}
-}
 
 // TestMarkPickers covers the pickers' zones: a wide panel's source picker takes its name and the
 // sort picker takes its own, a narrow panel's take the pickers alone, the separator between them
@@ -49,19 +25,19 @@ func TestMarkPickers(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	area := rect{col: 0, row: 0, width: 100, height: 4}
-	picker := func(text string) segment { return segment{style: pal.text, text: text} }
+	area := layout.Rect{Col: 0, Row: 0, Width: 100, Height: 4}
+	picker := func(text string) style.Segment { return style.Segment{Style: pal.Text, Text: text} }
 
 	// tests lists each set of menus with whether the sort picker opens the sort menu, and the
 	// tag of the zone at each text of the border.
 	tests := []struct {
 		at    map[string]any
-		menus []segment
+		menus []style.Segment
 		sorts bool
 	}{
 		{
-			menus: []segment{
-				picker(sourcePrefix), picker("Local ▾"), picker(separator), picker(sortPrefix), picker("Year ▾"),
+			menus: []style.Segment{
+				picker(sourcePrefix), picker("Local ▾"), picker(style.Separator), picker(sortPrefix), picker("Year ▾"),
 			},
 			sorts: true,
 			at: map[string]any{
@@ -70,30 +46,30 @@ func TestMarkPickers(t *testing.T) {
 			},
 		},
 		{
-			menus: []segment{picker("Local ▾"), picker(separator), picker("Year ▾")},
+			menus: []style.Segment{picker("Local ▾"), picker(style.Separator), picker("Year ▾")},
 			sorts: true,
 			at:    map[string]any{"Local": sourcePickerZone{}, "·": nil, "Year": sortPickerZone{}},
 		},
 		{
-			menus: []segment{picker("Local ▾"), picker(separator), picker("Artist ▾")},
+			menus: []style.Segment{picker("Local ▾"), picker(style.Separator), picker("Artist ▾")},
 			sorts: false,
 			at:    map[string]any{"Local": sourcePickerZone{}, "Artist": nil},
 		},
 		{
-			menus: []segment{picker(sourcePrefix), picker("Local ▾")},
+			menus: []style.Segment{picker(sourcePrefix), picker("Local ▾")},
 			sorts: false,
 			at:    map[string]any{"source": sourcePickerZone{}, "Local": sourcePickerZone{}},
 		},
 	}
 
 	for _, tt := range tests {
-		spec := panelSpec{
-			title: "Albums", count: "", footer: "", background: theme.Background, toolbar: nil, menus: tt.menus,
-			countCells: 0, dashes: 0, focused: true,
+		spec := style.Panel{
+			Title: "Albums", Count: "", Footer: "", Background: theme.Background, Toolbar: nil, Menus: tt.menus,
+			CountCells: 0, Dashes: 0, Focused: true,
 		}
 
-		cv := canvas.New(100, 4, pal.base)
-		drawPanel(cv, &area, &spec, pal)
+		cv := canvas.New(100, 4, pal.Base)
+		style.DrawPanel(cv, &area, &spec, pal)
 
 		if tt.sorts {
 			markPickers(cv, &area, &spec)
@@ -112,8 +88,8 @@ func TestMarkPickers(t *testing.T) {
 		}
 	}
 
-	cv := canvas.New(100, 4, pal.base)
-	markPickers(cv, &area, &panelSpec{})
+	cv := canvas.New(100, 4, pal.Base)
+	markPickers(cv, &area, &style.Panel{})
 	assert.Empty(t, cv.Zones(), "no menus mark nothing")
 }
 
@@ -183,7 +159,7 @@ func TestOtherPickers(t *testing.T) {
 	tracks.clickText(t, "♪ Tracks", 0)
 	require.Equal(t, tabTracks, tracks.m.view.tab)
 
-	col, row := tracks.cellOf(t, trackSortLabel+menuArrow, 0)
+	col, row := tracks.cellOf(t, trackSortLabel+style.MenuArrow, 0)
 	tracks.click(t, col, row)
 	assert.False(t, tracks.m.view.sort.open, "the Tracks view's sort opens nothing")
 

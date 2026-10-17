@@ -8,8 +8,12 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Radio panel layout, from the 120x36 Radio board.
@@ -46,45 +50,47 @@ const (
 //   - st: the playback state, which marks the playing station and holds its stream title.
 //   - rs: the Radio view's state.
 //   - pal: the styles to draw with.
-func drawRadio(cv *canvas.Canvas, area *rect, st *playback.State, rs *radioState, pal *palette) {
+func drawRadio(cv *canvas.Canvas, area *layout.Rect, st *playback.State, rs *radioState, pal *style.Palette) {
 	if rs.browsing() {
 		drawBrowse(cv, area, st, rs.browse, favoriteStreams(rs.stations), pal)
 
 		return
 	}
 
-	spec := panelSpec{
-		title: tabRadio.title(), count: radioStationCount(rs), footer: "", background: theme.Background, toolbar: nil,
-		menus: nil, countCells: 0, dashes: 0, focused: true,
+	spec := style.Panel{
+		Title: tabRadio.title(), Count: radioStationCount(rs), Footer: "", Background: theme.Background, Toolbar: nil,
+		Menus: nil, CountCells: 0, Dashes: 0, Focused: true,
 	}
 
-	inside := drawPanel(cv, area, &spec, pal)
+	inside := style.DrawPanel(cv, area, &spec, pal)
 	drawRadioButtons(cv, area, &spec, pal)
 
 	cols := radioLayout(&inside)
 	tbl := table{
 		columns: []column{cols.station, cols.genre, cols.codec, cols.kbps, cols.country, cols.decoder},
-		rows:    nil, markerCol: inside.col, cursor: 0, others: mutedFrom,
+		rows:    nil, markerCol: inside.Col, cursor: 0, others: mutedFrom,
 	}
 
 	// drawTable draws the header and the rule, and the rows below follow this board's colors.
 	drawTable(cv, &inside, &tbl, pal)
 
 	playing, current := radioCurrent(st)
-	streaming := current && radioBlockFits(inside.height)
+	streaming := current && radioBlockFits(inside.Height)
 
-	rows := rect{col: inside.col, row: inside.row + headerRows, width: inside.width, height: inside.height - headerRows}
+	rows := layout.Rect{
+		Col: inside.Col, Row: inside.Row + headerRows, Width: inside.Width, Height: inside.Height - headerRows,
+	}
 	if streaming {
-		rows.height -= radioStreamGap + radioStreamRows
+		rows.Height -= radioStreamGap + radioStreamRows
 	}
 
-	rows.height = max(rows.height, 0)
+	rows.Height = max(rows.Height, 0)
 
 	shown := drawRadioStations(cv, &rows, rs, &playing, pal)
 	if streaming {
-		block := rect{
-			col: inside.col + radioStreamInset, row: rows.row + shown + radioStreamGap,
-			width: inside.width - radioStreamInset - 1, height: radioStreamRows,
+		block := layout.Rect{
+			Col: inside.Col + radioStreamInset, Row: rows.Row + shown + radioStreamGap,
+			Width: inside.Width - radioStreamInset - 1, Height: radioStreamRows,
 		}
 
 		drawRadioStream(cv, &block, st, rs, pal)
@@ -131,40 +137,40 @@ func radioStationCount(rs *radioState) string {
 //   - area: the panel area.
 //   - spec: the panel's borders, whose title and count the buttons keep clear of.
 //   - pal: the styles to draw with.
-func drawRadioButtons(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palette) {
-	edge := pal.style(theme.BorderFocus, theme.Background, false)
-	button := pal.style(theme.Text, theme.SurfaceAlt, false)
+func drawRadioButtons(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, pal *style.Palette) {
+	edge := pal.Style(theme.BorderFocus, theme.Background, false)
+	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
 
-	buttons := []segment{
-		{style: pal.style(theme.AccentFg, theme.Accent, true), text: radioAddButton},
-		{style: edge, text: glyphRule},
-		{style: button, text: radioImportButton},
-		{style: edge, text: glyphRule},
-		{style: button, text: radioBrowseButton},
+	buttons := []style.Segment{
+		{Style: pal.Style(theme.AccentFg, theme.Accent, true), Text: radioAddButton},
+		{Style: edge, Text: style.GlyphRule},
+		{Style: button, Text: radioImportButton},
+		{Style: edge, Text: style.GlyphRule},
+		{Style: button, Text: radioBrowseButton},
 	}
 
 	// titleEnd is the first cell after the title, the count and the space after them.
-	titleEnd := area.col + margin + canvas.Width(" "+spec.title) + 1
-	if spec.count != "" {
-		titleEnd += canvas.Width(" " + spec.count)
+	titleEnd := area.Col + layout.Margin + canvas.Width(" "+spec.Title) + 1
+	if spec.Count != "" {
+		titleEnd += canvas.Width(" " + spec.Count)
 	}
 
 	for len(buttons) > 0 {
 		width := 0
 		for _, seg := range buttons {
-			width += canvas.Width(seg.text)
+			width += canvas.Width(seg.Text)
 		}
 
 		// At least one cell of the rule stays between the title and the buttons.
-		col := area.col + area.width - 1 - width
+		col := area.Col + area.Width - 1 - width
 		if col-1 > titleEnd {
-			cv.Text(col-1, area.row, " ", pal.base, 1)
+			cv.Text(col-1, area.Row, " ", pal.Base, 1)
 
 			for i, seg := range buttons {
-				written := cv.Text(col, area.row, seg.text, seg.style, -1)
+				written := cv.Text(col, area.Row, seg.Text, seg.Style, -1)
 
 				if key := radioButtonKey(i); key != "" {
-					cv.Mark(col, area.row, written, 1, radioButtonZone{key: key})
+					cv.Mark(col, area.Row, written, 1, radioButtonZone{key: key})
 				}
 
 				col += written
@@ -190,46 +196,48 @@ func drawRadioButtons(cv *canvas.Canvas, area *rect, spec *panelSpec, pal *palet
 //
 // Returns:
 //   - int: how many rows it drew.
-func drawRadioStations(cv *canvas.Canvas, rows *rect, rs *radioState, playing *playback.Item, pal *palette) int {
+func drawRadioStations(
+	cv *canvas.Canvas, rows *layout.Rect, rs *radioState, playing *playback.Item, pal *style.Palette,
+) int {
 	cols := radioLayout(rows)
 
 	if rs.err != nil {
-		if rows.height < 1 {
+		if rows.Height < 1 {
 			return 0
 		}
 
-		drawNote(cv, cols.station.col, rows.row, failedRow(pal).note)
+		drawNote(cv, cols.station.col, rows.Row, failedRow(pal).note)
 
 		return 1
 	}
 
 	if rs.loaded && len(rs.stations) == 0 {
-		if rows.height < 1 {
+		if rows.Height < 1 {
 			return 0
 		}
 
-		drawNote(cv, cols.station.col, rows.row, emptyRow(noStationsCopy, pal).note)
+		drawNote(cv, cols.station.col, rows.Row, emptyRow(noStationsCopy, pal).note)
 
 		return 1
 	}
 
-	offset := scrolled(rs.pos.offset, rs.pos.cursor, rows.height, len(rs.stations))
+	offset := paging.Scrolled(rs.pos.Offset, rs.pos.Cursor, rows.Height, len(rs.stations))
 	shown := 0
 
-	for i := offset; i < len(rs.stations) && shown < rows.height; i++ {
+	for i := offset; i < len(rs.stations) && shown < rows.Height; i++ {
 		station := &rs.stations[i]
-		row := rows.row + shown
+		row := rows.Row + shown
 		styles := radioStyles(station, playing, pal)
 
-		if i == rs.pos.cursor {
+		if i == rs.pos.Cursor {
 			styles = radioCursorStyles(pal)
-			cv.Fill(rows.col, row, rows.width-1, 1, styles.other)
+			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.other)
 		}
 
-		drawRadioMarker(cv, rows.col, row, radioPlays(playing, station), station.favorite, &styles)
+		drawRadioMarker(cv, rows.Col, row, radioPlays(playing, station), station.favorite, &styles)
 
 		drawRadioStation(cv, row, &cols, station, &styles)
-		cv.Mark(rows.col, row, rows.width-1, 1, radioRowZone{index: i})
+		cv.Mark(rows.Col, row, rows.Width-1, 1, radioRowZone{index: i})
 
 		shown++
 	}
@@ -302,7 +310,7 @@ func drawRadioStation(cv *canvas.Canvas, row int, cols *radioColumns, station *r
 //     stream said.
 //   - rs: the Radio view's state, which holds the stations and when the title changed.
 //   - pal: the styles to draw with.
-func drawRadioStream(cv *canvas.Canvas, block *rect, st *playback.State, rs *radioState, pal *palette) {
+func drawRadioStream(cv *canvas.Canvas, block *layout.Rect, st *playback.State, rs *radioState, pal *style.Palette) {
 	item, _ := radioCurrent(st)
 	parts := []string{item.Title}
 
@@ -317,21 +325,21 @@ func drawRadioStream(cv *canvas.Canvas, block *rect, st *playback.State, rs *rad
 		}
 	}
 
-	if format := radioStreamFormat(&stream); format != "" {
-		parts = append(parts, format)
+	if encoding := radioStreamFormat(&stream); encoding != "" {
+		parts = append(parts, encoding)
 	}
 
 	if st.StreamTitle != "" {
-		parts = append(parts, "title updated "+clock(rs.seen.Sub(rs.since))+" ago")
+		parts = append(parts, "title updated "+format.Clock(rs.seen.Sub(rs.since))+" ago")
 	}
 
-	lines := [radioStreamRows]segment{
-		{style: pal.style(theme.TextDim, theme.Background, true), text: radioStreamLabel},
-		{style: pal.style(theme.Text, theme.Background, true), text: st.StreamTitle},
-		{style: pal.style(theme.TextMuted, theme.Background, false), text: strings.Join(parts, separator)},
+	lines := [radioStreamRows]style.Segment{
+		{Style: pal.Style(theme.TextDim, theme.Background, true), Text: radioStreamLabel},
+		{Style: pal.Style(theme.Text, theme.Background, true), Text: st.StreamTitle},
+		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: strings.Join(parts, style.Separator)},
 	}
 
 	for i, line := range lines {
-		cv.Text(block.col, block.row+i, canvas.Fit(line.text, block.width), line.style, -1)
+		cv.Text(block.Col, block.Row+i, canvas.Fit(line.Text, block.Width), line.Style, -1)
 	}
 }

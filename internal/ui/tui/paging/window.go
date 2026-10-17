@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package paging
 
 import (
 	"iter"
@@ -12,18 +12,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// window holds a list the TUI loads lazily, one page at a time, such as the albums of a source.
+// Window holds a list the TUI loads lazily, one page at a time, such as the albums of a source.
 //
-// It is pure data. The caller fetches the pages missing names, reports each one back through
-// store or fail, and drops the arrivals of an older generation itself. Pages go in flight only
-// through missing, and store and fail drop any other arrival.
-type window[T any] struct {
+// It is pure data. The caller fetches the pages Missing names, reports each one back through
+// Store or Fail, and drops the arrivals of an older generation itself. Pages go in flight only
+// through Missing or Request, and Store and Fail drop any other arrival.
+type Window[T any] struct {
 	// pages holds the loaded pages by index. Page i holds the rows from i*size up to i*size+size.
 	pages map[int][]T
 	// loading holds the indexes of the pages requested but neither stored nor failed yet.
 	loading map[int]struct{}
 	// err is the last failure to load a page since the last reset, or nil. While it is set,
-	// missing requests nothing.
+	// Missing requests nothing.
 	err error
 	// size is how many rows a page holds.
 	size int
@@ -34,26 +34,26 @@ type window[T any] struct {
 
 // Paging of a window.
 const (
-	// defaultPageSize is how many rows a page holds unless the window is given another size.
-	defaultPageSize = 100
-	// prefetchRows is how many rows beyond the visible ones missing covers on each side of the
+	// DefaultPageSize is how many rows a page holds unless the window is given another size.
+	DefaultPageSize = 100
+	// prefetchRows is how many rows beyond the visible ones Missing covers on each side of the
 	// cursor, so scrolling rarely reaches a row that is still loading.
 	prefetchRows = 50
 )
 
-// newWindow returns an empty window whose total is unknown.
+// NewWindow returns an empty window whose total is unknown.
 //
 // Parameters:
-//   - size: how many rows a page holds. A size below 1 selects defaultPageSize.
+//   - size: how many rows a page holds. A size below 1 selects DefaultPageSize.
 //
 // Returns:
-//   - *window[T]: the window.
-func newWindow[T any](size int) *window[T] {
+//   - *Window[T]: the window.
+func NewWindow[T any](size int) *Window[T] {
 	if size < 1 {
-		size = defaultPageSize
+		size = DefaultPageSize
 	}
 
-	return &window[T]{
+	return &Window[T]{
 		pages:   map[int][]T{},
 		loading: map[int]struct{}{},
 		err:     nil,
@@ -62,7 +62,7 @@ func newWindow[T any](size int) *window[T] {
 	}
 }
 
-// missing returns the pages to fetch so the rows around the cursor are loaded, and marks them
+// Missing returns the pages to fetch so the rows around the cursor are loaded, and marks them
 // in flight.
 //
 // The rows it covers are the visible rows plus prefetchRows on each side of the cursor, up to
@@ -76,7 +76,7 @@ func newWindow[T any](size int) *window[T] {
 //
 // Returns:
 //   - []int: the indexes of the pages to fetch in ascending order, or nil when none are missing.
-func (w *window[T]) missing(cursor, visible int) []int {
+func (w *Window[T]) Missing(cursor, visible int) []int {
 	if w.err != nil {
 		return nil
 	}
@@ -109,7 +109,7 @@ func (w *window[T]) missing(cursor, visible int) []int {
 	return pages
 }
 
-// store records the arrival of a page that missing asked for.
+// Store records the arrival of a page that Missing asked for.
 //
 // It keeps a copy of at most size rows of the page. The total becomes the smallest of the
 // totals the pages report and the ends they imply: a page shorter than the page size ends the
@@ -120,7 +120,7 @@ func (w *window[T]) missing(cursor, visible int) []int {
 // Parameters:
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func (w *window[T]) store(index int, page sources.Page[T]) {
+func (w *Window[T]) Store(index int, page sources.Page[T]) {
 	if !w.land(index) {
 		return
 	}
@@ -138,14 +138,14 @@ func (w *window[T]) store(index int, page sources.Page[T]) {
 	}
 }
 
-// fail records that a page missing asked for could not be loaded. The page is no longer in
-// flight, and the error stops missing from requesting more until a reset. A failure for a page
+// Fail records that a page Missing asked for could not be loaded. The page is no longer in
+// flight, and the error stops Missing from requesting more until a reset. A failure for a page
 // that is not in flight, such as one requested before a reset, is ignored.
 //
 // Parameters:
 //   - index: the index of the page.
 //   - err: why the page could not be loaded.
-func (w *window[T]) fail(index int, err error) {
+func (w *Window[T]) Fail(index int, err error) {
 	if !w.land(index) {
 		return
 	}
@@ -153,7 +153,7 @@ func (w *window[T]) fail(index int, err error) {
 	w.err = err
 }
 
-// find returns the first loaded row that match reports, by its index in the listing.
+// Find returns the first loaded row that match reports, by its index in the listing.
 //
 // Parameters:
 //   - match: reports whether a row is the one looked for.
@@ -161,7 +161,7 @@ func (w *window[T]) fail(index int, err error) {
 // Returns:
 //   - int: the row's index, or 0 when no loaded row matches.
 //   - bool: whether a loaded row matches.
-func (w *window[T]) find(match func(row *T) bool) (int, bool) {
+func (w *Window[T]) Find(match func(row *T) bool) (int, bool) {
 	for _, index := range slices.Sorted(maps.Keys(w.pages)) {
 		rows := w.pages[index]
 
@@ -175,15 +175,15 @@ func (w *window[T]) find(match func(row *T) bool) (int, bool) {
 	return 0, false
 }
 
-// idle reports whether no page is in flight.
+// Idle reports whether no page is in flight.
 //
 // Returns:
 //   - bool: whether every page asked for has landed or failed.
-func (w *window[T]) idle() bool {
+func (w *Window[T]) Idle() bool {
 	return len(w.loading) == 0
 }
 
-// row returns one row of the listing.
+// Row returns one row of the listing.
 //
 // Parameters:
 //   - i: the index of the row.
@@ -194,7 +194,7 @@ func (w *window[T]) idle() bool {
 //     loaded yet are not.
 //
 //nolint:ireturn // T is the row type the caller names, not an interface.
-func (w *window[T]) row(i int) (T, bool) {
+func (w *Window[T]) Row(i int) (T, bool) {
 	var zero T
 
 	if i < 0 {
@@ -209,11 +209,11 @@ func (w *window[T]) row(i int) (T, bool) {
 	return rows[i%w.size], true
 }
 
-// all returns the rows that have loaded, page by page, in no particular order of the pages.
+// All returns the rows that have loaded, page by page, in no particular order of the pages.
 //
 // Returns:
 //   - [iter.Seq]: the rows.
-func (w *window[T]) all() iter.Seq[T] {
+func (w *Window[T]) All() iter.Seq[T] {
 	return func(yield func(T) bool) {
 		for _, rows := range w.pages {
 			for _, row := range rows {
@@ -225,13 +225,13 @@ func (w *window[T]) all() iter.Seq[T] {
 	}
 }
 
-// length returns how many rows the list holds, as far as the window knows.
+// Length returns how many rows the list holds, as far as the window knows.
 //
 // Returns:
 //   - int: the total once it is known, or else the rows up to the end of the furthest loaded
 //     page.
 //   - bool: whether more rows may follow, which holds while the total is unknown.
-func (w *window[T]) length() (int, bool) {
+func (w *Window[T]) Length() (int, bool) {
 	if w.total != sources.TotalUnknown {
 		return w.total, false
 	}
@@ -244,14 +244,14 @@ func (w *window[T]) length() (int, bool) {
 	return extent, true
 }
 
-// bound returns how many rows a list of the listing scrolls through: the rows the listing holds
+// Bound returns how many rows a list of the listing scrolls through: the rows the listing holds
 // once its total is known, and no bound while more may follow, since the rows past those that
 // loaded show that they are loading or failed to.
 //
 // Returns:
 //   - int: the rows, or [math.MaxInt] for no bound.
-func (w *window[T]) bound() int {
-	length, more := w.length()
+func (w *Window[T]) Bound() int {
+	length, more := w.Length()
 	if more {
 		return math.MaxInt
 	}
@@ -259,14 +259,14 @@ func (w *window[T]) bound() int {
 	return length
 }
 
-// lastPage returns the page that holds the last row once the total is known. It marks nothing
-// in flight. For G, the caller moves the cursor to the last row and lets missing ask for the
+// LastPage returns the page that holds the last row once the total is known. It marks nothing
+// in flight. For G, the caller moves the cursor to the last row and lets Missing ask for the
 // page.
 //
 // Returns:
 //   - int: the index of the last page, or 0 when there is none.
 //   - bool: whether the total is known and the listing holds any rows.
-func (w *window[T]) lastPage() (int, bool) {
+func (w *Window[T]) LastPage() (int, bool) {
 	if w.total < 1 {
 		return 0, false
 	}
@@ -274,18 +274,43 @@ func (w *window[T]) lastPage() (int, bool) {
 	return (w.total - 1) / w.size, true
 }
 
-// reset empties the window for a source switch or a refresh. It drops the loaded pages, the
+// Reset empties the window for a source switch or a refresh. It drops the loaded pages, the
 // in-flight marks, the total and the error, and keeps the page size.
 //
-// Store and fail ignore the late arrivals of pages that missing has not asked for again. A page
+// Store and Fail ignore the late arrivals of pages that Missing has not asked for again. A page
 // asked for again is in flight once more, so the caller must still drop arrivals from before
 // the reset by their generation.
-func (w *window[T]) reset() {
+func (w *Window[T]) Reset() {
 	clear(w.pages)
 	clear(w.loading)
 
 	w.err = nil
 	w.total = sources.TotalUnknown
+}
+
+// Err returns the last failure to load a page since the last reset.
+//
+// Returns:
+//   - error: the failure, or nil when no page has failed.
+func (w *Window[T]) Err() error {
+	return w.err
+}
+
+// Size returns how many rows a page holds.
+//
+// Returns:
+//   - int: the page size.
+func (w *Window[T]) Size() int {
+	return w.size
+}
+
+// Request marks one page in flight, for a caller that fetches a page Missing did not name, such
+// as a test that lands pages in an order of its own. Store and Fail then take its arrival.
+//
+// Parameters:
+//   - index: the index of the page.
+func (w *Window[T]) Request(index int) {
+	w.loading[index] = struct{}{}
 }
 
 // land clears the in-flight mark of a page.
@@ -295,7 +320,7 @@ func (w *window[T]) reset() {
 //
 // Returns:
 //   - bool: whether the page was in flight.
-func (w *window[T]) land(index int) bool {
+func (w *Window[T]) land(index int) bool {
 	_, ok := w.loading[index]
 	delete(w.loading, index)
 
@@ -306,7 +331,7 @@ func (w *window[T]) land(index int) bool {
 //
 // Parameters:
 //   - n: the row count a page reports or implies.
-func (w *window[T]) limit(n int) {
+func (w *Window[T]) limit(n int) {
 	if w.total == sources.TotalUnknown || n < w.total {
 		w.total = n
 	}

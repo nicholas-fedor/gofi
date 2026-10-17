@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // confirmed returns a confirm dialog that counts how often its action was taken.
@@ -78,9 +79,9 @@ func TestSettingsConfirmDraw(t *testing.T) {
 	taken := 0
 	dialog := confirmed(&taken)
 	pal := gofiPalette(t)
-	cv := canvas.New(120, 30, pal.base)
+	cv := canvas.New(120, 30, pal.Base)
 
-	dialog.draw(cv, &rect{col: 0, row: 0, width: 120, height: 30}, pal)
+	dialog.draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 120, Height: 30}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	assert.Contains(t, rows[11], "╭─ Remove ~/Music ─")

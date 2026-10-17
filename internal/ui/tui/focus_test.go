@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // Cells of the full layout the focus tests read.
@@ -110,7 +111,7 @@ func TestTabMovesFocus(t *testing.T) {
 				}
 			}
 
-			if tt.width < fullMinWidth {
+			if tt.width < layout.FullMinWidth {
 				assert.Equal(t, before, rig.m.frame().Render(), "tab changes nothing in the compact layout")
 			}
 		})
@@ -180,23 +181,23 @@ func TestSidebarFocusLook(t *testing.T) {
 			st := historyState()
 			vw := designView(t, "albums-120x36-sidebar-focus.txt")
 			cv := render(size[0], size[1], &st, &vw, pal)
-			selected := pal.style(theme.SelectionFg, theme.SelectionBg, false)
+			selected := pal.Style(theme.SelectionFg, theme.SelectionBg, false)
 
-			assert.Equal(t, pal.style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(0, fullTop))
-			assert.Equal(t, pal.style(theme.Accent, theme.Surface, true), cv.StyleAt(margin+1, fullTop))
-			assert.Equal(t, pal.style(theme.Border, theme.Background, false), cv.StyleAt(mainCol, fullTop))
-			assert.Equal(t, pal.style(theme.TextMuted, theme.Background, true), cv.StyleAt(mainCol+margin+1, fullTop))
+			assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(0, fullTop))
+			assert.Equal(t, pal.Style(theme.Accent, theme.Surface, true), cv.StyleAt(layout.Margin+1, fullTop))
+			assert.Equal(t, pal.Style(theme.Border, theme.Background, false), cv.StyleAt(mainCol, fullTop))
+			assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, true), cv.StyleAt(mainCol+layout.Margin+1, fullTop))
 
 			assert.Equal(t, selected, cv.StyleAt(1, radioRow), "no marker on the cursor's row")
 			assert.Equal(t, selected, cv.StyleAt(sidebarIconInset+1, radioRow))
-			assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(sidebarNameInset+1, radioRow))
-			assert.Equal(t, pal.style(theme.Accent, theme.SelectionBg, false), cv.StyleAt(1, albumsRow), "the open view's marker")
+			assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), cv.StyleAt(sidebarNameInset+1, radioRow))
+			assert.Equal(t, pal.Style(theme.Accent, theme.SelectionBg, false), cv.StyleAt(1, albumsRow), "the open view's marker")
 
-			assert.Equal(t, pal.theme.Color(theme.SelectionBg), cv.StyleAt(mainCol+2, radioRow).BG,
+			assert.Equal(t, pal.Theme.Color(theme.SelectionBg), cv.StyleAt(mainCol+2, radioRow).BG,
 				"the main panel's cursor keeps its colors")
 
-			if showsUpNext(size[0], size[1]) {
-				assert.Equal(t, pal.style(theme.Border, theme.Surface, false), cv.StyleAt(size[0]-upNextWidth, fullTop))
+			if layout.ShowsUpNext(size[0], size[1]) {
+				assert.Equal(t, pal.Style(theme.Border, theme.Surface, false), cv.StyleAt(size[0]-upNextWidth, fullTop))
 			}
 		})
 	}
@@ -215,8 +216,8 @@ func TestSourcesCardKeepsFocus(t *testing.T) {
 	pal := &rig.m.palette
 	_, card := rig.cellOf(t, "╭─ "+localName, fullTop)
 
-	assert.Equal(t, pal.style(theme.Border, theme.Background, false), cv.StyleAt(mainCol, fullTop))
-	assert.Equal(t, pal.style(theme.BorderFocus, theme.Background, false), cv.StyleAt(mainCol+1, card))
+	assert.Equal(t, pal.Style(theme.Border, theme.Background, false), cv.StyleAt(mainCol, fullTop))
+	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Background, false), cv.StyleAt(mainCol+1, card))
 }
 
 // TestUpNextFocus covers the Up next panel with focus at 200x50: its border in border-focus with
@@ -235,11 +236,11 @@ func TestUpNextFocus(t *testing.T) {
 	require.Equal(t, focusUpNext, rig.m.view.focus)
 
 	cv, pal := rig.m.frame(), &rig.m.palette
-	assert.Equal(t, pal.style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(panel, fullTop))
-	assert.Equal(t, pal.style(theme.Accent, theme.Surface, true), cv.StyleAt(panel+margin+1, fullTop))
-	assert.Equal(t, pal.style(theme.SelectionFg, theme.SelectionBg, true),
+	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(panel, fullTop))
+	assert.Equal(t, pal.Style(theme.Accent, theme.Surface, true), cv.StyleAt(panel+layout.Margin+1, fullTop))
+	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true),
 		cv.StyleAt(panel+1+upNextTitleInset, fullTop+1+playing), "the cursor starts on the current entry")
-	assert.Equal(t, pal.style(theme.Border, theme.Background, false), cv.StyleAt(mainCol, fullTop))
+	assert.Equal(t, pal.Style(theme.Border, theme.Background, false), cv.StyleAt(mainCol, fullTop))
 
 	pressAndLoad(t, rig.m, keyRune('j'))
 
@@ -258,14 +259,14 @@ func TestUpNextFocus(t *testing.T) {
 		long.Queue = append(long.Queue, entry)
 	}
 
-	small := newMouseRig(t, 200, fullMinHeight)
+	small := newMouseRig(t, 200, layout.FullMinHeight)
 	drain(t, small.m, send(small.m, stateMsg(long)))
 	pressAndLoad(t, small.m, keyCode(tea.KeyTab))
 	pressAndLoad(t, small.m, keyRune('G'))
 
 	rows := small.rows()
-	require.Less(t, upNextRows(fullMinHeight), len(long.Queue))
-	assert.Contains(t, rows[fullTop+upNextRows(fullMinHeight)], "Encore 18", "the panel scrolls to the cursor")
+	require.Less(t, upNextRows(layout.FullMinHeight), len(long.Queue))
+	assert.Contains(t, rows[fullTop+upNextRows(layout.FullMinHeight)], "Encore 18", "the panel scrolls to the cursor")
 }
 
 // TestKeepFocus covers the focus going back to the main panel when the Search view, a menu or
@@ -348,6 +349,6 @@ func TestUpNextFocusEmpty(t *testing.T) {
 	vw.focus, vw.nextList = focusUpNext, newQueueState(nil, nil)
 
 	cv := render(200, 50, &st, &vw, pal)
-	assert.Equal(t, pal.style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),
+	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(200-upNextWidth, fullTop),
 		"an empty queue still shows the focus")
 }

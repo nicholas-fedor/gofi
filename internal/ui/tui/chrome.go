@@ -8,6 +8,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // tab is one of the library sections in the tab strip.
@@ -132,20 +134,20 @@ func tabs() []tab {
 //   - box: what the search box shows.
 //   - place: where the search box goes on the top row.
 //   - pal: the styles to draw with.
-func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, place *rect, pal *palette) {
+func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, place *layout.Rect, pal *style.Palette) {
 	width := cv.Width()
-	boxEnd := place.col + place.width
+	boxEnd := place.Col + place.Width
 
-	cv.Fill(0, 0, width, 1, pal.style(theme.Text, theme.Surface, false))
+	cv.Fill(0, 0, width, 1, pal.Style(theme.Text, theme.Surface, false))
 
 	crumbsEnd := drawCrumbs(cv, crumbs, boxEnd-searchPadding-canvas.Width(shortPlaceholder)-crumbGap, pal)
-	boxCol := max(place.col, crumbsEnd+crumbGap)
+	boxCol := max(place.Col, crumbsEnd+crumbGap)
 
 	cv.Mark(boxCol, 0, boxEnd-boxCol, 1, searchBoxZone{})
 	drawSearchBox(cv, boxCol, boxEnd, box, pal)
 
-	cv.Text(width-helpOffset, 0, "?", pal.style(theme.TextMuted, theme.Surface, true), 1)
-	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.style(theme.TextDim, theme.Surface, false), -1)
+	cv.Text(width-helpOffset, 0, "?", pal.Style(theme.TextMuted, theme.Surface, true), 1)
+	cv.Text(width-helpOffset+helpTextGap, 0, helpCopy, pal.Style(theme.TextDim, theme.Surface, false), -1)
 	cv.Mark(width-helpOffset, 0, helpTextGap+canvas.Width(helpCopy), 1, helpZone{})
 }
 
@@ -156,9 +158,9 @@ func drawHeader(cv *canvas.Canvas, crumbs []string, box *searchBox, place *rect,
 //   - width: the window width.
 //
 // Returns:
-//   - rect: the box's place on the top row.
-func compactBoxPlace(width int) rect {
-	return rect{col: searchInset, row: 0, width: width - searchInset - searchInset, height: 1}
+//   - layout.Rect: the box's place on the top row.
+func compactBoxPlace(width int) layout.Rect {
+	return layout.Rect{Col: searchInset, Row: 0, Width: width - searchInset - searchInset, Height: 1}
 }
 
 // drawCrumbs draws the app name and the breadcrumb after it, with the last part in bold.
@@ -171,12 +173,12 @@ func compactBoxPlace(width int) rect {
 //
 // Returns:
 //   - int: the column just right of the breadcrumb.
-func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *palette) int {
-	col := margin + cv.Text(margin, 0, appName, pal.style(theme.Accent, theme.Surface, true), -1)
+func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *style.Palette) int {
+	col := layout.Margin + cv.Text(layout.Margin, 0, appName, pal.Style(theme.Accent, theme.Surface, true), -1)
 
 	for i, crumb := range crumbs {
-		col += cv.Text(col, 0, crumbSeparator, pal.style(theme.TextDim, theme.Surface, false), -1)
-		col += cv.Text(col, 0, canvas.Fit(crumb, end-col), pal.style(theme.Text, theme.Surface, i == len(crumbs)-1), -1)
+		col += cv.Text(col, 0, crumbSeparator, pal.Style(theme.TextDim, theme.Surface, false), -1)
+		col += cv.Text(col, 0, canvas.Fit(crumb, end-col), pal.Style(theme.Text, theme.Surface, i == len(crumbs)-1), -1)
 	}
 
 	return col
@@ -189,18 +191,18 @@ func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *palette) int {
 //   - row: the row to draw on.
 //   - active: the open tab.
 //   - pal: the styles to draw with.
-func drawTabs(cv *canvas.Canvas, row int, active tab, pal *palette) {
-	cv.Fill(0, row, cv.Width(), 1, pal.style(theme.Text, theme.Surface, false))
+func drawTabs(cv *canvas.Canvas, row int, active tab, pal *style.Palette) {
+	cv.Fill(0, row, cv.Width(), 1, pal.Style(theme.Text, theme.Surface, false))
 
 	col := tabsCol
 
 	for _, each := range tabs() {
-		numberStyle := pal.style(theme.TextDim, theme.Surface, false)
-		nameStyle := pal.style(theme.Text, theme.Surface, false)
+		numberStyle := pal.Style(theme.TextDim, theme.Surface, false)
+		nameStyle := pal.Style(theme.Text, theme.Surface, false)
 
 		if each == active {
-			numberStyle = pal.style(theme.SelectionFg, theme.SelectionBg, false)
-			nameStyle = pal.style(theme.SelectionFg, theme.SelectionBg, true)
+			numberStyle = pal.Style(theme.SelectionFg, theme.SelectionBg, false)
+			nameStyle = pal.Style(theme.SelectionFg, theme.SelectionBg, true)
 		}
 
 		// Each tab is " N Name ", with tabGap cells between tabs.

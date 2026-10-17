@@ -6,6 +6,8 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // searchBox is what the search box in the header shows.
@@ -28,8 +30,6 @@ type searchBox struct {
 const (
 	// glyphInputEdge marks the left edge of the search box while it is the search input.
 	glyphInputEdge = "▎"
-	// glyphCaret follows the query in the search input.
-	glyphCaret = "▏"
 	// caretCells is the width of the caret.
 	caretCells = 1
 	// shortPlaceholder is the hint in a search box too narrow for searchPlaceholder, such as the
@@ -74,42 +74,42 @@ func boxOf(vw *view) searchBox {
 //   - end: the column just right of the box.
 //   - box: what the box shows.
 //   - pal: the styles to draw with.
-func drawSearchBox(cv *canvas.Canvas, col, end int, box *searchBox, pal *palette) {
-	cv.Fill(col, 0, end-col, 1, pal.style(theme.Text, theme.SurfaceAlt, false))
-	cv.Text(col+1, 0, "/", pal.style(theme.Accent, theme.SurfaceAlt, true), 1)
+func drawSearchBox(cv *canvas.Canvas, col, end int, box *searchBox, pal *style.Palette) {
+	cv.Fill(col, 0, end-col, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))
+	cv.Text(col+1, 0, "/", pal.Style(theme.Accent, theme.SurfaceAlt, true), 1)
 
 	textCol := col + searchTextCol
 
 	if !box.open {
-		hint := pal.style(theme.TextDim, theme.SurfaceAlt, false)
+		hint := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
 		cv.Text(textCol, 0, placeholderFor(end-col-searchPadding), hint, -1)
 
 		return
 	}
 
-	accent := pal.style(theme.Accent, theme.SurfaceAlt, false)
+	accent := pal.Style(theme.Accent, theme.SurfaceAlt, false)
 	cv.Text(col, 0, glyphInputEdge, accent, 1)
 
 	kind := ""
 	if box.kind != "" {
-		kind = separator + box.kind
+		kind = style.Separator + box.kind
 	}
 
 	// The scope, the kind and the arrow take up to half the box, so the query keeps the rest.
-	scope := canvas.Fit(box.scope, (end-col)/halves-canvas.Width(kind+menuArrow)) + kind + menuArrow
+	scope := canvas.Fit(box.scope, (end-col)/layout.Halves-canvas.Width(kind+style.MenuArrow)) + kind + style.MenuArrow
 	scopeCol := end - scopeEndGap - canvas.Width(scope)
-	cv.Text(scopeCol, 0, scope, pal.style(theme.TextMuted, theme.SurfaceAlt, false), -1)
+	cv.Text(scopeCol, 0, scope, pal.Style(theme.TextMuted, theme.SurfaceAlt, false), -1)
 	cv.Mark(scopeCol, 0, canvas.Width(scope), 1, searchScopeZone{})
 
 	query := canvas.FitTail(box.query, scopeCol-scopeGap-caretCells-textCol)
-	caretCol := textCol + cv.Text(textCol, 0, query, pal.style(theme.Text, theme.SurfaceAlt, false), -1)
+	caretCol := textCol + cv.Text(textCol, 0, query, pal.Style(theme.Text, theme.SurfaceAlt, false), -1)
 
-	caret := pal.style(theme.TextDim, theme.SurfaceAlt, false)
+	caret := pal.Style(theme.TextDim, theme.SurfaceAlt, false)
 	if box.typing {
 		caret = accent
 	}
 
-	cv.Text(caretCol, 0, glyphCaret, caret, caretCells)
+	cv.Text(caretCol, 0, style.GlyphCaret, caret, caretCells)
 }
 
 // placeholderFor returns the hint of an empty search box.

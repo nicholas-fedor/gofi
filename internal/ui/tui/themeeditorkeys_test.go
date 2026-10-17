@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // TestThemeEditorCancel covers esc closing an editor with no changes at once, and asking first
@@ -20,13 +21,13 @@ import (
 func TestThemeEditorCancel(t *testing.T) {
 	t.Parallel()
 
-	_, closed := newBoardEditor(t, "gofi-dark").key(escKey, "")
+	_, closed := newBoardEditor(t, "gofi-dark").key(keymap.Esc, "")
 	assert.True(t, closed, "nothing changed, so esc closes at once")
 
-	for _, back := range []string{cancelKey, escKey} {
+	for _, back := range []string{keymap.Cancel, keymap.Esc} {
 		editor := editorBoard(t, boardAccent)
 
-		_, closed = editor.key(escKey, "")
+		_, closed = editor.key(keymap.Esc, "")
 		assert.False(t, closed)
 		require.NotNil(t, editor.confirm)
 		assert.Equal(t, discardTitle, editor.confirm.title)
@@ -41,12 +42,12 @@ func TestThemeEditorCancel(t *testing.T) {
 
 	for name, discard := range map[string]func(*themeEditor) bool{
 		"y": func(editor *themeEditor) bool {
-			_, shut := editor.key(confirmKey, "y")
+			_, shut := editor.key(keymap.Confirm, "y")
 
 			return shut
 		},
 		"enter": func(editor *themeEditor) bool {
-			_, shut := editor.key(enterKey, "")
+			_, shut := editor.key(keymap.Enter, "")
 
 			return shut
 		},
@@ -57,7 +58,7 @@ func TestThemeEditorCancel(t *testing.T) {
 		},
 	} {
 		editor := editorBoard(t, boardAccent)
-		editor.key(escKey, "")
+		editor.key(keymap.Esc, "")
 		assert.True(t, discard(editor), "%s discards", name)
 	}
 
@@ -129,7 +130,7 @@ func TestThemeEditorPaste(t *testing.T) {
 	editor.paste("#FFFFFF")
 	assert.Equal(t, "#FFFFFF", editor.values[theme.Background])
 
-	editor.key(escKey, "")
+	editor.key(keymap.Esc, "")
 	require.NotNil(t, editor.confirm)
 	editor.paste("#000000")
 	assert.Equal(t, "#FFFFFF", editor.values[theme.Background])

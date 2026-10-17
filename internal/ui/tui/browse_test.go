@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // newCompactModel builds an 80x24 model browsing the design albums of the local files, with
@@ -69,14 +70,14 @@ func TestBrowseKeys(t *testing.T) {
 
 	for _, step := range steps {
 		pressAndLoad(t, m, step.key)
-		assert.Equal(t, step.cursor, m.view.shelf.albumList.cursor, step.key.String())
+		assert.Equal(t, step.cursor, m.view.shelf.albumList.Cursor, step.key.String())
 	}
 
 	press(t, m, tabPress(tabQueue))
 	assert.Equal(t, tabQueue, m.view.tab)
 
 	press(t, m, keyRune('j'))
-	assert.Equal(t, 0, m.view.shelf.albumList.cursor, "other tabs leave the album cursor alone")
+	assert.Equal(t, 0, m.view.shelf.albumList.Cursor, "other tabs leave the album cursor alone")
 
 	assert.Nil(t, press(t, m, keyRune(']')), "the Queue tab keeps the source")
 	assert.Equal(t, localName, m.view.shelf.source)
@@ -96,15 +97,15 @@ func TestEndKeyLoadsLastPage(t *testing.T) {
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	drain(t, m, cmd)
 
-	last, ok := m.view.shelf.albums.lastPage()
+	last, ok := m.view.shelf.albums.LastPage()
 	require.True(t, ok)
 	assert.Equal(t, 10, last)
 
 	pressAndLoad(t, m, keyRune('G'))
-	assert.Equal(t, 1089, m.view.shelf.albumList.cursor)
+	assert.Equal(t, 1089, m.view.shelf.albumList.Cursor)
 	assert.Equal(t, []int{0, 1000}, files.offsets(), "one request, at the last offset")
 
-	_, ok = m.view.shelf.albums.row(1089)
+	_, ok = m.view.shelf.albums.Row(1089)
 	assert.True(t, ok)
 }
 
@@ -119,9 +120,9 @@ func TestSwitchSource(t *testing.T) {
 	pressAndLoad(t, m, keyRune(']'))
 
 	assert.Equal(t, "server 1", m.view.shelf.source)
-	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.shelf.albumList)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, m.view.shelf.albumList)
 
-	length, _ := m.view.shelf.albums.length()
+	length, _ := m.view.shelf.albums.Length()
 	assert.Equal(t, 30, length)
 
 	pressAndLoad(t, m, keyRune('['))
@@ -149,7 +150,7 @@ func TestAlbumActions(t *testing.T) {
 	}}
 	items := albumQueue(files.tracks)
 
-	m.view.shelf.albumList.cursor = 2
+	m.view.shelf.albumList.Cursor = 2
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
@@ -170,7 +171,7 @@ func TestAlbumActions(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune('['))
 
-	m.view.shelf.albumList.cursor = 2
+	m.view.shelf.albumList.Cursor = 2
 	files.err = errRefused
 
 	msg, ok := press(t, m, keyRune('a')).(tracksMsg)
@@ -194,7 +195,7 @@ func TestRefreshSource(t *testing.T) {
 	require.NotNil(t, old)
 
 	_, gen := m.lineup.generation()
-	m.view.shelf.albumList.cursor = 5
+	m.view.shelf.albumList.Cursor = 5
 
 	_, fresh := m.Update(tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
 	require.NotNil(t, fresh)
@@ -202,7 +203,7 @@ func TestRefreshSource(t *testing.T) {
 	_, next := m.lineup.generation()
 	assert.Equal(t, gen+1, next, "ctrl+r starts a new generation")
 	assert.Equal(t, 1, cached.refreshes, "ctrl+r empties the source's cache")
-	assert.Equal(t, list{cursor: 0, offset: 0}, m.view.shelf.albumList)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, m.view.shelf.albumList)
 
 	stale := old()
 	require.ErrorIs(t, files.albumCtxErrs[0], context.Canceled, "the refresh canceled the old request")
@@ -215,13 +216,13 @@ func TestRefreshSource(t *testing.T) {
 		assert.Nil(t, cmd)
 	}
 
-	length, more := m.view.shelf.albums.length()
+	length, more := m.view.shelf.albums.Length()
 	assert.Zero(t, length, "no page from before the refresh landed")
 	assert.True(t, more)
 
 	drain(t, m, fresh)
 
-	length, more = m.view.shelf.albums.length()
+	length, more = m.view.shelf.albums.Length()
 	assert.Equal(t, 40, length)
 	assert.False(t, more)
 	assert.Equal(t, []int{0, 0}, files.offsets())
@@ -251,7 +252,7 @@ func TestRefreshRetriesFailure(t *testing.T) {
 
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
 
-	require.NoError(t, m.view.shelf.albums.err)
+	require.NoError(t, m.view.shelf.albums.Err())
 	assert.NotContains(t, m.View().Content, "load failed")
 	assert.Len(t, server.queries, 2, "the refresh asks again")
 
@@ -269,35 +270,6 @@ func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 
 	assert.Nil(t, m.openDetail())
 	assert.Nil(t, m.addAlbum())
-}
-
-// TestMoved covers cursor movement clamping to the list.
-func TestMoved(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name                       string
-		key                        string
-		cursor, count, page, wants int
-	}{
-		{name: "down", key: "j", cursor: 0, count: 3, page: 0, wants: 1},
-		{name: "down at the end", key: "down", cursor: 2, count: 3, page: 0, wants: 2},
-		{name: "up at the top", key: "up", cursor: 0, count: 3, page: 0, wants: 0},
-		{name: "end", key: "end", cursor: 0, count: 3, page: 0, wants: 2},
-		{name: "home", key: "home", cursor: 2, count: 3, page: 0, wants: 0},
-		{name: "page down past the end", key: "pgdown", cursor: 1, count: 3, page: 10, wants: 2},
-		{name: "page up past the top", key: "pgup", cursor: 1, count: 3, page: 10, wants: 0},
-		{name: "empty list", key: "j", cursor: 4, count: 0, page: 0, wants: 0},
-		{name: "other key clamps", key: "x", cursor: 9, count: 3, page: 0, wants: 2},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.wants, moved(tt.cursor, tt.count, tt.page, tt.key))
-		})
-	}
 }
 
 // TestTrackReports covers loading an album's tracks for play or add setting the status of its

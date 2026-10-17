@@ -7,6 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Layout of the Link Last.fm dialog's steps after the form, from their boards.
@@ -53,16 +55,16 @@ func (d *lastfmDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *lastfmDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *lastfmDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	switch d.phase {
 	case lastfmWaiting:
 		d.drawWaiting(cv, area, pal)
 	case lastfmDone:
 		box := drawFlowDialog(cv, area, lastfmTitle, linkWidth, lastfmDoneHeight, pal)
-		col, width := box.col+dialogInset, box.width-dialogInsets
+		col, width := box.Col+dialogInset, box.Width-dialogInsets
 
-		drawStatus(cv, col, box.row+formTop, width, &d.status, pal)
-		drawButtonRow(cv, &rect{col: col, row: box.row + lastfmDoneButtonRow, width: width, height: 1}, nil,
+		drawStatus(cv, col, box.Row+formTop, width, &d.status, pal)
+		drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmDoneButtonRow, Width: width, Height: 1}, nil,
 			[]button{{tag: formZone{index: 0}, label: doneCopy, kind: buttonPrimary, focused: d.focus.at == 0}}, pal)
 	case lastfmForm:
 		d.drawForm(cv, area, pal)
@@ -78,7 +80,7 @@ func (d *lastfmDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *lastfmDialog) drawForm(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *lastfmDialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, lastfmTitle, linkWidth, linkFormHeight(lastfmFormFields), pal)
 	at := d.focus.at
 
@@ -108,13 +110,13 @@ func (d *lastfmDialog) drawForm(cv *canvas.Canvas, area *rect, pal *palette) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *lastfmDialog) drawWaiting(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *lastfmDialog) drawWaiting(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, lastfmTitle, linkWidth, lastfmWaitHeight, pal)
-	col, width := box.col+dialogInset, box.width-dialogInsets
+	col, width := box.Col+dialogInset, box.Width-dialogInsets
 
 	drawLinkIntro(cv, &box, plexOpenCopy, lastfmAuthPageCopy, lastfmAllowCopy, pal)
-	drawStatus(cv, col, box.row+lastfmWaitStatusRow, width, &d.status, pal)
-	drawButtonRow(cv, &rect{col: col, row: box.row + lastfmWaitButtonsRow, width: width, height: 1},
+	drawStatus(cv, col, box.Row+lastfmWaitStatusRow, width, &d.status, pal)
+	drawButtonRow(cv, &layout.Rect{Col: col, Row: box.Row + lastfmWaitButtonsRow, Width: width, Height: 1},
 		[]button{{
 			tag: formZone{index: lastfmCopyControl}, label: copyLinkCopy, kind: buttonSecondary,
 			focused: d.focus.at == lastfmCopyControl,

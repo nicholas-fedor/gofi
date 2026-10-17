@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls
@@ -79,7 +80,7 @@ type browseState struct {
 	// lists holds the tag, country and language lists the pickers offer, by picker.
 	lists map[pickKind]*browseList
 	// results holds the stations of the query that have loaded.
-	results *window[browser.Station]
+	results *paging.Window[browser.Station]
 	// asked is the search text the results are for.
 	asked string
 	// filters are the tag, country, language, codec and sort the query asks for.
@@ -89,7 +90,7 @@ type browseState struct {
 	// picker is the picker whose menu is open, if any.
 	picker browsePicker
 	// pos is the cursor and the first visible row.
-	pos list
+	pos paging.Position
 	// rows is how many stations fit below the table header, or 0 when not known yet.
 	rows int
 	// gen numbers the queries, so the answers to an older one are dropped.
@@ -149,10 +150,10 @@ var (
 func newBrowseState(finder *radioFinder, player queuer, run runFunc) *browseState {
 	return &browseState{
 		finder: *finder, player: player, run: run, ctx: nil, cancel: nil, lists: make(map[pickKind]*browseList),
-		results: newWindow[browser.Station](defaultPageSize), asked: "", query: newTextField(""),
+		results: paging.NewWindow[browser.Station](paging.DefaultPageSize), asked: "", query: newTextField(""),
 		filters: browseFilters{tag: "", country: "", language: "", codec: "", sort: browsePopular},
-		picker:  browsePicker{kind: pickTag, cursor: 0, open: false}, pos: list{cursor: 0, offset: 0}, rows: 0,
-		gen: 0, typed: 0, typing: false,
+		picker:  browsePicker{kind: pickTag, cursor: 0, open: false}, pos: paging.Position{Cursor: 0, Offset: 0},
+		rows: 0, gen: 0, typed: 0, typing: false,
 	}
 }
 
@@ -166,12 +167,12 @@ func (s *browseState) fetch() tea.Cmd {
 		return nil
 	}
 
-	pages := s.results.missing(s.pos.cursor, s.rows)
+	pages := s.results.Missing(s.pos.Cursor, s.rows)
 	if len(pages) == 0 {
 		return nil
 	}
 
-	ctx, dir, gen, size := s.ctx, s.finder.dir, s.gen, s.results.size
+	ctx, dir, gen, size := s.ctx, s.finder.dir, s.gen, s.results.Size()
 	cmds := make([]tea.Cmd, 0, len(pages))
 
 	for _, index := range pages {
@@ -209,12 +210,12 @@ func (s *browseState) land(msg *browsePageMsg) tea.Cmd {
 	}
 
 	if msg.err != nil {
-		s.results.fail(msg.index, msg.err)
+		s.results.Fail(msg.index, msg.err)
 
 		return nil
 	}
 
-	s.results.store(msg.index, sources.Page[browser.Station]{Items: msg.found, Total: sources.TotalUnknown})
+	s.results.Store(msg.index, sources.Page[browser.Station]{Items: msg.found, Total: sources.TotalUnknown})
 
 	return s.fetch()
 }
@@ -227,10 +228,10 @@ func (s *browseState) land(msg *browsePageMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *browseState) move(key string) tea.Cmd {
-	length, _ := s.results.length()
+	length, _ := s.results.Length()
 
-	s.pos.cursor = moved(s.pos.cursor, length, s.rows, key)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, length)
+	s.pos.Cursor = paging.Moved(s.pos.Cursor, length, s.rows, key)
+	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, length)
 
 	return s.fetch()
 }
@@ -243,9 +244,9 @@ func (s *browseState) move(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *browseState) point(index int) tea.Cmd {
-	length, _ := s.results.length()
+	length, _ := s.results.Length()
 
-	s.pos.point(min(index, max(length-1, 0)), s.rows, length)
+	s.pos.Point(min(index, max(length-1, 0)), s.rows, length)
 
 	return s.fetch()
 }
@@ -258,10 +259,10 @@ func (s *browseState) point(index int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the pages the taller list may now show, or nil.
 func (s *browseState) resize(rows int) tea.Cmd {
-	length, _ := s.results.length()
+	length, _ := s.results.Length()
 
 	s.rows = max(rows, 0)
-	s.pos.offset = scrolled(s.pos.offset, s.pos.cursor, s.rows, length)
+	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, length)
 
 	return s.fetch()
 }
@@ -278,9 +279,9 @@ func (s *browseState) restart() tea.Cmd {
 
 	s.asked = s.query.text()
 
-	s.results.reset()
+	s.results.Reset()
 
-	s.pos = list{cursor: 0, offset: 0}
+	s.pos = paging.Position{Cursor: 0, Offset: 0}
 	//nolint:fatcontext // Each query derives from the root context, never from the last query's.
 	s.ctx, s.cancel = context.WithCancel(s.finder.root)
 
@@ -306,7 +307,7 @@ func (s *browseState) start() tea.Cmd {
 //   - browser.Station: the station.
 //   - bool: whether a loaded station is under the cursor.
 func (s *browseState) station() (browser.Station, bool) {
-	return s.results.row(s.pos.cursor)
+	return s.results.Row(s.pos.Cursor)
 }
 
 // update takes in the messages of Browse: the pages of its queries, the pauses in typing and

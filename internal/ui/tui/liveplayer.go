@@ -6,8 +6,10 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // Live player copy, from the 120x36 Radio board and the player bar states.
@@ -21,9 +23,9 @@ const (
 	listeningSuffix = " listening"
 	// reconnectingText takes the listening time's place while a station whose connection
 	// dropped redials.
-	reconnectingText = "◐ reconnecting"
+	reconnectingText = style.GlyphLoading + " reconnecting"
 	// reconnectingShort is reconnectingText where it does not fit.
-	reconnectingShort = "◐"
+	reconnectingShort = style.GlyphLoading
 )
 
 // liveStream returns what to show about the current entry's live stream: what the stream said
@@ -63,7 +65,7 @@ func liveStream(st *playback.State) (playback.Stream, bool) {
 //   - width: the width of the span in cells.
 //   - st: the playback state, whose position is how long the stream has played.
 //   - pal: the styles to draw with.
-func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *palette) {
+func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal *style.Palette) {
 	end := col + width
 	if col+canvas.Width(liveBadge) > end {
 		return
@@ -73,22 +75,22 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 
 	// One blank cell keeps the time off the badge.
 	at := used + 1
-	elapsed := clock(st.Position)
-	texts, style := liveTimes(st, pal, elapsed+listeningSuffix, elapsed)
+	elapsed := format.Clock(st.Position)
+	texts, paint := liveTimes(st, pal, elapsed+listeningSuffix, elapsed)
 
 	for _, text := range texts {
 		if at+canvas.Width(text) <= end {
-			used = at + cv.Text(at, row, text, style, -1)
+			used = at + cv.Text(at, row, text, paint, -1)
 
 			break
 		}
 	}
 
 	stream, _ := liveStream(st)
-	format := streamFormatText(&stream)
+	encoding := streamFormatText(&stream)
 
-	if start := end - canvas.Width(format); format != "" && start >= used+gutter {
-		cv.Text(start, row, format, pal.dim, -1)
+	if start := end - canvas.Width(encoding); encoding != "" && start >= used+gutter {
+		cv.Text(start, row, encoding, pal.Dim, -1)
 	}
 }
 
@@ -105,12 +107,12 @@ func drawLiveRow(cv *canvas.Canvas, col, row, width int, st *playback.State, pal
 //   - end: the column just right of the badge.
 //   - st: the playback state to show.
 //   - pal: the styles to draw with.
-func drawLiveTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *palette) {
-	texts, style := liveTimes(st, pal, clock(st.Position))
+func drawLiveTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.State, pal *style.Palette) {
+	texts, paint := liveTimes(st, pal, format.Clock(st.Position))
 
 	for _, text := range texts {
 		if col+canvas.Width(text) < tr.shuffleCol() {
-			cv.Text(col, tr.row, text, style, -1)
+			cv.Text(col, tr.row, text, paint, -1)
 
 			break
 		}
@@ -130,14 +132,14 @@ func drawLiveTimes(cv *canvas.Canvas, tr transport, col, end int, st *playback.S
 //   - row: the row to draw on.
 //   - st: the playback state.
 //   - pal: the styles to draw with.
-func drawLiveDescription(cv *canvas.Canvas, start, end, row int, st *playback.State, pal *palette) {
+func drawLiveDescription(cv *canvas.Canvas, start, end, row int, st *playback.State, pal *style.Palette) {
 	stream, ok := liveStream(st)
 	if !ok || end <= start {
 		return
 	}
 
 	text := canvas.Fit(stream.Description, end-start)
-	cv.Text(end-canvas.Width(text), row, text, pal.dim, -1)
+	cv.Text(end-canvas.Width(text), row, text, pal.Dim, -1)
 }
 
 // liveTimes returns the texts that show how long a live stream has played, longest first, with
@@ -152,9 +154,9 @@ func drawLiveDescription(cv *canvas.Canvas, start, end, row int, st *playback.St
 // Returns:
 //   - []string: the texts to try in turn.
 //   - canvas.Style: the style to draw them in.
-func liveTimes(st *playback.State, pal *palette, times ...string) ([]string, canvas.Style) {
+func liveTimes(st *playback.State, pal *style.Palette, times ...string) ([]string, canvas.Style) {
 	if st.Reconnecting {
-		return []string{reconnectingText, reconnectingShort}, pal.accent
+		return []string{reconnectingText, reconnectingShort}, pal.Accent
 	}
 
 	return elapsedTexts(st, pal, times...)
@@ -167,8 +169,8 @@ func liveTimes(st *playback.State, pal *palette, times ...string) ([]string, can
 //
 // Returns:
 //   - canvas.Style: bold accent foreground text on the accent.
-func liveBadgeStyle(pal *palette) canvas.Style {
-	return pal.style(theme.AccentFg, theme.Accent, true)
+func liveBadgeStyle(pal *style.Palette) canvas.Style {
+	return pal.Style(theme.AccentFg, theme.Accent, true)
 }
 
 // unlistedStatus returns the status of a source the sidebar does not list, such as internet

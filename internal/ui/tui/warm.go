@@ -268,11 +268,11 @@ func (m *Model) cursorItem() warmTarget {
 		return none
 	case vw.tab == tabPlaylists:
 		detail := vw.lists.shelf.detail
-		if detail == nil || detail.pos.cursor >= len(detail.tracks) {
+		if detail == nil || detail.pos.Cursor >= len(detail.tracks) {
 			return none
 		}
 
-		track := &detail.tracks[detail.pos.cursor]
+		track := &detail.tracks[detail.pos.Cursor]
 
 		return warmTarget{key: track.Source, ref: track.Ref}
 	case vw.tab == tabQueue:

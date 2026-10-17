@@ -7,6 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // click focuses the control at a place in the focus order, and presses it when it is a button,
@@ -39,7 +41,7 @@ func (d *subsonicEditDialog) click(at int) (tea.Cmd, bool) {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *subsonicEditDialog) draw(cv *canvas.Canvas, area *rect, pal *palette) {
+func (d *subsonicEditDialog) draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := drawFlowDialog(cv, area, d.title, subsonicWidth, formHeight(subsonicEditFields), pal)
 	at := d.focus.at
 

@@ -10,44 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-)
-
-// Keys more than one view binds, as [tea.KeyPressMsg.String] names them.
-const (
-	// enterKey plays or opens what the cursor is on, in every list.
-	enterKey = "enter"
-	// escKey goes back, or closes what is open.
-	escKey = "esc"
-	// quitKey quits from anywhere, even while a menu, a dialog or an overlay takes the other
-	// keys.
-	quitKey = "ctrl+c"
-	// spaceKey plays and pauses.
-	spaceKey = "space"
-	// shuffleKey turns shuffle on and off, from the players' shuffle control too.
-	shuffleKey = "s"
-	// repeatKey moves to the next repeat mode, from the players' and the Queue view's repeat
-	// controls too.
-	repeatKey = "r"
-	// upKey moves a list cursor up.
-	upKey = "up"
-	// downKey moves a list cursor down.
-	downKey = "down"
-	// leftKey seeks back, or moves left where a view lays its rows out across, such as the
-	// Artists view's columns and the Albums grid's cards.
-	leftKey = "left"
-	// rightKey seeks forward, or moves right where a view lays its rows out across.
-	rightKey = "right"
-	// nextPanelKey moves the focus to the next panel of the full layout. It moves the Search view's
-	// focus from the input to the results, and a dialog's focus to its next control.
-	nextPanelKey = "tab"
-	// addKey adds what the cursor is on to the queue, such as an album, an artist's tracks or a
-	// track.
-	addKey = "a"
-	// addAlbumKey adds the album the cursor is in to the queue, or every album of the artist
-	// the cursor is on.
-	addAlbumKey = "A"
-	// addAlbumShiftKey is addAlbumKey as a terminal reports it without its text.
-	addAlbumShiftKey = "shift+a"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // call turns a controller call into a command that reports its failure as an errMsg.
@@ -77,14 +42,14 @@ func (m *Model) call(fn func(ctx context.Context) error) tea.Cmd {
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) adjust(key string) tea.Cmd {
 	switch key {
-	case leftKey, rightKey, "shift+left", "shift+right":
+	case keymap.Left, keymap.Right, "shift+left", "shift+right":
 		return m.seek(key)
 	case "+", "=", "-":
 		return m.volume(key)
 	case "m":
 		return m.mute()
 	default:
-		if browses(modeFor(m.width, m.height)) {
+		if layout.Browses(layout.For(m.width, m.height)) {
 			return m.browse(key)
 		}
 
@@ -135,7 +100,7 @@ func (m *Model) key(key string) tea.Cmd {
 	switch key {
 	case "q", "ctrl+c":
 		return tea.Quit
-	case refreshKey:
+	case keymap.Refresh:
 		return m.refreshSource()
 	case "space":
 		return m.call(m.ctrl.Toggle)
@@ -164,11 +129,11 @@ func (m *Model) key(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the jump command for enter, or nil.
 func (m *Model) upNextKey(key string) tea.Cmd {
-	if key == enterKey {
+	if key == keymap.Enter {
 		return m.jump()
 	}
 
-	m.view.cursor = moved(m.view.cursor, len(upNext(&m.state)), 0, key)
+	m.view.cursor = paging.Moved(m.view.cursor, len(upNext(&m.state)), 0, key)
 
 	return nil
 }
@@ -198,7 +163,7 @@ func (m *Model) mute() tea.Cmd {
 //   - tea.Cmd: the seek command.
 func (m *Model) seek(key string) tea.Cmd {
 	step := map[string]time.Duration{
-		leftKey: -seekStep, rightKey: seekStep, "shift+left": -seekJump, "shift+right": seekJump,
+		keymap.Left: -seekStep, keymap.Right: seekStep, "shift+left": -seekJump, "shift+right": seekJump,
 	}[key]
 	target := max(m.state.Position+step, 0)
 

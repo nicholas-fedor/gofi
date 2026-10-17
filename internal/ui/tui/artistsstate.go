@@ -10,6 +10,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // artistsPane is one column of the Artists view.
@@ -57,9 +58,9 @@ type artistsState struct {
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
 	// artists holds the artists of the listed source that have loaded, sorted by name.
-	artists *window[sources.Artist]
+	artists *paging.Window[sources.Artist]
 	// albums holds the albums of the picked artist that have loaded.
-	albums *window[sources.Album]
+	albums *paging.Window[sources.Album]
 	// log receives the failures to load.
 	log *zerolog.Logger
 	// artist is the artist whose albums the Albums column lists.
@@ -73,11 +74,11 @@ type artistsState struct {
 	// tracks holds the tracks of the picked album, in disc and track order.
 	tracks []sources.Track
 	// artistList is the cursor and scroll position of the Artists column.
-	artistList list
+	artistList paging.Position
 	// albumList is the cursor and scroll position of the Albums column.
-	albumList list
+	albumList paging.Position
 	// trackList is the cursor and scroll position of the Tracks column.
-	trackList list
+	trackList paging.Position
 	// gen is the generation of the source set the listing belongs to, or 0 before the view
 	// first opens.
 	gen uint64
@@ -119,18 +120,18 @@ func newArtistsState(
 ) *artistsState {
 	return &artistsState{
 		lineup: lineup, sort: sort, ctrl: ctrl, run: run, call: call, browser: nil, lister: nil, tracksErr: nil,
-		artists: newWindow[sources.Artist](defaultPageSize), albums: newWindow[sources.Album](defaultPageSize),
-		log: log, artist: artistsPick{ctx: nil, cancel: nil, ref: "", seq: 0},
-		album: artistsPick{ctx: nil, cancel: nil, ref: "", seq: 0}, sourceKey: "", source: "", tracks: nil,
-		artistList: list{cursor: 0, offset: 0}, albumList: list{cursor: 0, offset: 0},
-		trackList: list{cursor: 0, offset: 0}, gen: 0, rows: 0, focus: artistsPaneArtists, tracksDone: false,
+		artists: paging.NewWindow[sources.Artist](paging.DefaultPageSize), log: log,
+		albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), sourceKey: "", source: "", tracks: nil,
+		artist: artistsPick{ctx: nil, cancel: nil, ref: "", seq: 0}, artistList: paging.Position{Cursor: 0, Offset: 0},
+		album: artistsPick{ctx: nil, cancel: nil, ref: "", seq: 0}, albumList: paging.Position{Cursor: 0, Offset: 0},
+		trackList: paging.Position{Cursor: 0, Offset: 0}, gen: 0, rows: 0, focus: artistsPaneArtists, tracksDone: false,
 	}
 }
 
 // clearTracks empties the Tracks column for a new album pick.
 func (s *artistsState) clearTracks() {
 	s.tracks, s.tracksErr, s.tracksDone = nil, nil, false
-	s.trackList = list{cursor: 0, offset: 0}
+	s.trackList = paging.Position{Cursor: 0, Offset: 0}
 }
 
 // count returns how many rows a column scrolls through, as bound gives them for a listing.
@@ -143,9 +144,9 @@ func (s *artistsState) clearTracks() {
 func (s *artistsState) count(pane artistsPane) int {
 	switch pane {
 	case artistsPaneArtists:
-		return s.artists.bound()
+		return s.artists.Bound()
 	case artistsPaneAlbums:
-		return s.albums.bound()
+		return s.albums.Bound()
 	default:
 		return len(s.tracks)
 	}
@@ -157,7 +158,7 @@ func (s *artistsState) count(pane artistsPane) int {
 // Returns:
 //   - []string: the parts of the breadcrumb, the last one being the current place.
 func (s *artistsState) crumbs() []string {
-	artist, ok := s.artists.row(s.artistList.cursor)
+	artist, ok := s.artists.Row(s.artistList.Cursor)
 	if !ok || artist.Name == "" {
 		return []string{tabArtists.title()}
 	}
@@ -207,8 +208,8 @@ func (s *artistsState) open() tea.Cmd {
 //   - pane: the column.
 //
 // Returns:
-//   - list: the cursor and scroll position.
-func (s *artistsState) position(pane artistsPane) list {
+//   - paging.Position: the cursor and scroll position.
+func (s *artistsState) position(pane artistsPane) paging.Position {
 	switch pane {
 	case artistsPaneArtists:
 		return s.artistList
@@ -225,8 +226,8 @@ func (s *artistsState) position(pane artistsPane) list {
 //   - pane: the column.
 //
 // Returns:
-//   - *list: the column's cursor and scroll position.
-func (s *artistsState) positionOf(pane artistsPane) *list {
+//   - *paging.Position: the column's cursor and scroll position.
+func (s *artistsState) positionOf(pane artistsPane) *paging.Position {
 	switch pane {
 	case artistsPaneArtists:
 		return &s.artistList
@@ -246,8 +247,8 @@ func (s *artistsState) positionOf(pane artistsPane) *list {
 func (s *artistsState) reset(src *Source, gen uint64) {
 	s.artist.drop()
 	s.album.drop()
-	s.artists.reset()
-	s.albums.reset()
+	s.artists.Reset()
+	s.albums.Reset()
 	s.clearTracks()
 
 	s.browser, s.lister = src.Browser, nil
@@ -256,7 +257,7 @@ func (s *artistsState) reset(src *Source, gen uint64) {
 	}
 
 	s.sourceKey, s.source, s.gen = src.Key, src.Name, gen
-	s.artistList, s.albumList = list{cursor: 0, offset: 0}, list{cursor: 0, offset: 0}
+	s.artistList, s.albumList = paging.Position{Cursor: 0, Offset: 0}, paging.Position{Cursor: 0, Offset: 0}
 	s.focus = artistsPaneArtists
 }
 
@@ -274,7 +275,7 @@ func (s *artistsState) resize(rows int) tea.Cmd {
 	for _, pane := range []artistsPane{artistsPaneArtists, artistsPaneAlbums, artistsPaneTracks} {
 		pos := s.positionOf(pane)
 
-		pos.offset = scrolled(pos.offset, pos.cursor, s.rows, s.count(pane))
+		pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, s.rows, s.count(pane))
 	}
 
 	return tea.Batch(s.loadArtists(), s.loadAlbums())
@@ -325,10 +326,10 @@ func (p *artistsPick) drop() {
 //   - rows: how many rows it shows.
 //
 // Returns:
-//   - list: the cursor and scroll position.
-func artistsClamped(pos list, length, rows int) list {
-	pos.cursor = max(min(pos.cursor, length-1), 0)
-	pos.offset = scrolled(pos.offset, pos.cursor, rows, length)
+//   - paging.Position: the cursor and scroll position.
+func artistsClamped(pos paging.Position, length, rows int) paging.Position {
+	pos.Cursor = max(min(pos.Cursor, length-1), 0)
+	pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, rows, length)
 
 	return pos
 }

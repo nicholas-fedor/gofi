@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // gesture is what a board test does with the mouse over a zone.
@@ -70,10 +71,10 @@ func TestMouseSetting(t *testing.T) {
 
 	cmd := send(off.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0})
 	assert.Nil(t, cmd)
-	assert.Zero(t, off.m.view.shelf.albumList.cursor, "a click with the mouse off changes nothing")
+	assert.Zero(t, off.m.view.shelf.albumList.Cursor, "a click with the mouse off changes nothing")
 
 	on.click(t, col, row)
-	assert.Equal(t, 1, on.m.view.shelf.albumList.cursor, "a click with the mouse on selects the row")
+	assert.Equal(t, 1, on.m.view.shelf.albumList.Cursor, "a click with the mouse on selects the row")
 }
 
 // TestDoubleClick covers the double-click: a second click on the same row within 400 ms opens
@@ -118,7 +119,7 @@ func TestOtherButtons(t *testing.T) {
 	assert.Nil(t, send(r.m, tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, send(r.m, tea.MouseMotionMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, send(r.m, tea.MouseWheelMsg{X: col, Y: row, Button: tea.MouseWheelLeft, Mod: 0}))
-	assert.Zero(t, r.m.view.shelf.albumList.cursor)
+	assert.Zero(t, r.m.view.shelf.albumList.Cursor)
 }
 
 // TestMenuTakesClicks covers an open menu taking the mouse: a click outside it closes it without
@@ -135,12 +136,12 @@ func TestMenuTakesClicks(t *testing.T) {
 	col, row := r.cellOf(t, "Kind of Blue", 0)
 	r.click(t, col, row)
 	assert.False(t, r.m.view.menu.open, "a click outside the menu closes it")
-	assert.Zero(t, r.m.view.shelf.albumList.cursor, "and does not reach the row under it")
+	assert.Zero(t, r.m.view.shelf.albumList.Cursor, "and does not reach the row under it")
 
 	r.clickText(t, "Local ▾", 1)
 	r.wheel(t, col, row, tea.MouseWheelDown)
 	assert.Zero(t, r.m.view.menu.cursor, "the wheel outside the menu does nothing")
-	assert.Zero(t, r.m.view.shelf.albumList.cursor)
+	assert.Zero(t, r.m.view.shelf.albumList.Cursor)
 
 	boxCol, boxRow := r.cellOf(t, "╭────────────────╮", 2)
 	r.click(t, boxCol, boxRow)
@@ -216,7 +217,7 @@ func TestColumnSortZones(t *testing.T) {
 		}{{"Album", sources.SortName}, {"Artist", sources.SortArtist}, {"Year", sources.SortYear}} {
 			r := newMouseRig(t, size[0], size[1])
 			_, header := r.cellOf(t, "Length", 0)
-			col, row := r.cellIn(t, each.title, header, mainPanelRect(size[0], size[1]).col)
+			col, row := r.cellIn(t, each.title, header, mainPanelRect(size[0], size[1]).Col)
 
 			r.click(t, col, row)
 			require.NotEmpty(t, r.local.queries)
@@ -270,16 +271,16 @@ func commonZones(player int) []boardZone {
 		{name: "list", text: "≡ List", check: func(r *mouseRig) bool { return !r.m.view.shelf.grid.on }},
 		{name: "source picker", text: "Local ▾", check: func(r *mouseRig) bool { return r.m.view.menu.open }},
 		{name: "sort menu", text: "Recently added", check: func(r *mouseRig) bool { return r.m.view.sort.open }},
-		{name: "row click", text: "Dummy", check: func(r *mouseRig) bool { return r.m.view.shelf.albumList.cursor == 1 }},
+		{name: "row click", text: "Dummy", check: func(r *mouseRig) bool { return r.m.view.shelf.albumList.Cursor == 1 }},
 		{name: "row double-click", text: "Dummy", how: double, check: func(r *mouseRig) bool {
 			return r.m.view.shelf.detail != nil && r.m.view.shelf.detail.album.Title == "Dummy"
 		}},
-		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(r *mouseRig) bool { return r.m.view.shelf.albumList.cursor == 1 }},
+		{name: "row wheel", text: "Dummy", how: wheelDown, check: func(r *mouseRig) bool { return r.m.view.shelf.albumList.Cursor == 1 }},
 		{name: "now playing view", text: "Dissolved Girl", from: player, check: func(r *mouseRig) bool {
 			return r.m.view.nowPlaying.open
 		}},
 		{name: "queue", text: "Man Next Door", from: player, check: onTab(tabQueue)},
-		{name: "shuffle", text: glyphShuffle, from: player, expect: func(ctrl *mocks.MockControls) {
+		{name: "shuffle", text: style.GlyphShuffle, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 		}},
 		{name: "prev track", text: glyphPrevBar + glyphPrev, from: player, expect: func(ctrl *mocks.MockControls) {
@@ -291,7 +292,7 @@ func commonZones(player int) []boardZone {
 		{name: "next track", text: glyphNext + glyphNextBar, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
 		}},
-		{name: "repeat", text: glyphRepeat, from: player, expect: func(ctrl *mocks.MockControls) {
+		{name: "repeat", text: style.GlyphRepeat, from: player, expect: func(ctrl *mocks.MockControls) {
 			ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
 		}},
 		{name: "volume", text: "♪ 72%", from: player, how: wheelUp, expect: func(ctrl *mocks.MockControls) {

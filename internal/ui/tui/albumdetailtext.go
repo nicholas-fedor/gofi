@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // discSeparator joins a track's disc and number on an album of several discs, such as 2-6.
@@ -122,7 +123,7 @@ func detailCount(count int) string {
 		return ""
 	}
 
-	return plural(count, "track")
+	return format.Plural(count, "track")
 }
 
 // detailNumbers returns the numbers the tracks of an album show, in album order: each track's
@@ -201,17 +202,17 @@ func sharedFormat(tracks []sources.Track) playback.Format {
 	shared := playback.Format{Codec: first.Codec, BitDepth: first.BitDepth, SampleRate: first.SampleRate, Bitrate: 0}
 
 	for i := range tracks[1:] {
-		format := &tracks[i+1].Format
+		encoding := &tracks[i+1].Format
 
-		if format.Codec != shared.Codec {
+		if encoding.Codec != shared.Codec {
 			shared.Codec = ""
 		}
 
-		if format.BitDepth != shared.BitDepth {
+		if encoding.BitDepth != shared.BitDepth {
 			shared.BitDepth = 0
 		}
 
-		if format.SampleRate != shared.SampleRate {
+		if encoding.SampleRate != shared.SampleRate {
 			shared.SampleRate = 0
 		}
 	}

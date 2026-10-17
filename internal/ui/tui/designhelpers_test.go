@@ -17,6 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // frameRegion returns the cells of a design frame under testdata/design that fall in area, one
@@ -29,21 +31,21 @@ import (
 //
 // Returns:
 //   - []string: the rows of the region.
-func frameRegion(t *testing.T, file string, area *rect) []string {
+func frameRegion(t *testing.T, file string, area *layout.Rect) []string {
 	t.Helper()
 
 	data, err := os.ReadFile(filepath.Join("testdata", "design", file))
 	require.NoError(t, err)
 
 	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	require.GreaterOrEqual(t, len(lines), area.row+area.height)
+	require.GreaterOrEqual(t, len(lines), area.Row+area.Height)
 
-	region := make([]string, 0, area.height)
-	for _, line := range lines[area.row : area.row+area.height] {
+	region := make([]string, 0, area.Height)
+	for _, line := range lines[area.Row : area.Row+area.Height] {
 		cells := []rune(line)
-		require.GreaterOrEqual(t, len(cells), area.col+area.width)
+		require.GreaterOrEqual(t, len(cells), area.Col+area.Width)
 
-		region = append(region, string(cells[area.col:area.col+area.width]))
+		region = append(region, string(cells[area.Col:area.Col+area.Width]))
 	}
 
 	return region
@@ -73,7 +75,7 @@ func designView(t *testing.T, file string) view {
 	t.Helper()
 
 	vw := view{
-		shelf:     shelf{albums: newWindow[sources.Album](defaultPageSize), source: localName},
+		shelf:     shelf{albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: localName},
 		lists:     newPlaylistsState(t.Context()),
 		now:       designNow,
 		search:    nil,
@@ -109,35 +111,35 @@ func designView(t *testing.T, file string) view {
 		vw.shelf.source = localName
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album, and opens the menu on Local.
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
 	case "albums-120x36-playing", "albums-200x50-playing", "help-overlay-120x36":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The boards highlight Moon Safari, the third album.
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 		vw.help.open = board == "help-overlay-120x36"
 	case "albums-120x36-source-menu", "albums-200x50-source-menu":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 		vw.menu = sourceMenu{entries: designMenu(), cursor: 0, open: true}
 	case "compact-albums-80x24":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album.
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 	case "albums-80x24-first-page-loading":
-		vw.shelf.albums.missing(0, listRows(compactMinHeight))
+		vw.shelf.albums.Missing(0, listRows(layout.CompactMinHeight))
 	case "albums-80x24-rows-loading":
 		deliver(vw.shelf.albums, 0, listingPage(rowsLoadingAlbums(), 0, rowsLoadingTotal))
 		// The board highlights Tomorrow’s Harvest, the third row shown.
-		vw.shelf.albumList = list{cursor: 96, offset: 94}
+		vw.shelf.albumList = paging.Position{Cursor: 96, Offset: 94}
 	case "albums-80x24-artist":
 		vw.shelf.source = localName
 		vw.artist = artistFilter{ref: boardArtist, name: boardArtist}
 		deliver(vw.shelf.albums, 0, sources.Page[sources.Album]{Items: artistAlbums(), Total: len(artistAlbums())})
 		// The board highlights Geogaddi, the third album.
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 	case "search-80x24":
-		vw.search = boardState(t, searchRows(compactMinHeight))
+		vw.search = boardState(t, searchRows(layout.CompactMinHeight))
 		// The board highlights the first album, one row below the artist, with the results in
 		// focus.
 		vw.search.move("down")
@@ -153,14 +155,14 @@ func designView(t *testing.T, file string) view {
 	case "albums-grid-120x36":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album.
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 		vw.shelf.grid = newAlbumGrid(nil)
 		vw.shelf.grid.on = true
 		vw.lineup[1].status = StatusOffline
 	case "notifications-errors-120x36":
 		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board shows its toasts over the Albums board, with Moon Safari highlighted.
-		vw.shelf.albumList.cursor = 2
+		vw.shelf.albumList.Cursor = 2
 		vw.toasts = boardToasts()
 	case "settings-appearance-120x36", "flow-import-theme-120x36":
 		vw.settings = boardCursorRig(t).state
@@ -202,13 +204,13 @@ func designView(t *testing.T, file string) view {
 	case "albums-80x24-load-failed":
 		failPage(vw.shelf.albums, 0)
 	case "albums-80x24-page-failed":
-		for index := range pageFailedLoaded / defaultPageSize {
+		for index := range pageFailedLoaded / paging.DefaultPageSize {
 			deliver(vw.shelf.albums, index, listingPage(pageFailedAlbums(), index, sources.TotalUnknown))
 		}
 
-		failPage(vw.shelf.albums, pageFailedLoaded/defaultPageSize)
+		failPage(vw.shelf.albums, pageFailedLoaded/paging.DefaultPageSize)
 		// The board highlights Disintegration, the third row shown.
-		vw.shelf.albumList = list{cursor: 490, offset: 488}
+		vw.shelf.albumList = paging.Position{Cursor: 490, Offset: 488}
 	default:
 		// The mini player and too small boards show no albums.
 	}
@@ -248,7 +250,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	vw.shelf.albumList.cursor = 2
+	vw.shelf.albumList.Cursor = 2
 	vw.sort.open = true
 
 	return true

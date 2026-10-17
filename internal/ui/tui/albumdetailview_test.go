@@ -17,7 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // The album detail board and the panel the view draws in on it.
@@ -35,8 +38,8 @@ const (
 )
 
 // detailPanelArea returns the album panel's area on the board.
-func detailPanelArea() rect {
-	return rect{col: detailPanelCol, row: detailPanelRow, width: detailPanelWidth, height: detailPanelHeight}
+func detailPanelArea() layout.Rect {
+	return layout.Rect{Col: detailPanelCol, Row: detailPanelRow, Width: detailPanelWidth, Height: detailPanelHeight}
 }
 
 // detailBoardRows returns the rows of the album panel cut from the board's frame.
@@ -49,9 +52,9 @@ func detailBoardRows(t *testing.T) []string {
 	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
 	area := detailPanelArea()
 
-	rows := make([]string, 0, area.height)
-	for _, line := range lines[area.row : area.row+area.height] {
-		rows = append(rows, string([]rune(line)[area.col:area.col+area.width]))
+	rows := make([]string, 0, area.Height)
+	for _, line := range lines[area.Row : area.Row+area.Height] {
+		rows = append(rows, string([]rune(line)[area.Col:area.Col+area.Width]))
 	}
 
 	return rows
@@ -63,7 +66,7 @@ func detailBoardState(t *testing.T) *albumDetailState {
 	t.Helper()
 
 	s := detailLoaded(t, tuimocks.NewMockControls(t), detailTrackRows(detailPanelHeight))
-	s.pos.cursor = 6
+	s.pos.Cursor = 6
 
 	return s
 }
@@ -90,8 +93,8 @@ func detailCanvas(t *testing.T, s *albumDetailState, st *playback.State, width, 
 	t.Helper()
 
 	pal := gofiPalette(t)
-	cv := canvas.New(width, height, pal.base)
-	area := rect{col: 0, row: 0, width: width, height: height}
+	cv := canvas.New(width, height, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: width, Height: height}
 
 	drawAlbumDetail(cv, &area, s, st, nil, &favoriteMarks{}, pal)
 
@@ -122,7 +125,7 @@ func TestDrawAlbumDetailMatchesBoard(t *testing.T) {
 		t.Parallel()
 
 		pal := gofiPalette(t)
-		cv := canvas.New(120, 36, pal.base)
+		cv := canvas.New(120, 36, pal.Base)
 		area := detailPanelArea()
 
 		drawAlbumDetail(cv, &area, s, &st, nil, &favoriteMarks{}, pal)
@@ -130,14 +133,14 @@ func TestDrawAlbumDetailMatchesBoard(t *testing.T) {
 		for row, line := range strings.Split(cv.Plain(), "\n") {
 			cells := []rune(line)
 
-			if row < area.row || row >= area.row+area.height {
+			if row < area.Row || row >= area.Row+area.Height {
 				assert.Equal(t, strings.Repeat(" ", 120), line, "row %d", row)
 
 				continue
 			}
 
-			assert.Equal(t, want[row-area.row], string(cells[area.col:area.col+area.width]), "row %d", row)
-			assert.Equal(t, strings.Repeat(" ", area.col), string(cells[:area.col]), "row %d", row)
+			assert.Equal(t, want[row-area.Row], string(cells[area.Col:area.Col+area.Width]), "row %d", row)
+			assert.Equal(t, strings.Repeat(" ", area.Col), string(cells[:area.Col]), "row %d", row)
 		}
 	})
 }
@@ -152,9 +155,9 @@ func TestDrawAlbumDetailStyles(t *testing.T) {
 	st := detailPlaying(sources.LocalKey)
 	rows := strings.Split(detailCanvas(t, detailBoardState(t), &st, detailPanelWidth, detailPanelHeight).Render(), "\n")
 
-	header := pal.style(theme.TextMuted, theme.Background, true)
-	button := pal.style(theme.Text, theme.SurfaceAlt, false)
-	edge := pal.style(theme.BorderFocus, theme.Background, false)
+	header := pal.Style(theme.TextMuted, theme.Background, true)
+	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
+	edge := pal.Style(theme.BorderFocus, theme.Background, false)
 
 	// tests lists the runs on a row of the panel, each with the style the board draws it in.
 	tests := []struct {
@@ -162,25 +165,25 @@ func TestDrawAlbumDetailStyles(t *testing.T) {
 		want string
 		row  int
 	}{
-		{"art placeholder", sgrOf(pal.art) + strings.Repeat(" ", detailArtCols) + sgrOf(pal.base) + " ", 2},
-		{"title", sgrOf(pal.title) + "Mezzanine" + sgrOf(pal.base), 2},
-		{"back hint", sgrOf(pal.dim) + detailBackHint, 2},
-		{"artist", sgrOf(pal.accent) + "Massive Attack" + sgrOf(pal.base), 3},
-		{"meta", sgrOf(pal.muted) + "1998  ·  Trip hop  ·  11 tracks  ·  63 min" + sgrOf(pal.base), 5},
-		{"format", sgrOf(pal.dim) + "FLAC · 16-bit · 44.1 kHz" + sgrOf(pal.base), 6},
-		{"play", sgrOf(pal.style(theme.AccentFg, theme.Accent, true)) + " " + glyphPlay + " Play " + sgrOf(pal.base), 8},
-		{"shuffle", sgrOf(button) + " " + glyphShuffle + " Shuffle " + sgrOf(pal.base), 8},
-		{"add", sgrOf(button) + " + Add to queue " + sgrOf(pal.base), 8},
-		{"number header", sgrOf(header) + "#" + sgrOf(pal.base), 11},
-		{"title header", sgrOf(header) + "Title" + sgrOf(pal.base), 11},
-		{"length header", sgrOf(header) + "Length" + sgrOf(pal.base), 11},
-		{"rule", sgrOf(pal.border) + strings.Repeat(glyphRule, 93) + sgrOf(pal.base) + " ", 12},
-		{"number and track", sgrOf(pal.dim) + "1" + sgrOf(pal.text) + "  Angel ", 13},
-		{"length", sgrOf(pal.muted) + "6:18" + sgrOf(pal.base), 13},
-		{"marker", sgrOf(pal.style(theme.Playing, theme.Background, false)) + glyphPlaying + sgrOf(pal.base), 18},
-		{"playing", sgrOf(pal.style(theme.Playing, theme.Background, true)) + "Dissolved Girl" + sgrOf(pal.base), 18},
-		{"cursor", sgrOf(pal.cursor) + "   7  " + sgrOf(pal.cursorBold) + "Man Next Door" + sgrOf(pal.cursor), 19},
-		{"cursor end", "5:55" + sgrOf(pal.base) + " " + sgrOf(edge) + edgeVertical, 19},
+		{"art placeholder", sgrOf(pal.Art) + strings.Repeat(" ", detailArtCols) + sgrOf(pal.Base) + " ", 2},
+		{"title", sgrOf(pal.Title) + "Mezzanine" + sgrOf(pal.Base), 2},
+		{"back hint", sgrOf(pal.Dim) + detailBackHint, 2},
+		{"artist", sgrOf(pal.Accent) + "Massive Attack" + sgrOf(pal.Base), 3},
+		{"meta", sgrOf(pal.Muted) + "1998  ·  Trip hop  ·  11 tracks  ·  63 min" + sgrOf(pal.Base), 5},
+		{"format", sgrOf(pal.Dim) + "FLAC · 16-bit · 44.1 kHz" + sgrOf(pal.Base), 6},
+		{"play", sgrOf(pal.Style(theme.AccentFg, theme.Accent, true)) + " " + style.GlyphPlay + " Play " + sgrOf(pal.Base), 8},
+		{"shuffle", sgrOf(button) + " " + style.GlyphShuffle + " Shuffle " + sgrOf(pal.Base), 8},
+		{"add", sgrOf(button) + " + Add to queue " + sgrOf(pal.Base), 8},
+		{"number header", sgrOf(header) + "#" + sgrOf(pal.Base), 11},
+		{"title header", sgrOf(header) + "Title" + sgrOf(pal.Base), 11},
+		{"length header", sgrOf(header) + "Length" + sgrOf(pal.Base), 11},
+		{"rule", sgrOf(pal.Border) + strings.Repeat(style.GlyphRule, 93) + sgrOf(pal.Base) + " ", 12},
+		{"number and track", sgrOf(pal.Dim) + "1" + sgrOf(pal.Text) + "  Angel ", 13},
+		{"length", sgrOf(pal.Muted) + "6:18" + sgrOf(pal.Base), 13},
+		{"marker", sgrOf(pal.Style(theme.Playing, theme.Background, false)) + style.GlyphPlaying + sgrOf(pal.Base), 18},
+		{"playing", sgrOf(pal.Style(theme.Playing, theme.Background, true)) + "Dissolved Girl" + sgrOf(pal.Base), 18},
+		{"cursor", sgrOf(pal.Cursor) + "   7  " + sgrOf(pal.CursorBold) + "Man Next Door" + sgrOf(pal.Cursor), 19},
+		{"cursor end", "5:55" + sgrOf(pal.Base) + " " + sgrOf(edge) + style.EdgeVertical, 19},
 	}
 
 	for _, tt := range tests {
@@ -211,7 +214,7 @@ func TestDrawAlbumDetailMarksOnlyThePlayingSource(t *testing.T) {
 			st := detailPlaying(tt.source)
 			rows := strings.Split(detailCanvas(t, detailBoardState(t), &st, 96, 29).Plain(), "\n")
 
-			assert.Equal(t, tt.marked, strings.HasPrefix(rows[18], edgeVertical+glyphPlaying))
+			assert.Equal(t, tt.marked, strings.HasPrefix(rows[18], style.EdgeVertical+style.GlyphPlaying))
 		})
 	}
 }
@@ -234,8 +237,8 @@ func TestDrawAlbumDetailNotes(t *testing.T) {
 		name  string
 		want  string
 	}{
-		{waiting, "loading", glyphLoading + loadingTracksCopy + glyphPending},
-		{failed, "failed", glyphFailed + failedCopy + separator + refreshKey},
+		{waiting, "loading", style.GlyphLoading + loadingTracksCopy + style.GlyphPending},
+		{failed, "failed", style.GlyphFailed + failedCopy + style.Separator + keymap.Refresh},
 	}
 
 	for _, tt := range tests {
@@ -246,7 +249,7 @@ func TestDrawAlbumDetailNotes(t *testing.T) {
 			rows := strings.Split(detailCanvas(t, tt.state, &st, 96, 29).Plain(), "\n")
 
 			assert.Equal(t, "│      "+tt.want, strings.TrimRight(rows[13], " │"))
-			assert.Equal(t, strings.Repeat(" ", 94), rows[14][len(edgeVertical):len(rows[14])-len(edgeVertical)])
+			assert.Equal(t, strings.Repeat(" ", 94), rows[14][len(style.EdgeVertical):len(rows[14])-len(style.EdgeVertical)])
 			assert.Contains(t, rows[28], " 11 tracks · 63:23 ")
 			assert.Contains(t, rows[5], "1998  ·  Trip hop  ·  11 tracks  ·  63 min")
 			assert.Equal(t, "│"+strings.Repeat(" ", 94)+"│", rows[6], "no format before the tracks load")
@@ -272,14 +275,14 @@ func TestDrawAlbumDetailStaysInside(t *testing.T) {
 
 			pal := gofiPalette(t)
 			st := detailPlaying(sources.LocalKey)
-			cv := canvas.New(size.width+4, size.height+4, pal.base)
-			area := rect{col: 2, row: 2, width: size.width, height: size.height}
+			cv := canvas.New(size.width+4, size.height+4, pal.Base)
+			area := layout.Rect{Col: 2, Row: 2, Width: size.width, Height: size.height}
 
 			drawAlbumDetail(cv, &area, detailBoardState(t), &st, nil, &favoriteMarks{}, pal)
 
 			for row, line := range strings.Split(cv.Plain(), "\n") {
 				cells := []rune(line)
-				inside := row >= area.row && row < area.row+area.height
+				inside := row >= area.Row && row < area.Row+area.Height
 
 				if !inside {
 					assert.Equal(t, strings.Repeat(" ", len(cells)), line, "row %d", row)
@@ -287,8 +290,8 @@ func TestDrawAlbumDetailStaysInside(t *testing.T) {
 					continue
 				}
 
-				assert.Equal(t, "  ", string(cells[:area.col]), "row %d", row)
-				assert.Equal(t, "  ", string(cells[area.col+area.width:]), "row %d", row)
+				assert.Equal(t, "  ", string(cells[:area.Col]), "row %d", row)
+				assert.Equal(t, "  ", string(cells[area.Col+area.Width:]), "row %d", row)
 			}
 		})
 	}
@@ -311,7 +314,7 @@ func TestDrawAlbumDetailNarrow(t *testing.T) {
 	t.Parallel()
 
 	st := detailPlaying(sources.LocalKey)
-	narrowest := minDetailWidth + borderCells
+	narrowest := minDetailWidth + style.BorderCells
 
 	rows := strings.Split(detailCanvas(t, detailBoardState(t), &st, narrowest, detailPanelHeight).Plain(), "\n")
 

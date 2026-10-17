@@ -15,10 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
-// TestAlbumText covers the year, track count, length, range and thousands formatting of the
-// Albums panel, including the empty and edge cases the design boards do not show.
+// TestAlbumText covers the year, track count, length and range text of the Albums panel,
+// including the empty and edge cases the design boards do not show.
 func TestAlbumText(t *testing.T) {
 	t.Parallel()
 
@@ -36,10 +38,6 @@ func TestAlbumText(t *testing.T) {
 	assert.Equal(t, "1,040–1,046 of 1,046", rangeText(1039, 13, 1046, "1,046"), "the range stops at the last row")
 	assert.Equal(t, "489–500 of 500+", rangeText(488, 13, 500, "500+"), "rows not loaded yet are left out")
 	assert.Empty(t, rangeText(0, 13, 0, ""), "an empty list has no range")
-
-	for n, want := range map[int]string{0: "0", 999: "999", 1000: "1,000", 1234567: "1,234,567", -1284: "-1,284"} {
-		assert.Equal(t, want, thousands(n))
-	}
 }
 
 // TestCountText covers the count of a listing: empty while nothing has loaded, the total once
@@ -49,11 +47,11 @@ func TestCountText(t *testing.T) {
 
 	// tests lists a window with the count it should show.
 	tests := []struct {
-		win  *window[int]
+		win  *paging.Window[int]
 		name string
 		want string
 	}{
-		{name: "nothing loaded", win: newWindow[int](defaultPageSize), want: ""},
+		{name: "nothing loaded", win: paging.NewWindow[int](paging.DefaultPageSize), want: ""},
 		{name: "known total", win: loadedWindow(1046, 1046, 0), want: "1,046"},
 		{name: "unknown total", win: loadedWindow(800, sources.TotalUnknown, 0, 1, 2, 3, 4), want: "500+"},
 		{name: "empty listing", win: loadedWindow(0, 0, 0), want: "0"},
@@ -81,34 +79,34 @@ func TestAlbumTableColumns(t *testing.T) {
 	tests := []struct {
 		cols                    map[string]int
 		name                    string
-		area                    rect
+		area                    layout.Rect
 		albumWidth, artistWidth int
 		genreWidth              int
 	}{
 		{
-			name: "80 columns", area: rect{col: 1, row: 3, width: 78, height: 15},
+			name: "80 columns", area: layout.Rect{Col: 1, Row: 3, Width: 78, Height: 15},
 			cols:       map[string]int{"Album": 3, "Artist": 36, "Year": 66, "Length": 72},
 			albumWidth: 31, artistWidth: 28,
 		},
 		{
-			name: "120 columns beside the sidebar", area: rect{col: 25, row: 2, width: 94, height: 27},
+			name: "120 columns beside the sidebar", area: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27},
 			cols:       map[string]int{"Album": 27, "Artist": 67, "Year": 101, "Trk": 107, "Length": 112},
 			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
 		},
 		{
-			name: "a cell short of the genre", area: rect{col: 25, row: 2, width: 133, height: 41},
+			name: "a cell short of the genre", area: layout.Rect{Col: 25, Row: 2, Width: 133, Height: 41},
 			cols:       map[string]int{"Album": 27, "Artist": 67, "Year": 140, "Trk": 146, "Length": 151},
 			albumWidth: albumMaxWidth, artistWidth: artistMaxWidth,
 		},
 		{
-			name: "200 columns beside the Up next panel", area: rect{col: 25, row: 2, width: 134, height: 41},
+			name: "200 columns beside the Up next panel", area: layout.Rect{Col: 25, Row: 2, Width: 134, Height: 41},
 			cols: map[string]int{
 				"Album": 27, "Artist": 71, "Genre": 107, "Year": 130, "Trk": 136, "Length": 141, "Added": 149,
 			},
 			albumWidth: genreAlbumWidth, artistWidth: genreArtistWidth, genreWidth: genreMinWidth,
 		},
 		{
-			name: "179 columns without the Up next panel", area: rect{col: 25, row: 2, width: 153, height: 31},
+			name: "179 columns without the Up next panel", area: layout.Rect{Col: 25, Row: 2, Width: 153, Height: 31},
 			cols: map[string]int{
 				"Album": 27, "Artist": 71, "Genre": 107, "Year": 149, "Trk": 155, "Length": 160, "Added": 168,
 			},
@@ -121,7 +119,7 @@ func TestAlbumTableColumns(t *testing.T) {
 			t.Parallel()
 
 			vw := designView(t, "compact-albums-80x24.txt")
-			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
 
 			cols, widths, last := map[string]int{}, map[string]int{}, 0
 			for _, col := range tbl.columns {
@@ -133,8 +131,8 @@ func TestAlbumTableColumns(t *testing.T) {
 			assert.Equal(t, tt.albumWidth, widths["Album"])
 			assert.Equal(t, tt.artistWidth, widths["Artist"])
 			assert.Equal(t, tt.genreWidth, widths["Genre"])
-			assert.Equal(t, tt.area.col+tt.area.width-1, last, "the last column ends one cell before the border")
-			assert.Len(t, tbl.rows, tt.area.height-headerRows, "only the visible rows are built")
+			assert.Equal(t, tt.area.Col+tt.area.Width-1, last, "the last column ends one cell before the border")
+			assert.Len(t, tbl.rows, tt.area.Height-headerRows, "only the visible rows are built")
 		})
 	}
 }
@@ -146,25 +144,25 @@ func TestAlbumRows(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	failed := newWindow[sources.Album](defaultPageSize)
+	failed := paging.NewWindow[sources.Album](paging.DefaultPageSize)
 	deliver(failed, 0, listingPage(designAlbums(), 0, designAlbumCount))
 	failPage(failed, 1)
 
-	ends := newWindow[sources.Album](defaultPageSize)
+	ends := paging.NewWindow[sources.Album](paging.DefaultPageSize)
 	deliver(ends, 10, listingPage(designAlbums(), 10, designAlbumCount))
 
-	empty := newWindow[sources.Album](defaultPageSize)
+	empty := paging.NewWindow[sources.Album](paging.DefaultPageSize)
 	deliver(empty, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
 
 	// tests lists a window and the first visible row, with the text each row should start with.
 	tests := []struct {
-		win   *window[sources.Album]
+		win   *paging.Window[sources.Album]
 		name  string
 		want  []string
 		first int
 	}{
 		{
-			name: "loading", win: newWindow[sources.Album](defaultPageSize), first: 0,
+			name: "loading", win: paging.NewWindow[sources.Album](paging.DefaultPageSize), first: 0,
 			want: []string{"◐ loading albums from Local…"},
 		},
 		{
@@ -186,7 +184,7 @@ func TestAlbumRows(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			sh := shelf{albums: tt.win, source: localName, albumList: list{cursor: 0, offset: 0}}
+			sh := shelf{albums: tt.win, source: localName, albumList: paging.Position{Cursor: 0, Offset: 0}}
 			rows := albumRows(&sh, tt.first, 5, cardBuilder(&sh, &playback.Item{}), pal)
 
 			got := make([]string, 0, len(rows))
@@ -210,7 +208,7 @@ func TestNoAlbumsRow(t *testing.T) {
 
 	at := strings.Index(rows[4], noAlbumsCopy)
 	require.GreaterOrEqual(t, at, 0, rows[4])
-	assert.Equal(t, m.palette.style(theme.TextDim, theme.Background, false),
+	assert.Equal(t, m.palette.Style(theme.TextDim, theme.Background, false),
 		frame.StyleAt(canvas.Width(rows[4][:at]), 4), "the row is dim")
 
 	pressAndLoad(t, m, keyRune('v'))
@@ -232,7 +230,7 @@ func rowText(row *tableRow) string {
 	}
 
 	for _, seg := range row.note {
-		text.WriteString(seg.text)
+		text.WriteString(seg.Text)
 	}
 
 	return text.String()
@@ -262,11 +260,11 @@ func TestAlbumTableClock(t *testing.T) {
 	// tests lists the inside of a panel with how many times the table reads the clock.
 	tests := []struct {
 		name  string
-		area  rect
+		area  layout.Rect
 		reads int
 	}{
-		{name: "120x36", area: rect{col: 25, row: 2, width: 94, height: 27}, reads: 0},
-		{name: "200x50", area: rect{col: 25, row: 2, width: 134, height: 41}, reads: 1},
+		{name: "120x36", area: layout.Rect{Col: 25, Row: 2, Width: 94, Height: 27}, reads: 0},
+		{name: "200x50", area: layout.Rect{Col: 25, Row: 2, Width: 134, Height: 41}, reads: 1},
 	}
 
 	for _, tt := range tests {
@@ -281,7 +279,7 @@ func TestAlbumTableClock(t *testing.T) {
 				return designNow()
 			}
 
-			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &list{cursor: 0, offset: 0}, gofiPalette(t))
+			tbl := albumTable(&tt.area, &vw, &vw.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, gofiPalette(t))
 
 			assert.Equal(t, tt.reads, reads)
 
