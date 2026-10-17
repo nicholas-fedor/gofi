@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // youtubeAdder checks yt-dlp for the add YouTube flow, finds the browsers its picker offers, adds
@@ -24,13 +25,13 @@ type youtubeAdder interface {
 	// AddYouTube adds a YouTube source with no account.
 	AddYouTube(ctx context.Context) (Source, error)
 	// AddYouTubeCookies adds a YouTube source whose yt-dlp reads a browser's YouTube session.
-	AddYouTubeCookies(ctx context.Context, cookies youtube.Cookies) (Source, error)
+	AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error)
 	// StartYouTube starts a Google sign-in with the user's OAuth client, once the secrets store
 	// is open.
 	StartYouTube(ctx context.Context, id, secret secrets.Secret) (*youtube.GoogleLink, error)
 	// AddYouTubeGoogle waits for the user to approve the sign-in, then adds the source, with a
 	// browser's cookies beside the Google account or none.
-	AddYouTubeGoogle(ctx context.Context, link *youtube.GoogleLink, cookies *youtube.Cookies) (Source, error)
+	AddYouTubeGoogle(ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies) (Source, error)
 	// StartYouTubeAgain starts a new Google sign-in for the source with key, with the OAuth
 	// client it keeps.
 	StartYouTubeAgain(ctx context.Context, key string) (*youtube.GoogleLink, error)
@@ -39,7 +40,7 @@ type youtubeAdder interface {
 	RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (Source, error)
 	// FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
 	// computer, the ones found first.
-	FoundBrowsers(ctx context.Context) ([]youtube.FoundBrowser, error)
+	FoundBrowsers(ctx context.Context) ([]browsers.Found, error)
 	// youtubeEditor edits a source in place.
 	youtubeEditor
 }
@@ -52,7 +53,7 @@ type youtubeEditor interface {
 	// EditYouTubeGoogle waits for the user to approve the sign-in, then gives the source with key
 	// a new name, the Google account, and a browser's cookies beside it or none.
 	EditYouTubeGoogle(
-		ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *youtube.Cookies,
+		ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
 	) (Source, error)
 	// YouTubeClient reads the OAuth client ID the source with key keeps.
 	YouTubeClient(ctx context.Context, key string) (secrets.Secret, error)
@@ -93,12 +94,12 @@ func (a *accountAdmin) AddYouTube(ctx context.Context) (Source, error) {
 //
 // Parameters:
 //   - ctx: bounds the writes.
-//   - cookies: the browser and profile, from [youtube.NewCookies].
+//   - cookies: the browser and profile, from [browsers.NewCookies].
 //
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: [youtube.ErrNoYtdlp], or the database failure.
-func (a *accountAdmin) AddYouTubeCookies(ctx context.Context, cookies youtube.Cookies) (Source, error) {
+func (a *accountAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error) {
 	return a.keepYouTube(ctx, func(name string) (accounts.Account, error) {
 		return youtube.AddCookies(ctx, a.db, name, cookies)
 	})
@@ -112,14 +113,14 @@ func (a *accountAdmin) AddYouTubeCookies(ctx context.Context, cookies youtube.Co
 // Parameters:
 //   - ctx: bounds the wait.
 //   - link: the sign-in.
-//   - cookies: the browser and profile, from [youtube.NewCookies], or nil for none.
+//   - cookies: the browser and profile, from [browsers.NewCookies], or nil for none.
 //
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's failure, such as a sign-in the user refused or a code that expired, or
 //     the secrets store or database failure.
 func (a *accountAdmin) AddYouTubeGoogle(
-	ctx context.Context, link *youtube.GoogleLink, cookies *youtube.Cookies,
+	ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies,
 ) (Source, error) {
 	err := link.Wait(ctx, a.videos.poll)
 	if err != nil {

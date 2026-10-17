@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"os"
@@ -18,7 +18,7 @@ import (
 func TestRoots(t *testing.T) {
 	t.Parallel()
 
-	where := places{
+	where := Places{
 		goos: "linux", home: "/h", config: "/h/.config", appData: `C:\Roaming`, localAppData: `C:\Local`,
 	}
 	mac, windows := where, where
@@ -26,7 +26,7 @@ func TestRoots(t *testing.T) {
 
 	for _, tc := range []struct {
 		name    string
-		where   places
+		where   Places
 		browser string
 		want    []root
 	}{
@@ -106,16 +106,16 @@ func TestRoots(t *testing.T) {
 func TestRootsWithoutBases(t *testing.T) {
 	t.Parallel()
 
-	assert.Empty(t, (&places{goos: "linux"}).roots(browserZen))
-	assert.Empty(t, (&places{goos: systemWindows}).roots(browserChrome))
-	assert.Empty(t, (&places{goos: systemMac}).roots(browserFirefox))
+	assert.Empty(t, (&Places{goos: "linux"}).roots(browserZen))
+	assert.Empty(t, (&Places{goos: systemWindows}).roots(browserChrome))
+	assert.Empty(t, (&Places{goos: systemMac}).roots(browserFirefox))
 }
 
 // TestSystemPlaces covers the computer's own folders following the isolated home TestMain sets.
 func TestSystemPlaces(t *testing.T) {
 	t.Parallel()
 
-	where := systemPlaces()
+	where := System()
 	assert.NotEmpty(t, where.goos)
 	assert.Equal(t, os.Getenv("HOME"), where.home)
 }

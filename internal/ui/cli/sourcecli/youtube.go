@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // Ytdlp is the yt-dlp a YouTube source runs, as the source commands check it.
@@ -110,7 +111,7 @@ func ConnectYouTube(
 //
 // Returns:
 //   - error: [accounts.ErrBadName], [accounts.ErrReservedName], [accounts.ErrExists],
-//     [youtube.ErrBadBrowser] or [youtube.ErrBadProfile] before anything is asked,
+//     [browsers.ErrUnknown] or [browsers.ErrBadProfile] before anything is asked,
 //     [youtube.ErrNoYtdlp], [ErrNotApproved], a sign-in failure such as
 //     [google.ErrInvalidClient], or the database or secrets failure.
 func AddYouTube(
@@ -140,7 +141,7 @@ func AddYouTube(
 		}
 
 		return write(out, "Added %s, which plays YouTube through yt-dlp %s with cookies from %s. It shows in "+
-			"gofi from its next start.\n", name, version, youtube.BrowserTitle(cookies.Browser))
+			"gofi from its next start.\n", name, version, browsers.Title(cookies.Browser))
 	default:
 		_, err = youtube.AddAnonymous(ctx, sess.Store, name)
 		if err != nil {
@@ -161,21 +162,21 @@ func AddYouTube(
 //   - login: how the source reaches the account.
 //
 // Returns:
-//   - *youtube.Cookies: the browser and profile, or nil when the login names none.
+//   - *browsers.Cookies: the browser and profile, or nil when the login names none.
 //   - error: [accounts.ErrBadName], [accounts.ErrReservedName], [accounts.ErrExists],
-//     [youtube.ErrBadBrowser] or [youtube.ErrBadProfile].
+//     [browsers.ErrUnknown] or [browsers.ErrBadProfile].
 func checkYouTube(
 	ctx context.Context, sess *session.Session, name string, login *YouTubeLogin,
-) (*youtube.Cookies, error) {
+) (*browsers.Cookies, error) {
 	err := accounts.CheckName(name)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	var cookies *youtube.Cookies
+	var cookies *browsers.Cookies
 
 	if login.Cookies != "" {
-		parsed, parseErr := youtube.ParseCookies(login.Cookies)
+		parsed, parseErr := browsers.ParseCookies(login.Cookies)
 		if parseErr != nil {
 			return nil, fmt.Errorf("add %s: %w", name, parseErr)
 		}

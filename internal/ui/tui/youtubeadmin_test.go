@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -101,7 +102,7 @@ func TestAccountAdminAddYouTube(t *testing.T) {
 	assert.True(t, holds(t, f.registry, anon.Key))
 	assert.Same(t, anon.Searcher, f.paste.current())
 
-	cookies, err := f.admin.AddYouTubeCookies(ctx, youtube.Cookies{Browser: "firefox", Profile: "work"})
+	cookies, err := f.admin.AddYouTubeCookies(ctx, browsers.Cookies{Browser: "firefox", Profile: "work"})
 	require.NoError(t, err)
 	assert.Equal(t, "YouTube-3", cookies.Name)
 	assert.True(t, holds(t, f.registry, cookies.Key))
@@ -127,7 +128,7 @@ func TestAccountAdminAddYouTubeWithoutYtdlp(t *testing.T) {
 	_, err := f.admin.AddYouTube(ctx)
 	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
 
-	_, err = f.admin.AddYouTubeCookies(ctx, youtube.Cookies{Browser: "firefox", Profile: ""})
+	_, err = f.admin.AddYouTubeCookies(ctx, browsers.Cookies{Browser: "firefox", Profile: ""})
 	require.ErrorIs(t, err, youtube.ErrNoYtdlp)
 
 	_, err = f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
@@ -180,7 +181,7 @@ func TestAccountAdminYouTubeGoogle(t *testing.T) {
 	link, err = f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 	require.NoError(t, err)
 
-	both, err := f.admin.AddYouTubeGoogle(ctx, link, &youtube.Cookies{Browser: "brave", Profile: ""})
+	both, err := f.admin.AddYouTubeGoogle(ctx, link, &browsers.Cookies{Browser: "brave", Profile: ""})
 	require.NoError(t, err)
 	assert.Equal(t, "YouTube-2", both.Name)
 	assert.Equal(t, "cookies from Brave · Google account · nick", loginOfSource(t, &both))

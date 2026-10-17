@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -221,7 +222,7 @@ func TestYouTubeEditGoogleOn(t *testing.T) {
 func TestYouTubeEditGoogleKept(t *testing.T) {
 	t.Parallel()
 
-	both := youtube.Login{Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
+	both := youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
 	adder := newFakeYouTube(t)
 
 	kept := youtubeEdit(t, adder, both)

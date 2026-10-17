@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
@@ -43,7 +43,7 @@ func (d *youtubeDialog) drawCookies(cv *canvas.Canvas, box *rect, pal *palette) 
 	for _, each := range []picker{
 		{
 			fill:    rect{col: left.col, row: left.row + 1, width: left.width, height: 1},
-			value:   youtube.BrowserTitle(d.browserName()),
+			value:   browsers.Title(d.browserName()),
 			control: youtubeBrowserControl,
 		},
 		{

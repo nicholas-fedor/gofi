@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"context"
@@ -10,8 +10,8 @@ import (
 	"strings"
 )
 
-// FoundBrowser is a browser gofi reads YouTube cookies from, and its profiles on this computer.
-type FoundBrowser struct {
+// Found is a browser gofi reads YouTube cookies from, and its profiles on this computer.
+type Found struct {
 	// Browser is the browser by the name gofi records, such as firefox or zen.
 	Browser string
 	// Profiles are the names of its profiles, which [NewCookies] takes, with the one the browser
@@ -85,11 +85,11 @@ var (
 	titles = map[string]string{browserLibreWolf: "LibreWolf"}
 )
 
-// Browsers returns the browsers yt-dlp reads cookies from by name, for a choice of them.
+// Names returns the browsers yt-dlp reads cookies from by name, for a choice of them.
 //
 // Returns:
 //   - []string: the browsers by the names yt-dlp knows them, such as firefox, in a new slice.
-func Browsers() []string {
+func Names() []string {
 	return slices.Clone(browsers)
 }
 
@@ -102,8 +102,8 @@ func Forks() []string {
 	return slices.Clone(forks)
 }
 
-// FoundBrowsers lists every browser gofi reads cookies from: the ones that keep a profile on
-// this computer first, then the rest, each in the order of [Browsers] then [Forks]. It reads
+// Find lists every browser gofi reads cookies from: the ones that keep a profile on
+// this computer first, then the rest, each in the order of [Names] then [Forks]. It reads
 // only the local disk: each browser's profiles.ini or Local State, and whether its folders
 // exist. It reads no cookies and runs nothing, so it is quick, though callers in the TUI still
 // run it outside the update loop.
@@ -112,22 +112,22 @@ func Forks() []string {
 //   - ctx: stops the search between browsers.
 //
 // Returns:
-//   - []FoundBrowser: the browsers with their profiles.
+//   - []Found: the browsers with their profiles.
 //   - error: the cause of ctx when it ended.
-func FoundBrowsers(ctx context.Context) ([]FoundBrowser, error) {
-	where := systemPlaces()
+func Find(ctx context.Context) ([]Found, error) {
+	where := System()
 
 	return listBrowsers(ctx, &where)
 }
 
-// BrowserTitle names a browser as the copy does.
+// Title names a browser as the copy does.
 //
 // Parameters:
 //   - browser: the browser, such as firefox.
 //
 // Returns:
 //   - string: such as Firefox or LibreWolf.
-func BrowserTitle(browser string) string {
+func Title(browser string) string {
 	if title, ok := titles[browser]; ok {
 		return title
 	}
@@ -146,12 +146,12 @@ func BrowserTitle(browser string) string {
 //   - where: the folders the browsers keep their profiles under.
 //
 // Returns:
-//   - []FoundBrowser: the browsers found first, then the rest.
+//   - []Found: the browsers found first, then the rest.
 //   - error: the cause of ctx when it ended.
-func listBrowsers(ctx context.Context, where *places) ([]FoundBrowser, error) {
+func listBrowsers(ctx context.Context, where *Places) ([]Found, error) {
 	all := slices.Concat(browsers, forks)
-	found := make([]FoundBrowser, 0, len(all))
-	missing := make([]FoundBrowser, 0, len(all))
+	found := make([]Found, 0, len(all))
+	missing := make([]Found, 0, len(all))
 
 	for _, browser := range all {
 		if ctx.Err() != nil {
@@ -160,12 +160,12 @@ func listBrowsers(ctx context.Context, where *places) ([]FoundBrowser, error) {
 
 		profiles, ok := where.profiles(browser)
 		if !ok {
-			missing = append(missing, FoundBrowser{Browser: browser, Profiles: nil, Found: false})
+			missing = append(missing, Found{Browser: browser, Profiles: nil, Found: false})
 
 			continue
 		}
 
-		found = append(found, FoundBrowser{Browser: browser, Profiles: profiles, Found: true})
+		found = append(found, Found{Browser: browser, Profiles: profiles, Found: true})
 	}
 
 	return append(found, missing...), nil

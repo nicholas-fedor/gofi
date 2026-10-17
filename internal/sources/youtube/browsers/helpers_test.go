@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"os"
@@ -49,13 +49,13 @@ const localStateJSON = `{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"D
 //   - goos: the system, such as linux.
 //
 // Returns:
-//   - places: the folders, none of which exists yet.
-func testPlaces(t *testing.T, goos string) places {
+//   - Places: the folders, none of which exists yet.
+func testPlaces(t *testing.T, goos string) Places {
 	t.Helper()
 
 	home := t.TempDir()
 
-	return places{
+	return Places{
 		goos: goos, home: home, config: filepath.Join(home, ".config"),
 		appData: filepath.Join(home, "AppData", "Roaming"), localAppData: filepath.Join(home, "AppData", "Local"),
 	}

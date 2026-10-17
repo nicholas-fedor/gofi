@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli"
@@ -272,10 +273,10 @@ func TestSourceAddYouTubeFlags(t *testing.T) {
 	data := t.TempDir()
 
 	_, err := gofi(t, data, "source", "add", "youtube", "--cookies-from-browser", "netscape", "--google")
-	require.ErrorIs(t, err, youtube.ErrBadBrowser, "both flags go together")
+	require.ErrorIs(t, err, browsers.ErrUnknown, "both flags go together")
 
 	_, err = gofi(t, data, "source", "add", "youtube", "--cookies-from-browser", "netscape")
-	require.ErrorIs(t, err, youtube.ErrBadBrowser)
+	require.ErrorIs(t, err, browsers.ErrUnknown)
 
 	out, err := gofi(t, data, "source", "list")
 	require.NoError(t, err)

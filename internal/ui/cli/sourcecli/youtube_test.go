@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/sourcecli/mocks"
 )
 
@@ -208,14 +209,14 @@ func TestAddYouTubeRefuses(t *testing.T) {
 	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "bad name", noAccount(), unchecked), accounts.ErrBadName)
 
 	both := &YouTubeLogin{Cookies: "netscape", Poll: 0, Wait: 0, Google: true}
-	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", both, unchecked), youtube.ErrBadBrowser,
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", both, unchecked), browsers.ErrUnknown,
 		"the browser is checked before the Google sign-in starts")
 
 	browser := &YouTubeLogin{Cookies: "netscape", Poll: 0, Wait: 0, Google: false}
-	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", browser, unchecked), youtube.ErrBadBrowser)
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", browser, unchecked), browsers.ErrUnknown)
 
 	profile := &YouTubeLogin{Cookies: "firefox:--exec", Poll: 0, Wait: 0, Google: false}
-	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", profile, unchecked), youtube.ErrBadProfile)
+	require.ErrorIs(t, AddYouTube(ctx, &out, sess, "", profile, unchecked), browsers.ErrBadProfile)
 
 	all, err := accounts.List(ctx, sess.Store)
 	require.NoError(t, err)

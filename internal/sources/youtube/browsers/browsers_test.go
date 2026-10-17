@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"context"
@@ -12,7 +12,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
+
+// TestMain runs the tests away from the real home directory, which System resolves.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestBrowserLists covers the browsers yt-dlp knows by name, the forks gofi finds itself, and
 // the copy's names for them.
@@ -20,7 +27,7 @@ func TestBrowserLists(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, []string{"brave", "chrome", "chromium", "edge", "firefox", "opera", "safari", "vivaldi", "whale"},
-		Browsers())
+		Names())
 	assert.Equal(t, []string{"floorp", "librewolf", "waterfox", "zen"}, Forks())
 
 	list := Forks()
@@ -31,7 +38,7 @@ func TestBrowserLists(t *testing.T) {
 		"firefox": "Firefox", "librewolf": "LibreWolf", "zen": "Zen", "floorp": "Floorp", "waterfox": "Waterfox",
 		"": "",
 	} {
-		assert.Equal(t, title, BrowserTitle(browser), browser)
+		assert.Equal(t, title, Title(browser), browser)
 	}
 }
 
@@ -57,7 +64,7 @@ func TestFoundBrowsers(t *testing.T) {
 	profiles := []string{"default-release", "Work"}
 	chromium := []string{"Default", "Profile 1"}
 
-	assert.Equal(t, []FoundBrowser{
+	assert.Equal(t, []Found{
 		{Browser: "brave", Profiles: chromium, Found: true},
 		{Browser: "chrome", Profiles: chromium, Found: true},
 		{Browser: "firefox", Profiles: profiles, Found: true},
@@ -78,7 +85,7 @@ func TestFoundBrowsers(t *testing.T) {
 			cookies, err := NewCookies(browser.Browser, profile)
 			require.NoError(t, err, browser.Browser, profile)
 
-			spec, err := where.resolve(cookies)
+			spec, err := where.Resolve(cookies)
 			require.NoError(t, err)
 
 			if browser.Browser == browserChrome {
@@ -106,7 +113,7 @@ func TestFoundBrowsersElsewhere(t *testing.T) {
 
 	found, err := listBrowsers(t.Context(), &mac)
 	require.NoError(t, err)
-	assert.Equal(t, FoundBrowser{Browser: "safari", Profiles: nil, Found: true}, found[0])
+	assert.Equal(t, Found{Browser: "safari", Profiles: nil, Found: true}, found[0])
 
 	linux := mac
 	linux.goos = "linux"
@@ -120,7 +127,7 @@ func TestFoundBrowsersElsewhere(t *testing.T) {
 
 	found, err = listBrowsers(t.Context(), &windows)
 	require.NoError(t, err)
-	assert.Equal(t, FoundBrowser{Browser: "waterfox", Profiles: []string{"default"}, Found: true}, found[0])
+	assert.Equal(t, Found{Browser: "waterfox", Profiles: []string{"default"}, Found: true}, found[0])
 }
 
 // TestFoundBrowsersCanceled covers a search whose context ended.
@@ -130,10 +137,10 @@ func TestFoundBrowsersCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := FoundBrowsers(ctx)
+	_, err := Find(ctx)
 	require.ErrorIs(t, err, context.Canceled)
 
-	found, err := FoundBrowsers(t.Context())
+	found, err := Find(t.Context())
 	require.NoError(t, err)
-	assert.Len(t, found, len(Browsers())+len(Forks()), "the isolated home keeps no browser")
+	assert.Len(t, found, len(Names())+len(Forks()), "the isolated home keeps no browser")
 }

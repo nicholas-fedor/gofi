@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // Mode names the ways a YouTube source reaches the user's account, as the dialogs offer them.
@@ -21,7 +22,7 @@ type Mode int
 type Login struct {
 	// Cookies are the browser and profile yt-dlp reads the user's YouTube session from, or nil
 	// for a source that reads no browser's cookies.
-	Cookies *Cookies
+	Cookies *browsers.Cookies
 	// Channel is the name of the Google account's YouTube channel, or "" without a Google
 	// account or for an account that has no channel.
 	Channel string
@@ -84,7 +85,7 @@ var ErrBadLogin = errors.New("the YouTube source records a sign-in gofi does not
 //
 // Returns:
 //   - Login: the sign-in.
-//   - error: [ErrBadLogin], [ErrBadBrowser] or [ErrBadProfile].
+//   - error: [ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile].
 func LoginOf(acct *accounts.Account) (Login, error) {
 	login := Login{Cookies: nil, Channel: "", Google: false}
 
@@ -102,7 +103,7 @@ func LoginOf(acct *accounts.Account) (Login, error) {
 
 		switch part {
 		case modeCookies:
-			cookies, err := NewCookies(acct.Extra[extraBrowser], acct.Extra[extraProfile])
+			cookies, err := browsers.NewCookies(acct.Extra[extraBrowser], acct.Extra[extraProfile])
 			if err != nil {
 				return Login{}, fmt.Errorf("read %s: %w", acct.Name, err)
 			}
@@ -201,4 +202,21 @@ func (l Login) extra() map[string]string {
 //   - error: [ErrBadLogin] naming the account and what it records.
 func badLogin(acct *accounts.Account, mode string) error {
 	return fmt.Errorf("%w: %s records %q", ErrBadLogin, acct.Name, scrubControls(mode))
+}
+
+// cloneCookies copies a browser and profile, so a sign-in keeps its own.
+//
+// Parameters:
+//   - cookies: the browser and profile, or nil.
+//
+// Returns:
+//   - *browsers.Cookies: a copy, or nil for nil.
+func cloneCookies(cookies *browsers.Cookies) *browsers.Cookies {
+	if cookies == nil {
+		return nil
+	}
+
+	kept := *cookies
+
+	return &kept
 }

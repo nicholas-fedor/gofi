@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 )
 
@@ -190,7 +191,7 @@ func youtubeFailedStatus(err error) flowStatus {
 	switch {
 	case errors.Is(err, youtube.ErrNoYtdlp):
 		text = noYtdlpCopy + separator + seeDoctorCopy
-	case errors.Is(err, youtube.ErrBadProfile):
+	case errors.Is(err, browsers.ErrBadProfile):
 		text = badProfileCopy
 	case errors.Is(err, google.ErrInvalidClient):
 		text = badClientCopy

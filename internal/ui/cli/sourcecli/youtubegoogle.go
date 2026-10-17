@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 )
 
@@ -43,7 +44,7 @@ const (
 //   - error: [ErrNotApproved], a sign-in failure, or the database or secrets failure.
 func addGoogle(
 	ctx context.Context, out io.Writer, sess *session.Session, name, version string, login *YouTubeLogin,
-	cookies *youtube.Cookies, opts *Options,
+	cookies *browsers.Cookies, opts *Options,
 ) error {
 	store, err := opts.Secrets(ctx)
 	if err != nil {

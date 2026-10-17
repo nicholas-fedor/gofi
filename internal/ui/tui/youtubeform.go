@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // youtubeForm is what the Add YouTube dialog's form held as it handed over to the flow that
@@ -17,7 +18,7 @@ type youtubeForm struct {
 	// clientID is the OAuth client ID typed in.
 	clientID secrets.Secret
 	// choice is the browser and the profile chosen, checked or not.
-	choice youtube.Cookies
+	choice browsers.Cookies
 	// cookies reports whether the Browser cookies row was checked.
 	cookies bool
 }
@@ -29,7 +30,7 @@ type youtubeForm struct {
 func (d *youtubeDialog) form() *youtubeForm {
 	return &youtubeForm{
 		clientID: d.clientID.secret(),
-		choice:   youtube.Cookies{Browser: d.browserName(), Profile: d.profileName()},
+		choice:   browsers.Cookies{Browser: d.browserName(), Profile: d.profileName()},
 		cookies:  d.cookies,
 	}
 }

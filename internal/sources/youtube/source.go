@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/search"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 )
 
@@ -42,7 +43,7 @@ type Source struct {
 	// slots holds a token for each warm that resolves, [warmSlots] at most.
 	slots chan struct{}
 	// where finds the browser profile a source that reads cookies reads them from, for each run.
-	where places
+	where browsers.Places
 	// key is the source's key in a [sources.Registry], such as youtube:4.
 	key string
 	// login is how the source reaches the account.
@@ -71,7 +72,7 @@ var (
 func New(runner *Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
-		login: Login{Cookies: nil, Channel: "", Google: false}, where: systemPlaces(),
+		login: Login{Cookies: nil, Channel: "", Google: false}, where: browsers.System(),
 		cache: newResolveCache(time.Now),
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
@@ -93,7 +94,7 @@ func New(runner *Runner, client *http.Client, key string) *Source {
 //
 // Returns:
 //   - *Source: the source.
-//   - error: [ErrBadLogin], [ErrBadBrowser] or [ErrBadProfile] for an account gofi cannot read,
+//   - error: [ErrBadLogin], [browsers.ErrUnknown] or [browsers.ErrBadProfile] for an account gofi cannot read,
 //     or the credential read's failure, which matches [sources.ErrSignIn] when signing in again
 //     fixes it, such as a missing credential or an unavailable store.
 func Connect(

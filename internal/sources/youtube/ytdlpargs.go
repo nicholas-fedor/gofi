@@ -57,13 +57,13 @@ const (
 //
 // Returns:
 //   - runArgs: the arguments.
-//   - error: as [places.resolve] returns, naming the browser.
+//   - error: as [browsers.Places.Resolve] returns, naming the browser.
 func (s *Source) args() (runArgs, error) {
 	if s.login.Cookies == nil {
 		return runArgs{cookies: nil}, nil
 	}
 
-	spec, err := s.where.resolve(*s.login.Cookies)
+	spec, err := s.where.Resolve(*s.login.Cookies)
 	if err != nil {
 		return runArgs{}, fmt.Errorf("read cookies: %w", err)
 	}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -36,7 +37,7 @@ var ErrGoogleLink = errors.New("a Google account signs in through the device flo
 //
 // Returns:
 //   - accounts.Account: the account as stored.
-//   - error: [ErrGoogleLink], [ErrBadBrowser], [ErrBadProfile] or [ErrForkProfilePath] for a
+//   - error: [ErrGoogleLink], [browsers.ErrUnknown], [browsers.ErrBadProfile] or [browsers.ErrForkProfilePath] for a
 //     sign-in it cannot record, [accounts.ErrNoAccount], or the database failure.
 func Update(ctx context.Context, db *store.Store, acct *accounts.Account, login Login) (accounts.Account, error) {
 	login, err := checkedCookies(login)
@@ -75,7 +76,7 @@ func Update(ctx context.Context, db *store.Store, acct *accounts.Account, login 
 //
 // Returns:
 //   - accounts.Account: the account as stored.
-//   - error: [ErrBadBrowser], [ErrBadProfile] or [ErrForkProfilePath] for a sign-in it cannot
+//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile] or [browsers.ErrForkProfilePath] for a sign-in it cannot
 //     record, [secrets.ErrUnavailable] for credentials to delete with a nil store,
 //     [accounts.ErrNoAccount], or the database or secrets failure.
 func ForgetGoogle(
@@ -135,16 +136,16 @@ func KeepsGoogle(acct *accounts.Account) bool {
 //   - login: the sign-in.
 //
 // Returns:
-//   - Login: the sign-in, with its cookies as [NewCookies] gives them.
-//   - error: [ErrBadBrowser], [ErrBadProfile] or [ErrForkProfilePath].
+//   - Login: the sign-in, with its cookies as [browsers.NewCookies] gives them.
+//   - error: [browsers.ErrUnknown], [browsers.ErrBadProfile] or [browsers.ErrForkProfilePath].
 func checkedCookies(login Login) (Login, error) {
 	if login.Cookies == nil {
 		return login, nil
 	}
 
-	cookies, err := NewCookies(login.Cookies.Browser, login.Cookies.Profile)
+	cookies, err := browsers.NewCookies(login.Cookies.Browser, login.Cookies.Profile)
 	if err != nil {
-		return Login{}, err
+		return Login{}, err //nolint:wrapcheck // The browsers error is the message the commands and the TUI show.
 	}
 
 	login.Cookies = &cookies

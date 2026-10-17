@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // TestLoginOf covers reading every way back from what an account records, its summary and its
@@ -104,10 +105,23 @@ func TestLoginOfRefuses(t *testing.T) {
 		}
 
 		_, err := LoginOf(&tampered)
-		require.ErrorIs(t, err, ErrBadBrowser, mode)
+		require.ErrorIs(t, err, browsers.ErrUnknown, mode)
 	}
 
 	assert.Equal(t, "no account", Login{}.Summary())
 	assert.Empty(t, Login{}.extra())
-	assert.Empty(t, BrowserTitle(""))
+	assert.Empty(t, browsers.Title(""))
+}
+
+// TestCloneCookies covers a sign-in keeping its own copy of a browser and profile, and nil
+// staying nil.
+func TestCloneCookies(t *testing.T) {
+	t.Parallel()
+
+	original := &browsers.Cookies{Browser: "brave", Profile: ""}
+	kept := cloneCookies(original)
+	original.Browser = "zen"
+
+	assert.Equal(t, "brave", kept.Browser)
+	assert.Nil(t, cloneCookies(nil))
 }

@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // add starts adding the source through the checked rows, unless a call is in flight: with
@@ -103,7 +104,7 @@ func (d *youtubeDialog) save() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a youtubeStartedMsg, or nil.
-func (d *youtubeDialog) startGoogle(cookies *youtube.Cookies) tea.Cmd {
+func (d *youtubeDialog) startGoogle(cookies *browsers.Cookies) tea.Cmd {
 	id, secret, ok := d.client()
 	if !ok {
 		return nil
@@ -140,14 +141,14 @@ func (d *youtubeDialog) signsIn() bool {
 // the status line why yt-dlp cannot read the profile.
 //
 // Returns:
-//   - *youtube.Cookies: the browser and profile, or nil while the row is unchecked.
+//   - *browsers.Cookies: the browser and profile, or nil while the row is unchecked.
 //   - bool: whether the row is unchecked or yt-dlp can read the profile.
-func (d *youtubeDialog) chosenCookies() (*youtube.Cookies, bool) {
+func (d *youtubeDialog) chosenCookies() (*browsers.Cookies, bool) {
 	if !d.cookies {
 		return nil, true
 	}
 
-	cookies, err := youtube.NewCookies(d.browserName(), d.profileName())
+	cookies, err := browsers.NewCookies(d.browserName(), d.profileName())
 	if err != nil {
 		d.status = youtubeFailedStatus(err)
 

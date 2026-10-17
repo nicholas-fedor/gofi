@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -35,13 +36,13 @@ func TestUpdateWays(t *testing.T) {
 	key := added.Key()
 
 	cookies, err := Update(ctx, db, &added, Login{
-		Cookies: &Cookies{Browser: "Zen", Profile: " Work "}, Channel: "", Google: false,
+		Cookies: &browsers.Cookies{Browser: "Zen", Profile: " Work "}, Channel: "", Google: false,
 	})
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"mode": "cookies", "browser": "zen", "profile": "Work"}, cookies.Extra)
 
 	cookies, err = Update(ctx, db, &cookies, Login{
-		Cookies: &Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false,
+		Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false,
 	})
 	require.NoError(t, err)
 
@@ -68,12 +69,12 @@ func TestUpdateWays(t *testing.T) {
 	assert.Len(t, google.Fields, 3)
 
 	both, err = Update(ctx, db, &google, Login{
-		Cookies: &Cookies{Browser: "Firefox", Profile: ""}, Channel: "", Google: true,
+		Cookies: &browsers.Cookies{Browser: "Firefox", Profile: ""}, Channel: "", Google: true,
 	})
 	require.NoError(t, err)
 	assertLogin(t, &both, "cookies from Firefox · Google account · nick")
 
-	firefox := &Cookies{Browser: "firefox", Profile: ""}
+	firefox := &browsers.Cookies{Browser: "firefox", Profile: ""}
 
 	off, err := Update(ctx, db, &both, Login{Cookies: firefox, Channel: "nick", Google: false})
 	require.NoError(t, err)
@@ -123,7 +124,7 @@ func TestUpdateRefusals(t *testing.T) {
 	ctx := t.Context()
 	db := openDB(t)
 
-	added, err := AddCookies(ctx, db, "yt", Cookies{Browser: "firefox", Profile: ""})
+	added, err := AddCookies(ctx, db, "yt", browsers.Cookies{Browser: "firefox", Profile: ""})
 	require.NoError(t, err)
 
 	for _, tc := range []struct {
@@ -133,18 +134,18 @@ func TestUpdateRefusals(t *testing.T) {
 	}{
 		{name: "google", login: Login{Cookies: nil, Channel: "", Google: true}, want: ErrGoogleLink},
 		{
-			name: "google and cookies", login: Login{Cookies: &Cookies{Browser: "firefox"}, Channel: "", Google: true},
+			name: "google and cookies", login: Login{Cookies: &browsers.Cookies{Browser: "firefox"}, Channel: "", Google: true},
 			want: ErrGoogleLink,
 		},
 		{
-			name: "unknown browser", login: Login{Cookies: &Cookies{Browser: "netscape"}, Channel: "", Google: false},
-			want: ErrBadBrowser,
+			name: "unknown browser", login: Login{Cookies: &browsers.Cookies{Browser: "netscape"}, Channel: "", Google: false},
+			want: browsers.ErrUnknown,
 		},
 		{
 			name: "fork path", login: Login{
-				Cookies: &Cookies{Browser: "zen", Profile: "/home/me/.zen/x"}, Channel: "", Google: false,
+				Cookies: &browsers.Cookies{Browser: "zen", Profile: "/home/me/.zen/x"}, Channel: "", Google: false,
 			},
-			want: ErrForkProfilePath,
+			want: browsers.ErrForkProfilePath,
 		},
 	} {
 		_, err = Update(ctx, db, &added, tc.login)

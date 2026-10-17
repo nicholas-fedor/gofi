@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // argCase is one argument list with the link or term it ends with.
@@ -75,7 +77,7 @@ func TestArgs(t *testing.T) {
 func TestCookieArgs(t *testing.T) {
 	t.Parallel()
 
-	cookies, err := NewCookies("Chrome", "Profile 1")
+	cookies, err := browsers.NewCookies("Chrome", "Profile 1")
 	require.NoError(t, err)
 
 	for _, tc := range argCases(cookieArgs(cookies.Spec())) {
@@ -86,6 +88,50 @@ func TestCookieArgs(t *testing.T) {
 			assert.Equal(t, tc.last, tc.args[len(tc.args)-1])
 		})
 	}
+}
+
+// TestSourceArgs covers a sign-in's cookies reaching every argument list of the source as the
+// browser's places resolve them, a browser profile that cannot be found failing every run, and
+// a source with no cookies carrying no cookie option.
+func TestSourceArgs(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		cookies browsers.Cookies
+		want    string
+	}{
+		{name: "a browser yt-dlp finds itself", cookies: browsers.Cookies{Browser: "vivaldi", Profile: ""}, want: "vivaldi"},
+		{
+			name: "a named profile", cookies: browsers.Cookies{Browser: "chrome", Profile: "Profile 1"},
+			want: "chrome:Profile 1",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			src := &Source{login: Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: browsers.System()}
+
+			args, err := src.args()
+			require.NoError(t, err)
+
+			for _, run := range argCases(args) {
+				assertCookies(t, run.args, tc.want)
+			}
+		})
+	}
+
+	missing := browsers.Cookies{Browser: "zen", Profile: "Gaming"}
+	src := &Source{login: Login{Cookies: &missing, Channel: "", Google: false}, where: browsers.System()}
+
+	_, err := src.args()
+	require.ErrorIs(t, err, browsers.ErrNoProfile)
+
+	src = &Source{login: Login{Cookies: nil, Channel: "", Google: false}}
+
+	args, err := src.args()
+	require.NoError(t, err)
+	assert.Nil(t, args.cookies)
 }
 
 // TestResolveArgs covers the resolve and the pipe: the format they keep to, and that the

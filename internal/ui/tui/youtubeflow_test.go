@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 )
 
@@ -84,7 +85,7 @@ func TestYouTubeFailedStatus(t *testing.T) {
 		want string
 	}{
 		{err: fmt.Errorf("add YouTube: %w", youtube.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
-		{err: youtube.ErrBadProfile, want: badProfileCopy},
+		{err: browsers.ErrBadProfile, want: badProfileCopy},
 		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
 		{err: google.ErrDenied, want: deniedCopy},
 		{err: google.ErrCodeExpired, want: codeExpiredCopy},

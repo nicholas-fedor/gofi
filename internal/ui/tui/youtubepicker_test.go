@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // choiceNames returns the browsers of some choices by the names gofi records.
@@ -151,11 +152,11 @@ func TestYouTubeKeepCookies(t *testing.T) {
 
 	d := browserMenuBoard(t)
 
-	d.keepCookies(youtube.Cookies{Browser: "brave", Profile: boardBraveProfile})
+	d.keepCookies(browsers.Cookies{Browser: "brave", Profile: boardBraveProfile})
 	assert.Equal(t, "brave", d.browserName())
 	assert.Equal(t, 1, d.profile)
 
-	d.keepCookies(youtube.Cookies{Browser: "netsurf", Profile: "Profile 2"})
+	d.keepCookies(browsers.Cookies{Browser: "netsurf", Profile: "Profile 2"})
 	assert.Equal(t, "netsurf", d.browserName())
 	assert.Equal(t, "Profile 2", d.profileName())
 }

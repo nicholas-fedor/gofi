@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"errors"
@@ -25,8 +25,8 @@ type Cookies struct {
 const containerMark = "::"
 
 var (
-	// ErrBadBrowser is returned for a browser gofi does not read cookies from.
-	ErrBadBrowser = errors.New("gofi reads cookies from brave, chrome, chromium, edge, firefox, floorp, librewolf, " +
+	// ErrUnknown is returned for a browser gofi does not read cookies from.
+	ErrUnknown = errors.New("gofi reads cookies from brave, chrome, chromium, edge, firefox, floorp, librewolf, " +
 		"opera, safari, vivaldi, waterfox, whale or zen")
 	// ErrBadProfile is returned for a browser profile that starts with a dash, or holds a
 	// control character or yt-dlp's container mark, ::.
@@ -36,7 +36,7 @@ var (
 	ErrForkProfilePath = errors.New("a Firefox fork's profile is a name its profiles.ini gives, not a path")
 )
 
-// NewCookies checks a browser and a profile that yt-dlp reads cookies from: one of [Browsers],
+// NewCookies checks a browser and a profile that yt-dlp reads cookies from: one of [Names],
 // whose profile is a name or a path as yt-dlp takes it, or one of [Forks], whose profile is a
 // name its profiles.ini gives.
 //
@@ -47,13 +47,13 @@ var (
 //
 // Returns:
 //   - Cookies: the browser in lower case, and the profile without its surrounding space.
-//   - error: [ErrBadBrowser], [ErrBadProfile] or [ErrForkProfilePath].
+//   - error: [ErrUnknown], [ErrBadProfile] or [ErrForkProfilePath].
 func NewCookies(browser, profile string) (Cookies, error) {
 	browser = strings.ToLower(strings.TrimSpace(browser))
 
 	fork := slices.Contains(forks, browser)
 	if !fork && !slices.Contains(browsers, browser) {
-		return Cookies{}, fmt.Errorf("%w, not %q", ErrBadBrowser, scrubControls(browser))
+		return Cookies{}, fmt.Errorf("%w, not %q", ErrUnknown, browser)
 	}
 
 	profile = strings.TrimSpace(profile)
@@ -79,7 +79,7 @@ func NewCookies(browser, profile string) (Cookies, error) {
 //
 // Returns:
 //   - Cookies: the browser and profile.
-//   - error: [ErrBadBrowser] or [ErrBadProfile].
+//   - error: [ErrUnknown] or [ErrBadProfile].
 func ParseCookies(spec string) (Cookies, error) {
 	browser, profile, _ := strings.Cut(spec, ":")
 
@@ -103,27 +103,10 @@ func (c Cookies) Spec() string {
 // Returns:
 //   - string: such as cookies from Firefox, or cookies from Chrome (Profile 1).
 func (c Cookies) Summary() string {
-	summary := "cookies from " + BrowserTitle(c.Browser)
+	summary := "cookies from " + Title(c.Browser)
 	if c.Profile != "" {
 		summary += " (" + c.Profile + ")"
 	}
 
 	return summary
-}
-
-// copyCookies copies a browser and profile, so a sign-in keeps its own.
-//
-// Parameters:
-//   - cookies: the browser and profile, or nil.
-//
-// Returns:
-//   - *Cookies: a copy, or nil for nil.
-func copyCookies(cookies *Cookies) *Cookies {
-	if cookies == nil {
-		return nil
-	}
-
-	kept := *cookies
-
-	return &kept
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"testing"
@@ -17,8 +17,8 @@ import (
 func TestNewCookies(t *testing.T) {
 	t.Parallel()
 
-	for _, browser := range Browsers() {
-		cookies, err := NewCookies(" "+BrowserTitle(browser)+" ", "")
+	for _, browser := range Names() {
+		cookies, err := NewCookies(" "+Title(browser)+" ", "")
 		require.NoError(t, err, browser)
 		assert.Equal(t, Cookies{Browser: browser, Profile: ""}, cookies)
 		assert.Equal(t, browser, cookies.Spec())
@@ -34,9 +34,9 @@ func TestNewCookies(t *testing.T) {
 	}{
 		{name: "profile", browser: "chrome", profile: " Profile 1 ", spec: "chrome:Profile 1"},
 		{name: "windows path", browser: "firefox", profile: `C:\Users\me\Firefox`, spec: `firefox:C:\Users\me\Firefox`},
-		{name: "unknown browser", browser: "netscape", want: ErrBadBrowser},
-		{name: "keyring", browser: "chrome+kwallet", want: ErrBadBrowser},
-		{name: "empty browser", browser: "", want: ErrBadBrowser},
+		{name: "unknown browser", browser: "netscape", want: ErrUnknown},
+		{name: "keyring", browser: "chrome+kwallet", want: ErrUnknown},
+		{name: "empty browser", browser: "", want: ErrUnknown},
 		{name: "dash", browser: "firefox", profile: "--exec=rm", want: ErrBadProfile},
 		{name: "newline", browser: "firefox", profile: "work\n--exec", want: ErrBadProfile},
 		{name: "escape", browser: "firefox", profile: "work\x1b[31m", want: ErrBadProfile},
@@ -80,7 +80,7 @@ func TestParseCookies(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadProfile)
 
 	_, err = ParseCookies(":default")
-	require.ErrorIs(t, err, ErrBadBrowser)
+	require.ErrorIs(t, err, ErrUnknown)
 }
 
 // TestCookiesSummary covers the browser and profile as a sign-in's summary shows them, and a
@@ -90,11 +90,4 @@ func TestCookiesSummary(t *testing.T) {
 
 	assert.Equal(t, "cookies from Firefox", Cookies{Browser: "firefox", Profile: ""}.Summary())
 	assert.Equal(t, "cookies from Chrome (Profile 1)", Cookies{Browser: "chrome", Profile: "Profile 1"}.Summary())
-
-	original := &Cookies{Browser: "brave", Profile: ""}
-	kept := copyCookies(original)
-	original.Browser = "zen"
-
-	assert.Equal(t, "brave", kept.Browser)
-	assert.Nil(t, copyCookies(nil))
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -48,7 +49,7 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	added, err := f.admin.AddYouTube(ctx)
 	require.NoError(t, err)
 
-	cookies := youtube.Login{Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Google: false}
+	cookies := youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Google: false}
 
 	edited, err := f.admin.EditYouTube(ctx, added.Key, "Tubes", cookies)
 	require.NoError(t, err)
@@ -74,7 +75,7 @@ func TestAccountAdminEditYouTube(t *testing.T) {
 	assert.Equal(t, "Ours", renamed.Name)
 	assert.Equal(t, "Google account · nick", loginOfSource(t, &renamed), "the Google account stays")
 
-	zen := youtube.Login{Cookies: &youtube.Cookies{Browser: "zen", Profile: ""}, Google: true}
+	zen := youtube.Login{Cookies: &browsers.Cookies{Browser: "zen", Profile: ""}, Google: true}
 
 	beside, err := f.admin.EditYouTube(ctx, added.Key, "Ours", zen)
 	require.NoError(t, err)
@@ -103,7 +104,7 @@ func TestAccountAdminEditYouTubeBoth(t *testing.T) {
 	ctx := t.Context()
 	both := "cookies from Brave · Google account · nick"
 
-	added, err := f.admin.AddYouTubeCookies(ctx, youtube.Cookies{Browser: "brave", Profile: ""})
+	added, err := f.admin.AddYouTubeCookies(ctx, browsers.Cookies{Browser: "brave", Profile: ""})
 	require.NoError(t, err)
 
 	link, err := f.admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
@@ -113,7 +114,7 @@ func TestAccountAdminEditYouTubeBoth(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, both, loginOfSource(t, &signed))
 
-	brave := &youtube.Cookies{Browser: "brave", Profile: ""}
+	brave := &browsers.Cookies{Browser: "brave", Profile: ""}
 
 	saved, err := f.admin.EditYouTube(ctx, added.Key, "Both", youtube.Login{Cookies: brave, Google: true})
 	require.NoError(t, err)
@@ -157,7 +158,7 @@ func TestAccountAdminFoundBrowsers(t *testing.T) {
 
 	found, err := f.admin.FoundBrowsers(t.Context())
 	require.NoError(t, err)
-	assert.Len(t, found, len(youtube.Browsers())+len(youtube.Forks()))
+	assert.Len(t, found, len(browsers.Names())+len(browsers.Forks()))
 
 	for _, each := range found {
 		assert.False(t, each.Found, each.Browser)

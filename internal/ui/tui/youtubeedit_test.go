@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // youtubeEdit returns the Edit YouTube dialog of the board's YouTube source signing in as login,
@@ -41,7 +42,7 @@ func youtubeEdit(t *testing.T, adder *fakeYouTube, login youtube.Login) *youtube
 func TestNewYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
-	login := youtube.Login{Cookies: &youtube.Cookies{Browser: "vivaldi", Profile: "Work"}, Google: false}
+	login := youtube.Login{Cookies: &browsers.Cookies{Browser: "vivaldi", Profile: "Work"}, Google: false}
 	d := youtubeEdit(t, newFakeYouTube(t), login)
 
 	assert.Equal(t, "Edit YouTube", d.title)

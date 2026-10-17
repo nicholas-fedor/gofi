@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"path/filepath"
@@ -16,7 +16,6 @@ import (
 // Brave and Chromium only as a flatpak and a snap, and Chrome native: a fork becomes firefox
 // with its profile's folder, Firefox does when profiles.ini names the profile, a sandboxed
 // Chromium browser becomes the browser with its folder, and the rest go to yt-dlp as they are.
-// Every argument list of the run carries the value.
 func TestBrowserSpec(t *testing.T) {
 	t.Parallel()
 
@@ -83,18 +82,9 @@ func TestBrowserSpec(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := where.resolve(tc.cookies)
+			got, err := where.Resolve(tc.cookies)
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
-
-			src := &Source{login: Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: where}
-
-			args, err := src.args()
-			require.NoError(t, err)
-
-			for _, run := range argCases(args) {
-				assertCookies(t, run.args, tc.want)
-			}
 		})
 	}
 }
@@ -133,15 +123,10 @@ func TestBrowserSpecFails(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := where.resolve(tc.cookies)
+			_, err := where.Resolve(tc.cookies)
 			require.ErrorIs(t, err, tc.want)
 			assert.Contains(t, err.Error(), tc.says)
 			assert.NotContains(t, err.Error(), where.home, "no error names a folder")
-
-			src := &Source{login: Login{Cookies: &tc.cookies, Channel: "", Google: false}, where: where}
-
-			_, err = src.args()
-			require.ErrorIs(t, err, tc.want)
 		})
 	}
 }
@@ -154,31 +139,20 @@ func TestBrowserSpecElsewhere(t *testing.T) {
 	mac := testPlaces(t, systemMac)
 	zen := profilesFolderRoot(t, filepath.Join(mac.appSupport(), "zen"))
 
-	got, err := mac.resolve(Cookies{Browser: browserZen, Profile: "Default"})
+	got, err := mac.Resolve(Cookies{Browser: browserZen, Profile: "Default"})
 	require.NoError(t, err)
 	assert.Equal(t, "firefox:"+zen, got)
 
 	windows := testPlaces(t, systemWindows)
 	floorp := profilesFolderRoot(t, filepath.Join(windows.appData, "Floorp"))
 
-	got, err = windows.resolve(Cookies{Browser: browserFloorp, Profile: ""})
+	got, err = windows.Resolve(Cookies{Browser: browserFloorp, Profile: ""})
 	require.NoError(t, err)
 	assert.Equal(t, "firefox:"+floorp, got)
 
 	windows.appData = filepath.Join(windows.home, "100%", "Roaming")
 	profilesFolderRoot(t, filepath.Join(windows.appData, "Floorp"))
 
-	_, err = windows.resolve(Cookies{Browser: browserFloorp, Profile: ""})
+	_, err = windows.Resolve(Cookies{Browser: browserFloorp, Profile: ""})
 	require.ErrorIs(t, err, ErrBadProfile)
-}
-
-// TestArgsWithoutCookies covers a source with no account, whose runs carry no cookie option.
-func TestArgsWithoutCookies(t *testing.T) {
-	t.Parallel()
-
-	src := &Source{login: Login{Cookies: nil, Channel: "", Google: false}}
-
-	args, err := src.args()
-	require.NoError(t, err)
-	assert.Nil(t, args.cookies)
 }

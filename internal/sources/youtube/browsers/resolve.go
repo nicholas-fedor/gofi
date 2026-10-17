@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"errors"
@@ -15,7 +15,7 @@ import (
 // ErrNoProfile is returned when gofi finds no profile of a browser to read cookies from.
 var ErrNoProfile = errors.New("no browser profile found")
 
-// resolve writes the browser and profile as yt-dlp's --cookies-from-browser option reads them on
+// Resolve writes the browser and profile as yt-dlp's --cookies-from-browser option reads them on
 // this computer, for each run, so a profile the user makes or a default they change counts from
 // the next run on. The resolved folder lives only in the run's arguments: the account records
 // names alone, and no error names a folder.
@@ -37,7 +37,7 @@ var ErrNoProfile = errors.New("no browser profile found")
 //   - string: the option's value, such as firefox:/home/me/.zen/abcd.Default or brave.
 //   - error: [ErrNoProfile] for a fork with no such profile, or [ErrBadProfile] for a folder
 //     yt-dlp would misread, each naming the browser and never the folder.
-func (p *places) resolve(cookies Cookies) (string, error) {
+func (p *Places) Resolve(cookies Cookies) (string, error) {
 	switch familyOf(cookies.Browser) {
 	case familyFirefox:
 		return p.resolveFirefox(cookies)
@@ -58,7 +58,7 @@ func (p *places) resolve(cookies Cookies) (string, error) {
 // Returns:
 //   - string: the option's value.
 //   - error: [ErrNoProfile] or [ErrBadProfile].
-func (p *places) resolveFirefox(cookies Cookies) (string, error) {
+func (p *Places) resolveFirefox(cookies Cookies) (string, error) {
 	fork := cookies.Browser != browserFirefox
 	if !fork && (cookies.Profile == "" || isPathProfile(cookies.Profile)) {
 		return cookies.Spec(), nil
@@ -95,7 +95,7 @@ func (p *places) resolveFirefox(cookies Cookies) (string, error) {
 // Returns:
 //   - string: the option's value.
 //   - error: [ErrBadProfile].
-func (p *places) resolveChromium(cookies Cookies) (string, error) {
+func (p *Places) resolveChromium(cookies Cookies) (string, error) {
 	if isPathProfile(cookies.Profile) {
 		return cookies.Spec(), nil
 	}
@@ -132,12 +132,12 @@ func (p *places) resolveChromium(cookies Cookies) (string, error) {
 // Returns:
 //   - string: such as firefox:/home/me/.zen/abcd.Default.
 //   - error: [ErrBadProfile].
-func (p *places) withFolder(browser, as, dir string) (string, error) {
+func (p *Places) withFolder(browser, as, dir string) (string, error) {
 	bad := strings.Contains(dir, containerMark) || strings.Contains(dir, "$") ||
 		(p.goos == systemWindows && strings.Contains(dir, "%")) || strings.ContainsFunc(dir, unicode.IsControl)
 	if bad {
 		return "", fmt.Errorf("%w: the folder of the %s profile holds characters yt-dlp misreads", ErrBadProfile,
-			BrowserTitle(browser))
+			Title(browser))
 	}
 
 	return as + ":" + dir, nil
@@ -188,9 +188,9 @@ func isPathProfile(profile string) bool {
 //   - error: [ErrNoProfile].
 func noProfile(cookies Cookies) error {
 	if cookies.Profile == "" {
-		return fmt.Errorf("%w: %s keeps no profile on this computer", ErrNoProfile, BrowserTitle(cookies.Browser))
+		return fmt.Errorf("%w: %s keeps no profile on this computer", ErrNoProfile, Title(cookies.Browser))
 	}
 
-	return fmt.Errorf("%w: %s has no profile named %q", ErrNoProfile, BrowserTitle(cookies.Browser),
-		scrubControls(cookies.Profile))
+	return fmt.Errorf("%w: %s has no profile named %q", ErrNoProfile, Title(cookies.Browser),
+		cookies.Profile)
 }

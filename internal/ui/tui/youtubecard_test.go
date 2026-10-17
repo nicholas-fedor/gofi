@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -39,7 +40,7 @@ func youtubeSourcesBoard(t *testing.T) *sourcesState {
 	s.lineup.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 
 	s.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
+		boardYouTubeKey: {Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
 	}
 	s.details.googles = map[string]bool{boardYouTubeKey: true}
 
@@ -80,7 +81,7 @@ func youtubeGoogleOffBoard(t *testing.T) *sourcesState {
 func TestYouTubeCards(t *testing.T) {
 	t.Parallel()
 
-	brave := &youtube.Cookies{Browser: "brave", Profile: ""}
+	brave := &browsers.Cookies{Browser: "brave", Profile: ""}
 
 	tests := []struct {
 		login   youtube.Login
@@ -126,7 +127,7 @@ func TestYouTubeCards(t *testing.T) {
 		},
 		{
 			name: "cookies", known: true,
-			login:   youtube.Login{Cookies: &youtube.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
+			login:   youtube.Login{Cookies: &browsers.Cookies{Browser: "chrome", Profile: "Profile 1"}, Google: false},
 			details: "youtube.com · cookies from Chrome (Profile 1) · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{testCopy, editButtonCopy, removeCopy},
 		},
@@ -189,7 +190,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 
 	sources := rig.m.view.sources
 	sources.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
+		boardYouTubeKey: {Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
 	}
 	rig.m.keepZones()
 
@@ -241,7 +242,7 @@ func TestYouTubeCardCountsListedPlaylists(t *testing.T) {
 
 	sources := m.view.sources
 	sources.details.logins = map[string]youtube.Login{
-		boardYouTubeKey: {Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
+		boardYouTubeKey: {Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true},
 	}
 
 	src, ok := m.lineup.byKey(boardYouTubeKey)

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // ErrYouTubeEditModes is returned when source edit is asked to both set and clear a way to reach
@@ -26,15 +27,15 @@ var ErrYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cook
 //   - edit: what changes.
 //
 // Returns:
-//   - error: [ErrYouTubeEditModes], [youtube.ErrBadBrowser], [youtube.ErrBadProfile] or
-//     [youtube.ErrForkProfilePath].
+//   - error: [ErrYouTubeEditModes], [browsers.ErrUnknown], [browsers.ErrBadProfile] or
+//     [browsers.ErrForkProfilePath].
 func checkYouTubeEdit(edit *Edit) error {
 	if youTubeEditClashes(edit) {
 		return ErrYouTubeEditModes
 	}
 
 	if edit.Cookies != "" {
-		_, err := youtube.ParseCookies(edit.Cookies)
+		_, err := browsers.ParseCookies(edit.Cookies)
 		if err != nil {
 			return err //nolint:wrapcheck // The caller names the source.
 		}
@@ -86,7 +87,7 @@ func editsYouTubeLogin(edit *Edit) bool {
 //
 // Returns:
 //   - youtube.Login: the sign-in, whose Google is set to use the source's Google account.
-//   - error: as [youtube.ParseCookies] returns.
+//   - error: as [browsers.ParseCookies] returns.
 func editedLogin(acct *accounts.Account, edit *Edit) (youtube.Login, error) {
 	// An account that records a sign-in gofi cannot read starts again from no account.
 	was, err := youtube.LoginOf(acct)
@@ -99,7 +100,7 @@ func editedLogin(acct *accounts.Account, edit *Edit) (youtube.Login, error) {
 
 	switch {
 	case edit.Cookies != "":
-		cookies, parseErr := youtube.ParseCookies(edit.Cookies)
+		cookies, parseErr := browsers.ParseCookies(edit.Cookies)
 		if parseErr != nil {
 			return youtube.Login{}, parseErr //nolint:wrapcheck // The caller names the source.
 		}
@@ -215,7 +216,7 @@ func forgetGoogle(
 //   - error: [ErrNotApproved], a sign-in failure, or the database or secrets failure.
 func editGoogle(
 	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, edit *Edit,
-	cookies *youtube.Cookies, opts *Options,
+	cookies *browsers.Cookies, opts *Options,
 ) (string, error) {
 	store, err := opts.Secrets(ctx)
 	if err != nil {

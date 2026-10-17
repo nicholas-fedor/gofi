@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // errDetails is the failure of a details read in the tests.
@@ -152,7 +153,7 @@ func TestSourcesOpen(t *testing.T) {
 			"youtube:6":    {url: youtube.Home, user: ""},
 		},
 		logins: map[string]youtube.Login{
-			"youtube:5": {Cookies: &youtube.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},
+			"youtube:5": {Cookies: &browsers.Cookies{Browser: "firefox", Profile: ""}, Channel: "", Google: false},
 		},
 		googles: map[string]bool{},
 		backend: keyringBackend, folders: []string{"/music"},

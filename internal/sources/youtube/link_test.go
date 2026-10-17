@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -169,7 +170,7 @@ func TestGoogleLinkWithCookies(t *testing.T) {
 	link := startTestLink(t, api)
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 
-	added, err := link.Add(ctx, db, creds, "yt", &Cookies{Browser: "brave", Profile: "Work"})
+	added, err := link.Add(ctx, db, creds, "yt", &browsers.Cookies{Browser: "brave", Profile: "Work"})
 	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"mode": "cookies+google", "browser": "brave", "profile": "Work"}, added.Extra)
 	assertLogin(t, &added, "cookies from Brave (Work) · Google account · nick")
@@ -184,7 +185,7 @@ func TestGoogleLinkWithCookies(t *testing.T) {
 	again = startTestLink(t, api)
 	require.NoError(t, again.Wait(ctx, time.Millisecond))
 
-	zen, err := again.RelinkWith(ctx, db, creds, &kept, &Cookies{Browser: "zen", Profile: ""})
+	zen, err := again.RelinkWith(ctx, db, creds, &kept, &browsers.Cookies{Browser: "zen", Profile: ""})
 	require.NoError(t, err)
 	assertLogin(t, &zen, "cookies from Zen · Google account · nick")
 
@@ -236,7 +237,7 @@ func TestAddWithoutSecrets(t *testing.T) {
 	assert.Empty(t, anonymous.Extra)
 	assert.Empty(t, anonymous.Fields)
 
-	cookies, err := ParseCookies("firefox:work")
+	cookies, err := browsers.ParseCookies("firefox:work")
 	require.NoError(t, err)
 
 	added, err := AddCookies(ctx, db, "yt-cookies", cookies)

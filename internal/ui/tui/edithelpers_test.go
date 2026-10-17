@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // The browsers the boards find, with their profiles.
@@ -51,7 +52,7 @@ func (f *fakeYouTube) EditYouTube(_ context.Context, key, name string, login you
 //   - Source: src.
 //   - error: err, or the end of a held wait.
 func (f *fakeYouTube) EditYouTubeGoogle(
-	ctx context.Context, key, name string, _ *youtube.GoogleLink, cookies *youtube.Cookies,
+	ctx context.Context, key, name string, _ *youtube.GoogleLink, cookies *browsers.Cookies,
 ) (Source, error) {
 	return f.finish(ctx, "edit google "+key+" "+name+cookiesCall(cookies))
 }
@@ -60,27 +61,27 @@ func (f *fakeYouTube) EditYouTubeGoogle(
 // since every dialog that checks yt-dlp asks for them too.
 //
 // Returns:
-//   - []youtube.FoundBrowser: the browsers.
+//   - []browsers.Found: the browsers.
 //   - error: nil.
-func (*fakeYouTube) FoundBrowsers(context.Context) ([]youtube.FoundBrowser, error) {
+func (*fakeYouTube) FoundBrowsers(context.Context) ([]browsers.Found, error) {
 	return boardBrowsers(), nil
 }
 
 // boardBrowsers returns the browsers the boards find on the computer: Brave and Zen with a
 // profile each, then every other browser gofi reads cookies from, not found, in the order
-// [youtube.FoundBrowsers] lists them.
+// [browsers.Find] lists them.
 //
 // Returns:
-//   - []youtube.FoundBrowser: the browsers.
-func boardBrowsers() []youtube.FoundBrowser {
-	found := []youtube.FoundBrowser{
+//   - []browsers.Found: the browsers.
+func boardBrowsers() []browsers.Found {
+	found := []browsers.Found{
 		{Browser: "brave", Profiles: []string{boardBraveProfile}, Found: true},
 		{Browser: "zen", Profiles: []string{boardZenProfile}, Found: true},
 	}
 
-	for _, name := range slices.Concat(youtube.Browsers(), youtube.Forks()) {
+	for _, name := range slices.Concat(browsers.Names(), browsers.Forks()) {
 		if name != "brave" && name != "zen" {
-			found = append(found, youtube.FoundBrowser{Browser: name, Profiles: nil, Found: false})
+			found = append(found, browsers.Found{Browser: name, Profiles: nil, Found: false})
 		}
 	}
 

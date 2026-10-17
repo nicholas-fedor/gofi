@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -75,7 +76,7 @@ func (f *fakeYouTube) AddYouTube(context.Context) (Source, error) {
 // Returns:
 //   - Source: src.
 //   - error: err.
-func (f *fakeYouTube) AddYouTubeCookies(_ context.Context, cookies youtube.Cookies) (Source, error) {
+func (f *fakeYouTube) AddYouTubeCookies(_ context.Context, cookies browsers.Cookies) (Source, error) {
 	f.record("cookies " + cookies.Spec())
 
 	return f.src, f.err
@@ -92,7 +93,7 @@ func (f *fakeYouTube) AddYouTubeCookies(_ context.Context, cookies youtube.Cooki
 //   - Source: src.
 //   - error: err, or the end of a held wait.
 func (f *fakeYouTube) AddYouTubeGoogle(
-	ctx context.Context, _ *youtube.GoogleLink, cookies *youtube.Cookies,
+	ctx context.Context, _ *youtube.GoogleLink, cookies *browsers.Cookies,
 ) (Source, error) {
 	return f.finish(ctx, "google"+cookiesCall(cookies))
 }
@@ -348,7 +349,7 @@ func youtubeDB(t *testing.T) *store.Store {
 func checks(d *youtubeDialog) youtube.Mode {
 	login := youtube.Login{Cookies: nil, Channel: "", Google: d.google}
 	if d.cookies {
-		login.Cookies = &youtube.Cookies{Browser: fallbackBrowser, Profile: ""}
+		login.Cookies = &browsers.Cookies{Browser: fallbackBrowser, Profile: ""}
 	}
 
 	return login.Mode()
@@ -361,7 +362,7 @@ func checks(d *youtubeDialog) youtube.Mode {
 //
 // Returns:
 //   - string: a space and the cookies as yt-dlp names them, or "" for none.
-func cookiesCall(cookies *youtube.Cookies) string {
+func cookiesCall(cookies *browsers.Cookies) string {
 	if cookies == nil {
 		return ""
 	}

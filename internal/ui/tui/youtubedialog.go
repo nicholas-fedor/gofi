@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // youtubePhase is where the Add YouTube dialog stands.
@@ -44,7 +45,7 @@ type youtubeDialog struct {
 	link *youtube.GoogleLink
 	// keep is the browser cookies the Google sign-in in flight keeps beside the Google account,
 	// or nil for none.
-	keep *youtube.Cookies
+	keep *browsers.Cookies
 	// keptID is the client ID the edited source keeps, as the store gave it, or empty until it
 	// is read.
 	keptID secrets.Secret
@@ -159,14 +160,14 @@ const (
 func newYouTubeDialog(
 	parent context.Context, adder youtubeAdder, run runFunc, now func() time.Time, mode youtube.Mode,
 ) *youtubeDialog {
-	browsers := browserChoices(nil, runtime.GOOS)
+	choices := browserChoices(nil, runtime.GOOS)
 
 	dialog := &youtubeDialog{
 		expires: time.Time{}, parent: parent, adder: adder, run: run, now: now, cancel: nil, link: nil, keep: nil,
 		relink: "", editing: "", title: youtubeTitle, status: flowStatus{text: "", tone: toneNone},
 		probe:    flowStatus{text: checkingYtdlpCopy, tone: toneBusy},
-		browsers: browsers, name: newTextField(""), clientID: newTextField(""), clientSecret: newMaskedField(),
-		menu: pickerMenu{control: 0, cursor: 0, open: false}, browser: startBrowser(browsers), profile: lastUsed,
+		browsers: choices, name: newTextField(""), clientID: newTextField(""), clientSecret: newMaskedField(),
+		menu: pickerMenu{control: 0, cursor: 0, open: false}, browser: startBrowser(choices), profile: lastUsed,
 		focus: youtubeCookiesControl, had: youtube.Login{Cookies: nil, Channel: "", Google: false}, gen: 0,
 		phase:   youtubeChoosing,
 		cookies: mode == youtube.ModeCookies || mode == youtube.ModeBoth,

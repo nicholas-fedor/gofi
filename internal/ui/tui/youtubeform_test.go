@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // TestYouTubeForm covers what the form keeps as it hands over to the secrets store: the cookies
@@ -20,12 +21,12 @@ func TestYouTubeForm(t *testing.T) {
 	t.Parallel()
 
 	d := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeBoth)
-	d.keepCookies(youtube.Cookies{Browser: "vivaldi", Profile: "Work"})
+	d.keepCookies(browsers.Cookies{Browser: "vivaldi", Profile: "Work"})
 	d.clientID, d.clientSecret = newTextField(boardClientID), newTextField(boardClientSecret)
 
 	form := d.form()
 	assert.Equal(t, &youtubeForm{
-		clientID: secrets.New(boardClientID), choice: youtube.Cookies{Browser: "vivaldi", Profile: "Work"}, cookies: true,
+		clientID: secrets.New(boardClientID), choice: browsers.Cookies{Browser: "vivaldi", Profile: "Work"}, cookies: true,
 	}, form)
 
 	again := newYouTubeDialog(t.Context(), newFakeYouTube(t), testRun(t), designNow, youtube.ModeGoogle)
@@ -50,7 +51,7 @@ func TestYouTubeKeyringFlowUnchecked(t *testing.T) {
 	rig, _ := youtubeRig(t)
 
 	form := &youtubeForm{
-		clientID: secrets.New(boardClientID), choice: youtube.Cookies{Browser: "brave", Profile: ""}, cookies: false,
+		clientID: secrets.New(boardClientID), choice: browsers.Cookies{Browser: "brave", Profile: ""}, cookies: false,
 	}
 
 	drain(t, rig.model, rig.model.openServerFlow(serverFlow{form: form, key: "", kind: flowYouTubeGoogle}))

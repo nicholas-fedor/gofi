@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -135,12 +136,12 @@ func AddAnonymous(ctx context.Context, db *store.Store, name string) (accounts.A
 //   - ctx: bounds the write.
 //   - db: the database.
 //   - name: the source name.
-//   - cookies: the browser and profile, from [NewCookies] or [ParseCookies].
+//   - cookies: the browser and profile, from [browsers.NewCookies] or [browsers.ParseCookies].
 //
 // Returns:
 //   - accounts.Account: the account.
 //   - error: as [accounts.Add] returns.
-func AddCookies(ctx context.Context, db *store.Store, name string, cookies Cookies) (accounts.Account, error) {
+func AddCookies(ctx context.Context, db *store.Store, name string, cookies browsers.Cookies) (accounts.Account, error) {
 	login := Login{Cookies: &cookies, Channel: "", Google: false}
 	acct := newAccount(name, &login)
 
@@ -157,21 +158,21 @@ func AddCookies(ctx context.Context, db *store.Store, name string, cookies Cooki
 //   - db: the database.
 //   - creds: the secrets store.
 //   - name: the source name.
-//   - cookies: the browser and profile, from [NewCookies] or [ParseCookies], or nil for a
+//   - cookies: the browser and profile, from [browsers.NewCookies] or [browsers.ParseCookies], or nil for a
 //     source that reads no browser's cookies.
 //
 // Returns:
 //   - accounts.Account: the account.
 //   - error: [ErrNotApproved], or as [accounts.Add] returns.
 func (l *GoogleLink) Add(
-	ctx context.Context, db *store.Store, creds secrets.Store, name string, cookies *Cookies,
+	ctx context.Context, db *store.Store, creds secrets.Store, name string, cookies *browsers.Cookies,
 ) (accounts.Account, error) {
 	fields, channel, err := l.approved()
 	if err != nil {
 		return accounts.Account{}, err
 	}
 
-	login := Login{Cookies: copyCookies(cookies), Channel: channel, Google: true}
+	login := Login{Cookies: cloneCookies(cookies), Channel: channel, Google: true}
 	acct := newAccount(name, &login)
 
 	added, err := accounts.Add(ctx, db, creds, &acct, fields)
@@ -256,21 +257,21 @@ func (l *GoogleLink) Relink(
 //   - db: the database.
 //   - creds: the secrets store.
 //   - acct: the source.
-//   - cookies: the browser and profile the source reads cookies from, from [NewCookies] or
-//     [ParseCookies], or nil for none.
+//   - cookies: the browser and profile the source reads cookies from, from [browsers.NewCookies] or
+//     [browsers.ParseCookies], or nil for none.
 //
 // Returns:
 //   - accounts.Account: the account as stored.
 //   - error: [ErrNotApproved], or as [accounts.Relink] returns.
 func (l *GoogleLink) RelinkWith(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, cookies *Cookies,
+	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, cookies *browsers.Cookies,
 ) (accounts.Account, error) {
 	fields, channel, err := l.approved()
 	if err != nil {
 		return accounts.Account{}, err
 	}
 
-	login := Login{Cookies: copyCookies(cookies), Channel: channel, Google: true}
+	login := Login{Cookies: cloneCookies(cookies), Channel: channel, Google: true}
 
 	relinked := *acct
 

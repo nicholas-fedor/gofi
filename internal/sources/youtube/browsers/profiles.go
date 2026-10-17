@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"cmp"
@@ -76,7 +76,7 @@ var safariCookies = []string{
 //   - []string: the names, the default first, or none for a browser that keeps no named
 //     profiles.
 //   - bool: whether the browser keeps a profile on this computer.
-func (p *places) profiles(browser string) ([]string, bool) {
+func (p *Places) profiles(browser string) ([]string, bool) {
 	switch familyOf(browser) {
 	case familySafari:
 		return nil, p.goos == systemMac && slices.ContainsFunc(safariCookies, func(file string) bool {
@@ -106,7 +106,7 @@ func (p *places) profiles(browser string) ([]string, bool) {
 // Returns:
 //   - []string: the profile folders' names, Default first in each folder.
 //   - bool: whether the browser keeps a profile on this computer.
-func (p *places) chromiumNames(browser string) ([]string, bool) {
+func (p *Places) chromiumNames(browser string) ([]string, bool) {
 	var names []string
 
 	for _, at := range p.roots(browser) {

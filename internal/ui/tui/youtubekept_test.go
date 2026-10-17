@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -59,7 +60,7 @@ func keptPlain(t *testing.T, d *youtubeDialog) string {
 func TestYouTubeEditKeptGoogle(t *testing.T) {
 	t.Parallel()
 
-	both := youtube.Login{Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
+	both := youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "nick", Google: true}
 	adder := newFakeYouTube(t)
 	d := youtubeEdit(t, adder, both)
 

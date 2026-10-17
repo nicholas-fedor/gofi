@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -105,7 +106,7 @@ func TestRegisterYouTubeModes(t *testing.T) {
 	_, err := youtube.AddAnonymous(ctx, db, "Anon")
 	require.NoError(t, err)
 
-	_, err = youtube.AddCookies(ctx, db, "Browser", youtube.Cookies{Browser: "firefox", Profile: ""})
+	_, err = youtube.AddCookies(ctx, db, "Browser", browsers.Cookies{Browser: "firefox", Profile: ""})
 	require.NoError(t, err)
 
 	link, err := youtube.StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID),

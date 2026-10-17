@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package youtube
+package browsers
 
 import (
 	"os"
@@ -12,11 +12,11 @@ import (
 	"github.com/adrg/xdg"
 )
 
-// places are the folders this computer keeps browser profiles under. They are the browsers'
+// Places are the folders this computer keeps browser profiles under. They are the browsers'
 // own folders rather than gofi's, so they follow what each browser uses on each system: the XDG
 // config home on Linux alone, Application Support on macOS, and %APPDATA% and %LOCALAPPDATA% on
 // Windows.
-type places struct {
+type Places struct {
 	// goos is the system, as [runtime.GOOS] names it.
 	goos string
 	// home is the user's home folder.
@@ -185,12 +185,12 @@ var (
 	}
 )
 
-// systemPlaces returns the folders of this computer.
+// System returns the folders of this computer.
 //
 // Returns:
-//   - places: the folders.
-func systemPlaces() places {
-	return places{
+//   - Places: the folders.
+func System() Places {
+	return Places{
 		goos: runtime.GOOS, home: xdg.Home, config: xdg.ConfigHome, appData: os.Getenv("APPDATA"),
 		localAppData: os.Getenv("LOCALAPPDATA"),
 	}
@@ -200,7 +200,7 @@ func systemPlaces() places {
 //
 // Returns:
 //   - string: the folder, or "" without a home folder.
-func (p *places) appSupport() string {
+func (p *Places) appSupport() string {
 	if p.home == "" {
 		return ""
 	}
@@ -215,7 +215,7 @@ func (p *places) appSupport() string {
 //
 // Returns:
 //   - []root: the folders on this system, the one yt-dlp finds by name first.
-func (p *places) chromiumRoots(folders *chromiumFolders) []root {
+func (p *Places) chromiumRoots(folders *chromiumFolders) []root {
 	base, dir := p.config, folders.linux
 
 	switch p.goos {
@@ -254,7 +254,7 @@ func (p *places) chromiumRoots(folders *chromiumFolders) []root {
 //
 // Returns:
 //   - []root: the folders on this system.
-func (p *places) firefoxRoots(folders *firefoxFolders) []root {
+func (p *Places) firefoxRoots(folders *firefoxFolders) []root {
 	var found []root
 
 	add := func(base, dir string) {
@@ -290,7 +290,7 @@ func (p *places) firefoxRoots(folders *firefoxFolders) []root {
 //
 // Returns:
 //   - []root: the folders, which may not exist.
-func (p *places) roots(browser string) []root {
+func (p *Places) roots(browser string) []root {
 	if folders, ok := firefoxFamily[browser]; ok {
 		return p.firefoxRoots(&folders)
 	}

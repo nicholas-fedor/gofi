@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // editBoard sets up the TUI state of the boards that edit sources and pick a browser: the help
@@ -73,7 +74,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 // Returns:
 //   - youtube.Login: the sign-in.
 func boardCookiesLogin() youtube.Login {
-	return youtube.Login{Cookies: &youtube.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
+	return youtube.Login{Cookies: &browsers.Cookies{Browser: "brave", Profile: ""}, Channel: "", Google: false}
 }
 
 // browserMenuBoard returns the Add YouTube dialog its browser menu board shows: yt-dlp checked,

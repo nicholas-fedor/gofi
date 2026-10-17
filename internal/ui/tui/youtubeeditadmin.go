@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // EditYouTube edits a YouTube source in place, keeping its key: it checks the new name, records
@@ -93,14 +94,14 @@ func (a *accountAdmin) YouTubeClient(ctx context.Context, key string) (secrets.S
 //   - key: the source's key.
 //   - name: the new name, or the current one.
 //   - link: the sign-in.
-//   - cookies: the browser and profile, from [youtube.NewCookies], or nil for none.
+//   - cookies: the browser and profile, from [browsers.NewCookies], or nil for none.
 //
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's failure, the secrets store failure, [accounts.ErrNoAccount], a name
 //     [accounts.CheckRename] refuses, or the sign-in's or the rename's failure.
 func (a *accountAdmin) EditYouTubeGoogle(
-	ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *youtube.Cookies,
+	ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
 ) (Source, error) {
 	err := link.Wait(ctx, a.videos.poll)
 	if err != nil {
@@ -127,14 +128,14 @@ func (a *accountAdmin) EditYouTubeGoogle(
 }
 
 // FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
-// computer, through [youtube.FoundBrowsers], for the browser picker of the YouTube dialogs.
+// computer, through [browsers.Find], for the browser picker of the YouTube dialogs.
 //
 // Parameters:
 //   - ctx: stops the search between browsers.
 //
 // Returns:
-//   - []youtube.FoundBrowser: the browsers, the ones found first.
+//   - []browsers.Found: the browsers, the ones found first.
 //   - error: the cause of ctx when it ended.
-func (*accountAdmin) FoundBrowsers(ctx context.Context) ([]youtube.FoundBrowser, error) {
-	return youtube.FoundBrowsers(ctx) //nolint:wrapcheck // youtube errors already say what failed.
+func (*accountAdmin) FoundBrowsers(ctx context.Context) ([]browsers.Found, error) {
+	return browsers.Find(ctx) //nolint:wrapcheck // youtube errors already say what failed.
 }

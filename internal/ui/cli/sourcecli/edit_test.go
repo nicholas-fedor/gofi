@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/accounts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -63,8 +64,8 @@ func TestEditRefusals(t *testing.T) {
 		{name: "no google and no account", source: "yt", edit: Edit{NoGoogle: true, NoAccount: true}, want: ErrYouTubeEditModes},
 		{name: "google and forget it", source: "yt", edit: Edit{Google: true, ForgetGoogle: true}, want: ErrYouTubeEditModes},
 		{name: "no cookies for jellyfin", source: "den", edit: Edit{NoCookies: true}, want: ErrEditFlag},
-		{name: "unknown browser", source: "yt", edit: Edit{Cookies: "netscape"}, want: youtube.ErrBadBrowser},
-		{name: "fork path", source: "yt", edit: Edit{Cookies: "zen:/home/me/.zen/x"}, want: youtube.ErrForkProfilePath},
+		{name: "unknown browser", source: "yt", edit: Edit{Cookies: "netscape"}, want: browsers.ErrUnknown},
+		{name: "fork path", source: "yt", edit: Edit{Cookies: "zen:/home/me/.zen/x"}, want: browsers.ErrForkProfilePath},
 	} {
 		var out bytes.Buffer
 

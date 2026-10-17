@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
 // browserChoice is one browser the Add YouTube dialog's picker offers.
@@ -39,7 +39,7 @@ type youtubeBrowsersMsg struct {
 	// owner is the dialog that asked, which alone takes them.
 	owner *youtubeDialog
 	// found are the browsers, the ones found first.
-	found []youtube.FoundBrowser
+	found []browsers.Found
 }
 
 // Copy and choices of the pickers.
@@ -68,10 +68,10 @@ const (
 //
 // Returns:
 //   - []browserChoice: the browsers.
-func browserChoices(found []youtube.FoundBrowser, goos string) []browserChoice {
+func browserChoices(found []browsers.Found, goos string) []browserChoice {
 	if found == nil {
-		for _, name := range slices.Concat(youtube.Browsers(), youtube.Forks()) {
-			found = append(found, youtube.FoundBrowser{Browser: name, Profiles: nil, Found: false})
+		for _, name := range slices.Concat(browsers.Names(), browsers.Forks()) {
+			found = append(found, browsers.Found{Browser: name, Profiles: nil, Found: false})
 		}
 	}
 
@@ -96,8 +96,8 @@ func browserChoices(found []youtube.FoundBrowser, goos string) []browserChoice {
 			return 1
 		}
 
-		return cmp.Compare(strings.ToLower(youtube.BrowserTitle(first.name)),
-			strings.ToLower(youtube.BrowserTitle(second.name)))
+		return cmp.Compare(strings.ToLower(browsers.Title(first.name)),
+			strings.ToLower(browsers.Title(second.name)))
 	})
 
 	return choices
@@ -136,7 +136,7 @@ func (d *youtubeDialog) browserName() string {
 //
 // Parameters:
 //   - cookies: the source's browser and profile.
-func (d *youtubeDialog) keepCookies(cookies youtube.Cookies) {
+func (d *youtubeDialog) keepCookies(cookies browsers.Cookies) {
 	at := slices.IndexFunc(d.browsers, func(choice browserChoice) bool { return choice.name == cookies.Browser })
 	if at < 0 {
 		d.browsers = append(d.browsers, browserChoice{name: cookies.Browser, profiles: nil, found: false})
@@ -172,7 +172,7 @@ func (d *youtubeDialog) landBrowsers(msg *youtubeBrowsersMsg) {
 		return
 	}
 
-	kept := youtube.Cookies{Browser: d.browserName(), Profile: d.profileName()}
+	kept := browsers.Cookies{Browser: d.browserName(), Profile: d.profileName()}
 
 	d.browsers = browserChoices(msg.found, runtime.GOOS)
 
@@ -199,7 +199,7 @@ func (d *youtubeDialog) menuEntries(control int) ([]string, []bool) {
 		names, dimmed := make([]string, 0, len(d.browsers)), make([]bool, 0, len(d.browsers))
 
 		for i := range d.browsers {
-			names = append(names, youtube.BrowserTitle(d.browsers[i].name))
+			names = append(names, browsers.Title(d.browsers[i].name))
 			dimmed = append(dimmed, !d.browsers[i].found)
 		}
 
@@ -301,7 +301,7 @@ func (d *youtubeDialog) pickStep(key string) {
 	d.browser, d.profile, d.picked = at, lastUsed, true
 }
 
-// profileName returns the chosen profile, as [youtube.NewCookies] takes it.
+// profileName returns the chosen profile, as [browsers.NewCookies] takes it.
 //
 // Returns:
 //   - string: the profile, or "" for the one the browser used last.
