@@ -16,6 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -160,7 +162,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	m, _ = playlistsModel(t, failing)
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, plainFrame(m), "× load failed · ctrl+r")
-	assert.Equal(t, StatusOffline, m.lineup.list[1].Status)
+	assert.Equal(t, accounts.StatusOffline, m.lineup.list[1].Status)
 
 	lister := newFakePlaylists()
 
@@ -204,7 +206,7 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, -1, m.view.active, "the sidebar marks no source for gofi")
 
 	pressAndLoad(t, m, ctrlKey('s'))
-	assert.Equal(t, []string{ownName, "Navidrome", "Zeta", youtubeDisplay}, names())
+	assert.Equal(t, []string{ownName, "Navidrome", "Zeta", youtube.Name}, names())
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))

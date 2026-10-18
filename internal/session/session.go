@@ -64,6 +64,24 @@ func Open(ctx context.Context, dataOverride string) (*Session, error) {
 	}, nil
 }
 
+// Backend reads where credentials are kept: the secrets.backend setting, [secrets.BackendKeyring]
+// or [secrets.BackendFile].
+//
+// Parameters:
+//   - ctx: bounds the settings read.
+//
+// Returns:
+//   - string: the backend.
+//   - error: the settings failure.
+func (s *Session) Backend(ctx context.Context) (string, error) {
+	backend, err := s.Settings.Get(ctx, backendKey)
+	if err != nil {
+		return "", fmt.Errorf("read secrets backend: %w", err)
+	}
+
+	return backend.Text, nil
+}
+
 // Close closes the database and releases the lock, which a read-only session does not hold.
 //
 // Returns:
@@ -91,12 +109,12 @@ func (s *Session) Close() error {
 //
 //nolint:ireturn // The backend is chosen at run time.
 func (s *Session) Secrets(ctx context.Context, ask secrets.Asker) (secrets.Store, error) {
-	backend, err := s.Settings.Get(ctx, backendKey)
+	backend, err := s.Backend(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read secrets backend: %w", err)
+		return nil, err
 	}
 
-	creds, err := secrets.Open(backend.Text, s.Dirs.SecretsFile(), ask(passphraseLabel))
+	creds, err := secrets.Open(backend, s.Dirs.SecretsFile(), ask(passphraseLabel))
 	if err != nil {
 		return nil, fmt.Errorf("open secrets: %w", err)
 	}

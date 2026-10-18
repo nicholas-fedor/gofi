@@ -21,7 +21,7 @@ import (
 )
 
 // SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a free loopback
-// port, waits for them as the admin does, and records its calls. It adds and signs in to the
+// port, waits for them as the manager does, and records its calls. It adds and signs in to the
 // source Source names, of the type the TUI lists sources as.
 type SoundCloud[S any] struct {
 	// Source is the source the adds and sign-ins hand back.
@@ -87,7 +87,7 @@ func (f *SoundCloud[S]) AddSoundCloud(ctx context.Context, link *soundcloud.Link
 	if err != nil {
 		var none S
 
-		return none, err //nolint:wrapcheck // The fake hands back the wait's failure, as the admin does.
+		return none, err //nolint:wrapcheck // The fake hands back the wait's failure, as the manager does.
 	}
 
 	f.record("add " + link.User())
@@ -134,7 +134,7 @@ func (f *SoundCloud[S]) RelinkSoundCloud(ctx context.Context, key string, link *
 	if err != nil {
 		var none S
 
-		return none, err //nolint:wrapcheck // The fake hands back the wait's failure, as the admin does.
+		return none, err //nolint:wrapcheck // The fake hands back the wait's failure, as the manager does.
 	}
 
 	f.record("relink " + key)
@@ -220,7 +220,7 @@ func (f *SoundCloud[S]) start(ctx context.Context, id, secret secrets.Secret) (*
 
 	link, err := soundcloud.StartAt(ctx, f.Fake.Client(), id, secret, f.Listen)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // The fake hands back the start's failure, as the admin does.
+		return nil, err //nolint:wrapcheck // The fake hands back the start's failure, as the manager does.
 	}
 
 	f.mu.Lock()

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -258,7 +259,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, Source{
 			Browser: browser, Searcher: searcher, Err: nil, Sorts: listing.AlbumSorts(), Key: entry.key,
-			Name: entry.name, Kind: "subsonic", Status: StatusUnchecked, InSearch: entry.inSearch,
+			Name: entry.name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: entry.inSearch,
 		})
 	}
 
@@ -354,7 +355,7 @@ func searched(t *testing.T, m *Model, query string) {
 }
 
 // statusOfSource returns the status of the source with key.
-func statusOfSource(t *testing.T, m *Model, key string) Status {
+func statusOfSource(t *testing.T, m *Model, key string) accounts.Status {
 	t.Helper()
 
 	src, ok := m.lineup.byKey(key)

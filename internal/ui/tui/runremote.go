@@ -23,18 +23,34 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // instanceAdmins change what the running gofi keeps, for the TUI's views and flows and for the
 // commands that reach it over its socket alike.
 type instanceAdmins struct {
-	// accounts changes the sources and adds the servers.
-	accounts *accountAdmin
+	// accounts lists, removes and puts in search the sources, for the Sources view, and finds,
+	// names and registers the sources the managers of each kind add.
+	accounts *accounts.Manager
+	// subsonic adds, signs in to again and edits the Subsonic servers.
+	subsonic *subsonic.Manager
+	// jellyfin adds, signs in to again and edits the Jellyfin servers.
+	jellyfin *jellyfin.Manager
+	// plex links, links again and renames the Plex servers.
+	plex *plex.Manager
+	// youtube adds, signs in to again and edits the YouTube sources.
+	youtube *youtube.Manager
+	// soundcloud adds, signs in to again and renames the SoundCloud sources.
+	soundcloud *soundcloud.Manager
 	// secrets holds the secrets store the flows keep credentials in, and keeps them in the
 	// encrypted secrets file once the user picks it.
 	secrets *secrets.Holder
@@ -70,12 +86,19 @@ type programSender struct {
 	program *tea.Program
 }
 
-// newAdmins returns the admins of the running gofi: the account admin of its sources, the
-// holder of its secrets store, the scrobble linker, the indexer of its music folders, the
-// library and the keeper of its stations, the keepers of the changes the commands ask for, which
-// tell the TUI of each, and the keepers of gofi's own playlists, of the favorites and of the
-// history, which tell the TUI of each change too. gofi's own playlists join the registry as the
-// gofi source.
+// The holder of the source that plays links resolves the links the commands name, and the
+// search picker puts the sources they name in search.
+var (
+	_ ipc.LinkResolver = (*youtube.LinkHolder)(nil)
+	_ ipc.SourcePicker = (*accounts.SearchPicker)(nil)
+)
+
+// newAdmins returns the admins of the running gofi: the manager of its sources and the managers
+// of each kind of source, the holder of its secrets store, the scrobble linker, the indexer of
+// its music folders, the library and the keeper of its stations, the keepers of the changes the
+// commands ask for, which tell the TUI of each, and the keepers of gofi's own playlists, of the
+// favorites and of the history, which tell the TUI of each change too. gofi's own playlists join
+// the registry as the gofi source.
 //
 // Parameters:
 //   - sess: the session with the settings and the store.
@@ -97,16 +120,21 @@ func newAdmins(
 ) *instanceAdmins {
 	creds := secrets.NewHolder(srcs.creds, openSecretsLater(sess), useSecretsFileLater(sess))
 	client := httpx.NewClient()
+	accts := accounts.NewManager(&accounts.ManagerOptions{
+		Registry: srcs.registry, Queue: ctrl, Creds: creds, HTTP: client, DB: sess.Store, Settings: sess.Settings,
+		Connector: srcs.connector,
+	})
 	admins := &instanceAdmins{
 		secrets:  creds,
 		scrobble: scrobble.NewLinker(sess.Store, creds, scrobble.DefaultEndpoints(), client),
-		accounts: newAccountAdmin(&adminDeps{
-			creds: creds, registry: srcs.registry, connector: srcs.connector,
-			http: client, queue: ctrl,
-			db: sess.Store, cfg: sess.Settings, plexTV: plex.TVBase(),
-			videos:           videoTools{find: ytdlp.FindRunner, probe: ytdlp.Probe, paste: srcs.videos.paste, poll: 0},
-			soundcloudListen: soundcloud.ListenAddress,
+		accounts: accts,
+		subsonic: subsonic.NewManager(accts),
+		jellyfin: jellyfin.NewManager(accts),
+		plex:     plex.NewManager(accts, plex.TVBase()),
+		youtube: youtube.NewManager(accts, &youtube.ManagerOptions{
+			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.videos.paste, Poll: 0,
 		}),
+		soundcloud: soundcloud.NewManager(accts, soundcloud.ListenAddress),
 		library: local.NewIndexer(&local.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: log,
 			Progress: func(percent int, running bool) { send(scanProgressMsg{percent: percent, running: running}) },
@@ -124,7 +152,9 @@ func newAdmins(
 	srcs.registry.Register(sources.PlaylistsKey, gofi.NewSource(admins.playlists.Library))
 
 	admins.keeper = ipc.Keepers{
-		SourcePicker:   searchPicker{accounts: admins.accounts, db: sess.Store, send: send},
+		SourcePicker: accounts.NewSearchPicker(accts, func(key string, on bool) {
+			send(sourcesview.SearchMsg{Err: nil, Key: key, On: on})
+		}),
 		StationKeeper:  admins.stationKeeper,
 		LibraryScanner: admins.library,
 	}
@@ -171,6 +201,26 @@ func listenRemote(ctx context.Context, sess *session.Session, log *zerolog.Logge
 	}
 
 	return ln
+}
+
+// openSecretsLater returns how the Sources view and the add flows open the secrets store when
+// startup did not, because no server was added yet: the store the settings name, opened
+// without asking for anything, since the TUI holds the terminal. The secrets file, which needs
+// its passphrase, fails closed with [secrets.ErrLocked] then.
+//
+// Parameters:
+//   - sess: the session with the secrets settings.
+//
+// Returns:
+//   - func(context.Context) (secrets.Store, error): opens the store.
+func openSecretsLater(sess *session.Session) func(ctx context.Context) (secrets.Store, error) {
+	locked := func(string) secrets.Prompter {
+		return func(context.Context) (secrets.Secret, error) { return secrets.Secret{}, secrets.ErrLocked }
+	}
+
+	return func(ctx context.Context) (secrets.Store, error) {
+		return sess.Secrets(ctx, locked)
+	}
 }
 
 // serveRemote answers gofi commands on the socket until ctx is canceled. The commands change the

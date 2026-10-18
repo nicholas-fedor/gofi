@@ -48,11 +48,11 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 	srcs := []Source{
 		{
 			Browser: listingBrowser(sources.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
-			Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
+			Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: listingBrowser("zed:9", 0, 0), Searcher: nil, Err: nil, Key: "zed:9", Name: "Zed",
-			Kind: accounts.KindSubsonic, Status: StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Status: accounts.StatusConnected, InSearch: true,
 		},
 	}
 
@@ -67,7 +67,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 
 	rig.model = NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.New(rig.log),
-		Admin: rig.admin, Adder: rig.adder, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
+		Admin: rig.admin, Subsonic: rig.adder, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
 	})
 
 	_, cmd := rig.model.Update(tea.WindowSizeMsg{Width: 120, Height: 36})

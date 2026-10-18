@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -150,13 +151,13 @@ func menuLabel(entry *menuEntry, look *statusLook) (string, theme.Token) {
 //
 // Returns:
 //   - statusLook: the mark, the word and their color.
-func lookOf(status Status) statusLook {
+func lookOf(status accounts.Status) statusLook {
 	switch status {
-	case StatusConnected:
+	case accounts.StatusConnected:
 		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.Success}
-	case StatusSignIn:
+	case accounts.StatusSignIn:
 		return statusLook{mark: style.GlyphSignIn, word: sourcesview.SignInCopy, tone: theme.Warning}
-	case StatusOffline:
+	case accounts.StatusOffline:
 		return statusLook{mark: style.GlyphFailed, word: sourcesview.OfflineCopy, tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot.

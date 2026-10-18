@@ -206,32 +206,32 @@ func TestSourceSetReport(t *testing.T) {
 		// key is the key of the source the call was made for.
 		key string
 		// want is the status of each source after the report.
-		want []Status
+		want []accounts.Status
 		// stale is whether a new generation starts before the outcome comes back.
 		stale bool
 	}{
-		{name: "success", key: "s1", err: nil, want: []Status{StatusUnchecked, StatusConnected}},
+		{name: "success", key: "s1", err: nil, want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusConnected}},
 		{
 			name: "refused credentials", key: "s1", err: fmt.Errorf("albums: %w: %w", sources.ErrSignIn, subsonic.ErrBadCredentials),
-			want: []Status{StatusUnchecked, StatusSignIn},
+			want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusSignIn},
 		},
 		{
 			name: "unreachable", key: "s0", err: errors.New("dial tcp: connection refused"),
-			want: []Status{StatusOffline, StatusUnchecked},
+			want: []accounts.Status{accounts.StatusOffline, accounts.StatusUnchecked},
 		},
 		{
 			name: "timed out", key: "s1", err: fmt.Errorf("albums: %w", context.DeadlineExceeded),
-			want: []Status{StatusUnchecked, StatusOffline},
+			want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusOffline},
 		},
 		{
 			name: "old generation", key: "s1", err: errors.New("dial tcp: connection refused"), stale: true,
-			want: []Status{StatusUnchecked, StatusUnchecked},
+			want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusUnchecked},
 		},
 		{
 			name: "canceled call", key: "s1", err: fmt.Errorf("albums: %w", context.Canceled),
-			want: []Status{StatusUnchecked, StatusUnchecked},
+			want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusUnchecked},
 		},
-		{name: "unknown source", key: "s9", err: nil, want: []Status{StatusUnchecked, StatusUnchecked}},
+		{name: "unknown source", key: "s9", err: nil, want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusUnchecked}},
 	}
 
 	for _, tt := range tests {
@@ -247,7 +247,7 @@ func TestSourceSetReport(t *testing.T) {
 
 			set.report(gen, tt.key, tt.err)
 
-			got := make([]Status, 0, len(tt.want))
+			got := make([]accounts.Status, 0, len(tt.want))
 			for _, src := range set.all() {
 				got = append(got, src.Status)
 			}
@@ -269,7 +269,7 @@ func TestSourceSetParticipants(t *testing.T) {
 	down := unavailable{err: errors.New("connect den: unknown source kind")}
 	list = append(list, Source{
 		Browser: down, Searcher: down, Err: down.err, Key: "tape:7", Name: "den", Kind: "tape",
-		Status: StatusOffline, InSearch: true,
+		Status: accounts.StatusOffline, InSearch: true,
 	})
 
 	set := newSourceSet(t.Context(), list)

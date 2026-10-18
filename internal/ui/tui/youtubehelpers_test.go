@@ -35,8 +35,8 @@ func newFakeYouTube(t *testing.T) *designtest.YouTube[Source] {
 	t.Helper()
 
 	return designtest.NewYouTube(t, Source{
-		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: "youtube", Host: youtubeHost, InSearch: true,
-		Status: StatusUnchecked,
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: "youtube", Host: youtubeHost, InSearch: true,
+		Status: accounts.StatusUnchecked,
 	})
 }
 
@@ -123,24 +123,6 @@ func testYouTubeDeps(t *testing.T, adder youtubeAdder, now func() time.Time) you
 // Parameters:
 //   - t: the test.
 //
-// Returns:
-//   - *session.Session: the session.
-func addYouTube(t *testing.T) *session.Session {
-	t.Helper()
-
-	sess, err := session.Open(t.Context(), t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sess.Close() })
-
-	for _, acct := range []accounts.Account{
-		{Kind: accounts.KindYouTube, Name: "youtube", URL: youtube.Home, InSearch: true},
-	} {
-		_, err = accounts.Add(t.Context(), sess.Store, nil, &acct, nil)
-		require.NoError(t, err)
-	}
-
-	return sess
-}
 
 // youtubeDB opens a fresh session's database, closed when the test ends.
 //

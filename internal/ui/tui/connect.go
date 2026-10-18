@@ -6,16 +6,11 @@ package tui
 import (
 	"cmp"
 	"context"
-	"errors"
-	"os"
 	"slices"
 	"strings"
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -164,7 +159,7 @@ func localSource(db *store.Store, inSearch bool) Source {
 	return Source{
 		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Err: nil, Sorts: local.AlbumSorts(),
 		Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Host: "",
-		Status: StatusConnected, InSearch: inSearch,
+		Status: accounts.StatusConnected, InSearch: inSearch,
 		PlaylistsOnly: false,
 	}
 }
@@ -185,13 +180,13 @@ func serverSource(conn *accounts.Connection) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: listing.AlbumSorts(),
 		Key: conn.Acct.Key(), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
-		Status: StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
+		Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
 	}
 
 	if conn.Err != nil {
 		down := unavailable{err: conn.Err}
 
-		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, statusOf(conn.Err)
+		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, accounts.StatusOf(conn.Err)
 
 		return src
 	}
@@ -206,139 +201,4 @@ func serverSource(conn *accounts.Connection) Source {
 	src.Art = conn.Server
 
 	return src
-}
-
-// statusOf returns the status the outcome of a call gives a source.
-//
-// Parameters:
-//   - err: the call's error, or nil.
-//
-// Returns:
-//   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]),
-//     [StatusSignIn] for an error that signing in again fixes ([sources.ErrSignIn], or a keyring
-//     that cannot be reached, [secrets.ErrUnavailable]), and
-//     [StatusOffline] for any other error.
-func statusOf(err error) Status {
-	switch {
-	case err == nil:
-		return StatusConnected
-	case errors.Is(err, sources.ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
-		// A keyring that cannot be reached holds the credentials, so signing in again keeps new
-		// ones where they can be reached.
-		return StatusSignIn
-	case errors.Is(err, errors.ErrUnsupported):
-		// The server answered and only lacks the listing, such as tracks on a plain Subsonic
-		// server, so it stays connected.
-		return StatusConnected
-	default:
-		return StatusOffline
-	}
-}
-
-// registerServers registers the playback source of every server the user added, and opens the
-// secrets store for them and for the YouTube sources of a Google account, whose client and
-// sign-in it keeps. It runs before the TUI takes the screen, so the secrets file can ask for its
-// passphrase on the terminal. Playback carries on with local files when the secrets store or a
-// server is unavailable.
-//
-// Parameters:
-//   - ctx: bounds the queries and credential reads.
-//   - sess: the session with the sources and the secrets settings.
-//   - registry: receives the sources.
-//   - connector: builds the servers.
-//   - log: the logger for failures.
-//
-// Returns:
-//   - []accounts.Connection: one connection for each server account. When the secrets store or the
-//     servers cannot be opened, each account still comes back, with the reason as its error.
-//     It is nil when the accounts cannot be listed.
-//   - secrets.Store: the secrets store it opened, which the Sources view removes credentials
-//     from and the YouTube sources read, or nil when no source keeps credentials or the store
-//     could not be opened.
-//
-//nolint:ireturn // The secrets backend is chosen at run time.
-func registerServers(
-	ctx context.Context, sess *session.Session, registry *sources.Registry, connector accounts.Connector,
-	log *zerolog.Logger,
-) ([]accounts.Connection, secrets.Store) {
-	all, err := accounts.List(ctx, sess.Store)
-	if err != nil {
-		log.Warn().Err(err).Msg("music servers are off")
-
-		return nil, nil
-	}
-
-	// A YouTube source registers through registerYouTube. Only a Google account's keeps
-	// credentials, so an instance with no server and no Google account never opens the store.
-	keeps := slices.ContainsFunc(all, func(acct accounts.Account) bool {
-		return acct.Kind != accounts.KindYouTube || len(acct.Fields) > 0
-	})
-	servers := slices.DeleteFunc(all, func(acct accounts.Account) bool { return accounts.IsService(acct.Kind) })
-
-	if !keeps {
-		return nil, nil
-	}
-
-	creds, err := sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
-	if err != nil {
-		log.Warn().Err(err).Msg("sources with credentials are off")
-
-		return unreachable(servers, err), nil
-	}
-
-	conns, err := connector.Register(ctx, sess.Store, creds, registry, httpx.NewClient())
-	if err != nil {
-		log.Warn().Err(err).Msg("music servers are off")
-
-		return unreachable(servers, err), creds
-	}
-
-	errs := make([]error, 0, len(conns))
-	for i := range conns {
-		errs = append(errs, conns[i].Err)
-	}
-
-	err = errors.Join(errs...)
-	if err != nil {
-		log.Warn().Err(err).Msg("some music servers are off")
-	}
-
-	return conns, creds
-}
-
-// openSecretsLater returns how the Sources view and the add flows open the secrets store when
-// startup did not, because no server was added yet: the store the settings name, opened
-// without asking for anything, since the TUI holds the terminal. The secrets file, which needs
-// its passphrase, fails closed with [secrets.ErrLocked] then.
-//
-// Parameters:
-//   - sess: the session with the secrets settings.
-//
-// Returns:
-//   - func(context.Context) (secrets.Store, error): opens the store.
-func openSecretsLater(sess *session.Session) func(ctx context.Context) (secrets.Store, error) {
-	locked := func(string) secrets.Prompter {
-		return func(context.Context) (secrets.Secret, error) { return secrets.Secret{}, secrets.ErrLocked }
-	}
-
-	return func(ctx context.Context) (secrets.Store, error) {
-		return sess.Secrets(ctx, locked)
-	}
-}
-
-// unreachable returns a connection for each account that carries err in place of a server.
-//
-// Parameters:
-//   - all: the accounts.
-//   - err: why no server could be built.
-//
-// Returns:
-//   - []accounts.Connection: the connections, in the order of all.
-func unreachable(all []accounts.Account, err error) []accounts.Connection {
-	conns := make([]accounts.Connection, 0, len(all))
-	for i := range all {
-		conns = append(conns, accounts.Connection{Server: nil, Err: err, Acct: all[i]})
-	}
-
-	return conns
 }

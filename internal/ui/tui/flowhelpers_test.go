@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -170,11 +169,6 @@ func firstRunState() playback.State {
 	st.Queue, st.Current, st.Position, st.Duration, st.Status = nil, 0, 0, 0, playback.StatusStopped
 
 	return st
-}
-
-// boardSecret returns the board's password as a secret, for the tests that check where it went.
-func boardSecret() secrets.Secret {
-	return secrets.New(designtest.BoardPassword)
 }
 
 // drawnDialog draws a dialog over the rows above the player at 120x36, and returns what it shows.

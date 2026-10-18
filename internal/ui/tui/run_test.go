@@ -18,30 +18,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
-
-// TestUnreachable covers every account staying listed, in order and without a server, with
-// the reason no server could be built, so the TUI still shows each one with its error.
-func TestUnreachable(t *testing.T) {
-	t.Parallel()
-
-	all := []accounts.Account{{ID: 3, Name: "attic", Kind: "subsonic"}, {ID: 4, Name: "plex", Kind: "plex"}}
-
-	conns := unreachable(all, secrets.ErrNotFound)
-	require.Len(t, conns, 2)
-
-	for i, conn := range conns {
-		assert.Equal(t, all[i], conn.Acct)
-		assert.Nil(t, conn.Server)
-		require.ErrorIs(t, conn.Err, secrets.ErrNotFound)
-	}
-
-	assert.Empty(t, unreachable(nil, secrets.ErrNotFound))
-}
 
 // TestRunError covers the program's exit error: a clean quit and a kill are no failure, while a
 // recovered panic, which bubbletea reports as a kill, and any other error fail the run.

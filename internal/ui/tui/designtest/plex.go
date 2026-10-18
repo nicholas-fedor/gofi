@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
-// Plex is a Plex linker whose sign-ins start against a fake plex.tv and whose adds answer from
-// memory. A held wait lasts until its context ends.
+// Plex is a Plex linker whose sign-ins start against a fake plex.tv and whose adds and renames
+// answer from memory. A held wait lasts until its context ends.
 type Plex struct {
 	// Err fails every wait when set.
 	Err error
@@ -26,7 +26,7 @@ type Plex struct {
 	Choices []plex.Resource
 	// Calls records each call, as its name, then the key or the server.
 	Calls []string
-	// Conn is what the adds return.
+	// Conn is what the adds and renames return.
 	Conn accounts.Connection
 	// mu guards Calls.
 	mu sync.Mutex
@@ -104,6 +104,21 @@ func (f *Plex) RelinkPlex(_ context.Context, key string, _ *plex.Link) (accounts
 	return f.Conn, nil
 }
 
+// RenameSource records the key and the name and returns Conn.
+//
+// Parameters:
+//   - key: the source's key.
+//   - name: the new name.
+//
+// Returns:
+//   - accounts.Connection: Conn.
+//   - error: nil.
+func (f *Plex) RenameSource(_ context.Context, key, name string) (accounts.Connection, error) {
+	f.record("rename " + key + " " + name)
+
+	return f.Conn, nil
+}
+
 // StartPlex starts a real sign-in against the fake plex.tv.
 //
 // Parameters:
@@ -115,7 +130,7 @@ func (f *Plex) RelinkPlex(_ context.Context, key string, _ *plex.Link) (accounts
 func (f *Plex) StartPlex(ctx context.Context) (*plex.Link, error) {
 	f.record("start")
 
-	//nolint:wrapcheck // The fake hands back the client's failure, as the admin does.
+	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
 	return plex.StartLink(ctx, httpx.NewClient(), f.Fake.URL(), "client-1")
 }
 

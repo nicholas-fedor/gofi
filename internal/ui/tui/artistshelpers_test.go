@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -48,7 +49,7 @@ func newGlueArtists(
 
 		list = append(list, Source{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
-			Status: StatusUnchecked, InSearch: true,
+			Status: accounts.StatusUnchecked, InSearch: true,
 		})
 	}
 

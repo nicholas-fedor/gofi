@@ -76,8 +76,8 @@ func TestAddYouTubeFlow(t *testing.T) {
 
 	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
 	require.True(t, ok, "the source joined the sources")
-	assert.Equal(t, youtubeDisplay, src.Name)
-	assert.Equal(t, StatusConnected, src.Status, "the test answered")
+	assert.Equal(t, youtube.Name, src.Name)
+	assert.Equal(t, accounts.StatusConnected, src.Status, "the test answered")
 	assert.Equal(t, 1, tested.Tests)
 	assert.Equal(t, "probe\nanonymous", adder.Called())
 }
@@ -91,14 +91,14 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	rig, adder := youtubeRig(t)
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
 	old := Source{
-		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusConnected, InSearch: true,
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: accounts.StatusConnected, InSearch: true,
 		Searcher: &designtest.TestedServer{Err: nil, Tests: 0},
 	}
 	rig.model.lineup.add(old)
 
 	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = Source{
-		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusUnchecked,
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: accounts.StatusUnchecked,
 		InSearch: true, Searcher: renewed,
 	}
 
@@ -192,7 +192,7 @@ func TestOpenYouTubeEditGoogle(t *testing.T) {
 	t.Parallel()
 
 	rig, _ := youtubeRig(t)
-	rig.model.lineup.add(Source{Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube})
+	rig.model.lineup.add(Source{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube})
 	landCookiesLogin(t, rig)
 
 	assert.Nil(t, rig.model.openServerFlow(serverFlow{key: "youtube:99", kind: flowEditYouTubeGoogle}))
@@ -214,7 +214,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	src := Source{Key: boardYouTubeKey, Name: youtubeDisplay}
+	src := Source{Key: boardYouTubeKey, Name: youtube.Name}
 
 	assert.Nil(t, rig.model.openYouTubeEdit(&src))
 	assert.Nil(t, rig.model.view.dialog)
@@ -286,7 +286,7 @@ func TestYouTubeCodeWithoutLink(t *testing.T) {
 	t.Parallel()
 
 	d := youtubedialog.NewSignIn(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow),
-		&signin.Source{Key: boardYouTubeKey, Name: youtubeDisplay, URL: "", User: ""})
+		&signin.Source{Key: boardYouTubeKey, Name: youtube.Name, URL: "", User: ""})
 
 	pal := designtest.Palette(t)
 	cv := canvas.New(signin.CodeWidth, signin.CodeHeight, pal.Base)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -141,7 +142,7 @@ func ownSource(opts *Options) *Source {
 	return &Source{
 		Browser: nil, Lists: gofi.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Err: nil,
 		Key: sources.PlaylistsKey, Name: ownName, Kind: sources.PlaylistsKey, Host: "", Sorts: nil,
-		Status: StatusConnected, InSearch: false, PlaylistsOnly: true,
+		Status: accounts.StatusConnected, InSearch: false, PlaylistsOnly: true,
 	}
 }
 

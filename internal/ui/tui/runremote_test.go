@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -140,6 +141,30 @@ func TestServeRemote(t *testing.T) {
 	assert.Contains(t, out.String(), "remote control stopped")
 }
 
+// TestOpenSecretsLater covers opening the secrets store while the TUI runs: the secrets file
+// fails closed, missing or locked, since its passphrase is never asked for on the terminal the
+// TUI holds.
+func TestOpenSecretsLater(t *testing.T) {
+	t.Parallel()
+
+	sess, err := session.Open(t.Context(), t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sess.Close() })
+
+	_, err = sess.Settings.Set(t.Context(), "secrets.backend", []string{secrets.BackendFile})
+	require.NoError(t, err)
+
+	open := openSecretsLater(sess)
+
+	_, err = open(t.Context())
+	require.ErrorIs(t, err, secrets.ErrNoFile)
+
+	require.NoError(t, secrets.CreateFile(sess.Dirs.SecretsFile(), secrets.New("pw"), secrets.FileOptions{WorkFactor: 10}))
+
+	_, err = open(t.Context())
+	require.ErrorIs(t, err, secrets.ErrLocked)
+}
+
 // TestUseSecretsFileLater covers keeping credentials in a new secrets file through the session,
 // which the flows then use in place of a keyring that cannot be reached, a passphrase whose
 // repeat differs, and the choice of the file saved in the settings.
@@ -159,9 +184,9 @@ func TestUseSecretsFileLater(t *testing.T) {
 	require.NoError(t, creds.KeepSecretsFile(ctx, replies(designtest.BoardPassword, designtest.BoardPassword)))
 	require.NoError(t, creds.CheckSecrets(ctx), "the flows use the file from now on")
 
-	backend, err := sess.Settings.Get(ctx, secretsBackendKey)
+	backend, err := sess.Backend(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, secrets.BackendFile, backend.Text)
+	assert.Equal(t, secrets.BackendFile, backend)
 }
 
 // TestNewAdmins covers the messages the running gofi's keepers send the TUI: a station a command
@@ -184,7 +209,7 @@ func TestNewAdmins(t *testing.T) {
 	log := zerolog.Nop()
 	srcs := &playerSources{
 		creds: nil, registry: sources.NewRegistry(), pods: nil, connector: testConnector(), conns: nil,
-		videos: youtubeSet{paste: newLinkHolder(nil), list: nil},
+		videos: youtubeSet{paste: youtube.NewLinkHolder(), list: nil},
 	}
 	admins := newAdmins(sess, srcs, nil, nil, func(msg tea.Msg) { sent = append(sent, msg) },
 		radioLinks{directory: nil, picks: nil}, &log)

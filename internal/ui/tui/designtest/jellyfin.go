@@ -16,16 +16,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 )
 
-// Jellyfin is a Jellyfin adder whose sign-ins start against a fake Quick Connect server and
-// whose adds answer from memory. A held wait lasts until its context ends.
+// Jellyfin is a Jellyfin adder and editor whose sign-ins start against a fake Quick Connect
+// server and whose adds and edits answer from memory. A held wait lasts until its context ends.
 type Jellyfin struct {
-	// Err fails every add and sign-in when set.
+	// Err fails every add, edit and sign-in when set.
 	Err error
 	// Server is the fake Quick Connect server the sign-ins start against.
 	Server *httptest.Server
 	// Calls records each call, as its name, then the key or user, then the password.
 	Calls []string
-	// Conn is what the adds return.
+	// Conn is what the adds and edits return.
 	Conn accounts.Connection
 	// mu guards Calls.
 	mu sync.Mutex
@@ -130,6 +130,54 @@ func (f *Jellyfin) AddJellyfinPassword(
 	return f.Conn, f.Err
 }
 
+// EditJellyfin records the call and returns Conn, or Err.
+//
+// Parameters:
+//   - key: the server's key.
+//   - name: the new name.
+//
+// Returns:
+//   - accounts.Connection: Conn.
+//   - error: Err.
+func (f *Jellyfin) EditJellyfin(_ context.Context, key, name, _ string) (accounts.Connection, error) {
+	f.record("edit " + key + " " + name)
+
+	return f.Conn, f.Err
+}
+
+// EditJellyfinPassword records the call and returns Conn, or Err.
+//
+// Parameters:
+//   - key: the server's key.
+//   - user: the account name.
+//   - password: the password.
+//
+// Returns:
+//   - accounts.Connection: Conn.
+//   - error: Err.
+func (f *Jellyfin) EditJellyfinPassword(
+	_ context.Context, key, _, _, user string, password secrets.Secret,
+) (accounts.Connection, error) {
+	f.record("edit-password " + key + " " + user + " " + password.Reveal())
+
+	return f.Conn, f.Err
+}
+
+// EditJellyfinQuick records the call and waits while held, then returns Conn, or Err.
+//
+// Parameters:
+//   - ctx: ends a held wait.
+//   - key: the server's key.
+//
+// Returns:
+//   - accounts.Connection: Conn.
+//   - error: Err, or the end of a held wait.
+func (f *Jellyfin) EditJellyfinQuick(
+	ctx context.Context, key, _ string, _ *jellyfin.QuickConnect,
+) (accounts.Connection, error) {
+	return f.finish(ctx, "edit-quick "+key)
+}
+
 // RelinkJellyfin records the call and waits while held, then returns Conn, or Err.
 //
 // Parameters:
@@ -174,7 +222,24 @@ func (f *Jellyfin) RelinkJellyfinPassword(
 func (f *Jellyfin) StartJellyfin(ctx context.Context, _ string) (*jellyfin.QuickConnect, error) {
 	f.record("start")
 
-	//nolint:wrapcheck // The fake hands back the client's failure, as the admin does.
+	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
+	return jellyfin.StartQuickConnect(ctx, f.Server.URL, "dev-1", httpx.NewClient())
+}
+
+// StartJellyfinEdit starts a real sign-in against the fake server, as the device of the server
+// with key.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - key: the server's key.
+//
+// Returns:
+//   - *jellyfin.QuickConnect: the sign-in.
+//   - error: the call failure.
+func (f *Jellyfin) StartJellyfinEdit(ctx context.Context, key, _ string) (*jellyfin.QuickConnect, error) {
+	f.record("start-edit " + key)
+
+	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
 	return jellyfin.StartQuickConnect(ctx, f.Server.URL, "dev-1", httpx.NewClient())
 }
 

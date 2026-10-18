@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -104,25 +105,25 @@ func TestTrackReports(t *testing.T) {
 		// toasts are the titles of the toasts shown after it, oldest first.
 		toasts []string
 		// want is the status the source should end with.
-		want Status
+		want accounts.Status
 		// stale is whether the outcome carries the generation before the current one.
 		stale bool
 	}{
-		{name: "loaded", want: StatusConnected},
+		{name: "loaded", want: accounts.StatusConnected},
 		{
-			name: "loaded and refused by the controller", playErr: errRefused, want: StatusConnected,
+			name: "loaded and refused by the controller", playErr: errRefused, want: accounts.StatusConnected,
 			toasts: []string{toast.PlayTitle},
 		},
 		{
-			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), want: StatusSignIn,
+			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), want: accounts.StatusSignIn,
 			toasts: []string{toast.AlbumTitle, localName + toast.SignInSuffix},
 		},
 		{
-			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: StatusOffline,
+			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: accounts.StatusOffline,
 			toasts: []string{toast.AlbumTitle},
 		},
-		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: StatusUnchecked},
-		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked, toasts: []string{toast.AlbumTitle}},
+		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: accounts.StatusUnchecked},
+		{name: "old generation", loadErr: errRefused, stale: true, want: accounts.StatusUnchecked, toasts: []string{toast.AlbumTitle}},
 	}
 
 	for _, tt := range tests {
@@ -137,7 +138,7 @@ func TestTrackReports(t *testing.T) {
 			}
 
 			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: sources.LocalKey, gen: gen})
-			assert.Equal(t, tt.want == StatusSignIn, cmd != nil, "only the warning has a timer")
+			assert.Equal(t, tt.want == accounts.StatusSignIn, cmd != nil, "only the warning has a timer")
 			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
 
 			src, ok := m.lineup.active()

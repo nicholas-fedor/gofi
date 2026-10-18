@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
@@ -34,9 +35,9 @@ func TestSourceLabel(t *testing.T) {
 func TestUnlistedStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, StatusConnected, unlistedStatus(sources.RadioKey))
-	assert.Equal(t, StatusUnchecked, unlistedStatus(sources.LocalKey))
-	assert.Equal(t, StatusUnchecked, unlistedStatus("navidrome:9"))
+	assert.Equal(t, accounts.StatusConnected, unlistedStatus(sources.RadioKey))
+	assert.Equal(t, accounts.StatusUnchecked, unlistedStatus(sources.LocalKey))
+	assert.Equal(t, accounts.StatusUnchecked, unlistedStatus("navidrome:9"))
 }
 
 // TestSidebarName covers a source named as the sidebar lists it, and one the sidebar does not list,
@@ -44,7 +45,7 @@ func TestUnlistedStatus(t *testing.T) {
 func TestSidebarName(t *testing.T) {
 	t.Parallel()
 
-	lineup := []menuEntry{{key: "navidrome:3", name: "Home server", status: StatusConnected}}
+	lineup := []menuEntry{{key: "navidrome:3", name: "Home server", status: accounts.StatusConnected}}
 
 	assert.Equal(t, "Home server", sidebarName(lineup, "navidrome:3"))
 	assert.Equal(t, "Podcast", sidebarName(lineup, sources.PodcastKey))

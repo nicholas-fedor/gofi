@@ -150,6 +150,23 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (FileCount,
 	return found, nil
 }
 
+// Folders reads the music folders, as the settings hold them.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//
+// Returns:
+//   - []string: the folders.
+//   - error: the settings failure.
+func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
+	folders, err := ix.cfg.Paths(ctx, pathsKey)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", pathsKey, err)
+	}
+
+	return folders, nil
+}
+
 // KeepFolders records folders as the music folders, as gofi config set library.paths does.
 //
 // Parameters:

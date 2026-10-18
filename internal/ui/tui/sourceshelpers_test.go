@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -88,20 +89,20 @@ func boardLineup(server *designtest.TestedServer) []Source {
 	return []Source{
 		{
 			Browser: nil, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
-			Status: StatusConnected, InSearch: true,
+			Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: nil, Searcher: server, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin",
-			Kind: accounts.KindJellyfin, Status: StatusConnected, InSearch: true,
+			Kind: accounts.KindJellyfin, Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: nil, Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName,
-			Kind: accounts.KindSubsonic, Status: StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: unavailable{err: nil}, Searcher: unavailable{err: nil},
 			Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
-			Name: "Plex", Kind: accounts.KindPlex, Status: StatusSignIn, InSearch: false,
+			Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusSignIn, InSearch: false,
 		},
 	}
 }
@@ -157,7 +158,7 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 	return boardSource{
 		src: Source{
 			Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardYouTubeKey,
-			Name: youtubeDisplay, Kind: accounts.KindYouTube, Host: youtubeHost, Status: StatusConnected, InSearch: true,
+			Name: youtube.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: accounts.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,
 		},
 		acct: acct,

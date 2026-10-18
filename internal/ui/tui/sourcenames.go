@@ -68,14 +68,14 @@ func serverLabel(kind string) string {
 //   - source: the source name.
 //
 // Returns:
-//   - Status: [StatusConnected] for internet radio, whose station plays, so it is reachable,
-//     and [StatusUnchecked] for any other source.
-func unlistedStatus(source string) Status {
+//   - Status: [accounts.StatusConnected] for internet radio, whose station plays, so it is reachable,
+//     and [accounts.StatusUnchecked] for any other source.
+func unlistedStatus(source string) accounts.Status {
 	if source == sources.RadioKey {
-		return StatusConnected
+		return accounts.StatusConnected
 	}
 
-	return StatusUnchecked
+	return accounts.StatusUnchecked
 }
 
 // sidebarName names a source as the sidebar lists it, without its host, or by its kind for a

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -174,7 +175,7 @@ func TestRefreshRetriesFailure(t *testing.T) {
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	require.Equal(t, StatusOffline, src.Status)
+	require.Equal(t, accounts.StatusOffline, src.Status)
 
 	server.err = nil
 
@@ -185,5 +186,5 @@ func TestRefreshRetriesFailure(t *testing.T) {
 
 	src, ok = m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, StatusConnected, src.Status)
+	assert.Equal(t, accounts.StatusConnected, src.Status)
 }

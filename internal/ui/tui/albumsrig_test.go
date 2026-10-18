@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -66,7 +67,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, StatusConnected, src.Status)
+	assert.Equal(t, accounts.StatusConnected, src.Status)
 
 	_, cmd = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	assert.Nil(t, cmd, "the loaded page covers the larger window")
@@ -147,7 +148,7 @@ func TestLoadFailure(t *testing.T) {
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, StatusOffline, src.Status)
+	assert.Equal(t, accounts.StatusOffline, src.Status)
 	assert.Contains(t, m.View().Content, "load failed")
 
 	pressAndLoad(t, m, keyRune('j'))

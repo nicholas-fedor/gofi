@@ -174,19 +174,19 @@ func boardList(server *designtest.TestedServer) []Source {
 	return []Source{
 		{
 			Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Host: "",
-			Status: StatusConnected, InSearch: true, Local: true,
+			Status: accounts.StatusConnected, InSearch: true, Local: true,
 		},
 		{
 			Searcher: server, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
-			Host: "jellyfin.home.lan", Status: StatusConnected, InSearch: true, Local: false,
+			Host: "jellyfin.home.lan", Status: accounts.StatusConnected, InSearch: true, Local: false,
 		},
 		{
 			Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
-			Host: "music.home.lan", Status: StatusConnected, InSearch: true, Local: false,
+			Host: "music.home.lan", Status: accounts.StatusConnected, InSearch: true, Local: false,
 		},
 		{
 			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound),
-			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: StatusSignIn,
+			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: accounts.StatusSignIn,
 			InSearch: false, Local: false,
 		},
 	}
@@ -223,7 +223,7 @@ func numbered(n int) []Source {
 	for i := range n {
 		list = append(list, Source{
 			Searcher: nil, Err: nil, Key: "navidrome:" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i),
-			Kind: accounts.KindSubsonic, Host: "", Status: StatusUnchecked, InSearch: true, Local: false,
+			Kind: accounts.KindSubsonic, Host: "", Status: accounts.StatusUnchecked, InSearch: true, Local: false,
 		})
 	}
 

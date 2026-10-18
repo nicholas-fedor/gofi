@@ -69,8 +69,8 @@ func TestOpenReleasesLockWhenStoreFails(t *testing.T) {
 	require.NoError(t, sess.Close())
 }
 
-// TestSecrets covers opening the store the settings name: the file store asks for its
-// passphrase and fails closed when the file is missing or the passphrase is wrong.
+// TestSecrets covers reading the backend the settings name and opening its store: the file store
+// asks for its passphrase and fails closed when the file is missing or the passphrase is wrong.
 func TestSecrets(t *testing.T) {
 	t.Parallel()
 
@@ -86,8 +86,16 @@ func TestSecrets(t *testing.T) {
 		}
 	}
 
+	backend, err := sess.Backend(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, secrets.BackendKeyring, backend)
+
 	_, err = sess.Settings.Set(ctx, "secrets.backend", []string{secrets.BackendFile})
 	require.NoError(t, err)
+
+	backend, err = sess.Backend(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, secrets.BackendFile, backend)
 
 	_, err = sess.Secrets(ctx, answer("pw"))
 	require.ErrorIs(t, err, secrets.ErrNoFile)

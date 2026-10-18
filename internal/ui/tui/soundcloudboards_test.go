@@ -103,7 +103,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 func boardSoundCloudSource() Source {
 	return Source{
 		Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardSoundCloudKey,
-		Name: soundcloud.Name, Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: StatusConnected,
+		Name: soundcloud.Name, Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: accounts.StatusConnected,
 		InSearch: true, PlaylistsOnly: true,
 	}
 }
@@ -172,7 +172,7 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 //   - []menuEntry: the sources.
 func soundcloudLineup() []menuEntry {
 	lineup := append(designMenu(), menuEntry{
-		key: boardSoundCloudKey, name: soundcloud.Name, count: 0, status: StatusConnected, counted: false,
+		key: boardSoundCloudKey, name: soundcloud.Name, count: 0, status: accounts.StatusConnected, counted: false,
 	})
 
 	return withCounts(lineup, map[string]int{

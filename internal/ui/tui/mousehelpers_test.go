@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -106,11 +107,11 @@ func rigOver(t *testing.T, width, height int, browser sources.Browser, files *fa
 		Sources: []Source{
 			{
 				Browser: browser, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
-				Sorts: local.AlbumSorts(), Status: StatusConnected, InSearch: true,
+				Sorts: local.AlbumSorts(), Status: accounts.StatusConnected, InSearch: true,
 			},
 			{
 				Browser: server, Searcher: tested, Err: nil, Key: "server:1", Name: "server 1", Kind: "subsonic",
-				Sorts: nil, Status: StatusConnected, InSearch: true,
+				Sorts: nil, Status: accounts.StatusConnected, InSearch: true,
 			},
 		},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Admin: admin, Mouse: true,

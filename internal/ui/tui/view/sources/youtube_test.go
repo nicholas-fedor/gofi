@@ -96,7 +96,7 @@ func TestYouTubeCards(t *testing.T) {
 
 			s, lineup, _, _ := newTestState(t, []Source{{
 				Searcher: nil, Err: tt.err, Key: designtest.YouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube,
-				Host: "youtube.com", Status: StatusConnected, InSearch: true, Local: false,
+				Host: "youtube.com", Status: accounts.StatusConnected, InSearch: true, Local: false,
 			}})
 			lineup.playlists[designtest.YouTubeKey] = designtest.YouTubePlaylists
 			s.details.backend = secrets.BackendKeyring

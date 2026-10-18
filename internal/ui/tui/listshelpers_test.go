@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -151,7 +152,7 @@ func newListsRig(t *testing.T) *listsRig {
 	m := NewModel(t.Context(), ctrl, &Options{
 		Sources: []Source{{
 			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
-			Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
+			Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		}},
 		Playlists: own, Favorites: favs, History: plays, Store: db, Themes: themes, Theme: "gofi",
 		Appearance: "dark", Log: zerolog.Nop(),

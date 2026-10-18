@@ -3762,6 +3762,9 @@ linters:
         - .SignInError(
         # secrets.Holder hands back the secrets store's own errors, which say what failed.
         - secrets.Holder).Open(
+        # accounts.Manager hands back the accounts and secrets errors, which say what failed, and the
+        # errors of the kind's own calls it makes.
+        - accounts.Manager).
       # An array of strings that specify regular expressions of signatures to ignore.
       # Default: []
       # ignore-sig-regexps:

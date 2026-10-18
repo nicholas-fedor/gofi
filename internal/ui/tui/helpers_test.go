@@ -88,7 +88,7 @@ func lineup(t *testing.T, n int) []Source {
 		list = append(list, Source{
 			Browser: sourcemocks.NewMockBrowser(t), Searcher: searchmocks.NewMockSearcher(t), Err: nil,
 			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic",
-			Status: StatusUnchecked, InSearch: true,
+			Status: accounts.StatusUnchecked, InSearch: true,
 		})
 	}
 
@@ -121,7 +121,7 @@ func modelOver(t *testing.T, browsers ...sources.Browser) (*Model, *mocks.MockCo
 
 		srcs = append(srcs, Source{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
-			Status: StatusUnchecked, InSearch: true,
+			Status: accounts.StatusUnchecked, InSearch: true,
 		})
 	}
 

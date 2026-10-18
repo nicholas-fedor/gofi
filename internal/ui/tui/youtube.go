@@ -5,159 +5,210 @@ package tui
 
 import (
 	"context"
-	"errors"
-	"net/http"
 	"slices"
+	"strings"
 
-	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 )
 
-// linker reads what a pasted link names, as [youtube.Source.Link] does.
-type linker interface {
-	// Link returns the tracks a link names and the index of the one to play first.
-	Link(ctx context.Context, raw string) ([]sources.Track, int, error)
-}
-
-// youtubeSet is what the YouTube accounts give the TUI.
+// youtubeSet is what the YouTube and SoundCloud accounts give the TUI.
 type youtubeSet struct {
 	// paste reads the links remote commands name: the first YouTube source that plays, or the
-	// first one the add flow adds while none does.
-	paste *linkHolder
-	// list holds the sources the TUI lists, in the order of the accounts.
+	// first one added while none does.
+	paste *youtube.LinkHolder
+	// list holds the sources the TUI lists, the YouTube sources then the SoundCloud ones, each in
+	// the order of the accounts.
 	list []Source
 }
 
-// youtubeDeps is what [registerYouTube] builds the YouTube sources with.
-type youtubeDeps struct {
-	// creds is the secrets store a Google account's client and sign-in are read from, or nil
-	// when none was opened.
-	creds secrets.Store
-	// find looks for yt-dlp, as [ytdlp.FindRunner] does.
-	find func() (*ytdlp.Runner, error)
-	// http is the HTTP client the sources fetch the audio, the thumbnails and a Google account's
-	// library over.
-	http *http.Client
-}
-
-// youtubeKit is what one YouTube source is built with.
-type youtubeKit struct {
-	// creds is the secrets store, or nil when none was opened.
-	creds secrets.Store
-	// runner runs yt-dlp, or is nil when it is not installed.
-	runner *ytdlp.Runner
-	// missing is why yt-dlp could not be found, or nil.
-	missing error
-	// http is the HTTP client.
-	http *http.Client
+// youtubeAdmin hands the YouTube dialogs the sources the TUI lists, from the connections the
+// YouTube manager makes as it adds, signs in to again and edits the YouTube sources.
+type youtubeAdmin struct {
+	*youtube.Manager
 }
 
 // youtubeHost is what the sidebar names a YouTube source's host.
 const youtubeHost = "youtube.com"
 
-// errNoLinks is the failure to play links while no YouTube source is on.
-var errNoLinks = errors.New("no source plays links: turn YouTube on with gofi source add youtube")
+// The adapter serves the YouTube dialogs.
+var _ youtubeAdder = youtubeAdmin{Manager: nil}
 
-// registerYouTube registers a YouTube source for every YouTube account, under the account's
-// key, and returns the sources the TUI lists for them. Each source reaches its account as the
-// account records: as an anonymous viewer, through browser cookies, or through a Google account,
-// whose client and sign-in come from deps.creds. A source whose yt-dlp is not installed, or whose
-// sign-in cannot be read, is listed with the reason and registers nothing.
+// AddYouTube adds a YouTube source with no account, as [youtube.Manager.AddYouTube] does.
 //
 // Parameters:
-//   - ctx: bounds the query and the credential reads.
-//   - db: the database with the accounts.
-//   - registry: receives the sources.
-//   - deps: the secrets store, how to find yt-dlp, and the HTTP client.
-//   - log: the logger for a missing yt-dlp.
+//   - ctx: bounds the writes.
 //
 // Returns:
-//   - youtubeSet: the YouTube sources, and the first of them that plays, which plays links.
-func registerYouTube(
-	ctx context.Context, db *store.Store, registry *sources.Registry, deps *youtubeDeps, log *zerolog.Logger,
-) youtubeSet {
-	set := youtubeSet{paste: newLinkHolder(nil), list: nil}
+//   - Source: the source the TUI lists.
+//   - error: the add's failure.
+func (a youtubeAdmin) AddYouTube(ctx context.Context) (Source, error) {
+	return listedYouTube(a.Manager.AddYouTube(ctx))
+}
 
-	all, err := accounts.List(ctx, db)
+// AddYouTubeCookies adds a YouTube source whose yt-dlp reads a browser's YouTube session, as
+// [youtube.Manager.AddYouTubeCookies] does.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - cookies: the browser and profile.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+//   - error: the add's failure.
+func (a youtubeAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error) {
+	return listedYouTube(a.Manager.AddYouTubeCookies(ctx, cookies))
+}
+
+// AddYouTubeGoogle waits for the Google sign-in's approval, then adds the source of the account,
+// as [youtube.Manager.AddYouTubeGoogle] does.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - link: the sign-in.
+//   - cookies: the browser and profile, or nil for none.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+//   - error: the wait's or the add's failure.
+func (a youtubeAdmin) AddYouTubeGoogle(
+	ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies,
+) (Source, error) {
+	return listedYouTube(a.Manager.AddYouTubeGoogle(ctx, link, cookies))
+}
+
+// EditYouTube edits the YouTube source with key, as [youtube.Manager.EditYouTube] does.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - key: the source's key.
+//   - name: the new name, or the current one.
+//   - login: the new sign-in.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+//   - error: the edit's failure.
+func (a youtubeAdmin) EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error) {
+	return listedYouTube(a.Manager.EditYouTube(ctx, key, name, login))
+}
+
+// EditYouTubeGoogle waits for the Google sign-in's approval, then edits the YouTube source with
+// key, as [youtube.Manager.EditYouTubeGoogle] does.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - key: the source's key.
+//   - name: the new name, or the current one.
+//   - link: the sign-in.
+//   - cookies: the browser and profile, or nil for none.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+//   - error: the wait's or the edit's failure.
+func (a youtubeAdmin) EditYouTubeGoogle(
+	ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
+) (Source, error) {
+	return listedYouTube(a.Manager.EditYouTubeGoogle(ctx, key, name, link, cookies))
+}
+
+// RelinkYouTube waits for the Google sign-in's approval, then keeps it for the source with key,
+// as [youtube.Manager.RelinkYouTube] does.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - key: the source's key.
+//   - link: the sign-in.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+//   - error: the wait's or the relink's failure.
+func (a youtubeAdmin) RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (Source, error) {
+	return listedYouTube(a.Manager.RelinkYouTube(ctx, key, link))
+}
+
+// listedYouTube returns the source the TUI lists for the connection a YouTube manager call made.
+//
+// Parameters:
+//   - conn: the connection.
+//   - err: the call's failure, or nil.
+//
+// Returns:
+//   - Source: the source, or the zero Source when err is set.
+//   - error: err.
+func listedYouTube(conn youtube.Connection, err error) (Source, error) {
 	if err != nil {
-		log.Warn().Err(err).Msg("YouTube is off")
-
-		return set
+		return Source{}, err
 	}
 
-	all = slices.DeleteFunc(all, func(acct accounts.Account) bool { return acct.Kind != accounts.KindYouTube })
-	if len(all) == 0 {
-		return set
+	return youtubeSource(&conn), nil
+}
+
+// youtubeName returns what the TUI calls a YouTube source: YouTube for a source named after its
+// kind in any case, as gofi source add youtube names it, so the sidebar, the source menu, the
+// search groups and the Sources view agree with the player's source line. A name the user chose
+// stays as it is.
+//
+// Parameters:
+//   - name: the account's name.
+//
+// Returns:
+//   - string: the display name.
+func youtubeName(name string) string {
+	if strings.EqualFold(name, accounts.KindYouTube) {
+		return youtube.Name
 	}
 
-	runner, findErr := deps.find()
-	if findErr != nil {
-		log.Warn().Err(findErr).Msg("YouTube is off")
-	}
-
-	kit := youtubeKit{creds: deps.creds, runner: runner, missing: findErr, http: deps.http}
-
-	for i := range all {
-		src := youtubeSource(ctx, &all[i], &kit)
-
-		if yt, ok := src.Searcher.(*youtube.Source); ok {
-			registry.Register(src.Key, yt)
-			set.paste.offer(yt)
-		}
-
-		set.list = append(set.list, src)
-	}
-
-	return set
+	return name
 }
 
 // youtubeSource returns the source the TUI lists for a YouTube account, named as youtubeName
-// names it: one that browses, searches and fetches thumbnails through yt-dlp and reaches the
-// account as [youtube.Connect] does, or one that fails every call with the reason, without
-// yt-dlp or when the account's sign-in cannot be read, such as a Google account's while no
-// secrets store is open. The status follows the reason, so a sign-in that cannot be read asks
-// to sign in again.
+// names it: one that browses, searches and fetches thumbnails through its connection's source,
+// or one that fails every call with the reason its source could not be built, such as a missing
+// yt-dlp or a Google account's sign-in that cannot be read. The status follows the reason, so a
+// sign-in that cannot be read asks to sign in again.
 //
 // Parameters:
-//   - ctx: bounds a Google account's credential reads.
-//   - acct: the account.
-//   - kit: the secrets store, yt-dlp or why it is missing, and the HTTP client.
+//   - conn: the account's connection.
 //
 // Returns:
 //   - Source: the source, keyed by the account's [accounts.Account.Key].
-func youtubeSource(ctx context.Context, acct *accounts.Account, kit *youtubeKit) Source {
+func youtubeSource(conn *youtube.Connection) Source {
 	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: kit.missing,
-		Sorts: []sources.AlbumSort{sources.SortAdded}, Key: acct.Key(), Name: youtubeName(acct.Name),
-		Kind: acct.Kind, Host: youtubeHost, Status: StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err,
+		Sorts: []sources.AlbumSort{sources.SortAdded}, Key: conn.Acct.Key(), Name: youtubeName(conn.Acct.Name),
+		Kind: conn.Acct.Kind, Host: youtubeHost, Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch,
+		PlaylistsOnly: true,
 	}
 
-	if kit.missing != nil {
-		down := unavailable{err: kit.missing}
+	if conn.Err != nil {
+		down := unavailable{err: conn.Err}
 
-		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, StatusOffline
+		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, accounts.StatusOf(conn.Err)
 
 		return src
 	}
 
-	yt, err := youtube.Connect(ctx, kit.creds, acct, kit.runner, kit.http)
-	if err != nil {
-		down := unavailable{err: err}
-
-		src.Err, src.Browser, src.Lists, src.Searcher, src.Status = err, down, down, down, statusOf(err)
-
-		return src
-	}
-
-	src.Browser, src.Lists, src.Searcher, src.Art = yt, yt, yt, yt
+	src.Browser, src.Lists, src.Searcher, src.Art = conn.Source, conn.Source, conn.Source, conn.Source
 
 	return src
+}
+
+// youtubeSources returns the sources the TUI lists for the YouTube accounts' connections.
+//
+// Parameters:
+//   - conns: the connections.
+//
+// Returns:
+//   - []Source: the sources, in the order of conns.
+func youtubeSources(conns []youtube.Connection) []Source {
+	list := make([]Source, 0, len(conns))
+	for i := range conns {
+		list = append(list, youtubeSource(&conns[i]))
+	}
+
+	return list
 }
 
 // withServices adds sources such as YouTube to the lineup [connectSources] returns, among the

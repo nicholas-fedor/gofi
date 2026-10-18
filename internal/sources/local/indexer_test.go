@@ -115,8 +115,8 @@ func TestIndexerCountFiles(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestIndexerKeepAndScan covers keeping the folders, which the setting stores expanded, and the
-// first run's scan of them, which indexes their albums for the local files and which no hook
+// TestIndexerKeepAndScan covers keeping the folders, which the setting stores expanded and
+// Folders reads back, and the first run's scan of them, which indexes their albums for the local files and which no hook
 // hears.
 func TestIndexerKeepAndScan(t *testing.T) {
 	t.Parallel()
@@ -126,7 +126,7 @@ func TestIndexerKeepAndScan(t *testing.T) {
 
 	require.NoError(t, indexer.KeepFolders(ctx, []string{homePath(t, tree)}))
 
-	kept, err := indexer.cfg.Paths(ctx, pathsKey)
+	kept, err := indexer.Folders(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, []string{tree}, kept)
 
@@ -147,6 +147,9 @@ func TestIndexerKeepAndScan(t *testing.T) {
 	require.NoError(t, db.Close())
 
 	_, err = indexer.Scan(ctx)
+	require.Error(t, err)
+
+	_, err = indexer.Folders(ctx)
 	require.Error(t, err)
 }
 

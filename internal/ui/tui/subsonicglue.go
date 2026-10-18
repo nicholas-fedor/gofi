@@ -11,18 +11,23 @@ import (
 // openAddSource opens the Add Navidrome / Subsonic dialog, the add source flow, unless the
 // model has nothing to add servers with.
 func (m *Model) openAddSource() {
-	if m.opts.Adder == nil {
+	if m.opts.Subsonic == nil {
 		return
 	}
 
 	m.openDialog(subsonicdialog.New(m.subsonicDeps()))
 }
 
-// openSubsonicEdit opens the Edit dialog of a Subsonic server.
+// openSubsonicEdit opens the Edit dialog of a Subsonic server, unless the model has nothing to
+// edit it with.
 //
 // Parameters:
 //   - src: the server, with its address and user.
 func (m *Model) openSubsonicEdit(src *signin.Source) {
+	if m.opts.Subsonic == nil {
+		return
+	}
+
 	m.openDialog(subsonicdialog.NewEdit(m.subsonicDeps(), src))
 }
 
@@ -32,18 +37,18 @@ func (m *Model) openSubsonicEdit(src *signin.Source) {
 // Parameters:
 //   - src: the server, with its address and user.
 func (m *Model) openSubsonicSignIn(src *signin.Source) {
-	if m.opts.Adder == nil {
+	if m.opts.Subsonic == nil {
 		return
 	}
 
 	m.openDialog(subsonicdialog.NewSignIn(m.subsonicDeps(), src))
 }
 
-// subsonicDeps returns what the Subsonic dialogs call: the model's adder and editor, and how the
-// model runs their calls.
+// subsonicDeps returns what the Subsonic dialogs call: the model's Subsonic servers, which add and
+// edit them, and how the model runs their calls.
 //
 // Returns:
 //   - subsonicdialog.Deps: the dependencies.
 func (m *Model) subsonicDeps() subsonicdialog.Deps {
-	return subsonicdialog.Deps{Adder: m.opts.Adder, Editor: m.opts.Editor, Run: m.run}
+	return subsonicdialog.Deps{Adder: m.opts.Subsonic, Editor: m.opts.Subsonic, Run: m.run}
 }

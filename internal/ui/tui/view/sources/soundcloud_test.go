@@ -28,7 +28,7 @@ var _ summarizer = (*designtest.SummarizingServer)(nil)
 func soundcloudSource(searcher search.Searcher) Source {
 	return Source{
 		Searcher: searcher, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloud.Name,
-		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: StatusConnected, InSearch: true, Local: false,
+		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: accounts.StatusConnected, InSearch: true, Local: false,
 	}
 }
 

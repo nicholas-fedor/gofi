@@ -18,14 +18,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -109,6 +114,44 @@ type LibraryScanner interface {
 	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
 }
 
+// subsonicServers adds the Subsonic servers the add flows ask for, signs in to them again, and
+// edits them for the Sources view's Edit dialog.
+type subsonicServers interface {
+	subsonicdialog.Adder
+	subsonicdialog.Editor
+}
+
+// jellyfinServers adds the Jellyfin servers the flows ask for, signs in to them again, and edits
+// them for the Sources view's Edit dialog.
+type jellyfinServers interface {
+	jellyfindialog.Adder
+	jellyfindialog.Editor
+}
+
+// plexServers links the Plex servers the flows ask for, links them again, and renames them for
+// the Sources view's Edit dialog.
+type plexServers interface {
+	plexdialog.Linker
+	plexdialog.Editor
+}
+
+// youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
+// adds the YouTube sources they ask for, signs in to a source's Google account again, and edits a
+// source. It hands back the source the TUI lists, so it stays inside the package, and the tests
+// fake it by hand.
+type youtubeAdder interface {
+	youtubedialog.Adder[Source]
+	youtubedialog.Editor[Source]
+}
+
+// soundcloudAdder starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud sources
+// they approve, signs in to a source again, and renames one. It hands back the source the TUI
+// lists, so it stays inside the package, and the tests fake it by hand.
+type soundcloudAdder interface {
+	soundclouddialog.Adder[Source]
+	soundclouddialog.Renamer
+}
+
 // RadioOptions configures the Radio view's dialogs and Browse for [NewModel].
 type RadioOptions struct {
 	// Stations adds, changes, removes and imports the stations the Radio view lists. Without it,
@@ -130,16 +173,14 @@ type Options struct {
 	Radio RadioOptions
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
 	Admin sourcesview.Admin
-	// Adder adds the Subsonic servers the add flows ask for. A model without one opens no add
-	// flow.
-	Adder subsonicdialog.Adder
-	// Jellyfin adds the Jellyfin servers the flows ask for, or is nil.
-	Jellyfin jellyfindialog.Adder
-	// Plex links the Plex servers the flows ask for, or is nil.
-	Plex plexdialog.Linker
-	// Editor edits the servers the Sources view's edit dialogs ask for, or is nil to offer no
-	// edit of a server.
-	Editor SourceEditor
+	// Subsonic adds, signs in to again and edits the Subsonic servers the dialogs ask for. A
+	// model without it opens no add flow and edits no Subsonic server.
+	Subsonic subsonicServers
+	// Jellyfin adds, signs in to again and edits the Jellyfin servers the flows ask for, or is
+	// nil.
+	Jellyfin jellyfinServers
+	// Plex links, links again and renames the Plex servers the flows ask for, or is nil.
+	Plex plexServers
 	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
 	YouTube youtubeAdder
 	// SoundCloud adds the SoundCloud sources the add flow asks for, signs in to them again and
@@ -202,12 +243,15 @@ type Options struct {
 
 // The radio-browser.info client finds the stations, the picks count their plays, the indexer
 // scans the music folders for the Settings view and keeps what the first run picks with the
-// stations library, the themes directory keeps the imported themes, and the linker links the
-// scrobbling services.
+// stations library, the themes directory keeps the imported themes, the linker links the
+// scrobbling services, and the managers of each kind of server serve its dialogs.
 var (
 	_ StationDirectory = (*browser.Client)(nil)
 	_ ClickNoter       = (*stations.Picks)(nil)
 	_ LibraryScanner   = (*local.Indexer)(nil)
 	_ ThemeKeeper      = theme.Keeper{}
 	_ ScrobbleLinker   = (*scrobble.Linker)(nil)
+	_ subsonicServers  = (*subsonic.Manager)(nil)
+	_ jellyfinServers  = (*jellyfin.Manager)(nil)
+	_ plexServers      = (*plex.Manager)(nil)
 )

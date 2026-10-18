@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
@@ -36,7 +37,7 @@ func TestSearchSourceSet(t *testing.T) {
 	assert.Equal(t, want, gen)
 
 	set.Report(gen, navidromeKey, designtest.ErrHTTP500)
-	assert.Equal(t, StatusOffline, statusOfSource(t, m, navidromeKey))
+	assert.Equal(t, accounts.StatusOffline, statusOfSource(t, m, navidromeKey))
 }
 
 // TestSearchAsker covers the asker asking a source through [search.Ask].
@@ -150,10 +151,10 @@ func TestModelSearchDebounce(t *testing.T) {
 		queries, _ := fakes.searchers[plexKey].Asked()
 		assert.Empty(t, queries, "Plex is not in search")
 
-		assert.Equal(t, StatusConnected, statusOfSource(t, m, sources.LocalKey))
-		assert.Equal(t, StatusOffline, statusOfSource(t, m, jellyfinKey))
-		assert.Equal(t, StatusConnected, statusOfSource(t, m, navidromeKey))
-		assert.Equal(t, StatusUnchecked, statusOfSource(t, m, plexKey))
+		assert.Equal(t, accounts.StatusConnected, statusOfSource(t, m, sources.LocalKey))
+		assert.Equal(t, accounts.StatusOffline, statusOfSource(t, m, jellyfinKey))
+		assert.Equal(t, accounts.StatusConnected, statusOfSource(t, m, navidromeKey))
+		assert.Equal(t, accounts.StatusUnchecked, statusOfSource(t, m, plexKey))
 
 		frame := plainFrame(m)
 		assert.Contains(t, frame, "Search 47 results · 3 of 3 sources")

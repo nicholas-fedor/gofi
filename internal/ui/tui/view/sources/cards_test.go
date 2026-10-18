@@ -47,52 +47,52 @@ func TestServerCard(t *testing.T) {
 		// status is the card's status.
 		status Badge
 		// state is the server's status.
-		state Status
+		state accounts.Status
 		// testing is whether a test of the server is running.
 		testing bool
 	}{
 		{
-			name: "connected", kind: accounts.KindSubsonic, state: StatusConnected,
+			name: "connected", kind: accounts.KindSubsonic, state: accounts.StatusConnected,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
 		},
 		{
-			name: "not checked", kind: accounts.KindJellyfin, state: StatusUnchecked,
+			name: "not checked", kind: accounts.KindJellyfin, state: accounts.StatusUnchecked,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: Badge{Mark: style.GlyphStatus, Word: notCheckedCopy, Tone: theme.TextDim},
 		},
 		{
-			name: "offline", kind: accounts.KindSubsonic, state: StatusOffline, err: errUnreachable,
+			name: "offline", kind: accounts.KindSubsonic, state: accounts.StatusOffline, err: errUnreachable,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: Badge{Mark: style.GlyphFailed, Word: OfflineCopy, Tone: theme.Error},
 		},
 		{
-			name: "sign in", kind: accounts.KindJellyfin, state: StatusSignIn, err: sources.ErrSignIn,
+			name: "sign in", kind: accounts.KindJellyfin, state: accounts.StatusSignIn, err: sources.ErrSignIn,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy,
 			button: signin.SignInCopy, status: Badge{Mark: style.GlyphSignIn, Word: SignInCopy, Tone: theme.Warning},
 		},
 		{
-			name: "plex not linked", kind: accounts.KindPlex, state: StatusSignIn,
+			name: "plex not linked", kind: accounts.KindPlex, state: accounts.StatusSignIn,
 			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
 			details: "Not linked · in search", stored: noCredentialsCopy, button: signin.SignInCopy,
 			status: Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			// The card says it in its own words, with no word of the error's.
-			name: "plex signed out", kind: accounts.KindPlex, state: StatusSignIn,
+			name: "plex signed out", kind: accounts.KindPlex, state: accounts.StatusSignIn,
 			err:     fmt.Errorf("den: %w", plex.ErrSignedOut),
 			details: "Not linked · in search", stored: keyringCopy, button: signin.SignInCopy,
 			status: Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			name: "keyring out of reach", kind: accounts.KindJellyfin,
-			state:   StatusSignIn,
+			state:   accounts.StatusSignIn,
 			err:     fmt.Errorf("open secrets: %w", secrets.ErrUnavailable),
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy,
 			button: signin.SignInCopy, status: Badge{Mark: style.GlyphSignIn, Word: SignInCopy, Tone: theme.Warning},
 		},
 		{
-			name: "testing", kind: accounts.KindSubsonic, state: StatusOffline, testing: true,
+			name: "testing", kind: accounts.KindSubsonic, state: accounts.StatusOffline, testing: true,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
 			status: Badge{Mark: style.GlyphLoading, Word: CheckingCopy, Tone: theme.Accent},
 		},

@@ -8,9 +8,14 @@ import (
 	"time"
 )
 
-// finishTimeout bounds the work that follows a sign-in's approval, which a cancel no longer
-// stops.
-const finishTimeout = 2 * time.Minute
+// Timing of the sign-ins.
+const (
+	// SignInPoll is how often a sign-in checks for the user's approval.
+	SignInPoll = time.Second
+	// finishTimeout bounds the work that follows a sign-in's approval, which a cancel no longer
+	// stops.
+	finishTimeout = 2 * time.Minute
+)
 
 // Finishing returns the context of the work that follows a sign-in's approval, such as adding
 // the account it approved: ctx without its cancellation, so a cancel that lands once the user

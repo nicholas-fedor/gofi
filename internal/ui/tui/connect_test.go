@@ -5,8 +5,6 @@ package tui
 
 import (
 	"bytes"
-	"context"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -16,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -24,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -40,7 +36,7 @@ type listed struct {
 	// kind is the source's kind.
 	kind string
 	// status is the source's status.
-	status Status
+	status accounts.Status
 	// inSearch is whether a search of every source asks the source.
 	inSearch bool
 }
@@ -88,7 +84,7 @@ func TestConnectSources(t *testing.T) {
 	unknown := fmt.Errorf("connect attic: %w", accounts.ErrUnknownKind)
 
 	// localListed is the local files in search, as the sidebar shows them.
-	localListed := listed{err: nil, key: "local", name: "Local", kind: "local", status: StatusConnected, inSearch: true}
+	localListed := listed{err: nil, key: "local", name: "Local", kind: "local", status: accounts.StatusConnected, inSearch: true}
 
 	// localOut is the local files out of search, as the sidebar shows them.
 	localOut := localListed
@@ -131,10 +127,10 @@ func TestConnectSources(t *testing.T) {
 			},
 			want: []listed{
 				localListed,
-				{err: nil, key: "jellyfin:2", name: "Alpha", kind: "jellyfin", status: StatusUnchecked, inSearch: true},
-				{err: nil, key: "plex:4", name: "Parlor", kind: "plex", status: StatusUnchecked, inSearch: false},
-				{err: nil, key: "subsonic:3", name: "parlor", kind: "subsonic", status: StatusUnchecked, inSearch: true},
-				{err: nil, key: "subsonic:1", name: "zeta", kind: "subsonic", status: StatusUnchecked, inSearch: true},
+				{err: nil, key: "jellyfin:2", name: "Alpha", kind: "jellyfin", status: accounts.StatusUnchecked, inSearch: true},
+				{err: nil, key: "plex:4", name: "Parlor", kind: "plex", status: accounts.StatusUnchecked, inSearch: false},
+				{err: nil, key: "subsonic:3", name: "parlor", kind: "subsonic", status: accounts.StatusUnchecked, inSearch: true},
+				{err: nil, key: "subsonic:1", name: "zeta", kind: "subsonic", status: accounts.StatusUnchecked, inSearch: true},
 			},
 			searchLocal: true,
 		},
@@ -151,9 +147,9 @@ func TestConnectSources(t *testing.T) {
 			},
 			want: []listed{
 				localOut,
-				{err: unknown, key: "tape:7", name: "attic", kind: "tape", status: StatusOffline, inSearch: true},
-				{err: nil, key: "subsonic:6", name: "bar", kind: "subsonic", status: StatusUnchecked, inSearch: false},
-				{err: signedOut, key: "plex:5", name: "den", kind: "plex", status: StatusSignIn, inSearch: false},
+				{err: unknown, key: "tape:7", name: "attic", kind: "tape", status: accounts.StatusOffline, inSearch: true},
+				{err: nil, key: "subsonic:6", name: "bar", kind: "subsonic", status: accounts.StatusUnchecked, inSearch: false},
+				{err: signedOut, key: "plex:5", name: "den", kind: "plex", status: accounts.StatusSignIn, inSearch: false},
 			},
 			searchLocal: false,
 		},
@@ -186,30 +182,6 @@ func TestConnectSources(t *testing.T) {
 			assert.Equal(t, wantKeys, gotKeys, "search asks the sources in search, in display order")
 		})
 	}
-}
-
-// TestOpenSecretsLater covers opening the secrets store while the TUI runs: the secrets file
-// fails closed, missing or locked, since its passphrase is never asked for on the terminal the
-// TUI holds.
-func TestOpenSecretsLater(t *testing.T) {
-	t.Parallel()
-
-	sess, err := session.Open(t.Context(), t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sess.Close() })
-
-	_, err = sess.Settings.Set(t.Context(), secretsBackendKey, []string{secrets.BackendFile})
-	require.NoError(t, err)
-
-	open := openSecretsLater(sess)
-
-	_, err = open(t.Context())
-	require.ErrorIs(t, err, secrets.ErrNoFile)
-
-	require.NoError(t, secrets.CreateFile(sess.Dirs.SecretsFile(), secrets.New("pw"), secrets.FileOptions{WorkFactor: 10}))
-
-	_, err = open(t.Context())
-	require.ErrorIs(t, err, secrets.ErrLocked)
 }
 
 // TestLocalInSearch covers reading the search.local setting: the music folders start in
@@ -285,7 +257,7 @@ func TestLocalSource(t *testing.T) {
 	src := localSource(db, true)
 
 	assert.Equal(t, listed{
-		err: nil, key: "local", name: "Local", kind: "local", status: StatusConnected, inSearch: true,
+		err: nil, key: "local", name: "Local", kind: "local", status: accounts.StatusConnected, inSearch: true,
 	}, shown([]Source{src})[0])
 	assert.False(t, localSource(db, false).InSearch)
 	assert.IsType(t, &local.Catalog{}, src.Browser)
@@ -315,7 +287,7 @@ func TestServerSource(t *testing.T) {
 
 		require.NoError(t, src.Err)
 		assert.Equal(t, "music.home.lan", src.Host)
-		assert.Equal(t, StatusUnchecked, src.Status)
+		assert.Equal(t, accounts.StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)
 		assert.IsType(t, &cache.Browser{}, src.Browser)
 		assert.Same(t, conn.Server, src.Searcher)
@@ -333,7 +305,7 @@ func TestServerSource(t *testing.T) {
 
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, "192.168.1.10", src.Host)
-		assert.Equal(t, StatusSignIn, src.Status)
+		assert.Equal(t, accounts.StatusSignIn, src.Status)
 		assert.False(t, src.InSearch)
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
 		assert.Equal(t, listing.AlbumSorts(), src.Sorts)
@@ -350,38 +322,4 @@ func TestServerSource(t *testing.T) {
 		require.ErrorIs(t, err, refused)
 		assert.Equal(t, sources.Results{}, results)
 	})
-}
-
-// TestStatusOf covers which errors ask the user to sign in again, and every other error
-// counting as offline, whether or not it is wrapped.
-func TestStatusOf(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each call outcome and the status it gives a source.
-	tests := []struct {
-		// err is the call's error.
-		err error
-		// name names the case.
-		name string
-		// want is the status.
-		want Status
-	}{
-		{name: "success", err: nil, want: StatusConnected},
-		{name: "sign in again", err: fmt.Errorf("albums: %w", sources.ErrSignIn), want: StatusSignIn},
-		{name: "plex signed out", err: fmt.Errorf("den: %w", plex.ErrSignedOut), want: StatusSignIn},
-		{name: "keyring out of reach", err: fmt.Errorf("open secrets: %w", secrets.ErrUnavailable), want: StatusSignIn},
-		{name: "plex refuses transient tokens", err: plex.ErrForbidden, want: StatusOffline},
-		{name: "no track listing", err: fmt.Errorf("tracks: %w", sources.ErrNoTrackListing), want: StatusConnected},
-		{name: "timed out", err: fmt.Errorf("albums: %w", context.DeadlineExceeded), want: StatusOffline},
-		{name: "unreachable", err: errors.New("dial tcp: connection refused"), want: StatusOffline},
-		{name: "unknown kind", err: accounts.ErrUnknownKind, want: StatusOffline},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tt.want, statusOf(tt.err))
-		})
-	}
 }

@@ -296,7 +296,7 @@ func (s *State) serverCard(src *Source) card {
 	shown := format.Join(acct.URL, acct.User, s.albums(src.Key), src.SearchWord())
 	button := signin.TestCopy
 
-	if src.Status == StatusSignIn {
+	if src.Status == accounts.StatusSignIn {
 		button = signin.SignInCopy
 
 		if src.Kind == accounts.KindPlex {
@@ -329,16 +329,16 @@ func (s *State) statusOf(src *Source) Badge {
 	}
 
 	switch src.Status {
-	case StatusConnected:
+	case accounts.StatusConnected:
 		return Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success}
-	case StatusSignIn:
+	case accounts.StatusSignIn:
 		word := SignInCopy
 		if src.Kind == accounts.KindPlex {
 			word = NotLinkedCopy
 		}
 
 		return Badge{Mark: style.GlyphSignIn, Word: word, Tone: theme.Warning}
-	case StatusOffline:
+	case accounts.StatusOffline:
 		return Badge{Mark: style.GlyphFailed, Word: OfflineCopy, Tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot, as in the sidebar.

@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -11,36 +12,32 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestRegisterSoundCloud covers a SoundCloud account inside the running gofi: with its sign-in
-// in the secrets store, it registers and lists its playlists alone, named SoundCloud, and
-// without a store it is listed asking to sign in again and registers nothing.
-func TestRegisterSoundCloud(t *testing.T) {
+// TestSoundCloudSource covers the source the TUI lists for a SoundCloud account: one whose
+// source was built lists its playlists through it, reads SoundCloud and names its host, and one
+// whose sign-in cannot be read fails every call with the reason and asks to sign in again.
+func TestSoundCloudSource(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 	fake := soundcloudtest.New(t, nil)
-
-	sess, err := session.Open(ctx, t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sess.Close() })
-
+	db := youtubeDB(t)
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: "soundcloud", URL: soundcloud.Home, User: "nick",
 		Extra: map[string]string{soundcloud.ExtraRedirect: soundcloud.RedirectURI}, InSearch: true,
 	}
 
-	added, err := accounts.Add(ctx, sess.Store, creds, &acct, map[string]secrets.Secret{
+	added, err := accounts.Add(ctx, db, creds, &acct, map[string]secrets.Secret{
 		soundcloud.FieldClientID:     secrets.New(soundcloudtest.ClientID),
 		soundcloud.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
 		soundcloud.FieldRefreshToken: secrets.New(fake.Issue()),
@@ -48,9 +45,8 @@ func TestRegisterSoundCloud(t *testing.T) {
 	require.NoError(t, err)
 
 	log := zerolog.Nop()
-	registry := sources.NewRegistry()
 
-	list := registerSoundCloud(ctx, sess.Store, registry, creds, fake.Client(), &log)
+	list := soundcloudSources(soundcloud.Register(ctx, db, sources.NewRegistry(), creds, fake.Client(), &log))
 	require.Len(t, list, 1)
 
 	src := list[0]
@@ -58,18 +54,63 @@ func TestRegisterSoundCloud(t *testing.T) {
 	assert.Equal(t, "SoundCloud", src.Name)
 	assert.Equal(t, added.Key(), src.Key)
 	assert.True(t, src.PlaylistsOnly)
-	assert.Equal(t, "soundcloud.com", src.Host)
+	assert.Equal(t, soundcloudHost, src.Host)
+	assert.Equal(t, accounts.StatusUnchecked, src.Status)
+	assert.Equal(t, []sources.AlbumSort{sources.SortAdded}, src.Sorts)
 
 	page, err := src.Lists.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, 5, page.Total)
 
-	down := registerSoundCloud(ctx, sess.Store, sources.NewRegistry(), nil, fake.Client(), &log)
-	require.Len(t, down, 1)
-	assert.Equal(t, StatusSignIn, down[0].Status)
+	refused := fmt.Errorf("connect soundcloud: %w", sources.ErrSignIn)
+	down := soundcloudSource(&soundcloud.Connection{Source: nil, Err: refused, Acct: added})
+	assert.Equal(t, accounts.StatusSignIn, down.Status)
+	require.ErrorIs(t, down.Err, sources.ErrSignIn)
+	assert.Nil(t, down.Art)
 
-	_, err = sources.NewRegistry().Open(ctx, &playback.Item{Source: down[0].Key, Ref: "soundcloud:tracks:1"})
-	require.ErrorIs(t, err, sources.ErrUnknownSource)
+	_, err = down.Lists.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	require.ErrorIs(t, err, sources.ErrSignIn)
 
 	assert.Equal(t, "work", soundcloudName("work"))
+}
+
+// TestSoundCloudAdmin covers the adapter handing the SoundCloud dialogs the source the TUI lists
+// for a source the manager adds and signs in to again, and handing back the manager's failures.
+func TestSoundCloudAdmin(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := youtubeDB(t)
+	fake := soundcloudtest.New(t, nil)
+	accts := accounts.NewManager(&accounts.ManagerOptions{
+		Registry: sources.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
+		HTTP: fake.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
+	})
+	admin := soundcloudAdmin{Manager: soundcloud.NewManager(accts, "127.0.0.1:0")}
+
+	link, err := admin.StartSoundCloud(ctx, secrets.New(soundcloudtest.ClientID), secrets.New(soundcloudtest.ClientSecret))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = link.Close() })
+
+	require.NoError(t, link.Paste(ctx, designtest.Authorized(t, fake, link)))
+
+	src, err := admin.AddSoundCloud(ctx, link)
+	require.NoError(t, err)
+	assert.Equal(t, "SoundCloud", src.Name)
+	assert.True(t, src.PlaylistsOnly)
+
+	again, err := admin.StartSoundCloudAgain(ctx, src.Key)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = again.Close() })
+
+	require.NoError(t, again.Paste(ctx, designtest.Authorized(t, fake, again)))
+
+	relinked, err := admin.RelinkSoundCloud(ctx, src.Key, again)
+	require.NoError(t, err)
+	assert.Equal(t, src.Key, relinked.Key)
+	assert.Equal(t, "SoundCloud", relinked.Name)
+
+	none, err := admin.RelinkSoundCloud(ctx, "soundcloud:99", again)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+	assert.Equal(t, Source{}, none)
 }

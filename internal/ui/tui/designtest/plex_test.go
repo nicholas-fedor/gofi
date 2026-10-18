@@ -15,7 +15,7 @@ import (
 )
 
 // TestPlex covers the fake starting a sign-in against its plex.tv, offering the account's one
-// server, adding it or linking a source again, recording each call, and a held wait ending with
+// server, adding it, linking a source again or renaming it, recording each call, and a held wait ending with
 // its context.
 func TestPlex(t *testing.T) {
 	t.Parallel()
@@ -37,6 +37,9 @@ func TestPlex(t *testing.T) {
 	_, err = linker.RelinkPlex(t.Context(), "plex:4", link)
 	require.NoError(t, err)
 
+	_, err = linker.RenameSource(t.Context(), "plex:4", "Den")
+	require.NoError(t, err)
+
 	linker.Hold = true
 
 	held, stop := context.WithCancel(t.Context())
@@ -45,5 +48,7 @@ func TestPlex(t *testing.T) {
 	_, err = linker.WaitPlex(held, link)
 	require.ErrorIs(t, err, context.Canceled)
 
-	assert.Equal(t, []string{"start", "wait", "add " + plextest.ServerName, "relink plex:4", "wait"}, linker.Calls)
+	assert.Equal(t, []string{
+		"start", "wait", "add " + plextest.ServerName, "relink plex:4", "rename plex:4 Den", "wait",
+	}, linker.Calls)
 }

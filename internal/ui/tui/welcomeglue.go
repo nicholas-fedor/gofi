@@ -48,8 +48,13 @@ type welcomeDismissedMsg struct {
 	err error
 }
 
-// firstRunSetting records whether the first run shows, until Skip or Start turns it off.
-const firstRunSetting = "ui.first_run"
+// Settings the first run reads.
+const (
+	// firstRunSetting records whether the first run shows, until Skip or Start turns it off.
+	firstRunSetting = "ui.first_run"
+	// libraryPathsKey lists the music folders.
+	libraryPathsKey = "library.paths"
+)
 
 // welcomeDue reports whether the first run shows at startup: while ui.first_run is on and gofi
 // has no music folders and no servers.

@@ -34,6 +34,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -280,7 +282,10 @@ func registerSources(
 	ctx context.Context, sess *session.Session, registry *sources.Registry, connector accounts.Connector,
 	log *zerolog.Logger,
 ) playerSources {
-	conns, creds := registerServers(ctx, sess, registry, connector, log)
+	openSecrets := func(ctx context.Context) (secrets.Store, error) {
+		return sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
+	}
+	conns, creds := connector.Start(ctx, sess.Store, openSecrets, registry, httpx.NewClient(), log)
 	videos := registerVideos(ctx, sess, registry, creds, log)
 	pods, creds := registerPodcasts(ctx, sess, registry, creds, log)
 
@@ -303,10 +308,10 @@ func (s *playerSources) lineup(ctx context.Context, sess *session.Session, log *
 	return withServices(connectSources(sess.Store, s.conns, localInSearch(ctx, sess.Settings, log)), s.videos.list)
 }
 
-// registerVideos registers a YouTube source for every YouTube account, as registerYouTube does,
-// through the yt-dlp on the PATH, with the secrets store startup opened for a Google account's
-// client and sign-in, and a SoundCloud source for every SoundCloud account, as
-// registerSoundCloud does, which the lineup lists after the YouTube sources.
+// registerVideos registers a YouTube source for every YouTube account, as [youtube.Register]
+// does, through the yt-dlp on the PATH, with the secrets store startup opened for a Google
+// account's client and sign-in, and a SoundCloud source for every SoundCloud account, as
+// [soundcloud.Register] does, which the lineup lists after the YouTube sources.
 //
 // Parameters:
 //   - ctx: bounds the query and the credential reads.
@@ -321,13 +326,14 @@ func (s *playerSources) lineup(ctx context.Context, sess *session.Session, log *
 func registerVideos(
 	ctx context.Context, sess *session.Session, registry *sources.Registry, creds secrets.Store, log *zerolog.Logger,
 ) youtubeSet {
-	deps := youtubeDeps{creds: creds, find: ytdlp.FindRunner, http: httpx.NewClient()}
+	client, links := httpx.NewClient(), youtube.NewLinkHolder()
 
-	set := registerYouTube(ctx, sess.Store, registry, &deps, log)
+	videos := youtube.Register(ctx, sess.Store, registry, &youtube.RegisterOptions{
+		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
+	}, log)
+	tracks := soundcloud.Register(ctx, sess.Store, registry, creds, client, log)
 
-	set.list = append(set.list, registerSoundCloud(ctx, sess.Store, registry, creds, deps.http, log)...)
-
-	return set
+	return youtubeSet{paste: links, list: append(youtubeSources(videos), soundcloudSources(tracks)...)}
 }
 
 // localRegistry returns the sources that need no account: the local files, and internet radio,
@@ -409,8 +415,6 @@ func modelFromSettings(
 		return nil, err
 	}
 
-	admin := admins.accounts
-
 	return NewModel(ctx, ctrl, &Options{
 		Sources:    lineup,
 		Playlists:  admins.playlists.Library,
@@ -427,15 +431,18 @@ func modelFromSettings(
 		FFmpeg:     devices.ff,
 		Output:     devices.output,
 		Settings:   sess.Settings,
-		Admin:      admin,
-		Adder:      admin,
+		Admin: struct {
+			*accounts.Manager
+			*local.Indexer
+			*session.Session
+		}{Manager: admins.accounts, Indexer: admins.library, Session: sess},
+		Subsonic:   admins.subsonic,
 		Secrets:    admins.secrets,
 		ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()),
-		Jellyfin:   admin,
-		Plex:       admin,
-		Editor:     admin,
-		YouTube:    admin,
-		SoundCloud: admin,
+		Jellyfin:   admins.jellyfin,
+		Plex:       admins.plex,
+		YouTube:    youtubeAdmin{Manager: admins.youtube},
+		SoundCloud: soundcloudAdmin{Manager: admins.soundcloud},
 		Setup: struct {
 			*local.Indexer
 			*stations.Library

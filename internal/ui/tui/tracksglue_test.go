@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -29,7 +30,7 @@ import (
 // trackSource returns a connected source with key and name that browses through browser.
 func trackSource(key, name string, browser sources.Browser) Source {
 	return Source{
-		Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key, Status: StatusConnected,
+		Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key, Status: accounts.StatusConnected,
 		InSearch: true,
 	}
 }
@@ -300,7 +301,7 @@ func TestTracksAddAlbum(t *testing.T) {
 	pressAndLoad(t, m, keyRune('A'))
 
 	assert.Equal(t, []string{"al-1"}, albums.refs)
-	assert.Equal(t, StatusConnected, m.lineup.all()[0].Status)
+	assert.Equal(t, accounts.StatusConnected, m.lineup.all()[0].Status)
 }
 
 // TestTrackRowZones covers the rows of the Tracks view: a click selects a track, the wheel moves

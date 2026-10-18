@@ -110,7 +110,7 @@ func (s *State) signsIn(src *Source) bool {
 		// A server offers Sign in while it needs signing in again.
 	}
 
-	return src.Status == StatusSignIn
+	return src.Status == accounts.StatusSignIn
 }
 
 // readLogins reads how each YouTube account signs in, by key, for the cards. An account whose

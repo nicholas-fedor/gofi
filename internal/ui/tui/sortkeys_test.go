@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -83,11 +84,11 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 		Sources: []Source{
 			{
 				Browser: files, Sorts: local.AlbumSorts(), Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
-				Status: StatusConnected, InSearch: true,
+				Status: accounts.StatusConnected, InSearch: true,
 			},
 			{
 				Browser: server, Sorts: listing.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
-				Status: StatusUnchecked, InSearch: true,
+				Status: accounts.StatusUnchecked, InSearch: true,
 			},
 		},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),

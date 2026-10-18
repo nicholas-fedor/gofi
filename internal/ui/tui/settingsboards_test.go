@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -126,7 +127,7 @@ func boardSettingsSources(t *testing.T) *sourcesview.State {
 	t.Helper()
 
 	lineup := boardLineup(&designtest.TestedServer{Err: nil, Tests: 0})
-	lineup[1].Status = StatusUnchecked
+	lineup[1].Status = accounts.StatusUnchecked
 
 	sources := testSources(t, lineup)
 	sources.Watch(&watch.Status{

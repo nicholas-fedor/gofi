@@ -117,31 +117,11 @@ func cardSources(set *sourceSet) []sourcesview.Source {
 
 		shown = append(shown, sourcesview.Source{
 			Searcher: src.Searcher, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Host: src.Host,
-			Status: cardStatus(src.Status), InSearch: src.InSearch, Local: src.Key == sources.LocalKey,
+			Status: src.Status, InSearch: src.InSearch, Local: src.Key == sources.LocalKey,
 		})
 	}
 
 	return shown
-}
-
-// cardStatus returns a source's status as the Sources view's cards know it.
-//
-// Parameters:
-//   - status: the status.
-//
-// Returns:
-//   - sourcesview.Status: the same status.
-func cardStatus(status Status) sourcesview.Status {
-	switch status {
-	case StatusConnected:
-		return sourcesview.StatusConnected
-	case StatusSignIn:
-		return sourcesview.StatusSignIn
-	case StatusOffline:
-		return sourcesview.StatusOffline
-	default:
-		return sourcesview.StatusUnchecked
-	}
 }
 
 // drawSourcesTab draws the Sources view's panel, with the add source menu over it while it is

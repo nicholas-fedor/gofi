@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -51,8 +52,8 @@ func TestDrawSourceMenu(t *testing.T) {
 
 	design := designMenu()
 	long := []menuEntry{
-		{name: "A very long server name", count: 12, status: StatusConnected, counted: true},
-		{name: "den", count: 0, status: StatusOffline, counted: false},
+		{name: "A very long server name", count: 12, status: accounts.StatusConnected, counted: true},
+		{name: "den", count: 0, status: accounts.StatusOffline, counted: false},
 	}
 
 	// tests lists each panel and menu with the rows of the canvas it should draw.
@@ -154,7 +155,7 @@ func TestMenuColors(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	entries := append(designMenu(), menuEntry{name: "den", count: 0, status: StatusOffline, counted: false})
+	entries := append(designMenu(), menuEntry{name: "den", count: 0, status: accounts.StatusOffline, counted: false})
 	menu := sourceMenu{entries: entries, cursor: 0, open: true}
 	rows := strings.Split(menuCanvas(t, layout.Rect{Col: 0, Row: 0, Width: 30, Height: 9}, 5, &menu).Render(), "\n")
 
@@ -290,27 +291,27 @@ func TestMenuLabels(t *testing.T) {
 		entry menuEntry
 	}{
 		{
-			name: "connected with a count", entry: menuEntry{name: "Local", count: 1046, status: StatusConnected, counted: true},
+			name: "connected with a count", entry: menuEntry{name: "Local", count: 1046, status: accounts.StatusConnected, counted: true},
 			mark: "●", tone: theme.Success, label: "1,046", labelTone: theme.TextDim,
 		},
 		{
-			name: "connected without a count", entry: menuEntry{name: "Local", count: 0, status: StatusConnected},
+			name: "connected without a count", entry: menuEntry{name: "Local", count: 0, status: accounts.StatusConnected},
 			mark: "●", tone: theme.Success, label: "", labelTone: theme.TextDim,
 		},
 		{
-			name: "not checked yet", entry: menuEntry{name: "attic", count: 0, status: StatusUnchecked},
+			name: "not checked yet", entry: menuEntry{name: "attic", count: 0, status: accounts.StatusUnchecked},
 			mark: "●", tone: theme.TextDim, label: "", labelTone: theme.TextDim,
 		},
 		{
-			name: "sign in hides the count", entry: menuEntry{name: "plex", count: 9, status: StatusSignIn, counted: true},
+			name: "sign in hides the count", entry: menuEntry{name: "plex", count: 9, status: accounts.StatusSignIn, counted: true},
 			mark: "▲", tone: theme.Warning, label: "sign in", labelTone: theme.Warning,
 		},
 		{
-			name: "offline hides the count", entry: menuEntry{name: "den", count: 9, status: StatusOffline, counted: true},
+			name: "offline hides the count", entry: menuEntry{name: "den", count: 9, status: accounts.StatusOffline, counted: true},
 			mark: "×", tone: theme.Error, label: "offline", labelTone: theme.Error,
 		},
 		{
-			name: "unknown status", entry: menuEntry{name: "den", count: 0, status: Status(0)},
+			name: "unknown status", entry: menuEntry{name: "den", count: 0, status: accounts.Status(0)},
 			mark: "●", tone: theme.TextDim, label: "", labelTone: theme.TextDim,
 		},
 	}

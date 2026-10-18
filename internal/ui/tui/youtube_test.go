@@ -4,19 +4,16 @@
 package tui
 
 import (
-	"bytes"
-	"context"
+	"fmt"
 	"testing"
 	"time"
 
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
@@ -26,260 +23,142 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// fakeLinker answers every link with the same tracks, or fails.
-type fakeLinker struct {
-	// err is the failure, or nil.
-	err error
-	// tracks are what each link names.
-	tracks []sources.Track
-	// start is the index each link starts at.
-	start int
-}
+// youtubeAdminOver returns the adapter of a YouTube manager over a fresh database and a fake
+// Google made with opts, whose sign-ins it checks every millisecond, finding yt-dlp with find.
+//
+// Parameters:
+//   - t: the test.
+//   - opts: the fake Google's account.
+//   - find: looks for yt-dlp.
+//
+// Returns:
+//   - youtubeAdmin: the adapter.
+func youtubeAdminOver(
+	t *testing.T, opts *googletest.Options, find func() (*ytdlp.Runner, error),
+) youtubeAdmin {
+	t.Helper()
 
-// Link answers a link.
-func (f fakeLinker) Link(context.Context, string) ([]sources.Track, int, error) {
-	return f.tracks, f.start, f.err
-}
-
-// TestRegisterYouTubeWithoutYtdlp covers starting with a YouTube account where yt-dlp is not
-// installed: the source is listed, offline, with the reason, registers nothing, and no source
-// plays links.
-func TestRegisterYouTubeWithoutYtdlp(t *testing.T) {
-	t.Parallel()
-
-	sess := addYouTube(t)
-	registry := sources.NewRegistry()
-	log := zerolog.Nop()
-
-	set := registerYouTube(t.Context(), sess.Store, registry, &youtubeDeps{creds: nil, find: noYtdlp, http: nil}, &log)
-	require.Len(t, set.list, 1)
-	assert.Nil(t, set.paste.current())
-
-	src := set.list[0]
-	require.ErrorIs(t, src.Err, ytdlp.ErrNoYtdlp)
-	assert.Equal(t, StatusOffline, src.Status)
-	assert.Equal(t, "YouTube", src.Name, "the source named after its kind reads YouTube")
-	assert.Equal(t, "YouTube", (&sourcesview.Source{Kind: src.Kind}).KindName())
-
-	_, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{})
-	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
-
-	_, err = registry.Open(t.Context(), &playback.Item{Source: src.Key, Ref: "dQw4w9WgXcQ"})
-	require.ErrorIs(t, err, sources.ErrUnknownSource)
-}
-
-// TestRegisterYouTubeNone covers starting with no YouTube account, which lists and registers
-// nothing, and looks for no yt-dlp.
-func TestRegisterYouTubeNone(t *testing.T) {
-	t.Parallel()
-
-	sess, err := session.Open(t.Context(), t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sess.Close() })
-
-	log := zerolog.Nop()
-	find := func() (*ytdlp.Runner, error) {
-		t.Error("yt-dlp was looked for")
-
-		return nil, nil //nolint:nilnil // The test fails before the runner matters.
-	}
-
-	set := registerYouTube(t.Context(), sess.Store, sources.NewRegistry(), &youtubeDeps{
-		creds: nil, find: find, http: nil,
-	}, &log)
-	assert.Empty(t, set.list)
-	assert.Nil(t, set.paste.current())
-}
-
-// TestRegisterYouTubeModes covers each account mode inside the running gofi, as gofi source add
-// youtube records it: the anonymous viewer and the browser cookies read nothing from the secrets
-// store, which is nil for them, and the Google account reads its client and refresh token from
-// the in-memory store and lists its library through the fake Google. Every one registers, and
-// the first plays links.
-func TestRegisterYouTubeModes(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
 	db := youtubeDB(t)
-	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2})
-	creds := secretstest.NewMemory()
-
-	_, err := youtube.AddAnonymous(ctx, db, "Anon")
-	require.NoError(t, err)
-
-	_, err = youtube.AddCookies(ctx, db, "Browser", browsers.Cookies{Browser: "firefox", Profile: ""})
-	require.NoError(t, err)
-
-	link, err := youtube.StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID),
-		secrets.New(googletest.ClientSecret))
-	require.NoError(t, err)
-	require.NoError(t, link.Wait(ctx, time.Millisecond))
-
-	_, err = link.Add(ctx, db, creds, "Google", nil)
-	require.NoError(t, err)
-
-	registry, log := sources.NewRegistry(), zerolog.Nop()
-	set := registerYouTube(ctx, db, registry, &youtubeDeps{creds: creds, find: anyYtdlp, http: api.Client()}, &log)
-	require.Len(t, set.list, 3)
-
-	modes := map[string]youtube.Mode{}
-
-	for i := range set.list {
-		src := &set.list[i]
-		require.NoError(t, src.Err, src.Name)
-		assert.Equal(t, StatusUnchecked, src.Status, src.Name)
-
-		yt, ok := src.Searcher.(*youtube.Source)
-		require.True(t, ok, src.Name)
-
-		modes[src.Name] = yt.Login().Mode()
-
-		_, err = registry.Open(ctx, &playback.Item{Source: src.Key, Ref: ""})
-		require.NotErrorIs(t, err, sources.ErrUnknownSource, "%s registers", src.Name)
-	}
-
-	assert.Equal(t, map[string]youtube.Mode{
-		"Anon": youtube.ModeNone, "Browser": youtube.ModeCookies, "Google": youtube.ModeGoogle,
-	}, modes)
-	assert.Same(t, set.list[0].Searcher, set.paste.current(), "the first source plays links")
-
-	google, ok := set.list[2].Browser.(sources.PlaylistBrowser)
-	require.True(t, ok)
-
-	page, err := google.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})
-	require.NoError(t, err)
-	assert.Equal(t, 4, page.Total, "Liked Music and Liked Videos, then the account's two playlists")
-	assert.Contains(t, api.Calls(), "GET /youtube/v3/playlists", "the library came through the API")
-}
-
-// TestRegisterYouTubeGoogleSignIn covers a Google account whose sign-in the TUI cannot read: with
-// no secrets store open, and with a store that lost its refresh token. The source is listed to
-// sign in again, fails every call with the reason, and registers nothing.
-func TestRegisterYouTubeGoogleSignIn(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-	db := youtubeDB(t)
-	api := googletest.New(t, &googletest.Options{Channel: "nick"})
-	kept := secretstest.NewMemory()
-
-	link, err := youtube.StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID),
-		secrets.New(googletest.ClientSecret))
-	require.NoError(t, err)
-	require.NoError(t, link.Wait(ctx, time.Millisecond))
-
-	added, err := link.Add(ctx, db, kept, "Google", nil)
-	require.NoError(t, err)
-
-	lost := secretstest.NewMemory()
-	require.NoError(t, lost.Set(ctx, secrets.Item(added.ID, youtube.FieldClientID), secrets.New(googletest.ClientID)))
-
-	for _, test := range []struct {
-		creds secrets.Store
-		want  error
-		name  string
-	}{
-		{name: "no store", creds: nil, want: secrets.ErrUnavailable},
-		{name: "lost token", creds: lost, want: sources.ErrSignIn},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-
-			registry, log := sources.NewRegistry(), zerolog.Nop()
-			set := registerYouTube(t.Context(), db, registry, &youtubeDeps{
-				creds: test.creds, find: anyYtdlp, http: api.Client(),
-			}, &log)
-			require.Len(t, set.list, 1)
-
-			src := set.list[0]
-			require.ErrorIs(t, src.Err, test.want)
-			assert.Equal(t, StatusSignIn, src.Status)
-			assert.Nil(t, set.paste.current())
-
-			_, err := src.Browser.Albums(t.Context(), sources.AlbumQuery{})
-			require.ErrorIs(t, err, test.want)
-
-			_, err = registry.Open(t.Context(), &playback.Item{Source: src.Key, Ref: "dQw4w9WgXcQ"})
-			require.ErrorIs(t, err, sources.ErrUnknownSource)
-		})
-	}
-}
-
-// TestRegisterRemoteSkipsYouTube covers a YouTube account with no credentials beside no server:
-// the servers' registration leaves it out and never opens the secrets store, which here is a
-// secrets file that does not exist.
-func TestRegisterRemoteSkipsYouTube(t *testing.T) {
-	t.Parallel()
-
-	sess := addYouTube(t)
-
-	_, err := sess.Settings.Set(t.Context(), secretsBackendKey, []string{secrets.BackendFile})
-	require.NoError(t, err)
-
-	log := zerolog.Nop()
-
-	conns, creds := registerServers(t.Context(), sess, sources.NewRegistry(), testConnector(), &log)
-	assert.Nil(t, conns)
-	assert.Nil(t, creds)
-}
-
-// TestRegisterRemoteOpensForGoogle covers a YouTube source of a Google account beside no server:
-// startup opens the secrets store for its client and sign-in, which here is a secrets file that
-// does not exist, so the failure is logged, and the YouTube source gets no server card.
-func TestRegisterRemoteOpensForGoogle(t *testing.T) {
-	t.Parallel()
-
-	sess, err := session.Open(t.Context(), t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sess.Close() })
-
-	_, err = sess.Settings.Set(t.Context(), secretsBackendKey, []string{secrets.BackendFile})
-	require.NoError(t, err)
-
-	acct := accounts.Account{
-		Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, InSearch: true,
-		Extra: map[string]string{"mode": "google"},
-	}
-	_, err = accounts.Add(t.Context(), sess.Store, secretstest.NewMemory(), &acct, map[string]secrets.Secret{
-		youtube.FieldClientID: secrets.New(googletest.ClientID),
+	api := googletest.New(t, opts)
+	accts := accounts.NewManager(&accounts.ManagerOptions{
+		Registry: sources.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
+		HTTP: api.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
 	})
-	require.NoError(t, err)
 
-	var logged bytes.Buffer
-
-	log := zerolog.New(&logged)
-
-	conns, creds := registerServers(t.Context(), sess, sources.NewRegistry(), testConnector(), &log)
-	assert.Empty(t, conns, "the YouTube source is no server")
-	assert.Nil(t, creds)
-	assert.Contains(t, logged.String(), "sources with credentials are off")
-	assert.Contains(t, logged.String(), secrets.ErrNoFile.Error())
+	return youtubeAdmin{Manager: youtube.NewManager(accts, &youtube.ManagerOptions{
+		Find: find, Probe: ytdlp.Probe, Links: youtube.NewLinkHolder(), Poll: time.Millisecond,
+	})}
 }
 
 // TestYouTubeSource covers the source the TUI lists for a YouTube account: it keeps the name the
-// user chose, browses, searches and fetches its art itself, lists albums in one order only, and
-// names its host.
+// user chose, browses, searches and fetches its art through its connection's source, lists
+// albums in one order only, and names its host. A source whose yt-dlp is missing reads YouTube,
+// is offline and fails every call with the reason.
 func TestYouTubeSource(t *testing.T) {
 	t.Parallel()
 
 	acct := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", URL: youtube.Home, InSearch: false}
+	yt := youtube.New(nil, nil, acct.Key())
 
-	src := youtubeSource(t.Context(), &acct, &youtubeKit{creds: nil, runner: nil, missing: nil, http: nil})
+	src := youtubeSource(&youtube.Connection{Source: yt, Err: nil, Acct: acct})
 	assert.Equal(t, "youtube:4", src.Key)
 	assert.Equal(t, "yt", src.Name, "a name the user chose stays")
 	assert.Equal(t, youtubeHost, src.Host)
 	assert.Equal(t, []sources.AlbumSort{sources.SortAdded}, src.Sorts)
 	assert.False(t, src.InSearch)
-	assert.Equal(t, StatusUnchecked, src.Status)
+	assert.True(t, src.PlaylistsOnly)
+	assert.Equal(t, accounts.StatusUnchecked, src.Status)
 	require.NoError(t, src.Err)
-
-	yt, ok := src.Browser.(*youtube.Source)
-	require.True(t, ok, "the browser is the source itself, with no cache in front")
+	assert.Same(t, yt, src.Browser, "the browser is the source itself, with no cache in front")
 	assert.Same(t, yt, src.Searcher)
 	assert.Same(t, yt, src.Art)
+	assert.Same(t, yt, src.Lists)
 
-	_, isPlaylists := src.Browser.(sources.PlaylistBrowser)
-	assert.True(t, isPlaylists)
+	acct.Name = "youtube"
+	missing := fmt.Errorf("find yt-dlp: %w", ytdlp.ErrNoYtdlp)
+
+	down := youtubeSources([]youtube.Connection{{Source: nil, Err: missing, Acct: acct}})
+	require.Len(t, down, 1)
+	require.ErrorIs(t, down[0].Err, ytdlp.ErrNoYtdlp)
+	assert.Equal(t, accounts.StatusOffline, down[0].Status)
+	assert.Equal(t, "YouTube", down[0].Name, "the source named after its kind reads YouTube")
+	assert.Equal(t, "YouTube", (&sourcesview.Source{Kind: down[0].Kind}).KindName())
+	assert.Nil(t, down[0].Art)
+
+	_, err := down[0].Browser.Albums(t.Context(), sources.AlbumQuery{})
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+
+	signIn := youtubeSource(&youtube.Connection{Source: nil, Err: fmt.Errorf("connect yt: %w", sources.ErrSignIn), Acct: acct})
+	assert.Equal(t, accounts.StatusSignIn, signIn.Status)
+}
+
+// TestYouTubeName covers the source named after its kind in any case reading YouTube, and a name
+// the user chose staying as it is.
+func TestYouTubeName(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]string{
+		"youtube": "YouTube", "YOUTUBE": "YouTube", "YouTube": "YouTube", "yt": "yt", "youtube-2": "youtube-2",
+	} {
+		assert.Equal(t, want, youtubeName(name), name)
+	}
+}
+
+// TestYouTubeAdmin covers the adapter handing the YouTube dialogs the sources the TUI lists for
+// what the manager adds, signs in to again and edits, and handing back the manager's failures.
+func TestYouTubeAdmin(t *testing.T) {
+	t.Parallel()
+
+	admin := youtubeAdminOver(t, &googletest.Options{Channel: "nick"}, anyYtdlp)
+	ctx := t.Context()
+
+	anon, err := admin.AddYouTube(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, "YouTube", anon.Name)
+	assert.Equal(t, youtubeHost, anon.Host)
+	assert.IsType(t, &youtube.Source{}, anon.Searcher)
+
+	cookies, err := admin.AddYouTubeCookies(ctx, browsers.Cookies{Browser: "firefox", Profile: ""})
+	require.NoError(t, err)
+	assert.Equal(t, "YouTube-2", cookies.Name)
+
+	edited, err := admin.EditYouTube(ctx, cookies.Key, "Tubes", youtube.Login{Cookies: nil, Google: false})
+	require.NoError(t, err)
+	assert.Equal(t, "Tubes", edited.Name)
+	assert.Equal(t, cookies.Key, edited.Key)
+
+	link, err := admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+
+	google, err := admin.AddYouTubeGoogle(ctx, link, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "YouTube-2", google.Name, "the second source took a name of its own")
+
+	again, err := admin.StartYouTubeAgain(ctx, google.Key)
+	require.NoError(t, err)
+
+	relinked, err := admin.RelinkYouTube(ctx, google.Key, again)
+	require.NoError(t, err)
+	assert.Equal(t, google.Key, relinked.Key)
+
+	link, err = admin.StartYouTube(ctx, secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+
+	mine, err := admin.EditYouTubeGoogle(ctx, anon.Key, "Mine", link, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "Mine", mine.Name)
+
+	_, err = admin.EditYouTube(ctx, "youtube:99", "Ours", youtube.Login{Cookies: nil, Google: false})
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+
+	missing := youtubeAdminOver(t, &googletest.Options{}, noYtdlp)
+
+	src, err := missing.AddYouTube(ctx)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+	assert.Equal(t, Source{}, src)
+
+	_, err = missing.AddYouTubeCookies(ctx, browsers.Cookies{Browser: "firefox", Profile: ""})
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 }
 
 // TestWithServices covers placing YouTube sources among the servers by name, ignoring case,
@@ -311,22 +190,4 @@ func TestWithServices(t *testing.T) {
 	assert.Equal(t, []string{"Local", "attic", "Zebra"}, names(lineup), "the lineup is not changed")
 	assert.Equal(t, []string{"Local", "attic", "Zebra"}, names(withServices(lineup, nil)))
 	assert.Equal(t, []string{"youtube"}, names(withServices(nil, named("youtube"))))
-}
-
-// TestAccountAdminRemoveYouTube covers removing a YouTube source from the Sources view while no
-// secrets store can be opened, which a source with no credentials never needs.
-func TestAccountAdminRemoveYouTube(t *testing.T) {
-	t.Parallel()
-
-	f := newAdminFixture(t)
-	f.admin.creds = secrets.NewHolder(nil, nil, nil)
-
-	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: youtube.Home, InSearch: true}
-	added, err := accounts.Add(t.Context(), f.db, secretstest.NewMemory(), &acct, nil)
-	require.NoError(t, err)
-
-	require.NoError(t, f.admin.Remove(t.Context(), added.Key()))
-
-	_, err = accounts.Find(t.Context(), f.db, "youtube")
-	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }

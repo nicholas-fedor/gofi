@@ -38,11 +38,16 @@ func (m *Model) openPlexDialog(link *plexdialog.Dialog) tea.Cmd {
 	return link.Open()
 }
 
-// openPlexEdit opens the Edit dialog of a Plex server.
+// openPlexEdit opens the Edit dialog of a Plex server, unless the model has nothing to rename it
+// with.
 //
 // Parameters:
 //   - src: the server.
 func (m *Model) openPlexEdit(src *signin.Source) {
+	if m.opts.Plex == nil {
+		return
+	}
+
 	m.openDialog(plexdialog.NewEdit(m.plexDeps(), src))
 }
 
@@ -62,12 +67,13 @@ func (m *Model) openPlexSignIn(src *signin.Source) tea.Cmd {
 	return m.openPlexDialog(plexdialog.NewSignIn(m.plexDeps(), src))
 }
 
-// plexDeps returns what the Plex dialogs call: the model's Plex linker and editor, the model's
+// plexDeps returns what the Plex dialogs call: the model's Plex servers, which link and rename
+// them, the model's
 // lifetime their waits derive from, how the model runs their calls, and the clock the countdown
 // counts with.
 //
 // Returns:
 //   - plexdialog.Deps: the dependencies.
 func (m *Model) plexDeps() plexdialog.Deps {
-	return plexdialog.Deps{Parent: m.ctx, Linker: m.opts.Plex, Editor: m.opts.Editor, Run: m.run, Now: m.view.now}
+	return plexdialog.Deps{Parent: m.ctx, Linker: m.opts.Plex, Editor: m.opts.Plex, Run: m.run, Now: m.view.now}
 }

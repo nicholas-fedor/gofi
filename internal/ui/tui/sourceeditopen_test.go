@@ -21,13 +21,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// editRig returns the flow rig with an editor, and Jellyfin, Plex and YouTube sources after Zed.
+// editRig returns the flow rig with the Jellyfin and Plex servers and YouTube, and their sources
+// after Zed.
 //
 // Parameters:
 //   - t: the test.
@@ -38,13 +39,13 @@ func editRig(t *testing.T) *flowRig {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	rig.model.opts.Editor = mocks.NewMockSourceEditor(t)
+	rig.model.opts.Jellyfin, rig.model.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
 	rig.model.opts.YouTube = newFakeYouTube(t)
 
 	for _, src := range []Source{
-		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: StatusConnected},
-		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: StatusConnected},
-		{Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube, Status: StatusConnected},
+		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: accounts.StatusConnected},
+		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusConnected},
+		{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: accounts.StatusConnected},
 	} {
 		rig.model.lineup.add(src)
 	}
@@ -89,7 +90,7 @@ func TestOpenEdit(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Nil(t, rig.model.openEditFlow("nowhere:1"))
 
-	rig.model.opts.Editor = nil
+	rig.model.opts.Subsonic = nil
 	rig.send(t, sourcesview.EditAskMsg{Key: "zed:9"})
 	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
 

@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
@@ -46,16 +47,13 @@ type Source struct {
 	// names none lists in [sources.SortAdded] only.
 	Sorts []sources.AlbumSort
 	// Status is what the sidebar says about the source.
-	Status Status
+	Status accounts.Status
 	// InSearch reports whether a search of every source asks this one.
 	InSearch bool
 	// PlaylistsOnly reports whether the source keeps playlists alone, as YouTube and gofi's own
 	// playlists do, so the Albums, Artists and Tracks views and their source menus leave it out.
 	PlaylistsOnly bool
 }
-
-// Status is what the sidebar says about a source, given the outcome of its last call.
-type Status int
 
 // sourceSet holds the sources the TUI lists, which one is active, and the generation of the
 // requests made for it. A source switch or a refresh starts a new generation, which cancels
@@ -85,19 +83,6 @@ type sourceSet struct {
 	// gen counts the generations, starting at 1.
 	gen uint64
 }
-
-// The statuses of a source.
-const (
-	// StatusConnected means the source answered its last call, or holds the local files.
-	StatusConnected Status = iota + 1
-	// StatusUnchecked means nothing has been asked of the server yet. Every server starts with
-	// it, because the TUI contacts none at startup.
-	StatusUnchecked
-	// StatusSignIn means the server refused its credentials, or they are missing.
-	StatusSignIn
-	// StatusOffline means the server could not be reached, or failed in some other way.
-	StatusOffline
-)
 
 // newSourceSet returns the set of sources, with the first one active and its first generation
 // started.
@@ -289,7 +274,7 @@ func (s *sourceSet) report(gen uint64, key string, err error) {
 
 	for i := range s.list {
 		if s.list[i].Key == key {
-			s.list[i].Status = statusOf(err)
+			s.list[i].Status = accounts.StatusOf(err)
 
 			return
 		}

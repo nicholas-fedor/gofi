@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -38,7 +39,7 @@ func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *al
 	log := zerolog.Nop()
 	set := newSourceSet(t.Context(), []Source{{
 		Browser: src.Browser, Searcher: nil, Err: nil, Key: src.Key, Name: src.Name, Kind: src.Key,
-		Status: StatusUnchecked, InSearch: true, Sorts: src.Sorts,
+		Status: accounts.StatusUnchecked, InSearch: true, Sorts: src.Sorts,
 	}})
 
 	s := albumsview.New(albumsview.Deps{

@@ -16,9 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
 
-// Status is what the outcome of a source's last call says about it, which its card shows.
-type Status int
-
 // Source is one source the Sources view shows a card for: the local files, one server, or one
 // YouTube or SoundCloud account.
 type Source struct {
@@ -38,7 +35,7 @@ type Source struct {
 	// youtube.com.
 	Host string
 	// Status is what the source's last call said about it.
-	Status Status
+	Status accounts.Status
 	// InSearch reports whether a search of every source asks this one.
 	InSearch bool
 	// Local reports whether the source is the local files, which have no server to test and
@@ -119,18 +116,6 @@ type State struct {
 	// cursor is the position of the focused card.
 	cursor int
 }
-
-// The statuses of a source.
-const (
-	// StatusConnected means the source answered its last call, or holds the local files.
-	StatusConnected Status = iota + 1
-	// StatusUnchecked means nothing has been asked of the server yet.
-	StatusUnchecked
-	// StatusSignIn means the server refused its credentials, or they are missing.
-	StatusSignIn
-	// StatusOffline means the server could not be reached, or failed in some other way.
-	StatusOffline
-)
 
 // New returns the Sources view, with the first card focused, no details read yet and the add
 // source menu closed.

@@ -12,19 +12,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
 
-// Subsonic is a Subsonic server adder that records what it is asked and answers from memory, as
-// the Add Navidrome / Subsonic board's server answers. It keeps the passwords it is given so the
+// Subsonic is a Subsonic server adder and editor that records what it is asked and answers from
+// memory, as the Add Navidrome / Subsonic board's server answers. It keeps the passwords it is given so the
 // tests can check where they went.
 type Subsonic struct {
 	// TestErr fails TestSubsonic when set.
 	TestErr error
-	// AddErr fails AddSubsonic and RelinkSubsonic when set.
+	// AddErr fails AddSubsonic, RelinkSubsonic and EditSubsonic when set.
 	AddErr error
 	// Forms records each form asked about, in order.
 	Forms []SubsonicForm
-	// Login is what TestSubsonic and AddSubsonic return.
+	// Login is what TestSubsonic, TestSubsonicEdit and AddSubsonic return.
 	Login subsonic.Login
-	// Conn is what AddSubsonic and RelinkSubsonic return.
+	// Conn is what AddSubsonic, RelinkSubsonic and EditSubsonic return.
 	Conn accounts.Connection
 	// mu guards Forms.
 	mu sync.Mutex
@@ -83,6 +83,21 @@ func (f *Subsonic) AddSubsonic(
 	return f.Conn, f.Login, f.AddErr
 }
 
+// EditSubsonic records the edit's form, with the key as its user, and returns Conn, or AddErr.
+//
+// Parameters:
+//   - key: the server's key.
+//   - edit: the address, the user and the password after the edit.
+//
+// Returns:
+//   - accounts.Connection: Conn.
+//   - error: AddErr.
+func (f *Subsonic) EditSubsonic(_ context.Context, key, _ string, edit *subsonic.Edit) (accounts.Connection, error) {
+	f.record(edit.URL, key, edit.Password)
+
+	return f.Conn, f.AddErr
+}
+
 // RelinkSubsonic records the form, with the key as its user, and returns Conn, or AddErr.
 //
 // Parameters:
@@ -115,6 +130,22 @@ func (f *Subsonic) TestSubsonic(
 	_ context.Context, rawURL, user string, password secrets.Secret,
 ) (subsonic.Login, error) {
 	f.record(rawURL, user, password)
+
+	return f.Login, f.TestErr
+}
+
+// TestSubsonicEdit records the edit's form, with the key as its user, and returns Login, or
+// TestErr.
+//
+// Parameters:
+//   - key: the server's key.
+//   - edit: the address, the user and the password after the edit.
+//
+// Returns:
+//   - subsonic.Login: Login.
+//   - error: TestErr.
+func (f *Subsonic) TestSubsonicEdit(_ context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error) {
+	f.record(edit.URL, key, edit.Password)
 
 	return f.Login, f.TestErr
 }

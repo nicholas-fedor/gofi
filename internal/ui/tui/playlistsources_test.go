@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // refreshingPlaylists is a server's browser that keeps its answers, as the listing cache does,
@@ -61,10 +62,10 @@ func TestPlaylistSourceSet(t *testing.T) {
 	assert.False(t, counted, "a count of playlists is no count of albums")
 
 	set.noted("subsonic:1", errors.New("fake: refused"))
-	assert.Equal(t, StatusOffline, set.list[2].Status)
+	assert.Equal(t, accounts.StatusOffline, set.list[2].Status)
 
 	set.noted("subsonic:1", context.Canceled)
-	assert.Equal(t, StatusOffline, set.list[2].Status, "a canceled call says nothing")
+	assert.Equal(t, accounts.StatusOffline, set.list[2].Status, "a canceled call says nothing")
 
 	set.refreshKey("subsonic:1")
 	set.refreshKey(boardYouTubeKey)

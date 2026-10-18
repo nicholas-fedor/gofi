@@ -343,7 +343,7 @@ func (f *YouTube[S]) start(ctx context.Context) (*youtube.GoogleLink, error) {
 		return nil, f.StartErr
 	}
 
-	//nolint:wrapcheck // The fake hands back the client's failure, as the admin does.
+	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
 	return youtube.StartGoogle(ctx, f.API.Client(), secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))
 }

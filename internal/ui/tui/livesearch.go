@@ -19,6 +19,9 @@ type localSearchMsg struct {
 	on bool
 }
 
+// searchLocalKey is the setting that keeps the music folders in search.
+const searchLocalKey = "search.local"
+
 // readLocalSearch reads whether a search of every source asks the music folders.
 //
 // Parameters:

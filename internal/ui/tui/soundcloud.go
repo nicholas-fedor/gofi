@@ -5,101 +5,70 @@ package tui
 
 import (
 	"context"
-	"net/http"
-	"slices"
 	"strings"
 
-	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// soundcloudAdmin hands the SoundCloud dialogs the sources the TUI lists, from the connections
+// the SoundCloud manager makes as it adds the SoundCloud sources and signs in to them again.
+type soundcloudAdmin struct {
+	*soundcloud.Manager
+}
 
 // soundcloudHost is what the sidebar names a SoundCloud source's host.
 const soundcloudHost = "soundcloud.com"
 
-// registerSoundCloud registers a SoundCloud source for every SoundCloud account, under the
-// account's key, and returns the sources the TUI lists for them, as registerYouTube does for
-// YouTube. Each source is built once, so one session spends the account's refresh tokens. A
-// source whose sign-in cannot be read, such as while no secrets store is open, is listed with the
-// reason and registers nothing.
+// The adapter serves the SoundCloud dialogs.
+var _ soundcloudAdder = soundcloudAdmin{Manager: nil}
+
+// AddSoundCloud waits for the sign-in's approval, then adds the source of the account, as
+// [soundcloud.Manager.AddSoundCloud] does.
 //
 // Parameters:
-//   - ctx: bounds the query and the credential reads.
-//   - db: the database with the accounts.
-//   - registry: receives the sources.
-//   - creds: the secrets store startup opened, or nil.
-//   - client: the HTTP client.
-//   - log: the logger for an account list that cannot be read.
-//
-// Returns:
-//   - []Source: the SoundCloud sources, in the order of the accounts.
-func registerSoundCloud(
-	ctx context.Context, db *store.Store, registry *sources.Registry, creds secrets.Store, client *http.Client,
-	log *zerolog.Logger,
-) []Source {
-	all, err := accounts.List(ctx, db)
-	if err != nil {
-		log.Warn().Err(err).Msg("SoundCloud is off")
-
-		return nil
-	}
-
-	all = slices.DeleteFunc(all, func(acct accounts.Account) bool { return acct.Kind != accounts.KindSoundCloud })
-
-	list := make([]Source, 0, len(all))
-
-	for i := range all {
-		src, sc := soundcloudSource(ctx, &all[i], creds, client)
-		if sc != nil {
-			registry.Register(src.Key, sc)
-		}
-
-		list = append(list, src)
-	}
-
-	return list
-}
-
-// soundcloudSource returns the source the TUI lists for a SoundCloud account, keyed by the
-// account's [accounts.Account.Key] and named as soundcloudName names it, and the playback source the
-// registry takes. A source whose sign-in cannot be read fails every call with the reason, and its
-// status follows the reason, so a sign-in the store does not hold asks to sign in again.
-//
-// Parameters:
-//   - ctx: bounds the credential reads.
-//   - acct: the account.
-//   - creds: the secrets store, or nil when none was opened.
-//   - client: the HTTP client.
+//   - ctx: bounds the wait.
+//   - link: the sign-in.
 //
 // Returns:
 //   - Source: the source the TUI lists.
-//   - *soundcloud.Source: the playback source to register, or nil for one that cannot connect.
-func soundcloudSource(
-	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
-) (Source, *soundcloud.Source) {
-	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: nil, Sorts: []sources.AlbumSort{sources.SortAdded},
-		Key: acct.Key(), Name: soundcloudName(acct.Name), Kind: acct.Kind, Host: soundcloudHost,
-		Status: StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
-	}
+//   - error: the wait's or the add's failure.
+func (a soundcloudAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Link) (Source, error) {
+	return listedSoundCloud(a.Manager.AddSoundCloud(ctx, link))
+}
 
-	sc, err := soundcloud.Connect(ctx, creds, acct, client)
+// RelinkSoundCloud waits for the sign-in's approval, then keeps it for the source with key, as
+// [soundcloud.Manager.RelinkSoundCloud] does.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - key: the source's key.
+//   - link: the sign-in.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+//   - error: the wait's or the relink's failure.
+func (a soundcloudAdmin) RelinkSoundCloud(ctx context.Context, key string, link *soundcloud.Link) (Source, error) {
+	return listedSoundCloud(a.Manager.RelinkSoundCloud(ctx, key, link))
+}
+
+// listedSoundCloud returns the source the TUI lists for the connection a SoundCloud manager call
+// made.
+//
+// Parameters:
+//   - conn: the connection.
+//   - err: the call's failure, or nil.
+//
+// Returns:
+//   - Source: the source, or the zero Source when err is set.
+//   - error: err.
+func listedSoundCloud(conn soundcloud.Connection, err error) (Source, error) {
 	if err != nil {
-		down := unavailable{err: err}
-
-		src.Err, src.Status = err, statusOf(err)
-		src.Browser, src.Lists, src.Searcher = down, down, down
-
-		return src, nil
+		return Source{}, err
 	}
 
-	src.Browser, src.Lists, src.Searcher, src.Art = sc, sc, sc, sc
-
-	return src, sc
+	return soundcloudSource(&conn), nil
 }
 
 // soundcloudName returns what the TUI calls a SoundCloud source: SoundCloud for a source named
@@ -117,4 +86,51 @@ func soundcloudName(name string) string {
 	}
 
 	return name
+}
+
+// soundcloudSource returns the source the TUI lists for a SoundCloud account, keyed by the
+// account's [accounts.Account.Key] and named as soundcloudName names it. A source that could not
+// be built fails every call with the reason, and its status follows the reason, so a sign-in the
+// store does not hold asks to sign in again.
+//
+// Parameters:
+//   - conn: the account's connection.
+//
+// Returns:
+//   - Source: the source the TUI lists.
+func soundcloudSource(conn *soundcloud.Connection) Source {
+	src := Source{
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: []sources.AlbumSort{sources.SortAdded},
+		Key: conn.Acct.Key(), Name: soundcloudName(conn.Acct.Name), Kind: conn.Acct.Kind, Host: soundcloudHost,
+		Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: true,
+	}
+
+	if conn.Err != nil {
+		down := unavailable{err: conn.Err}
+
+		src.Status = accounts.StatusOf(conn.Err)
+		src.Browser, src.Lists, src.Searcher = down, down, down
+
+		return src
+	}
+
+	src.Browser, src.Lists, src.Searcher, src.Art = conn.Source, conn.Source, conn.Source, conn.Source
+
+	return src
+}
+
+// soundcloudSources returns the sources the TUI lists for the SoundCloud accounts' connections.
+//
+// Parameters:
+//   - conns: the connections.
+//
+// Returns:
+//   - []Source: the sources, in the order of conns.
+func soundcloudSources(conns []soundcloud.Connection) []Source {
+	list := make([]Source, 0, len(conns))
+	for i := range conns {
+		list = append(list, soundcloudSource(&conns[i]))
+	}
+
+	return list
 }

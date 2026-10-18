@@ -15,8 +15,8 @@ import (
 )
 
 // TestJellyfin covers the fake starting Quick Connect against its server with the board's code,
-// adding and signing in with it or a password, recording each call, and a held wait ending with
-// its context.
+// adding, signing in and editing with it or a password, recording each call, and a held wait
+// ending with its context.
 func TestJellyfin(t *testing.T) {
 	t.Parallel()
 
@@ -39,6 +39,19 @@ func TestJellyfin(t *testing.T) {
 	_, err = adder.RelinkJellyfinPassword(t.Context(), "jellyfin:5", BoardJellyfinURL, "nick", secrets.New("pw"))
 	require.NoError(t, err)
 
+	edit, err := adder.StartJellyfinEdit(t.Context(), "jellyfin:5", adder.Server.URL)
+	require.NoError(t, err)
+	assert.Equal(t, BoardQuickCode, edit.Code())
+
+	_, err = adder.EditJellyfin(t.Context(), "jellyfin:5", "Den", BoardJellyfinURL)
+	require.NoError(t, err)
+
+	_, err = adder.EditJellyfinPassword(t.Context(), "jellyfin:5", "Den", BoardJellyfinURL, "nick", secrets.New("pw"))
+	require.NoError(t, err)
+
+	_, err = adder.EditJellyfinQuick(t.Context(), "jellyfin:5", "Den", edit)
+	require.NoError(t, err)
+
 	adder.Hold = true
 
 	held, stop := context.WithCancel(t.Context())
@@ -48,6 +61,8 @@ func TestJellyfin(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 
 	assert.Equal(t, []string{
-		"start", "add", "relink jellyfin:5", "password nick pw", "relink-password jellyfin:5 nick pw", "add",
+		"start", "add", "relink jellyfin:5", "password nick pw", "relink-password jellyfin:5 nick pw",
+		"start-edit jellyfin:5", "edit jellyfin:5 Den", "edit-password jellyfin:5 nick pw", "edit-quick jellyfin:5",
+		"add",
 	}, adder.Calls)
 }

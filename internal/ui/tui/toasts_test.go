@@ -240,7 +240,7 @@ func TestSignInToasts(t *testing.T) {
 	m, _ := browsingModel(t, listingBrowser("local", 5, 5), listingBrowser("server:1", 5, 5),
 		listingBrowser("server:2", 5, 5))
 
-	m.lineup.list[1].Status, m.lineup.list[1].Kind = StatusSignIn, accounts.KindPlex
+	m.lineup.list[1].Status, m.lineup.list[1].Kind = accounts.StatusSignIn, accounts.KindPlex
 	m.lineup.list[2].Kind = accounts.KindSubsonic
 	m.listSources()
 

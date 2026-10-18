@@ -20,6 +20,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -135,7 +136,7 @@ func coverSource(t *testing.T, albums []sources.Album) Source {
 
 	return Source{
 		Browser: browser, Searcher: nil, Art: sourcemocks.NewMockArtFetcher(t), Err: nil, Key: sources.LocalKey,
-		Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
+		Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 	}
 }
 

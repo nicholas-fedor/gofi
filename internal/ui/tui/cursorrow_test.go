@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -128,7 +129,7 @@ func TestSearchPlaylistRow(t *testing.T) {
 	t.Parallel()
 
 	found := sources.Results{Playlists: []sources.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
-	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtubeDisplay, InSearch: true}}
+	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtube.Name, InSearch: true}}
 
 	s := boardSearch(t, &searchBoard{
 		members: members, query: "bristol", rows: 0,

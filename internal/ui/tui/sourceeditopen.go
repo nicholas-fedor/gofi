@@ -83,11 +83,6 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 		return m.openYouTubeEdit(&src)
 	}
 
-	editor := m.opts.Editor
-	if editor == nil {
-		return nil
-	}
-
 	details := m.view.sources.Server(key)
 
 	switch src.Kind {

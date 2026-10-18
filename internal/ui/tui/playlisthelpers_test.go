@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -122,7 +123,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 
 	srcs := append([]Source{{
 		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
-		Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
+		Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 	}}, more...)
 
 	ctrl := mocks.NewMockControls(t)
@@ -145,8 +146,8 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 func youtubeLister(lister *fakePlaylists) Source {
 	return Source{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
-		Key: boardYouTubeKey, Name: youtubeDisplay, Kind: accounts.KindYouTube,
-		Sorts: []sources.AlbumSort{sources.SortAdded}, Status: StatusUnchecked, InSearch: true, PlaylistsOnly: true,
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube,
+		Sorts: []sources.AlbumSort{sources.SortAdded}, Status: accounts.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
 }
 
@@ -163,7 +164,7 @@ func youtubeLister(lister *fakePlaylists) Source {
 func playlistServer(key, name string, lister *fakePlaylists) Source {
 	return Source{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
-		Key: key, Name: name, Kind: "subsonic", Status: StatusConnected, InSearch: true,
+		Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusConnected, InSearch: true,
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // TestSourceSetDrop covers removing a source from the set: the active source stays active when
@@ -72,7 +73,7 @@ func TestSourceSetAdd(t *testing.T) {
 	t.Parallel()
 
 	server := func(key, name string) Source {
-		return Source{Key: key, Name: name, Kind: "subsonic", Status: StatusUnchecked, InSearch: true}
+		return Source{Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: true}
 	}
 
 	set := newSourceSet(t.Context(), []Source{
@@ -114,7 +115,7 @@ func TestSourceSetReplace(t *testing.T) {
 	set.tallied("s1", kindAlbums, 7)
 	require.True(t, set.activate("s1"))
 
-	assert.True(t, set.replace(Source{Key: "s1", Name: "again", Status: StatusUnchecked}))
+	assert.True(t, set.replace(Source{Key: "s1", Name: "again", Status: accounts.StatusUnchecked}))
 
 	src, ok := set.byKey("s1")
 	require.True(t, ok)
