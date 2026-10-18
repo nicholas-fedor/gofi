@@ -62,7 +62,7 @@ func terminalModel(t *testing.T) *Model {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
+	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources:    nil,
 		Themes:     themes,
 		Theme:      theme.TerminalID,

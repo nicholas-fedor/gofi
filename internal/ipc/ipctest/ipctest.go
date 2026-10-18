@@ -57,8 +57,8 @@ func ServePodcasts(
 ) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, ctrl, func(srv *ipc.Server, sess *session.Session) {
-		srv.UsePodcasts(podcasts.NewLibrary(sess.Store, client))
+	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
+		opts.Podcasts = podcasts.NewLibrary(sess.Store, client)
 	})
 }
 
@@ -77,8 +77,8 @@ func ServePodcasts(
 func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, ctrl, func(srv *ipc.Server, sess *session.Session) {
-		srv.UsePlaylists(playlists.NewLibrary(sess.Store))
+	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
+		opts.Playlists = playlists.NewLibrary(sess.Store)
 	})
 }
 
@@ -97,8 +97,8 @@ func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Co
 func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, ctrl, func(srv *ipc.Server, sess *session.Session) {
-		srv.UseFavoritesAndHistory(favorites.NewLibrary(sess.Store), history.NewLog(sess.Store))
+	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
+		opts.Favorites, opts.History = favorites.NewLibrary(sess.Store), history.NewLog(sess.Store)
 	})
 }
 
@@ -110,13 +110,14 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Co
 //   - dataDir: the data directory.
 //   - keeper: makes the changes the source, radio and library methods ask for.
 //   - ctrl: the controller the playback methods drive.
-//   - use: adds more methods to the server, given the session, or is nil to add none.
+//   - use: gives the server the keepers of more methods, given the session, or is nil to add
+//     none.
 //
 // Returns:
 //   - *session.Session: the instance's session.
 func serveSession(
 	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller,
-	use func(srv *ipc.Server, sess *session.Session),
+	use func(opts *ipc.ServerOptions, sess *session.Session),
 ) *session.Session {
 	t.Helper()
 
@@ -128,11 +129,16 @@ func serveSession(
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
-	srv := ipc.NewServer(ctrl, mocks.NewMockResolver(t), sess.Settings, keeper, &log)
+	opts := &ipc.ServerOptions{
+		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: sess.Settings, Keeper: keeper,
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	}
 
 	if use != nil {
-		use(srv, sess)
+		use(opts, sess)
 	}
+
+	srv := ipc.NewServer(opts)
 
 	var wg sync.WaitGroup
 

@@ -11,7 +11,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 )
+
+// The holder of the YouTube source that plays links resolves the links the commands name.
+var _ LinkResolver = (*youtube.LinkHolder)(nil)
 
 // TestResolvers covers the resolvers of an instance standing in for one resolver: each name
 // reaches the resolver of its kind.

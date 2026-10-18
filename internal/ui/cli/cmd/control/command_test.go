@@ -96,7 +96,10 @@ func startInstance(t *testing.T, data string) func() {
 
 	var wg sync.WaitGroup
 
-	srv := ipc.NewServer(ctrl, ipcmocks.NewMockResolver(t), ipcmocks.NewMockConfigurer(t), ipcmocks.NewMockKeeper(t), &log)
+	srv := ipc.NewServer(&ipc.ServerOptions{
+		Ctrl: ctrl, Items: ipcmocks.NewMockResolver(t), Settings: ipcmocks.NewMockConfigurer(t), Keeper: ipcmocks.NewMockKeeper(t),
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
 
 	wg.Go(func() { _ = srv.Serve(ctx, ln) })
 

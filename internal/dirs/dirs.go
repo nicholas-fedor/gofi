@@ -107,6 +107,14 @@ func (d *Dirs) Lock() string {
 	return filepath.Join(d.Data, "gofi.lock")
 }
 
+// Log returns the log file, inside the state directory.
+//
+// Returns:
+//   - string: the log file, such as $XDG_STATE_HOME/gofi/gofi.log.
+func (d *Dirs) Log() string {
+	return filepath.Join(d.State, "gofi.log")
+}
+
 // RadioSearch returns the file that keeps the station IDs of the last radio-browser.info search,
 // so a short ID from it names a station. It sits inside the cache directory, because a search
 // can run again.

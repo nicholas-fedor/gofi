@@ -48,7 +48,7 @@ func TestSettingsOpenSources(t *testing.T) {
 func TestSettingsWelcomeAgain(t *testing.T) {
 	t.Parallel()
 
-	m, cfg := settingsModel(t, func(opts *Options) { opts.Setup = newFakeSetup() })
+	m, cfg := settingsModel(t, func(opts *modelOptions) { opts.Setup = newFakeSetup() })
 
 	_, err := cfg.Set(t.Context(), firstRunSetting, []string{"false"})
 	require.NoError(t, err)

@@ -55,7 +55,7 @@ func settingsDB(t *testing.T) (*store.Store, *settings.Settings) {
 
 // settingsModel returns a full-layout model with real settings over a fresh database and opts
 // applied on top, its Settings view open, and the settings read into it.
-func settingsModel(t *testing.T, opts func(*Options)) (*Model, *settings.Settings) {
+func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Settings) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
@@ -64,7 +64,7 @@ func settingsModel(t *testing.T, opts func(*Options)) (*Model, *settings.Setting
 	_, cfg := settingsDB(t)
 
 	admin := designtest.NewSourceAdmin()
-	options := &Options{
+	options := &modelOptions{
 		Sources: nil, Themes: themes, Theme: "gofi", Appearance: theme.ModeDark, Log: zerolog.Nop(),
 		Settings: cfg, Mouse: true, Admin: admin,
 	}
@@ -72,7 +72,7 @@ func settingsModel(t *testing.T, opts func(*Options)) (*Model, *settings.Setting
 		opts(options)
 	}
 
-	m := NewModel(t.Context(), nil, options)
+	m := newModel(t.Context(), nil, options)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 	m.Update(stateMsg(designtest.State()))
 

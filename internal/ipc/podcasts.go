@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
@@ -140,14 +139,6 @@ var ErrPrivateFeed = errors.New("private feeds are not added through the running
 
 // The library keeps the instance's podcasts.
 var _ PodcastKeeper = (*podcasts.Library)(nil)
-
-// UsePodcasts adds the podcast methods, whose changes keeper makes. Call it before Serve.
-//
-// Parameters:
-//   - keeper: the instance's podcasts.
-func (s *Server) UsePodcasts(keeper PodcastKeeper) {
-	maps.Copy(s.methods, s.podcastHandlers(keeper))
-}
 
 // podcastHandlers returns the handlers of the podcast methods.
 //

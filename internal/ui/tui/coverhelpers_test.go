@@ -184,7 +184,7 @@ func artModel(t *testing.T, width, height int, loader artwork.CoverLoader, theme
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
+	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: []Source{src}, Themes: themes, Theme: themeName, Appearance: "dark", Log: zerolog.Nop(),
 		Covers: loader, CoverArt: "blocks",
 	})

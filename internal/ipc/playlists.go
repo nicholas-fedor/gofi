@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"math/rand/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -144,14 +143,6 @@ var (
 	_ PlaylistKeeper = (*playlists.Library)(nil)
 	_ PlaylistKeeper = playlists.Keeper{}
 )
-
-// UsePlaylists adds the playlist methods, whose changes keeper makes. Call it before Serve.
-//
-// Parameters:
-//   - keeper: the instance's playlists.
-func (s *Server) UsePlaylists(keeper PlaylistKeeper) {
-	maps.Copy(s.methods, s.playlistHandlers(keeper))
-}
 
 // playlistHandlers returns the handlers of the playlist methods.
 //

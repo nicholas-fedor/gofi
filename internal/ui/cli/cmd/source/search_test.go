@@ -17,6 +17,7 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
@@ -92,7 +93,7 @@ func TestSearch(t *testing.T) {
 			_, err := accounts.Add(ctx, sess.Store, store, server, map[string]secrets.Secret{"apikey": secrets.New("k")})
 			require.NoError(t, err)
 
-			_, err = sess.Settings.Set(ctx, searchLocalKey, []string{strconv.FormatBool(tt.start)})
+			_, err = sess.Settings.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(tt.start)})
 			require.NoError(t, err)
 
 			store.SetDown(true)
@@ -116,7 +117,7 @@ func TestSearch(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantServer, found.InSearch, "the server")
 
-			local, err := sess.Settings.Bool(ctx, searchLocalKey)
+			local, err := sess.Settings.Bool(ctx, settings.SearchLocalKey)
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantLocal, local, "the music folders")
 		})
@@ -168,7 +169,7 @@ func TestSearchWithoutInstance(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 
-	local, err := sess.Settings.Bool(t.Context(), searchLocalKey)
+	local, err := sess.Settings.Bool(t.Context(), settings.SearchLocalKey)
 	require.NoError(t, err)
 	assert.False(t, local)
 }

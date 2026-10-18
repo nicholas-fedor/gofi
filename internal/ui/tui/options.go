@@ -9,6 +9,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -24,14 +25,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls
@@ -54,6 +50,13 @@ type ClickNoter interface {
 	Note(rawURL, id string)
 }
 
+// StationLister lists the stations the Radio view shows. Its calls run outside the update loop.
+type StationLister interface {
+	// Stations returns every station with its favorite mark, the favorites first and then the
+	// others, each by name.
+	Stations(ctx context.Context) ([]stations.Listing, error)
+}
+
 // SettingsHooks are what the Settings view reaches beyond the settings themselves. Each is nil,
 // or the zero value, for a model that has none, whose rows then show or do nothing.
 type SettingsHooks struct {
@@ -63,7 +66,7 @@ type SettingsHooks struct {
 	Scrobble ScrobbleLinker
 	// Desktop checks the desktop's notification service, as gofi doctor does.
 	Desktop doctor.DesktopProbe
-	// Dirs are gofi's directories.
+	// Dirs are gofi's directories, whose themes directory holds the themes the user imported.
 	Dirs dirs.Dirs
 }
 
@@ -114,49 +117,13 @@ type LibraryScanner interface {
 	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
 }
 
-// subsonicServers adds the Subsonic servers the add flows ask for, signs in to them again, and
-// edits them for the Sources view's Edit dialog.
-type subsonicServers interface {
-	subsonicdialog.Adder
-	subsonicdialog.Editor
-}
-
-// jellyfinServers adds the Jellyfin servers the flows ask for, signs in to them again, and edits
-// them for the Sources view's Edit dialog.
-type jellyfinServers interface {
-	jellyfindialog.Adder
-	jellyfindialog.Editor
-}
-
-// plexServers links the Plex servers the flows ask for, links them again, and renames them for
-// the Sources view's Edit dialog.
-type plexServers interface {
-	plexdialog.Linker
-	plexdialog.Editor
-}
-
-// youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
-// adds the YouTube sources they ask for, signs in to a source's Google account again, and edits a
-// source. It hands back the source the TUI lists, so it stays inside the package, and the tests
-// fake it by hand.
-type youtubeAdder interface {
-	youtubedialog.Adder[Source]
-	youtubedialog.Editor[Source]
-}
-
-// soundcloudAdder starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud sources
-// they approve, signs in to a source again, and renames one. It hands back the source the TUI
-// lists, so it stays inside the package, and the tests fake it by hand.
-type soundcloudAdder interface {
-	soundclouddialog.Adder[Source]
-	soundclouddialog.Renamer
-}
-
-// RadioOptions configures the Radio view's dialogs and Browse for [NewModel].
+// RadioOptions configures the Radio view's listing, its dialogs and Browse.
 type RadioOptions struct {
-	// Stations adds, changes, removes and imports the stations the Radio view lists. Without it,
-	// the Radio view opens none of its dialogs.
+	// Stations adds, changes, removes and imports the stations the Radio view lists, and adds
+	// the station the first run asks for. Without it, the Radio view opens none of its dialogs.
 	Stations StationEditor
+	// Listing lists the stations the Radio view shows. Without it, the Radio view lists none.
+	Listing StationLister
 	// Directory is radio-browser.info, which Browse asks once it opens. Without it, the Radio
 	// view offers no Browse.
 	Directory StationDirectory
@@ -165,93 +132,140 @@ type RadioOptions struct {
 	Picks ClickNoter
 }
 
-// Options configures [NewModel].
+// Options are what the TUI works with: the sources startup connected, and the keepers of what
+// gofi keeps, which [New] builds the model from. The settings, the store, the directories in
+// Hooks, the accounts, the backend reader and the music library are required. Every other
+// interface is nil for a TUI that has none, whose views then offer nothing for it.
 type Options struct {
 	// Log receives errors.
 	Log zerolog.Logger
-	// Radio holds what the Radio view's dialogs and Browse work with.
+	// Radio holds what the Radio view lists and its dialogs and Browse work with.
 	Radio RadioOptions
-	// Admin changes the sources the Sources view lists and reads the details its cards show.
-	Admin sourcesview.Admin
-	// Subsonic adds, signs in to again and edits the Subsonic servers the dialogs ask for. A
-	// model without it opens no add flow and edits no Subsonic server.
+	// Accounts lists, removes and puts in search the sources the Sources view lists.
+	Accounts SourceAccounts
+	// Backend reads where credentials are kept, which the Sources view names.
+	Backend BackendReader
+	// Library reads the music folders the Sources view names, and keeps, counts and scans the
+	// folders the first run picks.
+	Library MusicLibrary
+	// Subsonic adds, signs in to again and edits the Subsonic servers the dialogs ask for.
 	Subsonic subsonicServers
-	// Jellyfin adds, signs in to again and edits the Jellyfin servers the flows ask for, or is
-	// nil.
+	// Jellyfin adds, signs in to again and edits the Jellyfin servers the flows ask for.
 	Jellyfin jellyfinServers
-	// Plex links, links again and renames the Plex servers the flows ask for, or is nil.
+	// Plex links, links again and renames the Plex servers the flows ask for.
 	Plex plexServers
-	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
-	YouTube youtubeAdder
-	// SoundCloud adds the SoundCloud sources the add flow asks for, signs in to them again and
-	// renames them, or is nil to open none of those dialogs.
-	SoundCloud soundcloudAdder
-	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
-	// open the flows at once.
+	// YouTube adds, signs in to again and edits the YouTube sources the dialogs ask for.
+	YouTube youtubeManager
+	// SoundCloud adds, signs in to again and renames the SoundCloud sources the dialogs ask for.
+	SoundCloud soundcloudManager
+	// Secrets opens the secrets store before a flow that keeps credentials opens.
 	Secrets SecretsKeeper
 	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
-	// imports, or is nil to offer no import.
+	// imports.
 	ThemeFiles ThemeKeeper
-	// Setup keeps the music folders and stations the first run picks. A model without one
-	// shows no first run.
-	Setup LibrarySetup
-	// Covers loads the album covers the art tiles draw. A model without it draws placeholders.
+	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
-	// Store is the open database, which lists the radio stations. A model without one lists no
-	// stations.
+	// Store is the open database: the index of the local files, and the stations played and
+	// marked as favorites.
 	Store *store.Store
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *audio.FFmpeg
-	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
-	// session only.
+	// Settings hold the ui settings the TUI starts with and follows, and keep what the Settings
+	// view and the first run change.
 	Settings *settings.Settings
+	// Playlists keeps gofi's own playlists, which the Playlists view lists first.
+	Playlists *playlists.Library
+	// Favorites keeps the favorites, which the views mark and the Playlists view lists.
+	Favorites *favorites.Library
+	// History keeps the plays, which the Playlists view lists as Recently played.
+	History *history.Log
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
-	// Theme is the ui.theme setting.
-	Theme string
-	// Appearance is the ui.appearance setting: auto, dark or light.
-	Appearance string
-	// Folder is the folder the first run offers, such as ~/Music, or "".
-	Folder string
-	// CoverArt is the ui.cover_art setting: auto, kitty, sixel or blocks.
-	CoverArt string
+	// Connections are the sources startup connected, which the TUI lists after the local files.
+	Connections Connections
 	// Output is what the audio output plays through, which the Now playing view and the
-	// Settings view name. The zero device leaves their rows out.
+	// Settings view name.
 	Output audio.Device
-	// Sources are the sources the TUI browses, in display order: the local files first, then
-	// the servers by name. The first one is active at startup.
-	Sources []Source
-	// Playlists keeps gofi's own playlists, which the Playlists view lists first, or is nil to
-	// list none.
-	Playlists *playlists.Library
-	// Favorites keeps the favorites, which the views mark and the Playlists view lists, or is nil
-	// to keep none.
-	Favorites *favorites.Library
-	// History keeps the plays, which the Playlists view lists as Recently played, or is nil to
-	// list none.
-	History *history.Log
-	// Themes are the themes to choose from.
-	Themes []*theme.Theme
-	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell
-	// motion mode. Off, the terminal keeps the mouse for its own selection.
-	Mouse bool
-	// Welcome shows the first run's Welcome dialog at startup, for a gofi with no music
-	// folders and no servers whose first run was not dismissed.
-	Welcome bool
 }
 
-// The radio-browser.info client finds the stations, the picks count their plays, the indexer
-// scans the music folders for the Settings view and keeps what the first run picks with the
-// stations library, the themes directory keeps the imported themes, the linker links the
-// scrobbling services, and the managers of each kind of server serve its dialogs.
+// The art cache loads the covers, the radio-browser.info client finds the stations, the picks
+// count their plays, the stations library lists them, the indexer scans the music folders for
+// the Settings view and keeps what the first run picks, the themes directory keeps the imported
+// themes, the linker links the scrobbling services, and the managers of each kind of server serve
+// its dialogs.
 var (
-	_ StationDirectory = (*browser.Client)(nil)
-	_ ClickNoter       = (*stations.Picks)(nil)
-	_ LibraryScanner   = (*local.Indexer)(nil)
-	_ ThemeKeeper      = theme.Keeper{}
-	_ ScrobbleLinker   = (*scrobble.Linker)(nil)
-	_ subsonicServers  = (*subsonic.Manager)(nil)
-	_ jellyfinServers  = (*jellyfin.Manager)(nil)
-	_ plexServers      = (*plex.Manager)(nil)
+	_ artwork.CoverLoader = (*covers.Cache)(nil)
+	_ StationDirectory    = (*browser.Client)(nil)
+	_ ClickNoter          = (*stations.Picks)(nil)
+	_ StationLister       = (*stations.Library)(nil)
+	_ LibraryScanner      = (*local.Indexer)(nil)
+	_ MusicLibrary        = (*local.Indexer)(nil)
+	_ ThemeKeeper         = theme.Keeper{}
+	_ ScrobbleLinker      = (*scrobble.Linker)(nil)
+	_ subsonicServers     = (*subsonic.Manager)(nil)
+	_ jellyfinServers     = (*jellyfin.Manager)(nil)
+	_ plexServers         = (*plex.Manager)(nil)
 )
+
+// New returns the root model of the TUI: it reads the ui settings, the themes the user imported
+// and whether the first run shows, and lists the local files and the sources startup connected.
+// It follows the settings from before it reads them, so [Run] forwards every later change.
+// Controller calls run with ctx, outside the update loop, and the requests made of the sources
+// run under contexts derived from it.
+//
+// Parameters:
+//   - ctx: the context controller calls run with, the root of the source requests, and the
+//     lifetime of the settings' change signal.
+//   - ctrl: the controller the model drives.
+//   - opts: the sources, the keepers and the settings.
+//
+// Returns:
+//   - *Model: the model, which shows the first run when gofi has no music folders and no
+//     servers.
+//   - error: the theme or settings failure.
+func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
+	changes := opts.Settings.Changes(ctx)
+
+	themes, err := loadThemes(opts.Hooks.Dirs.Themes(), &opts.Log)
+	if err != nil {
+		return nil, err
+	}
+
+	ui, err := readInterface(ctx, opts.Settings)
+	if err != nil {
+		return nil, err
+	}
+
+	listed := opts.Connections.sources(ctx, opts.Store, opts.Settings, &opts.Log)
+
+	welcome, err := welcomeDue(ctx, opts.Settings, listed)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg := &modelOptions{
+		Log: opts.Log, Radio: opts.Radio, Admin: newSourcesAdmin(opts),
+		Subsonic: opts.Subsonic, Jellyfin: opts.Jellyfin, Plex: opts.Plex, YouTube: nil, SoundCloud: nil,
+		Secrets: opts.Secrets, ThemeFiles: opts.ThemeFiles, Setup: opts.Library, Covers: opts.Covers,
+		Store: opts.Store, FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,
+		Theme: ui.theme, Appearance: ui.appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.coverArt,
+		Output: opts.Output, Sources: listed, Playlists: opts.Playlists, Favorites: opts.Favorites,
+		History: opts.History, Themes: themes, Mouse: ui.mouse, Welcome: welcome,
+	}
+
+	// A model without a manager of a kind offers none of its dialogs.
+	if opts.YouTube != nil {
+		cfg.YouTube = youtubeAdmin{youtubeManager: opts.YouTube}
+	}
+
+	if opts.SoundCloud != nil {
+		cfg.SoundCloud = soundcloudAdmin{soundcloudManager: opts.SoundCloud}
+	}
+
+	model := newModel(ctx, ctrl, cfg)
+
+	model.changes = changes
+
+	return model, nil
+}

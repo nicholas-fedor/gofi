@@ -411,7 +411,7 @@ func kittyModel(t *testing.T, themeName string) *Model {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
+	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: []Source{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: themeName, Appearance: "dark",
 		Log: zerolog.Nop(), Covers: knownCovers(), CoverArt: "kitty",
 	})
@@ -563,7 +563,7 @@ func TestCoverArtSetting(t *testing.T) {
 func TestCoverArtOption(t *testing.T) {
 	t.Parallel()
 
-	m := NewModel(t.Context(), nil, &Options{CoverArt: "blocks", Log: zerolog.Nop()})
+	m := newModel(t.Context(), nil, &modelOptions{CoverArt: "blocks", Log: zerolog.Nop()})
 
 	_, cmd := m.Update(tea.EnvMsg{"TERM=xterm-kitty"})
 	assert.Nil(t, cmd, "blocks asks the terminal nothing")
@@ -615,7 +615,7 @@ func sixelModel(t *testing.T, mouse bool) *Model {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
+	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: []Source{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: "gofi", Appearance: "dark",
 		Log: zerolog.Nop(), Covers: knownCovers(), CoverArt: "sixel", Mouse: mouse,
 	})

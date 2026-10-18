@@ -46,6 +46,9 @@ type Registry struct {
 	defs  []Def
 }
 
+// SearchLocalKey is the setting that keeps the music folders in a search of every source.
+const SearchLocalKey = "search.local"
+
 // textOn is the canonical text of a boolean setting that is on.
 const textOn = "true"
 
@@ -124,7 +127,7 @@ func libraryDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "search.local",
+			Key:     SearchLocalKey,
 			Doc:     "Whether a search of every source includes the music folders",
 			Kind:    KindBool,
 			Default: textOn,

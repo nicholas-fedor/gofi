@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -36,7 +37,7 @@ func TestSearchPicker(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, LocalName, shown)
 
-	on, err := f.cfg.Bool(ctx, searchLocalKey)
+	on, err := f.cfg.Bool(ctx, settings.SearchLocalKey)
 	require.NoError(t, err)
 	assert.False(t, on)
 

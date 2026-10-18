@@ -5,6 +5,8 @@ package ipc
 
 import (
 	"context"
+
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
 // SourcePicker puts the sources of the instance in search or leaves them out.
@@ -27,6 +29,9 @@ type nameResult struct {
 	// Name is the name the instance gives it.
 	Name string `json:"name"`
 }
+
+// The accounts' search picker puts the sources the commands name in search.
+var _ SourcePicker = (*accounts.SearchPicker)(nil)
 
 // SetInSearch puts a source of the instance in search or leaves it out. Nothing reaches a server
 // or the secrets store.

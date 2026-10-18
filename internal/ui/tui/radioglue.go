@@ -69,7 +69,6 @@ const (
 var (
 	_ StationEditor          = (*stations.Library)(nil)
 	_ stationAdder           = StationEditor(nil)
-	_ stationdialog.Adder    = LibrarySetup(nil)
 	_ stationdialog.Adder    = StationEditor(nil)
 	_ stationdialog.Editor   = StationEditor(nil)
 	_ stationdialog.Remover  = StationEditor(nil)
@@ -91,31 +90,25 @@ func newRadioView(model *Model, list func(ctx context.Context) ([]radio.Station,
 	})
 }
 
-// radioRows returns how the Radio view lists the stations the options' store holds: the
+// radioRows returns how the Radio view lists the stations the options' listing holds: the
 // favorites first and then the others, each by name, each with what decodes its stream, which
-// follows its codec and whether ffmpeg is installed. A model built without a store, as the
+// follows its codec and whether ffmpeg is installed. A model built without a listing, as the
 // tests build it, lists no stations.
 //
 // Parameters:
-//   - opts: the options, with the store, the favorites and the ffmpeg decoder.
+//   - opts: the options, with the listing and the ffmpeg decoder.
 //
 // Returns:
 //   - func(context.Context) ([]radio.Station, error): lists the stations.
-func radioRows(opts *Options) func(ctx context.Context) ([]radio.Station, error) {
-	if opts.Store == nil {
+func radioRows(opts *modelOptions) func(ctx context.Context) ([]radio.Station, error) {
+	if opts.Radio.Listing == nil {
 		return func(context.Context) ([]radio.Station, error) { return nil, nil }
 	}
 
-	var favs stations.Favorites
-
-	if opts.Favorites != nil {
-		favs = opts.Favorites
-	}
-
-	lib, ff := stations.NewLibrary(opts.Store, favs), opts.FFmpeg
+	lister, ff := opts.Radio.Listing, opts.FFmpeg
 
 	return func(ctx context.Context) ([]radio.Station, error) {
-		listed, err := lib.Stations(ctx)
+		listed, err := lister.Stations(ctx)
 		if err != nil {
 			return nil, err //nolint:wrapcheck // stations errors already say what failed.
 		}

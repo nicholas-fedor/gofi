@@ -13,7 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
-// Run executes the gofi command line and returns the process exit code.
+// Run executes the gofi command line and returns the process exit code. The root command builds
+// the player through play only when it runs without a subcommand.
 //
 // Returns:
 //   - 0 on success, 1 when the command fails.
@@ -24,7 +25,7 @@ func Run() int {
 	)
 	defer cancel()
 
-	err := cmd.NewRootCmd(servers()).ExecuteContext(ctx)
+	err := cmd.NewRootCmd(servers(), play).ExecuteContext(ctx)
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "gofi: %v\n", err)
 

@@ -86,7 +86,7 @@ func TestSoundCloudAdmin(t *testing.T) {
 		Registry: sources.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
 		HTTP: fake.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
 	})
-	admin := soundcloudAdmin{Manager: soundcloud.NewManager(accts, "127.0.0.1:0")}
+	admin := soundcloudAdmin{soundcloudManager: soundcloud.NewManager(accts, "127.0.0.1:0")}
 
 	link, err := admin.StartSoundCloud(ctx, secrets.New(soundcloudtest.ClientID), secrets.New(soundcloudtest.ClientSecret))
 	require.NoError(t, err)

@@ -115,14 +115,14 @@ func TestListsRows(t *testing.T) {
 	ctx := t.Context()
 	r := newListsRig(t)
 
-	r.favor(t, track("A"), favorites.KindTrack)
-	r.favor(t, track("C"), favorites.KindTrack)
-	r.favor(t, track("A"), favorites.KindAlbum)
-	r.played(t, track("A"), time.Minute)
+	r.favor(t, songItem("A"), favorites.KindTrack)
+	r.favor(t, songItem("C"), favorites.KindTrack)
+	r.favor(t, songItem("A"), favorites.KindAlbum)
+	r.played(t, songItem("A"), time.Minute)
 
 	_, err := r.own.Create(ctx, "Late Night")
 	require.NoError(t, err)
-	_, err = r.own.Add(ctx, "Late Night", []playback.Item{track("A"), track("B")})
+	_, err = r.own.Add(ctx, "Late Night", []playback.Item{songItem("A"), songItem("B")})
 	require.NoError(t, err)
 
 	lists := NewLists(r.own, r.favs, r.plays)

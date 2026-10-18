@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"sync"
 	"time"
@@ -68,24 +69,39 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that drives ctrl, changes the settings in cfg, and changes the
-// sources in search, the stations and the index through keeper.
+// NewServer returns a server that drives the controller, changes the settings, changes the
+// sources in search, the stations and the index through the keeper, and offers the methods of
+// the podcasts, the playlists, the favorites and the history the options hold.
 //
 // Parameters:
-//   - ctrl: the controller to drive.
-//   - items: turns the paths clients send into queue items.
-//   - cfg: the instance's own settings, whose watchers hear of every change a client makes.
-//   - keeper: makes the changes the source, radio and library methods ask for, which the
-//     instance shows at once.
-//   - log: receives connection failures.
+//   - opts: the controller, the resolvers, the settings, the keepers and the logger.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
-func NewServer(ctrl Controller, items Resolver, cfg Configurer, keeper Keeper, log *zerolog.Logger) *Server {
-	srv := &Server{ctrl: ctrl, items: items, cfg: cfg, keeper: keeper, log: log, methods: nil, streams: nil}
+func NewServer(opts *ServerOptions) *Server {
+	srv := &Server{
+		ctrl: opts.Ctrl, items: opts.Items, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
+		streams: nil,
+	}
 
 	srv.methods = srv.handlers()
 	srv.streams = map[string]streamer{methodLibraryScan: srv.scanLibrary}
+
+	if opts.Podcasts != nil {
+		maps.Copy(srv.methods, srv.podcastHandlers(opts.Podcasts))
+	}
+
+	if opts.Playlists != nil {
+		maps.Copy(srv.methods, srv.playlistHandlers(opts.Playlists))
+	}
+
+	if opts.Favorites != nil {
+		maps.Copy(srv.methods, srv.favoriteHandlers(opts.Favorites))
+	}
+
+	if opts.History != nil {
+		maps.Copy(srv.methods, historyHandlers(opts.History))
+	}
 
 	return srv
 }

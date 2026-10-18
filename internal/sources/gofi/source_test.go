@@ -45,14 +45,14 @@ func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]playlists
 	return found, nil
 }
 
-// track returns a song's queue item on a server, on its second disc.
+// songItem returns a song's queue item on a server, on its second disc.
 //
 // Parameters:
 //   - title: the title, which the ref follows.
 //
 // Returns:
 //   - playback.Item: the item.
-func track(title string) playback.Item {
+func songItem(title string) playback.Item {
 	return playback.Item{
 		Source: "navidrome:3", Ref: "tr-" + title, Title: title, Artist: "Portishead", Album: "Dummy",
 		AlbumRef: "al-9", Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320},
@@ -86,7 +86,7 @@ func sourceOf(t *testing.T, names ...string) (*Source, *playlists.Library) {
 	for _, name := range names {
 		_, err = lib.Create(ctx, name)
 		require.NoError(t, err)
-		_, err = lib.Add(ctx, name, []playback.Item{track("A"), track("B"), track("C")})
+		_, err = lib.Add(ctx, name, []playback.Item{songItem("A"), songItem("B"), songItem("C")})
 		require.NoError(t, err)
 	}
 
@@ -142,7 +142,7 @@ func TestPlaylistTracks(t *testing.T) {
 	assert.Equal(t, "A", tracks[0].Title)
 	assert.Equal(t, "C", tracks[1].Title)
 
-	want := track("A")
+	want := songItem("A")
 	assert.Equal(t, want.Source, tracks[0].Source, "the track plays under its own source")
 	assert.Equal(t, want.Ref, tracks[0].Ref)
 	assert.Equal(t, want.Gain, tracks[0].Gain)

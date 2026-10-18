@@ -18,8 +18,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// Connections are the sources startup connected from the user's accounts, which the TUI lists
+// after the local files.
+type Connections struct {
+	// Servers are the music servers, as [accounts.Connector.Start] returns them.
+	Servers []accounts.Connection
+	// YouTube are the YouTube sources, as [youtube.Register] returns them.
+	YouTube []youtube.Connection
+	// SoundCloud are the SoundCloud sources, as [soundcloud.Register] returns them.
+	SoundCloud []soundcloud.Connection
+}
 
 // unavailable is the browser and searcher of a server that could not be connected. Every call
 // fails with the reason, so its listing shows an error row and its search group an error.
@@ -83,6 +96,26 @@ func (u unavailable) Search(context.Context, string, int) (sources.Results, erro
 	return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.err
 }
 
+// sources returns the sources the TUI lists: the local files first, then the servers, the
+// YouTube and the SoundCloud sources by name, ignoring case. The local files are in search as the
+// search.local setting says.
+//
+// Parameters:
+//   - ctx: bounds the settings read.
+//   - db: the index of the local files.
+//   - cfg: the settings.
+//   - log: the logger for a setting that cannot be read.
+//
+// Returns:
+//   - []Source: the sources, in display order.
+func (c *Connections) sources(
+	ctx context.Context, db *store.Store, cfg *settings.Settings, log *zerolog.Logger,
+) []Source {
+	services := append(youtubeSources(c.YouTube), soundcloudSources(c.SoundCloud)...)
+
+	return withServices(connectSources(db, c.Servers, localInSearch(ctx, cfg, log)), services)
+}
+
 // connectSources returns the sources the TUI lists: the local files first, then every server
 // alphabetically by name, ignoring case. A server that could not be connected stays listed
 // with its error. Each server is in search as its account says. It sends no request to any
@@ -134,7 +167,7 @@ func compareServers(a, b Source) int {
 // Returns:
 //   - bool: the search.local setting, or true when it cannot be read.
 func localInSearch(ctx context.Context, cfg *settings.Settings, log *zerolog.Logger) bool {
-	on, err := cfg.Bool(ctx, "search.local")
+	on, err := cfg.Bool(ctx, settings.SearchLocalKey)
 	if err != nil {
 		log.Warn().Err(err).Msg("the music folders stay in search")
 

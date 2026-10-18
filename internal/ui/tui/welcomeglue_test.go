@@ -87,7 +87,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	assert.Nil(t, rig.model.view.dialog)
-	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, rig.setup.stations)
+	assert.Equal(t, []string{"FIP=https://icecast.radiofrance.fr/fip-hifi.aac"}, rig.stations.Added)
 	assert.True(t, rig.model.view.radio.Loaded(), "the stations were listed again")
 
 	rig.send(t, stationdialog.AddedMsg{Err: errFake, Owner: nil, Gen: 0})

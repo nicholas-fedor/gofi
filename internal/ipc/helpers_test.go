@@ -55,7 +55,10 @@ func serveKeeperOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Config
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
 	log := zerolog.Nop()
-	srv := NewServer(ctrl, items, cfg, keeper, &log)
+	srv := NewServer(&ServerOptions{
+		Ctrl: ctrl, Items: items, Settings: cfg, Keeper: keeper,
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
 
 	var wg sync.WaitGroup
 

@@ -40,7 +40,7 @@ func (failWriter) Write([]byte) (int, error) {
 func runTo(t *testing.T, dataDir string, out io.Writer, args ...string) error {
 	t.Helper()
 
-	root := cmd.NewRootCmd(accounts.Connector{})
+	root := cmd.NewRootCmd(accounts.Connector{}, nil)
 	root.SetArgs(append([]string{"--data-dir", dataDir}, args...))
 	root.SetOut(out)
 	root.SetErr(io.Discard)

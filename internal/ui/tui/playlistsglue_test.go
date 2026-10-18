@@ -211,18 +211,18 @@ func TestPlaylistZones(t *testing.T) {
 func TestOwnSource(t *testing.T) {
 	t.Parallel()
 
-	assert.Nil(t, ownSource(&Options{}))
-	assert.Nil(t, ownLibrary(&Options{}), "no library reaches the view as no interface at all")
+	assert.Nil(t, ownSource(&modelOptions{}))
+	assert.Nil(t, ownLibrary(&modelOptions{}), "no library reaches the view as no interface at all")
 
 	lib := ownTestLibrary(t)
-	src := ownSource(&Options{Playlists: lib})
+	src := ownSource(&modelOptions{Playlists: lib})
 	require.NotNil(t, src)
 	assert.Equal(t, sources.PlaylistsKey, src.Key)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Nil(t, src.Browser)
 	assert.NotNil(t, src.Lists)
 	assert.Equal(t, accounts.StatusConnected, src.Status)
-	assert.Equal(t, lib, ownLibrary(&Options{Playlists: lib}))
+	assert.Equal(t, lib, ownLibrary(&modelOptions{Playlists: lib}))
 }
 
 // TestPlaylistsSourceSet covers the source set as the Playlists view reports to it: its

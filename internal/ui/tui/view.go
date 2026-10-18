@@ -119,14 +119,14 @@ type view struct {
 // place, the sort menu closed, the Up next panel following the current entry, and the main panel
 // in focus. The views that drive the model, such as the Albums, Search, Queue, Artists and
 // Playlists views and the Up next panel's cursor, and the album covers, which log through the
-// model, are left nil for [NewModel] to make, and the Add to playlist menu edits no playlists.
+// model, are left nil for [newModel] to make, and the Add to playlist menu edits no playlists.
 //
 // Parameters:
 //   - opts: the audio output the Now playing view names.
 //
 // Returns:
 //   - view: the state.
-func newView(opts *Options) view {
+func newView(opts *modelOptions) view {
 	return view{
 		lists:      nil,
 		now:        time.Now,

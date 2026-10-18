@@ -116,7 +116,7 @@ func newPlaylistsView(model *Model) *playlistsview.State {
 //   - playlistsview.Library: the playlists, or nil while gofi keeps none.
 //
 //nolint:ireturn // A missing library must reach the view as a nil interface.
-func ownLibrary(opts *Options) playlistsview.Library {
+func ownLibrary(opts *modelOptions) playlistsview.Library {
 	if opts.Playlists == nil {
 		return nil
 	}
@@ -133,7 +133,7 @@ func ownLibrary(opts *Options) playlistsview.Library {
 //
 // Returns:
 //   - *Source: the source, or nil without playlists.
-func ownSource(opts *Options) *Source {
+func ownSource(opts *modelOptions) *Source {
 	lib := opts.Playlists
 	if lib == nil {
 		return nil

@@ -4,22 +4,37 @@
 package cmd
 
 import (
+	"context"
+
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
+
+// Player builds the player and runs it until the user quits or ctx is canceled. The root command
+// calls it only when it runs without a subcommand, so the other commands never open audio or
+// the TUI.
+//
+// Parameters:
+//   - ctx: cancellation for the whole run.
+//   - dataDir: replaces the data directory when not empty.
+//   - logLevel: the lowest level written to the log file.
+//
+// Returns:
+//   - error: the failure of the run.
+type Player func(ctx context.Context, dataDir, logLevel string) error
 
 // NewRootCmd creates the gofi root command with all subcommands registered.
 //
 // Parameters:
-//   - connector: builds the music servers of the user's accounts, for the TUI and source test.
+//   - connector: builds the music servers of the user's accounts, for source test.
+//   - play: builds and runs the player when the root command runs without a subcommand.
 //
 // Returns:
 //   - The configured root command.
-func NewRootCmd(connector accounts.Connector) *cobra.Command {
+func NewRootCmd(connector accounts.Connector, play Player) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:           "gofi",
 		Short:         "Terminal music player",
@@ -37,10 +52,7 @@ func NewRootCmd(connector accounts.Connector) *cobra.Command {
 	}
 
 	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
-		return tui.Run(
-			cmd.Context(),
-			tui.RunOptions{DataDir: flags.DataDir, LogLevel: flags.Level(), Connector: connector},
-		)
+		return play(cmd.Context(), flags.DataDir, flags.Level())
 	}
 
 	registerCmds(rootCmd, flags, connector)

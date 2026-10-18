@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -25,9 +26,6 @@ const (
 	// notInSearch marks a source a search of every source leaves out.
 	notInSearch = "not in search"
 )
-
-// searchLocalKey is the setting that keeps the music folders in search.
-const searchLocalKey = "search.local"
 
 // ErrNotOnOff is returned by source search for a value other than on or off.
 var ErrNotOnOff = errors.New("the value is on or off")
@@ -115,7 +113,7 @@ func parseOnOff(value string) (bool, error) {
 //   - error: [accounts.ErrNoAccount], or the database failure.
 func setInSearch(ctx context.Context, sess *session.Session, name string, on bool) (string, error) {
 	if strings.EqualFold(name, accounts.LocalName) {
-		_, err := sess.Settings.Set(ctx, searchLocalKey, []string{strconv.FormatBool(on)})
+		_, err := sess.Settings.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(on)})
 		if err != nil {
 			return "", fmt.Errorf("set %s in search: %w", accounts.LocalName, err)
 		}

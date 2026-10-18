@@ -66,13 +66,8 @@ type ManagerOptions struct {
 	Connector Connector
 }
 
-// Names of the sources added.
-const (
-	// nameSuffixStart is the number the second source of a name ends in.
-	nameSuffixStart = 2
-	// searchLocalKey is the setting that keeps the music folders in search.
-	searchLocalKey = "search.local"
-)
+// nameSuffixStart is the number the second source of a name ends in.
+const nameSuffixStart = 2
 
 // The controller is the live queue the manager edits.
 var _ QueueEditor = (*playback.Controller)(nil)
@@ -259,7 +254,7 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 //   - error: [ErrNoAccount], or the settings or database failure.
 func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 	if key == sources.LocalKey {
-		_, err := m.cfg.Set(ctx, searchLocalKey, []string{strconv.FormatBool(on)})
+		_, err := m.cfg.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(on)})
 		if err != nil {
 			return fmt.Errorf("set %s in search: %w", key, err)
 		}

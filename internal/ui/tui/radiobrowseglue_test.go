@@ -77,14 +77,14 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 	found := designtest.BrowseStations()
 	dir := designtest.NewDirectory(found)
 
-	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
+	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: []Source{{
 			Browser: &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}, Key: sources.LocalKey,
 			Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		}},
 		Favorites: favs, Store: db, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 		Radio: RadioOptions{
-			Stations: stations.NewLibrary(db, nil), Directory: dir, Picks: nil,
+			Stations: stations.NewLibrary(db, nil), Listing: stations.NewLibrary(db, favs), Directory: dir, Picks: nil,
 		},
 	})
 

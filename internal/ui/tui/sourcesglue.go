@@ -4,10 +4,14 @@
 package tui
 
 import (
+	"context"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -15,14 +19,59 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
+// SourceAccounts lists, removes and puts in search the sources the Sources view lists. Its calls
+// run outside the update loop.
+type SourceAccounts interface {
+	// Accounts lists the servers the user added.
+	Accounts(ctx context.Context) ([]accounts.Account, error)
+	// SetInSearch records whether a search of every source asks the source with key, which is
+	// the local files' key for the music folders.
+	SetInSearch(ctx context.Context, key string, on bool) error
+	// Remove deletes the server with key, its credentials and its songs in the queue.
+	Remove(ctx context.Context, key string) error
+}
+
+// BackendReader reads where credentials are kept, which the Sources view names. Its calls run
+// outside the update loop.
+type BackendReader interface {
+	// Backend reads the secrets.backend setting: keyring or file.
+	Backend(ctx context.Context) (string, error)
+}
+
+// sourcesAdmin changes the sources the Sources view lists through the accounts, and reads the
+// music folders and where credentials are kept, which its cards show.
+type sourcesAdmin struct {
+	SourceAccounts
+	BackendReader
+	MusicLibrary
+}
+
 // sourcesSourceSet is the source set as the Sources view counts from and changes it.
 type sourcesSourceSet struct {
 	// set is the source set.
 	set *sourceSet
 }
 
-// The source set counts the Sources view's cards and takes in its changes.
-var _ sourcesview.Lineup = sourcesSourceSet{set: nil}
+// The accounts manager changes the sources, the session reads where credentials are kept, the
+// admin serves the Sources view, and the source set counts its cards and takes in its changes.
+var (
+	_ SourceAccounts     = (*accounts.Manager)(nil)
+	_ BackendReader      = (*session.Session)(nil)
+	_ sourcesview.Admin  = sourcesAdmin{SourceAccounts: nil, BackendReader: nil, MusicLibrary: nil}
+	_ sourcesview.Lineup = sourcesSourceSet{set: nil}
+)
+
+// newSourcesAdmin returns the admin of the Sources view, from the accounts, the reader of where
+// credentials are kept and the music library the options hold.
+//
+// Parameters:
+//   - opts: the options.
+//
+// Returns:
+//   - sourcesAdmin: the admin.
+func newSourcesAdmin(opts *Options) sourcesAdmin {
+	return sourcesAdmin{SourceAccounts: opts.Accounts, BackendReader: opts.Backend, MusicLibrary: opts.Library}
+}
 
 // Albums returns how many albums the source with key lists, once a listing has counted them.
 //

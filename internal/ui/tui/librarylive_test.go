@@ -4,19 +4,14 @@
 package tui
 
 import (
-	"context"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -138,59 +133,4 @@ func TestLandLibrary(t *testing.T) {
 		m.view.sources.Local())
 
 	assert.False(t, m.landLibrary(stationsChangedMsg{}))
-}
-
-// TestWatchLibrary covers the watch the running gofi keeps of the music folders: it tells the TUI
-// that it watches them, rescans them once through the indexer, which tells the TUI the index
-// changed, and stops with its context.
-func TestWatchLibrary(t *testing.T) {
-	t.Parallel()
-
-	db, cfg := settingsDB(t)
-	tree := filepath.Join(t.TempDir(), "music")
-	require.NoError(t, os.CopyFS(tree, os.DirFS(filepath.Join("..", "..", "sources", "local", "testdata", "music"))))
-
-	sent := make(chan tea.Msg, 256)
-	send := func(msg tea.Msg) { sent <- msg }
-	indexer := local.NewIndexer(&local.IndexerOptions{
-		DB: db, Settings: cfg, FFmpeg: nil, Log: nil, Progress: nil,
-		Scanned: func(changed bool) { send(libraryScannedMsg{err: nil, changed: changed}) },
-	})
-	require.NoError(t, indexer.KeepFolders(t.Context(), []string{tree}))
-
-	log := zerolog.Nop()
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan struct{})
-
-	go func() {
-		defer close(done)
-
-		watchLibrary(ctx, cfg, indexer, send, &log)
-	}()
-
-	// await waits for want among the messages sent.
-	await := func(what string, want tea.Msg) {
-		t.Helper()
-
-		deadline := time.After(10 * time.Second)
-
-		for {
-			select {
-			case msg := <-sent:
-				if assert.ObjectsAreEqual(want, msg) {
-					return
-				}
-			case <-deadline:
-				t.Fatalf("no %s", what)
-			}
-		}
-	}
-
-	await("watch", libraryWatchMsg{status: watch.Status{
-		Folders: []watch.Folder{{Root: tree, State: watch.FolderWatched}}, PollEvery: 0, Watching: true,
-	}})
-	await("startup rescan", libraryScannedMsg{err: nil, changed: true})
-
-	cancel()
-	<-done
 }

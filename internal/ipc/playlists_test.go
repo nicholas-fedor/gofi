@@ -58,8 +58,10 @@ func servePlaylistsOnPipe(t *testing.T) (net.Conn, *mocks.MockController, *mocks
 
 	ctrl, keeper := mocks.NewMockController(t), mocks.NewMockPlaylistKeeper(t)
 	log := zerolog.Nop()
-	srv := NewServer(ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t), mocks.NewMockKeeper(t), &log)
-	srv.UsePlaylists(keeper)
+	srv := NewServer(&ServerOptions{
+		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Playlists: keeper, Favorites: nil, History: nil, Log: &log,
+	})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()

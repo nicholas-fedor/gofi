@@ -225,7 +225,10 @@ func startInstance(t *testing.T, dataDir string) *settings.Settings {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
-	srv := ipc.NewServer(mocks.NewMockController(t), mocks.NewMockResolver(t), sess.Settings, mocks.NewMockKeeper(t), &log)
+	srv := ipc.NewServer(&ipc.ServerOptions{
+		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: sess.Settings, Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
 
 	var wg sync.WaitGroup
 

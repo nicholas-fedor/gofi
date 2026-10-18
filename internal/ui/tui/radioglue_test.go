@@ -341,7 +341,7 @@ func TestRadioZones(t *testing.T) {
 // TestRadioRows covers the stored stations becoming the Radio view's rows, the favorites first
 // and then the others by name, with the details the user gave and the stream reported filled
 // in, the rest blank, and the decoder following the codec and whether ffmpeg is installed. A
-// closed store fails the listing, and no store lists nothing.
+// closed store fails the listing, and no listing lists nothing.
 func TestRadioRows(t *testing.T) {
 	t.Parallel()
 
@@ -350,7 +350,7 @@ func TestRadioRows(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	list := radioRows(&Options{Store: db})
+	list := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db, nil)}})
 
 	none, err := list(t.Context())
 	require.NoError(t, err)
@@ -400,7 +400,9 @@ func TestRadioRows(t *testing.T) {
 		},
 	}, rows, "the user's genre stays over the stream's, and AAC needs ffmpeg without it")
 
-	withFFmpeg, err := radioRows(&Options{Store: db, FFmpeg: &audio.FFmpeg{}})(t.Context())
+	withFFmpeg, err := radioRows(&modelOptions{
+		Radio: RadioOptions{Listing: stations.NewLibrary(db, nil)}, FFmpeg: &audio.FFmpeg{},
+	})(t.Context())
 	require.NoError(t, err)
 	require.Len(t, withFFmpeg, len(rows))
 	assert.Equal(t, audio.DecoderFFmpeg, withFFmpeg[1].Decoder, "ffmpeg decodes AAC once it is installed")
@@ -410,7 +412,7 @@ func TestRadioRows(t *testing.T) {
 	_, err = favs.Add(t.Context(), &fav)
 	require.NoError(t, err)
 
-	marked, err := radioRows(&Options{Store: db, Favorites: favs})(t.Context())
+	marked, err := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db, favs)}})(t.Context())
 	require.NoError(t, err)
 	require.Len(t, marked, 3)
 	assert.Equal(t, "Radio Paradise", marked[0].Name, "the favorite station lists first")
@@ -422,7 +424,7 @@ func TestRadioRows(t *testing.T) {
 	_, err = list(t.Context())
 	require.Error(t, err, "a closed store fails the listing")
 
-	rows, err = radioRows(&Options{})(t.Context())
+	rows, err = radioRows(&modelOptions{})(t.Context())
 	require.NoError(t, err)
-	assert.Empty(t, rows, "a model without a store lists no stations")
+	assert.Empty(t, rows, "a model without a listing lists no stations")
 }

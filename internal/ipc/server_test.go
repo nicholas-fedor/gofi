@@ -168,7 +168,10 @@ func TestServeOverSocket(t *testing.T) {
 		serveErr error
 	)
 
-	srv := NewServer(ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t), mocks.NewMockKeeper(t), &log)
+	srv := NewServer(&ServerOptions{
+		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
 
 	wg.Go(func() { serveErr = srv.Serve(ctx, ln) })
 
@@ -194,8 +197,10 @@ func TestServeAcceptFailure(t *testing.T) {
 	require.NoError(t, ln.Close())
 
 	log := zerolog.Nop()
-	srv := NewServer(mocks.NewMockController(t), mocks.NewMockResolver(t), mocks.NewMockConfigurer(t),
-		mocks.NewMockKeeper(t), &log)
+	srv := NewServer(&ServerOptions{
+		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
 	err = srv.Serve(t.Context(), ln)
 	require.ErrorIs(t, err, net.ErrClosed)
 }

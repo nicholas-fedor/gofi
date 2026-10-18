@@ -33,7 +33,7 @@ gofi is a terminal music player for any music source: local files, media servers
 
 ### 1. No `init()` Functions
 
-Registration (commands, sources, decoders) uses explicit calls wired from `internal/app`.
+Registration uses explicit calls. `internal/app` registers the sources and builds the table of music server openers, `cmd.NewRootCmd` registers the commands, and `audio.Decode` picks a decoder by codec.
 
 ### 2. Go 1.26+ Idioms
 
@@ -52,7 +52,7 @@ task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), bett
 ### 4. Context Everywhere
 
 - Any function doing I/O, waiting, or spawning goroutines takes `context.Context` first.
-- Propagate from the root `ctx` in `internal/app`. Never `context.Background()` in packages.
+- Propagate from the root `ctx`, which `app.Run` creates with the signal handling and hands to the command tree. Never `context.Background()` in packages.
 
 ### 5. Error Handling (Uber + AdGuard)
 
@@ -122,10 +122,11 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 ### 14. Entry Points
 
 - `main.go` only calls `app.Run()`. No logic, no signals.
-- `internal/app` is the composition root. It builds what needs every implementation at once, such as the table of music server openers behind `accounts.Connector`, and hands it to the command tree. It holds wiring only. Logic, such as connecting and registering servers, lives in the domain packages, so `internal/app` never becomes a catch-all.
+- `internal/app` is the composition root. `Run` sets up the signals, the root context and the exit code. The rest of the package only constructs: it calls each package's constructor in order and hands the results to the packages that need them (the session, the log, the source registry, the playback controller and its followers, the keepers, the IPC server, then `tui.New` and `tui.Run`). It exports nothing but `Run`, holds no adapters, interface implementations or helpers, and nothing imports it but `main.go`. If a function in `internal/app` would need a unit test for its behaviour, it belongs in a domain package.
+- The command tree gets the player from `internal/app` as a `cmd.Player` func, which the root command calls only when it runs without a subcommand. No `cmd` package builds the player itself.
 - Each `internal/ui/cli/cmd/<command>` package holds one whole command. Its `command.go` holds only the cobra definitions, and its other files implement the subcommands, one per file, named for the subcommand. Domain logic lives in the domain packages. All flags live in `internal/ui/cli/flags/<command>`.
 - Commands reach the data directory through `internal/ui/cli/owner` (read-only, under the instance lock, or through the running gofi), print through `internal/ui/cli/output`, ask through `internal/ui/cli/confirm`, and format counts and times through `internal/ui/format`. They keep no local copies of these.
-- `version`, `help` and `config` never open audio or the TUI (lazy init in `internal/app`).
+- `version`, `help` and `config` never open audio or the TUI: `internal/app` builds the player only inside the `cmd.Player` the root command calls.
 
 ---
 
@@ -149,7 +150,7 @@ gofi follows its Go house style, which wins over the table below where they diff
 | **No `goto`/`fallthrough`**       | Rewrite with loops or switches.                                                                                                            |
 | **No `reflect`/`unsafe`**         | Unless a comment justifies it.                                                                                                             |
 | **Imports**                       | Three groups: std, third-party, `github.com/nicholas-fedor/gofi` (gci enforces it).                                                        |
-| **No globals**                    | Dependency injection from `internal/app`. Build metadata vars are the only exception.                                                      |
+| **No globals**                    | Dependency injection from `internal/app`, through constructors and the TUI's `tui.Options`. Build metadata vars are the only exception.    |
 | **No fire-and-forget goroutines** | Track lifecycle, respect `ctx.Done()`, recover and restore the terminal on panic.                                                          |
 | **Channel sizes**                 | 1 or unbuffered. Justify any other size.                                                                                                   |
 | **File size**                     | ≤400 LOC. Split by responsibility.                                                                                                         |
@@ -164,7 +165,7 @@ gofi follows its Go house style, which wins over the table below where they diff
 - **Doubles:** mockery (`task mocks`) generates testify mocks for every interface into `<pkg>/mocks/`. Never edit them. Behavioural fakes stay hand-written where call expectations would be brittle: the fake audio sink, the in-memory secrets store, `httptest` servers.
 - Packages that resolve real paths, open a session or reach the session bus call `dirstest.RunIsolated` from a `TestMain` in the test file of their main source file. Only packages with a `main.go` have a `main_test.go`.
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
-- TUI golden tests at 80×24, 120×36 and 200×50 compare rendered frames cell for cell with the board exports in `internal/ui/tui/testdata/design/`.
+- TUI golden tests at 80×24, 120×36 and 200×50 compare rendered frames cell for cell with the board exports in `internal/ui/tui/testdata/design/`, which the view and dialog packages' tests read through `internal/ui/tui/designtest`. Full-frame golden tests stay in the TUI root.
 - Benchmarks for hot paths (decode, resample, queue streamer).
 - Audio fixtures are generated into `testdata/` (tracked despite the `*.flac`/`*.mp3` ignores).
 

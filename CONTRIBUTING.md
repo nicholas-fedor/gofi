@@ -97,7 +97,7 @@ These are the rules a change most often runs into. [AGENTS.md](AGENTS.md) explai
 - **Settings** live in the database behind the typed registry in `internal/settings`. Only `--data-dir`, `--log-level` and `--debug` live outside it.
 - **Paths** come from `adrg/xdg`, never hard-coded.
 - **Context everywhere.** Anything that does I/O, waits or starts a goroutine takes a `context.Context` first, from the root context in `internal/app`.
-- **No `init()` functions and no globals.** Wiring happens in `internal/app`. Build metadata is the one exception.
+- **No `init()` functions and no globals.** Wiring happens in `internal/app`, the composition root, which only calls constructors and hands the results on. Any logic belongs in a domain package. Build metadata is the one exception.
 
 ## Code style
 
@@ -125,7 +125,7 @@ gofi follows the Go house style that AGENTS.md describes, with three deliberate 
 - No test reaches the network or your home directory. Use `httptest` servers, `t.TempDir()`, a private `dbus-daemon`, and, in packages that resolve paths, a `TestMain` that calls `dirstest.RunIsolated`, which points `HOME` and the XDG variables at a temporary directory.
 - mockery generates testify mocks for every exported interface under `internal/` into `<pkg>/mocks/`. Hand-written fakes are fine where call expectations would be brittle, such as the fake audio sink and the in-memory secrets store.
 - Race tests cover anything concurrent. Use `testing/synctest` for anything driven by time.
-- The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/ui/tui/testdata/design/`, at 80×24, 120×36 and 200×50.
+- The TUI tests compare rendered frames cell for cell with text exports of the design boards in `internal/ui/tui/testdata/design/`, at 80×24, 120×36 and 200×50. The view and dialog packages read them through `internal/ui/tui/designtest`.
 - A test that exposes a bug stays in the suite. Fix the bug rather than weaken the test.
 
 ## Design changes

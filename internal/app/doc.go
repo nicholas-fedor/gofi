@@ -1,5 +1,8 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package app wires the application together and runs it.
+// Package app is the composition root. Run sets up the signals, the root context and the exit
+// code, and runs the command tree. The rest of the package only constructs: it calls each
+// package's constructor in order and hands the results to the packages that need them, ending
+// with the TUI, which runs until the user quits.
 package app

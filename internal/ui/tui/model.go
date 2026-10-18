@@ -43,12 +43,15 @@ type Model struct {
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// lineup holds the sources, which one is active, and the generation of its requests.
 	lineup *sourceSet
+	// changes signals each change of the settings, taken by [New] before it read them, which
+	// [Run] forwards, or is nil for a model built without settings.
+	changes <-chan struct{}
 	// held is the theme and appearance the settings hold, as their latest change reported them.
 	held theme.Pick
 	// palette holds the styles of the current theme.
 	palette style.Palette
 	// opts holds the settings the model was built with.
-	opts Options
+	opts modelOptions
 	// sixel draws the sixel images the frame places once it is on the screen.
 	sixel artwork.SixelPainter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
@@ -78,7 +81,7 @@ const (
 	volumeStep = 0.05
 )
 
-// NewModel returns the root model. Controller calls run with ctx, outside the update loop, and
+// newModel returns the root model. Controller calls run with ctx, outside the update loop, and
 // the requests made of the sources run under contexts derived from it.
 //
 // Parameters:
@@ -89,7 +92,7 @@ const (
 // Returns:
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
 //     of its albums loaded, and an empty search of the sources.
-func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
+func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 	lineup := newSourceSet(ctx, opts.Sources)
 
 	lineup.own = ownSource(opts)
@@ -99,6 +102,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		ctrl:     ctrl,
 		run:      runUnder(ctx),
 		lineup:   lineup,
+		changes:  nil,
 		log:      opts.Log,
 		opts:     *opts,
 		palette:  style.Palette{},

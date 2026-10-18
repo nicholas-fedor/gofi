@@ -21,7 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -182,6 +184,47 @@ func TestConnectSources(t *testing.T) {
 			assert.Equal(t, wantKeys, gotKeys, "search asks the sources in search, in display order")
 		})
 	}
+}
+
+// TestConnectionsSources covers the sources the TUI lists from what startup connected: the local
+// files first, in search as the search.local setting says, then the servers, the YouTube and the
+// SoundCloud sources together by name, ignoring case.
+func TestConnectionsSources(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+
+	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	cfg := settings.New(db, settings.Builtin())
+	_, err = cfg.Set(ctx, settings.SearchLocalKey, []string{"false"})
+	require.NoError(t, err)
+
+	conns := Connections{
+		Servers: []accounts.Connection{connection(t, 2, "Zed", accounts.KindSubsonic, true, errFake)},
+		YouTube: []youtube.Connection{{
+			Source: nil, Err: errFake,
+			Acct: accounts.Account{ID: 3, Name: "tube", Kind: accounts.KindYouTube, InSearch: true},
+		}},
+		SoundCloud: []soundcloud.Connection{{
+			Source: nil, Err: errFake,
+			Acct: accounts.Account{ID: 4, Name: "Mix", Kind: accounts.KindSoundCloud, InSearch: false},
+		}},
+	}
+
+	log := zerolog.Nop()
+	list := conns.sources(ctx, db, cfg, &log)
+
+	names := make([]string, 0, len(list))
+	for i := range list {
+		names = append(names, list[i].Name)
+	}
+
+	assert.Equal(t, []string{localName, "Mix", "tube", "Zed"}, names)
+	assert.False(t, list[0].InSearch, "the music folders follow the search.local setting")
 }
 
 // TestLocalInSearch covers reading the search.local setting: the music folders start in

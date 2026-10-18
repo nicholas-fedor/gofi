@@ -56,6 +56,7 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.db"), d.Database())
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "gofi.lock"), d.Lock())
 	assert.Equal(t, filepath.Join(root, "cache", "gofi", "art"), d.Art())
+	assert.Equal(t, filepath.Join(root, "state", "gofi", "gofi.log"), d.Log())
 	assert.Equal(t, filepath.Join(root, "cache", "gofi", "radio-search.json"), d.RadioSearch())
 	assert.Equal(t, filepath.Join(root, "data", "gofi", "secrets.age"), d.SecretsFile())
 	assert.Equal(t, filepath.Join(root, "config", "gofi", "themes"), d.Themes())

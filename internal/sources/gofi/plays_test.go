@@ -95,8 +95,8 @@ func TestRecent(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.played(t, track("A"), time.Hour)
-	r.played(t, track("B"), time.Minute)
+	r.played(t, songItem("A"), time.Hour)
+	r.played(t, songItem("B"), time.Minute)
 
 	plays, err := NewLists(r.own, nil, r.plays).Recent(t.Context())
 	require.NoError(t, err)

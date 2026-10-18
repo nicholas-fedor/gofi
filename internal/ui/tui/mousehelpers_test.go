@@ -103,7 +103,7 @@ func rigOver(t *testing.T, width, height int, browser sources.Browser, files *fa
 	admin := designtest.NewSourceAdmin()
 
 	ctrl := mocks.NewMockControls(t)
-	m := NewModel(t.Context(), ctrl, &Options{
+	m := newModel(t.Context(), ctrl, &modelOptions{
 		Sources: []Source{
 			{
 				Browser: browser, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,

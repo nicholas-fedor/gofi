@@ -1,0 +1,53 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package app
+
+import (
+	"context"
+	"sync"
+
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/covers"
+	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
+	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
+	"github.com/nicholas-fedor/gofi/internal/playback/resume"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/session"
+)
+
+// follow starts what follows the controller on wg until ctx is canceled: the queue's saver, the
+// stations' titles, the fill of their details and the clicks that tell radio-browser.info of
+// their starts, the media controls and notifications, the scrobbler, the ReplayGain watch, and
+// the podcasts' refresher and progress.
+//
+// Parameters:
+//   - ctx: cancellation for every follower.
+//   - wg: tracks the followers.
+//   - sess: the session with the settings and the store.
+//   - ctrl: the controller they follow.
+//   - srcs: the radio's reports and directory, the secrets store, the connector and the
+//     podcasts.
+//   - feed: carries the scrobbler's reports to the TUI.
+//   - art: the art cache, whose covers the media controls show.
+//   - log: receives their failures.
+func follow(
+	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, srcs *playerSources,
+	feed *scrobble.Feed, art *covers.Cache, log *zerolog.Logger,
+) {
+	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
+	wg.Go(func() { srcs.titles.Forward(ctx, ctrl) })
+	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, srcs.streams, ctrl, log) })
+	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
+	wg.Go(func() { mpris.Follow(ctx, ctrl, art.Path, log) })
+	wg.Go(func() { notify.Follow(ctx, ctrl, sess.Settings, log) })
+	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.connector, feed, log))
+	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
+	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
+	wg.Go(func() { podcasts.FollowProgress(ctx, ctrl, sess.Store, log) })
+}

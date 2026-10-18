@@ -45,7 +45,7 @@ func youtubeAdminOver(
 		HTTP: api.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
 	})
 
-	return youtubeAdmin{Manager: youtube.NewManager(accts, &youtube.ManagerOptions{
+	return youtubeAdmin{youtubeManager: youtube.NewManager(accts, &youtube.ManagerOptions{
 		Find: find, Probe: ytdlp.Probe, Links: youtube.NewLinkHolder(), Poll: time.Millisecond,
 	})}
 }

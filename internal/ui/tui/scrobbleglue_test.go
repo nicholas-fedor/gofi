@@ -56,7 +56,7 @@ func TestSettingsUnlink(t *testing.T) {
 	t.Parallel()
 
 	linker := mocks.NewMockScrobbleLinker(t)
-	m, _ := settingsModel(t, func(opts *Options) { opts.Hooks.Scrobble = linker })
+	m, _ := settingsModel(t, func(opts *modelOptions) { opts.Hooks.Scrobble = linker })
 
 	linked := []scrobble.Status{{Service: scrobble.ListenBrainz, User: designtest.BoardUser, Queued: 3, Linked: true}}
 	linker.EXPECT().ScrobbleStatuses(mock.Anything).Return(linked, nil).Once()
@@ -109,7 +109,7 @@ func TestUnlinkDrops(t *testing.T) {
 				{Service: scrobble.Lastfm, User: "", Queued: tt.queued, Linked: true},
 			}, nil).Once()
 
-			m, _ := settingsModel(t, func(opts *Options) { opts.Hooks.Scrobble = linker })
+			m, _ := settingsModel(t, func(opts *modelOptions) { opts.Hooks.Scrobble = linker })
 			update(m, scrobbleChangedMsg{})
 
 			m.openScrobbleUnlink(scrobble.Lastfm)

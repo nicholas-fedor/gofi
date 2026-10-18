@@ -9,7 +9,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -18,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// LibrarySetup keeps what the first run picks: the music folders, which it counts and scans,
-// and the radio stations it adds. Its calls run outside the update loop.
+// LibrarySetup keeps the music folders the first run picks, which it counts and scans. Its calls
+// run outside the update loop.
 type LibrarySetup interface {
 	// CountFiles counts the audio files a scan of folders would read.
 	CountFiles(ctx context.Context, folders []string) (local.FileCount, error)
@@ -27,8 +26,15 @@ type LibrarySetup interface {
 	KeepFolders(ctx context.Context, folders []string) error
 	// Scan indexes the music folders.
 	Scan(ctx context.Context) (local.Result, error)
-	// AddStation adds an internet radio station with the details known of it.
-	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
+}
+
+// MusicLibrary keeps the music folders: it reads them for the Sources view, and keeps, counts
+// and scans the folders the first run picks. Its calls run outside the update loop.
+type MusicLibrary interface {
+	LibrarySetup
+
+	// Folders reads the music folders.
+	Folders(ctx context.Context) ([]string, error)
 }
 
 // libraryScannedMsg delivers the outcome of a scan of the music folders: the one the first run
@@ -247,7 +253,7 @@ func (m *Model) welcomeAct(cmd tea.Cmd, action welcomedialog.Action) tea.Cmd {
 	case welcomedialog.OpensPlex:
 		return tea.Batch(cmd, m.withSecrets(serverFlow{form: nil, key: "", kind: flowPlex}))
 	case welcomedialog.OpensStation:
-		m.openAddStation(m.opts.Setup)
+		m.openAddStation(m.opts.Radio.Stations)
 	case welcomedialog.Closes:
 		m.view.welcome = nil
 	case welcomedialog.Stays:

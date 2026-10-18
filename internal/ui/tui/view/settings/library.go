@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -158,7 +159,7 @@ func (s *State) libraryLines() []paneLine {
 		stepperValue(strconv.Itoa(int(s.values.number(pollMinutesKey)))+sourcesview.MinutesUnit),
 		stepAct(pollMinutesKey, pollStep, lo, hi))
 	pane.group()
-	pane.toggle(includeCopy, includeHintCopy, searchLocalKey, s.values)
+	pane.toggle(includeCopy, includeHintCopy, settings.SearchLocalKey, s.values)
 
 	return pane.lines
 }

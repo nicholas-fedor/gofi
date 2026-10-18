@@ -10,7 +10,6 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -49,75 +48,6 @@ type MockLibrarySetup_Expecter struct {
 
 func (_m *MockLibrarySetup) EXPECT() *MockLibrarySetup_Expecter {
 	return &MockLibrarySetup_Expecter{mock: &_m.Mock}
-}
-
-// AddStation provides a mock function for the type MockLibrarySetup
-func (_mock *MockLibrarySetup) AddStation(ctx context.Context, name string, rawURL string, details stations.Details) error {
-	ret := _mock.Called(ctx, name, rawURL, details)
-
-	if len(ret) == 0 {
-		panic("no return value specified for AddStation")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, stations.Details) error); ok {
-		r0 = returnFunc(ctx, name, rawURL, details)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockLibrarySetup_AddStation_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddStation'
-type MockLibrarySetup_AddStation_Call struct {
-	*mock.Call
-}
-
-// AddStation is a helper method to define mock.On call
-//   - ctx context.Context
-//   - name string
-//   - rawURL string
-//   - details stations.Details
-func (_e *MockLibrarySetup_Expecter) AddStation(ctx any, name any, rawURL any, details any) *MockLibrarySetup_AddStation_Call {
-	return &MockLibrarySetup_AddStation_Call{Call: _e.mock.On("AddStation", ctx, name, rawURL, details)}
-}
-
-func (_c *MockLibrarySetup_AddStation_Call) Run(run func(ctx context.Context, name string, rawURL string, details stations.Details)) *MockLibrarySetup_AddStation_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		var arg2 string
-		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 stations.Details
-		if args[3] != nil {
-			arg3 = args[3].(stations.Details)
-		}
-		run(
-			arg0,
-			arg1,
-			arg2,
-			arg3,
-		)
-	})
-	return _c
-}
-
-func (_c *MockLibrarySetup_AddStation_Call) Return(err error) *MockLibrarySetup_AddStation_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockLibrarySetup_AddStation_Call) RunAndReturn(run func(ctx context.Context, name string, rawURL string, details stations.Details) error) *MockLibrarySetup_AddStation_Call {
-	_c.Call.Return(run)
-	return _c
 }
 
 // CountFiles provides a mock function for the type MockLibrarySetup

@@ -38,8 +38,6 @@ const (
 const (
 	// libraryPathsKey is the music folders.
 	libraryPathsKey = "library.paths"
-	// searchLocalKey is whether a search of every source asks the music folders.
-	searchLocalKey = "search.local"
 	// coverArtKey is how covers draw.
 	coverArtKey = "ui.cover_art"
 	// secretsBackendKey is where credentials are kept.

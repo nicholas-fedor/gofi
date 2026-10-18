@@ -227,7 +227,7 @@ func TestManagerSetInSearch(t *testing.T) {
 
 	require.NoError(t, f.manager.SetInSearch(ctx, sources.LocalKey, false))
 
-	on, err := f.cfg.Bool(ctx, searchLocalKey)
+	on, err := f.cfg.Bool(ctx, settings.SearchLocalKey)
 	require.NoError(t, err)
 	assert.False(t, on)
 

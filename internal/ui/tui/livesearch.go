@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -19,9 +20,6 @@ type localSearchMsg struct {
 	on bool
 }
 
-// searchLocalKey is the setting that keeps the music folders in search.
-const searchLocalKey = "search.local"
-
 // readLocalSearch reads whether a search of every source asks the music folders.
 //
 // Parameters:
@@ -32,14 +30,14 @@ const searchLocalKey = "search.local"
 //   - bool: the search.local value.
 //   - error: the read failure, or a value that is not a boolean.
 func readLocalSearch(ctx context.Context, cfg settingReader) (bool, error) {
-	value, err := cfg.Get(ctx, searchLocalKey)
+	value, err := cfg.Get(ctx, settings.SearchLocalKey)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", searchLocalKey, err)
+		return false, fmt.Errorf("read %s: %w", settings.SearchLocalKey, err)
 	}
 
 	on, err := strconv.ParseBool(value.Text)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", searchLocalKey, err)
+		return false, fmt.Errorf("read %s: %w", settings.SearchLocalKey, err)
 	}
 
 	return on, nil

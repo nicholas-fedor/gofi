@@ -15,12 +15,12 @@ import (
 
 // TestNewView covers the state a model starts with: the Albums tab with no view in its place,
 // the default sort orders, the Now playing view naming the audio output it was given, the Up
-// next panel following the current entry, and the views that drive the model left for NewModel.
+// next panel following the current entry, and the views that drive the model left for newModel.
 func TestNewView(t *testing.T) {
 	t.Parallel()
 
 	output := audio.Device{Backend: "null", Format: "float32", SampleRate: 44100}
-	vw := newView(&Options{Output: output})
+	vw := newView(&modelOptions{Output: output})
 
 	assert.Equal(t, tabAlbums, vw.tab)
 	assert.Equal(t, newSortMenu(), vw.sort)

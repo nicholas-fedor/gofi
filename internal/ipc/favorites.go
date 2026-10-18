@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -86,33 +85,26 @@ var (
 	_ HistoryKeeper  = history.Keeper{}
 )
 
-// UseFavoritesAndHistory adds the favorite methods, whose changes favs makes, and the history
-// method, whose clear plays makes. Call it before Serve.
+// favoriteHandlers returns the handlers of the favorite methods.
 //
 // Parameters:
-//   - favs: the instance's favorites.
-//   - plays: the instance's history.
-func (s *Server) UseFavoritesAndHistory(favs FavoriteKeeper, plays HistoryKeeper) {
+//   - favs: the instance's favorites, which make the changes.
+//
+// Returns:
+//   - map[string]handler: the handlers by method name.
+func (s *Server) favoriteHandlers(favs FavoriteKeeper) map[string]handler {
 	remove := func(ctx context.Context, fav *favorites.Favorite) (bool, error) {
 		return favs.Remove(ctx, fav.Key())
 	}
 
-	maps.Copy(s.methods, map[string]handler{
+	return map[string]handler{
 		methodFavoriteAdd: withResult(func(ctx context.Context, params favoriteParams) (favoriteResult, error) {
 			return s.changeFavorite(ctx, favs, params, favs.Add)
 		}),
 		methodFavoriteRemove: withResult(func(ctx context.Context, params favoriteParams) (favoriteResult, error) {
 			return s.changeFavorite(ctx, favs, params, remove)
 		}),
-		methodHistoryClear: func(ctx context.Context, _ json.RawMessage) (any, error) {
-			cleared, err := plays.Clear(ctx)
-			if err != nil {
-				return nil, fmt.Errorf("clear history: %w", err)
-			}
-
-			return historyClearedResult{Cleared: cleared}, nil
-		},
-	})
+	}
 }
 
 // changeFavorite marks or unmarks the favorite a call names: a station by its name, or the
@@ -179,4 +171,24 @@ func favoriteError(action string, err error) error {
 	}
 
 	return fmt.Errorf("%s: %w", action, err)
+}
+
+// historyHandlers returns the handler of the history method.
+//
+// Parameters:
+//   - plays: the instance's history, which clears the plays.
+//
+// Returns:
+//   - map[string]handler: the handler by method name.
+func historyHandlers(plays HistoryKeeper) map[string]handler {
+	return map[string]handler{
+		methodHistoryClear: func(ctx context.Context, _ json.RawMessage) (any, error) {
+			cleared, err := plays.Clear(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("clear history: %w", err)
+			}
+
+			return historyClearedResult{Cleared: cleared}, nil
+		},
+	}
 }

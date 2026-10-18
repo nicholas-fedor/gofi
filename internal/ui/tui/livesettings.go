@@ -58,14 +58,14 @@ const (
 var _ settingReader = (*settings.Settings)(nil)
 
 // forwardSettings hands the program a settingsChangedMsg, a localSearchMsg and a coverArtMsg
-// after each change of the settings, until changes closes as its context ends. Changes made
-// while the program is busy collapse into one, and each message carries the settings as they are
-// when it is sent, so the TUI only ever sees the latest. A failed read is logged and sends
-// nothing, the other reads still send their messages, and the next change reads again. The TUI writes no settings in
-// answer: it follows them, as it follows the playback state.
+// after each change of the settings, until ctx ends or changes closes as its own context ends.
+// Changes made while the program is busy collapse into one, and each message carries the
+// settings as they are when it is sent, so the TUI only ever sees the latest. A failed read is
+// logged and sends nothing, the other reads still send their messages, and the next change reads
+// again. The TUI writes no settings in answer: it follows them, as it follows the playback state.
 //
 // Parameters:
-//   - ctx: bounds the reads.
+//   - ctx: bounds the forwarding and the reads.
 //   - cfg: the settings.
 //   - changes: the change signal, such as [settings.Settings.Changes] gives it, taken before the
 //     model read the settings so that no change goes unseen.
@@ -74,7 +74,16 @@ var _ settingReader = (*settings.Settings)(nil)
 func forwardSettings(
 	ctx context.Context, cfg settingReader, changes <-chan struct{}, send func(tea.Msg), log *zerolog.Logger,
 ) {
-	for range changes {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case _, ok := <-changes:
+			if !ok {
+				return
+			}
+		}
+
 		pick, err := readPick(ctx, cfg)
 		if err != nil {
 			log.Warn().Err(err).Msg("could not read the theme settings")

@@ -5,6 +5,8 @@ package tui
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -18,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
 
 // forwardRate is the sample rate of the forwarding tests' controller.
@@ -109,24 +110,38 @@ func TestBridge(t *testing.T) {
 	bridge(t.Context(), ctrl, reports, func(tea.Msg) { assert.Fail(t, "a stopped controller sends no state") })
 }
 
-// TestForwardTitles covers the forwarding of station titles ending with its context, and with
-// the controller, which stops taking titles.
-func TestForwardTitles(t *testing.T) {
+// TestRunError covers the program's exit error: a clean quit and a kill are no failure, while a
+// recovered panic, which bubbletea reports as a kill, and any other error fail the run.
+func TestRunError(t *testing.T) {
 	t.Parallel()
 
-	ctrl, stop := runController(t)
-	titles := radio.NewTitles()
-	ctx, cancel := context.WithCancel(t.Context())
+	// tests lists each exit error and whether the run fails.
+	tests := []struct {
+		// err is the error the program returned.
+		err error
+		// name names the case.
+		name string
+		// fails reports whether the run fails.
+		fails bool
+	}{
+		{name: "clean quit", err: nil, fails: false},
+		{name: "killed", err: tea.ErrProgramKilled, fails: false},
+		{name: "panic", err: fmt.Errorf("%w: %w", tea.ErrProgramKilled, tea.ErrProgramPanic), fails: true},
+		{name: "other", err: errors.New("terminal gone"), fails: true},
+	}
 
-	var wg sync.WaitGroup
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	wg.Go(func() { forwardTitles(ctx, titles, ctrl) })
-	titles.Set("station", "On air")
-	cancel()
-	wg.Wait()
+			err := runError(tt.err)
+			if !tt.fails {
+				require.NoError(t, err)
 
-	stop()
-	wg.Go(func() { forwardTitles(t.Context(), titles, ctrl) })
-	titles.Set("station", "Next")
-	wg.Wait()
+				return
+			}
+
+			require.ErrorIs(t, err, tt.err)
+		})
+	}
 }

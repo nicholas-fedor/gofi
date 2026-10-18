@@ -43,7 +43,7 @@ func TestReadLocalSearch(t *testing.T) {
 	assert.True(t, on)
 
 	_, err = readLocalSearch(t.Context(), fixedReader{text: "maybe"})
-	require.ErrorContains(t, err, searchLocalKey)
+	require.ErrorContains(t, err, settings.SearchLocalKey)
 
 	_, err = readLocalSearch(t.Context(), failingReader{})
 	require.ErrorIs(t, err, errUnreadable)

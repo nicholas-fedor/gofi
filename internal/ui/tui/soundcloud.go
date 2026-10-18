@@ -10,19 +10,31 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 )
+
+// soundcloudManager starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud
+// sources they approve, signs in to a source again, and renames one, handing back the
+// connection of each source it adds or signs in to again, as [soundcloud.Manager] does.
+type soundcloudManager interface {
+	soundclouddialog.Adder[soundcloud.Connection]
+	soundclouddialog.Renamer
+}
 
 // soundcloudAdmin hands the SoundCloud dialogs the sources the TUI lists, from the connections
 // the SoundCloud manager makes as it adds the SoundCloud sources and signs in to them again.
 type soundcloudAdmin struct {
-	*soundcloud.Manager
+	soundcloudManager
 }
 
 // soundcloudHost is what the sidebar names a SoundCloud source's host.
 const soundcloudHost = "soundcloud.com"
 
-// The adapter serves the SoundCloud dialogs.
-var _ soundcloudAdder = soundcloudAdmin{Manager: nil}
+// The manager makes the connections, and the adapter serves the SoundCloud dialogs.
+var (
+	_ soundcloudManager = (*soundcloud.Manager)(nil)
+	_ soundcloudAdder   = soundcloudAdmin{soundcloudManager: nil}
+)
 
 // AddSoundCloud waits for the sign-in's approval, then adds the source of the account, as
 // [soundcloud.Manager.AddSoundCloud] does.
@@ -35,7 +47,7 @@ var _ soundcloudAdder = soundcloudAdmin{Manager: nil}
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the add's failure.
 func (a soundcloudAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Link) (Source, error) {
-	return listedSoundCloud(a.Manager.AddSoundCloud(ctx, link))
+	return listedSoundCloud(a.soundcloudManager.AddSoundCloud(ctx, link))
 }
 
 // RelinkSoundCloud waits for the sign-in's approval, then keeps it for the source with key, as
@@ -50,7 +62,7 @@ func (a soundcloudAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Lin
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the relink's failure.
 func (a soundcloudAdmin) RelinkSoundCloud(ctx context.Context, key string, link *soundcloud.Link) (Source, error) {
-	return listedSoundCloud(a.Manager.RelinkSoundCloud(ctx, key, link))
+	return listedSoundCloud(a.soundcloudManager.RelinkSoundCloud(ctx, key, link))
 }
 
 // listedSoundCloud returns the source the TUI lists for the connection a SoundCloud manager call

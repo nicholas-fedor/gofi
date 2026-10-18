@@ -264,7 +264,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	}
 
 	ctrl := tuimocks.NewMockControls(t)
-	m := NewModel(t.Context(), ctrl, &Options{
+	m := newModel(t.Context(), ctrl, &modelOptions{
 		Sources: lineup, Log: zerolog.Nop(), Theme: "gofi", Appearance: "dark", Themes: themes,
 	})
 

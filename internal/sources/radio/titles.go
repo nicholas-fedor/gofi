@@ -6,7 +6,15 @@ package radio
 import (
 	"context"
 	"sync"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
+
+// TitleSetter shows what a station says is on air, as the playback controller does.
+type TitleSetter interface {
+	// SetStreamTitle shows title for the stream ref of source.
+	SetStreamTitle(ctx context.Context, source, ref, title string) error
+}
 
 // Titles passes station titles from stream readers to whoever shows them. Set never blocks, so
 // readers on read-ahead goroutines can call it. Next waits for the latest title, so a slow
@@ -28,6 +36,26 @@ type Titles struct {
 //   - *Titles: the box.
 func NewTitles() *Titles {
 	return &Titles{signal: make(chan struct{}, 1), ref: "", title: "", mu: sync.Mutex{}}
+}
+
+// Forward hands each title to ctrl until ctx ends or ctrl takes no more titles, as a stopped
+// controller does once the run is ending.
+//
+// Parameters:
+//   - ctx: cancellation for the forwarding.
+//   - ctrl: shows the titles, such as the playback controller.
+func (t *Titles) Forward(ctx context.Context, ctrl TitleSetter) {
+	for {
+		ref, title, ok := t.Next(ctx)
+		if !ok {
+			return
+		}
+
+		err := ctrl.SetStreamTitle(ctx, sources.RadioKey, ref, title)
+		if err != nil {
+			return
+		}
+	}
 }
 
 // Next waits for the latest title.

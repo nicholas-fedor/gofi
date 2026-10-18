@@ -72,7 +72,7 @@ func TestForwardSettings(t *testing.T) {
 	_, err = cfg.Set(ctx, appearanceSetting, []string{theme.ModeLight})
 	require.NoError(t, err)
 
-	_, err = cfg.Set(ctx, searchLocalKey, []string{"false"})
+	_, err = cfg.Set(ctx, settings.SearchLocalKey, []string{"false"})
 	require.NoError(t, err)
 
 	_, err = cfg.Set(ctx, coverArtKey, []string{"sixel"})

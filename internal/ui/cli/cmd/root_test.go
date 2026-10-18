@@ -5,6 +5,7 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"os"
 	"testing"
@@ -21,12 +22,29 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
+// refusePlayer returns a player that fails the test when the root command starts it.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - Player: the player.
+func refusePlayer(t *testing.T) Player {
+	t.Helper()
+
+	return func(context.Context, string, string) error {
+		assert.Fail(t, "the player started")
+
+		return nil
+	}
+}
+
 // TestNewRootCmd covers the persistent flags and their defaults. Every case in it stops before
-// the root command runs, because running it starts the TUI.
+// the root command runs, because running it starts the player.
 func TestNewRootCmd(t *testing.T) {
 	t.Parallel()
 
-	root := NewRootCmd(accounts.Connector{})
+	root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
 
 	assert.Equal(t, "gofi", root.Use)
 	assert.True(t, root.SilenceUsage)
@@ -39,7 +57,7 @@ func TestNewRootCmd(t *testing.T) {
 }
 
 // TestRootRejects covers arguments and flags the root command refuses before it would start
-// the TUI.
+// the player.
 func TestRootRejects(t *testing.T) {
 	t.Parallel()
 
@@ -58,7 +76,7 @@ func TestRootRejects(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := NewRootCmd(accounts.Connector{})
+			root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
 			root.SetArgs(tt.args)
 			root.SetOut(io.Discard)
 			root.SetErr(io.Discard)
@@ -70,13 +88,13 @@ func TestRootRejects(t *testing.T) {
 	}
 }
 
-// TestRootHelp covers printing help, which returns without starting the TUI.
+// TestRootHelp covers printing help, which returns without starting the player.
 func TestRootHelp(t *testing.T) {
 	t.Parallel()
 
 	var out bytes.Buffer
 
-	root := NewRootCmd(accounts.Connector{})
+	root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
 	root.SetArgs([]string{"--help"})
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -93,10 +111,31 @@ func TestRootRunsSubcommand(t *testing.T) {
 
 	var out bytes.Buffer
 
-	root := NewRootCmd(accounts.Connector{})
+	root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
 	root.SetArgs([]string{"version"})
 	root.SetOut(&out)
 
 	require.NoError(t, root.ExecuteContext(t.Context()))
 	assert.Regexp(t, `^gofi \S+`, out.String())
+}
+
+// TestRootStartsPlayer covers the root command without a subcommand, which starts the player with
+// the data directory and the log level its flags give.
+func TestRootStartsPlayer(t *testing.T) {
+	t.Parallel()
+
+	var dataDir, logLevel string
+
+	root := NewRootCmd(accounts.Connector{}, func(_ context.Context, dir, level string) error {
+		dataDir, logLevel = dir, level
+
+		return nil
+	})
+	root.SetArgs([]string{"--data-dir", "/srv/gofi", "--debug"})
+	root.SetOut(io.Discard)
+	root.SetErr(io.Discard)
+
+	require.NoError(t, root.ExecuteContext(t.Context()))
+	assert.Equal(t, "/srv/gofi", dataDir)
+	assert.Equal(t, "debug", logLevel)
 }

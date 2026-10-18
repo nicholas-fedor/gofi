@@ -41,7 +41,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 
 	var out bytes.Buffer
 
-	root := cmd.NewRootCmd(accounts.Connector{})
+	root := cmd.NewRootCmd(accounts.Connector{}, nil)
 	root.SetArgs(append([]string{"--data-dir", data}, args...))
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -76,7 +76,10 @@ func serve(t *testing.T, data string) (*mocks.MockController, *mocks.MockResolve
 
 	var wg sync.WaitGroup
 
-	srv := ipc.NewServer(ctrl, items, mocks.NewMockConfigurer(t), mocks.NewMockKeeper(t), &log)
+	srv := ipc.NewServer(&ipc.ServerOptions{
+		Ctrl: ctrl, Items: items, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
 
 	wg.Go(func() { _ = srv.Serve(ctx, ln) })
 
@@ -193,7 +196,7 @@ func TestStatusFollowStops(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		root := cmd.NewRootCmd(accounts.Connector{})
+		root := cmd.NewRootCmd(accounts.Connector{}, nil)
 		root.SetArgs(append([]string{"--data-dir", t.TempDir()}, args...))
 		root.SetOut(io.Discard)
 		root.SetErr(io.Discard)

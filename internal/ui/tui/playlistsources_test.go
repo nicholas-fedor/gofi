@@ -43,7 +43,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 
 	assert.NotEqual(t, sources.PlaylistsKey, set.playlistSources()[0].Key, "no gofi without its library")
 
-	set.own = ownSource(&Options{Playlists: ownTestLibrary(t)})
+	set.own = ownSource(&modelOptions{Playlists: ownTestLibrary(t)})
 
 	keys := make([]string, 0, len(set.list)+1)
 	for _, src := range set.playlistSources() {
