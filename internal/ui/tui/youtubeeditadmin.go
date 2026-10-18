@@ -38,7 +38,7 @@ func (a *accountAdmin) EditYouTube(ctx context.Context, key, name string, login 
 	)
 
 	if login.Google {
-		creds, err = a.creds.get(ctx)
+		creds, err = a.creds.Open(ctx)
 		if err != nil {
 			return Source{}, err
 		}
@@ -71,7 +71,7 @@ func (a *accountAdmin) YouTubeClient(ctx context.Context, key string) (secrets.S
 		return secrets.Secret{}, err
 	}
 
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return secrets.Secret{}, err
 	}
@@ -111,7 +111,7 @@ func (a *accountAdmin) EditYouTubeGoogle(
 	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return Source{}, err
 	}

@@ -5,13 +5,22 @@ package theme
 
 import (
 	"image/color"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
+
+// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
+// keeper's reads of the home directory never touch the user's own.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // TestEncodeParseRoundTrip covers Encode and Parse round-tripping every built-in theme, the
 // Terminal theme's ANSI and default colors among them.

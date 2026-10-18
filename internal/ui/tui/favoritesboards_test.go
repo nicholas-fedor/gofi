@@ -213,7 +213,17 @@ func favoriteRadioView(t *testing.T, st *playback.State) *radio.State {
 		listed[i].Favorite = slices.Contains([]string{"SomaFM · Groove Salad", "NTS Radio 1", "FIP"}, listed[i].Name)
 	}
 
-	sortFavoritesFirst(listed)
+	// The stations library lists the favorites first, each group keeping its order.
+	slices.SortStableFunc(listed, func(a, b radio.Station) int {
+		switch {
+		case a.Favorite == b.Favorite:
+			return 0
+		case a.Favorite:
+			return -1
+		default:
+			return 1
+		}
+	})
 	require.True(t, listed[1].Favorite)
 
 	return radioViewOf(t, st, listed, 1)

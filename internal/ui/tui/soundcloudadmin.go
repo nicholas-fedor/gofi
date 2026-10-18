@@ -45,7 +45,7 @@ func (a *accountAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Link)
 	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return Source{}, err
 	}
@@ -86,7 +86,7 @@ func (a *accountAdmin) RelinkSoundCloud(ctx context.Context, key string, link *s
 	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return Source{}, err
 	}
@@ -135,7 +135,7 @@ func (a *accountAdmin) RenameSoundCloud(ctx context.Context, key, name string) (
 //   - *soundcloud.Link: the sign-in, which the caller closes.
 //   - error: the secrets store failure, or as [soundcloud.StartAt] returns.
 func (a *accountAdmin) StartSoundCloud(ctx context.Context, id, secret secrets.Secret) (*soundcloud.Link, error) {
-	_, err := a.creds.get(ctx)
+	_, err := a.creds.Open(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +155,7 @@ func (a *accountAdmin) StartSoundCloud(ctx context.Context, id, secret secrets.S
 //   - error: the secrets store failure, [accounts.ErrNoAccount], or as [soundcloud.StartAgain]
 //     returns.
 func (a *accountAdmin) StartSoundCloudAgain(ctx context.Context, key string) (*soundcloud.Link, error) {
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return nil, err
 	}

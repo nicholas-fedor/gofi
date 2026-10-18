@@ -21,6 +21,17 @@ type Keeper interface {
 	LibraryScanner
 }
 
+// Keepers is the [Keeper] of an instance whose sources in search, stations and index each have
+// their own keeper.
+type Keepers struct {
+	SourcePicker
+	StationKeeper
+	LibraryScanner
+}
+
+// The keepers together make the changes the source, radio and library methods ask for.
+var _ Keeper = Keepers{SourcePicker: nil, StationKeeper: nil, LibraryScanner: nil}
+
 // keepError turns the failure of a change the keeper makes into its wire form: a name nothing
 // has, a name taken, a value the change does not take, or no music folders to scan is the
 // client's mistake, and anything else failed in the instance.

@@ -9,8 +9,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -18,6 +22,33 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
+
+// StationEditor adds, changes and removes the radio stations the Radio view lists, and reads the
+// playlists its Import dialog names. Its calls run outside the update loop.
+type StationEditor interface {
+	// AddStation adds a station with the details known of it.
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
+	// UpdateStation changes the name, the stream URL, the genre and the country of the station
+	// with name.
+	UpdateStation(ctx context.Context, name string, change stations.Change) error
+	// RemoveStation removes the station with name.
+	RemoveStation(ctx context.Context, name string) error
+	// ReadPlaylist reads the stations of the M3U or PLS playlist at path, which may start with ~.
+	ReadPlaylist(ctx context.Context, path string) ([]stations.Entry, error)
+	// ImportStations adds the stations of a playlist, leaving out each whose name a station has.
+	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
+}
+
+// stationAdder adds the stations the Radio view's Browse finds, through the Radio view's
+// editor.
+type stationAdder interface {
+	// AddStation adds a station with the details known of it.
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
+}
+
+// stationsChangedMsg tells the model that a gofi radio command changed the stations while the TUI
+// runs.
+type stationsChangedMsg struct{}
 
 // Toast copy of the Radio view. No board shows it.
 const (
@@ -33,12 +64,24 @@ const (
 	importedCopy = " added"
 )
 
+// The stations library keeps the stations the Radio view changes. The first run's setup adds the
+// stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
+var (
+	_ StationEditor          = (*stations.Library)(nil)
+	_ stationAdder           = StationEditor(nil)
+	_ stationdialog.Adder    = LibrarySetup(nil)
+	_ stationdialog.Adder    = StationEditor(nil)
+	_ stationdialog.Editor   = StationEditor(nil)
+	_ stationdialog.Remover  = StationEditor(nil)
+	_ stationimport.Importer = StationEditor(nil)
+)
+
 // newRadioView returns the Radio view of a model: it lists the stations list returns, and plays
 // them and adds them to the queue through the model's controller.
 //
 // Parameters:
 //   - model: the model.
-//   - list: lists the stations, such as a [radioStore]'s Stations.
+//   - list: lists the stations, such as the one [radioRows] returns.
 //
 // Returns:
 //   - *radio.State: the view, before it first opens.
@@ -46,6 +89,49 @@ func newRadioView(model *Model, list func(ctx context.Context) ([]radio.Station,
 	return radio.New(radio.Deps{
 		Stations: list, Ctrl: model.ctrl, Call: model.call, Run: model.run, Now: time.Now, Log: &model.log,
 	})
+}
+
+// radioRows returns how the Radio view lists the stations the options' store holds: the
+// favorites first and then the others, each by name, each with what decodes its stream, which
+// follows its codec and whether ffmpeg is installed. A model built without a store, as the
+// tests build it, lists no stations.
+//
+// Parameters:
+//   - opts: the options, with the store, the favorites and the ffmpeg decoder.
+//
+// Returns:
+//   - func(context.Context) ([]radio.Station, error): lists the stations.
+func radioRows(opts *Options) func(ctx context.Context) ([]radio.Station, error) {
+	if opts.Store == nil {
+		return func(context.Context) ([]radio.Station, error) { return nil, nil }
+	}
+
+	var favs stations.Favorites
+
+	if opts.Favorites != nil {
+		favs = opts.Favorites
+	}
+
+	lib, ff := stations.NewLibrary(opts.Store, favs), opts.FFmpeg
+
+	return func(ctx context.Context) ([]radio.Station, error) {
+		listed, err := lib.Stations(ctx)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // stations errors already say what failed.
+		}
+
+		rows := make([]radio.Station, 0, len(listed))
+
+		for i := range listed {
+			row := radio.Listed(&listed[i].Station, audio.DecoderFor(listed[i].Codec, ff))
+
+			row.Favorite = listed[i].Favorite
+
+			rows = append(rows, row)
+		}
+
+		return rows, nil
+	}
 }
 
 // drawRadioTab draws the Radio view's panel, or Browse in its place while it shows, with the

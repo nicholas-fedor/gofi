@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -16,17 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 )
-
-// secretsHolder holds the secrets store of the running gofi: the one opened at startup, or the
-// one opened when a flow first needs it. It is safe for concurrent use.
-type secretsHolder struct {
-	// store is the open store, or nil.
-	store secrets.Store
-	// open opens the store, or is nil when it cannot be opened while the TUI runs.
-	open func(ctx context.Context) (secrets.Store, error)
-	// mu guards store.
-	mu sync.Mutex
-}
 
 // Server names the add flows give, from the source name rules.
 const (
@@ -38,18 +26,6 @@ const (
 
 // The admin adds the Subsonic servers the dialogs ask for.
 var _ subsonicdialog.Adder = (*accountAdmin)(nil)
-
-// newSecretsHolder returns a holder of store, or of the store open opens when one is needed.
-//
-// Parameters:
-//   - store: the store opened at startup, or nil.
-//   - open: opens the store, or nil.
-//
-// Returns:
-//   - *secretsHolder: the holder.
-func newSecretsHolder(store secrets.Store, open func(ctx context.Context) (secrets.Store, error)) *secretsHolder {
-	return &secretsHolder{store: store, open: open, mu: sync.Mutex{}}
-}
 
 // AddSubsonic logs in to a Subsonic server and adds it through [subsonic.Add], named
 // after the software it runs, then builds its server and registers its playback source as
@@ -70,7 +46,7 @@ func newSecretsHolder(store secrets.Store, open func(ctx context.Context) (secre
 func (a *accountAdmin) AddSubsonic(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
 ) (accounts.Connection, subsonic.Login, error) {
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return accounts.Connection{}, subsonic.Login{}, err
 	}
@@ -174,51 +150,6 @@ func (a *accountAdmin) freeName(ctx context.Context, base string) (string, error
 	}
 
 	return name, nil
-}
-
-// get returns the secrets store, opening it the first time when startup did not. A store that
-// fails to open is asked again next time, as a keyring unlocked since may then answer.
-//
-// Parameters:
-//   - ctx: bounds opening the store.
-//
-// Returns:
-//   - secrets.Store: the store.
-//   - error: [secrets.ErrNotOpen] when the store cannot be opened while the TUI runs, or the failure
-//     to open it.
-//
-//nolint:ireturn // The secrets backend is chosen at run time.
-func (h *secretsHolder) get(ctx context.Context) (secrets.Store, error) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	if h.store != nil {
-		return h.store, nil
-	}
-
-	if h.open == nil {
-		return nil, secrets.ErrNotOpen
-	}
-
-	store, err := h.open(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	h.store = store
-
-	return store, nil
-}
-
-// keep holds store from now on, in place of the store open opens.
-//
-// Parameters:
-//   - store: the store.
-func (h *secretsHolder) keep(store secrets.Store) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	h.store = store
 }
 
 // serverName returns the source name for a server that names its software: the software's name

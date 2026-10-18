@@ -58,7 +58,7 @@ func newYouTubeAdmin(t *testing.T, opts *googletest.Options) *youtubeAdminFixtur
 	paste := newLinkHolder(nil)
 
 	admin := newAccountAdmin(&adminDeps{
-		creds: creds, open: nil, registry: registry, connector: testConnector(), http: api.Client(), queue: nil, db: db,
+		creds: secrets.NewHolder(creds, nil, nil), registry: registry, connector: testConnector(), http: api.Client(), queue: nil, db: db,
 		cfg: settings.New(db, settings.Builtin()), plexTV: "",
 		videos: videoTools{find: anyYtdlp, probe: nil, paste: paste, poll: time.Millisecond},
 	})
@@ -194,9 +194,9 @@ func TestAccountAdminYouTubeGoogleNoStore(t *testing.T) {
 	t.Parallel()
 
 	f := newYouTubeAdmin(t, &googletest.Options{})
-	f.admin.creds = newSecretsHolder(nil, func(context.Context) (secrets.Store, error) {
+	f.admin.creds = secrets.NewHolder(nil, func(context.Context) (secrets.Store, error) {
 		return nil, secrets.ErrUnavailable
-	})
+	}, nil)
 
 	_, err := f.admin.StartYouTube(t.Context(), secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))

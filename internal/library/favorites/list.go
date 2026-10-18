@@ -21,6 +21,41 @@ import (
 // favoriteColumns lists the columns scanFavorite reads, in order.
 const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, year, duration_ms, station_added, added`
 
+// The library marks the favorites among the stations the stations library lists.
+var _ stations.Favorites = (*Library)(nil)
+
+// FavoriteStations reports which of the stations with ids are favorites, as [Library.Is] tells
+// it of their keys, so a listing of the stations can mark them and list them first.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - ids: the stations' IDs.
+//
+// Returns:
+//   - map[int64]bool: true for each station that is a favorite. One that is not has no entry.
+//   - error: the query failure.
+func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]bool, error) {
+	keys := make([]Key, 0, len(ids))
+	for _, id := range ids {
+		keys = append(keys, StationKey(id))
+	}
+
+	found, err := l.Is(ctx, keys)
+	if err != nil {
+		return nil, err
+	}
+
+	marked := make(map[int64]bool, len(found))
+
+	for i, id := range ids {
+		if found[keys[i]] {
+			marked[id] = true
+		}
+	}
+
+	return marked, nil
+}
+
 // Is reports which of a page of rows are favorites, in one query however many there are, so a
 // listing can mark its rows as it shows them. A station is a favorite while the station that has
 // its ID is the one marked, not a later one that took the ID of a removed station. A station's

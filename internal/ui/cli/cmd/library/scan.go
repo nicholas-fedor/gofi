@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -40,7 +39,8 @@ var (
 )
 
 // ScanLibrary indexes the folders the session's settings hold, or the OS music folder when they
-// hold none, reading the formats only ffmpeg decodes when it is installed.
+// hold none, through [local.Indexer.ScanLibrary], reading the formats only ffmpeg decodes when
+// it is installed.
 //
 // Parameters:
 //   - ctx: bounds the count and the scan.
@@ -50,30 +50,17 @@ var (
 //   - local.Result: what the scan found.
 //   - error: [local.ErrNoFolders], or the settings or scan failure.
 func (s sessionScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error) {
-	folders, err := s.sess.Settings.Paths(ctx, "library.paths")
-	if err != nil {
-		return local.Result{}, fmt.Errorf("read library folders: %w", err)
-	}
-
-	roots, err := local.Roots(folders, dirs.Music())
-	if err != nil {
-		return local.Result{}, err //nolint:wrapcheck // The error says what to set.
-	}
-
-	scanner := local.NewScanner(s.sess.Store)
-
 	// ffmpeg only reads lengths for the scan, so its output rate does not matter here.
 	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
-	if err == nil {
-		scanner.UseFFmpeg(ff)
-	}
-
-	res, err := scanner.ScanCounted(ctx, roots, progress)
 	if err != nil {
-		return local.Result{}, fmt.Errorf("scan library: %w", err)
+		ff = nil
 	}
 
-	return res, nil
+	indexer := local.NewIndexer(&local.IndexerOptions{
+		DB: s.sess.Store, Settings: s.sess.Settings, FFmpeg: ff, Log: nil, Progress: nil, Scanned: nil,
+	})
+
+	return indexer.ScanLibrary(ctx, progress) //nolint:wrapcheck // The indexer's errors say what failed.
 }
 
 // scanLibrary indexes the configured folders, or the OS music folder when none are set. It

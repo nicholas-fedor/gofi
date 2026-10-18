@@ -3760,6 +3760,8 @@ linters:
         - .WithStack(
         # sources.SignInError makes a source's sentinel errors, as errors.New does.
         - .SignInError(
+        # secrets.Holder hands back the secrets store's own errors, which say what failed.
+        - secrets.Holder).Open(
       # An array of strings that specify regular expressions of signatures to ignore.
       # Default: []
       # ignore-sig-regexps:

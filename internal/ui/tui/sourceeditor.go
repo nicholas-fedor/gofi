@@ -178,7 +178,7 @@ func (a *accountAdmin) RenameSource(ctx context.Context, key, name string) (acco
 func (a *accountAdmin) StartJellyfinEdit(
 	ctx context.Context, key, rawURL string,
 ) (*jellyfin.QuickConnect, error) {
-	_, err := a.creds.get(ctx)
+	_, err := a.creds.Open(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func (a *accountAdmin) TestSubsonicEdit(
 		return a.TestSubsonic(ctx, edit.URL, edit.User, edit.Password)
 	}
 
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return subsonic.Login{}, err
 	}
@@ -298,7 +298,7 @@ func (a *accountAdmin) editAccount(
 func (a *accountAdmin) editServer(
 	ctx context.Context, key, name string, update accountUpdate,
 ) (accounts.Connection, error) {
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return accounts.Connection{}, err
 	}

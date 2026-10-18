@@ -25,7 +25,7 @@ import (
 func (a *accountAdmin) AddPlex(
 	ctx context.Context, link *plex.Link, server *plex.Resource,
 ) (accounts.Connection, error) {
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return accounts.Connection{}, err
 	}
@@ -81,7 +81,7 @@ func (a *accountAdmin) RelinkPlex(ctx context.Context, key string, link *plex.Li
 //   - *plex.Link: the sign-in, with its code.
 //   - error: the secrets store failure, or the call failure.
 func (a *accountAdmin) StartPlex(ctx context.Context) (*plex.Link, error) {
-	_, err := a.creds.get(ctx)
+	_, err := a.creds.Open(ctx)
 	if err != nil {
 		return nil, err
 	}

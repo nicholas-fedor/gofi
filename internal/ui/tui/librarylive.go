@@ -7,9 +7,28 @@ import (
 	"context"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 )
+
+// scanProgressMsg tells the model how far a whole scan of the music folders has come, which the
+// Local card shows in place of its status while the scan runs.
+type scanProgressMsg struct {
+	// percent is how far the scan has come, from 0 to 100.
+	percent int
+	// running reports whether the scan runs. The last message of a scan says it ended.
+	running bool
+}
+
+// libraryWatchMsg tells the model how the running gofi keeps the music folders current, which
+// the Local card's details show.
+type libraryWatchMsg struct {
+	// status is how the folders are kept current.
+	status watch.Status
+}
 
 // localCountMsg delivers how many albums, artists and tracks the local files hold, at startup and
 // after a scan changed the index.
@@ -90,4 +109,29 @@ func (m *Model) relistLocal() tea.Cmd {
 	m.lineup.refresh()
 
 	return tea.Batch(m.view.albums.Load(), m.reloadDetail(), m.reopenTab())
+}
+
+// watchLibrary keeps the index of the music folders current until ctx ends: the watch rescans
+// them once the TUI is up, watches them, and follows the library settings, and tells the TUI
+// how it keeps them current. The rescans go through the indexer's turn, so they never run at
+// once with a scan the first run or gofi library scan starts, and the indexer tells the TUI of
+// each rescan that changed the index.
+//
+// Parameters:
+//   - ctx: the lifetime of the watch.
+//   - cfg: the settings, which hold the music folders and how to watch them.
+//   - indexer: rescans the folders.
+//   - send: hands a message to the TUI, such as [tea.Program.Send], which waits until the TUI
+//     runs.
+//   - log: the logger for the watch.
+func watchLibrary(
+	ctx context.Context, cfg *settings.Settings, indexer watch.Indexer, send func(tea.Msg), log *zerolog.Logger,
+) {
+	watcher := watch.New(&watch.Options{
+		Indexer: indexer, Settings: cfg, Log: log,
+		Report: func(status watch.Status) { send(libraryWatchMsg{status: status}) },
+	})
+
+	// The watch follows the settings from before it reads them, so it misses no change.
+	watcher.Run(ctx, cfg.Changes(ctx))
 }

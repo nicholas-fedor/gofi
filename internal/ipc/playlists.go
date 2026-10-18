@@ -139,8 +139,11 @@ var playlistRefusals = []error{
 	playlists.ErrNothingPlaying, playlists.ErrQueueEmpty, playlists.ErrBadPick,
 }
 
-// The library keeps the instance's playlists.
-var _ PlaylistKeeper = (*playlists.Library)(nil)
+// The library keeps the instance's playlists, and so does the keeper that tells of each change.
+var (
+	_ PlaylistKeeper = (*playlists.Library)(nil)
+	_ PlaylistKeeper = playlists.Keeper{}
+)
 
 // UsePlaylists adds the playlist methods, whose changes keeper makes. Call it before Serve.
 //

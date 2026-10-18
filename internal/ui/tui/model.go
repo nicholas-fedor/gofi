@@ -117,9 +117,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.nextList = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: nil})
 	model.view.search = newSearchView(ctx, model)
 
-	stationsOf := radioStore{db: opts.Store, favs: opts.Favorites, ff: opts.FFmpeg}
-
-	model.view.radio = newRadioView(model, stationsOf.Stations)
+	model.view.radio = newRadioView(model, radioRows(opts))
 	model.view.browse = newBrowseView(ctx, model)
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsView(model)

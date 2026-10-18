@@ -192,3 +192,22 @@ func TestReadInterface(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, interfaceSettings{theme: "nord", appearance: theme.ModeLight, coverArt: "sixel", mouse: false}, ui)
 }
+
+// TestRadioReload covers the Radio view listing the stations again after a gofi radio command
+// changed them, once it has listed them, and leaving the list to its first opening otherwise.
+func TestRadioReload(t *testing.T) {
+	t.Parallel()
+
+	m, _ := fullTestModel(t)
+
+	_, cmd := m.Update(stationsChangedMsg{})
+	assert.Nil(t, cmd, "a Radio view that never listed its stations lists them when it opens")
+
+	drain(t, m, m.view.radio.Load())
+
+	_, cmd = m.Update(stationsChangedMsg{})
+	require.NotNil(t, cmd)
+
+	_, ok := m.view.radio.Update(cmd())
+	assert.True(t, ok, "the view lists the stations again")
+}

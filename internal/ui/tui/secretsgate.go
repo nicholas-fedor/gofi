@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
@@ -91,6 +92,13 @@ const (
 	flowSoundCloud
 )
 
+// The secrets holder opens the store the flows keep credentials in, and the passphrase prompt
+// takes the terminal the TUI hands over.
+var (
+	_ SecretsKeeper   = (*secrets.Holder)(nil)
+	_ tea.ExecCommand = (*session.PassphrasePrompt)(nil)
+)
+
 // keepSecretsFile hands the terminal to the passphrase prompt of the secrets file, then takes it
 // back. The prompt keeps credentials in the file once it opens.
 //
@@ -101,7 +109,7 @@ const (
 // Returns:
 //   - tea.Cmd: the prompt, which delivers a secretsKeptMsg.
 func (m *Model) keepSecretsFile(flow serverFlow, picked bool) tea.Cmd {
-	prompt := newSecretsPrompt(m.ctx, m.opts.Secrets.KeepSecretsFile)
+	prompt := session.NewPassphrasePrompt(m.ctx, m.opts.Secrets.KeepSecretsFile)
 
 	return tea.Exec(prompt, func(err error) tea.Msg {
 		return secretsKeptMsg{err: err, flow: flow, picked: picked}

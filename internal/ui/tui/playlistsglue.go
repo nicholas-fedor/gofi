@@ -32,6 +32,10 @@ type playlistsSourceSet struct {
 // add over the socket, so the Playlists view lists them again while it shows them.
 type playlistsChangedMsg struct{}
 
+// historyChangedMsg reports that the history changed: a play counted, or gofi history clear
+// cleared it, so an open Recently played detail lists the plays again.
+type historyChangedMsg struct{}
+
 // ownName is what the Playlists view's source picker and source menu call gofi's own playlists,
 // which no board shows.
 const ownName = sources.PlaylistsKey

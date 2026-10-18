@@ -1,11 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package session
 
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -15,8 +16,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 )
+
+// errStoreDown is a failure of the secrets file other than its passphrase's.
+var errStoreDown = errors.New("store down")
 
 // typedInput returns a pipe that holds lines, one answer each, as typed at a prompt.
 //
@@ -40,10 +43,10 @@ func typedInput(t *testing.T, lines ...string) *os.File {
 	return read
 }
 
-// TestSecretsPromptRun covers the prompt asking again after each failure of the passphrase,
+// TestPassphrasePromptRun covers the prompt asking again after each failure of the passphrase,
 // naming it, until the file opens, giving up after promptAttempts tries, and ending at once on
 // any other failure. The answers reach only the keeper, never the terminal.
-func TestSecretsPromptRun(t *testing.T) {
+func TestPassphrasePromptRun(t *testing.T) {
 	t.Parallel()
 
 	// tests lists the keeper's failures, attempt by attempt, and how the prompt ends.
@@ -58,12 +61,12 @@ func TestSecretsPromptRun(t *testing.T) {
 		shown int
 	}{
 		{name: "first try", fails: []error{nil}, want: nil, shown: 0},
-		{name: "repeat differs", fails: []error{session.ErrPassphraseMismatch, nil}, want: nil, shown: 1},
+		{name: "repeat differs", fails: []error{ErrPassphraseMismatch, nil}, want: nil, shown: 1},
 		{
 			name: "out of tries", want: secrets.ErrWrongPassphrase, shown: 3,
 			fails: []error{secrets.ErrWrongPassphrase, secrets.ErrEmptyPassphrase, secrets.ErrWrongPassphrase},
 		},
-		{name: "store down", fails: []error{errFake}, want: errFake, shown: 0},
+		{name: "store down", fails: []error{errStoreDown}, want: errStoreDown, shown: 0},
 	}
 
 	for _, tt := range tests {
@@ -76,7 +79,7 @@ func TestSecretsPromptRun(t *testing.T) {
 				answers  []string
 			)
 
-			prompt := newSecretsPrompt(t.Context(), func(ctx context.Context, ask secrets.Asker) error {
+			prompt := NewPassphrasePrompt(t.Context(), func(ctx context.Context, ask secrets.Asker) error {
 				answer, err := ask("Secrets passphrase: ")(ctx)
 				require.NoError(t, err)
 
@@ -109,15 +112,15 @@ func TestSecretsPromptRun(t *testing.T) {
 	}
 }
 
-// TestSecretsPromptEnds covers the prompt asking nothing more once its context ends, as after
+// TestPassphrasePromptEnds covers the prompt asking nothing more once its context ends, as after
 // a ctrl+c while the terminal is handed over.
-func TestSecretsPromptEnds(t *testing.T) {
+func TestPassphrasePromptEnds(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	attempts := 0
 
-	prompt := newSecretsPrompt(ctx, func(context.Context, secrets.Asker) error {
+	prompt := NewPassphrasePrompt(ctx, func(context.Context, secrets.Asker) error {
 		attempts++
 		cancel()
 
@@ -129,13 +132,13 @@ func TestSecretsPromptEnds(t *testing.T) {
 	assert.Equal(t, 1, attempts)
 }
 
-// TestSecretsPromptInput covers the prompt reading from the process's own input when the
+// TestPassphrasePromptInput covers the prompt reading from the process's own input when the
 // terminal it is handed is not a file.
-func TestSecretsPromptInput(t *testing.T) {
+func TestPassphrasePromptInput(t *testing.T) {
 	t.Parallel()
 
-	prompt := newSecretsPrompt(t.Context(), func(context.Context, secrets.Asker) error { return errFake })
+	prompt := NewPassphrasePrompt(t.Context(), func(context.Context, secrets.Asker) error { return errStoreDown })
 	prompt.SetStdin(strings.NewReader("ignored"))
 
-	require.ErrorIs(t, prompt.Run(), errFake)
+	require.ErrorIs(t, prompt.Run(), errStoreDown)
 }

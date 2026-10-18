@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -84,7 +83,7 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 		}},
 		Favorites: favs, Store: db, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 		Radio: RadioOptions{
-			Stations: newLibraryAdmin(db, settings.New(db, settings.Builtin()), nil), Directory: dir, Picks: nil,
+			Stations: stations.NewLibrary(db, nil), Directory: dir, Picks: nil,
 		},
 	})
 

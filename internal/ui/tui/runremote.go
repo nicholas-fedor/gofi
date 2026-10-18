@@ -17,11 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
@@ -32,22 +35,32 @@ import (
 type instanceAdmins struct {
 	// accounts changes the sources and adds the servers.
 	accounts *accountAdmin
-	// library keeps the music folders and the stations, and scans the folders.
-	library *libraryAdmin
-	// keeper makes the changes the commands ask for over the socket, and scans the folders for
-	// the Settings view, telling the TUI of each.
-	keeper *instanceKeeper
+	// secrets holds the secrets store the flows keep credentials in, and keeps them in the
+	// encrypted secrets file once the user picks it.
+	secrets *secrets.Holder
+	// scrobble links and unlinks ListenBrainz and Last.fm for the Settings view.
+	scrobble *scrobble.Linker
+	// library keeps the music folders and scans them for the first run, the Settings view, the
+	// commands and the watch of the folders, telling the TUI how the scans go.
+	library *local.Indexer
+	// stations keeps the stations the Radio view and the first run change.
+	stations *stations.Library
+	// stationKeeper makes the changes the gofi radio commands ask for over the socket, telling
+	// the TUI of each, and finds the stations gofi play names.
+	stationKeeper *stations.Keeper
+	// keeper makes the changes the commands ask for over the socket, telling the TUI of each.
+	keeper ipc.Keepers
 	// radio is the radio-browser.info client and the stations played from Browse.
 	radio radioLinks
 	// playlists keeps gofi's own playlists for the commands, telling the TUI of each change, through
 	// the library the Playlists view lists them from.
-	playlists playlistWrites
+	playlists playlists.Keeper
 	// favorites keeps the favorites for the commands, telling the TUI of each change, through the
 	// library the views mark their rows from.
-	favorites favoriteWrites
+	favorites favorites.Keeper
 	// history keeps the plays for the commands and the follower of the plays, telling the TUI of
 	// each change, through the log the Playlists view lists them from.
-	history historyWrites
+	history history.Keeper
 }
 
 // programSender hands messages to the program, which is made after the admins that send them.
@@ -58,10 +71,11 @@ type programSender struct {
 }
 
 // newAdmins returns the admins of the running gofi: the account admin of its sources, the
-// library admin of its music folders and stations, the keeper of the changes the commands and
-// the Settings view ask for, which tells the TUI of each, and the keepers of gofi's own
-// playlists, of the favorites and of the history, which tell the TUI of each change too. gofi's
-// own playlists join the registry as the gofi source.
+// holder of its secrets store, the scrobble linker, the indexer of its music folders, the
+// library and the keeper of its stations, the keepers of the changes the commands ask for, which
+// tell the TUI of each, and the keepers of gofi's own playlists, of the favorites and of the
+// history, which tell the TUI of each change too. gofi's own playlists join the registry as the
+// gofi source.
 //
 // Parameters:
 //   - sess: the session with the settings and the store.
@@ -71,35 +85,49 @@ type programSender struct {
 //     source the add flow adds plays links while none does.
 //   - ctrl: the controller, whose queue loses the songs of a removed source.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
-//   - send: hands the keeper's messages to the TUI, such as [tea.Program.Send].
+//   - send: hands the keepers' messages to the TUI, such as [tea.Program.Send].
 //   - radio: the radio-browser.info client and the stations played from Browse.
+//   - log: the logger for what the rescans of the music folders found.
 //
 // Returns:
 //   - *instanceAdmins: the admins.
 func newAdmins(
 	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *audio.FFmpeg, send func(tea.Msg),
-	radio radioLinks,
+	radio radioLinks, log *zerolog.Logger,
 ) *instanceAdmins {
+	creds := secrets.NewHolder(srcs.creds, openSecretsLater(sess), useSecretsFileLater(sess))
+	client := httpx.NewClient()
 	admins := &instanceAdmins{
+		secrets:  creds,
+		scrobble: scrobble.NewLinker(sess.Store, creds, scrobble.DefaultEndpoints(), client),
 		accounts: newAccountAdmin(&adminDeps{
-			creds: srcs.creds, open: openSecretsLater(sess), registry: srcs.registry, connector: srcs.connector,
-			http: httpx.NewClient(), queue: ctrl,
-			db: sess.Store, cfg: sess.Settings, keepFile: useSecretsFileLater(sess), plexTV: plex.TVBase(),
-			scrobble: scrobble.DefaultEndpoints(), lastfmPoll: lastfmPollEvery,
+			creds: creds, registry: srcs.registry, connector: srcs.connector,
+			http: client, queue: ctrl,
+			db: sess.Store, cfg: sess.Settings, plexTV: plex.TVBase(),
 			videos:           videoTools{find: ytdlp.FindRunner, probe: ytdlp.Probe, paste: srcs.videos.paste, poll: 0},
 			soundcloudListen: soundcloud.ListenAddress,
 		}),
-		library:   newLibraryAdmin(sess.Store, sess.Settings, ff),
-		keeper:    nil,
-		radio:     radio,
-		playlists: playlistWrites{Library: playlists.NewLibrary(sess.Store), send: send},
-		favorites: favoriteWrites{Library: favorites.NewLibrary(sess.Store), send: send},
-		history:   historyWrites{Log: history.NewLog(sess.Store), send: send},
+		library: local.NewIndexer(&local.IndexerOptions{
+			DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: log,
+			Progress: func(percent int, running bool) { send(scanProgressMsg{percent: percent, running: running}) },
+			Scanned:  func(changed bool) { send(libraryScannedMsg{err: nil, changed: changed}) },
+		}),
+		stations:      stations.NewLibrary(sess.Store, nil),
+		stationKeeper: stations.NewKeeper(sess.Store, func() { send(stationsChangedMsg{}) }),
+		keeper:        ipc.Keepers{SourcePicker: nil, StationKeeper: nil, LibraryScanner: nil},
+		radio:         radio,
+		playlists:     playlists.NewKeeper(playlists.NewLibrary(sess.Store), func() { send(playlistsChangedMsg{}) }),
+		favorites:     favorites.NewKeeper(favorites.NewLibrary(sess.Store), func() { send(favoritesChangedMsg{}) }),
+		history:       history.NewKeeper(history.NewLog(sess.Store), func() { send(historyChangedMsg{}) }),
 	}
 
 	srcs.registry.Register(sources.PlaylistsKey, gofi.NewSource(admins.playlists.Library))
 
-	admins.keeper = &instanceKeeper{accounts: admins.accounts, library: admins.library, send: send}
+	admins.keeper = ipc.Keepers{
+		SourcePicker:   searchPicker{accounts: admins.accounts, db: sess.Store, send: send},
+		StationKeeper:  admins.stationKeeper,
+		LibraryScanner: admins.library,
+	}
 
 	return admins
 }
@@ -147,7 +175,7 @@ func listenRemote(ctx context.Context, sess *session.Session, log *zerolog.Logge
 
 // serveRemote answers gofi commands on the socket until ctx is canceled. The commands change the
 // session's own settings, so every watcher of them hears of the change, and the sources in
-// search, the stations and the index through the TUI's admins, which tell the TUI.
+// search, the stations and the index through the running gofi's keepers, which tell the TUI.
 //
 // Parameters:
 //   - ctx: cancellation for the server.
@@ -173,6 +201,23 @@ func (p *programSender) send(msg tea.Msg) {
 	p.program.Send(msg)
 }
 
+// useSecretsFileLater returns how the No keyring available dialog keeps credentials in the
+// encrypted secrets file while the TUI runs: through the session, which creates the file or
+// unlocks it and saves the choice.
+//
+// Parameters:
+//   - sess: the session with the secrets settings and the file's path.
+//
+// Returns:
+//   - func(context.Context, secrets.Asker) (secrets.Store, error): creates or unlocks the file.
+func useSecretsFileLater(sess *session.Session) func(ctx context.Context, ask secrets.Asker) (secrets.Store, error) {
+	opts := secrets.FileOptions{WorkFactor: 0}
+
+	return func(ctx context.Context, ask secrets.Asker) (secrets.Store, error) {
+		return sess.UseSecretsFile(ctx, ask, opts)
+	}
+}
+
 // superviseController runs the playback controller until ctx is canceled, and logs why it stopped
 // if it failed.
 //
@@ -187,11 +232,11 @@ func superviseController(ctx context.Context, ctrl *playback.Controller, log *ze
 	}
 }
 
-// radioOptions returns what the Radio view's dialogs and Browse work with: the library admin,
-// which keeps the stations, and the radio-browser.info client and the picks.
+// radioOptions returns what the Radio view's dialogs and Browse work with: the stations library,
+// and the radio-browser.info client and the picks.
 //
 // Returns:
 //   - RadioOptions: the options.
 func (a *instanceAdmins) radioOptions() RadioOptions {
-	return RadioOptions{Stations: a.library, Directory: a.radio.directory, Picks: a.radio.picks}
+	return RadioOptions{Stations: a.stations, Directory: a.radio.directory, Picks: a.radio.picks}
 }

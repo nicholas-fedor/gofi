@@ -95,7 +95,7 @@ func (a *accountAdmin) AddYouTubeGoogle(
 	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return Source{}, err
 	}
@@ -147,7 +147,7 @@ func (a *accountAdmin) RelinkYouTube(ctx context.Context, key string, link *yout
 	ctx, cancel := accounts.Finishing(ctx)
 	defer cancel()
 
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return Source{}, err
 	}
@@ -183,7 +183,7 @@ func (a *accountAdmin) StartYouTube(ctx context.Context, id, secret secrets.Secr
 		return nil, err
 	}
 
-	_, err = a.creds.get(ctx)
+	_, err = a.creds.Open(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +203,7 @@ func (a *accountAdmin) StartYouTube(ctx context.Context, id, secret secrets.Secr
 //   - error: the secrets store failure, [accounts.ErrNoAccount], or as
 //     [youtube.StartGoogleAgain] returns.
 func (a *accountAdmin) StartYouTubeAgain(ctx context.Context, key string) (*youtube.GoogleLink, error) {
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return nil, err
 	}

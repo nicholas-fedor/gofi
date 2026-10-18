@@ -15,6 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
@@ -58,6 +60,45 @@ type SettingsHooks struct {
 	Desktop doctor.DesktopProbe
 	// Dirs are gofi's directories.
 	Dirs dirs.Dirs
+}
+
+// ThemeKeeper reads the theme files the Import theme dialog names, keeps the themes it imports
+// and the themes the theme editor saves, writes the themes the Settings view exports, and reads
+// the themes directory again for a ui.theme the TUI does not know. Its calls run outside the
+// update loop.
+type ThemeKeeper interface {
+	// ReadTheme reads a theme file for import, with an ID and a name no theme of taken has.
+	ReadTheme(ctx context.Context, path string, taken []*theme.Theme) (*theme.Imported, error)
+	// KeepTheme keeps an imported theme, so the theme picker lists it from now on.
+	KeepTheme(ctx context.Context, th *theme.Theme) error
+	// CreateTheme keeps a theme the theme editor made, in a new file, and returns the file's
+	// path.
+	CreateTheme(ctx context.Context, th *theme.Theme) (string, error)
+	// ReplaceTheme keeps a theme the theme editor changed, over its own file, and returns the
+	// file's path.
+	ReplaceTheme(ctx context.Context, th *theme.Theme) (string, error)
+	// ExportTheme writes a theme as gofi TOML, as gofi theme export does, and returns the path
+	// of the file.
+	ExportTheme(ctx context.Context, th *theme.Theme) (string, error)
+	// LoadThemes reads the themes the themes directory keeps, such as one gofi theme import kept
+	// while the TUI runs.
+	LoadThemes(ctx context.Context) ([]*theme.Theme, error)
+}
+
+// ScrobbleLinker links ListenBrainz and Last.fm for the Settings view, and unlinks them, as the
+// gofi scrobble commands do. Its calls run outside the update loop. Credentials go only to the
+// secrets store, through the scrobble package's own link functions.
+type ScrobbleLinker interface {
+	// ScrobbleStatuses reports each service's link, account and queued plays.
+	ScrobbleStatuses(ctx context.Context) ([]scrobble.Status, error)
+	// LinkListenBrainz checks a ListenBrainz user token and stores it.
+	LinkListenBrainz(ctx context.Context, token secrets.Secret) (string, error)
+	// StartLastfm starts a Last.fm sign-in with the user's own API account.
+	StartLastfm(ctx context.Context, key, secret secrets.Secret) (*scrobble.LastfmLink, error)
+	// WaitLastfm waits for the user to allow gofi on Last.fm, then stores the sign-in.
+	WaitLastfm(ctx context.Context, link *scrobble.LastfmLink) (string, error)
+	// UnlinkScrobble removes a service's credentials, its link and its queued plays.
+	UnlinkScrobble(ctx context.Context, service string) error
 }
 
 // LibraryScanner scans the music folders of the running gofi, as gofi library scan does over
@@ -159,10 +200,14 @@ type Options struct {
 	Welcome bool
 }
 
-// The radio-browser.info client finds the stations, the picks count their plays, and the
-// running gofi's keeper scans the music folders for the Settings view.
+// The radio-browser.info client finds the stations, the picks count their plays, the indexer
+// scans the music folders for the Settings view and keeps what the first run picks with the
+// stations library, the themes directory keeps the imported themes, and the linker links the
+// scrobbling services.
 var (
 	_ StationDirectory = (*browser.Client)(nil)
 	_ ClickNoter       = (*stations.Picks)(nil)
-	_ LibraryScanner   = (*instanceKeeper)(nil)
+	_ LibraryScanner   = (*local.Indexer)(nil)
+	_ ThemeKeeper      = theme.Keeper{}
+	_ ScrobbleLinker   = (*scrobble.Linker)(nil)
 )

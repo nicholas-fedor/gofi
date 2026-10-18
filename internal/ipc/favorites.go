@@ -77,10 +77,13 @@ var favoriteRefusals = []error{
 	stations.ErrNoStation, stations.ErrNotAdded, playlists.ErrNothingPlaying,
 }
 
-// The library keeps the instance's favorites, and the log its plays.
+// The library keeps the instance's favorites, and the log its plays, and so do the keepers that
+// tell of each change.
 var (
 	_ FavoriteKeeper = (*favorites.Library)(nil)
+	_ FavoriteKeeper = favorites.Keeper{}
 	_ HistoryKeeper  = (*history.Log)(nil)
+	_ HistoryKeeper  = history.Keeper{}
 )
 
 // UseFavoritesAndHistory adds the favorite methods, whose changes favs makes, and the history

@@ -6,7 +6,6 @@ package tui
 import (
 	"bytes"
 	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -314,45 +313,13 @@ func TestWithServices(t *testing.T) {
 	assert.Equal(t, []string{"youtube"}, names(withServices(nil, named("youtube"))))
 }
 
-// TestStoreLibraryLinks covers the links a remote command plays: every link's tracks, in order,
-// from the start the first one names, and the failures: no YouTube source, and a link that does
-// not read.
-func TestStoreLibraryLinks(t *testing.T) {
-	t.Parallel()
-
-	tracks := []sources.Track{
-		{Source: "youtube:4", Ref: "nTR4o5Qy9dk", Title: "Night Drive", AlbumRef: "nTR4o5Qy9dk", Duration: time.Minute},
-		{Source: "youtube:4", Ref: "Hw7-lights0", Title: "Highway Lights"},
-	}
-
-	lib := storeLibrary{db: nil, paste: newLinkHolder(fakeLinker{err: nil, tracks: tracks, start: 1})}
-
-	items, start, err := lib.Links(t.Context(), []string{"https://a", "https://b"})
-	require.NoError(t, err)
-	assert.Equal(t, 1, start)
-	require.Len(t, items, 4)
-	assert.Equal(t, tracks[0].Item(), items[0])
-	assert.Equal(t, "Hw7-lights0", items[3].Ref)
-
-	_, _, err = storeLibrary{db: nil, paste: nil}.Links(t.Context(), []string{"https://a"})
-	require.ErrorIs(t, err, errNoLinks)
-
-	_, _, err = storeLibrary{db: nil, paste: newLinkHolder(nil)}.Links(t.Context(), []string{"https://a"})
-	require.ErrorIs(t, err, errNoLinks)
-
-	broken := errors.New("not a YouTube link")
-
-	_, _, err = storeLibrary{db: nil, paste: newLinkHolder(fakeLinker{err: broken})}.Links(t.Context(), []string{"https://a"})
-	require.ErrorIs(t, err, broken)
-}
-
 // TestAccountAdminRemoveYouTube covers removing a YouTube source from the Sources view while no
 // secrets store can be opened, which a source with no credentials never needs.
 func TestAccountAdminRemoveYouTube(t *testing.T) {
 	t.Parallel()
 
 	f := newAdminFixture(t)
-	f.admin.creds = newSecretsHolder(nil, nil)
+	f.admin.creds = secrets.NewHolder(nil, nil, nil)
 
 	acct := accounts.Account{Kind: accounts.KindYouTube, Name: "youtube", URL: youtube.Home, InSearch: true}
 	added, err := accounts.Add(t.Context(), f.db, secretstest.NewMemory(), &acct, nil)

@@ -36,6 +36,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 )
 
@@ -191,7 +192,7 @@ func runPlayer(
 
 	lineup := srcs.lineup(ctx, sess, log)
 	sender := &programSender{program: nil}
-	admins := newAdmins(sess, &srcs, ctrl, devices.ff, sender.send, links)
+	admins := newAdmins(sess, &srcs, ctrl, devices.ff, sender.send, links, log)
 
 	// The TUI follows the settings from before it reads them, so it misses no change.
 	settingsChanges := sess.Settings.Changes(ctx)
@@ -210,7 +211,7 @@ func runPlayer(
 	wg.Go(func() { bridge(ctx, ctrl, feed.Reports(), program.Send) })
 	wg.Go(func() { forwardSettings(ctx, sess.Settings, settingsChanges, program.Send, log) })
 	wg.Go(func() { serveRemote(ctx, ln, srv, log) })
-	wg.Go(func() { keepLibrary(ctx, sess.Settings, admins.library, program.Send, log) })
+	wg.Go(func() { watchLibrary(ctx, sess.Settings, admins.library, program.Send, log) })
 	wg.Go(func() { history.Follow(ctx, ctrl, admins.history, log) })
 
 	final, err := program.Run()
@@ -237,7 +238,12 @@ func newServer(
 	ctrl *playback.Controller, sess *session.Session, videos youtubeSet, admins *instanceAdmins,
 	pods *podcasts.Library, log *zerolog.Logger,
 ) *ipc.Server {
-	srv := ipc.NewServer(ctrl, storeLibrary{db: sess.Store, paste: videos.paste}, sess.Settings, admins.keeper, log)
+	items := ipc.Resolvers{
+		PathResolver:    local.NewCatalog(sess.Store, sources.LocalKey),
+		StationResolver: admins.stationKeeper,
+		LinkResolver:    videos.paste,
+	}
+	srv := ipc.NewServer(ctrl, items, sess.Settings, admins.keeper, log)
 	srv.UsePodcasts(pods)
 	srv.UsePlaylists(admins.playlists)
 	srv.UseFavoritesAndHistory(admins.favorites, admins.history)
@@ -423,17 +429,22 @@ func modelFromSettings(
 		Settings:   sess.Settings,
 		Admin:      admin,
 		Adder:      admin,
-		Secrets:    admin,
-		ThemeFiles: themeFiles{dir: sess.Dirs.Themes()},
+		Secrets:    admins.secrets,
+		ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()),
 		Jellyfin:   admin,
 		Plex:       admin,
 		Editor:     admin,
 		YouTube:    admin,
 		SoundCloud: admin,
-		Setup:      admins.library,
-		Hooks:      SettingsHooks{Scanner: admins.keeper, Scrobble: admin, Desktop: notify.Probe, Dirs: sess.Dirs},
-		Radio:      admins.radioOptions(),
-		Folder:     format.HomePath(dirs.Music()),
-		Welcome:    welcome,
+		Setup: struct {
+			*local.Indexer
+			*stations.Library
+		}{Indexer: admins.library, Library: admins.stations},
+		Hooks: SettingsHooks{
+			Scanner: admins.library, Scrobble: admins.scrobble, Desktop: notify.Probe, Dirs: sess.Dirs,
+		},
+		Radio:   admins.radioOptions(),
+		Folder:  format.HomePath(dirs.Music()),
+		Welcome: welcome,
 	}), nil
 }

@@ -22,6 +22,10 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
+// favoritesChangedMsg reports that the favorites changed, such as through gofi favorite add over
+// the socket, so the views mark their rows again and an open Favorites detail lists them again.
+type favoritesChangedMsg struct{}
+
 // favoriteToggledMsg reports how a press of the favorite key went.
 type favoriteToggledMsg struct {
 	// err is why the favorites did not change, or nil.

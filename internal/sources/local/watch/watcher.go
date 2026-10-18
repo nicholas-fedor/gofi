@@ -14,10 +14,10 @@ import (
 	"github.com/rs/zerolog"
 )
 
-// Indexer rescans the music folders, as the running gofi's library admin does. Its calls wait
-// for any scan that runs already, so the index is only ever scanned once at a time. Each returns
-// the music folders the scan found missing, as [local.Result.Missing] lists them: folders that
-// could not be opened, and folders that hold nothing while the index holds tracks under them.
+// Indexer rescans the music folders, as [local.Indexer] does. Its calls wait for any scan that
+// runs already, so the index is only ever scanned once at a time. Each returns the music folders
+// the scan found missing, as [local.Result.Missing] lists them: folders that could not be
+// opened, and folders that hold nothing while the index holds tracks under them.
 type Indexer interface {
 	// ScanAll indexes roots whole, and drops the tracks of folders that are not in roots.
 	ScanAll(ctx context.Context, roots []string) ([]string, error)

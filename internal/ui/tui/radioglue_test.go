@@ -5,17 +5,22 @@ package tui
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/store"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -331,4 +336,93 @@ func TestRadioZones(t *testing.T) {
 	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
 	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
 	assert.False(t, r.m.view.browse.Showing(), "a model with no directory offers no Browse")
+}
+
+// TestRadioRows covers the stored stations becoming the Radio view's rows, the favorites first
+// and then the others by name, with the details the user gave and the stream reported filled
+// in, the rest blank, and the decoder following the codec and whether ffmpeg is installed. A
+// closed store fails the listing, and no store lists nothing.
+func TestRadioRows(t *testing.T) {
+	t.Parallel()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	list := radioRows(&Options{Store: db})
+
+	none, err := list(t.Context())
+	require.NoError(t, err)
+	assert.Empty(t, none)
+
+	_, err = stations.AddDetailed(t.Context(), db, "KEXP 90.3", "https://kexp.example/stream",
+		stations.Details{Genre: "Indie / alternative", Country: "us"})
+	require.NoError(t, err)
+
+	_, err = stations.Add(t.Context(), db, "FIP", "https://fip.example/stream.mp3")
+	require.NoError(t, err)
+
+	paradise, err := stations.Add(t.Context(), db, "Radio Paradise", "https://rp.example/flac")
+	require.NoError(t, err)
+
+	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", playback.Stream{
+		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
+		Format: playback.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
+	}))
+	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", playback.Stream{
+		Name: "", Genre: "", Description: "",
+		Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
+	}))
+
+	rows, err := list(t.Context())
+	require.NoError(t, err)
+
+	for i := range rows {
+		assert.Positive(t, rows[i].ID, "a station keeps its ID")
+		assert.False(t, rows[i].Added.IsZero(), "a station keeps when it was added")
+
+		rows[i].ID, rows[i].Added = 0, time.Time{}
+	}
+
+	assert.Equal(t, []radio.Station{
+		{
+			Name: "FIP", URL: "https://fip.example/stream.mp3", Genre: "", Codec: "", Country: "", Kbps: 0,
+			Decoder: audio.DecoderUnknown, Variable: false,
+		},
+		{
+			Name: "KEXP 90.3", URL: "https://kexp.example/stream", Genre: "Indie / alternative", Codec: "AAC",
+			Country: "US", Kbps: 160, Decoder: audio.DecoderNeedsFFmpeg, Variable: false,
+		},
+		{
+			Name: "Radio Paradise", URL: "https://rp.example/flac", Genre: "", Codec: "FLAC", Country: "", Kbps: 900,
+			Decoder: audio.DecoderNative, Variable: true,
+		},
+	}, rows, "the user's genre stays over the stream's, and AAC needs ffmpeg without it")
+
+	withFFmpeg, err := radioRows(&Options{Store: db, FFmpeg: &audio.FFmpeg{}})(t.Context())
+	require.NoError(t, err)
+	require.Len(t, withFFmpeg, len(rows))
+	assert.Equal(t, audio.DecoderFFmpeg, withFFmpeg[1].Decoder, "ffmpeg decodes AAC once it is installed")
+
+	favs := favorites.NewLibrary(db)
+	fav := favorites.FromStation(&paradise)
+	_, err = favs.Add(t.Context(), &fav)
+	require.NoError(t, err)
+
+	marked, err := radioRows(&Options{Store: db, Favorites: favs})(t.Context())
+	require.NoError(t, err)
+	require.Len(t, marked, 3)
+	assert.Equal(t, "Radio Paradise", marked[0].Name, "the favorite station lists first")
+	assert.True(t, marked[0].Favorite)
+	assert.False(t, marked[1].Favorite)
+
+	require.NoError(t, db.Close())
+
+	_, err = list(t.Context())
+	require.Error(t, err, "a closed store fails the listing")
+
+	rows, err = radioRows(&Options{})(t.Context())
+	require.NoError(t, err)
+	assert.Empty(t, rows, "a model without a store lists no stations")
 }

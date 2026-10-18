@@ -81,7 +81,7 @@ func serverAdmin(
 
 	sources := registered{}
 	admin := newAccountAdmin(&adminDeps{
-		creds: nil, open: open, registry: sources, connector: testConnector(), http: httpx.NewClient(), queue: nil, db: db,
+		creds: secrets.NewHolder(nil, open, nil), registry: sources, connector: testConnector(), http: httpx.NewClient(), queue: nil, db: db,
 		cfg: settings.New(db, settings.Builtin()), plexTV: "",
 	})
 
@@ -165,40 +165,6 @@ func TestAccountAdminAddSubsonicFails(t *testing.T) {
 	assert.Empty(t, all)
 	assert.Empty(t, creds.Items())
 	assert.Empty(t, sources)
-}
-
-// TestSecretsHolder covers the store opened at startup being kept, one opened when first needed
-// being kept after it opens, and a store that fails to open being asked again.
-func TestSecretsHolder(t *testing.T) {
-	t.Parallel()
-
-	creds := secretstest.NewMemory()
-
-	kept := newSecretsHolder(creds, nil)
-	got, err := kept.get(t.Context())
-	require.NoError(t, err)
-	assert.Same(t, creds, got)
-
-	calls := 0
-	later := newSecretsHolder(nil, func(context.Context) (secrets.Store, error) {
-		calls++
-		if calls == 1 {
-			return nil, secrets.ErrUnavailable
-		}
-
-		return creds, nil
-	})
-
-	_, err = later.get(t.Context())
-	require.ErrorIs(t, err, secrets.ErrUnavailable)
-
-	for range 2 {
-		got, err = later.get(t.Context())
-		require.NoError(t, err)
-		assert.Same(t, creds, got)
-	}
-
-	assert.Equal(t, 2, calls)
 }
 
 // TestServerName covers naming a server after its software, kept to what a source name allows,

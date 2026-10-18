@@ -5,9 +5,11 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -98,4 +100,28 @@ func (m *Model) readThemes(pick theme.Pick) tea.Cmd {
 
 		return themesReadMsg{err: err, themes: read, pick: pick}
 	})
+}
+
+// loadThemes returns the themes to choose from: the built-in set and the ones the user
+// imported. An imported theme that does not load is left out, and logged.
+//
+// Parameters:
+//   - dir: the themes directory, which holds the imported themes.
+//   - log: the logger for the themes that did not load.
+//
+// Returns:
+//   - []*theme.Theme: the themes, the built-in ones first.
+//   - error: the failure to load the built-in themes.
+func loadThemes(dir string, log *zerolog.Logger) ([]*theme.Theme, error) {
+	themes, err := theme.Builtin()
+	if err != nil {
+		return nil, fmt.Errorf("load themes: %w", err)
+	}
+
+	kept, err := theme.LoadDir(dir, themes)
+	if err != nil {
+		log.Warn().Err(err).Msg("some imported themes did not load")
+	}
+
+	return append(themes, kept...), nil
 }

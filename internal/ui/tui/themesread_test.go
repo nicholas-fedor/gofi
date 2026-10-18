@@ -4,7 +4,10 @@
 package tui
 
 import (
+	"bytes"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -142,4 +145,31 @@ func TestSettingsChangedWithoutThemeFiles(t *testing.T) {
 	assert.Nil(t, cmd)
 	assert.Equal(t, "dusk", m.opts.Theme)
 	assert.Equal(t, "gofi-dark", m.palette.Theme.ID)
+}
+
+// TestLoadThemes covers the themes to choose from: the built-in set first, then the ones the
+// themes directory keeps, and a file that is no theme left out and logged.
+func TestLoadThemes(t *testing.T) {
+	t.Parallel()
+
+	builtin, err := theme.Builtin()
+	require.NoError(t, err)
+
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.toml"), []byte("not = [a theme"), 0o600))
+
+	var logs bytes.Buffer
+
+	log := zerolog.New(&logs)
+
+	themes, err := loadThemes(dir, &log)
+	require.NoError(t, err)
+	assert.Len(t, themes, len(builtin))
+	assert.Contains(t, logs.String(), "some imported themes did not load")
+
+	logs.Reset()
+
+	themes, err = loadThemes(filepath.Join(dir, "none"), &log)
+	require.NoError(t, err)
+	assert.Equal(t, builtin[0].ID, themes[0].ID)
 }

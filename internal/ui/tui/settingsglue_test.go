@@ -74,12 +74,12 @@ func TestSettingsRescan(t *testing.T) {
 	var logs bytes.Buffer
 
 	scanner := mocks.NewMockLibraryScanner(t)
-	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(local.Result{}, errScanning).Once()
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(local.Result{}, local.ErrScanning).Once()
 
 	m.opts.Hooks.Scanner, m.log = scanner, zerolog.New(&logs)
 
 	update(m, settingsview.ActionMsg{Arg: "", Act: settingsview.ActionRescan})
-	assert.Contains(t, logs.String(), errScanning.Error())
+	assert.Contains(t, logs.String(), local.ErrScanning.Error())
 
 	logs.Reset()
 	update(m, libraryRescannedMsg{err: context.Canceled})

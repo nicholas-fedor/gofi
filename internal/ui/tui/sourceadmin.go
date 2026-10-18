@@ -9,10 +9,8 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -41,18 +39,13 @@ type accountAdmin struct {
 	// queue is the playback controller.
 	queue queueEditor
 	// creds holds the secrets store.
-	creds *secretsHolder
+	creds *secrets.Holder
 	// http sends the add flows' requests to servers.
 	http *http.Client
 	// db is the open store.
 	db *store.Store
 	// cfg is the settings.
 	cfg *settings.Settings
-	// keepFile keeps credentials in the encrypted secrets file once the user picks it, or is nil
-	// when the admin cannot.
-	keepFile keepFileFunc
-	// scrobble names the API roots of ListenBrainz and Last.fm, which the link flows call.
-	scrobble scrobble.Endpoints
 	// videos finds yt-dlp for the YouTube sources the add flow adds, and checks it.
 	videos videoTools
 	// plexTV is plex.tv's address, which the Plex sign-ins go through.
@@ -60,41 +53,31 @@ type accountAdmin struct {
 	// soundcloudListen is the loopback address a new SoundCloud sign-in listens on for the
 	// browser, [soundcloud.ListenAddress] while gofi runs.
 	soundcloudListen string
-	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
-	lastfmPoll time.Duration
 }
 
 // adminDeps is what [newAccountAdmin] builds the admin from.
 type adminDeps struct {
-	// creds is the secrets store opened at startup, or nil when it was not opened.
-	creds secrets.Store
+	// creds holds the secrets store, which the scrobble links and the No keyring available
+	// dialog read and change through the same holder.
+	creds *secrets.Holder
 	// registry receives the playback source of each server the add flows add.
 	registry accounts.Registrar
 	// connector builds the servers the add flows add.
 	connector accounts.Connector
 	// queue is the playback controller.
 	queue queueEditor
-	// open opens the secrets store when startup did not, without asking for anything on the
-	// terminal the TUI holds, or is nil when it cannot be opened at all.
-	open func(ctx context.Context) (secrets.Store, error)
 	// http sends the add flows' requests to servers.
 	http *http.Client
 	// db is the open store.
 	db *store.Store
 	// cfg is the settings.
 	cfg *settings.Settings
-	// keepFile keeps credentials in the encrypted secrets file once the user picks it, or is nil.
-	keepFile keepFileFunc
-	// scrobble names the API roots of ListenBrainz and Last.fm, which the link flows call.
-	scrobble scrobble.Endpoints
 	// videos finds yt-dlp for the YouTube sources the add flow adds, and checks it.
 	videos videoTools
 	// plexTV is plex.tv's address, which the Plex sign-ins go through.
 	plexTV string
 	// soundcloudListen is the loopback address a new SoundCloud sign-in listens on.
 	soundcloudListen string
-	// lastfmPoll is how often the Last.fm link asks whether the user allowed gofi.
-	lastfmPoll time.Duration
 }
 
 // Settings the Sources view reads and changes.
@@ -124,10 +107,10 @@ var (
 //   - *accountAdmin: the admin.
 func newAccountAdmin(deps *adminDeps) *accountAdmin {
 	return &accountAdmin{
-		creds: newSecretsHolder(deps.creds, deps.open), registry: deps.registry, connector: deps.connector,
+		creds: deps.creds, registry: deps.registry, connector: deps.connector,
 		http: deps.http, queue: deps.queue,
-		db: deps.db, cfg: deps.cfg, keepFile: deps.keepFile, plexTV: deps.plexTV, scrobble: deps.scrobble,
-		lastfmPoll: deps.lastfmPoll, videos: deps.videos, soundcloudListen: deps.soundcloudListen,
+		db: deps.db, cfg: deps.cfg, plexTV: deps.plexTV,
+		videos: deps.videos, soundcloudListen: deps.soundcloudListen,
 	}
 }
 
@@ -199,7 +182,7 @@ func (a *accountAdmin) Remove(ctx context.Context, key string) error {
 	var creds secrets.Store
 
 	if len(acct.Fields) > 0 {
-		creds, err = a.creds.get(ctx)
+		creds, err = a.creds.Open(ctx)
 		if err != nil {
 			return fmt.Errorf("remove %s: %w", key, err)
 		}

@@ -3,7 +3,14 @@
 
 package tui
 
-import "sync"
+import (
+	"context"
+	"fmt"
+	"sync"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
 
 // linkHolder holds the YouTube source that reads the links remote commands name: the first one
 // startup registered, or else the first one the add flow adds while gofi runs. It is safe for
@@ -15,6 +22,9 @@ type linkHolder struct {
 	mu sync.Mutex
 }
 
+// The holder resolves the links remote commands name.
+var _ ipc.LinkResolver = (*linkHolder)(nil)
+
 // newLinkHolder returns a holder of src.
 //
 // Parameters:
@@ -24,6 +34,48 @@ type linkHolder struct {
 //   - *linkHolder: the holder.
 func newLinkHolder(src linker) *linkHolder {
 	return &linkHolder{src: src, mu: sync.Mutex{}}
+}
+
+// Links returns the queue items the links remote commands name, from the YouTube source the
+// holder holds.
+//
+// Parameters:
+//   - ctx: bounds the runs of yt-dlp.
+//   - links: the links, in order.
+//
+// Returns:
+//   - []playback.Item: the items, in order.
+//   - int: the index of the one to play first, the start the first link names.
+//   - error: errNoLinks while no YouTube source is on, or the first link's failure.
+func (h *linkHolder) Links(ctx context.Context, links []string) ([]playback.Item, int, error) {
+	paste := h.current()
+	if paste == nil {
+		return nil, 0, errNoLinks
+	}
+
+	var (
+		items []playback.Item
+		start int
+	)
+
+	for i, raw := range links {
+		// The source's error names the link's host alone, so it never repeats a signed URL the
+		// user pasted.
+		tracks, at, err := paste.Link(ctx, raw)
+		if err != nil {
+			return nil, 0, fmt.Errorf("link %d: %w", i+1, err)
+		}
+
+		if i == 0 {
+			start = at
+		}
+
+		for j := range tracks {
+			items = append(items, tracks[j].Item())
+		}
+	}
+
+	return items, start, nil
 }
 
 // current returns the source that reads the links.

@@ -94,6 +94,26 @@ func (t *Track) Format() playback.Format {
 	return playback.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
 }
 
+// Item returns the queue item that plays the track's file from its path, with the track's
+// display metadata, the ref of its album and its ReplayGain data.
+//
+// Returns:
+//   - playback.Item: the item.
+func (t *Track) Item() playback.Item {
+	item := Item(t.Path)
+
+	item.Title = t.Title
+	item.Artist = t.Artist
+	item.Album = t.Album
+	item.AlbumRef = t.AlbumRef()
+	item.Year = t.Year
+	item.Duration = t.Duration
+	item.Format = t.Format()
+	item.Gain = t.Gain
+
+	return item
+}
+
 // readTrack reads the format, tags and duration of the open file at path. It closes file.
 //
 // Tags are optional, and so is the format. A file that cannot be decoded is an error, because

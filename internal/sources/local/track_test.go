@@ -8,12 +8,14 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestLeadingNumber covers leadingNumber on track and disc tag values, including
@@ -128,6 +130,30 @@ func TestTrackFormat(t *testing.T) {
 			assert.Equal(t, tt.want, tt.track.Format())
 		})
 	}
+}
+
+// TestTrackItem covers the queue item of an indexed track, which plays its file from its path
+// with its display metadata, the ref of its album, its format and its ReplayGain data.
+func TestTrackItem(t *testing.T) {
+	t.Parallel()
+
+	track := Track{
+		Path: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel", Artist: "Massive Attack",
+		Album: "Mezzanine", Year: 1998, Duration: 6 * time.Minute, StreamCodec: "FLAC", BitDepth: 16,
+		SampleRate: 44_100, Gain: playback.NewGain(new(-6.5), nil, nil, nil),
+	}
+
+	item := track.Item()
+	assert.Equal(t, sources.LocalKey, item.Source)
+	assert.Equal(t, track.Path, item.Ref)
+	assert.Equal(t, "Angel", item.Title)
+	assert.Equal(t, "Massive Attack", item.Artist)
+	assert.Equal(t, "Mezzanine", item.Album)
+	assert.Equal(t, track.AlbumRef(), item.AlbumRef)
+	assert.Equal(t, 1998, item.Year)
+	assert.Equal(t, 6*time.Minute, item.Duration)
+	assert.Equal(t, track.Format(), item.Format)
+	assert.Equal(t, track.Gain, item.Gain)
 }
 
 // TestProbe covers reading a file's format for the scanner: a header it recognizes, a file that

@@ -9,12 +9,27 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
+
+// LibrarySetup keeps what the first run picks: the music folders, which it counts and scans,
+// and the radio stations it adds. Its calls run outside the update loop.
+type LibrarySetup interface {
+	// CountFiles counts the audio files a scan of folders would read.
+	CountFiles(ctx context.Context, folders []string) (local.FileCount, error)
+	// KeepFolders records folders as the music folders.
+	KeepFolders(ctx context.Context, folders []string) error
+	// Scan indexes the music folders.
+	Scan(ctx context.Context) (local.Result, error)
+	// AddStation adds an internet radio station with the details known of it.
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
+}
 
 // libraryScannedMsg delivers the outcome of a scan of the music folders: the one the first run
 // starts after keeping them, the one gofi library scan asks for, or a rescan the running gofi

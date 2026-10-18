@@ -74,6 +74,34 @@ func TestList(t *testing.T) {
 	require.ErrorIs(t, err, ErrBadKind)
 }
 
+// TestFavoriteStations covers telling which stations are favorites by their IDs: a favorite
+// station, one that is no favorite, and a library that cannot read.
+func TestFavoriteStations(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+
+	groove, err := stations.Add(ctx, lib.db, "Groove Salad", "https://groove.example/stream")
+	require.NoError(t, err)
+
+	dublab, err := stations.Add(ctx, lib.db, "dublab", "https://dublab.example/stream")
+	require.NoError(t, err)
+
+	fav := FromStation(&groove)
+	_, err = lib.Add(ctx, &fav)
+	require.NoError(t, err)
+
+	found, err := lib.FavoriteStations(ctx, []int64{groove.ID, dublab.ID})
+	require.NoError(t, err)
+	assert.Equal(t, map[int64]bool{groove.ID: true}, found)
+
+	require.NoError(t, lib.db.Close())
+
+	_, err = lib.FavoriteStations(ctx, []int64{groove.ID})
+	require.Error(t, err)
+}
+
 // TestIs covers telling which rows of a page are favorites in one query: a ref of raw bytes that
 // is not UTF-8, the same ref of another kind, a ref of another source, and no rows at all.
 func TestIs(t *testing.T) {

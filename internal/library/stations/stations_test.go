@@ -4,6 +4,7 @@
 package stations
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,8 +12,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
+// playlists the library reads from ~ never touch the user's own.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
 
 // openStore opens a fresh database, closed when the test ends.
 //

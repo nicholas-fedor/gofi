@@ -147,7 +147,7 @@ func (a *accountAdmin) RelinkJellyfinPassword(
 //   - *jellyfin.QuickConnect: the sign-in, with its code.
 //   - error: the secrets store failure, [jellyfin.ErrQuickConnectOff], or the call failure.
 func (a *accountAdmin) StartJellyfin(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error) {
-	_, err := a.creds.get(ctx)
+	_, err := a.creds.Open(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +171,7 @@ func (a *accountAdmin) StartJellyfin(ctx context.Context, rawURL string) (*jelly
 //   - accounts.Connection: the new server's connection.
 //   - error: the secrets store or database failure.
 func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *jellyfin.Login) (accounts.Connection, error) {
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return accounts.Connection{}, err
 	}
@@ -204,7 +204,7 @@ func (a *accountAdmin) enlistJellyfin(ctx context.Context, login *jellyfin.Login
 func (a *accountAdmin) loginJellyfin(
 	ctx context.Context, rawURL, user string, password secrets.Secret,
 ) (jellyfin.Login, error) {
-	_, err := a.creds.get(ctx)
+	_, err := a.creds.Open(ctx)
 	if err != nil {
 		return jellyfin.Login{}, err
 	}
@@ -237,7 +237,7 @@ func (a *accountAdmin) relink(
 	ctx context.Context, key string,
 	store func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error),
 ) (accounts.Connection, error) {
-	creds, err := a.creds.get(ctx)
+	creds, err := a.creds.Open(ctx)
 	if err != nil {
 		return accounts.Connection{}, err
 	}

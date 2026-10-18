@@ -126,7 +126,7 @@ func newAdminFixture(t *testing.T) *adminFixture {
 
 	return &adminFixture{
 		admin: newAccountAdmin(&adminDeps{
-			creds: creds, open: nil, registry: nil, connector: testConnector(), http: nil, queue: queue, db: db, cfg: cfg, plexTV: "",
+			creds: secrets.NewHolder(creds, nil, nil), registry: nil, connector: testConnector(), http: nil, queue: queue, db: db, cfg: cfg, plexTV: "",
 		}),
 		creds: creds, queue: queue, db: db, cfg: cfg,
 		navidrome: keys[0], jellyfin: keys[1],
@@ -227,7 +227,7 @@ func TestAccountAdminRemoveFails(t *testing.T) {
 	}{
 		{
 			name: "no secrets store", want: secrets.ErrNotOpen, kept: true,
-			setup: func(f *adminFixture) { f.admin.creds = newSecretsHolder(nil, nil) },
+			setup: func(f *adminFixture) { f.admin.creds = secrets.NewHolder(nil, nil, nil) },
 		},
 		{name: "unknown", key: "plex:9", want: accounts.ErrNoAccount, kept: true, setup: func(*adminFixture) {}},
 		{
