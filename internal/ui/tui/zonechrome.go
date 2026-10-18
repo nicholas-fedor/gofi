@@ -166,7 +166,7 @@ func (m *Model) pickSource(index int) tea.Cmd {
 
 	switch {
 	case src.Lists != nil && (src.PlaylistsOnly || shown):
-		return tea.Batch(m.goTo(tabPlaylists), m.choosePlaylists(src.Key))
+		return tea.Batch(m.goTo(tabPlaylists), m.view.lists.Choose(src.Key))
 	case shown:
 		return tea.Batch(m.goTo(tabAlbums), m.switchSource(func() bool { return m.lineup.choose(src.Key) }))
 	default:

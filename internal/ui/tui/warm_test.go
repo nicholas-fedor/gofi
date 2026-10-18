@@ -127,7 +127,7 @@ func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockCo
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	require.NotNil(t, m.view.lists.detail)
+	require.True(t, m.view.lists.Detailed())
 
 	at := time.Date(2026, time.October, 16, 12, 0, 0, 0, time.UTC)
 	m.view.now = func() time.Time { return at }
@@ -208,6 +208,6 @@ func TestWarmCanceled(t *testing.T) {
 	m.view.warm.first.cancel = func() { stopped = true }
 
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
-	assert.Nil(t, m.view.lists.detail)
+	assert.False(t, m.view.lists.Detailed())
 	assert.True(t, stopped, "closing the detail cancels the warm of its first entry")
 }

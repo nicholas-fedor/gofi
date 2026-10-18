@@ -12,5 +12,8 @@
 // files and library do, and what the Settings view and the theme editor show on their boards:
 // the settings, the scrobble links, the directories, the output and the desktop check, the
 // themes the theme list shows and where its panel lies, the fakes of the settings store and the
-// theme files, and the theme the user saved.
+// theme files, and the theme the user saved. The Playlists boards get the playlists of YouTube,
+// Navidrome and gofi's own lists, Liked Music's videos, Late Night's entries, the favorites and
+// plays of Favorites and Recently played, the fakes of a source's playlists and of gofi's own
+// library, and the favorites the marks of a board's current item ask.
 package designtest

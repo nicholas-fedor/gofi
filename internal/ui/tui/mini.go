@@ -60,7 +60,7 @@ func drawMini(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 
 		player.DrawDivider(cv, divider, pal)
 
-		free := player.DrawBlock(cv, &area, tr, st, vw.marks.playingMark(st), vw.artwork.Icons(), zones, pal)
+		free := player.DrawBlock(cv, &area, tr, st, vw.marks.Playing(st), vw.artwork.Icons(), zones, pal)
 
 		player.DrawLiveDescription(cv, free[player.BlockRows-1], area.Col+area.Width, divider+player.BlockRows, st, pal)
 		drawQueueArea(cv, st, vw, divider, pal)

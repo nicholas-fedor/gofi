@@ -24,9 +24,8 @@ import (
 //   - vw: the TUI state, which holds the view's cursor and the marks.
 //   - pal: the styles to draw with.
 func drawQueueTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
-	marks := &vw.marks
 	look := queue.Look{
-		Favorite: func(item *playback.Item) bool { return queueFavorite(item, marks) },
+		Favorite: vw.marks.Queued,
 		Zones:    &queue.Zones{Repeat: transportZone{key: keymap.Repeat}},
 	}
 

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -101,4 +102,37 @@ func TestIs(t *testing.T) {
 	found, err = lib.Is(ctx, nil)
 	require.NoError(t, err)
 	assert.Empty(t, found)
+}
+
+// TestStreams covers which queued radio streams are favorite stations: a stream of a favorite
+// station, one of a station that is no favorite, and one of no station the user added, which is
+// left out, and a library that cannot read.
+func TestStreams(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+
+	groove, err := stations.Add(ctx, lib.db, "Groove Salad", "https://groove.example/stream")
+	require.NoError(t, err)
+
+	_, err = stations.Add(ctx, lib.db, "dublab", "https://dublab.example/stream")
+	require.NoError(t, err)
+
+	fav := FromStation(&groove)
+	_, err = lib.Add(ctx, &fav)
+	require.NoError(t, err)
+
+	found, err := lib.Streams(ctx, []string{
+		"https://groove.example/stream", "https://dublab.example/stream", "https://dead.example/air",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{
+		"https://groove.example/stream": true, "https://dublab.example/stream": false,
+	}, found)
+
+	require.NoError(t, lib.db.Close())
+
+	_, err = lib.Streams(ctx, []string{"https://groove.example/stream"})
+	require.Error(t, err)
 }

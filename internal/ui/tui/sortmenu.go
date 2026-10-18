@@ -4,6 +4,8 @@
 package tui
 
 import (
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
@@ -101,4 +103,41 @@ func sortName(order sources.AlbumSort) string {
 	default:
 		return order.String()
 	}
+}
+
+// sortChosen lists the open view as the sort menu's entry at a place says: the Tracks view by its
+// order or its favorites alone, or the Albums tab in an order or its favorites alone.
+//
+// Parameters:
+//   - at: the entry's place.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the new listing, or nil when it stays.
+func (m *Model) sortChosen(at int) tea.Cmd {
+	orders := m.view.albums.Orders()
+
+	switch {
+	case m.view.tab == tabTracks && at > 0 && m.view.sort.liked:
+		return m.view.tracks.ListFavorites(m.tracksSource())
+	case m.view.tab == tabTracks:
+		return m.view.tracks.ListEvery(m.tracksSource())
+	case at < len(orders):
+		return m.view.albums.SortBy(orders[at])
+	case m.view.albums.FavoritesOffered():
+		return m.view.albums.ListFavorites()
+	default:
+		return nil
+	}
+}
+
+// sortNames returns the entries of the open sort menu: the Tracks view's, or the Albums tab's.
+//
+// Returns:
+//   - []string: the entries, in order.
+func (m *Model) sortNames() []string {
+	if m.view.tab == tabTracks {
+		return m.view.sort.trackNames()
+	}
+
+	return albumNames(m.view.albums)
 }

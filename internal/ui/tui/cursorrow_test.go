@@ -14,8 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
@@ -77,31 +80,62 @@ func TestActionRow(t *testing.T) {
 	assert.Equal(t, sources.RadioKey, row.item.Source)
 }
 
-// TestDetailActionRow covers the rows of Favorites and Recently played: a favorite of any kind,
-// and a play, a station's of the station kind.
-func TestDetailActionRow(t *testing.T) {
+// TestListsActionRow covers the rows of Favorites and Recently played: a favorite of any kind,
+// and a play, a station's of the station kind, and the list of playlists, which has no row the
+// keys act on.
+func TestListsActionRow(t *testing.T) {
 	t.Parallel()
 
-	favs := boardFavoritesDetail(t)
-	favs.list.Pos.Cursor = 3
+	// moveTo moves the cursor of a detail from the top to a row.
+	moveTo := func(lists *playlistsview.State, from, to int) {
+		key := keymap.Down
+		if to < from {
+			key = keymap.Up
+		}
 
-	row, ok := detailCursorRow(favs)
+		for range max(to-from, from-to) {
+			lists.Key(key)
+		}
+	}
+
+	favs := boardFavoritesLists(t)
+	moveTo(favs, 6, 3)
+
+	row, ok := listsRow(favs)
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
 	require.NotNil(t, row.favorite)
 
-	recent := boardRecentDetail(t)
-	recent.list.Pos.Cursor = 2
+	recent := boardRecentLists(t)
+	moveTo(recent, 5, 2)
 
-	row, ok = detailCursorRow(recent)
+	row, ok = listsRow(recent)
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
 	require.NotNil(t, row.play)
 
-	recent.list.Pos.Cursor = 0
-	row, _ = detailCursorRow(recent)
+	moveTo(recent, 2, 0)
+	row, _ = listsRow(recent)
 	assert.Equal(t, favorites.KindTrack, row.kind)
 
-	_, ok = listsRow(&playlistsState{})
+	_, ok = listsRow(ownBoardLists(t, layout.FullMinWidth, 36, 0))
 	assert.False(t, ok, "the list of playlists has no row the keys act on")
+}
+
+// TestSearchPlaylistRow covers a playlist found by a search, on which neither the favorite key
+// nor the add to playlist key does anything.
+func TestSearchPlaylistRow(t *testing.T) {
+	t.Parallel()
+
+	found := sources.Results{Playlists: []sources.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
+	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtubeDisplay, InSearch: true}}
+
+	s := boardSearch(t, &searchBoard{
+		members: members, query: "bristol", rows: 0,
+		asker: designtest.SearchAsker{Answers: map[string]search.Answer{boardYouTubeKey: {Results: found}}},
+	})
+	s.Key(keymap.Down, "")
+
+	_, ok := searchRow(s)
+	assert.False(t, ok)
 }

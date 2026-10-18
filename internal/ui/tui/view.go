@@ -4,18 +4,19 @@
 package tui
 
 import (
-	"context"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
@@ -30,8 +31,8 @@ import (
 type view struct {
 	// dialog is the flow dialog open over the screen, such as Add Navidrome / Subsonic, or nil.
 	dialog dialog.Dialog
-	// lists is the state of the Playlists view: its source, its listing and its playlist detail.
-	lists *playlistsState
+	// lists is the Playlists view: its source, its listing and its playlist detail.
+	lists *playlistsview.State
 	// now reads the clock, which the Albums table's added times count from.
 	now func() time.Time
 	// search is the state of the Search view. It keeps its query and results while an artist
@@ -84,9 +85,9 @@ type view struct {
 	// while it is open, and the audio output it names.
 	nowPlaying nowplaying.State
 	// addTo is the Add to playlist menu, which hangs under the row under the cursor.
-	addTo addToMenu
+	addTo playlistsview.AddTo
 	// marks is which of the rows the views show are favorites, and whether the current item is.
-	marks favoriteMarks
+	marks marks.Marks
 	// menu is the source menu, which opens over the Albums, Artists, Tracks and Playlists panels.
 	menu sourceMenu
 	// sort is the sort menu that opens over the Albums and Tracks panels.
@@ -116,19 +117,18 @@ type view struct {
 
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
 // place, the sort menu closed, the Up next panel following the current entry, and the main panel
-// in focus. The views that drive the model, such as the Albums, Search, Queue and Artists views
-// and the Up next panel's cursor, and the album covers, which log through the model, are left nil
-// for [NewModel] to make.
+// in focus. The views that drive the model, such as the Albums, Search, Queue, Artists and
+// Playlists views and the Up next panel's cursor, and the album covers, which log through the
+// model, are left nil for [NewModel] to make, and the Add to playlist menu edits no playlists.
 //
 // Parameters:
-//   - ctx: the root context, which the Playlists view works under.
 //   - opts: the audio output the Now playing view names.
 //
 // Returns:
 //   - view: the state.
-func newView(ctx context.Context, opts *Options) view {
+func newView(opts *Options) view {
 	return view{
-		lists:      newPlaylistsState(ctx),
+		lists:      nil,
 		now:        time.Now,
 		search:     nil,
 		queue:      nil,
@@ -139,7 +139,7 @@ func newView(ctx context.Context, opts *Options) view {
 		welcome:    nil,
 		dialog:     nil,
 		toasts:     toast.Stack{},
-		marks:      favoriteMarks{known: nil, asked: nil, playing: playingMark{}, gen: 0},
+		marks:      marks.New(),
 		scrobble:   newScrobbleState(),
 		artwork:    nil,
 		nowPlaying: nowplaying.State{Output: opts.Output, Open: false},
@@ -152,16 +152,14 @@ func newView(ctx context.Context, opts *Options) view {
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:       newSortMenu(),
-		addTo: addToMenu{
-			request: addRequest{load: nil, title: "", artist: "", album: false}, names: nil, cursor: 0, open: false,
-		},
-		tab:      tabAlbums,
-		active:   0,
-		cursor:   0,
-		upNext:   player.UpNextScroll{},
-		nextList: nil,
-		focus:    focusMain,
-		sidebar:  0,
-		refused:  false,
+		addTo:      playlistsview.NewAddTo(nil, nil),
+		tab:        tabAlbums,
+		active:     0,
+		cursor:     0,
+		upNext:     player.UpNextScroll{},
+		nextList:   nil,
+		focus:      focusMain,
+		sidebar:    0,
+		refused:    false,
 	}
 }

@@ -77,3 +77,22 @@ func unlistedStatus(source string) Status {
 
 	return StatusUnchecked
 }
+
+// sidebarName names a source as the sidebar lists it, without its host, or by its kind for a
+// source the sidebar does not list, such as Podcast.
+//
+// Parameters:
+//   - lineup: the sources as the sidebar lists them.
+//   - key: the key of the source.
+//
+// Returns:
+//   - string: the name.
+func sidebarName(lineup []menuEntry, key string) string {
+	for i := range lineup {
+		if lineup[i].key == key {
+			return lineup[i].name
+		}
+	}
+
+	return sourceLabel(key)
+}

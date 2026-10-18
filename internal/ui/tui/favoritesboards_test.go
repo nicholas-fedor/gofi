@@ -9,14 +9,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
@@ -57,7 +59,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: 4}))
 
 		for i := range albums {
-			vw.marks.set(albumMark(&albums[i]), true)
+			vw.marks.Set(favorites.AlbumKey(&albums[i]), true)
 		}
 	case "artists-120x36-favorites":
 		vw.tab = tabArtists
@@ -76,7 +78,7 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		return false
 	}
 
-	vw.marks.playing = boardPlayingMark(stateFor(board + ".txt"))
+	markPlaying(t, vw, stateFor(board+".txt"))
 
 	return true
 }
@@ -90,17 +92,18 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 //   - board: the board's name.
 func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
-		vw.addTo = addToMenu{
-			request: itemRequest(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()].Item()),
-			names:   []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"}, cursor: 0, open: true,
-		}
+		vw.addTo = playlistsview.NewAddTo(nil, nil)
+		vw.addTo.Show(&playlistsview.ListedMsg{
+			Err: nil, Request: itemRequest(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()].Item()),
+			Names: []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
+		})
 
 		return
 	}
 
 	album := vw.detail.Album()
 
-	vw.marks.set(albumMark(&album), true)
+	vw.marks.Set(favorites.AlbumKey(&album), true)
 	markTracks(vw, slices.Collect(vw.detail.Tracks()), "Angel", "Teardrop", "Group Four")
 	vw.toasts = boardToast(toastUnfavoredTitle, "Man Next Door · Massive Attack")
 }
@@ -116,13 +119,13 @@ func markArtistsBoard(vw *view) {
 
 	for artist := range vw.artists.Artists() {
 		if slices.Contains(artists, artist.Name) {
-			vw.marks.set(artistMark(&artist), true)
+			vw.marks.Set(favorites.ArtistKey(&artist), true)
 		}
 	}
 
 	for album := range vw.artists.Albums() {
 		if album.Title == "Blue Lines" || album.Title == "Mezzanine" {
-			vw.marks.set(albumMark(&album), true)
+			vw.marks.Set(favorites.AlbumKey(&album), true)
 		}
 	}
 
@@ -138,22 +141,23 @@ func markArtistsBoard(vw *view) {
 func markTracks(vw *view, tracks []sources.Track, titles ...string) {
 	for i := range tracks {
 		if slices.Contains(titles, tracks[i].Title) {
-			vw.marks.set(trackMark(tracks[i].Source, tracks[i].Ref), true)
+			vw.marks.Set(favorites.TrackKey(tracks[i].Source, tracks[i].Ref), true)
 		}
 	}
 }
 
-// boardPlayingMark returns the mark of a board's current item, a favorite.
+// markPlaying marks a board's current item, a favorite, as the player shows it.
 //
 // Parameters:
+//   - t: the test.
+//   - vw: the state whose marks to set.
 //   - st: the board's playback state.
-//
-// Returns:
-//   - playingMark: the mark.
-func boardPlayingMark(st playback.State) playingMark {
-	item, _ := st.CurrentItem()
+func markPlaying(t *testing.T, vw *view, st playback.State) {
+	t.Helper()
 
-	return playingMark{source: item.Source, ref: item.Ref, gen: 0, asking: false, favorite: true}
+	if cmd := vw.marks.AskPlaying(designtest.FavoritesOf(&st), &st, marks.Run(runUnder(t.Context()))); cmd != nil {
+		vw.marks.Update(cmd())
+	}
 }
 
 // boardToast returns the toasts of a board that shows one info toast.
@@ -213,29 +217,4 @@ func favoriteRadioView(t *testing.T, st *playback.State) *radio.State {
 	require.True(t, listed[1].Favorite)
 
 	return radioViewOf(t, st, listed, 1)
-}
-
-// favoritesDetail returns a detail of gofi's own lists, loaded from a message, as the Playlists
-// boards show it.
-//
-// Parameters:
-//   - t: the test.
-//   - row: the list's row.
-//   - msg: the list's rows.
-//   - cursor: the row under the cursor.
-//
-// Returns:
-//   - *playlistDetail: the detail.
-func favoritesDetail(t *testing.T, row *sources.Album, msg *playlistTracksMsg, cursor int) *playlistDetail {
-	t.Helper()
-
-	detail := newPlaylistDetail(row, mocks.NewMockControls(t), nil)
-	detail.list.Resize(panelHeight(36))
-
-	require.True(t, detail.land(msg))
-	require.True(t, detail.list.Loaded)
-
-	detail.list.Pos.Cursor = cursor
-
-	return detail
 }

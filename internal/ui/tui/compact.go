@@ -48,7 +48,7 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pal
 
 	area := mainPanelRect(width, height)
 	drawMainPanel(cv, &area, st, vw, pal)
-	drawCompactPlayer(cv, height-compactPlayerRows, st, vw.marks.playingMark(st), vw.artwork.Icons(), pal)
+	drawCompactPlayer(cv, height-compactPlayerRows, st, vw.marks.Playing(st), vw.artwork.Icons(), pal)
 }
 
 // drawCompactPlayer draws the divider and the player rows from row down, with the next track

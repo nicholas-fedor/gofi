@@ -13,15 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
 // The sample data of the Navidrome Playlists board and the two-disc album board.
 const (
 	// boardServerPlaylists is how many playlists the boards' Navidrome server lists.
-	boardServerPlaylists = 11
-	// boardTripHopRef is the Ref of Trip Hop Essentials, the Navidrome playlist the board plays
-	// from.
-	boardTripHopRef = "pl-trip-hop"
+	boardServerPlaylists = designtest.ServerPlaylists
 	// boardDiscsRef is the Ref of OK Computer OKNOTOK 1997 2017, the two-disc album board's album.
 	boardDiscsRef = "al-oknotok"
 )
@@ -42,11 +40,15 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "playlists-120x36-navidrome":
-		vw.lists.key, vw.lists.source, vw.active = designtest.ServerKey, boardServerName, 2
-		// The board highlights Sunday Morning, the third playlist.
-		vw.lists.list.Cursor = 2
+		width, height := boardSize(board)
+		server := playlistsview.Source{
+			Lists: &designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}, Key: designtest.ServerKey,
+			Name: boardServerName,
+		}
 
-		deliver(vw.lists.playlists, 0, serverPlaylistPage())
+		// The board highlights Sunday Morning, the third playlist.
+		vw.lists = boardPlaylistsView(t, width, height, server, nil, 2)
+		vw.active = 2
 	case "album-detail-120x36-discs":
 		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.detail = discsDetail(t)
@@ -60,58 +62,6 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 	vw.tab = tabPlaylists
 
 	return true
-}
-
-// serverPlaylistPage returns the page of the 11 playlists the Navidrome board lists, in the
-// server's order, nick's and sarah's.
-func serverPlaylistPage() sources.Page[sources.Album] {
-	// playlists lists the board's rows with their track counts and lengths.
-	playlists := []struct {
-		title, owner string
-		length       time.Duration
-		tracks       int
-	}{
-		{"Trip Hop Essentials", "nick", hms(3, 18, 27), 42},
-		{"Late Night", "nick", hms(1, 52, 40), 27},
-		{"Sunday Morning", "sarah", hms(2, 21, 9), 35},
-		{"Focus", "nick", hms(4, 47, 13), 64},
-		{"Road Trip 2026", "sarah", hms(5, 56, 2), 88},
-		{"Bristol Sound", "nick", hms(2, 24, 55), 31},
-		{"Kitchen Disco", "sarah", hms(3, 12, 44), 50},
-		{"Warp Classics", "nick", hms(3, 41, 30), 46},
-		{"Rainy Day", "nick", hms(1, 38, 16), 23},
-		{"Running", "sarah", hms(2, 31, 58), 40},
-		{"Starred Jazz", "nick", hms(2, 9, 47), 19},
-	}
-
-	rows := make([]sources.Album, 0, len(playlists))
-
-	for i, each := range playlists {
-		ref := fmt.Sprintf("pl-%02d", i)
-		if i == 0 {
-			ref = boardTripHopRef
-		}
-
-		rows = append(rows, playlistAlbum(&sources.Playlist{
-			Source: designtest.ServerKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.tracks,
-			Duration: each.length,
-		}))
-	}
-
-	return sources.Page[sources.Album]{Items: rows, Total: len(rows)}
-}
-
-// serverPlaylistPlayback returns the history state played from Trip Hop Essentials on
-// Navidrome: every entry comes from the server and names the playlist as where it was queued
-// from, as playlistQueue queues it.
-func serverPlaylistPlayback() playback.State {
-	st := designtest.ServerState()
-
-	for i := range st.Queue {
-		st.Queue[i].Item.From = playback.Origin{Source: designtest.ServerKey, Ref: boardTripHopRef}
-	}
-
-	return st
 }
 
 // discsDetail returns the detail of OK Computer OKNOTOK 1997 2017 as the two-disc album board

@@ -104,3 +104,33 @@ func TestLoadFavorites(t *testing.T) {
 	assert.Equal(t, "ar-1", files.Queries[0].Artist)
 	assert.Equal(t, sources.SortYear, files.Queries[0].Sort)
 }
+
+// TestLoadReadsOrder covers the order in use read at every ask: the order chosen for every album
+// while the active source offers it, recently added once a new listing of the source offers it no
+// more, and the chosen order again once the source offers it again.
+func TestLoadReadsOrder(t *testing.T) {
+	t.Parallel()
+
+	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	sorts := localSorts()
+	s, _ := newState(t, files, nil)
+	s.deps.Active = func() *Source { return &Source{Browser: files, Key: sources.LocalKey, Name: "Local", Sorts: sorts} }
+
+	// asked lists the source again from the top and returns the order its first page was asked in.
+	asked := func() sources.AlbumSort {
+		s.Show()
+		settle(t, s, s.Load())
+		require.NotEmpty(t, files.Queries)
+
+		return files.Queries[len(files.Queries)-1].Sort
+	}
+
+	settle(t, s, s.SortBy(sources.SortName))
+	assert.Equal(t, sources.SortName, asked())
+
+	sorts = []sources.AlbumSort{sources.SortAdded}
+	assert.Equal(t, sources.SortAdded, asked(), "the source offers the chosen order no more")
+
+	sorts = localSorts()
+	assert.Equal(t, sources.SortName, asked(), "the order is read at every ask")
+}

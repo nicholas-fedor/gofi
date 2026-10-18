@@ -4,9 +4,6 @@
 package albums
 
 import (
-	"strconv"
-	"time"
-
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -38,25 +35,6 @@ const (
 	cellYear = 2
 	// cellAdded is the added time's place, after the genre.
 	cellAdded = 6
-)
-
-// Relative times of the added time column, from the 200x50 board.
-const (
-	// hoursPerDay is the hours in a day.
-	hoursPerDay = 24
-	// daysPerWeek is the days in a week.
-	daysPerWeek = 7
-	// monthsPerYear is the months in a year.
-	monthsPerYear = 12
-	// daysPerYear is the days in a year, which months divide into twelve equal parts.
-	daysPerYear = 365
-	// justNowCopy is the added time of an album added less than an hour ago, or at a time past
-	// the clock's.
-	justNowCopy = "just now"
-	// yesterdayCopy is the added time of an album added a day ago.
-	yesterdayCopy = "yesterday"
-	// agoCopy follows the count and unit of an added time, as in 3 d ago.
-	agoCopy = " ago"
 )
 
 // columnsOf lays out the columns of the Albums table across the inside of a panel. The year,
@@ -152,42 +130,4 @@ func genreColumns(area *layout.Rect, right int) ([]table.Column, bool) {
 		{Title: "Genre", Col: genreCol, Width: genreWidth, AlignRight: false},
 		{Title: "Added", Col: addedCol, Width: addedWidth, AlignRight: true},
 	}, true
-}
-
-// addedText describes how long ago an album was added, as the added time column shows it, in
-// whole units: just now under an hour, then hours (2 h ago), yesterday from a day, days (3 d
-// ago) from two, weeks (1 wk ago) from seven, months (1 mo ago) from a twelfth of a year, and
-// years (1 yr ago) from a year. A time past now reads just now. Each unit is a fixed length of
-// time, so the text never depends on the time zone.
-//
-// Parameters:
-//   - added: when the album was added, or the zero time when unknown.
-//   - now: the time to count from, or the zero time where the column does not show.
-//
-// Returns:
-//   - string: the text, or "" when either time is the zero time.
-func addedText(added, now time.Time) string {
-	if added.IsZero() || now.IsZero() {
-		return ""
-	}
-
-	age := now.Sub(added)
-	days := int(age / (hoursPerDay * time.Hour))
-
-	switch {
-	case age < time.Hour:
-		return justNowCopy
-	case days < 1:
-		return strconv.Itoa(int(age/time.Hour)) + " h" + agoCopy
-	case days == 1:
-		return yesterdayCopy
-	case days < daysPerWeek:
-		return strconv.Itoa(days) + " d" + agoCopy
-	case days*monthsPerYear < daysPerYear:
-		return strconv.Itoa(days/daysPerWeek) + " wk" + agoCopy
-	case days < daysPerYear:
-		return strconv.Itoa(days*monthsPerYear/daysPerYear) + " mo" + agoCopy
-	default:
-		return strconv.Itoa(days/daysPerYear) + " yr" + agoCopy
-	}
 }

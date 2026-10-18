@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -20,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -48,7 +50,9 @@ func designView(t *testing.T, file string) view {
 	t.Helper()
 
 	vw := view{
-		lists:  newPlaylistsState(t.Context()),
+		lists: playlistsview.New(playlistsview.Deps{
+			Parent: t.Context(), Sources: func() []playlistsview.Source { return nil },
+		}),
 		now:    designtest.BoardNow,
 		search: nil,
 		queue:  queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil}),
@@ -121,7 +125,7 @@ func designView(t *testing.T, file string) view {
 		st := designtest.QueueState()
 		vw.tab = tabQueue
 		vw.queue = boardQueueState(t, &st, panelHeight(36))
-		vw.marks = *queueBoardMarks(&st)
+		vw.marks = queueBoardMarks(&st)
 	case "album-detail-120x36":
 		vw.albums = localBoardAlbums(t, width, height)
 		vw.detail = detailBoardState(t)
@@ -293,13 +297,13 @@ func wideSearchState(t *testing.T, rows int) *searchview.State {
 func markSearchBoard(vw *view) {
 	for album := range vw.search.Albums() {
 		if slices.Contains([]string{"Music Has the Right to Children", "Tomorrow’s Harvest"}, album.Title) {
-			vw.marks.set(albumMark(&album), true)
+			vw.marks.Set(favorites.AlbumKey(&album), true)
 		}
 	}
 
 	for track := range vw.search.Tracks() {
 		if slices.Contains([]string{"Roygbiv", "Music Is Math"}, track.Title) {
-			vw.marks.set(trackMark(track.Source, track.Ref), true)
+			vw.marks.Set(favorites.TrackKey(track.Source, track.Ref), true)
 		}
 	}
 }

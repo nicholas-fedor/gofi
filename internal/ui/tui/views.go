@@ -45,7 +45,8 @@ func runUnder(ctx context.Context) runFunc {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) openTab(next tab) tea.Cmd {
-	m.view.detail, m.view.lists.detail = nil, nil
+	m.view.detail = nil
+	m.view.lists.Close()
 
 	if next == m.view.tab {
 		return nil
@@ -79,7 +80,7 @@ func (m *Model) readyTab(next tab) tea.Cmd {
 	case tabSources:
 		return m.view.sources.Open()
 	case tabPlaylists:
-		return m.openPlaylists()
+		return m.view.lists.Open()
 	case tabAlbums:
 		// The Albums view keeps its state while it is closed.
 	default:
@@ -195,30 +196,6 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// gridKey hands a key press of the Playlists view to its grid: the view toggle key, and while the
-// grid shows, the keys that move between its cards. The playlist detail, while it shows, takes the
-// keys instead.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command that loads the playlists the grid shows, or nil.
-//   - bool: whether the grid took the key.
-func (m *Model) gridKey(key string) (tea.Cmd, bool) {
-	lists := m.view.lists
-	if lists.detail != nil {
-		return nil, false
-	}
-
-	pages, ok := lists.grid.Key(key, lists.playlists, &lists.list)
-	if ok {
-		lists.follow(listRows(m.height))
-	}
-
-	return m.fetchPlaylists(pages), ok
-}
-
 // viewMsg handles the messages of the views other than the Search view: the artists, albums
 // and tracks the Artists view asked for, the pages of the Tracks view, the tracks and the way back
 // of the album and playlist details, the outcomes of the Sources view's calls, the changes they make to the
@@ -247,11 +224,11 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
-	switch msg := msg.(type) {
-	case playlistTracksMsg:
-		m.landPlaylist(&msg)
+	if cmd, ok := m.playlistsMsg(msg); ok {
+		return cmd, true
+	}
 
-		return nil, true
+	switch msg.(type) {
 	case albumdetail.BackMsg:
 		m.view.closeDetail()
 
@@ -354,13 +331,9 @@ func (m *Model) tabKey(key string) tea.Cmd {
 
 		return m.albumsKey(key)
 	case tabPlaylists:
-		if m.view.lists.detail != nil {
-			cmd, _ := m.view.lists.detail.key(key)
+		cmd, _ := m.view.lists.Key(key)
 
-			return cmd
-		}
-
-		return m.playlistKey(key)
+		return cmd
 	case tabTracks:
 		return m.trackKey(key)
 	case tabQueue:

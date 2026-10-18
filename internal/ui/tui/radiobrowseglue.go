@@ -161,7 +161,7 @@ func (m *Model) favoriteFound() tea.Cmd {
 		case err != nil:
 			return favoriteToggledMsg{err: err, fav: fav, stream: "", added: false}
 		default:
-			return toggle(ctx, lib, &fav)
+			return toggled(ctx, lib, &fav)
 		}
 	})
 }

@@ -82,7 +82,7 @@ func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]sources
 
 	tracks := make([]sources.Track, 0, len(items))
 	for i := range items {
-		tracks = append(tracks, trackOf(&items[i]))
+		tracks = append(tracks, Track(&items[i]))
 	}
 
 	return tracks, nil
@@ -162,14 +162,14 @@ func playlistOf(playlist *playlists.Playlist) sources.Playlist {
 	}
 }
 
-// trackOf lists an entry's item as a track of its own source.
+// Track lists an entry's item as a track of its own source, as a playlist's detail shows it.
 //
 // Parameters:
 //   - item: the item.
 //
 // Returns:
 //   - sources.Track: the track.
-func trackOf(item *playback.Item) sources.Track {
+func Track(item *playback.Item) sources.Track {
 	return sources.Track{
 		Source: item.Source, Ref: item.Ref, Title: item.Title, Artist: item.Artist, Album: item.Album,
 		AlbumRef: item.AlbumRef, Genre: "", Format: item.Format, Gain: item.Gain, Year: item.Year, Disc: item.Disc,

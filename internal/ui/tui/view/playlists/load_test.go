@@ -1,0 +1,273 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playlists
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+)
+
+// TestOpen covers the view opening on the first source it lists and asking for its first page,
+// which sets the source's status under the source set's generation and its count of playlists,
+// opening again with the pages loaded, which asks nothing, and opening once the source it listed
+// is gone, which lists the first source again.
+func TestOpen(t *testing.T) {
+	t.Parallel()
+
+	lister, server := youtubeLister(), &designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}
+	r := newRig(t, nil, youtubeSource(lister), serverSource(server))
+
+	assert.Empty(t, r.open(t))
+
+	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey())
+	assert.Equal(t, "YouTube", r.s.SourceName())
+	assert.Equal(t, []sources.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.Pages)
+	assert.Equal(t, []report{{err: nil, key: designtest.YouTubeKey, gen: lineupGen}}, r.lineup.reports)
+	assert.Equal(t, map[string]int{designtest.YouTubeKey: 14}, r.lineup.tallies)
+
+	length, more := r.s.playlists.Length()
+	assert.Equal(t, 14, length)
+	assert.False(t, more)
+
+	assert.Nil(t, r.s.Open(), "the listing has loaded")
+
+	r.listed = r.listed[1:]
+	r.open(t)
+	assert.Equal(t, designtest.ServerKey, r.s.SourceKey(), "the source listed is gone")
+	assert.Len(t, server.Pages, 1)
+}
+
+// TestChoose covers choosing the source the view lists apart from the active source: another
+// source lists from its first playlist, while the source listed already and a key no source has
+// change nothing.
+func TestChoose(t *testing.T) {
+	t.Parallel()
+
+	lister, server := youtubeLister(), &designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}
+	r := newRig(t, nil, youtubeSource(lister), serverSource(server))
+	r.open(t)
+
+	assert.Nil(t, r.s.Choose(designtest.YouTubeKey), "the view lists it already")
+	assert.Nil(t, r.s.Choose(sources.LocalKey), "the local files list no playlists")
+
+	r.s.list.Cursor = 4
+	settle(t, r.s, r.s.Choose(designtest.ServerKey))
+
+	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
+	assert.Equal(t, 0, r.s.list.Cursor, "from the first playlist")
+	assert.Len(t, server.Pages, 1)
+	assert.Equal(t, designtest.ServerPlaylists, r.lineup.tallies[designtest.ServerKey])
+}
+
+// TestStep covers [ and ] stepping through the sources in the source menu's order, wrapping
+// around at either end, and doing nothing while the view lists one source.
+func TestStep(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, ownLibrary(), ownSource(ownLister()),
+		serverSource(&designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}), youtubeSource(youtubeLister()))
+	r.open(t)
+	require.Equal(t, sources.PlaylistsKey, r.s.SourceKey(), "gofi's own playlists come first")
+
+	settle(t, r.s, r.s.Step(1))
+	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
+
+	settle(t, r.s, r.s.Step(-1))
+	settle(t, r.s, r.s.Step(-1))
+	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey(), "[ wraps around to the last source")
+
+	settle(t, r.s, r.s.Step(1))
+	assert.Equal(t, sources.PlaylistsKey, r.s.SourceKey(), "] wraps around to the first source")
+
+	r.listed = r.listed[:1]
+	assert.Nil(t, r.s.Step(1), "one source steps nowhere")
+}
+
+// TestStalePages covers pages that no longer belong to the listing: a page asked for in an older
+// generation of the view, or of another source, is dropped without a status or a count.
+func TestStalePages(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+
+	_, gen := r.s.generation()
+	rows := designtest.ServerPlaylistRows()
+	page := sources.Page[sources.Album]{Items: []sources.Album{AlbumOf(&rows[0])}, Total: 99}
+	reports := len(r.lineup.reports)
+
+	for _, msg := range []pageMsg{
+		{key: designtest.YouTubeKey, page: page, index: 0, gen: gen - 1},
+		{key: designtest.ServerKey, page: page, index: 0, gen: gen},
+	} {
+		cmd, ok := r.s.Update(msg)
+		assert.True(t, ok)
+		assert.Nil(t, cmd)
+	}
+
+	length, _ := r.s.playlists.Length()
+	assert.Equal(t, 14, length, "the stale pages are dropped")
+	assert.Len(t, r.lineup.reports, reports)
+	assert.Equal(t, 14, r.lineup.tallies[designtest.YouTubeKey])
+}
+
+// TestFailedPage covers a page that does not load, whose failure sets the source's status and
+// fails the listing, with no count of playlists.
+func TestFailedPage(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	lister.Err = errRefused
+	r := newRig(t, nil, youtubeSource(lister))
+
+	r.open(t)
+
+	require.Len(t, r.lineup.reports, 1)
+	require.ErrorIs(t, r.lineup.reports[0].err, errRefused)
+	assert.Equal(t, uint64(lineupGen), r.lineup.reports[0].gen)
+	require.ErrorIs(t, r.s.playlists.Err(), errRefused)
+	assert.Empty(t, r.lineup.tallies)
+}
+
+// TestRefresh covers ctrl+r: the source drops what it keeps and lists again from its first
+// playlist, the open detail stays open and loads its tracks again, and the pages and tracks asked
+// for before the refresh never land.
+func TestRefresh(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
+
+	assert.Nil(t, r.s.Refresh(), "nothing to refresh before the view opens")
+
+	r.open(t)
+	r.openAt(t, 1)
+
+	oldPage, oldTracks := r.s.fetch([]int{0}), r.s.reloadDetail()
+	reports := len(r.lineup.reports)
+
+	settle(t, r.s, r.s.Refresh())
+
+	assert.Equal(t, []string{designtest.YouTubeKey}, r.lineup.refreshed)
+	assert.Len(t, lister.Pages, 2, "a refresh lists the playlists again")
+	assert.Equal(t, 0, r.s.list.Cursor, "from the first playlist")
+	assert.True(t, r.s.Detailed(), "the detail stays open")
+	assert.True(t, r.s.Loaded())
+	assert.Equal(t, []string{"PLboard01", "PLboard01"}, lister.Asked, "the detail loads again")
+	assert.Len(t, r.lineup.reports, reports+2)
+
+	settle(t, r.s, oldPage)
+	settle(t, r.s, oldTracks)
+
+	assert.Len(t, r.lineup.reports, reports+2, "the answers asked for before the refresh are dropped")
+
+	for _, each := range r.lineup.reports {
+		require.NotErrorIs(t, each.err, context.Canceled)
+	}
+
+	assert.True(t, r.s.Loaded(), "the stale tracks leave the detail's rows alone")
+}
+
+// TestSourcesReadLive covers the sources read at each call: once the view's source is no longer
+// among them, loading, fetching, choosing and opening ask it nothing, and a source that lists no
+// playlists is asked nothing either.
+func TestSourcesReadLive(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
+	r.open(t)
+	r.s.playlists.Reset()
+
+	r.listed = nil
+
+	assert.Nil(t, r.s.Load())
+	assert.Nil(t, r.s.fetch([]int{0}))
+	assert.Nil(t, r.s.Choose(designtest.YouTubeKey))
+	assert.Nil(t, r.s.Open())
+	assert.Nil(t, r.s.Refresh())
+	assert.Len(t, lister.Pages, 1, "the removed source is asked nothing")
+
+	r.listed = []Source{{Lists: nil, Key: "bare:1", Name: "Bare"}}
+	assert.Nil(t, r.s.Choose("bare:1"), "a source with no playlists is asked nothing")
+	assert.Equal(t, "bare:1", r.s.SourceKey())
+}
+
+// TestResize covers fitting the view to a smaller panel: the list scrolls to keep its cursor in
+// sight, and the open detail fits the panel.
+func TestResize(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+	r.s.list.Cursor = 13
+
+	assert.Nil(t, r.s.Resize(5, 80, 17))
+	assert.Equal(t, 9, r.s.list.Offset)
+
+	r.openAt(t, 0)
+	r.s.Resize(fullRows, fullWidth, fullHeight)
+	assert.Equal(t, 15, r.s.detail.list.Rows)
+}
+
+// TestChanged covers gofi's own playlists changing while the view lists them: a new playlist
+// shows, a renamed one renames the open detail, which keeps its cursor, and a deleted one closes
+// it without a status. The change lists nothing again while the view lists another source.
+func TestChanged(t *testing.T) {
+	t.Parallel()
+
+	r, lister, lib := ownRig(t)
+	r.openAt(t, designtest.OwnCursor)
+	r.s.detail.list.Pos.Cursor = 1
+
+	lister.Listing[designtest.OwnCursor].Title = "Late Late Night"
+	lister.Listing = append(lister.Listing, lister.Listing[3])
+	lister.Listing[len(lister.Listing)-1].Title = "Kitchen Disco"
+
+	settle(t, r.s, r.s.Changed())
+
+	opened, ok := r.s.Opened()
+	require.True(t, ok, "the detail stays open")
+	assert.Equal(t, "Late Late Night", opened.Title)
+	assert.Equal(t, 1, r.s.detail.list.Pos.Cursor, "the detail keeps its cursor")
+	assert.True(t, r.s.Loaded())
+
+	length, _ := r.s.playlists.Length()
+	assert.Equal(t, designtest.OwnRows+1, length, "the new playlist shows")
+
+	delete(lib.Rows, designtest.LateNightID)
+	reports := len(r.lineup.reports)
+
+	settle(t, r.s, r.s.Changed())
+
+	assert.False(t, r.s.Detailed(), "the deleted playlist's detail closes")
+	assert.Len(t, r.lineup.reports, reports+1, "the listing reports, the deleted playlist does not")
+
+	r.s.key = designtest.YouTubeKey
+	assert.Nil(t, r.s.Changed(), "another source lists nothing again")
+}
+
+// TestCreatingRow covers the row that creates a playlist after the last of gofi's own, which the
+// list counts and scrolls to once the listing has loaded.
+func TestCreatingRow(t *testing.T) {
+	t.Parallel()
+
+	r, _, _ := ownRig(t)
+
+	assert.Equal(t, designtest.OwnRows+1, r.s.count())
+	assert.Equal(t, designtest.OwnRows+1, r.s.bound())
+	assert.False(t, r.s.creating())
+
+	r.s.list.Cursor = 99
+	r.s.follow()
+	assert.Equal(t, designtest.OwnRows, r.s.list.Cursor, "the cursor stops on the row that creates one")
+	assert.True(t, r.s.creating())
+}

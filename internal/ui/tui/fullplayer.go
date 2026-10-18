@@ -64,7 +64,7 @@ func drawNowPlaying(cv *canvas.Canvas, row int, st *playback.State, vw *view, pa
 		Center: width/layout.Halves - 1, Row: area.Row + 1, Gap: player.WideModeGap, Boxed: true, Icons: true,
 	}
 	zones := playerZones()
-	free := player.DrawBlock(cv, &area, tr, st, vw.marks.playingMark(st), vw.artwork.Icons(), zones, &surface)
+	free := player.DrawBlock(cv, &area, tr, st, vw.marks.Playing(st), vw.artwork.Icons(), zones, &surface)
 
 	cv.Mark(artCol, row+1, artWidth, artRows, zones.NowView)
 	player.MarkInfoBlock(cv, area.Col, area.Row, tr, zones)

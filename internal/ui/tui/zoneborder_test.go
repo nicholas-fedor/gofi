@@ -119,22 +119,3 @@ func TestOtherPickers(t *testing.T) {
 	tracks.clickText(t, "Local ▾", 0)
 	assert.True(t, tracks.m.view.menu.open, "the Tracks view's picker")
 }
-
-// TestPlaylistToggleZones covers the List and Grid buttons of the Playlists panel: each shows its
-// view, and a click on the view that already shows changes nothing.
-func TestPlaylistToggleZones(t *testing.T) {
-	t.Parallel()
-
-	m, _ := playlistsModel(t, newFakePlaylists())
-	pressAndLoad(t, m, tabPress(tabPlaylists))
-
-	assert.Nil(t, playlistToggleZone{grid: false}.click(m), "the list shows already")
-	assert.False(t, m.view.lists.grid.On())
-
-	drain(t, m, playlistToggleZone{grid: true}.click(m))
-	assert.True(t, m.view.lists.grid.On())
-	assert.Nil(t, playlistToggleZone{grid: true}.click(m), "the grid shows already")
-
-	drain(t, m, playlistToggleZone{grid: false}.click(m))
-	assert.False(t, m.view.lists.grid.On())
-}

@@ -1,0 +1,144 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package designtest
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+)
+
+// The sample data of the boards of gofi's own lists.
+const (
+	// LateNightID is the ID of Late Night, the gofi playlist the boards open.
+	LateNightID = 3
+	// LateNightTracks is how many entries Late Night holds.
+	LateNightTracks = 27
+	// OwnCursor is the row of gofi's own lists the boards' cursor is on: Late Night.
+	OwnCursor = 2
+	// OwnRows is how many of gofi's own lists the boards list: the two built in and four of the
+	// user's.
+	OwnRows = 6
+	// GoneServerKey is the key of the removed server some of the boards' rows came from.
+	GoneServerKey = "navidrome:9"
+)
+
+// OwnPlaylistRows returns the rows of gofi's own lists the gofi board lists: Favorites, which
+// counts 128 tracks, Recently played, which counts 1,204 plays, and the user's four playlists.
+//
+// Returns:
+//   - []sources.Playlist: the rows.
+//
+//nolint:mnd // The counts, IDs and lengths are the boards' data.
+func OwnPlaylistRows() []sources.Playlist {
+	rows := make([]sources.Playlist, 0, OwnRows)
+
+	rows = append(rows,
+		sources.Playlist{
+			Source: sources.PlaylistsKey, Ref: gofi.FavoritesRef, Title: "Favorites", Owner: gofi.Owner, Count: 128,
+			Duration: HMS(8, 41, 12),
+		},
+		sources.Playlist{
+			Source: sources.PlaylistsKey, Ref: gofi.RecentRef, Title: "Recently played", Owner: gofi.Owner,
+			Count: PlayCount, Duration: 0,
+		},
+	)
+
+	// mine lists the user's playlists with their counts and lengths.
+	mine := []struct {
+		title  string
+		length time.Duration
+		tracks int
+		id     int64
+	}{
+		{"Late Night", HMS(1, 52, 40), LateNightTracks, LateNightID},
+		{"Road Trip 2026", HMS(5, 56, 2), 88, 4},
+		{"Sunday Morning", HMS(2, 21, 9), 35, 5},
+		{"Bristol Sound", HMS(2, 24, 55), 31, 6},
+	}
+
+	for _, each := range mine {
+		rows = append(rows, sources.Playlist{
+			Source: sources.PlaylistsKey, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner,
+			Count: each.tracks, Duration: each.length,
+		})
+	}
+
+	return rows
+}
+
+// LateNightEntries returns Late Night's 27 entries as its boards show them: the first 15 the
+// board's, Glory Box's server gone, and Dissolved Girl, the third, the video the boards play.
+//
+// Returns:
+//   - []playlists.Entry: the entries, in playlist order.
+//
+//nolint:mnd // The counts, IDs and lengths are the boards' data.
+func LateNightEntries() []playlists.Entry {
+	// shown lists the entries the board shows, with their sources.
+	shown := []struct {
+		title, artist, source string
+		length                time.Duration
+	}{
+		{boardTeardrop, boardArtist, YouTubeKey, MinSec(5, 29)},
+		{"Roads", boardPortishead, ServerKey, MinSec(5, 5)},
+		{boardDissolvedGirl, boardArtist, YouTubeKey, MinSec(6, 5)},
+		{boardPinkMoon, "Nick Drake", sources.LocalKey, MinSec(2, 4)},
+		{boardGloryBox, boardPortishead, GoneServerKey, MinSec(5, 6)},
+		{"Kiara", "Bonobo", YouTubeKey, MinSec(3, 51)},
+		{"Black Steel", "Tricky", YouTubeKey, MinSec(5, 39)},
+		{"Hyperballad", boardBjork, YouTubeKey, MinSec(5, 21)},
+		{"Unfinished Sympathy", boardArtist, sources.LocalKey, MinSec(5, 8)},
+		{"Archangel", boardBurial, ServerKey, MinSec(3, 58)},
+		{"Avril 14th", boardAphexTwin, YouTubeKey, MinSec(2, 5)},
+		{boardRoygbiv, SearchArtist, sources.LocalKey, MinSec(2, 31)},
+		{"So What", "Miles Davis", sources.LocalKey, MinSec(9, 22)},
+		//nolint:misspell // The song's title.
+		{"Cherry-coloured Funk", boardCocteauTwins, sources.LocalKey, MinSec(3, 12)},
+		{"Breathe Me", "Sia", YouTubeKey, MinSec(4, 31)},
+	}
+
+	entries := make([]playlists.Entry, 0, LateNightTracks)
+
+	for i := range LateNightTracks {
+		each := shown[i%len(shown)]
+		item := playback.Item{
+			Source: each.source, Ref: fmt.Sprintf("late-%02d", i), Title: each.title, Artist: each.artist, Album: "",
+			AlbumRef: "", From: playlists.Origin(LateNightID), Format: playback.Format{}, Gain: playback.Gain{},
+			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: each.length,
+		}
+
+		if i == 2 {
+			item.Ref = LikedTracks()[PlayingVideo].Ref
+		}
+
+		found := playlists.Available
+		if item.Source == GoneServerKey {
+			found = playlists.SourceGone
+		}
+
+		entries = append(entries, playlists.Entry{Added: time.Time{}, Item: item, Position: i, Availability: found})
+	}
+
+	return entries
+}
+
+// LateNightPlayback returns the history state played from Late Night on YouTube: the YouTube
+// boards' state with every entry naming Late Night as where it was queued from.
+//
+// Returns:
+//   - playback.State: the state.
+func LateNightPlayback() playback.State {
+	st := YouTubePlayback()
+
+	for i := range st.Queue {
+		st.Queue[i].Item.From = playlists.Origin(LateNightID)
+	}
+
+	return st
+}

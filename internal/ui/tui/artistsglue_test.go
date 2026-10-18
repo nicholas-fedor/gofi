@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
@@ -94,12 +95,11 @@ func TestArtistsFavoriteKeys(t *testing.T) {
 	tracks := slices.Collect(s.Tracks())
 	require.Len(t, keys, len(listed)+len(albums)+len(tracks))
 
-	marks := &favoriteMarks{}
-	marks.set(artistMark(&listed[0]), true)
-	marks.set(albumMark(&albums[1]), true)
-	marks.set(trackMark(tracks[2].Source, tracks[2].Ref), true)
+	favs := marks.New()
+	favs.Set(favorites.ArtistKey(&listed[0]), true)
+	favs.Set(favorites.AlbumKey(&albums[1]), true)
+	favs.Set(favorites.TrackKey(tracks[2].Source, tracks[2].Ref), true)
 
-	favs := viewFavorites{marks: marks}
 	assert.True(t, favs.Artist(&listed[0]))
 	assert.False(t, favs.Artist(&listed[1]))
 	assert.True(t, favs.Album(&albums[1]))

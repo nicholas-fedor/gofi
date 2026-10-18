@@ -72,7 +72,7 @@ func (m *Model) listSources() {
 //   - string: the key, or "" while there is none.
 func (m *Model) listedKey() string {
 	if m.view.tab == tabPlaylists {
-		return m.view.lists.key
+		return m.view.lists.SourceKey()
 	}
 
 	src, _ := m.lineup.active()
@@ -144,7 +144,7 @@ func (m *Model) menuPress(key string) tea.Cmd {
 //   - tea.Cmd: the commands for the source's first pages, or nil when nothing changed.
 func (m *Model) chooseListed(key string) tea.Cmd {
 	if m.view.tab == tabPlaylists {
-		return m.choosePlaylists(key)
+		return m.view.lists.Choose(key)
 	}
 
 	return m.switchSource(func() bool { return m.lineup.choose(key) })

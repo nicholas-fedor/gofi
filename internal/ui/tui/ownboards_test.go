@@ -4,32 +4,18 @@
 package tui
 
 import (
-	"fmt"
+	"slices"
 	"testing"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
-)
-
-// The sample data of the boards of gofi's own lists.
-const (
-	// boardLateNightID is the ID of Late Night, the gofi playlist the boards open.
-	boardLateNightID = 3
-	// boardLateNightTracks is how many entries Late Night holds.
-	boardLateNightTracks = 27
-	// boardOwnCursor is the row of the gofi playlists the boards' cursor is on: Late Night.
-	boardOwnCursor = 2
-	// boardOwnRows is how many of gofi's own lists the boards list: the two built in and four of
-	// the user's.
-	boardOwnRows = 6
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
 // ownBoard sets up the TUI state of the Playlists boards of gofi's own lists, which play Dissolved
@@ -49,20 +35,25 @@ const (
 func ownBoard(t *testing.T, vw *view, board string) bool {
 	t.Helper()
 
+	width, height := boardSize(board)
+
 	switch board {
 	case "playlists-120x36-gofi":
-		// The board lists gofi's own lists alone.
+		vw.lists = ownBoardLists(t, width, height, designtest.OwnCursor)
 	case "playlists-120x36-new-playlist":
+		vw.lists = ownBoardLists(t, width, height, designtest.OwnCursor)
+
 		dialog := playlistname.NewCreate(playlistname.Deps{Save: nil, Done: nil, Run: nil})
 		dialog.Paste("Trip Hop")
 		vw.dialog = dialog
 	case "playlist-detail-120x36-favorites":
-		vw.lists.detail = boardFavoritesDetail(t)
+		vw.lists = boardFavoritesLists(t)
 	case "playlist-detail-120x36-recently-played":
-		vw.lists.detail = boardRecentDetail(t)
+		vw.lists = boardRecentLists(t)
 	case "playlist-detail-120x36-gofi", "playlist-detail-120x36-rename", "playlist-detail-120x36-delete":
-		vw.lists.detail = boardLateNight(t)
-		markTracks(vw, vw.lists.detail.list.Tracks, "Hyperballad", "Unfinished Sympathy", "Roygbiv")
+		vw.lists = ownBoardLists(t, width, height, designtest.OwnCursor)
+		openBoardPlaylist(t, vw.lists, 6)
+		markTracks(vw, slices.Collect(vw.lists.Tracks()), "Hyperballad", "Unfinished Sympathy", "Roygbiv")
 		lateNightDialogs(vw, board)
 	default:
 		return false
@@ -70,16 +61,74 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 
 	vw.lineup = playlistsLineup()
 	vw.tab, vw.active = tabPlaylists, -1
-	vw.lists.key, vw.lists.source, vw.lists.creates = sources.PlaylistsKey, ownName, true
-	vw.lists.list.Cursor = boardOwnCursor
-
-	deliver(vw.lists.playlists, 0, boardOwnPage())
 
 	if board != "playlists-120x36-gofi" && board != "playlists-120x36-new-playlist" {
-		vw.marks.playing = boardPlayingMark(stateFor(board + ".txt"))
+		markPlaying(t, vw, stateFor(board+".txt"))
 	}
 
 	return true
+}
+
+// ownBoardLists returns the Playlists view of the boards of gofi's own lists, of a board of width
+// by height cells: Favorites, Recently played and the user's four playlists, with the cursor on a
+// row. Favorites, Recently played and Late Night hold the boards' rows.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the board's width.
+//   - height: the board's height.
+//   - cursor: the row under the cursor.
+//
+// Returns:
+//   - *playlistsview.State: the view.
+func ownBoardLists(t *testing.T, width, height, cursor int) *playlistsview.State {
+	t.Helper()
+
+	own := playlistsview.Source{
+		Lists: &designtest.PlaylistLister{
+			Listing: designtest.OwnPlaylistRows(), Favs: designtest.BoardFavorites(), Plays: designtest.BoardPlays(),
+		},
+		Key: sources.PlaylistsKey, Name: ownName,
+	}
+	lib := &designtest.PlaylistLibrary{
+		Rows: map[int64][]playlists.Entry{designtest.LateNightID: designtest.LateNightEntries()},
+	}
+
+	return boardPlaylistsView(t, width, height, own, lib, cursor)
+}
+
+// boardFavoritesLists returns the Playlists view of the Favorites board: the Favorites detail with
+// its 148 favorites, the cursor on Mezzanine.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *playlistsview.State: the view.
+func boardFavoritesLists(t *testing.T) *playlistsview.State {
+	t.Helper()
+
+	lists := ownBoardLists(t, layout.FullMinWidth, 36, 0)
+	openBoardPlaylist(t, lists, 6)
+
+	return lists
+}
+
+// boardRecentLists returns the Playlists view of the Recently played board: the Recently played
+// detail with its 1,204 plays, the cursor on Glory Box.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *playlistsview.State: the view.
+func boardRecentLists(t *testing.T) *playlistsview.State {
+	t.Helper()
+
+	lists := ownBoardLists(t, layout.FullMinWidth, 36, 1)
+	openBoardPlaylist(t, lists, 5)
+
+	return lists
 }
 
 // lateNightDialogs opens the dialog of Late Night's boards that show one: Rename playlist with
@@ -89,118 +138,16 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 //   - vw: the state, which shows Late Night's detail.
 //   - board: the board's name.
 func lateNightDialogs(vw *view, board string) {
-	detail := vw.lists.detail
+	late, _ := vw.lists.Opened()
 
 	switch board {
 	case "playlist-detail-120x36-rename":
-		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, detail.album.Title)
+		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, late.Title)
 	case "playlist-detail-120x36-delete":
-		line := format.Join(format.PlaylistCount(sources.PlaylistsKey, detail.album.Tracks), playlistLength(detail.album.Duration))
-		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+detail.album.Title, deleteCopy,
+		line := format.Join(format.PlaylistCount(sources.PlaylistsKey, late.Tracks), playlistsview.LengthText(late.Duration))
+		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+late.Title, deleteCopy,
 			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
 	default:
 		// The gofi playlist board shows no dialog.
 	}
-}
-
-// boardOwnPage returns the rows of gofi's own lists the gofi board lists: Favorites, which
-// counts 128 tracks, Recently played, which counts 1,204 plays, and the user's four playlists.
-func boardOwnPage() sources.Page[sources.Album] {
-	rows := make([]sources.Album, 0, boardOwnRows)
-	rows = append(rows, playlistAlbum(new(ownList(favoritesRef, favoritesTitle, 128, hms(8, 41, 12)))),
-		playlistAlbum(new(ownList(recentRef, recentTitle, 1204, 0))))
-
-	// mine lists the user's playlists with their counts and lengths.
-	mine := []struct {
-		title  string
-		length time.Duration
-		tracks int
-		id     int64
-	}{
-		{"Late Night", hms(1, 52, 40), boardLateNightTracks, boardLateNightID},
-		{"Road Trip 2026", hms(5, 56, 2), 88, 4},
-		{"Sunday Morning", hms(2, 21, 9), 35, 5},
-		{"Bristol Sound", hms(2, 24, 55), 31, 6},
-	}
-
-	for _, each := range mine {
-		rows = append(rows, playlistAlbum(&sources.Playlist{
-			Source: sources.PlaylistsKey, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner, Count: each.tracks,
-			Duration: each.length,
-		}))
-	}
-
-	return sources.Page[sources.Album]{Items: rows, Total: len(rows)}
-}
-
-// boardLateNight returns Late Night's detail as its boards show it: its 27 entries, the first 15
-// the board's, Glory Box's server gone, and the cursor on Black Steel. Its entries name the
-// sources the sidebar lists, and Dissolved Girl is the video the boards play.
-func boardLateNight(t *testing.T) *playlistDetail {
-	t.Helper()
-
-	// shown lists the entries the board shows, with their sources.
-	shown := []struct {
-		title, artist, source string
-		length                time.Duration
-	}{
-		{"Teardrop", "Massive Attack", boardYouTubeKey, designtest.MinSec(5, 29)},
-		{"Roads", "Portishead", designtest.ServerKey, designtest.MinSec(5, 5)},
-		{"Dissolved Girl", "Massive Attack", boardYouTubeKey, designtest.MinSec(6, 5)},
-		{"Pink Moon", "Nick Drake", sources.LocalKey, designtest.MinSec(2, 4)},
-		{"Glory Box", "Portishead", "navidrome:9", designtest.MinSec(5, 6)},
-		{"Kiara", "Bonobo", boardYouTubeKey, designtest.MinSec(3, 51)},
-		{"Black Steel", "Tricky", boardYouTubeKey, designtest.MinSec(5, 39)},
-		{"Hyperballad", "Björk", boardYouTubeKey, designtest.MinSec(5, 21)},
-		{"Unfinished Sympathy", "Massive Attack", sources.LocalKey, designtest.MinSec(5, 8)},
-		{"Archangel", "Burial", designtest.ServerKey, designtest.MinSec(3, 58)},
-		{"Avril 14th", "Aphex Twin", boardYouTubeKey, designtest.MinSec(2, 5)},
-		{"Roygbiv", "Boards of Canada", sources.LocalKey, designtest.MinSec(2, 31)},
-		{"So What", "Miles Davis", sources.LocalKey, designtest.MinSec(9, 22)},
-		{"Cherry-coloured Funk", "Cocteau Twins", sources.LocalKey, designtest.MinSec(3, 12)}, //nolint:misspell // The song's title.
-		{"Breathe Me", "Sia", boardYouTubeKey, designtest.MinSec(4, 31)},
-	}
-
-	entries := make([]playlists.Entry, 0, boardLateNightTracks)
-	tracks := make([]sources.Track, 0, boardLateNightTracks)
-
-	for i := range boardLateNightTracks {
-		each := shown[i%len(shown)]
-		item := playback.Item{
-			Source: each.source, Ref: fmt.Sprintf("late-%02d", i), Title: each.title, Artist: each.artist,
-			Duration: each.length, From: playlists.Origin(boardLateNightID),
-		}
-
-		if i == 2 {
-			item.Ref = likedVideos()[boardPlayingVideo].Ref
-		}
-
-		found := playlists.Available
-		if item.Source == "navidrome:9" {
-			found = playlists.SourceGone
-		}
-
-		entries = append(entries, playlists.Entry{Item: item, Position: i, Availability: found})
-		tracks = append(tracks, entryTrack(&item))
-	}
-
-	row := boardOwnPage().Items[boardOwnCursor]
-	detail := favoritesDetail(t, &row, &playlistTracksMsg{
-		key: sources.PlaylistsKey, ref: row.Ref, tracks: tracks, entries: entries, gen: 0,
-	}, 6)
-	detail.origins = entryOrigins(detail.entries, playlistsLineup())
-
-	return detail
-}
-
-// lateNightPlayback returns the history state played from Late Night on YouTube: the YouTube
-// boards' state with every entry naming Late Night as where it was queued from.
-func lateNightPlayback() playback.State {
-	st := youtubeBoardPlayback()
-
-	for i := range st.Queue {
-		st.Queue[i].Item.From = playlists.Origin(boardLateNightID)
-	}
-
-	return st
 }

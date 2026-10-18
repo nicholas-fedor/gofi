@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -139,8 +140,8 @@ func dwell(gen uint64, wait time.Duration) tea.Cmd {
 func (m *Model) followFirst() tea.Cmd {
 	warm := &m.view.warm
 
-	detail := m.view.lists.detail
-	if detail == nil || m.view.tab != tabPlaylists {
+	playlist, ok := m.view.lists.Opened()
+	if !ok || m.view.tab != tabPlaylists {
 		warm.first.stop()
 
 		warm.opened = warmTarget{key: "", ref: ""}
@@ -148,8 +149,8 @@ func (m *Model) followFirst() tea.Cmd {
 		return nil
 	}
 
-	opened := warmTarget{key: detail.album.Source, ref: detail.album.Ref}
-	if opened == warm.opened || !detail.list.Loaded {
+	opened := warmTarget{key: playlist.Source, ref: playlist.Ref}
+	if opened == warm.opened || !m.view.lists.Loaded() {
 		return nil
 	}
 
@@ -157,11 +158,12 @@ func (m *Model) followFirst() tea.Cmd {
 
 	warm.opened = opened
 
-	if len(detail.list.Tracks) == 0 {
+	tracks := slices.Collect(m.view.lists.Tracks())
+	if len(tracks) == 0 {
 		return nil
 	}
 
-	return m.startWarm(&warm.first, warmTarget{key: detail.list.Tracks[0].Source, ref: detail.list.Tracks[0].Ref})
+	return m.startWarm(&warm.first, warmTarget{key: tracks[0].Source, ref: tracks[0].Ref})
 }
 
 // landWarm takes in the end of a dwell, which warms its row when the cursor still rests on it
@@ -267,14 +269,12 @@ func (m *Model) cursorItem() warmTarget {
 
 		return none
 	case vw.tab == tabPlaylists:
-		detail := vw.lists.detail
-		if detail == nil || detail.list.Pos.Cursor >= len(detail.list.Tracks) {
+		row, ok := vw.lists.Focused()
+		if !ok {
 			return none
 		}
 
-		track := &detail.list.Tracks[detail.list.Pos.Cursor]
-
-		return warmTarget{key: track.Source, ref: track.Ref}
+		return warmTarget{key: row.Track.Source, ref: row.Track.Ref}
 	case vw.tab == tabQueue:
 		entries := m.state.Queue
 		if at := vw.queue.Position(&m.state); at < len(entries) {

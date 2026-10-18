@@ -104,31 +104,13 @@ func (m *Model) listArt() []artwork.Want {
 		area := mainPanelRect(m.width, m.height)
 
 		return cardArt(vw.albums.Shown(area.Width, area.Height))
-	case vw.tab == tabPlaylists && vw.lists.grid.On():
-		return m.playlistGridArt()
+	case vw.tab == tabPlaylists && vw.lists.GridOn():
+		area := mainPanelRect(m.width, m.height)
+
+		return cardArt(vw.lists.Shown(area.Width, area.Height))
 	default:
 		return nil
 	}
-}
-
-// playlistGridArt returns the art tiles of the cards the Playlists grid shows, as
-// drawPlaylistGrid lays them out. A card whose playlist is still loading shows no cover yet.
-//
-// Returns:
-//   - []artwork.Want: the tiles of the loaded playlists in view.
-func (m *Model) playlistGridArt() []artwork.Want {
-	lists := m.view.lists
-	area := mainPanelRect(m.width, m.height)
-	first, cards := lists.grid.Span(area.Width, area.Height, lists.list.Cursor, lists.playlists.Bound())
-	shown := make([]sources.Album, 0, cards)
-
-	for i := first; i < first+cards; i++ {
-		if playlist, ok := lists.playlists.Row(i); ok {
-			shown = append(shown, playlist)
-		}
-	}
-
-	return cardArt(shown)
 }
 
 // cardArt returns the art tiles of a grid's cards.

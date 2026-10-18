@@ -9,57 +9,22 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// day is a day, for the ages of the added times.
-const day = 24 * time.Hour
-
-// TestAddedText covers each unit of the added time on either side of where it starts, the
-// years no board shows yet, a time past the clock's, and the zero times of an unknown added time
-// and of a column that does not show. Every text fits the column.
-func TestAddedText(t *testing.T) {
+// TestAddedFits covers the added time column holding the longest texts [format.AddedAgo] gives,
+// yesterday and 11 mo ago, as the 200x50 board shows them.
+func TestAddedFits(t *testing.T) {
 	t.Parallel()
 
 	now := designtest.BoardNow()
 
-	// tests lists how long ago an album was added with the text the column shows.
-	tests := []struct {
-		want string
-		age  time.Duration
-	}{
-		{want: "just now", age: 0},
-		{want: "just now", age: 59 * time.Minute},
-		{want: "just now", age: -3 * time.Hour},
-		{want: "1 h ago", age: time.Hour},
-		{want: "23 h ago", age: 24*time.Hour - time.Second},
-		{want: "yesterday", age: day},
-		{want: "yesterday", age: 2*day - time.Second},
-		{want: "2 d ago", age: 2 * day},
-		{want: "6 d ago", age: 7*day - time.Second},
-		{want: "1 wk ago", age: 7 * day},
-		{want: "4 wk ago", age: 30 * day},
-		{want: "1 mo ago", age: 31 * day},
-		{want: "11 mo ago", age: 364 * day},
-		{want: "1 yr ago", age: 365 * day},
-		{want: "12 yr ago", age: 12*365*day + day},
+	for _, age := range []time.Duration{24 * time.Hour, 364 * 24 * time.Hour, 12*365*24*time.Hour + 24*time.Hour} {
+		assert.LessOrEqual(t, len([]rune(format.AddedAgo(now.Add(-age), now))), addedWidth, "%s", age)
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.age.String(), func(t *testing.T) {
-			t.Parallel()
-
-			got := addedText(now.Add(-tt.age), now)
-
-			assert.Equal(t, tt.want, got)
-			assert.LessOrEqual(t, len([]rune(got)), addedWidth)
-		})
-	}
-
-	assert.Empty(t, addedText(time.Time{}, now), "an unknown added time")
-	assert.Empty(t, addedText(now, time.Time{}), "no clock where the column does not show")
 }
 
 // TestColumnsOf covers the compact table matching the 80x24 board, the full layout's

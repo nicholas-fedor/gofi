@@ -8,11 +8,13 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -127,6 +129,51 @@ func (l *Library) List(ctx context.Context, kind Kind, query sources.ListQuery) 
 	}
 
 	return sources.Page[Favorite]{Items: found, Total: total}, nil
+}
+
+// Streams finds which of a set of radio streams are favorite stations. Each stream is found among
+// the stations the user added by its address, as [Library.Current] finds the current item, and a
+// stream of no station the user added is no favorite.
+//
+// Parameters:
+//   - ctx: bounds the lookups.
+//   - urls: the streams' addresses.
+//
+// Returns:
+//   - map[string]bool: true for each stream whose station is a favorite, false for the others of
+//     a station the user added.
+//   - error: the lookup failure.
+func (l *Library) Streams(ctx context.Context, urls []string) (map[string]bool, error) {
+	byStation := make(map[string]Key, len(urls))
+	keys := make([]Key, 0, len(urls))
+
+	for _, rawURL := range urls {
+		item := stations.Item("", rawURL, "", 0)
+
+		fav, err := l.Current(ctx, &item, KindStation)
+
+		switch {
+		case errors.Is(err, stations.ErrNotAdded):
+			continue
+		case err != nil:
+			return nil, fmt.Errorf("find station: %w", err)
+		default:
+			byStation[rawURL] = fav.Key()
+			keys = append(keys, fav.Key())
+		}
+	}
+
+	answered, err := l.Is(ctx, keys)
+	if err != nil {
+		return nil, fmt.Errorf("find favorites: %w", err)
+	}
+
+	found := make(map[string]bool, len(byStation))
+	for rawURL, station := range byStation {
+		found[rawURL] = answered[station]
+	}
+
+	return found, nil
 }
 
 // mark sets whether each favorite can still play.

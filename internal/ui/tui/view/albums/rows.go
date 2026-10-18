@@ -100,7 +100,7 @@ func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table
 	return table.Row{
 		Cells: []string{
 			album.Title, album.Artist, format.Year(album.Year), format.AlbumLength(album.Duration),
-			tracksText(album.Tracks), album.Genre, addedText(album.Added, now),
+			tracksText(album.Tracks), album.Genre, format.AddedAgo(album.Added, now),
 		},
 		Note:     nil,
 		Playing:  isPlaying(playing, album),

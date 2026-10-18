@@ -172,6 +172,35 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	return removed > 0, nil
 }
 
+// Toggle marks a favorite, or unmarks it when it is one, as the favorites say it is now, so a
+// press never acts on a mark that is out of date.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - fav: the favorite.
+//
+// Returns:
+//   - bool: whether it is a favorite now.
+//   - error: the query or write failure.
+func (l *Library) Toggle(ctx context.Context, fav *Favorite) (bool, error) {
+	key := fav.Key()
+
+	found, err := l.Is(ctx, []Key{key})
+	if err != nil {
+		return false, fmt.Errorf("find favorite: %w", err)
+	}
+
+	if found[key] {
+		_, err = l.Remove(ctx, key)
+
+		return false, err
+	}
+
+	_, err = l.Add(ctx, fav)
+
+	return true, err
+}
+
 // UseChecker replaces how the library tells which favorites can still play, such as with a
 // check that also asks which sources the running gofi registered.
 //

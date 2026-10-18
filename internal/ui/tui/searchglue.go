@@ -8,7 +8,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -97,10 +96,9 @@ func newSearchView(ctx context.Context, model *Model) *searchview.State {
 //   - vw: the TUI state, which holds the view and the marks.
 //   - pal: the styles to draw with.
 func drawSearchTab(cv *canvas.Canvas, area *layout.Rect, vw *view, pal *style.Palette) {
-	marks := &vw.marks
 	look := searchview.Look{
-		Album: func(album *sources.Album) bool { return marks.is(albumMark(album)) },
-		Track: func(track *sources.Track) bool { return marks.track(track) },
+		Album: vw.marks.Album,
+		Track: vw.marks.Track,
 	}
 
 	searchview.Draw(cv, area, vw.search, &look, pal)

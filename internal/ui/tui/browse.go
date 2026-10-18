@@ -113,11 +113,11 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case "[":
-		return m.stepPlaylists(-1), true
+		return m.view.lists.Step(-1), true
 	case "]":
-		return m.stepPlaylists(1), true
+		return m.view.lists.Step(1), true
 	case keymap.SourceMenu:
-		if m.view.lists.detail != nil {
+		if m.view.lists.Detailed() {
 			return nil, false
 		}
 
@@ -217,7 +217,7 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 //     source.
 func (m *Model) refreshSource() tea.Cmd {
 	if m.view.tab == tabPlaylists && !tabHidden(&m.view) {
-		return m.refreshPlaylists()
+		return m.view.lists.Refresh()
 	}
 
 	m.lineup.refresh()

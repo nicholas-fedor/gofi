@@ -249,7 +249,7 @@ func (m *Model) viewClick(tag any) (tea.Cmd, bool) {
 	clicks := []func(tag any) (tea.Cmd, bool){
 		m.dialogClick, m.themeEditorClick, m.welcomeClick, m.searchClick, m.queueClick, m.artistsClick, m.tracksClick,
 		m.radioClick, m.browseClick, m.sourcesClick, m.settingsClick, m.albumsClick, m.albumDetailClick,
-		m.playlistDetailClick,
+		m.playlistsClick,
 	}
 
 	for _, click := range clicks {
@@ -274,7 +274,7 @@ func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
 	opens := []func(tag any) (tea.Cmd, bool){
 		m.searchDoubleClick, m.queueDoubleClick, m.artistsDoubleClick, m.tracksDoubleClick, m.radioDoubleClick,
 		m.browseDoubleClick, m.sourcesDoubleClick, m.settingsDoubleClick, m.albumsDoubleClick, m.albumDetailDoubleClick,
-		m.playlistDetailDoubleClick,
+		m.playlistsDoubleClick,
 	}
 
 	for _, open := range opens {
@@ -299,7 +299,7 @@ func (m *Model) viewDoubleClick(tag any) (tea.Cmd, bool) {
 func (m *Model) viewScroll(tag any, key string) (tea.Cmd, bool) {
 	scrolls := []func(tag any, key string) (tea.Cmd, bool){
 		m.searchScroll, m.queueScroll, m.artistsScroll, m.tracksScroll, m.radioScroll, m.browseScroll,
-		m.sourcesScroll, m.settingsScroll, m.albumsScroll, m.albumDetailScroll, m.playlistDetailScroll,
+		m.sourcesScroll, m.settingsScroll, m.albumsScroll, m.albumDetailScroll, m.playlistsScroll,
 	}
 
 	for _, scroll := range scrolls {

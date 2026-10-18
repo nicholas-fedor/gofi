@@ -161,11 +161,11 @@ func TestPlaylistsSidebarClicks(t *testing.T) {
 
 	drain(t, m, m.pickSource(2))
 	assert.Equal(t, tabPlaylists, m.view.tab)
-	assert.Equal(t, boardYouTubeKey, m.view.lists.key)
+	assert.Equal(t, boardYouTubeKey, m.view.lists.SourceKey())
 
 	drain(t, m, m.pickSource(1))
 	assert.Equal(t, tabPlaylists, m.view.tab)
-	assert.Equal(t, "subsonic:1", m.view.lists.key)
+	assert.Equal(t, "subsonic:1", m.view.lists.SourceKey())
 
 	drain(t, m, m.pickSource(0))
 	assert.Equal(t, tabAlbums, m.view.tab)

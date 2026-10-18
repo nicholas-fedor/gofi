@@ -1,0 +1,177 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"context"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
+)
+
+// Copy of the Add to playlist menu's toasts, from the playlist toasts legend.
+const (
+	// toastAddedPrefix starts the title of the toast for tracks added to a playlist, before its
+	// name.
+	toastAddedPrefix = "Added to "
+	// toastAddFailedTitle reports tracks that could not be added. No board shows it.
+	toastAddFailedTitle = "Could not add to playlist"
+	// toastNoStationTitle reports that a station goes in no playlist. No board shows it.
+	toastNoStationTitle = "Not added"
+	// toastNoStationBody says why. No board shows it.
+	toastNoStationBody = "Playlists keep no stations"
+)
+
+// openAddTo opens the Add to playlist menu for the row under the cursor once gofi's own
+// playlists have listed: a track, or an album with all its tracks. A station goes in no playlist,
+// which a toast says, and an artist opens no menu.
+//
+// Returns:
+//   - tea.Cmd: the listing of the playlists, the toast's timer, or nil.
+func (m *Model) openAddTo() tea.Cmd {
+	row, ok := m.actionRow()
+	if m.opts.Playlists == nil || !ok {
+		return nil
+	}
+
+	if row.kind == favorites.KindStation {
+		return m.view.toasts.Push(toast.Info, toastNoStationTitle, toastNoStationBody)
+	}
+
+	request, ok := m.addRequest(&row)
+	if !ok {
+		return nil
+	}
+
+	return m.view.addTo.Ask(request)
+}
+
+// addToMsg handles the outcomes of the Add to playlist menu: the listing of gofi's own playlists,
+// which opens the menu while no other menu or dialog shows, or a toast says it failed, and an
+// add, which a toast names, and which lists gofi's own playlists again.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the toast's timer and the commands that list the playlists again, or nil.
+//   - bool: whether the message was the menu's.
+func (m *Model) addToMsg(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case playlistsview.ListedMsg:
+		if msg.Err != nil {
+			m.log.Warn().Err(msg.Err).Msg("could not list the playlists")
+
+			return m.view.toasts.Push(toast.Error, toastAddFailedTitle, toast.LogBody), true
+		}
+
+		if !m.view.menuOpen() && m.view.dialog == nil {
+			m.view.addTo.Show(&msg)
+		}
+
+		return nil, true
+	case playlistsview.AddedMsg:
+		if msg.Err != nil {
+			m.log.Warn().Err(msg.Err).Str("playlist", msg.Name).Msg("could not add to the playlist")
+
+			return m.view.toasts.Push(toast.Error, toastAddFailedTitle, toast.LogBody), true
+		}
+
+		added := m.view.toasts.Push(toast.Info, toastAddedPrefix+msg.Name, msg.Body)
+
+		return tea.Batch(added, m.playlistsChanged()), true
+	default:
+		return nil, false
+	}
+}
+
+// addRequest returns what the Add to playlist menu adds for a row: its track, or its album with
+// all its tracks, loaded from the album's source.
+//
+// Parameters:
+//   - row: the row under the cursor.
+//
+// Returns:
+//   - playlistsview.AddRequest: the request.
+//   - bool: whether the row is a track or an album.
+func (m *Model) addRequest(row *actionRow) (playlistsview.AddRequest, bool) {
+	switch {
+	case row.item != nil:
+		return itemRequest(*row.item), true
+	case row.play != nil:
+		return itemRequest(gofi.PlayItem(row.play)), true
+	case row.favorite != nil && row.kind == favorites.KindTrack:
+		return itemRequest(row.favorite.AsTrack().Item()), true
+	case row.favorite != nil && row.kind == favorites.KindAlbum:
+		return m.albumRequest(row.favorite.Source, row.favorite.Ref, row.favorite.Title)
+	case row.kind == favorites.KindAlbum:
+		return m.albumRequest(row.album.Source, row.album.Ref, row.album.Title)
+	case row.kind == favorites.KindTrack:
+		return itemRequest(row.track.Item()), true
+	default:
+		return playlistsview.AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
+	}
+}
+
+// albumRequest returns the request that adds an album with all its tracks, loaded from its
+// source.
+//
+// Parameters:
+//   - key: the key of the album's source.
+//   - ref: the album's Ref.
+//   - title: the album's title.
+//
+// Returns:
+//   - playlistsview.AddRequest: the request.
+//   - bool: whether the TUI lists the album's source.
+func (m *Model) albumRequest(key, ref, title string) (playlistsview.AddRequest, bool) {
+	src, ok := m.lineup.byKey(key)
+	if !ok || src.Browser == nil {
+		return playlistsview.AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
+	}
+
+	browser := src.Browser
+
+	return playlistsview.AddRequest{
+		Load:  func(ctx context.Context) ([]playback.Item, error) { return sources.AlbumItems(ctx, browser, ref) },
+		Title: title, Artist: "", Album: true,
+	}, true
+}
+
+// itemRequest returns the request that adds one item, which keeps no list it was queued from.
+//
+// Parameters:
+//   - item: the item.
+//
+// Returns:
+//   - playlistsview.AddRequest: the request.
+func itemRequest(item playback.Item) playlistsview.AddRequest {
+	item.From = playback.Origin{Source: "", Ref: ""}
+
+	return playlistsview.AddRequest{
+		Load:  func(context.Context) ([]playback.Item, error) { return []playback.Item{item}, nil },
+		Title: item.Title, Artist: item.Artist, Album: false,
+	}
+}
+
+// drawAddTo draws the Add to playlist menu over the main panel while it is open, under the row
+// under the cursor of the view drawn there.
+//
+// Parameters:
+//   - cv: the canvas to draw on, which the open view has drawn and marked.
+//   - panel: the main panel, including its border.
+//   - vw: the TUI state, which holds the menu.
+//   - pal: the styles to draw with.
+func drawAddTo(cv *canvas.Canvas, panel *layout.Rect, vw *view, pal *style.Palette) {
+	playlistsview.DrawAddTo(cv, panel, &vw.addTo, &playlistsview.MenuZones{Box: menuBoxZone{}, Item: menuItem}, pal)
+}

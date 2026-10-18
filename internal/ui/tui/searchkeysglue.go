@@ -54,8 +54,8 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 	key := msg.String()
 
 	switch {
-	case m.view.addTo.open:
-		return m.addToPress(key)
+	case m.view.addTo.Showing():
+		return m.view.addTo.Key(key)
 	case key == keymap.Quit:
 		return tea.Quit
 	default:

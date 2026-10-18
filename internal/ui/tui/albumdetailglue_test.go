@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
@@ -255,12 +256,12 @@ func TestAlbumDetailMarks(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	panel := designtest.DetailPanel()
-	vw := view{detail: detailBoardState(t), marks: favoriteMarks{}}
+	vw := view{detail: detailBoardState(t), marks: marks.New()}
 	album := designtest.DetailAlbum()
 	track := designtest.DetailTracks()[0]
 
-	vw.marks.set(albumMark(&album), true)
-	vw.marks.set(trackMark(track.Source, track.Ref), true)
+	vw.marks.Set(favorites.AlbumKey(&album), true)
+	vw.marks.Set(favorites.TrackKey(track.Source, track.Ref), true)
 
 	cv := canvas.New(140, 40, pal.Base)
 	st := playback.State{}
@@ -353,10 +354,10 @@ func TestAlbumDetailKeys(t *testing.T) {
 	album := designtest.DetailAlbum()
 	tracks := designtest.DetailTracks()
 	want := make([]favorites.Key, 0, 1+len(tracks))
-	want = append(want, albumMark(&album))
+	want = append(want, favorites.AlbumKey(&album))
 
 	for i := range tracks {
-		want = append(want, trackMark(tracks[i].Source, tracks[i].Ref))
+		want = append(want, favorites.TrackKey(tracks[i].Source, tracks[i].Ref))
 	}
 
 	assert.Equal(t, want, albumDetailKeys(nil, detailBoardState(t)))

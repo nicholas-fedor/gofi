@@ -38,3 +38,14 @@ func TestUnlistedStatus(t *testing.T) {
 	assert.Equal(t, StatusUnchecked, unlistedStatus(sources.LocalKey))
 	assert.Equal(t, StatusUnchecked, unlistedStatus("navidrome:9"))
 }
+
+// TestSidebarName covers a source named as the sidebar lists it, and one the sidebar does not list,
+// such as Podcast, by its kind.
+func TestSidebarName(t *testing.T) {
+	t.Parallel()
+
+	lineup := []menuEntry{{key: "navidrome:3", name: "Home server", status: StatusConnected}}
+
+	assert.Equal(t, "Home server", sidebarName(lineup, "navidrome:3"))
+	assert.Equal(t, "Podcast", sidebarName(lineup, sources.PodcastKey))
+}

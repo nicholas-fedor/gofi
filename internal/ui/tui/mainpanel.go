@@ -24,8 +24,8 @@ import (
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawMainPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
-	if vw.addTo.open {
-		defer drawAddToMenu(cv, area, &vw.addTo, pal)
+	if vw.addTo.Showing() {
+		defer drawAddTo(cv, area, vw, pal)
 	}
 
 	if tabHidden(vw) {

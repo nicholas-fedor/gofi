@@ -6,13 +6,19 @@ package stations
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// ErrNotAdded is returned for a stream URL no station the user added has, such as a station
-// played from Browse. It never names the URL, which may carry a credential.
-var ErrNotAdded = errors.New("that stream is not one of your stations")
+var (
+	// ErrNotAdded is returned for a stream URL no station the user added has, such as a station
+	// played from Browse. It never names the URL, which may carry a credential.
+	ErrNotAdded = errors.New("that stream is not one of your stations")
+	// ErrGone is returned for an ID no station the user keeps has, such as one a play or a
+	// favorite names after the station was removed.
+	ErrGone = errors.New("the station is gone")
+)
 
 // FindURL returns the station the user added with a stream URL, the one added first when
 // several share it, so a queue item, whose ref is its stream URL, is told by the station's ID
@@ -34,6 +40,34 @@ func FindURL(ctx context.Context, db *store.Store, rawURL string) (Station, erro
 
 	if len(found) == 0 {
 		return Station{}, ErrNotAdded
+	}
+
+	return found[0], nil
+}
+
+// FindID returns the station the user added with an ID, as a play or a favorite names it.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database, or nil, which keeps no station.
+//   - ref: the station's ID in decimal.
+//
+// Returns:
+//   - Station: the station.
+//   - error: [ErrGone] for an ID no station has, or the query failure.
+func FindID(ctx context.Context, db *store.Store, ref string) (Station, error) {
+	id, err := strconv.ParseInt(ref, 10, 64)
+	if err != nil || db == nil {
+		return Station{}, ErrGone
+	}
+
+	found, err := query(ctx, db, `WHERE id = ?`, id)
+	if err != nil {
+		return Station{}, err
+	}
+
+	if len(found) == 0 {
+		return Station{}, ErrGone
 	}
 
 	return found[0], nil

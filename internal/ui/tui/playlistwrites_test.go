@@ -20,7 +20,7 @@ func TestPlaylistWrites(t *testing.T) {
 
 	ctx := t.Context()
 	sent := 0
-	w := playlistWrites{Library: ownLibrary(t), send: func(tea.Msg) { sent++ }}
+	w := playlistWrites{Library: ownTestLibrary(t), send: func(tea.Msg) { sent++ }}
 
 	_, err := w.Create(ctx, "Focus")
 	require.NoError(t, err)

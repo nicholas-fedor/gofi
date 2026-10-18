@@ -185,3 +185,37 @@ func TestStationReusedID(t *testing.T) {
 	assert.Equal(t, "Lush", page.Items[0].Title)
 	assert.Equal(t, playlists.Available, page.Items[0].Availability)
 }
+
+// TestToggle covers the favorite key's change: a row that is no favorite is marked, one that is
+// is unmarked, as the favorites say it is at the press, and a library that cannot read fails.
+func TestToggle(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+
+	angel := song("Angel")
+	fav, err := FromItem(&angel, KindTrack)
+	require.NoError(t, err)
+
+	now, err := lib.Toggle(ctx, &fav)
+	require.NoError(t, err)
+	assert.True(t, now)
+
+	found, err := lib.Is(ctx, []Key{fav.Key()})
+	require.NoError(t, err)
+	assert.True(t, found[fav.Key()])
+
+	now, err = lib.Toggle(ctx, &fav)
+	require.NoError(t, err)
+	assert.False(t, now)
+
+	found, err = lib.Is(ctx, []Key{fav.Key()})
+	require.NoError(t, err)
+	assert.False(t, found[fav.Key()])
+
+	require.NoError(t, lib.db.Close())
+
+	_, err = lib.Toggle(ctx, &fav)
+	require.Error(t, err)
+}

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
@@ -25,16 +26,10 @@ type artistsSourceSet struct {
 	set *sourceSet
 }
 
-// viewFavorites is the favorites marks as the views that mark favorites read them.
-type viewFavorites struct {
-	// marks is which rows are favorites.
-	marks *favoriteMarks
-}
-
 // The source set and the marks serve the Artists view, and the marks serve the album detail.
 var (
 	_ artists.Lineup    = artistsSourceSet{set: nil}
-	_ artists.Favorites = viewFavorites{marks: nil}
+	_ artists.Favorites = (*marks.Marks)(nil)
 )
 
 // Generation returns the context and number of the source set's current generation.
@@ -63,39 +58,6 @@ func (l artistsSourceSet) Report(gen uint64, key string, err error) {
 //   - total: the artists it lists.
 func (l artistsSourceSet) Tallied(key string, total int) {
 	l.set.tallied(key, kindArtists, total)
-}
-
-// Album reports whether an album is a favorite, as the marks last answered.
-//
-// Parameters:
-//   - album: the album.
-//
-// Returns:
-//   - bool: whether it is.
-func (f viewFavorites) Album(album *sources.Album) bool {
-	return f.marks.is(albumMark(album))
-}
-
-// Artist reports whether an artist is a favorite, as the marks last answered.
-//
-// Parameters:
-//   - artist: the artist.
-//
-// Returns:
-//   - bool: whether it is.
-func (f viewFavorites) Artist(artist *sources.Artist) bool {
-	return f.marks.is(artistMark(artist))
-}
-
-// Track reports whether a track is a favorite, as the marks last answered.
-//
-// Parameters:
-//   - track: the track.
-//
-// Returns:
-//   - bool: whether it is.
-func (f viewFavorites) Track(track *sources.Track) bool {
-	return f.marks.track(track)
 }
 
 // newArtistsView returns the Artists view of a model: it lists the model's sources, orders one
@@ -141,7 +103,7 @@ func (m *Model) openArtists() tea.Cmd {
 //   - pal: the styles to draw with.
 func drawArtistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	look := artists.Look{
-		Favorites: viewFavorites{marks: &vw.marks}, Menus: artistsMenus(vw.artists, &vw.menu, area.Width, pal),
+		Favorites: &vw.marks, Menus: artistsMenus(vw.artists, &vw.menu, area.Width, pal),
 	}
 	spec := artists.Draw(cv, area, st, vw.artists, &look, pal)
 
@@ -191,15 +153,15 @@ func artistsMenus(state *artists.State, menu *sourceMenu, width int, pal *style.
 //   - []favorites.Key: keys with the view's.
 func artistsFavoriteKeys(keys []favorites.Key, state *artists.State) []favorites.Key {
 	for artist := range state.Artists() {
-		keys = append(keys, artistMark(&artist))
+		keys = append(keys, favorites.ArtistKey(&artist))
 	}
 
 	for album := range state.Albums() {
-		keys = append(keys, albumMark(&album))
+		keys = append(keys, favorites.AlbumKey(&album))
 	}
 
 	for track := range state.Tracks() {
-		keys = append(keys, trackMark(track.Source, track.Ref))
+		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
 	}
 
 	return keys

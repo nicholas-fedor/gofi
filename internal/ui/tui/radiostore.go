@@ -72,7 +72,7 @@ func (s radioStore) favoritesFirst(ctx context.Context, rows []radio.Station) ([
 
 	keys := make([]favorites.Key, 0, len(rows))
 	for i := range rows {
-		keys = append(keys, stationMark(rows[i].ID))
+		keys = append(keys, favorites.StationKey(rows[i].ID))
 	}
 
 	found, err := s.favs.Is(ctx, keys)

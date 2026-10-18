@@ -1,0 +1,393 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playlists
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists/mocks"
+)
+
+// report is an outcome a source set was told about.
+type report struct {
+	// err is the outcome.
+	err error
+	// key is the source's key.
+	key string
+	// gen is the generation the outcome was reported in.
+	gen uint64
+}
+
+// fakeLineup is a source set whose generation the test sets, which records the outcomes, the
+// counts and the refreshes it is told about.
+type fakeLineup struct {
+	// ctx is the generation's context.
+	ctx context.Context //nolint:containedctx // The fake hands out the generation's context.
+	// tallies records the counts of playlists, by source.
+	tallies map[string]int
+	// reports records the outcomes, in order.
+	reports []report
+	// refreshed records the keys of the sources refreshed, in order.
+	refreshed []string
+	// gen is the source set's current generation.
+	gen uint64
+}
+
+// loadedMsg is what the test's load delivers: how loading the items went, and the act's outcome.
+type loadedMsg struct {
+	// err is why the items could not be loaded, or nil.
+	err error
+	// actErr is the act's failure, or nil.
+	actErr error
+	// key is the key of the source the load reports for.
+	key string
+	// gen is the generation it reports for.
+	gen uint64
+}
+
+// calledMsg is what the test's call delivers when the controller call fails.
+type calledMsg struct {
+	// err is the call's failure.
+	err error
+}
+
+// favoriteRefs marks the tracks whose Refs it holds as favorites.
+type favoriteRefs map[string]bool
+
+// rig is the Playlists view with the source set, the controller and the sources it lists from.
+type rig struct {
+	// s is the view.
+	s *State
+	// lineup is the source set the view reports to.
+	lineup *fakeLineup
+	// ctrl is the controller mock.
+	ctrl *mocks.MockControls
+	// listed are the sources the view lists, which the view reads at each call.
+	listed []Source
+}
+
+// Main panel of the full layout at 120x36, border included.
+const (
+	// fullWidth is the width of the full layout's main panel.
+	fullWidth = 96
+	// fullHeight is the height of the full layout's main panel.
+	fullHeight = 29
+	// fullRows is how many rows the list shows in the full layout's main panel.
+	fullRows = 25
+	// lineupGen is the source set's generation, apart from the view's own.
+	lineupGen = 40
+)
+
+// errRefused is the failure the tests give a source or a library.
+var errRefused = errors.New("refused")
+
+// Generation returns the current generation.
+func (l *fakeLineup) Generation() (context.Context, uint64) {
+	return l.ctx, l.gen
+}
+
+// Refresh records the refresh.
+func (l *fakeLineup) Refresh(key string) {
+	l.refreshed = append(l.refreshed, key)
+}
+
+// Report records an outcome.
+func (l *fakeLineup) Report(gen uint64, key string, err error) {
+	l.reports = append(l.reports, report{err: err, key: key, gen: gen})
+}
+
+// Tallied records a count.
+func (l *fakeLineup) Tallied(key string, total int) {
+	l.tallies[key] = total
+}
+
+// Track reports whether the track's Ref is marked.
+func (f favoriteRefs) Track(track *sources.Track) bool {
+	return f[track.Ref]
+}
+
+// newRig returns the Playlists view over the sources listed, with gofi's own playlists in lib, or
+// none when lib is nil, fitted to the full layout's main panel and listing nothing yet.
+func newRig(t *testing.T, lib *designtest.PlaylistLibrary, listed ...Source) *rig {
+	t.Helper()
+
+	log := zerolog.Nop()
+	r := &rig{
+		lineup: &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, gen: lineupGen},
+		ctrl:   mocks.NewMockControls(t),
+		listed: listed,
+	}
+
+	deps := Deps{
+		Parent: t.Context(), Lineup: r.lineup, Ctrl: r.ctrl, Sources: func() []Source { return r.listed },
+		Call: testCall(t), Run: designtest.Run(t), Load: testLoad(t), Now: designtest.RecentNow,
+		SourceName: sourceName, Log: &log,
+	}
+
+	if lib != nil {
+		deps.Library = lib
+	}
+
+	r.s = New(deps)
+	r.s.Resize(fullRows, fullWidth, fullHeight)
+
+	return r
+}
+
+// open opens the view on its first source and lands the pages it asks for.
+//
+// Returns:
+//   - []tea.Msg: the messages the view did not take.
+func (r *rig) open(t *testing.T) []tea.Msg {
+	t.Helper()
+
+	return settle(t, r.s, r.s.Open())
+}
+
+// openAt puts the list's cursor on a row, opens its detail with enter, and lands its tracks.
+func (r *rig) openAt(t *testing.T, row int) {
+	t.Helper()
+
+	r.s.list.Cursor = row
+
+	cmd, ok := r.s.Key(keymap.Enter)
+	require.True(t, ok)
+	settle(t, r.s, cmd)
+	require.True(t, r.s.Detailed())
+	require.True(t, r.s.Loaded())
+}
+
+// youtubeLister returns the YouTube board's playlists, each holding Liked Music's videos.
+func youtubeLister() *designtest.PlaylistLister {
+	return &designtest.PlaylistLister{Listing: designtest.YouTubePlaylistRows(), Tracks: designtest.LikedTracks()}
+}
+
+// youtubeSource returns the YouTube source of the boards, which lists playlists through lister.
+func youtubeSource(lister *designtest.PlaylistLister) Source {
+	return Source{Lists: lister, Key: designtest.YouTubeKey, Name: "YouTube"}
+}
+
+// serverSource returns the Navidrome server of the boards, which lists playlists through lister.
+func serverSource(lister *designtest.PlaylistLister) Source {
+	return Source{Lists: lister, Key: designtest.ServerKey, Name: "Navidrome"}
+}
+
+// ownLister returns gofi's own lists as the gofi boards list them, with the boards' favorites and
+// plays.
+func ownLister() *designtest.PlaylistLister {
+	return &designtest.PlaylistLister{
+		Listing: designtest.OwnPlaylistRows(), Favs: designtest.BoardFavorites(), Plays: designtest.BoardPlays(),
+	}
+}
+
+// ownLibrary returns gofi's own playlists, of which Late Night holds its boards' entries.
+func ownLibrary() *designtest.PlaylistLibrary {
+	return &designtest.PlaylistLibrary{
+		Rows: map[int64][]playlists.Entry{designtest.LateNightID: designtest.LateNightEntries()},
+	}
+}
+
+// ownSource returns the source of gofi's own lists, which lists them through lister.
+func ownSource(lister *designtest.PlaylistLister) Source {
+	return Source{Lists: lister, Key: sources.PlaylistsKey, Name: "gofi"}
+}
+
+// ownRig returns the view open on gofi's own lists, with Late Night's entries in its library.
+func ownRig(t *testing.T) (*rig, *designtest.PlaylistLister, *designtest.PlaylistLibrary) {
+	t.Helper()
+
+	lister, lib := ownLister(), ownLibrary()
+	r := newRig(t, lib, ownSource(lister))
+	r.open(t)
+
+	return r, lister, lib
+}
+
+// sourceName names a source as the sidebar lists it.
+func sourceName(key string) string {
+	switch kind, _, _ := strings.Cut(key, ":"); kind {
+	case sources.LocalKey:
+		return "Local"
+	case sources.RadioKey:
+		return "Internet radio"
+	case "youtube":
+		return "YouTube"
+	case "navidrome":
+		return "Navidrome"
+	default:
+		return kind
+	}
+}
+
+// testCall runs a controller call at once, under the test's context, and delivers a calledMsg
+// when it fails.
+func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
+	t.Helper()
+
+	return func(fn func(ctx context.Context) error) tea.Cmd {
+		return func() tea.Msg {
+			err := fn(t.Context())
+			if err != nil {
+				return calledMsg{err: err}
+			}
+
+			return nil
+		}
+	}
+}
+
+// testLoad loads the items and acts on them at once, under the test's context, and delivers how
+// both went as a loadedMsg.
+func testLoad(t *testing.T) func(
+	key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
+	act func(ctx context.Context, items []playback.Item) error,
+) tea.Cmd {
+	t.Helper()
+
+	return func(
+		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
+		act func(ctx context.Context, items []playback.Item) error,
+	) tea.Cmd {
+		return func() tea.Msg {
+			loaded, err := items(t.Context())
+			if err != nil {
+				return loadedMsg{err: err, actErr: nil, key: key, gen: gen}
+			}
+
+			return loadedMsg{err: nil, actErr: act(t.Context(), loaded), key: key, gen: gen}
+		}
+	}
+}
+
+// settle runs cmd and every command it leads to, handing each message to the view, so the pages
+// and the tracks it asks for land.
+//
+// Returns:
+//   - []tea.Msg: the messages the view did not take.
+func settle(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
+	t.Helper()
+
+	pending := []tea.Cmd{cmd}
+
+	var others []tea.Msg
+
+	for len(pending) > 0 {
+		next := pending[0]
+		pending = pending[1:]
+
+		if next == nil {
+			continue
+		}
+
+		switch msg := next().(type) {
+		case nil:
+			// The command delivered nothing.
+		case tea.BatchMsg:
+			pending = append(pending, msg...)
+		default:
+			follow, ok := s.Update(msg)
+			if !ok {
+				others = append(others, msg)
+			}
+
+			pending = append(pending, follow)
+		}
+	}
+
+	return others
+}
+
+// TestNew covers a new view listing no source, in its first generation, with nothing to load.
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil)
+	ctx, gen := r.s.generation()
+
+	assert.Empty(t, r.s.SourceKey())
+	assert.Empty(t, r.s.SourceName())
+	assert.Equal(t, uint64(1), gen)
+	require.NoError(t, ctx.Err())
+	assert.False(t, r.s.Detailed())
+	assert.Nil(t, r.s.Load(), "there is no source to list")
+	assert.Nil(t, r.s.Open(), "there is no source to open on")
+}
+
+// TestShow covers the view's own generation: show lists another source from its first playlist,
+// empties the listing and closes the detail, and starts a generation that cancels the requests
+// of the one before it. gofi's own playlists end with the row that creates one.
+func TestShow(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil, youtubeSource(youtubeLister()))
+	r.open(t)
+	r.openAt(t, 0)
+
+	before, gen := r.s.generation()
+	r.s.list = paging.Position{Cursor: 3, Offset: 1}
+
+	r.s.show(&Source{Key: designtest.ServerKey, Name: "Navidrome"})
+
+	after, next := r.s.generation()
+	length, more := r.s.playlists.Length()
+
+	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
+	assert.Equal(t, "Navidrome", r.s.SourceName())
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, r.s.list)
+	assert.False(t, r.s.Detailed())
+	assert.Zero(t, length)
+	assert.True(t, more, "the new listing has not loaded")
+	assert.False(t, r.s.creates)
+	assert.Equal(t, gen+1, next)
+	require.ErrorIs(t, before.Err(), context.Canceled)
+	require.NoError(t, after.Err())
+
+	r.s.show(&Source{Key: sources.PlaylistsKey, Name: "gofi"})
+	assert.True(t, r.s.creates, "gofi's own playlists end with the row that creates one")
+}
+
+// TestNoted covers the outcome of the view's call reported under the source set's generation,
+// which is apart from the view's own.
+func TestNoted(t *testing.T) {
+	t.Parallel()
+
+	r := newRig(t, nil)
+
+	r.s.noted(designtest.YouTubeKey, errRefused)
+
+	require.Len(t, r.lineup.reports, 1)
+	assert.Equal(t, report{err: errRefused, key: designtest.YouTubeKey, gen: lineupGen}, r.lineup.reports[0])
+}
+
+// TestSourceOf covers a source found by its key among the sources read now, and none for a key
+// no source has.
+func TestSourceOf(t *testing.T) {
+	t.Parallel()
+
+	lister := youtubeLister()
+	r := newRig(t, nil, youtubeSource(lister))
+
+	src, ok := r.s.sourceOf(designtest.YouTubeKey)
+	require.True(t, ok)
+	assert.Equal(t, "YouTube", src.Name)
+
+	r.listed = nil
+
+	_, ok = r.s.sourceOf(designtest.YouTubeKey)
+	assert.False(t, ok, "a source removed since is gone")
+}

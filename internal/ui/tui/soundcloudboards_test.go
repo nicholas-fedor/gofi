@@ -8,8 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 
 	"github.com/stretchr/testify/require"
@@ -56,6 +58,11 @@ const (
 func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 	t.Helper()
 
+	width, height := boardSize(board)
+	listed := playlistsview.Source{
+		Lists: &designtest.PlaylistLister{Listing: soundcloudPlaylistRows()}, Key: boardSoundCloudKey, Name: soundcloud.Name,
+	}
+
 	switch board {
 	case "sources-120x36-soundcloud":
 		soundcloudSourcesBoard(t).show(vw)
@@ -68,9 +75,10 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 		return true
 	case "playlists-120x36-soundcloud":
 		// The board highlights Late Night Drive, the third playlist.
-		vw.lists.list.Cursor = 2
+		vw.lists = boardPlaylistsView(t, width, height, listed, nil, 2)
 	case "search-120x36-soundcloud":
 		vw.search = soundcloudSearchState(t, searchRows(36))
+		vw.lists = boardPlaylistsView(t, width, height, listed, nil, 0)
 	default:
 		return false
 	}
@@ -83,10 +91,6 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 		markSoundCloudSearch(vw)
 	}
-
-	vw.lists.key, vw.lists.source = boardSoundCloudKey, soundcloud.Name
-
-	deliver(vw.lists.playlists, 0, soundcloudPlaylistPage())
 
 	return true
 }
@@ -176,37 +180,37 @@ func soundcloudLineup() []menuEntry {
 	})
 }
 
-// soundcloudPlaylistPage returns the page of the six playlists the SoundCloud Playlists board
-// lists: Likes, Reposts, then the account's own playlists and the ones it saved, with the
-// board's counts and lengths.
+// soundcloudPlaylistRows returns the six playlists the SoundCloud Playlists board lists: Likes,
+// Reposts, then the account's own playlists and the ones it saved, with the board's counts and
+// lengths.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the playlists, as the view holds them.
-func soundcloudPlaylistPage() sources.Page[sources.Album] {
+//   - []sources.Playlist: the playlists.
+func soundcloudPlaylistRows() []sources.Playlist {
 	// playlists lists the board's rows with their track counts and lengths.
 	playlists := []struct {
 		ref, title, owner string
 		length            time.Duration
 		tracks            int
 	}{
-		{soundcloud.LikesRef, "Likes", boardSoundCloudUser, hms(19, 42, 10), 286},
-		{soundcloud.RepostsRef, "Reposts", boardSoundCloudUser, hms(3, 51, 26), 57},
-		{"soundcloud:playlists:801", "Late Night Drive", boardSoundCloudUser, hms(2, 8, 44), 32},
-		{"soundcloud:playlists:802", "Bristol Underground", boardSoundCloudUser, hms(3, 2, 15), 41},
-		{"soundcloud:playlists:803", "Deep Cuts Vol. 3", "Lowlight Records", hms(1, 47, 30), 24},
-		{"soundcloud:playlists:804", "Ambient Mornings", "Field Notes", hms(1, 22, 9), 18},
+		{soundcloud.LikesRef, "Likes", boardSoundCloudUser, designtest.HMS(19, 42, 10), 286},
+		{soundcloud.RepostsRef, "Reposts", boardSoundCloudUser, designtest.HMS(3, 51, 26), 57},
+		{"soundcloud:playlists:801", "Late Night Drive", boardSoundCloudUser, designtest.HMS(2, 8, 44), 32},
+		{"soundcloud:playlists:802", "Bristol Underground", boardSoundCloudUser, designtest.HMS(3, 2, 15), 41},
+		{"soundcloud:playlists:803", "Deep Cuts Vol. 3", "Lowlight Records", designtest.HMS(1, 47, 30), 24},
+		{"soundcloud:playlists:804", "Ambient Mornings", "Field Notes", designtest.HMS(1, 22, 9), 18},
 	}
 
-	rows := make([]sources.Album, 0, len(playlists))
+	rows := make([]sources.Playlist, 0, len(playlists))
 
 	for _, each := range playlists {
-		rows = append(rows, playlistAlbum(&sources.Playlist{
+		rows = append(rows, sources.Playlist{
 			Source: boardSoundCloudKey, Ref: each.ref, Title: each.title, Owner: each.owner, Count: each.tracks,
 			Duration: each.length,
-		}))
+		})
 	}
 
-	return sources.Page[sources.Album]{Items: rows, Total: len(rows)}
+	return rows
 }
 
 // soundcloudBoardPlayback returns the history state played from Likes on SoundCloud: every entry
@@ -353,5 +357,5 @@ func boardAvailability(_, ref string) sources.Availability {
 // Parameters:
 //   - vw: the state of the board.
 func markSoundCloudSearch(vw *view) {
-	vw.marks.set(trackMark(boardSoundCloudKey, boardDubRef), true)
+	vw.marks.Set(favorites.TrackKey(boardSoundCloudKey, boardDubRef), true)
 }

@@ -1,0 +1,55 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package favorites
+
+import (
+	"strconv"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
+
+// TrackKey returns the key of a track.
+//
+// Parameters:
+//   - source: the key of the track's source.
+//   - ref: the track's Ref.
+//
+// Returns:
+//   - Key: the key.
+func TrackKey(source, ref string) Key {
+	return Key{Source: source, Ref: ref, Kind: KindTrack}
+}
+
+// AlbumKey returns the key of an album.
+//
+// Parameters:
+//   - album: the album.
+//
+// Returns:
+//   - Key: the key.
+func AlbumKey(album *sources.Album) Key {
+	return Key{Source: album.Source, Ref: album.Ref, Kind: KindAlbum}
+}
+
+// ArtistKey returns the key of an artist.
+//
+// Parameters:
+//   - artist: the artist.
+//
+// Returns:
+//   - Key: the key.
+func ArtistKey(artist *sources.Artist) Key {
+	return Key{Source: artist.Source, Ref: artist.Ref, Kind: KindArtist}
+}
+
+// StationKey returns the key of a station the user added.
+//
+// Parameters:
+//   - id: the station's ID.
+//
+// Returns:
+//   - Key: the key.
+func StationKey(id int64) Key {
+	return Key{Source: sources.RadioKey, Ref: strconv.FormatInt(id, 10), Kind: KindStation}
+}

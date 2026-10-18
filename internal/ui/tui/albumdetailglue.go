@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
@@ -27,7 +28,7 @@ type albumDetailSourceSet struct {
 // The source set and the marks serve the album detail.
 var (
 	_ albumdetail.Lineup    = albumDetailSourceSet{set: nil}
-	_ albumdetail.Favorites = viewFavorites{marks: nil}
+	_ albumdetail.Favorites = (*marks.Marks)(nil)
 )
 
 // Generation returns the context and number of the source set's current generation.
@@ -86,7 +87,7 @@ func (m *Model) reloadDetail() tea.Cmd {
 // playlist detail on the Playlists view, so its list shows again.
 func (vw *view) closeDetail() {
 	if vw.tab == tabPlaylists {
-		vw.lists.detail = nil
+		vw.lists.Close()
 
 		return
 	}
@@ -105,8 +106,8 @@ func (vw *view) detailAlbum() (sources.Album, bool) {
 	switch {
 	case vw.tab == tabAlbums && vw.detail != nil:
 		return vw.detail.Album(), true
-	case vw.tab == tabPlaylists && vw.lists.detail != nil:
-		return vw.lists.detail.album, true
+	case vw.tab == tabPlaylists && vw.lists.Detailed():
+		return vw.lists.Opened()
 	default:
 		return sources.Album{}, false
 	}
@@ -123,7 +124,7 @@ func (vw *view) detailAlbum() (sources.Album, bool) {
 func drawAlbumDetailTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	album := vw.detail.Album()
 	look := albumdetail.Look{
-		Favorites: viewFavorites{marks: &vw.marks},
+		Favorites: &vw.marks,
 		Cover:     vw.artwork.Cover(album.Source, album.Ref, albumdetail.Tile(), pal.Theme.Color(theme.Background)),
 	}
 
@@ -197,10 +198,10 @@ func albumDetailKeys(keys []favorites.Key, detail *albumdetail.State) []favorite
 
 	album := detail.Album()
 
-	keys = append(keys, albumMark(&album))
+	keys = append(keys, favorites.AlbumKey(&album))
 
 	for track := range detail.Tracks() {
-		keys = append(keys, trackMark(track.Source, track.Ref))
+		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
 	}
 
 	return keys

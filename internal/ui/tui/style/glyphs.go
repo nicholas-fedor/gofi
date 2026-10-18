@@ -96,3 +96,20 @@ const (
 	// GlyphTrack is the part of the progress bar still to play.
 	GlyphTrack = "─"
 )
+
+// Icons the sidebar shows before the views' names, from the sidebar boards. The rows of
+// Favorites and Recently played show the icon of the view of their kind.
+const (
+	// IconArtists is the Artists view's icon.
+	IconArtists = "♫"
+	// IconAlbums is the Albums view's icon.
+	IconAlbums = "◉"
+	// IconTracks is the Tracks view's icon.
+	IconTracks = "♪"
+	// IconQueue is the Queue view's icon.
+	IconQueue = "≡"
+	// IconRadio is the Radio view's icon.
+	IconRadio = "◎"
+	// IconPlaylists is the Playlists view's icon.
+	IconPlaylists = "◇"
+)

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 )
 
@@ -102,7 +103,7 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 		opts:     *opts,
 		palette:  style.Palette{},
 		state:    playback.State{},
-		view:     newView(ctx, opts),
+		view:     newView(opts),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
 		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
@@ -124,6 +125,8 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.artists = newArtistsView(model)
 	model.view.tracks = newTracksView(model)
 	model.view.albums = newAlbumsView(model)
+	model.view.lists = newPlaylistsView(model)
+	model.view.addTo = playlistsview.NewAddTo(ownLibrary(opts), model.run)
 	model.view.sort.liked = opts.Favorites != nil
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 
@@ -251,8 +254,6 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		st := playback.State(msg)
 
 		return m.setState(&st)
-	case playlistPageMsg:
-		return m.landPlaylists(&msg)
 	case tracksMsg:
 		return m.landTracks(&msg)
 	case errMsg:
@@ -270,8 +271,8 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-// handleLists handles the favorites' answers for the marks, and the outcomes of the keys that
-// change the favorites and gofi's own playlists, which handle leaves.
+// handleLists handles the favorites' answers for the marks, and the outcome of the favorite key,
+// which handle leaves.
 //
 // Parameters:
 //   - msg: the message to handle.
@@ -279,19 +280,13 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
 func (m *Model) handleLists(msg tea.Msg) tea.Cmd {
+	if m.view.marks.Update(msg) {
+		return nil
+	}
+
 	switch msg := msg.(type) {
-	case marksMsg:
-		m.view.marks.land(&msg)
-	case playingMarkMsg:
-		m.view.marks.landPlaying(&msg)
 	case favoriteToggledMsg:
 		return m.landFavorite(&msg)
-	case playlistNamesMsg:
-		return m.landNames(&msg)
-	case playlistAddedMsg:
-		return m.landAdded(&msg)
-	case playlistEditedMsg:
-		return m.landEdited(&msg)
 	default:
 		// Other messages change nothing.
 	}
@@ -340,11 +335,10 @@ func (m *Model) resize(width, height int) tea.Cmd {
 		m.view.settings.Resize(panelHeight(height))
 	}
 
-	m.view.lists.grid.Fit(mainPanelWidth(width, height), panelHeight(height))
-
 	return tea.Batch(
 		m.view.albums.Load(), m.view.artists.Resize(artists.Rows(listRows(height))),
-		m.view.tracks.Resize(listRows(height)), browsed, m.resizePlaylists(),
+		m.view.tracks.Resize(listRows(height)), browsed,
+		m.view.lists.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)),
 	)
 }
 

@@ -9,10 +9,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
@@ -67,7 +69,7 @@ func newTracksView(model *Model) *tracks.State {
 	var favs func(key string) sources.TrackBrowser
 
 	if lib := model.opts.Favorites; lib != nil {
-		favs = func(key string) sources.TrackBrowser { return favoriteTracks{lib: lib, key: key} }
+		favs = func(key string) sources.TrackBrowser { return favorites.NewTrackBrowser(lib, key) }
 	}
 
 	return tracks.New(tracks.Deps{
@@ -111,9 +113,8 @@ func (m *Model) openTracks() tea.Cmd {
 //   - vw: the TUI state, which holds the view, the source and sort menus and the marks.
 //   - pal: the styles to draw with.
 func drawTracksTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
-	marks := &vw.marks
 	look := tracks.Look{
-		Favorite: func(track *sources.Track) bool { return marks.track(track) },
+		Favorite: vw.marks.Track,
 		Menus:    tracksMenus(vw.tracks, vw, area.Width, pal),
 	}
 	spec := tracks.Draw(cv, area, st, vw.tracks, &look, pal)
@@ -210,4 +211,24 @@ func (m *Model) tracksDoubleClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one the Tracks view scrolls.
 func (m *Model) tracksScroll(tag any, key string) (tea.Cmd, bool) {
 	return m.view.tracks.Scroll(tag, key, m.tracksSource())
+}
+
+// trackKey handles a key press of the Tracks view: the sort menu key opens its sort menu while
+// gofi keeps favorites, and the view takes the other keys.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+func (m *Model) trackKey(key string) tea.Cmd {
+	if key == keymap.SortMenu && m.sortAllowed() {
+		m.openSort()
+
+		return nil
+	}
+
+	cmd, _ := m.view.tracks.Key(key, m.tracksSource())
+
+	return cmd
 }

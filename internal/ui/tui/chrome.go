@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
@@ -65,17 +66,17 @@ const (
 func (t tab) icon() string {
 	switch t {
 	case tabArtists:
-		return "♫"
+		return style.IconArtists
 	case tabAlbums:
-		return "◉"
+		return style.IconAlbums
 	case tabTracks:
-		return "♪"
+		return style.IconTracks
 	case tabQueue:
-		return "≡"
+		return style.IconQueue
 	case tabRadio:
-		return "◎"
+		return style.IconRadio
 	case tabPlaylists:
-		return "◇"
+		return style.IconPlaylists
 	case tabSources:
 		return ""
 	default:
@@ -110,7 +111,7 @@ func (t tab) title() string {
 	case tabSources:
 		return "Sources"
 	case tabPlaylists:
-		return playlistsTitle
+		return playlistsview.Title
 	default:
 		return ""
 	}

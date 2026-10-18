@@ -6,6 +6,8 @@ package tui
 import (
 	"context"
 	"errors"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -13,11 +15,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 )
 
 // fakePlaylists is a source's browser that lists no albums and serves playlists from memory, as
@@ -69,20 +75,11 @@ func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]so
 }
 
 // newFakePlaylists returns a source that lists no albums and the first three of the YouTube
-// board's playlists, each holding Liked Music's videos.
+// board's playlists, each holding Liked Music's first twenty videos.
 func newFakePlaylists() *fakePlaylists {
-	all := boardPlaylistPage().Items[:3]
-	playlists := make([]sources.Playlist, 0, len(all))
-
-	for i := range all {
-		playlists = append(playlists, sources.Playlist{
-			Source: boardYouTubeKey, Ref: all[i].Ref, Title: all[i].Title, Owner: all[i].Artist, Count: all[i].Tracks,
-			Duration: all[i].Duration,
-		})
-	}
-
 	return &fakePlaylists{
-		fakeBrowser: listingBrowser(boardYouTubeKey, 0, 0), playlists: playlists, videos: likedVideos()[:20],
+		fakeBrowser: listingBrowser(boardYouTubeKey, 0, 0), playlists: designtest.YouTubePlaylistRows()[:3],
+		videos: designtest.LikedTracks()[:20],
 	}
 }
 
@@ -168,4 +165,200 @@ func playlistServer(key, name string, lister *fakePlaylists) Source {
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
 		Key: key, Name: name, Kind: "subsonic", Status: StatusConnected, InSearch: true,
 	}
+}
+
+// boardPlaylistsLineup is the source set of the boards' Playlists views, which reports to
+// nobody.
+type boardPlaylistsLineup struct {
+	// ctx is the generation's context.
+	ctx context.Context //nolint:containedctx // The fake hands out the generation's context.
+}
+
+// The boards' source set serves the Playlists view.
+var _ playlistsview.Lineup = boardPlaylistsLineup{ctx: nil}
+
+// Generation returns the first generation.
+func (l boardPlaylistsLineup) Generation() (context.Context, uint64) {
+	return l.ctx, 1
+}
+
+// Refresh does nothing.
+func (boardPlaylistsLineup) Refresh(string) {}
+
+// Report does nothing.
+func (boardPlaylistsLineup) Report(uint64, string, error) {}
+
+// Tallied does nothing.
+func (boardPlaylistsLineup) Tallied(string, int) {}
+
+// boardPlaylistsView returns the Playlists view of a board of width by height cells, listing one
+// source, gofi's own playlists from lib, with its first page landed and the cursor on a row. The
+// rows of gofi's own lists name their sources as the Playlists boards' sidebar lists them, and
+// Recently played counts from recentNow.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the board's width.
+//   - height: the board's height.
+//   - src: the source the view lists.
+//   - lib: gofi's own playlists, or nil.
+//   - cursor: the row under the cursor.
+//
+// Returns:
+//   - *playlistsview.State: the view.
+func boardPlaylistsView(
+	t *testing.T, width, height int, src playlistsview.Source, lib playlistsview.Library, cursor int,
+) *playlistsview.State {
+	t.Helper()
+
+	log := zerolog.Nop()
+	s := playlistsview.New(playlistsview.Deps{
+		Parent: t.Context(), Lineup: boardPlaylistsLineup{ctx: t.Context()}, Ctrl: mocks.NewMockControls(t), Library: lib,
+		Sources: func() []playlistsview.Source { return []playlistsview.Source{src} },
+		Call:    nil, Run: runUnder(t.Context()), Load: nil, Gone: nil, Now: designtest.RecentNow,
+		SourceName: func(key string) string { return sidebarName(playlistsLineup(), key) }, Log: &log,
+	})
+
+	settlePlaylists(t, s, s.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height)))
+	settlePlaylists(t, s, s.Choose(src.Key))
+
+	if cursor > 0 {
+		cmd, ok := s.Click(playlistsview.RowZone{Index: cursor})
+		require.True(t, ok)
+		settlePlaylists(t, s, cmd)
+	}
+
+	return s
+}
+
+// openBoardPlaylist opens the detail of the playlist under a Playlists view's cursor, lands its
+// tracks, and moves the detail's cursor down to a track.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - cursor: the track under the detail's cursor.
+func openBoardPlaylist(t *testing.T, s *playlistsview.State, cursor int) {
+	t.Helper()
+
+	cmd, _ := s.Key(keymap.Enter)
+	settlePlaylists(t, s, cmd)
+	require.True(t, s.Loaded())
+
+	for range cursor {
+		cmd, _ = s.Key(keymap.Down)
+		settlePlaylists(t, s, cmd)
+	}
+}
+
+// settlePlaylists runs cmd and every command it leads to, handing each message to the Playlists
+// view, so the pages and tracks it asks for land.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - cmd: the command, or nil.
+func settlePlaylists(t *testing.T, s *playlistsview.State, cmd tea.Cmd) {
+	t.Helper()
+
+	pending := []tea.Cmd{cmd}
+
+	for len(pending) > 0 {
+		next := pending[0]
+		pending = pending[1:]
+
+		if next == nil {
+			continue
+		}
+
+		switch msg := next().(type) {
+		case nil:
+			// The command delivered nothing.
+		case tea.BatchMsg:
+			pending = append(pending, msg...)
+		default:
+			follow, _ := s.Update(msg)
+			pending = append(pending, follow)
+		}
+	}
+}
+
+// refChecker tells whether a playlist entry can still play by its ref: an entry whose ref starts
+// with gone has lost its source, one whose ref starts with missing has lost its file, and every
+// other entry can play.
+type refChecker struct{}
+
+// refChecker tells the TUI tests' entries apart.
+var _ playlists.Checker = refChecker{}
+
+// Check returns each item's availability by its ref.
+func (refChecker) Check(_ context.Context, items []playback.Item) ([]playlists.Availability, error) {
+	found := make([]playlists.Availability, 0, len(items))
+
+	for i := range items {
+		switch {
+		case strings.HasPrefix(items[i].Ref, "gone"):
+			found = append(found, playlists.SourceGone)
+		case strings.HasPrefix(items[i].Ref, "missing"):
+			found = append(found, playlists.Missing)
+		default:
+			found = append(found, playlists.Available)
+		}
+	}
+
+	return found, nil
+}
+
+// ownTestLibrary returns gofi's own playlists in a database of the test's own, which tell the
+// entries apart as refChecker does.
+func ownTestLibrary(t *testing.T) *playlists.Library {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+
+	lib := playlists.NewLibrary(db)
+	lib.UseChecker(refChecker{})
+
+	return lib
+}
+
+// ownEntries returns the entries of the gofi playlist of the tests: a local track, one whose
+// server is gone, one whose file is missing, and another local track.
+func ownEntries() []playback.Item {
+	// entry builds an entry's item.
+	entry := func(source, ref, title string) playback.Item {
+		return playback.Item{Source: source, Ref: ref, Title: title, Artist: "Massive Attack", Album: "Mezzanine"}
+	}
+
+	return []playback.Item{
+		entry(sources.LocalKey, "/music/angel.flac", "Angel"),
+		entry("navidrome:9", "gone-1", "Risingson"),
+		entry(sources.LocalKey, "missing-1", "Teardrop"),
+		entry(sources.LocalKey, "/music/dissolved.flac", "Dissolved Girl"),
+	}
+}
+
+// playlistItems returns the queue items that play a playlist's tracks, each naming the playlist as
+// where it was queued from.
+//
+// Parameters:
+//   - tracks: the playlist's tracks.
+//   - from: the playlist.
+//
+// Returns:
+//   - []playback.Item: one item per track.
+func playlistItems(tracks []sources.Track, from playback.Origin) []playback.Item {
+	items := make([]playback.Item, 0, len(tracks))
+
+	for i := range tracks {
+		item := tracks[i].Item()
+
+		item.From = from
+
+		items = append(items, item)
+	}
+
+	return items
 }

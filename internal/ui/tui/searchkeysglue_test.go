@@ -192,7 +192,7 @@ func TestFindPlaylists(t *testing.T) {
 	assert.NotContains(t, frame, "VIDEOS")
 	assert.Contains(t, frame, "Bristol Sound", "one source shows every playlist it found")
 
-	own, _ := playlistsModelWith(t, ownLibrary(t))
+	own, _ := playlistsModelWith(t, ownTestLibrary(t))
 	pressAndLoad(t, own, tabPress(tabPlaylists))
 	assert.False(t, own.openFind(), "gofi's own playlists have no find")
 }

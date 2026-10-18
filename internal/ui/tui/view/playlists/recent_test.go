@@ -1,0 +1,39 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playlists
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+)
+
+// TestPlayOrigins covers the source each play names, as a favorite's, with a play whose
+// availability is not known taken as one that can play.
+func TestPlayOrigins(t *testing.T) {
+	t.Parallel()
+
+	plays := gofi.Plays{
+		Plays: []history.Play{
+			{Source: designtest.YouTubeKey}, {Source: designtest.GoneServerKey}, {Source: sources.RadioKey},
+		},
+		Found: []playlists.Availability{playlists.Available, playlists.SourceGone},
+	}
+
+	assert.Equal(t, []string{"YouTube", "source removed", "Internet radio"}, playOrigins(&plays, sourceName))
+}
+
+// TestPlayIcon covers the icon of a play: a station's for a station's play, and a track's for any
+// other.
+func TestPlayIcon(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, []string{"◎", "♪"}, []string{playIcon(sources.RadioKey), playIcon(sources.LocalKey)})
+}

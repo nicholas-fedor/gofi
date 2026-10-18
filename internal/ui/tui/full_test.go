@@ -60,7 +60,7 @@ func stateFor(file string) playback.State {
 	switch {
 	case board == "playlists-120x36-loading":
 		// The video opens from its start.
-		st := youtubeBoardPlayback()
+		st := designtest.YouTubePlayback()
 		st.Loading, st.Position = true, 0
 
 		return st
@@ -94,15 +94,15 @@ func stateFor(file string) playback.State {
 		return detailState()
 	case board == "playlist-detail-120x36-gofi", board == "playlist-detail-120x36-rename",
 		board == "playlist-detail-120x36-delete":
-		return lateNightPlayback()
+		return designtest.LateNightPlayback()
 	case strings.HasPrefix(board, "radio-120x36"):
 		return radioScreenPlayback()
 	case board == "playlists-120x36-navidrome":
-		return serverPlaylistPlayback()
+		return designtest.ServerPlaylistPlayback()
 	case board == "playlists-120x36-soundcloud", board == "search-120x36-soundcloud":
 		return soundcloudBoardPlayback()
 	case strings.Contains(board, "youtube"), strings.HasPrefix(board, "playlist"):
-		return youtubeBoardPlayback()
+		return designtest.YouTubePlayback()
 	case strings.Contains(board, "120x36") || strings.Contains(board, "200x50"):
 		return designtest.HistoryState()
 	default:

@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
@@ -30,7 +31,7 @@ type albumsSourceSet struct {
 // The source set and the marks serve the Albums view.
 var (
 	_ albumsview.Lineup    = albumsSourceSet{set: nil}
-	_ albumsview.Favorites = viewFavorites{marks: nil}
+	_ albumsview.Favorites = (*marks.Marks)(nil)
 )
 
 // Bump starts a new generation of the source set and cancels the requests of the current one.
@@ -80,7 +81,7 @@ func newAlbumsView(model *Model) *albumsview.State {
 
 	if lib := model.opts.Favorites; lib != nil {
 		favs = func(browser sources.Browser, key string) sources.Browser {
-			return favoriteAlbums{lib: lib, browser: browser, key: key}
+			return favorites.NewAlbumBrowser(lib, browser, key)
 		}
 	}
 
@@ -201,7 +202,7 @@ func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 
 	bg := pal.Theme.Color(theme.Background)
 	look := albumsview.Look{
-		Favorites: viewFavorites{marks: &vw.marks},
+		Favorites: &vw.marks,
 		Cover: func(album *sources.Album) *artwork.Tile {
 			return vw.artwork.Cover(album.Source, album.Ref, albumsview.CardTile(), bg)
 		},

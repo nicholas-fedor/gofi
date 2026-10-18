@@ -20,7 +20,7 @@ func TestNewView(t *testing.T) {
 	t.Parallel()
 
 	output := audio.Device{Backend: "null", Format: "float32", SampleRate: 44100}
-	vw := newView(t.Context(), &Options{Output: output})
+	vw := newView(&Options{Output: output})
 
 	assert.Equal(t, tabAlbums, vw.tab)
 	assert.Equal(t, newSortMenu(), vw.sort)

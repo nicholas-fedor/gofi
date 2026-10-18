@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // Listings the design boards show.
@@ -77,23 +76,6 @@ func boardListing(key string, length, at int, named []boardAlbum) []sources.Albu
 	}
 
 	return albums
-}
-
-// listingPage returns one page of a listing as a source with pages of [paging.DefaultPageSize] albums
-// returns it.
-//
-// Parameters:
-//   - albums: the listing.
-//   - index: the index of the page.
-//   - total: the total the source reports, or [sources.TotalUnknown].
-//
-// Returns:
-//   - sources.Page[sources.Album]: the page.
-func listingPage(albums []sources.Album, index, total int) sources.Page[sources.Album] {
-	first := min(index*paging.DefaultPageSize, len(albums))
-	last := min(first+paging.DefaultPageSize, len(albums))
-
-	return sources.Page[sources.Album]{Items: albums[first:last], Total: total}
 }
 
 // lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with

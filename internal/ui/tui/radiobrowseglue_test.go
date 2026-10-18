@@ -224,7 +224,7 @@ func TestBrowseFavoriteIgnored(t *testing.T) {
 	r := newFavBrowseRig(t)
 
 	r.key(t, keymap.AddTo)
-	assert.False(t, r.m.view.addTo.open)
+	assert.False(t, r.m.view.addTo.Showing())
 	assert.Empty(t, toastTitles(r.m))
 
 	r.key(t, radiobrowse.SearchKey)

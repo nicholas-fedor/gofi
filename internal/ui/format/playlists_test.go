@@ -20,3 +20,13 @@ func TestPlaylistCount(t *testing.T) {
 	assert.Equal(t, "42 tracks", PlaylistCount("gofi", 42))
 	assert.Empty(t, PlaylistCount("youtube:4", 0))
 }
+
+// TestTracks covers a track count with its noun, an empty count included, which a playlist's
+// delete dialog names.
+func TestTracks(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "0 tracks", Tracks(0))
+	assert.Equal(t, "1 track", Tracks(1))
+	assert.Equal(t, "1,287 tracks", Tracks(1287))
+}

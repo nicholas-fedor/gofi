@@ -9,14 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
-
-// playlistToggleZone is a button of the list and grid toggle of the Playlists panel.
-type playlistToggleZone struct {
-	// grid reports whether the button shows the grid rather than the list.
-	grid bool
-}
 
 // sourcePickerZone is the source picker in a panel's top border, which opens the source menu.
 type sourcePickerZone struct{}
@@ -27,27 +20,9 @@ type sortPickerZone struct{}
 
 // The panel borders' zones take clicks.
 var (
-	_ clicker = playlistToggleZone{grid: false}
 	_ clicker = sourcePickerZone{}
 	_ clicker = sortPickerZone{}
 )
-
-// click shows the list or the grid, as the view toggle key does when the other one shows.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the command that loads the playlists the grid shows, or nil.
-func (z playlistToggleZone) click(model *Model) tea.Cmd {
-	if model.view.lists.grid.On() == z.grid {
-		return nil
-	}
-
-	cmd, _ := model.gridKey(albumsview.ViewToggleKey)
-
-	return cmd
-}
 
 // click opens the source menu over the panel's picker, as ctrl+s does. While the menu is open,
 // a click on the picker is outside it, which closes it.

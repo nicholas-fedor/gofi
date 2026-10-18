@@ -8,8 +8,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
 // actionRow is the row under the cursor of the open view, which the favorite and add to playlist
@@ -158,53 +160,20 @@ func itemRow(item playback.Item) actionRow {
 // or a track. The list of playlists has no row the keys act on.
 //
 // Parameters:
-//   - lists: the Playlists view's state.
+//   - lists: the Playlists view.
 //
 // Returns:
 //   - actionRow: the row.
 //   - bool: whether the cursor is on a loaded row of a detail.
-func listsRow(lists *playlistsState) (actionRow, bool) {
-	if lists.detail == nil {
+func listsRow(lists *playlistsview.State) (actionRow, bool) {
+	focused, ok := lists.Focused()
+	if !ok {
 		return actionRow{}, false
 	}
 
-	return detailCursorRow(lists.detail)
-}
+	row := rowOf(focused.Kind)
 
-// detailCursorRow returns the row under the cursor of a playlist detail: a favorite of Favorites, a
-// play of Recently played, or a track.
-//
-// Parameters:
-//   - detail: the detail.
-//
-// Returns:
-//   - actionRow: the row.
-//   - bool: whether the cursor is on a loaded row.
-func detailCursorRow(detail *playlistDetail) (actionRow, bool) {
-	at := detail.list.Pos.Cursor
-	if at >= len(detail.list.Tracks) {
-		return actionRow{}, false
-	}
-
-	row := rowOf(favorites.KindTrack)
-
-	row.track = detail.list.Tracks[at]
-
-	switch detail.builtin() {
-	case favoritesRef:
-		if at < len(detail.favorites) {
-			row.favorite, row.kind = &detail.favorites[at], detail.favorites[at].Kind
-		}
-	case recentRef:
-		if at < len(detail.plays.plays) {
-			row.play = &detail.plays.plays[at]
-			if row.play.Source == sources.RadioKey {
-				row.kind = favorites.KindStation
-			}
-		}
-	default:
-		// The row is a track of the playlist.
-	}
+	row.track, row.favorite, row.play = focused.Track, focused.Favorite, focused.Play
 
 	return row, true
 }
@@ -221,4 +190,41 @@ func rowOf(kind favorites.Kind) actionRow {
 		favorite: nil, play: nil, item: nil, track: sources.Track{}, album: sources.Album{}, artist: sources.Artist{},
 		station: radio.Station{}, kind: kind,
 	}
+}
+
+// searchRow returns the match under the Search view's cursor as the row the favorite and add to
+// playlist keys act on: an artist, an album or a track. A playlist is no such row.
+//
+// Parameters:
+//   - state: the Search view.
+//
+// Returns:
+//   - actionRow: the row.
+//   - bool: whether the cursor is on an artist, an album or a track.
+func searchRow(state *searchview.State) (actionRow, bool) {
+	if artist, ok := state.FocusedArtist(); ok {
+		row := rowOf(favorites.KindArtist)
+
+		row.artist = artist
+
+		return row, true
+	}
+
+	if album, ok := state.FocusedAlbum(); ok {
+		row := rowOf(favorites.KindAlbum)
+
+		row.album = album
+
+		return row, true
+	}
+
+	if track, ok := state.FocusedTrack(); ok {
+		row := rowOf(favorites.KindTrack)
+
+		row.track = track
+
+		return row, true
+	}
+
+	return actionRow{}, false
 }

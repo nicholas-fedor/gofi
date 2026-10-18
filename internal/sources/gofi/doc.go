@@ -9,6 +9,10 @@
 // contract asks. The TUI reads every entry, with its [playlists.Availability], through
 // [playlists.Library.Entries], by the ID [ParseRef] reads from a playlist's ref.
 //
+// [Lists] lists the same playlists after gofi's built-in lists, Favorites and Recently played,
+// as the TUI's Playlists view shows them, each built-in list naming its rows' favorites or plays
+// with whether each can still play.
+//
 // The source opens nothing itself: no queue item names it, since every entry plays under its
 // own source.
 package gofi
