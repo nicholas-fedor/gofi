@@ -10,7 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
@@ -81,60 +82,72 @@ func (m *Model) panelArt() []artwork.Want {
 		}
 	case vw.settings != nil, vw.tab != tabAlbums && vw.tab != tabPlaylists:
 		return nil
-	case vw.openShelf().detail != nil:
-		album := &vw.openShelf().detail.album
+	default:
+		return m.listArt()
+	}
+}
 
-		return []artwork.Want{{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: detailTile()}}
-	case vw.openShelf().grid.on:
-		return m.gridArt(vw.openShelf())
+// listArt returns the art tiles the Albums tab or the Playlists view shows: the cover of its
+// detail while it shows, or the covers of the grid's cards while the grid shows.
+//
+// Returns:
+//   - []artwork.Want: the tiles, or nil while the list shows.
+func (m *Model) listArt() []artwork.Want {
+	vw := &m.view
+
+	if album, ok := vw.detailAlbum(); ok {
+		return []artwork.Want{{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: albumdetail.Tile()}}
+	}
+
+	switch {
+	case vw.tab == tabAlbums && vw.albums.GridOn():
+		area := mainPanelRect(m.width, m.height)
+
+		return cardArt(vw.albums.Shown(area.Width, area.Height))
+	case vw.tab == tabPlaylists && vw.lists.grid.On():
+		return m.playlistGridArt()
 	default:
 		return nil
 	}
 }
 
-// gridArt returns the art tiles of the cards a grid shows, as drawAlbumGrid lays them out. A
-// card whose album or playlist is still loading shows no cover yet.
-//
-// Parameters:
-//   - sh: the shelf the grid shows.
+// playlistGridArt returns the art tiles of the cards the Playlists grid shows, as
+// drawPlaylistGrid lays them out. A card whose playlist is still loading shows no cover yet.
 //
 // Returns:
-//   - []artwork.Want: the tiles of the loaded albums in view.
-func (m *Model) gridArt(sh *shelf) []artwork.Want {
+//   - []artwork.Want: the tiles of the loaded playlists in view.
+func (m *Model) playlistGridArt() []artwork.Want {
+	lists := m.view.lists
 	area := mainPanelRect(m.width, m.height)
-	size := gridSizeOf(area.Width, area.Height)
-	rows := paging.CardRows(sh.albums.Bound(), size.cols)
-	first := paging.Scrolled(sh.grid.top, sh.albumList.Cursor/size.cols, size.rows, rows) * size.cols
-	cards := size.cols * size.rows
-
-	wanted := make([]artwork.Want, 0, cards)
+	first, cards := lists.grid.Span(area.Width, area.Height, lists.list.Cursor, lists.playlists.Bound())
+	shown := make([]sources.Album, 0, cards)
 
 	for i := first; i < first+cards; i++ {
-		if album, ok := sh.albums.Row(i); ok {
-			wanted = append(wanted, artwork.Want{
-				Source: album.Source, Album: album.Ref, BG: theme.Background, Size: cardTile(),
-			})
+		if playlist, ok := lists.playlists.Row(i); ok {
+			shown = append(shown, playlist)
 		}
 	}
 
+	return cardArt(shown)
+}
+
+// cardArt returns the art tiles of a grid's cards.
+//
+// Parameters:
+//   - shown: the albums or playlists of the cards in view.
+//
+// Returns:
+//   - []artwork.Want: one tile per card.
+func cardArt(shown []sources.Album) []artwork.Want {
+	wanted := make([]artwork.Want, 0, len(shown))
+
+	for i := range shown {
+		wanted = append(wanted, artwork.Want{
+			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: albumsview.CardTile(),
+		})
+	}
+
 	return wanted
-}
-
-// cardTile returns the size of an album card's cover in the Albums grid, from the grid board.
-//
-// Returns:
-//   - artwork.TileSize: the size.
-func cardTile() artwork.TileSize {
-	return artwork.TileSize{Cols: albumCardWidth, Rows: albumCardArtRows}
-}
-
-// detailTile returns the size of the cover in the album detail, from the detail board. A panel
-// too narrow for it shows its left part.
-//
-// Returns:
-//   - artwork.TileSize: the size.
-func detailTile() artwork.TileSize {
-	return artwork.TileSize{Cols: detailArtCols, Rows: detailArtRows}
 }
 
 // playerTile returns the size of the cover in the Now playing panel of the full layout, from the

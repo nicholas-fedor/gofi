@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -58,7 +59,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	pressAndLoad(t, m, ctrlKey('r'))
 	assert.Len(t, lister.pages, 2, "a refresh lists the playlists again")
-	assert.Equal(t, 0, m.view.lists.shelf.albumList.Cursor, "from the first playlist")
+	assert.Equal(t, 0, m.view.lists.list.Cursor, "from the first playlist")
 
 	pressAndLoad(t, m, keyRune('2'))
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Albums 1,046 ─")
@@ -129,7 +130,7 @@ func TestPlaylistSources(t *testing.T) {
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
-	assert.Equal(t, ownName, m.view.lists.shelf.source, "the view opens on gofi's own playlists")
+	assert.Equal(t, ownName, m.view.lists.source, "the view opens on gofi's own playlists")
 	assert.Equal(t, -1, m.view.active, "the sidebar marks no source for gofi")
 
 	pressAndLoad(t, m, ctrlKey('s'))
@@ -159,14 +160,11 @@ func TestStalePlaylistPages(t *testing.T) {
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 
 	_, gen := m.view.lists.generation()
-	page := listingPage(designAlbums(), 0, designAlbumCount)
+	page := listingPage(designtest.BoardAlbums(), 0, designtest.AlbumsCount)
 
-	assert.Nil(t, m.landPlaylists(&albumPageMsg{key: boardYouTubeKey, page: page, gen: gen - 1, playlists: true}))
-	assert.Nil(t, m.landPlaylists(&albumPageMsg{key: "subsonic:9", page: page, gen: gen, playlists: true}))
+	assert.Nil(t, m.landPlaylists(&playlistPageMsg{key: boardYouTubeKey, page: page, gen: gen - 1}))
+	assert.Nil(t, m.landPlaylists(&playlistPageMsg{key: "subsonic:9", page: page, gen: gen}))
 
-	_, cmd := m.Update(albumPageMsg{key: boardYouTubeKey, page: page, gen: gen, playlists: false})
-	assert.Nil(t, cmd)
-
-	length, _ := m.view.lists.shelf.albums.Length()
+	length, _ := m.view.lists.playlists.Length()
 	assert.Equal(t, 3, length, "the stale pages are dropped")
 }

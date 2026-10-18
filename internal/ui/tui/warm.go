@@ -139,8 +139,8 @@ func dwell(gen uint64, wait time.Duration) tea.Cmd {
 func (m *Model) followFirst() tea.Cmd {
 	warm := &m.view.warm
 
-	detail := m.view.lists.shelf.detail
-	if detail == nil || !detail.playlist || m.view.tab != tabPlaylists {
+	detail := m.view.lists.detail
+	if detail == nil || m.view.tab != tabPlaylists {
 		warm.first.stop()
 
 		warm.opened = warmTarget{key: "", ref: ""}
@@ -149,7 +149,7 @@ func (m *Model) followFirst() tea.Cmd {
 	}
 
 	opened := warmTarget{key: detail.album.Source, ref: detail.album.Ref}
-	if opened == warm.opened || !detail.loaded {
+	if opened == warm.opened || !detail.list.Loaded {
 		return nil
 	}
 
@@ -157,11 +157,11 @@ func (m *Model) followFirst() tea.Cmd {
 
 	warm.opened = opened
 
-	if len(detail.tracks) == 0 {
+	if len(detail.list.Tracks) == 0 {
 		return nil
 	}
 
-	return m.startWarm(&warm.first, warmTarget{key: detail.tracks[0].Source, ref: detail.tracks[0].Ref})
+	return m.startWarm(&warm.first, warmTarget{key: detail.list.Tracks[0].Source, ref: detail.list.Tracks[0].Ref})
 }
 
 // landWarm takes in the end of a dwell, which warms its row when the cursor still rests on it
@@ -267,12 +267,12 @@ func (m *Model) cursorItem() warmTarget {
 
 		return none
 	case vw.tab == tabPlaylists:
-		detail := vw.lists.shelf.detail
-		if detail == nil || detail.pos.Cursor >= len(detail.tracks) {
+		detail := vw.lists.detail
+		if detail == nil || detail.list.Pos.Cursor >= len(detail.list.Tracks) {
 			return none
 		}
 
-		track := &detail.tracks[detail.pos.Cursor]
+		track := &detail.list.Tracks[detail.list.Pos.Cursor]
 
 		return warmTarget{key: track.Source, ref: track.Ref}
 	case vw.tab == tabQueue:

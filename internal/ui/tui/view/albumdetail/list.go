@@ -1,0 +1,104 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package albumdetail
+
+import (
+	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+)
+
+// List is the track list of a detail: its tracks once they load, or why they did not, the cursor
+// on them and how many of them show. The tracks load under a generation, so an answer asked for
+// before a refresh is dropped.
+type List struct {
+	// Err is why the tracks could not be loaded, or nil.
+	Err error
+	// Tracks are the tracks in the order the detail lists them, once they have loaded: an album's
+	// in disc and track order, or a playlist's in playlist order.
+	Tracks []sources.Track
+	// Pos is the cursor and the first visible track.
+	Pos paging.Position
+	// Rows is how many tracks fit in the panel, or 0 until Resize gives the panel height.
+	Rows int
+	// Gen is the generation the tracks were last asked for in.
+	Gen uint64
+	// Loaded reports whether the tracks have arrived, so an empty list is told from one that is
+	// still loading.
+	Loaded bool
+}
+
+// Land stores the tracks of an answer, or why they could not be loaded, and keeps the cursor on
+// a track.
+//
+// Parameters:
+//   - tracks: the tracks, which Land copies.
+//   - err: why the tracks could not be loaded, or nil.
+func (l *List) Land(tracks []sources.Track, err error) {
+	l.Err = err
+	l.Tracks = slices.Clone(tracks)
+	l.Loaded = err == nil
+	l.Pos.Cursor = max(min(l.Pos.Cursor, len(l.Tracks)-1), 0)
+}
+
+// Move moves the cursor for a movement key and scrolls the list to show it.
+//
+// Parameters:
+//   - key: the key press, as [tea.KeyPressMsg.String] names it.
+//
+// Returns:
+//   - bool: whether key is a movement key.
+func (l *List) Move(key string) bool {
+	if !paging.Moves(key) {
+		return false
+	}
+
+	l.Pos.Cursor = paging.Moved(l.Pos.Cursor, len(l.Tracks), l.Rows, key)
+	l.Pos.Offset = paging.Scrolled(l.Pos.Offset, l.Pos.Cursor, l.Rows, len(l.Tracks))
+
+	return true
+}
+
+// Point puts the cursor on a track that a click picked.
+//
+// Parameters:
+//   - index: the track's place in the list.
+func (l *List) Point(index int) {
+	l.Pos.Point(index, l.Rows, len(l.Tracks))
+}
+
+// Resize fits the list to the height of the panel the detail draws in.
+//
+// Parameters:
+//   - height: the panel height in rows, including its border.
+func (l *List) Resize(height int) {
+	l.Rows = TrackRows(height)
+	l.Pos.Offset = paging.Scrolled(l.Pos.Offset, l.Pos.Cursor, l.Rows, len(l.Tracks))
+}
+
+// Start readies the list for tracks asked for in a generation: it drops the tracks loaded so far,
+// so the detail shows its loading row until the answer lands, and puts the cursor on the first
+// track.
+//
+// Parameters:
+//   - gen: the generation, which the answer must carry to land.
+func (l *List) Start(gen uint64) {
+	l.Gen = gen
+	l.Err, l.Tracks, l.Loaded = nil, nil, false
+	l.Pos = paging.Position{Cursor: 0, Offset: 0}
+}
+
+// TrackRows returns how many tracks fit in a detail panel.
+//
+// Parameters:
+//   - height: the panel height in rows, including its border.
+//
+// Returns:
+//   - int: the number of track rows, or 0 when none fit.
+func TrackRows(height int) int {
+	return max(height-style.BorderCells-headRows-table.HeaderRows, 0)
+}

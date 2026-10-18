@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // playlistsState is the state of the Playlists view: the source it lists, which it chooses apart
@@ -24,12 +25,24 @@ type playlistsState struct {
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
 	// cancel ends ctx.
 	cancel context.CancelFunc
+	// playlists holds the source's playlists that have loaded, which its rows hold as albums.
+	playlists *paging.Window[sources.Album]
+	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
+	// while the listing shows.
+	detail *playlistDetail
 	// key is the key of the source the view lists, or "" until the view first opens.
 	key string
-	// shelf is the listing of the source's playlists and the playlist detail.
-	shelf shelf
+	// source is the display name of the source the view lists, such as "Navidrome".
+	source string
+	// grid is the cover grid, which shows in place of the list while it is on.
+	grid albumsview.Grid
+	// list is the cursor and scroll position of the list.
+	list paging.Position
 	// gen counts the generations, starting at 1.
 	gen uint64
+	// creates reports whether the list ends with a row that creates a playlist, as the list of
+	// gofi's own playlists does once it has loaded.
+	creates bool
 }
 
 // newPlaylistsState returns the Playlists view's state with no source chosen yet and its first
@@ -44,12 +57,9 @@ func newPlaylistsState(ctx context.Context) *playlistsState {
 	genCtx, cancel := context.WithCancel(ctx)
 
 	return &playlistsState{
-		parent: ctx, ctx: genCtx, cancel: cancel, key: "", gen: 1,
-		shelf: shelf{
-			albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), detail: nil, source: "", held: "",
-			grid:      albumGrid{fetch: nil, size: gridSize{cols: 1, rows: 1}, top: 0, on: false},
-			albumList: paging.Position{Cursor: 0, Offset: 0}, playlists: true, creates: false,
-		},
+		parent: ctx, ctx: genCtx, cancel: cancel, key: "", gen: 1, detail: nil,
+		playlists: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: "", grid: albumsview.NewGrid(),
+		list: paging.Position{Cursor: 0, Offset: 0}, creates: false,
 	}
 }
 
@@ -78,26 +88,13 @@ func (s *playlistsState) generation() (context.Context, uint64) {
 // Parameters:
 //   - src: the source.
 func (s *playlistsState) show(src *Source) {
-	s.key, s.shelf.source, s.shelf.creates = src.Key, src.Name, src.Key == sources.PlaylistsKey
-	s.shelf.albums.Reset()
+	s.key, s.source, s.creates = src.Key, src.Name, src.Key == sources.PlaylistsKey
+	s.playlists.Reset()
 
-	s.shelf.albumList = paging.Position{Cursor: 0, Offset: 0}
-	s.shelf.detail = nil
-	s.shelf.grid.top = 0
+	s.list = paging.Position{Cursor: 0, Offset: 0}
+	s.detail = nil
+	s.grid.Rewind()
 	s.bump()
-}
-
-// openShelf returns the shelf of the open view: the Playlists view's while it is open, and the
-// Albums tab's otherwise.
-//
-// Returns:
-//   - *shelf: the shelf.
-func (vw *view) openShelf() *shelf {
-	if vw.tab == tabPlaylists {
-		return &vw.lists.shelf
-	}
-
-	return &vw.shelf
 }
 
 // playlistSources returns the sources the Playlists view lists, in the order of its source menu:

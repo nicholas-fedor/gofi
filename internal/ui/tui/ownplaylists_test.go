@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -132,7 +133,7 @@ func TestOwnPlaylists(t *testing.T) {
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
-	detail := m.view.lists.shelf.detail
+	detail := m.view.lists.detail
 	require.NotNil(t, detail)
 	require.Len(t, detail.entries, 4)
 	assert.Equal(t, []string{localName, "source removed", "missing", localName}, detail.origins)
@@ -148,7 +149,7 @@ func TestOwnPlaylists(t *testing.T) {
 		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
 		Favorite: pal.Style(theme.Accent, theme.Background, false),
 	},
-		detailTrackStyles(new(detailRow(detail, 1, "2", &playback.Item{})), pal), "an entry that cannot play is dim")
+		albumdetail.TrackStyles(new(detailRow(detail, 1, "2", &playback.Item{})), pal), "an entry that cannot play is dim")
 }
 
 // TestOwnPlaylistPlay covers playing one of gofi's own playlists from its detail: enter plays the
@@ -210,7 +211,7 @@ func TestPlaylistsChanged(t *testing.T) {
 	pressAndLoad(t, m, keyRune('j'))
 	drain(t, m, send(m, playlistsChangedMsg{}))
 	assert.Contains(t, plainFrame(m), "Late Night", "the detail stays open")
-	assert.Equal(t, 1, m.view.lists.shelf.detail.pos.Cursor, "the detail keeps its cursor")
+	assert.Equal(t, 1, m.view.lists.detail.list.Pos.Cursor, "the detail keeps its cursor")
 
 	_, err = lib.Rename(t.Context(), "Late Night", "Late Late Night")
 	require.NoError(t, err)
@@ -222,7 +223,7 @@ func TestPlaylistsChanged(t *testing.T) {
 	require.NoError(t, err)
 
 	drain(t, m, send(m, playlistsChangedMsg{}))
-	assert.Nil(t, m.view.lists.shelf.detail, "the deleted playlist's detail closes")
+	assert.Nil(t, m.view.lists.detail, "the deleted playlist's detail closes")
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Playlists 1 ──")
 	assert.Contains(t, plainFrame(m), "Kitchen Disco")
 

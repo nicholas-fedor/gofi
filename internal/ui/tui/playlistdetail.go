@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -30,24 +31,6 @@ const (
 	loadingVideosCopy = " loading videos"
 )
 
-// detailTable lays out the track columns of the album detail, or the columns of a playlist's
-// detail.
-//
-// Parameters:
-//   - area: the part of the panel the table takes.
-//   - detail: the view's state, which says whether it shows a playlist.
-//   - numbers: the numbers the tracks show, in order.
-//
-// Returns:
-//   - table.Table: the columns and the marker column, with no rows.
-func detailTable(area *layout.Rect, detail *albumDetailState, numbers []string) table.Table {
-	if detail.playlist {
-		return playlistTrackTable(area, numbers, detail)
-	}
-
-	return detailTrackTable(area, numbers)
-}
-
 // playlistTrackTable lays out the columns of a playlist's detail: the number, the title and the
 // length as the album detail lays them out, and the track's artist between the title and the
 // length, detailChannelWidth cells wide, or half the room between them in a narrower panel. The
@@ -60,12 +43,12 @@ func detailTable(area *layout.Rect, detail *albumDetailState, numbers []string) 
 // Parameters:
 //   - area: the part of the panel the table takes.
 //   - numbers: the numbers the tracks show, in playlist order.
-//   - detail: the view's state, whose playlist's source names the columns.
+//   - detail: the detail's state, whose playlist's source names the columns.
 //
 // Returns:
 //   - table.Table: the columns, in the order of a row's cells, and the marker column, with no rows.
-func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetailState) table.Table {
-	tbl := detailTrackTable(area, numbers)
+func playlistTrackTable(area *layout.Rect, numbers []string, detail *playlistDetail) table.Table {
+	tbl := albumdetail.TrackTable(area, numbers)
 	number, title, length := tbl.Columns[0], tbl.Columns[1], tbl.Columns[2]
 
 	switch detail.builtin() {
@@ -108,8 +91,8 @@ func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetail
 	return tbl
 }
 
-// detailRow returns the table row of a track of the album detail, or of a playlist's detail,
-// which shows its artist, or its channel, before its length. A gofi playlist's entry shows the
+// detailRow returns the table row of a track of a playlist's detail, which shows its artist, or
+// its channel, before its length. A gofi playlist's entry shows the
 // name of its source before its length, and one that cannot play is dimmed, its source naming
 // why. Another playlist's track that does not play in full is dimmed, with why in place of its
 // channel or artist: unavailable for one its source found cannot play or blocks, and preview
@@ -118,22 +101,22 @@ func playlistTrackTable(area *layout.Rect, numbers []string, detail *albumDetail
 // show their rows as builtinRow gives them.
 //
 // Parameters:
-//   - detail: the view's state, which says whether it shows a playlist.
-//   - at: the track's place in the view.
+//   - detail: the detail's state.
+//   - at: the track's place in the detail.
 //   - number: the number the track shows, such as 6 or 2-6.
 //   - playing: the current item, or the zero item.
 //
 // Returns:
 //   - table.Row: the row, marked when the item plays the track.
-func detailRow(detail *albumDetailState, at int, number string, playing *playback.Item) table.Row {
+func detailRow(detail *playlistDetail, at int, number string, playing *playback.Item) table.Row {
 	if detail.builtin() != "" {
 		return builtinRow(detail, at, number, playing)
 	}
 
-	track := &detail.tracks[at]
-	row := detailTrackRow(number, track, playing)
+	track := &detail.list.Tracks[at]
+	row := albumdetail.TrackRow(number, track, playing)
 
-	if detail.playlist && !playsFromPlaylist(playing, &detail.album) {
+	if !playsFromPlaylist(playing, &detail.album) {
 		row.Playing = false
 	}
 
@@ -141,15 +124,13 @@ func detailRow(detail *albumDetailState, at int, number string, playing *playbac
 	case detail.entries != nil:
 		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), format.Length(track.Duration)}
 		row.Pending = detail.entries[at].Availability != playlists.Available
-	case detail.playlist && isGone(detail.gone, track):
+	case isGone(detail.gone, track):
 		why := availabilityOf(detail.gone, track).String()
 
 		row.Cells = []string{number, track.Title, why, format.Length(track.Duration)}
 		row.Pending = true
-	case detail.playlist:
-		row.Cells = []string{number, track.Title, track.Artist, format.Length(track.Duration)}
 	default:
-		// An album's track shows its number, title and length.
+		row.Cells = []string{number, track.Title, track.Artist, format.Length(track.Duration)}
 	}
 
 	return row
@@ -158,12 +139,12 @@ func detailRow(detail *albumDetailState, at int, number string, playing *playbac
 // detailOrigin returns the name of the source of a gofi playlist's entry, or why it cannot play.
 //
 // Parameters:
-//   - detail: the view's state.
+//   - detail: the detail's state.
 //   - at: the entry's place.
 //
 // Returns:
 //   - string: the name, or "" while the names are not known.
-func detailOrigin(detail *albumDetailState, at int) string {
+func detailOrigin(detail *playlistDetail, at int) string {
 	if at >= len(detail.origins) {
 		return ""
 	}
@@ -174,12 +155,12 @@ func detailOrigin(detail *albumDetailState, at int) string {
 // detailLoadingCopy returns the copy after the loading glyph while the detail's tracks load.
 //
 // Parameters:
-//   - detail: the view's state, which says whether it shows a playlist.
+//   - detail: the detail's state.
 //
 // Returns:
 //   - string: loadingVideosCopy for a YouTube playlist, or table.LoadingTracks.
-func detailLoadingCopy(detail *albumDetailState) string {
-	if detail.playlist && accounts.PlaysVideos(detail.album.Source) {
+func detailLoadingCopy(detail *playlistDetail) string {
+	if accounts.PlaysVideos(detail.album.Source) {
 		return loadingVideosCopy
 	}
 
@@ -190,14 +171,14 @@ func detailLoadingCopy(detail *albumDetailState) string {
 // for its bottom border.
 //
 // Parameters:
-//   - detail: the view's state.
+//   - detail: the detail's state.
 //   - visible: how many tracks fit in the panel.
 //
 // Returns:
 //   - string: the range, or "" while no track has loaded.
-func playlistFooter(detail *albumDetailState, visible int) string {
-	count := len(detail.tracks)
-	offset := paging.Scrolled(detail.pos.Offset, detail.pos.Cursor, visible, count)
+func playlistFooter(detail *playlistDetail, visible int) string {
+	count := len(detail.list.Tracks)
+	offset := paging.Scrolled(detail.list.Pos.Offset, detail.list.Pos.Cursor, visible, count)
 
 	return paging.RangeText(offset, visible, count, format.Thousands(count))
 }
@@ -211,16 +192,15 @@ func playlistFooter(detail *albumDetailState, visible int) string {
 func (m *Model) openPlaylist() tea.Cmd {
 	lists := m.view.lists
 
-	playlist, ok := lists.shelf.albums.Row(lists.shelf.albumList.Cursor)
+	playlist, ok := lists.playlists.Row(lists.list.Cursor)
 	if !ok {
 		return nil
 	}
 
-	lists.shelf.detail = newAlbumDetail(&playlist, m.ctrl, m.call)
-	lists.shelf.detail.playlist = true
-	lists.shelf.detail.now = m.view.now
-	lists.shelf.detail.gone = m.unavailable
-	lists.shelf.detail.resize(panelHeight(m.height))
+	lists.detail = newPlaylistDetail(&playlist, m.ctrl, m.call)
+	lists.detail.now = m.view.now
+	lists.detail.gone = m.unavailable
+	lists.detail.list.Resize(panelHeight(m.height))
 
 	return m.reloadPlaylist()
 }
@@ -230,10 +210,10 @@ func (m *Model) openPlaylist() tea.Cmd {
 // can still play, or another source's tracks.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers an albumTracksMsg, or nil while no detail shows.
+//   - tea.Cmd: the command, which delivers a playlistTracksMsg, or nil while no detail shows.
 func (m *Model) reloadPlaylist() tea.Cmd {
 	lists := m.view.lists
-	detail := lists.shelf.detail
+	detail := lists.detail
 
 	src, ok := m.lineup.playlistSource(lists.key)
 	if detail == nil || !ok {
@@ -264,14 +244,14 @@ func (m *Model) reloadPlaylist() tea.Cmd {
 //
 // Parameters:
 //   - msg: the tracks, or why they could not be loaded.
-func (m *Model) landPlaylist(msg *albumTracksMsg) {
+func (m *Model) landPlaylist(msg *playlistTracksMsg) {
 	lists := m.view.lists
-	if lists.shelf.detail == nil || !lists.shelf.detail.land(msg) {
+	if lists.detail == nil || !lists.detail.land(msg) {
 		return
 	}
 
 	if errors.Is(msg.err, playlists.ErrNoPlaylist) {
-		lists.shelf.detail = nil
+		lists.detail = nil
 
 		return
 	}
@@ -284,7 +264,7 @@ func (m *Model) landPlaylist(msg *albumTracksMsg) {
 		return
 	}
 
-	detail := lists.shelf.detail
+	detail := lists.detail
 
 	switch {
 	case detail.entries != nil:
@@ -304,17 +284,17 @@ func (m *Model) landPlaylist(msg *albumTracksMsg) {
 // Parameters:
 //   - lists: the Playlists view's state.
 func keepPlaylistRow(lists *playlistsState) {
-	detail := lists.shelf.detail
+	detail := lists.detail
 	if detail == nil {
 		return
 	}
 
-	at, ok := lists.shelf.albums.Find(func(row *sources.Album) bool { return row.Ref == detail.album.Ref })
+	at, ok := lists.playlists.Find(func(row *sources.Album) bool { return row.Ref == detail.album.Ref })
 	if !ok {
 		return
 	}
 
-	if row, ok := lists.shelf.albums.Row(at); ok {
+	if row, ok := lists.playlists.Row(at); ok {
 		detail.album = row
 	}
 }

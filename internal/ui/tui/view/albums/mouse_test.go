@@ -1,0 +1,123 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package albums
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+)
+
+// TestClick covers a click on a row or a card selecting its album, on a button showing the list
+// or the grid, and changing nothing on the one that shows, on a column's title listing the albums
+// in its order, and a zone of no view's being left alone.
+func TestClick(t *testing.T) {
+	t.Parallel()
+
+	s, lineup := boardState(t)
+
+	cmd, ok := s.Click(RowZone{Index: 5})
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, 5, s.Cursor())
+
+	cmd, ok = s.Click(ToggleZone{Grid: false})
+	require.True(t, ok)
+	assert.Nil(t, cmd)
+	assert.False(t, s.GridOn(), "the list shows already")
+
+	_, ok = s.Click(ToggleZone{Grid: true})
+	require.True(t, ok)
+	assert.True(t, s.GridOn())
+
+	cmd, ok = s.Click(CardZone{Index: 8})
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, 8, s.Cursor())
+
+	cmd, ok = s.Click(ColumnZone{Order: sources.SortName})
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, sources.SortName, s.Order())
+	assert.Equal(t, uint64(2), lineup.gen)
+
+	cmd, ok = s.Click("other")
+	assert.False(t, ok)
+	assert.Nil(t, cmd)
+}
+
+// TestDoubleClick covers a double-click on a row or a card selecting its album and asking to open
+// its album detail, and a zone that opens nothing.
+func TestDoubleClick(t *testing.T) {
+	t.Parallel()
+
+	for _, zone := range []any{RowZone{Index: 1}, CardZone{Index: 1}} {
+		s, _ := boardState(t)
+
+		cmd, ok := s.DoubleClick(zone)
+		require.True(t, ok)
+		require.NotNil(t, cmd)
+		assert.Equal(t, 1, s.Cursor())
+
+		var opened []OpenMsg
+
+		for _, msg := range settle(t, s, cmd) {
+			if open, isOpen := msg.(OpenMsg); isOpen {
+				opened = append(opened, open)
+			}
+		}
+
+		assert.Equal(t, []OpenMsg{{Album: designtest.BoardAlbums()[1]}}, opened)
+	}
+
+	s, _ := boardState(t)
+
+	_, ok := s.DoubleClick(ToggleZone{Grid: true})
+	assert.False(t, ok)
+}
+
+// TestScroll covers the wheel over a row moving the cursor as the arrow keys do, over a card
+// moving it a card row, and elsewhere doing nothing.
+func TestScroll(t *testing.T) {
+	t.Parallel()
+
+	s, _ := boardState(t)
+
+	cmd, ok := s.Scroll(RowZone{Index: 0}, keymap.Down)
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, designtest.AlbumsCursor+1, s.Cursor())
+
+	s.grid.on, s.grid.size = true, boardGrid
+
+	cmd, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
+	require.True(t, ok)
+	settle(t, s, cmd)
+	assert.Equal(t, designtest.AlbumsCursor+1+boardGrid.cols, s.Cursor())
+
+	_, ok = s.Scroll(ColumnZone{Order: sources.SortName}, keymap.Down)
+	assert.False(t, ok)
+}
+
+// TestColumnOrder covers the columns that name an order and the ones that name none.
+func TestColumnOrder(t *testing.T) {
+	t.Parallel()
+
+	for cell, want := range map[int]sources.AlbumSort{
+		cellTitle: sources.SortName, cellArtist: sources.SortArtist, cellYear: sources.SortYear, cellAdded: sources.SortAdded,
+	} {
+		order, ok := columnOrder(cell)
+
+		assert.True(t, ok)
+		assert.Equal(t, want, order)
+	}
+
+	_, ok := columnOrder(3)
+	assert.False(t, ok, "the length names no order")
+}

@@ -147,7 +147,7 @@ func TestOwnListsPlay(t *testing.T) {
 
 	r.ctrl.EXPECT().Play(mock.Anything, queued, 1).Return(nil).Once()
 	r.key(t, keymap.Enter)
-	require.NotNil(t, r.m.view.lists.shelf.detail)
+	require.NotNil(t, r.m.view.lists.detail)
 	r.key(t, keymap.Down)
 	r.key(t, keymap.Enter)
 }

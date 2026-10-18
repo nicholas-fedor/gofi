@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -44,7 +45,7 @@ func runUnder(ctx context.Context) runFunc {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) openTab(next tab) tea.Cmd {
-	m.view.shelf.detail, m.view.lists.shelf.detail = nil, nil
+	m.view.detail, m.view.lists.detail = nil, nil
 
 	if next == m.view.tab {
 		return nil
@@ -182,7 +183,7 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	case tabPlaylists:
 		return m.playlistsViewKey(key)
 	case tabAlbums:
-		return m.gridKey(key)
+		return m.albumsViewKey(key)
 	case tabRadio:
 		return m.radioKey(key)
 	case tabSources:
@@ -194,33 +195,33 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// gridKey hands a key press of the Albums tab or the Playlists view to its grid: the view toggle
-// key, and while the grid shows, the keys that move between its cards. The detail, while it
-// shows, takes the keys instead.
+// gridKey hands a key press of the Playlists view to its grid: the view toggle key, and while the
+// grid shows, the keys that move between its cards. The playlist detail, while it shows, takes the
+// keys instead.
 //
 // Parameters:
 //   - key: the key press.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the rows the grid shows, or nil.
+//   - tea.Cmd: the command that loads the playlists the grid shows, or nil.
 //   - bool: whether the grid took the key.
 func (m *Model) gridKey(key string) (tea.Cmd, bool) {
-	sh := m.view.openShelf()
-	if sh.detail != nil {
+	lists := m.view.lists
+	if lists.detail != nil {
 		return nil, false
 	}
 
-	cmd, ok := sh.grid.key(key, sh.albums, &sh.albumList)
+	pages, ok := lists.grid.Key(key, lists.playlists, &lists.list)
 	if ok {
-		sh.follow(listRows(m.height))
+		lists.follow(listRows(m.height))
 	}
 
-	return cmd, ok
+	return m.fetchPlaylists(pages), ok
 }
 
 // viewMsg handles the messages of the views other than the Search view: the artists, albums
 // and tracks the Artists view asked for, the pages of the Tracks view, the tracks and the way back
-// of the album detail, the outcomes of the Sources view's calls, the changes they make to the
+// of the album and playlist details, the outcomes of the Sources view's calls, the changes they make to the
 // source list, and the terminal's color depth and the covers the art tiles asked for.
 //
 // Parameters:
@@ -238,13 +239,21 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return cmd, true
 	}
 
+	if cmd, ok := m.view.detail.Update(msg); ok {
+		return cmd, true
+	}
+
+	if cmd, ok := m.albumsMsg(msg); ok {
+		return cmd, true
+	}
+
 	switch msg := msg.(type) {
-	case albumTracksMsg:
-		m.landDetail(&msg)
+	case playlistTracksMsg:
+		m.landPlaylist(&msg)
 
 		return nil, true
-	case albumBackMsg:
-		m.view.openShelf().detail = nil
+	case albumdetail.BackMsg:
+		m.view.closeDetail()
 
 		return nil, true
 	default:
@@ -321,10 +330,10 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 		return nil
 	}
 
-	m.view.shelf.detail = nil
-	m.showSource()
+	m.view.detail = nil
+	m.view.albums.Show()
 
-	return tea.Batch(m.loadAlbums(), m.reopenTab())
+	return tea.Batch(m.view.albums.Load(), m.reopenTab())
 }
 
 // tabKey hands a key press to the open view of the compact and full layouts.
@@ -337,14 +346,16 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 func (m *Model) tabKey(key string) tea.Cmd {
 	switch m.view.tab {
 	case tabAlbums:
-		if m.view.shelf.detail != nil {
-			return m.detailKey(key)
+		if m.view.detail != nil {
+			cmd, _ := m.view.detail.Key(key)
+
+			return cmd
 		}
 
-		return m.albumKey(key)
+		return m.albumsKey(key)
 	case tabPlaylists:
-		if m.view.lists.shelf.detail != nil {
-			cmd, _ := m.view.lists.shelf.detail.key(key)
+		if m.view.lists.detail != nil {
+			cmd, _ := m.view.lists.detail.key(key)
 
 			return cmd
 		}

@@ -16,7 +16,7 @@ import (
 )
 
 // favoriteAlbums lists the favorite albums of one source, newest first, for Favorites only on
-// the Albums tab, each with its track count and length as its source gives its tracks.
+// the Albums view, each with its track count and length as its source gives its tracks.
 type favoriteAlbums struct {
 	// lib keeps the favorites.
 	lib *favorites.Library
@@ -126,25 +126,6 @@ func (f favoriteTracks) Tracks(ctx context.Context, query sources.ListQuery) (so
 	return sources.Page[sources.Track]{Items: rows, Total: len(favs)}, nil
 }
 
-// chooseFavorites lists the active source's favorite albums alone on the Albums tab, from the
-// top in a new generation, as a new order does.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages, or nil when the tab lists them already.
-func (m *Model) chooseFavorites() tea.Cmd {
-	menu := &m.view.sort
-	if menu.favoritesOnly(m.view.artist) {
-		return nil
-	}
-
-	menu.favorites = true
-
-	m.lineup.bump()
-	m.showSource()
-
-	return m.loadAlbums()
-}
-
 // trackKey handles a key press of the Tracks view: the sort menu key opens its sort menu while
 // gofi keeps favorites, and the view takes the other keys.
 //
@@ -174,17 +155,17 @@ func (m *Model) trackKey(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the new listing, or nil when it stays.
 func (m *Model) sortChosen(at int) tea.Cmd {
-	menu := &m.view.sort
+	orders := m.view.albums.Orders()
 
 	switch {
-	case m.view.tab == tabTracks && at > 0 && menu.liked:
+	case m.view.tab == tabTracks && at > 0 && m.view.sort.liked:
 		return m.view.tracks.ListFavorites(m.tracksSource())
 	case m.view.tab == tabTracks:
 		return m.view.tracks.ListEvery(m.tracksSource())
-	case at < len(menu.orders):
-		return m.sortBy(menu.orders[at])
-	case menu.liked && !m.view.artist.set():
-		return m.chooseFavorites()
+	case at < len(orders):
+		return m.view.albums.SortBy(orders[at])
+	case m.view.albums.FavoritesOffered():
+		return m.view.albums.ListFavorites()
 	default:
 		return nil
 	}
@@ -199,7 +180,7 @@ func (m *Model) sortNames() []string {
 		return m.view.sort.trackNames()
 	}
 
-	return m.view.sort.names(m.view.artist)
+	return albumNames(m.view.albums)
 }
 
 // favoritesOf returns the favorites of a kind from one source, newest first.

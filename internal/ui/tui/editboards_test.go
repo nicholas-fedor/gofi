@@ -78,7 +78,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[Source] {
 	t.Helper()
 
-	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designNow), youtube.ModeCookies)
+	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeCookies)
 	landOpen(t, d)
 
 	designtest.Keys(t, d, keymap.NextFocus, keymap.Enter)
@@ -105,7 +105,7 @@ func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog[S
 	require.True(t, ok)
 
 	login, kept := board.view.YouTubeLogin(src.Key)
-	d := youtubedialog.NewEdit(testYouTubeDeps(t, newFakeYouTube(t), designNow),
+	d := youtubedialog.NewEdit(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow),
 		&signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""}, login, kept)
 	landOpen(t, d)
 

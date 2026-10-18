@@ -76,6 +76,14 @@ func TestClock(t *testing.T) {
 	}
 }
 
+// TestAlbumLength covers an album's length in total minutes, past an hour too, and seconds.
+func TestAlbumLength(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "63:23", AlbumLength(63*time.Minute+23*time.Second))
+	assert.Equal(t, "0:05", AlbumLength(5*time.Second))
+}
+
 // TestCountdown covers minutes past an hour staying minutes, seconds cut, and time gone.
 func TestCountdown(t *testing.T) {
 	t.Parallel()

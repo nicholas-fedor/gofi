@@ -8,12 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
 
 // The sample data of the Navidrome Playlists board and the two-disc album board.
@@ -43,14 +42,14 @@ func playlistsBoard(t *testing.T, vw *view, board string) bool {
 
 	switch board {
 	case "playlists-120x36-navidrome":
-		vw.lists.key, vw.lists.shelf.source, vw.active = designtest.ServerKey, boardServerName, 2
+		vw.lists.key, vw.lists.source, vw.active = designtest.ServerKey, boardServerName, 2
 		// The board highlights Sunday Morning, the third playlist.
-		vw.lists.shelf.albumList.Cursor = 2
+		vw.lists.list.Cursor = 2
 
-		deliver(vw.lists.shelf.albums, 0, serverPlaylistPage())
+		deliver(vw.lists.playlists, 0, serverPlaylistPage())
 	case "album-detail-120x36-discs":
-		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.shelf.detail = discsDetail(t)
+		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
+		vw.detail = discsDetail(t)
 
 		return true
 	default:
@@ -118,7 +117,7 @@ func serverPlaylistPlayback() playback.State {
 // discsDetail returns the detail of OK Computer OKNOTOK 1997 2017 as the two-disc album board
 // shows it: the twelve tracks of its first disc and the eleven of its second loaded, in FLAC at 16
 // bits and 44.1 kHz, with the cursor on the first.
-func discsDetail(t *testing.T) *albumDetailState {
+func discsDetail(t *testing.T) *albumdetail.State {
 	t.Helper()
 
 	// discs lists the album's tracks by disc, with their lengths.
@@ -178,11 +177,5 @@ func discsDetail(t *testing.T) *albumDetailState {
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}
 
-	detail := newAlbumDetail(&album, mocks.NewMockControls(t), nil)
-	detail.resize(panelHeight(36))
-
-	detail.land(&albumTracksMsg{key: sources.LocalKey, ref: boardDiscsRef, tracks: tracks})
-	require.True(t, detail.loaded)
-
-	return detail
+	return loadedAlbumDetail(t, &album, tracks, panelHeight(36))
 }

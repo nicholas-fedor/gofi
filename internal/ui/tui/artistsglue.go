@@ -25,16 +25,16 @@ type artistsSourceSet struct {
 	set *sourceSet
 }
 
-// artistsFavorites is the favorites marks as the Artists view reads them.
-type artistsFavorites struct {
+// viewFavorites is the favorites marks as the views that mark favorites read them.
+type viewFavorites struct {
 	// marks is which rows are favorites.
 	marks *favoriteMarks
 }
 
-// The source set and the marks serve the Artists view.
+// The source set and the marks serve the Artists view, and the marks serve the album detail.
 var (
 	_ artists.Lineup    = artistsSourceSet{set: nil}
-	_ artists.Favorites = artistsFavorites{marks: nil}
+	_ artists.Favorites = viewFavorites{marks: nil}
 )
 
 // Generation returns the context and number of the source set's current generation.
@@ -72,7 +72,7 @@ func (l artistsSourceSet) Tallied(key string, total int) {
 //
 // Returns:
 //   - bool: whether it is.
-func (f artistsFavorites) Album(album *sources.Album) bool {
+func (f viewFavorites) Album(album *sources.Album) bool {
 	return f.marks.is(albumMark(album))
 }
 
@@ -83,7 +83,7 @@ func (f artistsFavorites) Album(album *sources.Album) bool {
 //
 // Returns:
 //   - bool: whether it is.
-func (f artistsFavorites) Artist(artist *sources.Artist) bool {
+func (f viewFavorites) Artist(artist *sources.Artist) bool {
 	return f.marks.is(artistMark(artist))
 }
 
@@ -94,7 +94,7 @@ func (f artistsFavorites) Artist(artist *sources.Artist) bool {
 //
 // Returns:
 //   - bool: whether it is.
-func (f artistsFavorites) Track(track *sources.Track) bool {
+func (f viewFavorites) Track(track *sources.Track) bool {
 	return f.marks.track(track)
 }
 
@@ -110,7 +110,7 @@ func newArtistsView(model *Model) *artists.State {
 	return artists.New(artists.Deps{
 		Lineup: artistsSourceSet{set: model.lineup},
 		Ctrl:   model.ctrl,
-		Order:  func() sources.AlbumSort { return model.view.sort.artistOrder() },
+		Order:  func() sources.AlbumSort { return model.view.albums.ArtistOrder() },
 		Call:   model.call,
 		Load:   model.loadItems,
 		Log:    &model.log,
@@ -141,7 +141,7 @@ func (m *Model) openArtists() tea.Cmd {
 //   - pal: the styles to draw with.
 func drawArtistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	look := artists.Look{
-		Favorites: artistsFavorites{marks: &vw.marks}, Menus: artistsMenus(vw.artists, &vw.menu, area.Width, pal),
+		Favorites: viewFavorites{marks: &vw.marks}, Menus: artistsMenus(vw.artists, &vw.menu, area.Width, pal),
 	}
 	spec := artists.Draw(cv, area, st, vw.artists, &look, pal)
 
@@ -171,7 +171,7 @@ func artistsMenus(state *artists.State, menu *sourceMenu, width int, pal *style.
 
 	menus := []style.Segment{sourcePicker(name, menu, pal)}
 
-	if wide(width) {
+	if layout.Wide(width) {
 		label := style.Segment{Style: pal.Style(theme.TextDim, theme.Background, false), Text: sourcePrefix}
 
 		menus = slices.Insert(menus, 0, label)

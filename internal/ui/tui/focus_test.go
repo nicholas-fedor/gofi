@@ -22,7 +22,7 @@ import (
 // Cells of the full layout the focus tests read.
 const (
 	// mainCol is the main panel's left border, right of the sidebar.
-	mainCol = sidebarWidth
+	mainCol = layout.SidebarWidth
 	// radioRow is the sidebar's Radio row, the fifth view.
 	radioRow = 6
 	// albumsRow is the sidebar's Albums row, the second view.
@@ -335,7 +335,7 @@ func TestSidebarTargets(t *testing.T) {
 
 	for _, target := range targets {
 		col, row := rig.cellOfTag(t, target)
-		assert.Less(t, col, sidebarWidth, "%#v is on the sidebar at row %d", target, row)
+		assert.Less(t, col, layout.SidebarWidth, "%#v is on the sidebar at row %d", target, row)
 	}
 }
 

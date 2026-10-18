@@ -17,6 +17,21 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 )
 
+// playlistPageMsg delivers one page of a source's playlists for the Playlists view, one row per
+// playlist, or why it could not be loaded.
+type playlistPageMsg struct {
+	// err is why the page could not be loaded, or nil.
+	err error
+	// key is the key of the source the page was asked of.
+	key string
+	// page is the page the source returned, its playlists as albums.
+	page sources.Page[sources.Album]
+	// index is the index of the page in the listing.
+	index int
+	// gen is the generation of the Playlists view the page was asked for in.
+	gen uint64
+}
+
 // playlistsOf returns what lists a source's playlists, for a source that keeps them, such as a
 // server or YouTube.
 //
@@ -44,7 +59,7 @@ func playlistsOf(src *Source) (sources.PlaylistBrowser, bool) {
 //   - query: the page to ask for.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers an albumPageMsg.
+//   - tea.Cmd: the command, which delivers a playlistPageMsg.
 func askPlaylists(
 	ctx context.Context, gen uint64, lister sources.PlaylistBrowser, key string, index int, query sources.ListQuery,
 ) tea.Cmd {
@@ -59,9 +74,9 @@ func askPlaylists(
 			rows = append(rows, playlistAlbum(&page.Items[i]))
 		}
 
-		return albumPageMsg{
+		return playlistPageMsg{
 			err: err, key: key, page: sources.Page[sources.Album]{Items: rows, Total: page.Total}, index: index,
-			gen: gen, playlists: true,
+			gen: gen,
 		}
 	}
 }

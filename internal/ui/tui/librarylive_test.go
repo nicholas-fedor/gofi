@@ -37,7 +37,7 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 
-	require.Equal(t, 5, m.view.shelf.albumList.Cursor)
+	require.Equal(t, 5, m.view.albums.Cursor())
 
 	added := sources.Album{Source: sources.LocalKey, Ref: "new", Title: "New", Artist: "Artist", Year: 2026}
 	browser.listing = append([]sources.Album{added}, browser.listing...)
@@ -45,11 +45,10 @@ func TestRelistLocalKeepsAlbum(t *testing.T) {
 
 	scanned(t, m)
 
-	album, ok := m.view.shelf.albums.Row(m.view.shelf.albumList.Cursor)
+	album, ok := m.view.albums.Focused()
 	require.True(t, ok)
 	assert.Equal(t, "5", album.Ref, "the cursor stays on its album")
-	assert.Equal(t, 6, m.view.shelf.albumList.Cursor)
-	assert.Empty(t, m.view.shelf.held)
+	assert.Equal(t, 6, m.view.albums.Cursor())
 
 	total, ok := m.lineup.total(sources.LocalKey)
 	require.True(t, ok)
@@ -73,8 +72,7 @@ func TestRelistLocalAlbumGone(t *testing.T) {
 
 	scanned(t, m)
 
-	assert.Equal(t, 3, m.view.shelf.albumList.Cursor)
-	assert.Empty(t, m.view.shelf.held, "an album that is not near enough is given up on")
+	assert.Equal(t, 3, m.view.albums.Cursor(), "an album that is not near enough is given up on")
 }
 
 // TestRelistLocalElsewhere covers a scan that changed the index while a server is the active
@@ -135,18 +133,4 @@ func TestLandLibrary(t *testing.T) {
 		m.view.sources.Local())
 
 	assert.False(t, m.landLibrary(stationsChangedMsg{}))
-}
-
-// TestKeyDropsHeldAlbum covers a key that moves the cursor while the local files are listed
-// again, which puts the cursor where the user wants it rather than back on its album.
-func TestKeyDropsHeldAlbum(t *testing.T) {
-	t.Parallel()
-
-	m, _ := tabsModel(t, 80, 24, listingBrowser(sources.LocalKey, 30, 30))
-	m.view.shelf.held = "7"
-
-	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
-
-	assert.Empty(t, m.view.shelf.held)
-	assert.Equal(t, 1, m.view.shelf.albumList.Cursor)
 }

@@ -59,3 +59,14 @@ func TestBrowses(t *testing.T) {
 	assert.False(t, Browses(Mini))
 	assert.False(t, Browses(TooSmall))
 }
+
+// TestWide covers the panels as wide as the full layout's narrowest main panel or wider, and the
+// narrower ones.
+func TestWide(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, Wide(FullMinWidth-SidebarWidth))
+	assert.True(t, Wide(200))
+	assert.False(t, Wide(FullMinWidth-SidebarWidth-1))
+	assert.False(t, Wide(CompactMinWidth))
+}

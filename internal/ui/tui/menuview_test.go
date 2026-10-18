@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -216,15 +217,25 @@ func TestPickerAccent(t *testing.T) {
 			vw := designView(t, "compact-albums-80x24.txt")
 			vw.menu.open, vw.sort.open = tt.source, tt.sort
 
-			spec := albumsPanel(&vw, &vw.shelf, layout.CompactMinWidth, 0, listRows(24), pal)
-			require.Len(t, spec.Menus, 3)
+			menus := albumsMenus(&vw, layout.CompactMinWidth, pal)
+			require.Len(t, menus, 3)
 
-			assert.Equal(t, localName+style.MenuArrow, spec.Menus[0].Text)
-			assert.Equal(t, tt.sourceStyle, spec.Menus[0].Style)
-			assert.Equal(t, "Recently added"+style.MenuArrow, spec.Menus[2].Text)
-			assert.Equal(t, tt.sortStyle, spec.Menus[2].Style)
+			assert.Equal(t, localName+style.MenuArrow, menus[0].Text)
+			assert.Equal(t, tt.sourceStyle, menus[0].Style)
+			assert.Equal(t, "Recently added"+style.MenuArrow, menus[2].Text)
+			assert.Equal(t, tt.sortStyle, menus[2].Style)
 		})
 	}
+}
+
+// orderNames returns the names the sort menu gives orders.
+func orderNames(orders []sources.AlbumSort) []string {
+	names := make([]string, 0, len(orders))
+	for _, order := range orders {
+		names = append(names, sortName(order))
+	}
+
+	return names
 }
 
 // TestDrawSortMenu covers the sort menu drawn as the source menu without its marks and labels:
@@ -236,11 +247,10 @@ func TestDrawSortMenu(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	menu := newSortMenu()
-	menu.offer(local.AlbumSorts())
 	menu.cursor, menu.open = 1, true
 
 	cv := canvas.New(24, 8, pal.Base)
-	drawSortMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 24, Height: 8}, 4, menu.names(artistFilter{}), &menu, pal)
+	drawSortMenu(cv, &layout.Rect{Col: 0, Row: 0, Width: 24, Height: 8}, 4, orderNames(local.AlbumSorts()), &menu, pal)
 
 	assert.Equal(t, []string{
 		"                        ",

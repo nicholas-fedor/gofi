@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // ctrlKey builds the key press for ctrl and a letter.
@@ -85,7 +85,7 @@ func TestMenuKeys(t *testing.T) {
 
 	_, after := m.lineup.generation()
 	assert.Equal(t, gen, after, "closing switches nothing")
-	assert.Equal(t, localName, m.view.shelf.source)
+	assert.Equal(t, localName, m.view.albums.Source())
 }
 
 // TestMenuSelect covers enter making the source under the cursor active: the menu closes, a new
@@ -97,7 +97,7 @@ func TestMenuSelect(t *testing.T) {
 	m, browsers := menuModel(t)
 	_, gen := m.lineup.generation()
 
-	m.view.shelf.albumList.Cursor = 7
+	drain(t, m, clickAlbums(t, m.view.albums, albumsview.RowZone{Index: 7}))
 
 	press(t, m, ctrlKey('s'))
 	press(t, m, keyRune('j'))
@@ -105,12 +105,12 @@ func TestMenuSelect(t *testing.T) {
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	assert.False(t, m.view.menu.open)
-	assert.Equal(t, "server 2", m.view.shelf.source)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, m.view.shelf.albumList)
+	assert.Equal(t, "server 2", m.view.albums.Source())
+	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Empty(t, browsers[1].queries, "the source between is not asked")
 	assert.Equal(t, []int{0}, browsers[2].offsets())
 
-	length, more := m.view.shelf.albums.Length()
+	length, more := m.view.albums.Length()
 	assert.Equal(t, 20, length)
 	assert.False(t, more)
 
@@ -149,7 +149,7 @@ func TestMenuTakesKeys(t *testing.T) {
 
 	assert.True(t, m.view.menu.open)
 	assert.Equal(t, tabAlbums, m.view.tab)
-	assert.Equal(t, 0, m.view.shelf.albumList.Cursor)
+	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Len(t, browsers[0].queries, 1, "nothing was asked again")
 
 	_, after := m.lineup.generation()
@@ -220,22 +220,15 @@ func TestMenuLiveUpdates(t *testing.T) {
 		assert.Equal(t, want, m.view.menu.entries)
 		assert.Contains(t, plainFrame(m), "▲ server 1  sign in")
 
-		_, gen := m.lineup.generation()
-
-		m.Update(albumPageMsg{
-			err: fmt.Errorf("load albums: %w", errRefused), key: "server:1", page: listingPage(nil, 0, 0), index: 0,
-			gen: gen,
-		})
+		browsers[1].err = fmt.Errorf("albums: %w", errRefused)
+		drain(t, m, m.refreshSource())
 
 		want[1].status = StatusOffline
 		assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
 		assert.Contains(t, plainFrame(m), "× server 1  offline")
 
-		m.view.shelf.albums.Reset()
-		m.view.shelf.albums.Missing(0, listRows(24))
-		m.Update(albumPageMsg{
-			err: nil, key: "server:1", page: listingPage(browsers[1].listing, 0, 30), index: 0, gen: gen,
-		})
+		browsers[1].err = nil
+		drain(t, m, m.refreshSource())
 
 		want[1].status, want[1].count, want[1].counted = StatusConnected, 30, true
 		assert.Equal(t, want, m.view.menu.entries)

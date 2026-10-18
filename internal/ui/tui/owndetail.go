@@ -9,18 +9,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
 
 // Key lines of the details of gofi's own lists, from the Favorites and gofi playlist boards.
 const (
 	// favoritesHint names the keys of the Favorites detail.
-	favoritesHint = "x remove" + style.Separator + detailBackHint
+	favoritesHint = "x remove" + style.Separator + albumdetail.BackHint
 	// ownPlaylistHint names the keys of the detail of one of the user's own playlists.
 	ownPlaylistHint = "e rename" + style.Separator + "x remove" + style.Separator + "J/K move" + style.Separator +
-		"X delete" + style.Separator + detailBackHint
+		"X delete" + style.Separator + albumdetail.BackHint
 	// noFavoritesCopy is the one row of Favorites while nothing is a favorite. No board shows it.
 	noFavoritesCopy = "No favorites yet"
 )
@@ -28,9 +27,9 @@ const (
 // builtin returns which of gofi's built-in lists the detail shows.
 //
 // Returns:
-//   - string: favoritesRef, recentRef, or "" for any other album or playlist.
-func (s *albumDetailState) builtin() string {
-	if s.playlist && s.album.Source == sources.PlaylistsKey && builtIn(s.album.Ref) {
+//   - string: favoritesRef, recentRef, or "" for any other playlist.
+func (s *playlistDetail) builtin() string {
+	if s.album.Source == sources.PlaylistsKey && builtIn(s.album.Ref) {
 		return s.album.Ref
 	}
 
@@ -41,8 +40,8 @@ func (s *albumDetailState) builtin() string {
 //
 // Returns:
 //   - bool: whether it does.
-func (s *albumDetailState) own() bool {
-	return s.playlist && s.album.Source == sources.PlaylistsKey && !builtIn(s.album.Ref)
+func (s *playlistDetail) own() bool {
+	return s.album.Source == sources.PlaylistsKey && !builtIn(s.album.Ref)
 }
 
 // sourced reports whether the detail's rows name their sources, as the rows of gofi's own lists
@@ -50,7 +49,7 @@ func (s *albumDetailState) own() bool {
 //
 // Returns:
 //   - bool: whether a Source column shows.
-func (s *albumDetailState) sourced() bool {
+func (s *playlistDetail) sourced() bool {
 	return s.entries != nil || s.builtin() != ""
 }
 
@@ -63,17 +62,17 @@ func (s *albumDetailState) sourced() bool {
 //
 // Returns:
 //   - bool: whether the track is a favorite to mark.
-func (s *albumDetailState) marked(at int, marks *favoriteMarks) bool {
-	return s.builtin() == "" && at < len(s.tracks) && marks.track(&s.tracks[at])
+func (s *playlistDetail) marked(at int, marks *favoriteMarks) bool {
+	return s.builtin() == "" && at < len(s.list.Tracks) && marks.track(&s.list.Tracks[at])
 }
 
-// numbers returns what the # column shows for each track: the numbers [format.TrackNumbers] gives an
-// album's or a playlist's tracks, or the icon of each row's kind in Favorites and Recently played,
-// as the sidebar shows the views of those kinds.
+// numbers returns what the # column shows for each track: the numbers [format.TrackNumbers] gives a
+// playlist's tracks, or the icon of each row's kind in Favorites and Recently played, as the
+// sidebar shows the views of those kinds.
 //
 // Returns:
 //   - []string: one per track.
-func (s *albumDetailState) numbers() []string {
+func (s *playlistDetail) numbers() []string {
 	switch s.builtin() {
 	case favoritesRef:
 		icons := make([]string, 0, len(s.favorites))
@@ -90,7 +89,7 @@ func (s *albumDetailState) numbers() []string {
 
 		return icons
 	default:
-		return format.TrackNumbers(s.tracks)
+		return format.TrackNumbers(s.list.Tracks)
 	}
 }
 
@@ -98,43 +97,19 @@ func (s *albumDetailState) numbers() []string {
 // Favorites, or of one of the user's own playlists, or the way back alone.
 //
 // Parameters:
-//   - detail: the view's state.
+//   - detail: the detail's state.
 //
 // Returns:
-//   - string: the key line, which ends with detailBackHint.
-func detailHint(detail *albumDetailState) string {
+//   - string: the key line, which ends with [albumdetail.BackHint].
+func detailHint(detail *playlistDetail) string {
 	switch {
 	case detail.builtin() == favoritesRef:
 		return favoritesHint
 	case detail.own():
 		return ownPlaylistHint
 	default:
-		return detailBackHint
+		return albumdetail.BackHint
 	}
-}
-
-// drawDetailTitle draws the title of a detail, followed by the favorite's mark a space after it
-// in the accent for an album that is a favorite.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - col: the title's first column.
-//   - row: the title's row.
-//   - width: the most cells the title and its mark take.
-//   - detail: the view's state.
-//   - marks: whether the album is a favorite.
-//   - pal: the styles to draw with.
-func drawDetailTitle(
-	cv *canvas.Canvas, col, row, width int, detail *albumDetailState, marks *favoriteMarks, pal *style.Palette,
-) {
-	if detail.playlist || !marks.is(albumMark(&detail.album)) {
-		cv.Text(col, row, canvas.Fit(detail.album.Title, width), pal.Title, -1)
-
-		return
-	}
-
-	written := cv.Text(col, row, canvas.Fit(detail.album.Title, width-layout.Margin), pal.Title, -1)
-	cv.Text(col+written+1, row, style.GlyphFavorite, pal.Accent, 1)
 }
 
 // builtinItem returns the queue item of the row of Favorites or Recently played at a place, for a
@@ -146,12 +121,12 @@ func drawDetailTitle(
 // Returns:
 //   - playback.Item: the item.
 //   - bool: whether the row is a track that can play.
-func (s *albumDetailState) builtinItem(at int) (playback.Item, bool) {
+func (s *playlistDetail) builtinItem(at int) (playback.Item, bool) {
 	if !s.builtinPlays(at) {
 		return playback.Item{}, false
 	}
 
-	item := s.tracks[at].Item()
+	item := s.list.Tracks[at].Item()
 
 	item.From = playlistOrigin(&s.album)
 
@@ -166,8 +141,8 @@ func (s *albumDetailState) builtinItem(at int) (playback.Item, bool) {
 //
 // Returns:
 //   - bool: whether it is.
-func (s *albumDetailState) builtinPlays(at int) bool {
-	if at < 0 || at >= len(s.tracks) {
+func (s *playlistDetail) builtinPlays(at int) bool {
+	if at < 0 || at >= len(s.list.Tracks) {
 		return false
 	}
 
@@ -190,7 +165,7 @@ func (s *albumDetailState) builtinPlays(at int) bool {
 //
 // Returns:
 //   - bool: whether it is.
-func (s *albumDetailState) playPlays(at int) bool {
+func (s *playlistDetail) playPlays(at int) bool {
 	if at >= len(s.plays.plays) || at >= len(s.plays.found) {
 		return false
 	}
@@ -208,11 +183,11 @@ func (s *albumDetailState) playPlays(at int) bool {
 // Returns:
 //   - []playback.Item: the items.
 //   - int: the index of the item to play first, len(items) when no track from the row on can play.
-func (s *albumDetailState) builtinStart(at int) ([]playback.Item, int) {
-	items := make([]playback.Item, 0, len(s.tracks))
+func (s *playlistDetail) builtinStart(at int) ([]playback.Item, int) {
+	items := make([]playback.Item, 0, len(s.list.Tracks))
 	start := -1
 
-	for i := range s.tracks {
+	for i := range s.list.Tracks {
 		item, ok := s.builtinItem(i)
 		if !ok {
 			continue
@@ -235,11 +210,11 @@ func (s *albumDetailState) builtinStart(at int) ([]playback.Item, int) {
 // builtinEmptyCopy returns the one row of Favorites or Recently played while it holds nothing.
 //
 // Parameters:
-//   - detail: the view's state, which shows one of them.
+//   - detail: the detail's state, which shows one of them.
 //
 // Returns:
 //   - string: noFavoritesCopy or noPlaysCopy.
-func builtinEmptyCopy(detail *albumDetailState) string {
+func builtinEmptyCopy(detail *playlistDetail) string {
 	if detail.builtin() == recentRef {
 		return noPlaysCopy
 	}

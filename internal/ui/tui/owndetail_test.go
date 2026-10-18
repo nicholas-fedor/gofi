@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -14,11 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
 
 // TestBuiltinDetail covers what a detail of gofi's own lists is: Favorites and Recently played,
 // built in, whose rows name their sources and show their kinds' icons, one of the user's own
-// playlists, whose key line names its keys, and any other playlist or album, which neither.
+// playlists, whose key line names its keys, and any other playlist, which neither.
 func TestBuiltinDetail(t *testing.T) {
 	t.Parallel()
 
@@ -33,7 +37,7 @@ func TestBuiltinDetail(t *testing.T) {
 	recent := boardRecentDetail(t)
 	assert.Equal(t, recentRef, recent.builtin())
 	assert.Equal(t, []string{"♪", "♪", "◎"}, recent.numbers()[:3])
-	assert.Equal(t, detailBackHint, detailHint(recent))
+	assert.Equal(t, albumdetail.BackHint, detailHint(recent))
 	assert.Equal(t, noPlaysCopy, builtinEmptyCopy(recent))
 
 	late := boardLateNight(t)
@@ -42,22 +46,22 @@ func TestBuiltinDetail(t *testing.T) {
 	assert.Equal(t, ownPlaylistHint, detailHint(late))
 	assert.Equal(t, "1", late.numbers()[0])
 
-	album := detailBoardState(t)
-	assert.False(t, album.own() || album.sourced())
-	assert.Equal(t, detailBackHint, detailHint(album))
+	other := likedMusicDetail(t)
+	assert.False(t, other.own() || other.sourced())
+	assert.Equal(t, albumdetail.BackHint, detailHint(other))
 
 	marks := &favoriteMarks{}
-	marks.set(trackMark(favs.tracks[0].Source, favs.tracks[0].Ref), true)
+	marks.set(trackMark(favs.list.Tracks[0].Source, favs.list.Tracks[0].Ref), true)
 	assert.False(t, favs.marked(0, marks), "Favorites marks none of its rows")
 
-	marks.set(trackMark(late.tracks[0].Source, late.tracks[0].Ref), true)
+	marks.set(trackMark(late.list.Tracks[0].Source, late.list.Tracks[0].Ref), true)
 	assert.True(t, late.marked(0, marks))
-	assert.False(t, late.marked(len(late.tracks), marks))
+	assert.False(t, late.marked(len(late.list.Tracks), marks))
 }
 
 // TestBuiltinQueue covers what Favorites and Recently played queue: their tracks that can still
 // play, naming the list as where they were queued from, from the row under the cursor or the first
-// after it that can, and nothing for a station, an album or a row past the end.
+// after it that can, and nothing for a station, a row past the end or another playlist.
 func TestBuiltinQueue(t *testing.T) {
 	t.Parallel()
 
@@ -68,7 +72,7 @@ func TestBuiltinQueue(t *testing.T) {
 	assert.Equal(t, "Reckoner", item.Title)
 	assert.Equal(t, playback.Origin{Source: sources.PlaylistsKey, Ref: favoritesRef}, item.From)
 
-	for _, at := range []int{1, 3, 5, -1, len(favs.tracks)} {
+	for _, at := range []int{1, 3, 5, -1, len(favs.list.Tracks)} {
 		_, ok = favs.builtinItem(at)
 		assert.False(t, ok, "row %d plays no track", at)
 	}
@@ -77,7 +81,7 @@ func TestBuiltinQueue(t *testing.T) {
 	require.NotEmpty(t, items)
 	assert.Equal(t, "Hyperballad", items[start].Title, "the first track after the station that can play")
 
-	items, start = favs.builtinStart(len(favs.tracks))
+	items, start = favs.builtinStart(len(favs.list.Tracks))
 	assert.Len(t, items, start, "no track plays from past the end")
 
 	recent := boardRecentDetail(t)
@@ -92,40 +96,28 @@ func TestBuiltinQueue(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "Teardrop", item.Title)
 
-	album := detailBoardState(t)
-	_, ok = album.builtinItem(0)
-	assert.False(t, ok, "an album is no list of gofi's own")
+	_, ok = likedMusicDetail(t).builtinItem(0)
+	assert.False(t, ok, "another playlist is no list of gofi's own")
 }
 
-// TestDrawDetailTitle covers the title of a detail, which a favorite album follows with the
-// favorite's mark in the accent, cut to leave the mark room, and a playlist never does.
-func TestDrawDetailTitle(t *testing.T) {
+// TestPlaylistDetailTitle covers the title of a playlist's detail, which never takes the
+// favorite's mark, even when an album with the playlist's Ref is a favorite.
+func TestPlaylistDetailTitle(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	album := sources.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
-	detail := &albumDetailState{album: album}
+	detail := likedMusicDetail(t)
 	marks := &favoriteMarks{}
+	marks.set(albumMark(&detail.album), true)
 
-	cv := canvas.New(12, 1, pal.Base)
-	drawDetailTitle(cv, 0, 0, 12, detail, marks, pal)
-	assert.Equal(t, "Mezzanine   ", cv.Plain())
+	cv := canvas.New(96, 29, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}
 
-	marks.set(albumMark(&album), true)
+	drawPlaylistDetail(cv, &area, detail, &playback.State{}, nil, marks, pal)
 
-	cv = canvas.New(12, 1, pal.Base)
-	drawDetailTitle(cv, 0, 0, 12, detail, marks, pal)
-	assert.Equal(t, "Mezzanine * ", cv.Plain())
-	assert.Equal(t, pal.Accent, cv.StyleAt(10, 0))
-
-	cv = canvas.New(8, 1, pal.Base)
-	drawDetailTitle(cv, 0, 0, 8, detail, marks, pal)
-	assert.Equal(t, "Mezza… *", cv.Plain())
-
-	detail.playlist = true
-	cv = canvas.New(12, 1, pal.Base)
-	drawDetailTitle(cv, 0, 0, 12, detail, marks, pal)
-	assert.Equal(t, "Mezzanine   ", cv.Plain(), "a playlist is no favorite")
+	title := strings.Split(cv.Plain(), "\n")[2]
+	assert.Contains(t, title, detail.album.Title+" ")
+	assert.NotContains(t, title, style.GlyphFavorite, "a playlist is no favorite")
 
 	assert.Equal(t, favorites.KindStation, rowOf(favorites.KindStation).kind)
 }

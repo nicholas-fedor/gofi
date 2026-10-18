@@ -143,8 +143,8 @@ func newListsRig(t *testing.T) *listsRig {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(sources.LocalKey, 0, designAlbumCount)
-	files.listing = designAlbums()
+	files := listingBrowser(sources.LocalKey, 0, designtest.AlbumsCount)
+	files.listing = designtest.BoardAlbums()
 
 	ctrl := mocks.NewMockControls(t)
 	plays := history.NewLog(db)

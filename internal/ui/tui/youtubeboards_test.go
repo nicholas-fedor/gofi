@@ -55,9 +55,9 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 		// The boards list the playlists alone, the second while the current video opens.
 	case "playlists-120x36-source-menu", "playlists-80x24":
 		// The boards highlight Late Night Trip Hop, the third playlist.
-		vw.lists.shelf.albumList.Cursor = 2
+		vw.lists.list.Cursor = 2
 	case "playlist-detail-120x36":
-		vw.lists.shelf.detail = likedMusicDetail(t)
+		vw.lists.detail = likedMusicDetail(t)
 	case "search-120x36-youtube":
 		vw.search = youtubeSearchState(t, searchRows(36))
 		// The board shows the results in focus.
@@ -73,9 +73,9 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 		// The search counts albums, which YouTube lists none of.
 		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 	}
-	vw.lists.key, vw.lists.shelf.source = boardYouTubeKey, youtubeDisplay
+	vw.lists.key, vw.lists.source = boardYouTubeKey, youtubeDisplay
 
-	deliver(vw.lists.shelf.albums, 0, boardPlaylistPage())
+	deliver(vw.lists.playlists, 0, boardPlaylistPage())
 
 	if board == "playlists-120x36-source-menu" {
 		vw.menu = sourceMenu{entries: boardPlaylistMenu(), cursor: len(boardPlaylistMenu()) - 1, open: true}
@@ -165,17 +165,16 @@ func boardPlaylistPage() sources.Page[sources.Album] {
 
 // likedMusicDetail returns Liked Music's detail as the playlist board shows it: its 412 videos
 // loaded, the first 15 of them the board's, with the cursor on the first.
-func likedMusicDetail(t *testing.T) *albumDetailState {
+func likedMusicDetail(t *testing.T) *playlistDetail {
 	t.Helper()
 
 	liked := boardPlaylistPage().Items[0]
 
-	detail := newAlbumDetail(&liked, mocks.NewMockControls(t), nil)
-	detail.playlist = true
-	detail.resize(panelHeight(36))
+	detail := newPlaylistDetail(&liked, mocks.NewMockControls(t), nil)
+	detail.list.Resize(panelHeight(36))
 
-	detail.land(&albumTracksMsg{key: boardYouTubeKey, ref: boardLikedRef, tracks: likedVideos(), playlist: true})
-	require.True(t, detail.loaded)
+	detail.land(&playlistTracksMsg{key: boardYouTubeKey, ref: boardLikedRef, tracks: likedVideos()})
+	require.True(t, detail.list.Loaded)
 
 	return detail
 }

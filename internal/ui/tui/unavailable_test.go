@@ -28,7 +28,7 @@ func TestUnavailableRows(t *testing.T) {
 
 	videos := likedVideos()[:20]
 	m, lister, ctrl, advance := warmModel(t, videos[1].Ref, videos[2].Ref)
-	detail := m.view.lists.shelf.detail
+	detail := m.view.lists.detail
 
 	row := detailRow(detail, 1, "2", &playback.Item{})
 	assert.True(t, row.Pending, "the row dims")

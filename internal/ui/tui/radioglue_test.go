@@ -6,13 +6,16 @@ package tui
 import (
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -287,4 +290,45 @@ func TestRadioButtonClicks(t *testing.T) {
 
 	clickRadio(t, r, radio.ButtonZone{Key: radio.BrowseKey})
 	assert.True(t, r.m.view.browse.Showing())
+}
+
+// TestRadioZones covers the Radio view: a click selects a station, the wheel moves the cursor, a
+// double-click plays a station, and the buttons take clicks as their keys do, which open nothing
+// in a model with no station editor and no directory.
+func TestRadioZones(t *testing.T) {
+	t.Parallel()
+
+	r := newMouseRig(t, 120, 36)
+	lister := &fakeRadioLister{stations: radioBoardStations(), mu: sync.Mutex{}}
+	r.m.view.radio = newRadioView(r.m, lister.list)
+	drain(t, r.m, send(r.m, tea.WindowSizeMsg{Width: 120, Height: 36}))
+	r.clickText(t, "◎ Radio", 0)
+
+	r.clickText(t, "NTS Radio 1", 0)
+	assert.Equal(t, 2, r.m.view.radio.Cursor())
+
+	col, row := r.cellOf(t, "NTS Radio 1", 0)
+	r.wheel(t, col, row, tea.MouseWheelUp)
+	assert.Equal(t, 1, r.m.view.radio.Cursor())
+
+	r.ctrl.EXPECT().Play(mock.Anything, mock.MatchedBy(func(items []playback.Item) bool {
+		return len(items) == 1 && items[0].Title == "SomaFM · Groove Salad"
+	}), 0).Return(nil).Once()
+
+	col, row = r.cellOf(t, "SomaFM · Groove Salad", 0)
+	r.doubleClick(t, col, row)
+
+	col, row = r.cellOf(t, "+ Add station", 0)
+	assert.Equal(t, radio.ButtonZone{Key: radio.AddStationKey}, r.tagAt(col, row))
+	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
+
+	col, row = r.cellOf(t, "Import", 0)
+	assert.Equal(t, radio.ButtonZone{Key: radio.ImportKey}, r.tagAt(col, row))
+
+	col, row = r.cellOf(t, "Browse", 0)
+	assert.Equal(t, radio.ButtonZone{Key: radio.BrowseKey}, r.tagAt(col, row))
+	drain(t, r.m, send(r.m, tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft, Mod: 0}))
+	assert.Nil(t, r.m.view.dialog, "a model with no station editor opens no dialog")
+	assert.False(t, r.m.view.browse.Showing(), "a model with no directory offers no Browse")
 }

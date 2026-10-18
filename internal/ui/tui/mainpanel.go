@@ -8,7 +8,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -50,9 +49,9 @@ func drawMainPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
 	switch vw.tab {
 	case tabAlbums:
-		drawAlbumsTab(cv, area, st, vw, &vw.shelf, pal)
+		drawAlbumsTab(cv, area, st, vw, pal)
 	case tabPlaylists:
-		drawAlbumsTab(cv, area, st, vw, &vw.lists.shelf, pal)
+		drawPlaylistsTab(cv, area, st, vw, pal)
 	case tabArtists:
 		drawArtistsTab(cv, area, st, vw, pal)
 	case tabTracks:
@@ -93,30 +92,6 @@ func drawCover(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *vie
 	}
 }
 
-// drawAlbumsTab draws the panel of the Albums tab or the Playlists view: the detail while it is
-// open, and otherwise the grid while it is on, or the list.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - area: where the panel goes.
-//   - st: the playback state, which marks the playing album or track.
-//   - vw: the TUI state.
-//   - sh: the shelf of the open view.
-//   - pal: the styles to draw with.
-func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, sh *shelf, pal *style.Palette) {
-	switch {
-	case sh.detail != nil:
-		album := &sh.detail.album
-		cover := vw.artwork.Cover(album.Source, album.Ref, detailTile(), pal.Theme.Color(theme.Background))
-
-		drawAlbumDetail(cv, area, sh.detail, st, cover, &vw.marks, pal)
-	case sh.grid.on:
-		drawAlbumGrid(cv, area, st, vw, sh, pal)
-	default:
-		drawAlbums(cv, area, st, vw, sh, pal)
-	}
-}
-
 // panelHeight returns the height of the main panel, border included. The compact layout keeps
 // the header and the tab strip above it and the player below it, and the full layout keeps the
 // header above it and the Now playing panel below it. Both take seven rows.
@@ -153,41 +128,6 @@ func searchRows(height int) int {
 	return panelHeight(height) - style.BorderCells
 }
 
-// drawAlbums draws the Albums or the Playlists panel and its visible rows, and the source or sort
-// menu above them while it is open. It changes nothing in vw: the update loop keeps the scroll
-// position, and drawing only makes sure the cursor row shows. A click on a row selects it, a
-// double-click opens it, and a click on the title of a column that names an order lists the
-// albums in that order. The playlists' columns name no order.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - area: where the panel goes.
-//   - st: the playback state, which marks the playing album.
-//   - vw: the TUI state, which holds the menus.
-//   - sh: the shelf, which holds the rows, the name of their source and the cursor.
-//   - pal: the styles to draw with.
-func drawAlbums(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, sh *shelf, pal *style.Palette) {
-	visible := area.Height - style.BorderCells - table.HeaderRows
-	pos := paging.Position{
-		Cursor: sh.albumList.Cursor,
-		Offset: paging.Scrolled(sh.albumList.Offset, sh.albumList.Cursor, visible, sh.albums.Bound()),
-	}
-
-	spec := albumsPanel(vw, sh, area.Width, pos.Offset, visible, pal)
-	inside := style.DrawPanel(cv, area, &spec, pal)
-	tbl := albumTable(&inside, vw, sh, st, &pos, pal)
-
-	table.Draw(cv, &inside, &tbl, pal)
-	markAlbumsBorder(cv, area, &spec)
-
-	if !sh.playlists {
-		markColumns(cv, inside.Row, tbl.Columns, vw.sort.orders)
-	}
-
-	table.MarkRows(cv, &inside, &tbl, pos.Offset, func(index int) any { return albumRowZone{index: index} })
-	drawAlbumMenus(cv, area, &spec, vw, pal)
-}
-
 // mainPanelRect returns where the main panel goes, border included: below the header and the tab
 // strip across the window in the compact layout, and below the header right of the sidebar in
 // the full layout.
@@ -204,7 +144,7 @@ func mainPanelRect(width, height int) layout.Rect {
 	}
 
 	return layout.Rect{
-		Col: sidebarWidth, Row: fullTop, Width: mainPanelWidth(width, height), Height: panelHeight(height),
+		Col: layout.SidebarWidth, Row: fullTop, Width: mainPanelWidth(width, height), Height: panelHeight(height),
 	}
 }
 
@@ -223,7 +163,7 @@ func mainPanelWidth(width, height int) int {
 		return width
 	}
 
-	main := width - sidebarWidth
+	main := width - layout.SidebarWidth
 	if layout.ShowsUpNext(width, height) {
 		main -= upNextWidth
 	}

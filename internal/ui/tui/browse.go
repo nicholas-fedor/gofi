@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
@@ -88,7 +88,7 @@ func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
 	case "]":
 		return m.switchSource(m.lineup.next), true
 	case keymap.SourceMenu:
-		if m.view.shelf.detail != nil {
+		if m.view.detail != nil {
 			return nil, false
 		}
 
@@ -117,7 +117,7 @@ func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 	case "]":
 		return m.stepPlaylists(1), true
 	case keymap.SourceMenu:
-		if m.view.lists.shelf.detail != nil {
+		if m.view.lists.detail != nil {
 			return nil, false
 		}
 
@@ -127,73 +127,6 @@ func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 	default:
 		return nil, false
 	}
-}
-
-// albumKey handles the keys of the Albums tab, in the list and the grid. Enter opens the album
-// detail of the album under the cursor, a and A add the album to the queue, the sort menu key
-// opens the sort menu over the panel's sort picker, and esc leaves an artist's albums.
-//
-// Parameters:
-//   - key: the key press.
-//
-// Returns:
-//   - tea.Cmd: the command the key starts, or nil.
-func (m *Model) albumKey(key string) tea.Cmd {
-	switch key {
-	case keymap.Enter:
-		return m.openDetail()
-	case keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
-		return m.addAlbum()
-	case keymap.SortMenu:
-		m.openSort()
-
-		return nil
-	case keymap.Esc:
-		if !m.view.artist.set() {
-			return nil
-		}
-
-		return m.leaveArtist()
-	default:
-		length, _ := m.view.shelf.albums.Length()
-
-		// A key that moves the cursor puts it where the user wants it.
-		m.view.shelf.held = ""
-		m.view.shelf.albumList.Cursor = paging.Moved(m.view.shelf.albumList.Cursor, length, listRows(m.height), key)
-		m.follow()
-
-		return m.loadAlbums()
-	}
-}
-
-// addAlbum appends the album under the cursor to the queue.
-//
-// Returns:
-//   - tea.Cmd: the add command, or nil when there is no album to add.
-func (m *Model) addAlbum() tea.Cmd {
-	return m.withAlbum(addAll)
-}
-
-// withAlbum loads the tracks of the album under the cursor and hands them to fn, outside the
-// update loop.
-//
-// Parameters:
-//   - fn: what to do with the album's tracks.
-//
-// Returns:
-//   - tea.Cmd: the command, or nil when there is no source or the cursor is on no loaded album.
-func (m *Model) withAlbum(fn albumAction) tea.Cmd {
-	src, ok := m.lineup.active()
-	if !ok {
-		return nil
-	}
-
-	album, ok := m.view.shelf.albums.Row(m.view.shelf.albumList.Cursor)
-	if !ok {
-		return nil
-	}
-
-	return m.loadAlbum(&src, album.Ref, fn)
 }
 
 // loadAlbum loads the tracks of an album from its source and hands them to fn, outside the
@@ -264,11 +197,12 @@ func (m *Model) switchSource(step func() bool) tea.Cmd {
 		return nil
 	}
 
-	m.view.artist = artistFilter{ref: "", name: ""}
-	m.view.shelf.detail = nil
-	m.showSource()
+	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
 
-	return tea.Batch(m.loadAlbums(), m.reopenTab())
+	m.view.detail = nil
+	m.view.albums.Show()
+
+	return tea.Batch(m.view.albums.Load(), m.reopenTab())
 }
 
 // refreshSource drops what the active source's browser keeps and lists the source again from
@@ -287,27 +221,9 @@ func (m *Model) refreshSource() tea.Cmd {
 	}
 
 	m.lineup.refresh()
-	m.showSource()
+	m.view.albums.Show()
 
-	return tea.Batch(m.loadAlbums(), m.reloadDetail(), m.reopenTab())
-}
-
-// showSource lists the active source: it names it, offers its album orders in the sort menu,
-// and empties the albums, the cursor and the scroll position.
-func (m *Model) showSource() {
-	src, _ := m.lineup.active()
-
-	m.view.shelf.source = src.Name
-	m.view.sort.offer(src.Sorts)
-	m.view.shelf.albums.Reset()
-
-	m.view.shelf.albumList = paging.Position{Cursor: 0, Offset: 0}
-	m.view.shelf.held = ""
-}
-
-// follow keeps the album cursor within the albums known so far and scrolls the list to show it.
-func (m *Model) follow() {
-	m.view.shelf.follow(listRows(m.height))
+	return tea.Batch(m.view.albums.Load(), m.reloadDetail(), m.reopenTab())
 }
 
 // playAll replaces the queue with items and plays the first.

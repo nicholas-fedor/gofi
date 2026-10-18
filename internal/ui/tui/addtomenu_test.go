@@ -18,9 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // entryTitles returns the titles of the entries of one of gofi's own playlists.
@@ -48,11 +50,11 @@ func TestAddToPlaylist(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.files.tracks = detailTracks()
+	r.files.tracks = designtest.DetailTracks()
 	r.playlist(t, "Late Night")
 	r.playlist(t, "Road Trip 2026")
 
-	r.m.view.shelf.albumList.Cursor = 1
+	drain(t, r.m, clickAlbums(t, r.m.view.albums, albumsview.RowZone{Index: 1}))
 	r.key(t, "P")
 	require.True(t, r.m.view.addTo.open)
 	assert.Equal(t, []string{"Late Night", "Road Trip 2026"}, r.m.view.addTo.names)
@@ -65,7 +67,7 @@ func TestAddToPlaylist(t *testing.T) {
 	assert.Len(t, entryTitles(t, r, "Road Trip 2026"), 11)
 
 	r.key(t, keymap.Enter)
-	require.NotNil(t, r.m.view.shelf.detail)
+	require.NotNil(t, r.m.view.detail)
 	r.key(t, keymap.Down)
 
 	r.key(t, "P")
@@ -87,7 +89,7 @@ func TestAddToNewPlaylist(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.files.tracks = detailTracks()
+	r.files.tracks = designtest.DetailTracks()
 	r.key(t, keymap.Enter)
 
 	r.key(t, "P")

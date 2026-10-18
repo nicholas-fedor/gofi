@@ -143,6 +143,18 @@ func Length(length time.Duration) string {
 	return Clock(length)
 }
 
+// AlbumLength formats an album's length as its total minutes and seconds, however many minutes
+// there are, as the album list and the album detail show it.
+//
+// Parameters:
+//   - length: the length.
+//
+// Returns:
+//   - string: such as 63:23 or 0:05.
+func AlbumLength(length time.Duration) string {
+	return fmt.Sprintf("%d:%02d", int(length/time.Minute), int(length%time.Minute/time.Second))
+}
+
 // Countdown formats the time left as minutes and seconds, however many minutes there are, as a
 // sign-in code's countdown shows it. Time already gone reads as 0:00.
 //

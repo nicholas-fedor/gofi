@@ -166,7 +166,7 @@ func tracksMenus(state *tracks.State, vw *view, width int, pal *style.Palette) [
 		{Style: orderStyle, Text: order + style.MenuArrow},
 	}
 
-	if wide(width) {
+	if layout.Wide(width) {
 		menus = slices.Insert(menus, len(menus)-1, style.Segment{Style: label, Text: sortPrefix})
 		menus = slices.Insert(menus, 0, style.Segment{Style: label, Text: sourcePrefix})
 	}

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // favoritesRig returns a rig whose favorites are, newest first, an artist, an album, a station
@@ -41,8 +42,8 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 
 	r.openOwnLists(t)
 	r.key(t, keymap.Enter)
-	require.NotNil(t, r.m.view.lists.shelf.detail)
-	require.Len(t, r.m.view.lists.shelf.detail.favorites, 4)
+	require.NotNil(t, r.m.view.lists.detail)
+	require.Len(t, r.m.view.lists.detail.favorites, 4)
 
 	return r, station
 }
@@ -60,19 +61,19 @@ func TestFavoritesDetailKeys(t *testing.T) {
 	r.ctrl.EXPECT().Play(mock.Anything, []playback.Item{stations.Item(station.Name, station.URL, "", 0)}, 0).
 		Return(nil).Once()
 
-	r.m.view.lists.shelf.detail.pos.Cursor = 2
+	r.m.view.lists.detail.list.Pos.Cursor = 2
 	r.key(t, keymap.Enter)
 
-	r.m.view.lists.shelf.detail.pos.Cursor = 1
+	r.m.view.lists.detail.list.Pos.Cursor = 1
 	r.key(t, keymap.Enter)
 	assert.Equal(t, tabAlbums, r.m.view.tab)
-	require.NotNil(t, r.m.view.shelf.detail)
-	assert.Equal(t, r.files.listing[1].Title, r.m.view.shelf.detail.album.Title)
+	require.NotNil(t, r.m.view.detail)
+	assert.Equal(t, r.files.listing[1].Title, r.m.view.detail.Album().Title)
 
 	r, _ = favoritesRig(t)
 	r.key(t, keymap.Enter)
 	assert.Equal(t, tabAlbums, r.m.view.tab)
-	assert.Equal(t, artistFilter{ref: "Air", name: "Air"}, r.m.view.artist)
+	assert.Equal(t, albumsview.Artist{Ref: "Air", Name: "Air"}, r.m.view.albums.Artist())
 }
 
 // TestFavoritesRemove covers x on Favorites, which removes the favorite under the cursor at once
@@ -81,17 +82,17 @@ func TestFavoritesRemove(t *testing.T) {
 	t.Parallel()
 
 	r, _ := favoritesRig(t)
-	r.m.view.lists.shelf.detail.pos.Cursor = 3
+	r.m.view.lists.detail.list.Pos.Cursor = 3
 
 	r.key(t, removeKey)
 
 	assert.Contains(t, toastTitles(r.m), toastUnfavoredTitle+" | Angel · Massive Attack")
-	require.NotNil(t, r.m.view.lists.shelf.detail)
-	assert.Len(t, r.m.view.lists.shelf.detail.favorites, 3)
-	assert.Equal(t, 2, r.m.view.lists.shelf.detail.pos.Cursor)
+	require.NotNil(t, r.m.view.lists.detail)
+	assert.Len(t, r.m.view.lists.detail.favorites, 3)
+	assert.Equal(t, 2, r.m.view.lists.detail.list.Pos.Cursor)
 
-	r.m.view.lists.shelf.detail.pos.Cursor = 9
-	cmd, ok := r.m.builtinKey(r.m.view.lists.shelf.detail, removeKey)
+	r.m.view.lists.detail.list.Pos.Cursor = 9
+	cmd, ok := r.m.builtinKey(r.m.view.lists.detail, removeKey)
 	assert.True(t, ok, "x on no row is still Favorites' key")
 	assert.Nil(t, cmd)
 }
@@ -110,10 +111,10 @@ func TestRecentDetailKeys(t *testing.T) {
 	r.played(t, new(stations.Item(station.Name, station.URL, "", 0)), time.Minute)
 
 	r.openOwnLists(t)
-	r.m.view.lists.shelf.albumList.Cursor = 1
+	r.m.view.lists.list.Cursor = 1
 	r.key(t, keymap.Enter)
 
-	detail := r.m.view.lists.shelf.detail
+	detail := r.m.view.lists.detail
 	require.NotNil(t, detail)
 	require.Len(t, detail.plays.plays, 2)
 	assert.Contains(t, plainFrame(r.m), "2 plays")
@@ -124,7 +125,7 @@ func TestRecentDetailKeys(t *testing.T) {
 	r.key(t, keymap.Enter)
 
 	drain(t, r.m, send(r.m, historyChangedMsg{}))
-	assert.Len(t, r.m.view.lists.shelf.detail.plays.plays, 2, "a play that counted lists the plays again")
+	assert.Len(t, r.m.view.lists.detail.plays.plays, 2, "a play that counted lists the plays again")
 
 	assert.Nil(t, r.m.playStation(new(rowOf(favorites.KindStation))), "a row of no list plays no station")
 }

@@ -196,7 +196,7 @@ func (m *Model) ownListKey(key string) bool {
 func (m *Model) editsOwnList() bool {
 	lists := m.view.lists
 
-	return lists.key == ownName && lists.shelf.detail == nil && m.opts.Playlists != nil
+	return lists.key == ownName && lists.detail == nil && m.opts.Playlists != nil
 }
 
 // ownListRow returns the playlist of the user's under the cursor of the list of gofi's own lists.
@@ -208,7 +208,7 @@ func (m *Model) editsOwnList() bool {
 func (m *Model) ownListRow() (sources.Album, bool) {
 	lists := m.view.lists
 
-	playlist, ok := lists.shelf.albums.Row(lists.shelf.albumList.Cursor)
+	playlist, ok := lists.playlists.Row(lists.list.Cursor)
 
 	return playlist, ok && !builtIn(playlist.Ref)
 }
@@ -226,7 +226,7 @@ func (m *Model) ownListRow() (sources.Album, bool) {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was one of them.
 func (m *Model) ownDetailKey(key string) (tea.Cmd, bool) {
-	detail := m.view.lists.shelf.detail
+	detail := m.view.lists.detail
 
 	switch {
 	case detail == nil:
@@ -251,7 +251,7 @@ func (m *Model) ownDetailKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was one of them.
-func (m *Model) ownEditKey(detail *albumDetailState, key string) (tea.Cmd, bool) {
+func (m *Model) ownEditKey(detail *playlistDetail, key string) (tea.Cmd, bool) {
 	lib, name := m.opts.Playlists, detail.album.Title
 
 	switch key {
@@ -286,18 +286,18 @@ func (m *Model) ownEditKey(detail *albumDetailState, key string) (tea.Cmd, bool)
 //
 // Returns:
 //   - tea.Cmd: the move, or nil.
-func (m *Model) moveEntry(detail *albumDetailState, lib *playlists.Library, key string) tea.Cmd {
+func (m *Model) moveEntry(detail *playlistDetail, lib *playlists.Library, key string) tea.Cmd {
 	step := 1
 	if key == keymap.MoveUp || key == keymap.MoveUpShift {
 		step = -1
 	}
 
-	to := detail.pos.Cursor + step
+	to := detail.list.Pos.Cursor + step
 	if to < 0 || to >= len(detail.entries) {
 		return nil
 	}
 
-	name, from := detail.album.Title, detail.pos.Cursor
+	name, from := detail.album.Title, detail.list.Pos.Cursor
 
 	cmd := m.editEntry(detail, func(ctx context.Context, at int) error {
 		_, err := lib.Move(ctx, name, at, at+step)
@@ -305,8 +305,8 @@ func (m *Model) moveEntry(detail *albumDetailState, lib *playlists.Library, key 
 		return wrapped("move entry", err)
 	})
 
-	if cmd != nil && from == detail.pos.Cursor {
-		detail.pos.Cursor = to
+	if cmd != nil && from == detail.list.Pos.Cursor {
+		detail.list.Pos.Cursor = to
 	}
 
 	return cmd
@@ -320,12 +320,12 @@ func (m *Model) moveEntry(detail *albumDetailState, lib *playlists.Library, key 
 //
 // Returns:
 //   - tea.Cmd: the change, or nil while the cursor is on no entry.
-func (m *Model) editEntry(detail *albumDetailState, change func(ctx context.Context, at int) error) tea.Cmd {
-	if detail.pos.Cursor >= len(detail.entries) {
+func (m *Model) editEntry(detail *playlistDetail, change func(ctx context.Context, at int) error) tea.Cmd {
+	if detail.list.Pos.Cursor >= len(detail.entries) {
 		return nil
 	}
 
-	at := detail.entries[detail.pos.Cursor].Position
+	at := detail.entries[detail.list.Pos.Cursor].Position
 
 	return m.editPlaylists(func(ctx context.Context) error { return change(ctx, at) })
 }

@@ -1,0 +1,172 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package albums
+
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+)
+
+// RowZone is a row of the Albums list. A click selects it, a double-click opens it, and the wheel
+// moves the cursor.
+type RowZone struct {
+	// Index is the album's place in the listing.
+	Index int
+}
+
+// CardZone is a card of the Albums grid. A click selects it, a double-click opens it, and the
+// wheel moves the cursor a card row.
+type CardZone struct {
+	// Index is the album's place in the listing.
+	Index int
+}
+
+// ToggleZone is a button of the List and Grid toggle in the Albums panel's top border.
+type ToggleZone struct {
+	// Grid reports whether the button shows the grid rather than the list.
+	Grid bool
+}
+
+// ColumnZone is the title of a column of the Albums table that names an order, which a click
+// lists the albums in.
+type ColumnZone struct {
+	// Order is the order the column names.
+	Order sources.AlbumSort
+}
+
+// Click acts on a click of one of the Albums view's zones: a row or a card selects its album, a
+// button shows the list or the grid, as the view toggle key does when the other one shows, and a
+// column's title lists the albums in its order, as choosing it in the sort menu does.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - tea.Cmd: the commands for the albums the view may now show, or nil.
+//   - bool: whether the zone is the Albums view's.
+func (s *State) Click(tag any) (tea.Cmd, bool) {
+	switch zone := tag.(type) {
+	case RowZone:
+		return s.pointRow(zone.Index), true
+	case CardZone:
+		return s.fetch(s.grid.Point(s.albums, &s.list, zone.Index)), true
+	case ToggleZone:
+		if s.grid.on == zone.Grid {
+			return nil, true
+		}
+
+		cmd, _ := s.GridKey(ViewToggleKey)
+
+		return cmd, true
+	case ColumnZone:
+		return s.SortBy(zone.Order), true
+	default:
+		return nil, false
+	}
+}
+
+// DoubleClick acts on a double-click of a row or a card: it selects the album and asks the caller
+// to open its album detail, as enter does.
+//
+// Parameters:
+//   - tag: the tag of the zone the double-click hit.
+//
+// Returns:
+//   - tea.Cmd: the commands of the selection and the open, or nil.
+//   - bool: whether the zone is one the Albums view opens.
+func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
+	switch tag.(type) {
+	case RowZone, CardZone:
+		picked, _ := s.Click(tag)
+
+		return tea.Batch(picked, s.open()), true
+	default:
+		return nil, false
+	}
+}
+
+// Scroll acts on a step of the wheel over a row, which moves the cursor as the arrow keys do, or
+// over a card, which moves it a card row.
+//
+// Parameters:
+//   - tag: the tag of the zone under the pointer.
+//   - key: keymap.Up for a step up, or keymap.Down for a step down.
+//
+// Returns:
+//   - tea.Cmd: the commands for the albums the view may now show, or nil.
+//   - bool: whether the zone is one the Albums view scrolls.
+func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
+	switch tag.(type) {
+	case RowZone:
+		return s.Key(key)
+	case CardZone:
+		cmd, _ := s.GridKey(key)
+
+		return cmd, true
+	default:
+		return nil, false
+	}
+}
+
+// pointRow puts the cursor on a row that a click picked and asks for the albums the list may now
+// show.
+//
+// Parameters:
+//   - index: the row.
+//
+// Returns:
+//   - tea.Cmd: the commands for the missing pages, or nil.
+func (s *State) pointRow(index int) tea.Cmd {
+	s.list.Point(index, s.rows, s.albums.Bound())
+	s.follow()
+
+	return s.Load()
+}
+
+// markColumns marks the titles of the Albums table's columns that name an order the active source
+// offers: the album name, the artist, the year and the time added.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - row: the header row.
+//   - columns: the table's columns, in the order of a row's cells.
+//   - offered: the orders the active source lists in.
+func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []sources.AlbumSort) {
+	for i, col := range columns {
+		named, ok := columnOrder(i)
+		if !ok || !slices.Contains(offered, named) {
+			continue
+		}
+
+		cv.Mark(col.Col, row, col.Width, 1, ColumnZone{Order: named})
+	}
+}
+
+// columnOrder returns the order an Albums table column lists in.
+//
+// Parameters:
+//   - cell: the column's place in a row's cells.
+//
+// Returns:
+//   - sources.AlbumSort: the order.
+//   - bool: false for a column that names no order, such as the length.
+func columnOrder(cell int) (sources.AlbumSort, bool) {
+	switch cell {
+	case cellTitle:
+		return sources.SortName, true
+	case cellArtist:
+		return sources.SortArtist, true
+	case cellYear:
+		return sources.SortYear, true
+	case cellAdded:
+		return sources.SortAdded, true
+	default:
+		return sources.SortAdded, false
+	}
+}

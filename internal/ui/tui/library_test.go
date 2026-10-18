@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
 // browsingModel builds an 80x24 model over the browsers, without sending it a window size, so
@@ -85,257 +85,64 @@ func pressAndLoad(t *testing.T, m *Model, key tea.KeyPressMsg) {
 	drain(t, m, cmd)
 }
 
-// TestAskAlbums covers the command asking for one page at its offset under the context it is
-// given, and delivering the page with its generation, source and index, or the wrapped error.
-func TestAskAlbums(t *testing.T) {
+// TestTrackReports covers loading an album's tracks for play or add setting the status of its
+// source, and the toasts the outcome shows. A failure of the controller call after a good load
+// still marks the source connected, and a canceled load or one from an old generation sets no
+// status. Each failure but the canceled load shows an error toast, and refused credentials warn
+// that the source needs signing in to, with the warning's timer.
+func TestTrackReports(t *testing.T) {
 	t.Parallel()
 
-	browser := listingBrowser(sources.LocalKey, 250, 250)
-	src := Source{
-		Browser: browser, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
-		Status: StatusConnected, InSearch: true,
-	}
-
-	third := sources.AlbumQuery{Artist: "", Offset: 200, Limit: 100}
-
-	msg, ok := askAlbums(t.Context(), 7, &src, 2, third)().(albumPageMsg)
-	require.True(t, ok)
-	require.NoError(t, msg.err)
-	assert.Equal(t, uint64(7), msg.gen)
-	assert.Equal(t, sources.LocalKey, msg.key)
-	assert.Equal(t, 2, msg.index)
-	assert.Len(t, msg.page.Items, 50, "the last page is short")
-	assert.Equal(t, []sources.AlbumQuery{third}, browser.queries)
-	assert.Equal(t, []error{nil}, browser.albumCtxErrs)
-
-	browser.err = errRefused
-
-	first := sources.AlbumQuery{Artist: "", Offset: 0, Limit: 100}
-
-	msg, ok = askAlbums(t.Context(), 7, &src, 0, first)().(albumPageMsg)
-	require.True(t, ok)
-	require.ErrorIs(t, msg.err, errRefused)
-}
-
-// TestNoLoadBeforeResize covers Init asking no server for anything, so gofi contacts no server
-// at startup and loads nothing until it knows its window size. It only counts the local files
-// from their index, one row of their albums, so the sidebar counts them in every view.
-func TestNoLoadBeforeResize(t *testing.T) {
-	t.Parallel()
-
-	files, server := listingBrowser(sources.LocalKey, 10, 10), listingBrowser("server:1", 10, 10)
-	m, _ := browsingModel(t, files, server)
-
-	drain(t, m, m.Init())
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: sources.SortAdded}}, files.queries)
-	assert.Empty(t, server.queries)
-
-	count, counted := m.lineup.total(sources.LocalKey)
-	assert.True(t, counted)
-	assert.Equal(t, 10, count, "the local files count their albums from the start")
-
-	length, more := m.view.shelf.albums.Length()
-	assert.Zero(t, length)
-	assert.True(t, more)
-	assert.Equal(t, localName, m.view.shelf.source)
-}
-
-// TestResizeLoadsFirstPage covers the first window size asking the local files for the first
-// page under a live context, the page landing with its total, the source counting as
-// connected, and a second resize asking for nothing more.
-func TestResizeLoadsFirstPage(t *testing.T) {
-	t.Parallel()
-
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 10, 10)
-	m, _ := browsingModel(t, files, server)
-
-	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	drain(t, m, cmd)
-
-	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, files.queries)
-	assert.Equal(t, []error{nil}, files.albumCtxErrs)
-	assert.Empty(t, server.queries, "no server is asked until it is chosen")
-
-	length, more := m.view.shelf.albums.Length()
-	assert.Equal(t, 40, length)
-	assert.False(t, more)
-
-	src, ok := m.lineup.active()
-	require.True(t, ok)
-	assert.Equal(t, StatusConnected, src.Status)
-
-	_, cmd = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	assert.Nil(t, cmd, "the loaded page covers the larger window")
-}
-
-// TestScrollPrefetches covers moving the cursor near the end of the loaded rows asking for the
-// next page before the cursor reaches it, and only once.
-func TestScrollPrefetches(t *testing.T) {
-	t.Parallel()
-
-	files := listingBrowser(sources.LocalKey, 450, 450)
-	m, _ := browsingModel(t, files)
-
-	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	drain(t, m, cmd)
-
-	for range 3 {
-		pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
-	}
-
-	assert.Equal(t, 39, m.view.shelf.albumList.Cursor)
-	assert.Equal(t, []int{0, 100}, files.offsets(), "row 39 plus the prefetch reaches the second page")
-
-	pressAndLoad(t, m, keyRune('j'))
-	assert.Equal(t, []int{0, 100}, files.offsets(), "a loaded page is not asked for again")
-}
-
-// TestSwitchDropsStalePages covers a source switch canceling the requests of the source before
-// it, and its late pages being dropped: one from the old generation, and one that claims the
-// new generation but comes from another source. The new source's own page lands.
-func TestSwitchDropsStalePages(t *testing.T) {
-	t.Parallel()
-
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
-	m, _ := browsingModel(t, files, server)
-
-	_, old := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	require.NotNil(t, old)
-
-	_, fresh := m.Update(keyRune(']'))
-	require.NotNil(t, fresh)
-	assert.Equal(t, "server 1", m.view.shelf.source)
-
-	stale := old()
-	require.ErrorIs(t, files.albumCtxErrs[0], context.Canceled, "the switch canceled the old request")
-
-	_, cmd := m.Update(stale)
-	assert.Nil(t, cmd)
-
-	_, gen := m.lineup.generation()
-	_, cmd = m.Update(albumPageMsg{
-		err: nil, key: sources.LocalKey, page: listingPage(files.listing, 0, 40), index: 0, gen: gen,
-	})
-	assert.Nil(t, cmd)
-
-	length, more := m.view.shelf.albums.Length()
-	assert.Zero(t, length, "neither stale page landed")
-	assert.True(t, more)
-
-	drain(t, m, fresh)
-
-	album, ok := m.view.shelf.albums.Row(0)
-	require.True(t, ok)
-	assert.Equal(t, "server:1", album.Source)
-	assert.Equal(t, []error{nil}, server.albumCtxErrs)
-
-	pressAndLoad(t, m, keyRune('['))
-	assert.Equal(t, localName, m.view.shelf.source)
-	assert.Equal(t, []error{context.Canceled, nil}, files.albumCtxErrs, "switching back asks again")
-}
-
-// TestLoadFailure covers a source that fails its first page: the list shows the error row, the
-// source counts as offline, and moving the cursor asks for nothing more.
-func TestLoadFailure(t *testing.T) {
-	t.Parallel()
-
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
-	server.err = errRefused
-
-	m, _ := browsingModel(t, files, server)
-
-	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	drain(t, m, cmd)
-	pressAndLoad(t, m, keyRune(']'))
-
-	require.ErrorIs(t, m.view.shelf.albums.Err(), errRefused)
-
-	src, ok := m.lineup.active()
-	require.True(t, ok)
-	assert.Equal(t, StatusOffline, src.Status)
-	assert.Contains(t, m.View().Content, "load failed")
-
-	pressAndLoad(t, m, keyRune('j'))
-	assert.Len(t, server.queries, 1, "a failed source is not asked again")
-}
-
-// TestNoSources covers a model without sources loading nothing and drawing an empty list.
-func TestNoSources(t *testing.T) {
-	t.Parallel()
-
-	m, _ := browsingModel(t)
-
-	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	assert.Nil(t, cmd)
-	assert.Nil(t, m.openDetail())
-	assert.Nil(t, m.switchSource(m.lineup.next))
-}
-
-// TestPageReports covers the outcome of every page of albums that lands setting the status of
-// its source, and the total of a listing that tells it becoming the source's count. A canceled
-// page, a page from an old generation and a page of another source say nothing.
-func TestPageReports(t *testing.T) {
-	t.Parallel()
-
-	signIn := fmt.Errorf("load albums: %w", sources.ErrSignIn)
-	refused := fmt.Errorf("load albums: %w", errRefused)
-	canceled := fmt.Errorf("load albums: %w", context.Canceled)
-
-	// tests lists each page outcome with the status and count the server should end up with.
+	// tests lists each outcome with the status the source should end up with.
 	tests := []struct {
-		// err is the page's error.
-		err error
+		// loadErr is the error of the load.
+		loadErr error
+		// playErr is the error of the controller call.
+		playErr error
 		// name names the case.
 		name string
-		// key is the key of the source the page claims.
-		key string
-		// total is the total the page reports.
-		total int
-		// count is the count the server should end with.
-		count int
-		// want is the status the server should end with.
+		// toasts are the titles of the toasts shown after it, oldest first.
+		toasts []string
+		// want is the status the source should end with.
 		want Status
-		// stale is whether the page carries the generation before the current one.
+		// stale is whether the outcome carries the generation before the current one.
 		stale bool
-		// counted is whether the server's count should be known.
-		counted bool
 	}{
-		{name: "success with a total", key: "server:1", total: 30, want: StatusConnected, count: 30, counted: true},
-		{name: "success without a total", key: "server:1", total: sources.TotalUnknown, want: StatusConnected},
-		{name: "refused credentials", key: "server:1", err: signIn, want: StatusSignIn},
-		{name: "other failure", key: "server:1", err: refused, want: StatusOffline},
-		{name: "canceled", key: "server:1", err: canceled, want: StatusUnchecked},
-		{name: "old generation", key: "server:1", total: 30, stale: true, want: StatusUnchecked},
-		{name: "another source", key: sources.LocalKey, total: 30, want: StatusUnchecked},
+		{name: "loaded", want: StatusConnected},
+		{
+			name: "loaded and refused by the controller", playErr: errRefused, want: StatusConnected,
+			toasts: []string{toast.PlayTitle},
+		},
+		{
+			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), want: StatusSignIn,
+			toasts: []string{toast.AlbumTitle, localName + toast.SignInSuffix},
+		},
+		{
+			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: StatusOffline,
+			toasts: []string{toast.AlbumTitle},
+		},
+		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: StatusUnchecked},
+		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked, toasts: []string{toast.AlbumTitle}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server := listingBrowser("server:1", 150, 150)
-			m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 0, 0), server)
-
-			require.True(t, m.lineup.next())
-
-			m.view.shelf.albums.Missing(0, listRows(24))
+			m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
 
 			_, gen := m.lineup.generation()
 			if tt.stale {
-				gen--
+				m.lineup.bump()
 			}
 
-			m.Update(albumPageMsg{
-				err: tt.err, key: tt.key, page: listingPage(server.listing, 0, tt.total), index: 0, gen: gen,
-			})
+			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: sources.LocalKey, gen: gen})
+			assert.Equal(t, tt.want == StatusSignIn, cmd != nil, "only the warning has a timer")
+			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
 
 			src, ok := m.lineup.active()
 			require.True(t, ok)
 			assert.Equal(t, tt.want, src.Status)
-
-			count, counted := m.lineup.total("server:1")
-			assert.Equal(t, tt.counted, counted)
-			assert.Equal(t, tt.count, count)
 		})
 	}
 }

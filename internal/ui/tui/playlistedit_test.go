@@ -67,8 +67,8 @@ func TestNewPlaylist(t *testing.T) {
 	r.key(t, keymap.Esc)
 	assert.Nil(t, r.m.view.dialog)
 
-	r.m.view.lists.shelf.albumList.Cursor = 3
-	require.True(t, r.m.view.lists.shelf.creating())
+	r.m.view.lists.list.Cursor = 3
+	require.True(t, r.m.view.lists.creating())
 	r.key(t, keymap.Enter)
 
 	typeText(t, r, "Trip Hop")
@@ -95,7 +95,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	r.key(t, removeKey)
 	assert.Nil(t, r.m.view.dialog, "Favorites stays")
 
-	r.m.view.lists.shelf.albumList.Cursor = 2
+	r.m.view.lists.list.Cursor = 2
 	r.key(t, renamePlaylistKey)
 
 	dialog, ok := r.m.view.dialog.(*playlistname.Dialog)
@@ -128,27 +128,27 @@ func TestEditOwnPlaylist(t *testing.T) {
 	r.playlist(t, "Late Night", localTrack("Angel").Item(), localTrack("Teardrop").Item(),
 		localTrack("Exchange").Item())
 	r.openOwnLists(t)
-	r.m.view.lists.shelf.albumList.Cursor = 2
+	r.m.view.lists.list.Cursor = 2
 	r.key(t, keymap.Enter)
 
-	detail := r.m.view.lists.shelf.detail
+	detail := r.m.view.lists.detail
 	require.NotNil(t, detail)
 	assert.Contains(t, plainFrame(r.m), ownPlaylistHint)
 
 	r.key(t, keymap.MoveDown)
-	assert.Equal(t, 1, r.m.view.lists.shelf.detail.pos.Cursor)
-	assert.Equal(t, "Angel", r.m.view.lists.shelf.detail.tracks[1].Title)
+	assert.Equal(t, 1, r.m.view.lists.detail.list.Pos.Cursor)
+	assert.Equal(t, "Angel", r.m.view.lists.detail.list.Tracks[1].Title)
 
 	r.key(t, keymap.MoveUp)
-	assert.Equal(t, 0, r.m.view.lists.shelf.detail.pos.Cursor)
-	assert.Equal(t, "Angel", r.m.view.lists.shelf.detail.tracks[0].Title)
+	assert.Equal(t, 0, r.m.view.lists.detail.list.Pos.Cursor)
+	assert.Equal(t, "Angel", r.m.view.lists.detail.list.Tracks[0].Title)
 
 	r.key(t, keymap.MoveUp)
-	assert.Equal(t, 0, r.m.view.lists.shelf.detail.pos.Cursor, "the first entry moves no higher")
+	assert.Equal(t, 0, r.m.view.lists.detail.list.Pos.Cursor, "the first entry moves no higher")
 
 	r.key(t, removeKey)
-	require.Len(t, r.m.view.lists.shelf.detail.tracks, 2)
-	assert.Equal(t, "Teardrop", r.m.view.lists.shelf.detail.tracks[0].Title)
+	require.Len(t, r.m.view.lists.detail.list.Tracks, 2)
+	assert.Equal(t, "Teardrop", r.m.view.lists.detail.list.Tracks[0].Title)
 
 	r.key(t, renamePlaylistKey)
 	require.IsType(t, &playlistname.Dialog{}, r.m.view.dialog)
@@ -158,7 +158,7 @@ func TestEditOwnPlaylist(t *testing.T) {
 	require.IsType(t, confirmdialog.Panel{}, r.m.view.dialog)
 	r.key(t, keymap.Confirm)
 
-	assert.Nil(t, r.m.view.lists.shelf.detail, "a deleted playlist's detail closes")
+	assert.Nil(t, r.m.view.lists.detail, "a deleted playlist's detail closes")
 	assert.Empty(t, ownNames(t, r))
 }
 

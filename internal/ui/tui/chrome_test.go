@@ -56,7 +56,7 @@ func TestDrawHeader(t *testing.T) {
 			want: designtest.Frame(t, "compact-albums-80x24.txt")[0],
 		},
 		{
-			name: "pushed right by an artist", crumbs: []string{"Albums", boardArtist}, box: closed,
+			name: "pushed right by an artist", crumbs: []string{"Albums", designtest.AlbumsArtist}, box: closed,
 			want: designtest.Frame(t, "albums-80x24-artist.txt")[0],
 		},
 		{

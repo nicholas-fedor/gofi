@@ -31,9 +31,8 @@ func TestPlaylistDetailInModel(t *testing.T) {
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
-	require.NotNil(t, m.view.lists.shelf.detail)
-	assert.Nil(t, m.view.shelf.detail, "the Albums tab's detail stays closed")
-	assert.True(t, m.view.lists.shelf.detail.playlist)
+	require.NotNil(t, m.view.lists.detail)
+	assert.Nil(t, m.view.detail, "the Albums tab's detail stays closed")
 	assert.Equal(t, []string{boardLikedRef}, lister.lists)
 	assert.Empty(t, lister.refs, "the detail asks for the playlist's videos, not an album's tracks")
 
@@ -47,12 +46,12 @@ func TestPlaylistDetailInModel(t *testing.T) {
 	assert.Nil(t, press(t, m, keyCode(tea.KeyEnter)))
 
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
-	assert.Nil(t, m.view.lists.shelf.detail)
+	assert.Nil(t, m.view.lists.detail)
 	assert.Contains(t, splitFrame(m)[fullTop], "╭─ Playlists 3 ")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	pressAndLoad(t, m, tabPress(tabPlaylists))
-	assert.Nil(t, m.view.lists.shelf.detail, "the Playlists key goes back to the list")
+	assert.Nil(t, m.view.lists.detail, "the Playlists key goes back to the list")
 }
 
 // TestServerPlaylistDetail covers a server's playlist: its count column reads Tracks, and its

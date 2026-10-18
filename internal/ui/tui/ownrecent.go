@@ -45,6 +45,14 @@ const (
 	weekdayLayout = "Mon"
 	// noPlaysCopy is the one row of a history with no plays. No board shows it.
 	noPlaysCopy = "No plays yet"
+	// yesterdayCopy is when a play that started the day before started.
+	yesterdayCopy = "yesterday"
+	// agoCopy follows the count and unit of a play that started earlier today, as in 3 h ago.
+	agoCopy = " ago"
+	// hoursPerDay is the hours in a day.
+	hoursPerDay = 24
+	// daysPerWeek is the days in a week, within which a play shows its weekday.
+	daysPerWeek = 7
 )
 
 // playsAvailable tells whether each play can still play: a track as gofi's own playlists tell it

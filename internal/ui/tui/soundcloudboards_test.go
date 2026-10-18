@@ -68,7 +68,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 		return true
 	case "playlists-120x36-soundcloud":
 		// The board highlights Late Night Drive, the third playlist.
-		vw.lists.shelf.albumList.Cursor = 2
+		vw.lists.list.Cursor = 2
 	case "search-120x36-soundcloud":
 		vw.search = soundcloudSearchState(t, searchRows(36))
 	default:
@@ -84,9 +84,9 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 		markSoundCloudSearch(vw)
 	}
 
-	vw.lists.key, vw.lists.shelf.source = boardSoundCloudKey, soundcloud.Name
+	vw.lists.key, vw.lists.source = boardSoundCloudKey, soundcloud.Name
 
-	deliver(vw.lists.shelf.albums, 0, soundcloudPlaylistPage())
+	deliver(vw.lists.playlists, 0, soundcloudPlaylistPage())
 
 	return true
 }

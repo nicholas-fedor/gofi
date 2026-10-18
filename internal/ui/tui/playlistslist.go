@@ -91,11 +91,11 @@ func (m *Model) refreshPlaylists() tea.Cmd {
 
 	m.lineup.refreshKey(src.Key)
 
-	detail := lists.shelf.detail
+	detail := lists.detail
 
 	lists.show(&src)
 
-	lists.shelf.detail = detail
+	lists.detail = detail
 
 	return tea.Batch(m.loadPlaylists(), m.reloadPlaylist())
 }
@@ -113,11 +113,11 @@ func (m *Model) loadPlaylists() tea.Cmd {
 	}
 
 	visible := listRows(m.height)
-	if lists.shelf.grid.on {
-		visible = lists.shelf.grid.visible()
+	if lists.grid.On() {
+		visible = lists.grid.Visible()
 	}
 
-	return m.fetchPlaylists(lists.shelf.albums.Missing(lists.shelf.albumList.Cursor, visible))
+	return m.fetchPlaylists(lists.playlists.Missing(lists.list.Cursor, visible))
 }
 
 // fetchPlaylists asks the Playlists view's source for pages of its playlists under the view's
@@ -137,7 +137,7 @@ func (m *Model) fetchPlaylists(pages []int) tea.Cmd {
 	}
 
 	ctx, gen := lists.generation()
-	size := lists.shelf.albums.Size()
+	size := lists.playlists.Size()
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
@@ -147,22 +147,6 @@ func (m *Model) fetchPlaylists(pages []int) tea.Cmd {
 	}
 
 	return tea.Batch(cmds...)
-}
-
-// landPage takes in a page of albums or playlists: the Playlists view's playlists or the Albums
-// tab's albums.
-//
-// Parameters:
-//   - msg: the page, or why it could not be loaded.
-//
-// Returns:
-//   - tea.Cmd: the commands for the pages still missing, or nil.
-func (m *Model) landPage(msg *albumPageMsg) tea.Cmd {
-	if msg.playlists {
-		return m.landPlaylists(msg)
-	}
-
-	return m.landAlbums(msg)
 }
 
 // landPlaylists takes in a page of the Playlists view's playlists and asks for the pages still
@@ -177,7 +161,7 @@ func (m *Model) landPage(msg *albumPageMsg) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands for the pages still missing, or nil.
-func (m *Model) landPlaylists(msg *albumPageMsg) tea.Cmd {
+func (m *Model) landPlaylists(msg *playlistPageMsg) tea.Cmd {
 	lists := m.view.lists
 
 	if _, gen := lists.generation(); msg.gen != gen || msg.key != lists.key {
@@ -188,19 +172,19 @@ func (m *Model) landPlaylists(msg *albumPageMsg) tea.Cmd {
 
 	if msg.err != nil {
 		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load playlists")
-		lists.shelf.albums.Fail(msg.index, msg.err)
+		lists.playlists.Fail(msg.index, msg.err)
 
 		return nil
 	}
 
-	lists.shelf.albums.Store(msg.index, msg.page)
+	lists.playlists.Store(msg.index, msg.page)
 	keepPlaylistRow(lists)
 
-	if total, more := lists.shelf.albums.Length(); !more {
+	if total, more := lists.playlists.Length(); !more {
 		m.lineup.tallied(msg.key, kindPlaylists, total)
 	}
 
-	lists.shelf.follow(listRows(m.height))
+	lists.follow(listRows(m.height))
 
 	return m.loadPlaylists()
 }
@@ -219,7 +203,7 @@ func (m *Model) playlistKey(key string) tea.Cmd {
 
 	switch key {
 	case keymap.Enter:
-		if lists.shelf.creating() {
+		if lists.creating() {
 			m.openNewPlaylist(nil)
 
 			return nil
@@ -229,10 +213,10 @@ func (m *Model) playlistKey(key string) tea.Cmd {
 	case keymap.Add, keymap.AddAlbum, keymap.AddAlbumShift:
 		return m.withPlaylist(addAll)
 	default:
-		length := lists.shelf.rows()
+		length := lists.count()
 
-		lists.shelf.albumList.Cursor = paging.Moved(lists.shelf.albumList.Cursor, length, listRows(m.height), key)
-		lists.shelf.follow(listRows(m.height))
+		lists.list.Cursor = paging.Moved(lists.list.Cursor, length, listRows(m.height), key)
+		lists.follow(listRows(m.height))
 
 		return m.loadPlaylists()
 	}
@@ -255,7 +239,7 @@ func (m *Model) withPlaylist(fn albumAction) tea.Cmd {
 		return nil
 	}
 
-	playlist, ok := lists.shelf.albums.Row(lists.shelf.albumList.Cursor)
+	playlist, ok := lists.playlists.Row(lists.list.Cursor)
 	if !ok {
 		return nil
 	}
@@ -271,61 +255,35 @@ func (m *Model) withPlaylist(fn albumAction) tea.Cmd {
 func (m *Model) resizePlaylists() tea.Cmd {
 	lists := m.view.lists
 
-	lists.shelf.follow(listRows(m.height))
+	lists.follow(listRows(m.height))
 
-	if lists.shelf.detail != nil {
-		lists.shelf.detail.resize(panelHeight(m.height))
+	if lists.detail != nil {
+		lists.detail.list.Resize(panelHeight(m.height))
 	}
 
 	return m.loadPlaylists()
 }
 
-// loadShelf asks for the rows missing around the cursor of the open view's shelf: the Playlists
-// view's playlists while it is open, and the Albums tab's albums otherwise.
-//
-// Returns:
-//   - tea.Cmd: one command per missing page, or nil.
-func (m *Model) loadShelf() tea.Cmd {
-	if m.view.tab == tabPlaylists {
-		return m.loadPlaylists()
-	}
-
-	return m.loadAlbums()
-}
-
-// openShelfDetail opens the detail of the row under the cursor of the open view's shelf: a
-// playlist's on the Playlists view, and an album's otherwise.
-//
-// Returns:
-//   - tea.Cmd: the command that loads its tracks, or nil.
-func (m *Model) openShelfDetail() tea.Cmd {
-	if m.view.tab == tabPlaylists {
-		return m.openPlaylist()
-	}
-
-	return m.openDetail()
-}
-
-// follow keeps a shelf's cursor within the rows known so far, the row that creates a playlist
-// among them, and scrolls its list to show it.
+// follow keeps the list's cursor within the rows known so far, the row that creates a playlist
+// among them, and scrolls the list to show it.
 //
 // Parameters:
 //   - rows: how many rows of the list show.
-func (s *shelf) follow(rows int) {
-	length := s.rows()
-	pos := &s.albumList
+func (s *playlistsState) follow(rows int) {
+	length := s.count()
+	pos := &s.list
 
 	pos.Cursor = max(min(pos.Cursor, length-1), 0)
 	pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, rows, s.bound())
 }
 
-// rows returns how many rows the shelf's list holds as far as it knows: its albums or playlists,
-// and the row that creates a playlist once the list of gofi's own has loaded.
+// count returns how many rows the list holds as far as it knows: its playlists, and the row that
+// creates a playlist once the list of gofi's own has loaded.
 //
 // Returns:
 //   - int: the rows.
-func (s *shelf) rows() int {
-	length, more := s.albums.Length()
+func (s *playlistsState) count() int {
+	length, more := s.playlists.Length()
 	if s.creates && !more {
 		return length + 1
 	}
@@ -333,25 +291,25 @@ func (s *shelf) rows() int {
 	return length
 }
 
-// bound returns how many rows the shelf's list scrolls through, as [paging.Window.Bound] gives it, with
+// bound returns how many rows the list scrolls through, as [paging.Window.Bound] gives it, with
 // the row that creates a playlist.
 //
 // Returns:
 //   - int: the rows, or [math.MaxInt] for no bound.
-func (s *shelf) bound() int {
-	if _, more := s.albums.Length(); s.creates && !more {
-		return s.rows()
+func (s *playlistsState) bound() int {
+	if _, more := s.playlists.Length(); s.creates && !more {
+		return s.count()
 	}
 
-	return s.albums.Bound()
+	return s.playlists.Bound()
 }
 
 // creating reports whether the cursor is on the row that creates a playlist.
 //
 // Returns:
 //   - bool: whether it is.
-func (s *shelf) creating() bool {
-	length, more := s.albums.Length()
+func (s *playlistsState) creating() bool {
+	length, more := s.playlists.Length()
 
-	return s.creates && !more && s.albumList.Cursor == length
+	return s.creates && !more && s.list.Cursor == length
 }

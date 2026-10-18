@@ -122,25 +122,16 @@ func TestLoadMarksWithout(t *testing.T) {
 	assert.Empty(t, r.m.view.marks.playing.source, "nothing current clears the mark")
 }
 
-// TestWantedMarks covers the keys the views ask about: the Albums tab's albums, an album detail's
-// album and tracks, and a playlist's tracks but not its row, which is no album.
+// TestWantedMarks covers the keys the views ask about, among them the Albums tab's albums and the
+// album detail's album.
 func TestWantedMarks(t *testing.T) {
 	t.Parallel()
-
-	album := sources.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
-	track := localTrack("Angel")
-	detail := &albumDetailState{album: album, tracks: []sources.Track{track}}
-
-	assert.Equal(t, []favorites.Key{albumMark(&album), trackMark(track.Source, track.Ref)}, detailKeys(nil, detail))
-
-	detail.playlist = true
-	assert.Equal(t, []favorites.Key{trackMark(track.Source, track.Ref)}, detailKeys(nil, detail))
-	assert.Nil(t, detailKeys(nil, nil))
 
 	r := newListsRig(t)
 	pressAndLoad(t, r.m, keyCode(tea.KeyEnter))
 
 	wanted := r.m.wantedMarks()
 	assert.Contains(t, wanted, albumMark(&r.files.listing[0]))
-	assert.Contains(t, wanted, albumMark(&r.m.view.shelf.detail.album))
+	opened := r.m.view.detail.Album()
+	assert.Contains(t, wanted, albumMark(&opened))
 }

@@ -73,8 +73,8 @@ func newMouseRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	files := &fakeBrowser{
-		err: nil, listing: designAlbums(), byArtist: nil, tracks: detailTracks(), queries: nil,
-		albumCtxErrs: nil, refs: nil, trackCtxErrs: nil, total: designAlbumCount,
+		err: nil, listing: designtest.BoardAlbums(), byArtist: nil, tracks: designtest.DetailTracks(), queries: nil,
+		albumCtxErrs: nil, refs: nil, trackCtxErrs: nil, total: designtest.AlbumsCount,
 	}
 
 	return rigOver(t, width, height, files, files)
@@ -118,7 +118,7 @@ func rigOver(t *testing.T, width, height int, browser sources.Browser, files *fa
 
 	clock := &testClock{now: time.Date(2026, time.October, 9, 12, 0, 0, 0, time.UTC)}
 	m.pointer.clock = clock.read
-	m.view.now = designNow
+	m.view.now = designtest.BoardNow
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: width, Height: height}))
 

@@ -8,27 +8,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
-
-// artistFilter is the artist whose albums the Albums tab lists, on the active source.
-type artistFilter struct {
-	// ref is the artist's Ref on the active source, for [sources.AlbumQuery], or "" when the
-	// Albums tab lists every album.
-	ref string
-	// name is the artist's display name, which the breadcrumb ends with.
-	name string
-}
-
-// set reports whether the filter picks an artist.
-//
-// Returns:
-//   - bool: whether the Albums tab lists one artist's albums.
-func (f artistFilter) set() bool {
-	return f.ref != ""
-}
 
 // openArtist shows an artist's albums: it makes the artist's source active, opens the Albums tab
 // filtered to the artist and asks for the first pages. The Search view closes without stopping,
@@ -48,11 +32,11 @@ func (m *Model) openArtist(artist *sources.Artist) tea.Cmd {
 	m.view.search.Hide()
 
 	m.view.tab = tabAlbums
-	m.view.shelf.detail = nil
-	m.view.artist = artistFilter{ref: artist.Ref, name: artist.Name}
-	m.showSource()
+	m.view.detail = nil
+	m.view.albums.Filter(albumsview.Artist{Ref: artist.Ref, Name: artist.Name})
+	m.view.albums.Show()
 
-	return m.loadAlbums()
+	return m.view.albums.Load()
 }
 
 // leaveArtist drops the artist filter and lists every album of the active source again, in a
@@ -63,9 +47,9 @@ func (m *Model) openArtist(artist *sources.Artist) tea.Cmd {
 //   - tea.Cmd: the commands for the first pages of the full list, or nil when the Search view
 //     shows.
 func (m *Model) leaveArtist() tea.Cmd {
-	m.view.artist = artistFilter{ref: "", name: ""}
+	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
 	m.lineup.bump()
-	m.showSource()
+	m.view.albums.Show()
 
 	if m.view.search.Holds() {
 		m.view.search.Resume(searchRows(m.height))
@@ -73,7 +57,7 @@ func (m *Model) leaveArtist() tea.Cmd {
 		return nil
 	}
 
-	return m.loadAlbums()
+	return m.view.albums.Load()
 }
 
 // crumbsOf returns the breadcrumb after the app name: the open view, then the artist while the
@@ -101,14 +85,14 @@ func crumbsOf(vw *view) []string {
 		// The playlist's name follows the view's while its detail shows.
 	case vw.tab != tabAlbums:
 		return append(crumbs, radioCrumbs(vw)...)
-	case vw.artist.set():
-		crumbs = append(crumbs, vw.artist.name)
+	case vw.albums.Artist().Ref != "":
+		crumbs = append(crumbs, vw.albums.Artist().Name)
 	default:
 		// Every album of the active source shows.
 	}
 
-	if detail := vw.openShelf().detail; detail != nil {
-		crumbs = append(crumbs, detail.album.Title)
+	if album, ok := vw.detailAlbum(); ok {
+		crumbs = append(crumbs, album.Title)
 	}
 
 	return crumbs

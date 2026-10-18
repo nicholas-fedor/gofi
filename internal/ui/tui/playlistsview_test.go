@@ -39,22 +39,21 @@ func TestPlaylistsState(t *testing.T) {
 	lists := newPlaylistsState(t.Context())
 	before, gen := lists.generation()
 
-	assert.True(t, lists.shelf.playlists)
 	assert.Empty(t, lists.key)
 
-	deliver(lists.shelf.albums, 0, boardPlaylistPage())
-	lists.shelf.albumList = paging.Position{Cursor: 3, Offset: 1}
-	lists.shelf.detail = likedMusicDetail(t)
+	deliver(lists.playlists, 0, boardPlaylistPage())
+	lists.list = paging.Position{Cursor: 3, Offset: 1}
+	lists.detail = likedMusicDetail(t)
 
 	lists.show(&Source{Key: designtest.ServerKey, Name: boardServerName})
 
 	after, next := lists.generation()
-	length, more := lists.shelf.albums.Length()
+	length, more := lists.playlists.Length()
 
 	assert.Equal(t, designtest.ServerKey, lists.key)
-	assert.Equal(t, boardServerName, lists.shelf.source)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, lists.shelf.albumList)
-	assert.Nil(t, lists.shelf.detail)
+	assert.Equal(t, boardServerName, lists.source)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, lists.list)
+	assert.Nil(t, lists.detail)
 	assert.Zero(t, length)
 	assert.True(t, more, "the new listing has not loaded")
 	assert.Equal(t, gen+1, next)

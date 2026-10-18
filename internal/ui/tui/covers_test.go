@@ -22,6 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
 
@@ -39,6 +41,8 @@ const (
 	panelArtRow = 3
 	// nextCardCol is how far the second album card's cover starts right of the first's.
 	nextCardCol = 19
+	// detailArtInset is how far the album detail's cover starts inside its panel's border.
+	detailArtInset = 1
 )
 
 // wantedOf describes the tiles a model's frame shows as their album refs and sizes, in order.
@@ -147,12 +151,12 @@ func TestWantedArtGridScroll(t *testing.T) {
 	m := artModel(t, 120, 36, nil, "gofi", coverSource(t, coverAlbums(30)))
 	landing(t, m, keyRune('v'))
 
-	size := m.view.shelf.grid.size
-	require.Positive(t, size.cols*size.rows)
-	assert.Len(t, m.wantedArt(), size.cols*size.rows, "a full grid shows a cover per card")
+	cols, rows := m.view.albums.GridSize()
+	require.Positive(t, cols*rows)
+	assert.Len(t, m.wantedArt(), cols*rows, "a full grid shows a cover per card")
 	assert.Equal(t, coverRef, m.wantedArt()[0].Album)
 
-	for range size.rows {
+	for range rows {
 		landing(t, m, tea.KeyPressMsg{Code: tea.KeyDown})
 	}
 
@@ -235,10 +239,10 @@ func TestArtTilesDrawn(t *testing.T) {
 		},
 		{
 			name: "album detail", keys: []tea.KeyPressMsg{{Code: tea.KeyEnter}}, bg: theme.Background,
-			size: detailTile(), col: panelArtCol, row: panelArtRow,
+			size: albumdetail.Tile(), col: panelArtCol, row: panelArtRow,
 		},
 		{
-			name: "album grid", keys: []tea.KeyPressMsg{keyRune('v')}, bg: theme.Background, size: cardTile(),
+			name: "album grid", keys: []tea.KeyPressMsg{keyRune('v')}, bg: theme.Background, size: albumsview.CardTile(),
 			col: panelArtCol, row: panelArtRow,
 		},
 	}
@@ -262,7 +266,7 @@ func TestArtTilesDrawn(t *testing.T) {
 			assertTile(t, cv, tt.col, tt.row, artwork.Render(quadrants(), tt.size.Cols, tt.size.Rows, artwork.TrueColor, bg))
 
 			if tt.name == "album grid" {
-				assertPlaceholder(t, cv, tt.col+nextCardCol, tt.row, cardTile(), &m.palette)
+				assertPlaceholder(t, cv, tt.col+nextCardCol, tt.row, albumsview.CardTile(), &m.palette)
 			}
 		})
 	}
@@ -359,14 +363,14 @@ func TestArtTilesCompact(t *testing.T) {
 	background, ok := m.palette.Theme.RGB(theme.Background)
 	require.True(t, ok)
 
-	cover := artwork.Render(quadrants(), albumCardWidth, albumCardArtRows, artwork.TrueColor, background)
+	cover := artwork.Render(quadrants(), albumsview.CardTile().Cols, albumsview.CardTile().Rows, artwork.TrueColor, background)
 	assertTile(t, m.frame(), panelArtCol, panelArtRow, cover)
 
 	landing(t, m, tea.WindowSizeMsg{Width: 80, Height: 24})
-	require.NotNil(t, m.view.shelf.detail, "the album detail stays open")
+	require.NotNil(t, m.view.detail, "the album detail stays open")
 
 	// The compact detail's cover starts inside the panel's border, below the header and tabs.
-	assertPlaceholder(t, m.frame(), detailArtInset+1, compactTop+1+detailArtInset, detailTile(), &m.palette)
+	assertPlaceholder(t, m.frame(), detailArtInset+1, compactTop+1+detailArtInset, albumdetail.Tile(), &m.palette)
 
 	landing(t, m, tea.WindowSizeMsg{Width: 120, Height: 36})
 	assertTile(t, m.frame(), panelArtCol, panelArtRow, cover)

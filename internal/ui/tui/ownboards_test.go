@@ -57,12 +57,12 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 		dialog.Paste("Trip Hop")
 		vw.dialog = dialog
 	case "playlist-detail-120x36-favorites":
-		vw.lists.shelf.detail = boardFavoritesDetail(t)
+		vw.lists.detail = boardFavoritesDetail(t)
 	case "playlist-detail-120x36-recently-played":
-		vw.lists.shelf.detail = boardRecentDetail(t)
+		vw.lists.detail = boardRecentDetail(t)
 	case "playlist-detail-120x36-gofi", "playlist-detail-120x36-rename", "playlist-detail-120x36-delete":
-		vw.lists.shelf.detail = boardLateNight(t)
-		markTracks(vw, vw.lists.shelf.detail.tracks, "Hyperballad", "Unfinished Sympathy", "Roygbiv")
+		vw.lists.detail = boardLateNight(t)
+		markTracks(vw, vw.lists.detail.list.Tracks, "Hyperballad", "Unfinished Sympathy", "Roygbiv")
 		lateNightDialogs(vw, board)
 	default:
 		return false
@@ -70,10 +70,10 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 
 	vw.lineup = playlistsLineup()
 	vw.tab, vw.active = tabPlaylists, -1
-	vw.lists.key, vw.lists.shelf.source, vw.lists.shelf.creates = sources.PlaylistsKey, ownName, true
-	vw.lists.shelf.albumList.Cursor = boardOwnCursor
+	vw.lists.key, vw.lists.source, vw.lists.creates = sources.PlaylistsKey, ownName, true
+	vw.lists.list.Cursor = boardOwnCursor
 
-	deliver(vw.lists.shelf.albums, 0, boardOwnPage())
+	deliver(vw.lists.playlists, 0, boardOwnPage())
 
 	if board != "playlists-120x36-gofi" && board != "playlists-120x36-new-playlist" {
 		vw.marks.playing = boardPlayingMark(stateFor(board + ".txt"))
@@ -89,7 +89,7 @@ func ownBoard(t *testing.T, vw *view, board string) bool {
 //   - vw: the state, which shows Late Night's detail.
 //   - board: the board's name.
 func lateNightDialogs(vw *view, board string) {
-	detail := vw.lists.shelf.detail
+	detail := vw.lists.detail
 
 	switch board {
 	case "playlist-detail-120x36-rename":
@@ -136,7 +136,7 @@ func boardOwnPage() sources.Page[sources.Album] {
 // boardLateNight returns Late Night's detail as its boards show it: its 27 entries, the first 15
 // the board's, Glory Box's server gone, and the cursor on Black Steel. Its entries name the
 // sources the sidebar lists, and Dissolved Girl is the video the boards play.
-func boardLateNight(t *testing.T) *albumDetailState {
+func boardLateNight(t *testing.T) *playlistDetail {
 	t.Helper()
 
 	// shown lists the entries the board shows, with their sources.
@@ -185,8 +185,8 @@ func boardLateNight(t *testing.T) *albumDetailState {
 	}
 
 	row := boardOwnPage().Items[boardOwnCursor]
-	detail := favoritesDetail(t, &row, &albumTracksMsg{
-		key: sources.PlaylistsKey, ref: row.Ref, tracks: tracks, entries: entries, gen: 0, playlist: true,
+	detail := favoritesDetail(t, &row, &playlistTracksMsg{
+		key: sources.PlaylistsKey, ref: row.Ref, tracks: tracks, entries: entries, gen: 0,
 	}, 6)
 	detail.origins = entryOrigins(detail.entries, playlistsLineup())
 

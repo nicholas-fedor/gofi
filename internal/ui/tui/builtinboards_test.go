@@ -60,7 +60,7 @@ func recentNow() time.Time {
 // boardFavoritesDetail returns the Favorites detail as its board shows it: 148 favorites, newest
 // first, of which 128 tracks, 12 albums, 5 artists and 3 stations, the first 15 the board's, with
 // Teardrop's source gone, Svefn-g-englar's file missing and the cursor on Mezzanine.
-func boardFavoritesDetail(t *testing.T) *albumDetailState {
+func boardFavoritesDetail(t *testing.T) *playlistDetail {
 	t.Helper()
 
 	shown := []boardFavorite{
@@ -95,7 +95,7 @@ func boardFavoritesDetail(t *testing.T) *albumDetailState {
 		}
 	}
 
-	msg := albumTracksMsg{key: sources.PlaylistsKey, ref: favoritesRef, gen: 0, playlist: true}
+	msg := playlistTracksMsg{key: sources.PlaylistsKey, ref: favoritesRef, gen: 0}
 
 	for i, each := range shown {
 		fav := favorites.Favorite{
@@ -122,7 +122,7 @@ func boardFavoritesDetail(t *testing.T) *albumDetailState {
 // newest first, the first 15 the board's, the newest Dissolved Girl, which plays, the plays of
 // two stations by what their streams said was on air, and an older Teardrop whose source is
 // gone, with the cursor on Glory Box, counted from recentNow.
-func boardRecentDetail(t *testing.T) *albumDetailState {
+func boardRecentDetail(t *testing.T) *playlistDetail {
 	t.Helper()
 
 	hour, day := time.Hour, 24*time.Hour
@@ -148,7 +148,7 @@ func boardRecentDetail(t *testing.T) *albumDetailState {
 		shown = append(shown, boardPlay{"Track", "Artist", sources.LocalKey, 430*day + time.Duration(i)*hour, playlists.Available})
 	}
 
-	msg := albumTracksMsg{key: sources.PlaylistsKey, ref: recentRef, gen: 0, playlist: true}
+	msg := playlistTracksMsg{key: sources.PlaylistsKey, ref: recentRef, gen: 0}
 
 	for i, each := range shown {
 		play := history.Play{

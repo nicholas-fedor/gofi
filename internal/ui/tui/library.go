@@ -4,30 +4,10 @@
 package tui
 
 import (
-	"context"
-	"fmt"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
-
-// albumPageMsg delivers one page of a source's albums, or why it could not be loaded.
-type albumPageMsg struct {
-	// err is why the page could not be loaded, or nil.
-	err error
-	// key is the key of the source the page was asked of.
-	key string
-	// page is the page the source returned.
-	page sources.Page[sources.Album]
-	// index is the index of the page in the listing.
-	index int
-	// gen is the generation of the source set the page was asked for in.
-	gen uint64
-	// playlists reports whether the page lists playlists as albums, for the Playlists view.
-	playlists bool
-}
 
 // tracksMsg reports how loading an album's tracks for play or add went, and how the controller
 // call that followed went.
@@ -42,127 +22,6 @@ type tracksMsg struct {
 	gen uint64
 	// playlist reports whether the tracks were a playlist's, which a failure to load them names.
 	playlist bool
-}
-
-// loadAlbums asks the active source for the pages of albums missing around the cursor, under
-// the current generation, so a source switch cancels them. While the artist filter is set, the
-// pages hold only that artist's albums. While the grid shows, the pages cover its cards rather
-// than the list's rows. The pages come in the order the sort menu puts in use.
-//
-// Returns:
-//   - tea.Cmd: one command per missing page, or nil when none is missing.
-func (m *Model) loadAlbums() tea.Cmd {
-	if _, ok := m.lineup.active(); !ok {
-		return nil
-	}
-
-	visible := listRows(m.height)
-	if m.view.shelf.grid.on {
-		visible = m.view.shelf.grid.visible()
-	}
-
-	return m.fetchAlbums(m.view.shelf.albums.Missing(m.view.shelf.albumList.Cursor, visible))
-}
-
-// fetchAlbums asks the active source for pages of albums under the current generation, filtered
-// to the artist while the artist filter is set, in the order in use for the listing, or for its
-// favorite albums alone while Favorites only lists them.
-//
-// Parameters:
-//   - pages: the indexes of the pages, which [paging.Window.Missing] has marked in flight.
-//
-// Returns:
-//   - tea.Cmd: one command per page, or nil when there is no source or no page.
-func (m *Model) fetchAlbums(pages []int) tea.Cmd {
-	src, ok := m.lineup.active()
-	if !ok {
-		return nil
-	}
-
-	ctx, gen := m.lineup.generation()
-	win, order := m.view.shelf.albums, m.view.sort.inUse(m.view.artist)
-
-	if m.view.sort.favoritesOnly(m.view.artist) && m.opts.Favorites != nil {
-		src.Browser = favoriteAlbums{lib: m.opts.Favorites, browser: src.Browser, key: src.Key}
-	}
-
-	cmds := make([]tea.Cmd, 0, len(pages))
-	for _, index := range pages {
-		query := sources.AlbumQuery{
-			Artist: m.view.artist.ref, Offset: index * win.Size(), Limit: win.Size(), Sort: order,
-		}
-
-		cmds = append(cmds, askAlbums(ctx, gen, &src, index, query))
-	}
-
-	return tea.Batch(cmds...)
-}
-
-// landAlbums takes in a page of albums and asks for the pages still missing. A page asked for
-// in an older generation or of another source is stale and dropped. The outcome of a page that
-// counts sets the source's status, and once the total of the full
-// listing is known, the source's count. After a scan listed the local files again, the cursor
-// goes back to its album once the album's row lands. The total of one artist's albums does not
-// count the source, and neither does the total of a random listing, which counts one sample, or
-// of the favorites alone.
-//
-// Parameters:
-//   - msg: the page, or why it could not be loaded.
-//
-// Returns:
-//   - tea.Cmd: the commands for the pages still missing, or nil.
-func (m *Model) landAlbums(msg *albumPageMsg) tea.Cmd {
-	if !m.pageLands(msg) {
-		return nil
-	}
-
-	m.lineup.report(msg.gen, msg.key, msg.err)
-
-	if msg.err != nil {
-		m.log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
-		m.view.shelf.albums.Fail(msg.index, msg.err)
-
-		m.view.shelf.held = ""
-
-		return nil
-	}
-
-	m.view.shelf.albums.Store(msg.index, msg.page)
-
-	total, more := m.view.shelf.albums.Length()
-	counts := !m.view.artist.set() && !m.view.sort.samples(m.view.artist) && !m.view.sort.favoritesOnly(m.view.artist)
-
-	if !more && counts {
-		m.lineup.tallied(msg.key, kindAlbums, total)
-	}
-
-	m.keepAlbum()
-	m.follow()
-
-	cmd := m.loadAlbums()
-
-	// Once every page around the cursor has landed without the album, it is not near enough
-	// to find, and the cursor stays where it is.
-	if m.view.shelf.albums.Idle() {
-		m.view.shelf.held = ""
-	}
-
-	return cmd
-}
-
-// pageLands reports whether a page of albums belongs to the active source's listing: asked for
-// in the current generation and of the active source.
-//
-// Parameters:
-//   - msg: the page.
-//
-// Returns:
-//   - bool: whether the page lands, false for a stale page.
-func (m *Model) pageLands(msg *albumPageMsg) bool {
-	src, ok := m.lineup.active()
-	_, gen := m.lineup.generation()
-
-	return ok && msg.gen == gen && msg.key == src.Key
 }
 
 // landTracks takes in the outcome of loading an album's tracks for play or add. The load sets
@@ -193,29 +52,5 @@ func (m *Model) landTracks(msg *tracksMsg) tea.Cmd {
 	default:
 		// The album plays or joins the queue.
 		return nil
-	}
-}
-
-// askAlbums returns the command that asks a source for one page of its albums.
-//
-// Parameters:
-//   - ctx: the generation's context, which bounds the request.
-//   - gen: the generation, which the answer carries.
-//   - src: the source to ask.
-//   - index: the index of the page, which the answer carries.
-//   - query: the page to ask for.
-//
-// Returns:
-//   - tea.Cmd: the command, which delivers an albumPageMsg.
-func askAlbums(ctx context.Context, gen uint64, src *Source, index int, query sources.AlbumQuery) tea.Cmd {
-	browser, key := src.Browser, src.Key
-
-	return func() tea.Msg {
-		page, err := browser.Albums(ctx, query)
-		if err != nil {
-			err = fmt.Errorf("load albums: %w", err)
-		}
-
-		return albumPageMsg{err: err, key: key, page: page, index: index, gen: gen, playlists: false}
 	}
 }

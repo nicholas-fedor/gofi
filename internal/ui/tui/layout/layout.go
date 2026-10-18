@@ -31,6 +31,9 @@ const (
 	FullMinHeight = 28
 	// UpNextMinWidth is the narrowest window whose full layout adds the Up next panel.
 	UpNextMinWidth = 180
+	// SidebarWidth is the width of the full layout's sidebar, border included, from the 120x36
+	// and 200x50 design boards.
+	SidebarWidth = 24
 )
 
 // Smallest window gofi can draw.
@@ -92,4 +95,16 @@ func Browses(mode Mode) bool {
 //   - bool: true for a full layout at least UpNextMinWidth cells wide.
 func ShowsUpNext(width, height int) bool {
 	return For(width, height) == Full && width >= UpNextMinWidth
+}
+
+// Wide reports whether a panel is wide enough for the columns and the picker names of the full
+// layout's main panel, as that panel always is.
+//
+// Parameters:
+//   - width: the width of the panel, including its border.
+//
+// Returns:
+//   - bool: whether the panel is at least as wide as the full layout's narrowest main panel.
+func Wide(width int) bool {
+	return width >= FullMinWidth-SidebarWidth
 }

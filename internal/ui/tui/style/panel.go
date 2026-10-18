@@ -168,6 +168,28 @@ func ToolbarCol(area *layout.Rect, spec *Panel) int {
 	return col + toolbarDashes(spec) + 1
 }
 
+// MarkToolbar marks the segments of a panel's toolbar, each with the tag tags gives it. A segment
+// past the end of tags, or with a nil tag, gets no zone.
+//
+// Parameters:
+//   - cv: the canvas to mark.
+//   - area: the panel area.
+//   - spec: what the borders show.
+//   - tags: the tag of each segment.
+func MarkToolbar(cv *canvas.Canvas, area *layout.Rect, spec *Panel, tags []any) {
+	col := ToolbarCol(area, spec)
+
+	for i, seg := range spec.Toolbar {
+		width := canvas.Width(seg.Text)
+
+		if i < len(tags) && tags[i] != nil {
+			cv.Mark(col, area.Row, width, 1, tags[i])
+		}
+
+		col += width
+	}
+}
+
 // toolbarDashes returns the length of the rule between a panel's count and its toolbar, which
 // grows over the cells the count keeps free and leaves unused.
 //

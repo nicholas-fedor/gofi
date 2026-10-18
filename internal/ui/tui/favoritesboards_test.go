@@ -11,8 +11,12 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
@@ -46,9 +50,11 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.toasts = boardToast(toastFavoredTitle, "Reckoner · Radiohead")
 	case "albums-120x36-favorites":
 		albums := boardFavoriteAlbums()
-		deliver(vw.shelf.albums, 0, sources.Page[sources.Album]{Items: albums, Total: len(albums)})
-		vw.shelf.albumList.Cursor = 4
-		vw.sort.favorites = true
+		files := &designtest.AlbumsBrowser{Listing: albums, Total: len(albums)}
+		vw.albums = boardAlbumsView(t, sources.LocalKey, localName, local.AlbumSorts(), files, layout.FullMinWidth, 36)
+
+		settleAlbums(t, vw.albums, vw.albums.ListFavorites())
+		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: 4}))
 
 		for i := range albums {
 			vw.marks.set(albumMark(&albums[i]), true)
@@ -59,8 +65,8 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 		vw.lineup = browsedArtistsLineup()
 		markArtistsBoard(vw)
 	case "album-detail-120x36-favorites", "album-detail-120x36-add-to-playlist":
-		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.shelf.detail = detailBoardState(t)
+		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
+		vw.detail = detailBoardState(t)
 		detailFavoritesBoard(vw, board)
 	case "radio-120x36-favorites":
 		st := radioScreenPlayback()
@@ -85,15 +91,17 @@ func favoritesBoard(t *testing.T, vw *view, board string) bool {
 func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
 		vw.addTo = addToMenu{
-			request: itemRequest(vw.shelf.detail.tracks[vw.shelf.detail.pos.Cursor].Item()),
+			request: itemRequest(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()].Item()),
 			names:   []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"}, cursor: 0, open: true,
 		}
 
 		return
 	}
 
-	vw.marks.set(albumMark(&vw.shelf.detail.album), true)
-	markTracks(vw, vw.shelf.detail.tracks, "Angel", "Teardrop", "Group Four")
+	album := vw.detail.Album()
+
+	vw.marks.set(albumMark(&album), true)
+	markTracks(vw, slices.Collect(vw.detail.Tracks()), "Angel", "Teardrop", "Group Four")
 	vw.toasts = boardToast(toastUnfavoredTitle, "Man Next Door · Massive Attack")
 }
 
@@ -172,7 +180,7 @@ func boardFavoriteAlbums() []sources.Album {
 		"Ágætis byrjun", "Vespertine", "Loveless", "Kind of Blue", "Dummy", "Moon Safari", "Untrue",
 	}
 
-	all := designAlbums()
+	all := designtest.BoardAlbums()
 	albums := make([]sources.Album, 0, len(order))
 
 	for _, title := range order {
@@ -217,18 +225,17 @@ func favoriteRadioView(t *testing.T, st *playback.State) *radio.State {
 //   - cursor: the row under the cursor.
 //
 // Returns:
-//   - *albumDetailState: the detail.
-func favoritesDetail(t *testing.T, row *sources.Album, msg *albumTracksMsg, cursor int) *albumDetailState {
+//   - *playlistDetail: the detail.
+func favoritesDetail(t *testing.T, row *sources.Album, msg *playlistTracksMsg, cursor int) *playlistDetail {
 	t.Helper()
 
-	detail := newAlbumDetail(row, mocks.NewMockControls(t), nil)
-	detail.playlist = true
-	detail.resize(panelHeight(36))
+	detail := newPlaylistDetail(row, mocks.NewMockControls(t), nil)
+	detail.list.Resize(panelHeight(36))
 
 	require.True(t, detail.land(msg))
-	require.True(t, detail.loaded)
+	require.True(t, detail.list.Loaded)
 
-	detail.pos.Cursor = cursor
+	detail.list.Pos.Cursor = cursor
 
 	return detail
 }

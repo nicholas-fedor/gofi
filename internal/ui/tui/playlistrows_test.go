@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -56,9 +56,7 @@ func TestPlaylistColumns(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			vw := view{now: designNow, lists: newPlaylistsState(t.Context())}
-			vw.lists.key = boardYouTubeKey
-			tbl := albumTable(&tt.area, &vw, &vw.lists.shelf, &playback.State{}, &paging.Position{Cursor: 0, Offset: 0}, designtest.Palette(t))
+			tbl := table.Table{Columns: playlistColumns(&tt.area, boardYouTubeKey)}
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range tbl.Columns {
@@ -98,14 +96,8 @@ func TestPlaylistRows(t *testing.T) {
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287 videos"}, card.Cells)
 	assert.False(t, card.Playing)
 
-	sh := shelf{playlists: true}
-	assert.Equal(t, card, cardBuilder(&sh, &playback.Item{})(&liked))
-
-	sh.playlists = false
-	assert.Equal(t, "1998", cardBuilder(&sh, &playback.Item{})(&designAlbums()[0]).Cells[cellYear])
-
 	server := sources.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
-	assert.Equal(t, "64 tracks", playlistCardRow(&server, &playback.Item{}).Cells[cellYear], "a server's playlist counts tracks")
+	assert.Equal(t, "64 tracks", playlistCardRow(&server, &playback.Item{}).Cells[2], "a server's playlist counts tracks")
 }
 
 // TestPlaylistsCopy covers the rows of an empty or loading listing, which name playlists while
@@ -115,19 +107,19 @@ func TestPlaylistsCopy(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	sh := shelf{albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: youtubeDisplay, playlists: true}
+	lists := newPlaylistsState(t.Context())
+	lists.source = youtubeDisplay
+	build := func(playlist *sources.Album) table.Row { return playlistCardRow(playlist, &playback.Item{}) }
 
-	rows := albumRows(&sh, 0, 5, cardBuilder(&sh, &playback.Item{}), pal)
+	rows := albumsview.Rows(lists.playlists, 0, 5, build, playlistEnds(lists), pal)
 	require.Len(t, rows, 1)
 	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
 
-	deliver(sh.albums, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
+	deliver(lists.playlists, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
 
-	rows = albumRows(&sh, 0, 5, cardBuilder(&sh, &playback.Item{}), pal)
+	rows = albumsview.Rows(lists.playlists, 0, 5, build, playlistEnds(lists), pal)
 	require.Len(t, rows, 1)
 	assert.Equal(t, noPlaylistsCopy, rowText(&rows[0]))
-	assert.Equal(t, noAlbumsCopy, noRowsCopy(&shelf{}))
-	assert.Equal(t, loadingCopy, loadingLead(&shelf{}))
 
 	assert.Empty(t, videosText(0))
 	assert.Equal(t, videosTitle, countTitle(boardYouTubeKey))
@@ -150,7 +142,7 @@ func TestPlaylistsPanel(t *testing.T) {
 	pal := designtest.Palette(t)
 	vw := designView(t, "playlists-120x36.txt")
 
-	spec := albumsPanel(&vw, &vw.lists.shelf, 96, 0, listRows(36), pal)
+	spec := albumsview.Panel(playlistsHead(&vw, 96, false, pal), vw.lists.playlists, 96, 0, listRows(36), pal)
 	assert.Equal(t, playlistsTitle, spec.Title)
 	assert.Equal(t, "14", spec.Count)
 
@@ -158,11 +150,10 @@ func TestPlaylistsPanel(t *testing.T) {
 	top := strings.Split(render(120, 36, &st, &vw, pal).Plain(), "\n")[fullTop]
 	albumTop := strings.Split(render(120, 36, &albumsSt, &albums, pal).Plain(), "\n")[fullTop]
 
-	cellOf := func(row string) int { return len([]rune(row[:strings.Index(row, listIcon)])) }
+	cellOf := func(row string) int { return len([]rune(row[:strings.Index(row, "≡")])) }
 	assert.Equal(t, cellOf(albumTop), cellOf(top), "the toolbar keeps its place")
 
-	vw.lists.shelf.grid = newAlbumGrid(nil)
-	vw.lists.shelf.grid.on = true
+	vw.lists.grid.Toggle(vw.lists.playlists, &vw.lists.list)
 
 	frame := render(120, 36, &st, &vw, pal).Plain()
 	assert.Contains(t, frame, "412 videos")
@@ -185,4 +176,19 @@ func TestSoundCloudRepostsRow(t *testing.T) {
 	})
 	assert.Equal(t, []string{"Likes", boardSoundCloudUser, "286", ""}, playlistRow(&likes, &playback.Item{}).Cells)
 	assert.Equal(t, tracksTitle, countTitle(boardSoundCloudKey), "SoundCloud counts tracks")
+}
+
+// rowText returns the text of a table row: its first cell, then its note.
+func rowText(row *table.Row) string {
+	var text strings.Builder
+
+	if len(row.Cells) > 0 {
+		text.WriteString(row.Cells[0])
+	}
+
+	for _, seg := range row.Note {
+		text.WriteString(seg.Text)
+	}
+
+	return text.String()
 }

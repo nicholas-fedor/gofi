@@ -1,0 +1,72 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package albums
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+)
+
+// TestSortBy covers a new order listing the active source again from the top in a new generation,
+// the order in use doing nothing, an artist's albums keeping an order of their own, and an order
+// the source does not offer listing as the most recently added.
+func TestSortBy(t *testing.T) {
+	t.Parallel()
+
+	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	s, lineup := boardState(t)
+	s.deps.Active = func() *Source {
+		return &Source{Browser: files, Key: sources.LocalKey, Name: "Local", Sorts: localSorts()}
+	}
+
+	settle(t, s, s.SortBy(sources.SortName))
+
+	assert.Equal(t, uint64(2), lineup.gen, "a new order starts a new generation")
+	assert.Equal(t, 0, s.Cursor())
+	assert.Equal(t, sources.SortName, s.Order())
+	require.NotEmpty(t, files.Queries)
+	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortName},
+		files.Queries[len(files.Queries)-1])
+
+	assert.Nil(t, s.SortBy(sources.SortName), "the order in use lists nothing again")
+
+	settle(t, s, s.SortBy(sources.SortPlays))
+	assert.Equal(t, sources.SortAdded, s.Order(), "an order the source does not offer lists as recently added")
+	assert.Equal(t, uint64(3), lineup.gen)
+
+	s.Filter(Artist{Ref: "ar-1", Name: "Air"})
+	assert.Nil(t, s.SortBy(sources.SortYear), "an artist's albums list by year already")
+
+	settle(t, s, s.SortBy(sources.SortArtist))
+	assert.Equal(t, sources.SortArtist, s.ArtistOrder())
+	assert.Equal(t, sources.SortPlays, s.order.all, "the order chosen for every album stays")
+}
+
+// TestListFavorites covers Favorites only listing the favorites alone in a new generation, doing
+// nothing while it lists them already, and an order listing every album again.
+func TestListFavorites(t *testing.T) {
+	t.Parallel()
+
+	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	favs := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums()[:4], Total: 4}
+	s, lineup := newState(t, files, favs)
+
+	settle(t, s, s.ListFavorites())
+
+	assert.True(t, s.FavoritesOnly())
+	assert.Equal(t, uint64(2), lineup.gen)
+	assert.Nil(t, s.ListFavorites(), "the favorites list already")
+
+	length, _ := s.Length()
+	assert.Equal(t, 4, length)
+
+	settle(t, s, s.SortBy(sources.SortAdded))
+	assert.False(t, s.FavoritesOnly(), "an order lists every album again")
+}

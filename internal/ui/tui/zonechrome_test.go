@@ -62,10 +62,10 @@ func TestTabZoneClosesDetail(t *testing.T) {
 	col, row := r.cellOf(t, "Dummy", 0)
 
 	r.doubleClick(t, col, row)
-	require.NotNil(t, r.m.view.shelf.detail)
+	require.NotNil(t, r.m.view.detail)
 
 	r.clickText(t, "◉ Albums", 0)
-	assert.Nil(t, r.m.view.shelf.detail)
+	assert.Nil(t, r.m.view.detail)
 }
 
 // TestSettingsZone covers the sidebar's Settings row: it opens the Settings view in place of the
@@ -126,7 +126,7 @@ func TestSourceZones(t *testing.T) {
 
 	r.clickText(t, "server 1", 0)
 	assert.Equal(t, 1, r.m.lineup.position())
-	assert.Equal(t, "server 1", r.m.view.shelf.source)
+	assert.Equal(t, "server 1", r.m.view.albums.Source())
 	assert.NotEmpty(t, r.server.queries, "the source is listed")
 
 	col, row := r.cellOf(t, "Add source", 0)

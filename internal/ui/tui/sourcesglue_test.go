@@ -255,7 +255,7 @@ func TestSourcesZones(t *testing.T) {
 	r.clickText(t, " "+signin.TestCopy+" ", 0)
 	assert.Equal(t, 2, r.tested.Tests, "the card's button tests the server")
 
-	col, row := r.cellIn(t, "+ "+signin.AddSourceCopy, 1, sidebarWidth)
+	col, row := r.cellIn(t, "+ "+signin.AddSourceCopy, 1, layout.SidebarWidth)
 	assert.Equal(t, sourcesview.AddAskMsg{}, r.clickMsg(t, col, row))
 }
 

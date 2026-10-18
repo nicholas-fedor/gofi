@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -38,14 +39,12 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 	case "sources-120x36-youtube":
 		youtubeSourcesBoard(t).show(vw)
 	case "albums-120x36-filter":
-		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
-		vw.shelf.albumList.Cursor = 2
+		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.search = findBoardState(t, searchRows(36))
 	case "albums-120x36-sidebar-focus":
-		deliver(vw.shelf.albums, 0, listingPage(designAlbums(), 0, designAlbumCount))
 		// The board highlights Moon Safari, the third album, and puts the sidebar's cursor on
 		// Radio, the fifth row.
-		vw.shelf.albumList.Cursor = 2
+		vw.albums = localBoardAlbums(t, layout.FullMinWidth, 36)
 		vw.focus, vw.sidebar = focusSidebar, 4
 	case "now-playing-120x36":
 		st := designtest.NowPlayingState()

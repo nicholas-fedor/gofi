@@ -4,19 +4,16 @@
 package tui
 
 import (
-	"slices"
-
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// viewToggleZone is a button of the list and grid toggle of the Albums or Playlists panel.
-type viewToggleZone struct {
+// playlistToggleZone is a button of the list and grid toggle of the Playlists panel.
+type playlistToggleZone struct {
 	// grid reports whether the button shows the grid rather than the list.
 	grid bool
 }
@@ -24,22 +21,15 @@ type viewToggleZone struct {
 // sourcePickerZone is the source picker in a panel's top border, which opens the source menu.
 type sourcePickerZone struct{}
 
-// sortPickerZone is the sort picker in the Albums panel's top border, which opens the sort menu.
+// sortPickerZone is the sort picker in a panel's top border, which opens the sort menu where the
+// open view has one.
 type sortPickerZone struct{}
-
-// columnZone is the title of an Albums table column that names an order, which lists the albums
-// in it.
-type columnZone struct {
-	// order is the order the column lists in.
-	order sources.AlbumSort
-}
 
 // The panel borders' zones take clicks.
 var (
-	_ clicker = viewToggleZone{grid: false}
+	_ clicker = playlistToggleZone{grid: false}
 	_ clicker = sourcePickerZone{}
 	_ clicker = sortPickerZone{}
-	_ clicker = columnZone{order: 0}
 )
 
 // click shows the list or the grid, as the view toggle key does when the other one shows.
@@ -48,13 +38,13 @@ var (
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the albums the grid shows, or nil.
-func (z viewToggleZone) click(model *Model) tea.Cmd {
-	if model.view.openShelf().grid.on == z.grid {
+//   - tea.Cmd: the command that loads the playlists the grid shows, or nil.
+func (z playlistToggleZone) click(model *Model) tea.Cmd {
+	if model.view.lists.grid.On() == z.grid {
 		return nil
 	}
 
-	cmd, _ := model.gridKey(viewToggleKey)
+	cmd, _ := model.gridKey(albumsview.ViewToggleKey)
 
 	return cmd
 }
@@ -89,41 +79,8 @@ func (sortPickerZone) click(model *Model) tea.Cmd {
 	return nil
 }
 
-// click lists the albums in the column's order, as choosing it in the sort menu does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages in the order, or nil when it is in use already.
-func (z columnZone) click(model *Model) tea.Cmd {
-	return model.sortBy(z.order)
-}
-
-// markToolbar marks the segments of a panel's toolbar, each with the tag tags gives it. A segment
-// past the end of tags, or with a nil tag, gets no zone.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - area: the panel area.
-//   - spec: what the borders show.
-//   - tags: the tag of each segment.
-func markToolbar(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, tags []any) {
-	col := style.ToolbarCol(area, spec)
-
-	for i, seg := range spec.Toolbar {
-		width := canvas.Width(seg.Text)
-
-		if i < len(tags) && tags[i] != nil {
-			cv.Mark(col, area.Row, width, 1, tags[i])
-		}
-
-		col += width
-	}
-}
-
-// markPickers marks the source and sort pickers in the Albums panel's top border, as
-// pickerSpans finds them.
+// markPickers marks the source and sort pickers in the top border of the Albums or the Playlists
+// panel, as pickerSpans finds them.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -179,46 +136,4 @@ func pickerSpans(area *layout.Rect, spec *style.Panel) (source, order layout.Rec
 	}
 
 	return layout.Rect{Col: start, Row: area.Row, Width: col - start, Height: 1}, layout.Rect{}
-}
-
-// markColumns marks the titles of the Albums table's columns that name an order the active source
-// offers: the album name, the artist, the year and the time added.
-//
-// Parameters:
-//   - cv: the canvas to mark.
-//   - row: the header row.
-//   - columns: the table's columns, in the order of a row's cells.
-//   - offered: the orders the active source lists in.
-func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []sources.AlbumSort) {
-	for i, col := range columns {
-		order, ok := columnOrder(i)
-		if !ok || !slices.Contains(offered, order) {
-			continue
-		}
-
-		cv.Mark(col.Col, row, col.Width, 1, columnZone{order: order})
-	}
-}
-
-// columnOrder returns the order an Albums table column lists in.
-//
-// Parameters:
-//   - cell: the column's place in a row's cells.
-//
-// Returns:
-//   - sources.AlbumSort: the order.
-//   - bool: false for a column that names no order, such as the length.
-func columnOrder(cell int) (sources.AlbumSort, bool) {
-	switch cell {
-	case cellTitle:
-		return sources.SortName, true
-	case cellArtist:
-		return sources.SortArtist, true
-	case cellYear:
-		return sources.SortYear, true
-	case cellAdded:
-		return sources.SortAdded, true
-	default:
-		return sources.SortAdded, false
-	}
 }

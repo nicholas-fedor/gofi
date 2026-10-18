@@ -5,19 +5,16 @@ package tui
 
 import (
 	"context"
-	"fmt"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // newCompactModel builds an 80x24 model browsing the design albums of the local files, with
@@ -34,8 +31,8 @@ import (
 func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	files := listingBrowser(sources.LocalKey, 0, designAlbumCount)
-	files.listing = designAlbums()
+	files := listingBrowser(sources.LocalKey, 0, designtest.AlbumsCount)
+	files.listing = designtest.BoardAlbums()
 
 	m, ctrl := browsingModel(t, files, listingBrowser("server:1", 30, 30))
 
@@ -64,51 +61,28 @@ func TestBrowseKeys(t *testing.T) {
 		{keyRune('k'), 1},
 		{tea.KeyPressMsg{Code: tea.KeyPgDown}, 1 + page},
 		{tea.KeyPressMsg{Code: tea.KeyPgUp}, 1},
-		{keyRune('G'), designAlbumCount - 1},
-		{keyRune('j'), designAlbumCount - 1},
+		{keyRune('G'), designtest.AlbumsCount - 1},
+		{keyRune('j'), designtest.AlbumsCount - 1},
 		{keyRune('g'), 0},
 		{keyRune('k'), 0},
 	}
 
 	for _, step := range steps {
 		pressAndLoad(t, m, step.key)
-		assert.Equal(t, step.cursor, m.view.shelf.albumList.Cursor, step.key.String())
+		assert.Equal(t, step.cursor, m.view.albums.Cursor(), step.key.String())
 	}
 
 	press(t, m, tabPress(tabQueue))
 	assert.Equal(t, tabQueue, m.view.tab)
 
 	press(t, m, keyRune('j'))
-	assert.Equal(t, 0, m.view.shelf.albumList.Cursor, "other tabs leave the album cursor alone")
+	assert.Equal(t, 0, m.view.albums.Cursor(), "other tabs leave the album cursor alone")
 
 	assert.Nil(t, press(t, m, keyRune(']')), "the Queue tab keeps the source")
-	assert.Equal(t, localName, m.view.shelf.source)
+	assert.Equal(t, localName, m.view.albums.Source())
 
 	press(t, m, keyRune('2'))
 	assert.Equal(t, tabAlbums, m.view.tab)
-}
-
-// TestEndKeyLoadsLastPage covers G with a known total moving the cursor to the last album and
-// asking for the one page that holds it, skipping the pages between.
-func TestEndKeyLoadsLastPage(t *testing.T) {
-	t.Parallel()
-
-	files := listingBrowser(sources.LocalKey, 1090, 1090)
-	m, _ := browsingModel(t, files)
-
-	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	drain(t, m, cmd)
-
-	last, ok := m.view.shelf.albums.LastPage()
-	require.True(t, ok)
-	assert.Equal(t, 10, last)
-
-	pressAndLoad(t, m, keyRune('G'))
-	assert.Equal(t, 1089, m.view.shelf.albumList.Cursor)
-	assert.Equal(t, []int{0, 1000}, files.offsets(), "one request, at the last offset")
-
-	_, ok = m.view.shelf.albums.Row(1089)
-	assert.True(t, ok)
 }
 
 // TestSwitchSource covers ] and [ moving between the sources and listing each from its first
@@ -121,14 +95,14 @@ func TestSwitchSource(t *testing.T) {
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune(']'))
 
-	assert.Equal(t, "server 1", m.view.shelf.source)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, m.view.shelf.albumList)
+	assert.Equal(t, "server 1", m.view.albums.Source())
+	assert.Equal(t, 0, m.view.albums.Cursor())
 
-	length, _ := m.view.shelf.albums.Length()
+	length, _ := m.view.albums.Length()
 	assert.Equal(t, 30, length)
 
 	pressAndLoad(t, m, keyRune('['))
-	assert.Equal(t, localName, m.view.shelf.source)
+	assert.Equal(t, localName, m.view.albums.Source())
 
 	alone, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
 	_, gen := alone.lineup.generation()
@@ -137,49 +111,6 @@ func TestSwitchSource(t *testing.T) {
 
 	_, after := alone.lineup.generation()
 	assert.Equal(t, gen, after, "a single source keeps its generation")
-}
-
-// TestAlbumActions covers A and a adding the album under the cursor to the queue, both under
-// the root context, so a source switch after the key press does not cancel them. Each delivers a tracksMsg with the source and the generation of the key
-// press. A failure to list the tracks comes back as its load error.
-func TestAlbumActions(t *testing.T) {
-	t.Parallel()
-
-	m, ctrl, files := newCompactModel(t)
-	files.tracks = []sources.Track{{
-		Source: sources.LocalKey, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
-		Year: 1998, Duration: designtest.MinSec(7, 11),
-	}}
-	items := sources.QueueItems(files.tracks)
-
-	m.view.shelf.albumList.Cursor = 2
-
-	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
-
-	_, gen := m.lineup.generation()
-	_, play := m.Update(keyRune('A'))
-	_, add := m.Update(keyRune('a'))
-
-	require.NotNil(t, play)
-	require.NotNil(t, add)
-
-	pressAndLoad(t, m, keyRune(']'))
-
-	done := tracksMsg{loadErr: nil, playErr: nil, key: sources.LocalKey, gen: gen}
-	assert.Equal(t, done, play())
-	assert.Equal(t, done, add())
-	assert.Equal(t, []string{"2", "2"}, files.refs, "Moon Safari is the third album")
-	assert.Equal(t, []error{nil, nil}, files.trackCtxErrs, "the switch canceled neither")
-
-	pressAndLoad(t, m, keyRune('['))
-
-	m.view.shelf.albumList.Cursor = 2
-	files.err = errRefused
-
-	msg, ok := press(t, m, keyRune('a')).(tracksMsg)
-	require.True(t, ok)
-	require.ErrorIs(t, msg.loadErr, errRefused)
-	require.NoError(t, msg.playErr)
 }
 
 // TestRefreshSource covers ctrl+r emptying the listing, moving the cursor to the top and asking
@@ -197,7 +128,7 @@ func TestRefreshSource(t *testing.T) {
 	require.NotNil(t, old)
 
 	_, gen := m.lineup.generation()
-	m.view.shelf.albumList.Cursor = 5
+	clickAlbums(t, m.view.albums, albumsview.RowZone{Index: 5})
 
 	_, fresh := m.Update(tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
 	require.NotNil(t, fresh)
@@ -205,26 +136,21 @@ func TestRefreshSource(t *testing.T) {
 	_, next := m.lineup.generation()
 	assert.Equal(t, gen+1, next, "ctrl+r starts a new generation")
 	assert.Equal(t, 1, cached.refreshes, "ctrl+r empties the source's cache")
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, m.view.shelf.albumList)
+	assert.Equal(t, 0, m.view.albums.Cursor())
 
 	stale := old()
 	require.ErrorIs(t, files.albumCtxErrs[0], context.Canceled, "the refresh canceled the old request")
 
-	for _, msg := range []tea.Msg{
-		stale,
-		albumPageMsg{err: nil, key: sources.LocalKey, page: listingPage(files.listing, 0, 40), index: 0, gen: gen},
-	} {
-		_, cmd := m.Update(msg)
-		assert.Nil(t, cmd)
-	}
+	_, cmd := m.Update(stale)
+	assert.Nil(t, cmd)
 
-	length, more := m.view.shelf.albums.Length()
+	length, more := m.view.albums.Length()
 	assert.Zero(t, length, "no page from before the refresh landed")
 	assert.True(t, more)
 
 	drain(t, m, fresh)
 
-	length, more = m.view.shelf.albums.Length()
+	length, more = m.view.albums.Length()
 	assert.Equal(t, 40, length)
 	assert.False(t, more)
 	assert.Equal(t, []int{0, 0}, files.offsets())
@@ -254,84 +180,10 @@ func TestRefreshRetriesFailure(t *testing.T) {
 
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl})
 
-	require.NoError(t, m.view.shelf.albums.Err())
 	assert.NotContains(t, m.View().Content, "load failed")
 	assert.Len(t, server.queries, 2, "the refresh asks again")
 
 	src, ok = m.lineup.active()
 	require.True(t, ok)
 	assert.Equal(t, StatusConnected, src.Status)
-}
-
-// TestAlbumActionsNeedAnAlbum covers enter and a doing nothing while the row under the cursor
-// has not loaded.
-func TestAlbumActionsNeedAnAlbum(t *testing.T) {
-	t.Parallel()
-
-	m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
-
-	assert.Nil(t, m.openDetail())
-	assert.Nil(t, m.addAlbum())
-}
-
-// TestTrackReports covers loading an album's tracks for play or add setting the status of its
-// source, and the toasts the outcome shows. A failure of the controller call after a good load
-// still marks the source connected, and a canceled load or one from an old generation sets no
-// status. Each failure but the canceled load shows an error toast, and refused credentials warn
-// that the source needs signing in to, with the warning's timer.
-func TestTrackReports(t *testing.T) {
-	t.Parallel()
-
-	// tests lists each outcome with the status the source should end up with.
-	tests := []struct {
-		// loadErr is the error of the load.
-		loadErr error
-		// playErr is the error of the controller call.
-		playErr error
-		// name names the case.
-		name string
-		// toasts are the titles of the toasts shown after it, oldest first.
-		toasts []string
-		// want is the status the source should end with.
-		want Status
-		// stale is whether the outcome carries the generation before the current one.
-		stale bool
-	}{
-		{name: "loaded", want: StatusConnected},
-		{
-			name: "loaded and refused by the controller", playErr: errRefused, want: StatusConnected,
-			toasts: []string{toast.PlayTitle},
-		},
-		{
-			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), want: StatusSignIn,
-			toasts: []string{toast.AlbumTitle, localName + toast.SignInSuffix},
-		},
-		{
-			name: "unreachable", loadErr: fmt.Errorf("load album: %w", errRefused), want: StatusOffline,
-			toasts: []string{toast.AlbumTitle},
-		},
-		{name: "canceled", loadErr: fmt.Errorf("load album: %w", context.Canceled), want: StatusUnchecked},
-		{name: "old generation", loadErr: errRefused, stale: true, want: StatusUnchecked, toasts: []string{toast.AlbumTitle}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
-
-			_, gen := m.lineup.generation()
-			if tt.stale {
-				m.lineup.bump()
-			}
-
-			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: sources.LocalKey, gen: gen})
-			assert.Equal(t, tt.want == StatusSignIn, cmd != nil, "only the warning has a timer")
-			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
-
-			src, ok := m.lineup.active()
-			require.True(t, ok)
-			assert.Equal(t, tt.want, src.Status)
-		})
-	}
 }

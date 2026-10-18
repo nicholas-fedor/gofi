@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
@@ -99,7 +100,7 @@ func (t tab) title() string {
 	case tabArtists:
 		return artists.Title
 	case tabAlbums:
-		return "Albums"
+		return albumsview.Title
 	case tabTracks:
 		return tracks.Title
 	case tabQueue:

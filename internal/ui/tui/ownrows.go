@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -18,7 +19,7 @@ import (
 // source and length or when it played, dimmed throughout when it can no longer play.
 //
 // Parameters:
-//   - detail: the view's state, which shows one of them.
+//   - detail: the detail's state, which shows one of them.
 //   - at: the row's place.
 //   - number: what the # column shows.
 //   - raw: the current queue item, without a station's stream title in its title, or the zero
@@ -26,8 +27,8 @@ import (
 //
 // Returns:
 //   - table.Row: the row.
-func builtinRow(detail *albumDetailState, at int, number string, raw *playback.Item) table.Row {
-	track := &detail.tracks[at]
+func builtinRow(detail *playlistDetail, at int, number string, raw *playback.Item) table.Row {
+	track := &detail.list.Tracks[at]
 	row := table.Row{
 		Cells:   []string{number, track.Title, track.Artist, detailOrigin(detail, at), ""},
 		Note:    nil,
@@ -69,7 +70,7 @@ func favoriteLength(fav *favorites.Favorite) string {
 	case fav.Duration <= 0:
 		return ""
 	case fav.Kind == favorites.KindAlbum:
-		return albumLength(fav.Duration)
+		return format.AlbumLength(fav.Duration)
 	default:
 		return format.Length(fav.Duration)
 	}
@@ -165,12 +166,12 @@ func originName(found playlists.Availability, source string, lineup []menuEntry)
 // as in 128 tracks · 12 albums, or the plays, as in 1,204 plays.
 //
 // Parameters:
-//   - detail: the view's state.
+//   - detail: the detail's state.
 //
 // Returns:
 //   - string: the meta row, or "" while nothing has loaded.
-func builtinMeta(detail *albumDetailState) string {
-	if !detail.loaded {
+func builtinMeta(detail *playlistDetail) string {
+	if !detail.list.Loaded {
 		return ""
 	}
 
@@ -194,7 +195,7 @@ func builtinMeta(detail *albumDetailState) string {
 		}
 	}
 
-	return strings.Join(parts, detailMetaSeparator)
+	return strings.Join(parts, albumdetail.MetaSeparator)
 }
 
 // kindIcon returns the icon of a favorite's kind, as the sidebar shows the view of that kind.

@@ -198,7 +198,7 @@ func TestTracksMenus(t *testing.T) {
 	}
 
 	assert.Equal(t, []string{"Local ▾", " · ", "Artist ▾"}, texts(layout.CompactMinWidth))
-	assert.Equal(t, []string{"source ", "Local ▾", " · ", "sort ", "Artist ▾"}, texts(layout.FullMinWidth-sidebarWidth))
+	assert.Equal(t, []string{"source ", "Local ▾", " · ", "sort ", "Artist ▾"}, texts(layout.FullMinWidth-layout.SidebarWidth))
 
 	fresh, _, _ := newGlueTracks(t, listRows(36), nil)
 	assert.Empty(t, tracksMenus(fresh, &view{}, layout.CompactMinWidth, pal))
@@ -209,7 +209,7 @@ func TestTracksMenus(t *testing.T) {
 func TestDrawTracksTab(t *testing.T) {
 	t.Parallel()
 
-	area := layout.Rect{Col: sidebarWidth, Row: fullTop, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36)}
+	area := layout.Rect{Col: layout.SidebarWidth, Row: fullTop, Width: layout.FullMinWidth - layout.SidebarWidth, Height: panelHeight(36)}
 	want := designtest.Region(t, "tracks-120x36.txt", &area)
 	st := designtest.TracksPlayback()
 	pal := designtest.Palette(t)

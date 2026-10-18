@@ -67,7 +67,7 @@ func (m *Model) actionRow() (actionRow, bool) {
 func (vw *view) tabRow() (actionRow, bool) {
 	switch vw.tab {
 	case tabAlbums:
-		return shelfRow(&vw.shelf)
+		return albumsActionRow(vw)
 	case tabPlaylists:
 		return listsRow(vw.lists)
 	case tabTracks:
@@ -154,28 +154,6 @@ func itemRow(item playback.Item) actionRow {
 	return row
 }
 
-// shelfRow returns the row under the cursor of the Albums tab: the track under the album
-// detail's cursor while it shows, or else the album under the list's or the grid's.
-//
-// Parameters:
-//   - sh: the Albums tab's shelf.
-//
-// Returns:
-//   - actionRow: the row.
-//   - bool: whether the cursor is on a loaded row.
-func shelfRow(sh *shelf) (actionRow, bool) {
-	if sh.detail != nil {
-		return detailCursorRow(sh.detail)
-	}
-
-	row := rowOf(favorites.KindAlbum)
-	album, ok := sh.albums.Row(sh.albumList.Cursor)
-
-	row.album = album
-
-	return row, ok
-}
-
 // listsRow returns the row under the cursor of the Playlists view's detail: a favorite, a play,
 // or a track. The list of playlists has no row the keys act on.
 //
@@ -186,15 +164,15 @@ func shelfRow(sh *shelf) (actionRow, bool) {
 //   - actionRow: the row.
 //   - bool: whether the cursor is on a loaded row of a detail.
 func listsRow(lists *playlistsState) (actionRow, bool) {
-	if lists.shelf.detail == nil {
+	if lists.detail == nil {
 		return actionRow{}, false
 	}
 
-	return detailCursorRow(lists.shelf.detail)
+	return detailCursorRow(lists.detail)
 }
 
-// detailCursorRow returns the row under the cursor of an album or playlist detail: a favorite of
-// Favorites, a play of Recently played, or a track.
+// detailCursorRow returns the row under the cursor of a playlist detail: a favorite of Favorites, a
+// play of Recently played, or a track.
 //
 // Parameters:
 //   - detail: the detail.
@@ -202,15 +180,15 @@ func listsRow(lists *playlistsState) (actionRow, bool) {
 // Returns:
 //   - actionRow: the row.
 //   - bool: whether the cursor is on a loaded row.
-func detailCursorRow(detail *albumDetailState) (actionRow, bool) {
-	at := detail.pos.Cursor
-	if at >= len(detail.tracks) {
+func detailCursorRow(detail *playlistDetail) (actionRow, bool) {
+	at := detail.list.Pos.Cursor
+	if at >= len(detail.list.Tracks) {
 		return actionRow{}, false
 	}
 
 	row := rowOf(favorites.KindTrack)
 
-	row.track = detail.tracks[at]
+	row.track = detail.list.Tracks[at]
 
 	switch detail.builtin() {
 	case favoritesRef:
@@ -225,7 +203,7 @@ func detailCursorRow(detail *albumDetailState) (actionRow, bool) {
 			}
 		}
 	default:
-		// The row is a track of the album or the playlist.
+		// The row is a track of the playlist.
 	}
 
 	return row, true

@@ -20,14 +20,14 @@ import (
 )
 
 // plexBoard returns the Link Plex dialog its board shows: the code waiting for approval with
-// 14:32 left by designNow, and the focus on Copy link.
+// 14:32 left by designtest.BoardNow, and the focus on Copy link.
 func plexBoard(t *testing.T) *plexdialog.Dialog {
 	t.Helper()
 
 	linker := designtest.NewPlex(t)
 	linker.Hold = true
 
-	at := designNow()
+	at := designtest.BoardNow()
 	d := plexdialog.New(plexdialog.Deps{
 		Parent: t.Context(), Linker: linker, Editor: nil, Run: testRun(t), Now: func() time.Time { return at },
 	})
@@ -56,7 +56,7 @@ func plexChoices(t *testing.T, names ...string) *plexdialog.Dialog {
 	}
 
 	d := plexdialog.New(plexdialog.Deps{
-		Parent: t.Context(), Linker: linker, Editor: nil, Run: testRun(t), Now: designNow,
+		Parent: t.Context(), Linker: linker, Editor: nil, Run: testRun(t), Now: designtest.BoardNow,
 	})
 
 	wait, _, ok := d.Land(d.Open()())

@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"context"
 	"strconv"
 	"testing"
 	"time"
@@ -20,24 +21,17 @@ import (
 	searchmocks "github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // Listings the design boards show.
 const (
-	// designAlbumCount is the number of albums the design boards report for the local files.
-	designAlbumCount = 1046
 	// boardServerName is the display name of the Navidrome server the boards list.
 	boardServerName = "Navidrome"
 	// boardServerHost is the host of the Navidrome server's address, as the Sources board shows
 	// it in https://music.home.lan.
 	boardServerHost = "music.home.lan"
-	// rowsLoadingTotal is the album count of the board whose second page is still loading.
-	rowsLoadingTotal = 2104
-	// pageFailedLoaded is how many albums have loaded on the board whose sixth page failed.
-	pageFailedLoaded = 500
 	// menuLocalCount is the count the source menu boards show for the local files.
 	menuLocalCount = 1046
 	// menuServerCount is the count the source menu boards show for the Navidrome server.
@@ -100,48 +94,6 @@ func listingPage(albums []sources.Album, index, total int) sources.Page[sources.
 	last := min(first+paging.DefaultPageSize, len(albums))
 
 	return sources.Page[sources.Album]{Items: albums[first:last], Total: total}
-}
-
-// failPage fails a page in win as a fetch that Missing asked for would.
-//
-// Parameters:
-//   - win: the window.
-//   - index: the index of the page.
-func failPage(win *paging.Window[sources.Album], index int) {
-	win.Request(index)
-	win.Fail(index, errWindowLoad)
-}
-
-// rowsLoadingAlbums returns the server's first page on the board whose second page is still
-// loading. The board shows its last six albums.
-func rowsLoadingAlbums() []sources.Album {
-	return boardListing(designtest.ServerKey, paging.DefaultPageSize, 94, []boardAlbum{
-		{"Protection", "Massive Attack", designtest.MinSec(50, 13), 1994},
-		{"Third", "Portishead", designtest.MinSec(49, 18), 2008},
-		{"Tomorrow’s Harvest", "Boards of Canada", designtest.MinSec(62, 0), 2013},
-		{"Talkie Walkie", "Air", designtest.MinSec(37, 36), 2004},
-		{"The Private Press", "DJ Shadow", designtest.MinSec(59, 47), 2002},
-		{"Amnesiac", "Radiohead", designtest.MinSec(43, 57), 2001},
-	})
-}
-
-// pageFailedAlbums returns the server's first five pages on the board whose sixth page failed.
-// The board shows their last twelve albums.
-func pageFailedAlbums() []sources.Album {
-	return boardListing(designtest.ServerKey, pageFailedLoaded, 488, []boardAlbum{
-		{"Unknown Pleasures", "Joy Division", designtest.MinSec(39, 24), 1979},
-		{"Loveless", "My Bloody Valentine", designtest.MinSec(48, 36), 1991},
-		{"Disintegration", "The Cure", designtest.MinSec(71, 47), 1989},
-		{"Spiderland", "Slint", designtest.MinSec(39, 36), 1991},
-		{"Doolittle", "Pixies", designtest.MinSec(38, 38), 1989},
-		{"Hunky Dory", "David Bowie", designtest.MinSec(41, 50), 1971},
-		{"Low", "David Bowie", designtest.MinSec(38, 26), 1977},
-		{"Pink Moon", "Nick Drake", designtest.MinSec(28, 22), 1972},
-		{"Blue", "Joni Mitchell", designtest.MinSec(36, 15), 1971},
-		{"A Love Supreme", "John Coltrane", designtest.MinSec(33, 2), 1965},
-		{"Maggot Brain", "Funkadelic", designtest.MinSec(36, 52), 1971},
-		{"Horses", "Patti Smith", designtest.MinSec(43, 10), 1975},
-	})
 }
 
 // lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
@@ -230,4 +182,21 @@ func testConnector() accounts.Connector {
 	return accounts.NewConnector(map[string]accounts.Opener{
 		accounts.KindSubsonic: subsonic.Open, accounts.KindJellyfin: jellyfin.Open, accounts.KindPlex: plex.Open,
 	})
+}
+
+// testCall returns a caller that runs each controller call at once under the test's context,
+// and delivers its failure as an errMsg, as [Model.call] does.
+func testCall(t *testing.T) callFunc {
+	t.Helper()
+
+	return func(fn func(ctx context.Context) error) tea.Cmd {
+		return func() tea.Msg {
+			err := fn(t.Context())
+			if err != nil {
+				return errMsg{err: err}
+			}
+
+			return nil
+		}
+	}
 }

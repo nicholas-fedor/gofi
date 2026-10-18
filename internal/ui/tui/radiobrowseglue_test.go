@@ -79,7 +79,7 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 
 	m := NewModel(t.Context(), mocks.NewMockControls(t), &Options{
 		Sources: []Source{{
-			Browser: &fakeBrowser{listing: designAlbums(), total: designAlbumCount}, Key: sources.LocalKey,
+			Browser: &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}, Key: sources.LocalKey,
 			Name: localName, Kind: sources.LocalKey, Status: StatusConnected, InSearch: true,
 		}},
 		Favorites: favs, Store: db, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),

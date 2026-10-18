@@ -52,7 +52,7 @@ func newFakeYouTube(t *testing.T) *designtest.YouTube[Source] {
 func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[Source] {
 	t.Helper()
 
-	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designNow), youtube.ModeGoogle)
+	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeGoogle)
 
 	landOpen(t, d)
 
@@ -81,7 +81,7 @@ func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[Source] {
 	adder := newFakeYouTube(t)
 	adder.Hold = true
 
-	at := designNow()
+	at := designtest.BoardNow()
 	d := youtubedialog.New(testYouTubeDeps(t, adder, func() time.Time { return at }), youtube.ModeGoogle)
 	d.Paste(designtest.BoardClientID)
 	d.Key(keymap.NextFocus, "")

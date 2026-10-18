@@ -16,9 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // sampleBrowser is a server's browser that lists its albums as fakeBrowser does, and lists the
@@ -118,7 +120,7 @@ func TestSortMenuKeys(t *testing.T) {
 	press(t, m, ctrlKey('o'))
 	require.True(t, m.view.sort.open)
 	assert.Equal(t, 0, m.view.sort.cursor, "the cursor starts on the order in use")
-	assert.Equal(t, local.AlbumSorts(), m.view.sort.orders)
+	assert.Equal(t, local.AlbumSorts(), m.view.albums.Orders())
 
 	frame := plainFrame(m)
 	assert.Contains(t, frame, "│ Recently added │")
@@ -146,7 +148,7 @@ func TestSortMenuKeys(t *testing.T) {
 
 	assert.True(t, m.view.sort.open)
 	assert.False(t, m.view.help.Open, "the open menu takes ?")
-	assert.False(t, m.view.shelf.grid.on)
+	assert.False(t, m.view.albums.GridOn())
 	assert.Equal(t, tabAlbums, m.view.tab)
 	assert.Len(t, files.queries, 1, "nothing was asked again")
 	assert.Equal(t, tea.QuitMsg{}, press(t, m, keyRune('q')))
@@ -171,14 +173,14 @@ func TestSortChoose(t *testing.T) {
 	m, files, _ := sortModel(t)
 	_, gen := m.lineup.generation()
 
-	m.view.shelf.albumList.Cursor = 7
+	drain(t, m, clickAlbums(t, m.view.albums, albumsview.RowZone{Index: 7}))
 
 	press(t, m, ctrlKey('o'))
 	press(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 
 	assert.False(t, m.view.sort.open)
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, m.view.shelf.albumList)
+	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortName},
 		lastQuery(t, files))
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
@@ -204,7 +206,7 @@ func TestSortFallback(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 	press(t, m, ctrlKey('o'))
-	assert.Equal(t, listing.AlbumSorts(), m.view.sort.orders, "the server offers six orders")
+	assert.Equal(t, listing.AlbumSorts(), m.view.albums.Orders(), "the server offers six orders")
 
 	for range 4 {
 		press(t, m, keyRune('j'))
@@ -235,7 +237,7 @@ func TestSortArtist(t *testing.T) {
 
 	m, files, _ := sortModel(t)
 	files.byArtist = map[string][]sources.Album{"ar-1": boardListing(sources.LocalKey, 5, 0, nil)}
-	artist := sources.Artist{Source: sources.LocalKey, Ref: "ar-1", Name: boardArtist}
+	artist := sources.Artist{Source: sources.LocalKey, Ref: "ar-1", Name: designtest.AlbumsArtist}
 
 	drain(t, m, m.openArtist(&artist))
 	assert.Equal(t, sources.SortYear, lastQuery(t, files).Sort)
@@ -249,7 +251,7 @@ func TestSortArtist(t *testing.T) {
 
 	assert.Equal(t, sources.AlbumQuery{Artist: "ar-1", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortName},
 		lastQuery(t, files))
-	assert.True(t, m.view.artist.set(), "the artist filter stays")
+	assert.Equal(t, "ar-1", m.view.albums.Artist().Ref, "the artist filter stays")
 	assert.Contains(t, plainFrame(m), "Local ▾ · Name ▾")
 
 	pressAndLoad(t, m, keyCode(tea.KeyEscape))
@@ -299,7 +301,7 @@ func TestSortMenuViews(t *testing.T) {
 	m, _, _ := sortModel(t)
 
 	pressAndLoad(t, m, keyRune('v'))
-	require.True(t, m.view.shelf.grid.on)
+	require.True(t, m.view.albums.GridOn())
 
 	press(t, m, ctrlKey('o'))
 	assert.True(t, m.view.sort.open)
@@ -308,7 +310,7 @@ func TestSortMenuViews(t *testing.T) {
 	press(t, m, keyCode(tea.KeyEscape))
 	pressAndLoad(t, m, keyRune('v'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	require.NotNil(t, m.view.shelf.detail)
+	require.NotNil(t, m.view.detail)
 
 	press(t, m, ctrlKey('o'))
 	assert.False(t, m.view.sort.open, "the album detail has no sort picker")
@@ -345,7 +347,7 @@ func TestRandomSample(t *testing.T) {
 	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortRandom},
 		lastQuery(t, server.fakeBrowser))
 
-	length, more := m.view.shelf.albums.Length()
+	length, more := m.view.albums.Length()
 	assert.Equal(t, paging.DefaultPageSize, length)
 	assert.False(t, more)
 

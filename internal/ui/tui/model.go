@@ -123,12 +123,11 @@ func NewModel(ctx context.Context, ctrl Controls, opts *Options) *Model {
 	model.view.sources = newSourcesView(lineup, opts.Admin, model.run, &model.log)
 	model.view.artists = newArtistsView(model)
 	model.view.tracks = newTracksView(model)
+	model.view.albums = newAlbumsView(model)
 	model.view.sort.liked = opts.Favorites != nil
-	model.view.shelf.grid = newAlbumGrid(model.fetchAlbums)
-	model.view.lists.shelf.grid = newAlbumGrid(model.fetchPlaylists)
 	model.view.artwork = artwork.New(ctx, opts.Covers, opts.CoverArt, &model.log)
 
-	model.showSource()
+	model.view.albums.Show()
 	model.listSources()
 	model.repaint()
 	model.openWelcome(ctx)
@@ -252,8 +251,8 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		st := playback.State(msg)
 
 		return m.setState(&st)
-	case albumPageMsg:
-		return m.landPage(&msg)
+	case playlistPageMsg:
+		return m.landPlaylists(&msg)
 	case tracksMsg:
 		return m.landTracks(&msg)
 	case errMsg:
@@ -315,7 +314,7 @@ func (m *Model) handleLists(msg tea.Msg) tea.Cmd {
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (m *Model) resize(width, height int) tea.Cmd {
 	m.width, m.height = width, height
-	m.follow()
+	m.view.albums.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height))
 
 	if !layout.Browses(layout.For(width, height)) {
 		m.view.closeMenus()
@@ -333,20 +332,19 @@ func (m *Model) resize(width, height int) tea.Cmd {
 
 	browsed := m.resizeRadio(panelHeight(height) - style.BorderCells)
 
-	if m.view.shelf.detail != nil {
-		m.view.shelf.detail.resize(panelHeight(height))
+	if m.view.detail != nil {
+		m.view.detail.Resize(panelHeight(height))
 	}
 
 	if m.view.settings != nil {
 		m.view.settings.Resize(panelHeight(height))
 	}
 
-	m.view.shelf.grid.fit(mainPanelWidth(width, height), panelHeight(height))
-	m.view.lists.shelf.grid.fit(mainPanelWidth(width, height), panelHeight(height))
+	m.view.lists.grid.Fit(mainPanelWidth(width, height), panelHeight(height))
 
 	return tea.Batch(
-		m.loadAlbums(), m.view.artists.Resize(artists.Rows(listRows(height))), m.view.tracks.Resize(listRows(height)),
-		browsed, m.resizePlaylists(),
+		m.view.albums.Load(), m.view.artists.Resize(artists.Rows(listRows(height))),
+		m.view.tracks.Resize(listRows(height)), browsed, m.resizePlaylists(),
 	)
 }
 

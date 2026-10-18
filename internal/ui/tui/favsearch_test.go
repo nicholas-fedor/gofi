@@ -145,7 +145,7 @@ func TestSearchAddTo(t *testing.T) {
 	t.Parallel()
 
 	r, found := favSearchRig(t)
-	r.files.tracks = detailTracks()
+	r.files.tracks = designtest.DetailTracks()
 
 	_, err := r.own.Create(t.Context(), "Late Night")
 	require.NoError(t, err)

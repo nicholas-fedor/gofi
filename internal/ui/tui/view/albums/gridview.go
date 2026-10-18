@@ -1,0 +1,214 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package albums
+
+import (
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
+)
+
+// Cards is a grid's cards as they draw: the rows of the cards in view, with the listing they come
+// from, the cursor, and the cover and the zone of each card.
+type Cards struct {
+	// Rows is the listing the cards show.
+	Rows *paging.Window[sources.Album]
+	// Cover returns the cover of a card's album, or nil while the placeholder shows.
+	Cover func(album *sources.Album) *artwork.Tile
+	// Tag returns the tag of a card's zone, by the card's place in the listing.
+	Tag func(index int) any
+	// Shown are the table rows of the cards in view, as [Rows] gives them, whose cells are the
+	// title, the artist and the year, or the line a playlist shows in the year's place.
+	Shown []table.Row
+	// First is the place in the listing of the first card in view.
+	First int
+	// Cursor is the place in the listing of the card under the cursor.
+	Cursor int
+}
+
+// Lines of a card, from the 120x36 grid board.
+const (
+	// cardTitleRow is the row of a card's title, below the outline and the art. The artist and
+	// the year follow it.
+	cardTitleRow = 1 + cardArtRows
+	// playingMarkCells is the playing marker and the space after it, before the title.
+	playingMarkCells = 2
+)
+
+// DrawCards draws a grid's cards inside a panel: a loaded row shows its cover once loaded, or the
+// art placeholder until then, and its title, artist and year, a row still loading shows the
+// placeholder and a dim ellipsis, and the loading and failure notes take the place of the first
+// card that did not load. The cursor draws an outline around its card. Each card is marked with
+// the tag cards gives it.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: the panel, including its border, which sets how many cards fit across.
+//   - inside: the inside of the panel.
+//   - cards: what the cards show.
+//   - pal: the styles to draw with.
+func DrawCards(cv *canvas.Canvas, area, inside *layout.Rect, cards *Cards, pal *style.Palette) {
+	cols := gridSizeOf(area.Width, area.Height).cols
+
+	for i := range cards.Shown {
+		box := layout.Rect{
+			Col:    inside.Col + i%cols*(cardBoxWidth+cardGap),
+			Row:    inside.Row + i/cols*cardHeight,
+			Width:  cardBoxWidth,
+			Height: cardHeight,
+		}
+
+		row := &cards.Shown[i]
+
+		if len(row.Note) > 0 {
+			drawCardNote(cv, &box, inside.Col+inside.Width, row.Note)
+
+			continue
+		}
+
+		styles := cardStyles(row, pal)
+		if cards.First+i == cards.Cursor {
+			focusCard(cv, &box, &styles, pal)
+		}
+
+		album, _ := cards.Rows.Row(cards.First + i)
+
+		drawCard(cv, &box, row, &styles, cards.Cover(&album), pal)
+		cv.Mark(box.Col, box.Row, box.Width, box.Height, cards.Tag(cards.First+i))
+	}
+}
+
+// CardTile returns the size of a card's cover in the grid, from the grid board.
+//
+// Returns:
+//   - artwork.TileSize: the size.
+func CardTile() artwork.TileSize {
+	return artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}
+}
+
+// drawCard draws one album card: the album's cover over the art placeholder, then the
+// title, the artist and the year below it. The playing album's title follows the playing marker.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the card, including the cells of its outline.
+//   - data: the album's table row, whose cells are the title, the artist and the year.
+//   - styles: the styles of the card's lines, as cardStyles and focusCard leave them.
+//   - cover: the album's cover, or nil while the placeholder shows.
+//   - pal: the styles to draw with.
+func drawCard(
+	cv *canvas.Canvas, box *layout.Rect, data *table.Row, styles *table.Styles, cover *artwork.Tile, pal *style.Palette,
+) {
+	col, row := box.Col+1, box.Row+cardTitleRow
+	titleCol, titleWidth := col, cardWidth
+
+	cv.Fill(col, box.Row+1, cardWidth, cardArtRows, pal.Art)
+
+	art := layout.Rect{Col: col, Row: box.Row + 1, Width: cardWidth, Height: cardArtRows}
+	artwork.DrawTile(cv, &art, cover)
+
+	if data.Playing {
+		cv.Text(col, row, style.GlyphPlaying+" ", styles.Marker, playingMarkCells)
+
+		titleCol, titleWidth = col+playingMarkCells, cardWidth-playingMarkCells
+	}
+
+	title := canvas.Fit(cardCell(data, cellTitle), titleWidth)
+	artist := canvas.Fit(cardCell(data, cellArtist), cardWidth)
+	year := canvas.Fit(cardCell(data, cellYear), cardWidth)
+
+	cv.Text(titleCol, row, title, styles.Primary, titleWidth)
+	cv.Text(col, row+1, artist, styles.Secondary, cardWidth)
+	cv.Text(col, row+cardTextRows-1, year, styles.Other, cardWidth)
+}
+
+// focusCard draws the outline around the card under the cursor and gives its title the accent,
+// which takes the place of the playing color while the playing marker keeps it.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the card, including the cells of its outline.
+//   - styles: the styles of the card's lines, whose title style it changes.
+//   - pal: the styles to draw with.
+func focusCard(cv *canvas.Canvas, box *layout.Rect, styles *table.Styles, pal *style.Palette) {
+	style.DrawRoundBox(cv, box, pal.Style(theme.BorderFocus, theme.Background, false), pal.Style(
+		theme.Text, theme.Background, false,
+	))
+
+	styles.Primary = pal.Style(theme.Accent, theme.Background, true)
+}
+
+// drawCardNote draws a loading or failure note in place of a card, from the card's first text
+// cell on its top row, so the note for the first card sits on the panel's first row as the
+// list's does. The cards after it stay blank, so the note may run past its card, up to the
+// inside of the panel.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the card the note takes the place of.
+//   - end: the column just right of the panel's inside.
+//   - note: the segments of the note.
+func drawCardNote(cv *canvas.Canvas, box *layout.Rect, end int, note []style.Segment) {
+	col := box.Col + 1
+
+	for _, seg := range note {
+		if col >= end {
+			return
+		}
+
+		col += cv.Text(col, box.Row, seg.Text, seg.Style, end-col)
+	}
+}
+
+// cardStyles returns the styles of a card's lines away from the cursor: the title in the
+// primary style, the artist in the secondary one and the year in the other one.
+//
+// Parameters:
+//   - data: the album's table row, whose playing flag brightens the title and whose pending
+//     flag dims it.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - table.Styles: the card's styles.
+func cardStyles(data *table.Row, pal *style.Palette) table.Styles {
+	title := pal.Style(theme.Text, theme.Background, false)
+
+	switch {
+	case data.Playing:
+		title = pal.Style(theme.Playing, theme.Background, true)
+	case data.Pending:
+		title = pal.Style(theme.TextDim, theme.Background, false)
+	default:
+		// Other cards keep the body text.
+	}
+
+	return table.Styles{
+		Primary:   title,
+		Secondary: pal.Style(theme.TextMuted, theme.Background, false),
+		Other:     pal.Style(theme.TextDim, theme.Background, false),
+		Marker:    pal.Style(theme.Playing, theme.Background, false),
+		Favorite:  pal.Style(theme.Accent, theme.Background, false),
+	}
+}
+
+// cardCell returns one of a card's table cells.
+//
+// Parameters:
+//   - data: the album's table row.
+//   - i: the place of the cell.
+//
+// Returns:
+//   - string: the cell, or "" when the row has no such cell, as a row still loading does.
+func cardCell(data *table.Row, i int) string {
+	if i >= len(data.Cells) {
+		return ""
+	}
+
+	return data.Cells[i]
+}

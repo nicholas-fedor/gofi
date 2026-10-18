@@ -31,7 +31,7 @@ func TestMainPanelWidth(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, layout.CompactMinWidth, mainPanelWidth(layout.CompactMinWidth, layout.CompactMinHeight))
-	assert.Equal(t, layout.FullMinWidth-sidebarWidth, mainPanelWidth(layout.FullMinWidth, 36))
-	assert.Equal(t, 200-sidebarWidth-upNextWidth, mainPanelWidth(200, 50))
+	assert.Equal(t, layout.FullMinWidth-layout.SidebarWidth, mainPanelWidth(layout.FullMinWidth, 36))
+	assert.Equal(t, 200-layout.SidebarWidth-upNextWidth, mainPanelWidth(200, 50))
 	assert.Equal(t, 37, mainPanelWidth(37, 12), "the mini player has no main panel to take from")
 }

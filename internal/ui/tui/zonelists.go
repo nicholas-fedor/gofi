@@ -7,62 +7,53 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// albumRowZone is a row of the Albums list.
-type albumRowZone struct {
-	// index is the album's place in the listing.
+// playlistRowZone is a row of the Playlists list.
+type playlistRowZone struct {
+	// index is the playlist's place in the listing.
 	index int
 }
 
-// gridCardZone is a card of the Albums grid.
-type gridCardZone struct {
-	// index is the album's place in the listing.
+// playlistCardZone is a card of the Playlists grid.
+type playlistCardZone struct {
+	// index is the playlist's place in the listing.
 	index int
 }
 
-// detailRowZone is a track row of the album detail.
-type detailRowZone struct {
-	// index is the track's place on the album.
-	index int
-}
-
-// The list rows take clicks, double-clicks and the wheel.
+// The list rows and the cards take clicks, double-clicks and the wheel.
 var (
-	_ clicker  = albumRowZone{index: 0}
-	_ opener   = albumRowZone{index: 0}
-	_ scroller = albumRowZone{index: 0}
-	_ clicker  = gridCardZone{index: 0}
-	_ opener   = gridCardZone{index: 0}
-	_ scroller = gridCardZone{index: 0}
-	_ clicker  = detailRowZone{index: 0}
-	_ opener   = detailRowZone{index: 0}
-	_ scroller = detailRowZone{index: 0}
+	_ clicker  = playlistRowZone{index: 0}
+	_ opener   = playlistRowZone{index: 0}
+	_ scroller = playlistRowZone{index: 0}
+	_ clicker  = playlistCardZone{index: 0}
+	_ opener   = playlistCardZone{index: 0}
+	_ scroller = playlistCardZone{index: 0}
 )
 
-// click selects the album.
+// click selects the playlist.
 //
 // Parameters:
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the commands for the albums the list may now show, or nil.
-func (z albumRowZone) click(model *Model) tea.Cmd {
-	sh := model.view.openShelf()
+//   - tea.Cmd: the commands for the playlists the list may now show, or nil.
+func (z playlistRowZone) click(model *Model) tea.Cmd {
+	lists := model.view.lists
 
-	sh.albumList.Point(z.index, listRows(model.height), sh.albums.Bound())
-	sh.follow(listRows(model.height))
+	lists.list.Point(z.index, listRows(model.height), lists.playlists.Bound())
+	lists.follow(listRows(model.height))
 
-	return model.loadShelf()
+	return model.loadPlaylists()
 }
 
-// open opens the album's detail, as enter does.
+// open opens the playlist's detail, as enter does.
 //
 // Parameters:
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the album's tracks, or nil.
-func (z albumRowZone) open(model *Model) tea.Cmd {
-	return tea.Batch(z.click(model), model.openShelfDetail())
+//   - tea.Cmd: the command that loads the playlist's tracks, or nil.
+func (z playlistRowZone) open(model *Model) tea.Cmd {
+	return tea.Batch(z.click(model), model.openPlaylist())
 }
 
 // scroll moves the cursor, as the arrow keys do.
@@ -72,37 +63,33 @@ func (z albumRowZone) open(model *Model) tea.Cmd {
 //   - key: keymap.Up or keymap.Down.
 //
 // Returns:
-//   - tea.Cmd: the commands for the albums the list may now show, or nil.
-func (albumRowZone) scroll(model *Model, key string) tea.Cmd {
-	if model.view.tab == tabPlaylists {
-		return model.playlistKey(key)
-	}
-
-	return model.albumKey(key)
+//   - tea.Cmd: the commands for the playlists the list may now show, or nil.
+func (playlistRowZone) scroll(model *Model, key string) tea.Cmd {
+	return model.playlistKey(key)
 }
 
-// click selects the album.
+// click selects the playlist.
 //
 // Parameters:
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the command that fetches the albums the grid shows, or nil.
-func (z gridCardZone) click(model *Model) tea.Cmd {
-	sh := model.view.openShelf()
+//   - tea.Cmd: the command that fetches the playlists the grid shows, or nil.
+func (z playlistCardZone) click(model *Model) tea.Cmd {
+	lists := model.view.lists
 
-	return sh.grid.point(sh.albums, &sh.albumList, z.index)
+	return model.fetchPlaylists(lists.grid.Point(lists.playlists, &lists.list, z.index))
 }
 
-// open opens the album's detail, as enter does.
+// open opens the playlist's detail, as enter does.
 //
 // Parameters:
 //   - model: the model.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the album's tracks, or nil.
-func (z gridCardZone) open(model *Model) tea.Cmd {
-	return tea.Batch(z.click(model), model.openShelfDetail())
+//   - tea.Cmd: the command that loads the playlist's tracks, or nil.
+func (z playlistCardZone) open(model *Model) tea.Cmd {
+	return tea.Batch(z.click(model), model.openPlaylist())
 }
 
 // scroll moves the cursor a card row up or down, as the arrow keys do.
@@ -112,61 +99,9 @@ func (z gridCardZone) open(model *Model) tea.Cmd {
 //   - key: keymap.Up or keymap.Down.
 //
 // Returns:
-//   - tea.Cmd: the command that fetches the albums the grid shows, or nil.
-func (gridCardZone) scroll(model *Model, key string) tea.Cmd {
+//   - tea.Cmd: the command that fetches the playlists the grid shows, or nil.
+func (playlistCardZone) scroll(model *Model, key string) tea.Cmd {
 	cmd, _ := model.gridKey(key)
-
-	return cmd
-}
-
-// click selects the track.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (z detailRowZone) click(model *Model) tea.Cmd {
-	if detail := model.view.openShelf().detail; detail != nil {
-		detail.pos.Point(z.index, detail.rows, len(detail.tracks))
-	}
-
-	return nil
-}
-
-// open plays the album from the track, as enter does.
-//
-// Parameters:
-//   - model: the model.
-//
-// Returns:
-//   - tea.Cmd: the play command, or nil.
-func (z detailRowZone) open(model *Model) tea.Cmd {
-	detail := model.view.openShelf().detail
-	if detail == nil {
-		return nil
-	}
-
-	z.click(model)
-
-	return detail.play()
-}
-
-// scroll moves the cursor, as the arrow keys do.
-//
-// Parameters:
-//   - model: the model.
-//   - key: keymap.Up or keymap.Down.
-//
-// Returns:
-//   - tea.Cmd: nil.
-func (detailRowZone) scroll(model *Model, key string) tea.Cmd {
-	detail := model.view.openShelf().detail
-	if detail == nil {
-		return nil
-	}
-
-	cmd, _ := detail.key(key)
 
 	return cmd
 }

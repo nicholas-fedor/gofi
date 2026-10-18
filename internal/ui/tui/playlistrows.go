@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -118,55 +117,6 @@ func playlistCardRow(playlist *sources.Album, playing *playback.Item) table.Row 
 	}
 }
 
-// cardBuilder returns how the grid builds a loaded card's row: a playlist's card on a shelf of
-// playlists, and an album's row otherwise, without the added time, which no card shows, so the
-// grid reads no clock.
-//
-// Parameters:
-//   - sh: the shelf, which says whether it holds playlists.
-//   - playing: the current item, or the zero item, which marks the playing card.
-//
-// Returns:
-//   - rowBuilder: the row of a loaded card.
-func cardBuilder(sh *shelf, playing *playback.Item) rowBuilder {
-	if sh.playlists {
-		return func(playlist *sources.Album) table.Row { return playlistCardRow(playlist, playing) }
-	}
-
-	return func(album *sources.Album) table.Row { return albumRow(album, playing, time.Time{}) }
-}
-
-// noRowsCopy returns the one row of an empty listing of a shelf.
-//
-// Parameters:
-//   - sh: the shelf, which says whether it holds playlists.
-//
-// Returns:
-//   - string: noPlaylistsCopy for playlists, or noAlbumsCopy.
-func noRowsCopy(sh *shelf) string {
-	if sh.playlists {
-		return noPlaylistsCopy
-	}
-
-	return noAlbumsCopy
-}
-
-// loadingLead returns the copy of the row shown while the first page of a shelf loads, before
-// the name of the source.
-//
-// Parameters:
-//   - sh: the shelf, which says whether it holds playlists.
-//
-// Returns:
-//   - string: loadingPlaylistsCopy for playlists, or loadingCopy.
-func loadingLead(sh *shelf) string {
-	if sh.playlists {
-		return loadingPlaylistsCopy
-	}
-
-	return loadingCopy
-}
-
 // countTitle returns the title of the count column of a source's playlists.
 //
 // Parameters:
@@ -222,30 +172,6 @@ func playlistLength(length time.Duration) string {
 		return strconv.Itoa(hours) + " h"
 	default:
 		return strconv.Itoa(hours) + " h " + strconv.Itoa(minutes) + " min"
-	}
-}
-
-// endRows returns the rows of a listing that has ended: the row that creates a playlist after the
-// last of gofi's own, or the one row that says a listing holds nothing.
-//
-// Parameters:
-//   - rows: the rows so far.
-//   - sh: the shelf.
-//   - last: whether the row after the listing's last shows.
-//   - pal: the styles of the rows that hold no album.
-//
-// Returns:
-//   - []table.Row: the rows.
-func endRows(rows []table.Row, sh *shelf, last bool, pal *style.Palette) []table.Row {
-	length, _ := sh.albums.Length()
-
-	switch {
-	case sh.creates && last:
-		return append(rows, newPlaylistRow())
-	case length == 0:
-		return append(rows, table.EmptyRow(noRowsCopy(sh), pal))
-	default:
-		return rows
 	}
 }
 

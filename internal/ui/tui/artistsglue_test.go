@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
@@ -33,7 +34,7 @@ func TestArtistsMenus(t *testing.T) {
 	pal := designtest.Palette(t)
 	s, _, _ := artistsBoardState(t)
 
-	wideMenus := artistsMenus(s, &sourceMenu{}, layout.FullMinWidth-sidebarWidth, pal)
+	wideMenus := artistsMenus(s, &sourceMenu{}, layout.FullMinWidth-layout.SidebarWidth, pal)
 	require.Len(t, wideMenus, 2)
 	assert.Equal(t, sourcePrefix, wideMenus[0].Text)
 	assert.Equal(t, "Local ▾", wideMenus[1].Text)
@@ -52,7 +53,7 @@ func TestArtistsMenus(t *testing.T) {
 func TestDrawArtistsTab(t *testing.T) {
 	t.Parallel()
 
-	area := layout.Rect{Col: sidebarWidth, Row: fullTop, Width: layout.FullMinWidth - sidebarWidth, Height: panelHeight(36)}
+	area := layout.Rect{Col: layout.SidebarWidth, Row: fullTop, Width: layout.FullMinWidth - layout.SidebarWidth, Height: panelHeight(36)}
 	want := designtest.Region(t, "artists-120x36.txt", &area)
 	vw := designView(t, "artists-120x36")
 	item := designtest.MezzanineTracks()[5].Item()
@@ -98,7 +99,7 @@ func TestArtistsFavoriteKeys(t *testing.T) {
 	marks.set(albumMark(&albums[1]), true)
 	marks.set(trackMark(tracks[2].Source, tracks[2].Ref), true)
 
-	favs := artistsFavorites{marks: marks}
+	favs := viewFavorites{marks: marks}
 	assert.True(t, favs.Artist(&listed[0]))
 	assert.False(t, favs.Artist(&listed[1]))
 	assert.True(t, favs.Album(&albums[1]))
@@ -139,23 +140,33 @@ func TestArtistsRow(t *testing.T) {
 }
 
 // TestArtistsAlbumOrder covers the model's Artists view listing one artist's albums in the Albums
-// tab's order for them, read at every pick, as the active source offers it: the local files keep
-// no play counts, so most played lists as the most recently added.
+// tab's order for them, as the active source offers it: the local files keep no play counts, so
+// most played lists as the most recently added.
 func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
 
 	files := designtest.ArtistsBoard()
 	m, _ := tabsModel(t, layout.FullMinWidth, 36, files)
 
-	pressAndLoad(t, m, keyRune('1'))
-	m.view.sort.offer(local.AlbumSorts())
+	m.lineup.list[0].Sorts = local.AlbumSorts()
+	m.view.albums.Show()
 
-	m.view.sort.artist = sources.SortName
+	// artistOrder chooses the order of one artist's albums on the Albums tab.
+	artistOrder := func(order sources.AlbumSort) {
+		m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: "ar-1"})
+		m.view.albums.SortBy(order)
+		m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
+	}
+
+	artistOrder(sources.SortName)
+	pressAndLoad(t, m, keyRune('1'))
 	pressAndLoad(t, m, keyCode(tea.KeyDown))
 	require.NotEmpty(t, files.AlbumQueries)
 	assert.Equal(t, sources.SortName, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
 
-	m.view.sort.artist = sources.SortPlays
+	// A new order starts a new generation, which lists the artists again.
+	artistOrder(sources.SortPlays)
+	drain(t, m, m.openArtists())
 	pressAndLoad(t, m, keyCode(tea.KeyDown))
 	assert.Equal(t, sources.SortAdded, files.AlbumQueries[len(files.AlbumQueries)-1].Sort,
 		"the local files keep no play counts")

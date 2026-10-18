@@ -120,8 +120,8 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(sources.LocalKey, 0, designAlbumCount)
-	files.listing = designAlbums()
+	files := listingBrowser(sources.LocalKey, 0, designtest.AlbumsCount)
+	files.listing = designtest.BoardAlbums()
 
 	srcs := append([]Source{{
 		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,

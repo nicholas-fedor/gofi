@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
 // builtinKey handles the keys of Favorites and Recently played that a detail's own keys leave:
@@ -28,7 +29,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was one of them.
-func (m *Model) builtinKey(detail *albumDetailState, key string) (tea.Cmd, bool) {
+func (m *Model) builtinKey(detail *playlistDetail, key string) (tea.Cmd, bool) {
 	row, ok := detailCursorRow(detail)
 
 	switch {
@@ -135,14 +136,11 @@ func (m *Model) openFavoriteAlbum(fav *favorites.Favorite) tea.Cmd {
 	}
 
 	m.view.tab = tabAlbums
-	m.view.lists.shelf.detail = nil
-	m.view.artist = artistFilter{ref: "", name: ""}
-	m.showSource()
+	m.view.lists.detail = nil
+	m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
+	m.view.albums.Show()
 
 	album := favoriteAlbum(fav)
 
-	m.view.shelf.detail = newAlbumDetail(&album, m.ctrl, m.call)
-	m.view.shelf.detail.resize(panelHeight(m.height))
-
-	return tea.Batch(m.loadDetail(&src), m.loadAlbums())
+	return tea.Batch(m.openAlbumDetail(&album, &src), m.view.albums.Load())
 }

@@ -61,14 +61,14 @@ func ownSource(opts *Options) *Source {
 //   - playlist: the list's row.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers an albumTracksMsg with the favorites or the plays.
+//   - tea.Cmd: the command, which delivers a playlistTracksMsg with the favorites or the plays.
 func loadBuiltin(ctx context.Context, gen uint64, lists ownLists, playlist *sources.Album) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {
-		msg := albumTracksMsg{
+		msg := playlistTracksMsg{
 			err: nil, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
-			plays: heardPlays{plays: nil, found: nil}, gen: gen, playlist: true,
+			plays: heardPlays{plays: nil, found: nil}, gen: gen,
 		}
 
 		var err error
@@ -86,9 +86,9 @@ func loadBuiltin(ctx context.Context, gen uint64, lists ownLists, playlist *sour
 		}
 
 		if err != nil {
-			return albumTracksMsg{
+			return playlistTracksMsg{
 				err: err, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
-				plays: heardPlays{plays: nil, found: nil}, gen: gen, playlist: true,
+				plays: heardPlays{plays: nil, found: nil}, gen: gen,
 			}
 		}
 
@@ -106,14 +106,14 @@ func loadBuiltin(ctx context.Context, gen uint64, lists ownLists, playlist *sour
 //   - playlist: the playlist's row.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers an albumTracksMsg with the entries.
+//   - tea.Cmd: the command, which delivers a playlistTracksMsg with the entries.
 func loadOwnEntries(ctx context.Context, gen uint64, lib *playlists.Library, playlist *sources.Album) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {
-		msg := albumTracksMsg{
+		msg := playlistTracksMsg{
 			err: nil, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
-			plays: heardPlays{plays: nil, found: nil}, gen: gen, playlist: true,
+			plays: heardPlays{plays: nil, found: nil}, gen: gen,
 		}
 
 		id, err := gofi.ParseRef(ref)
@@ -249,12 +249,12 @@ func (m *Model) playlistsChanged() tea.Cmd {
 		return nil
 	}
 
-	pos, detail := lists.shelf.albumList, lists.shelf.detail
+	pos, detail := lists.list, lists.detail
 	src, _ := m.lineup.playlistSource(sources.PlaylistsKey)
 
 	lists.show(&src)
 
-	lists.shelf.albumList, lists.shelf.detail = pos, detail
+	lists.list, lists.detail = pos, detail
 
 	return tea.Batch(m.loadPlaylists(), m.refreshPlaylist())
 }
@@ -264,10 +264,10 @@ func (m *Model) playlistsChanged() tea.Cmd {
 // the cursor in range.
 //
 // Returns:
-//   - tea.Cmd: the command, which delivers an albumTracksMsg, or nil while no such detail shows.
+//   - tea.Cmd: the command, which delivers a playlistTracksMsg, or nil while no such detail shows.
 func (m *Model) refreshPlaylist() tea.Cmd {
 	lists := m.view.lists
-	detail := lists.shelf.detail
+	detail := lists.detail
 
 	src, ok := m.lineup.playlistSource(lists.key)
 	if detail == nil || !ok {
@@ -276,7 +276,7 @@ func (m *Model) refreshPlaylist() tea.Cmd {
 
 	ctx, gen := lists.generation()
 
-	detail.gen = gen
+	detail.list.Gen = gen
 
 	if mine, isOwn := src.Lists.(ownLists); isOwn && builtIn(detail.album.Ref) {
 		return loadBuiltin(ctx, gen, mine, &detail.album)

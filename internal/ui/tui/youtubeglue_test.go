@@ -285,7 +285,7 @@ func TestYouTubeFitsCompact(t *testing.T) {
 func TestYouTubeCodeWithoutLink(t *testing.T) {
 	t.Parallel()
 
-	d := youtubedialog.NewSignIn(testYouTubeDeps(t, newFakeYouTube(t), designNow),
+	d := youtubedialog.NewSignIn(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow),
 		&signin.Source{Key: boardYouTubeKey, Name: youtubeDisplay, URL: "", User: ""})
 
 	pal := designtest.Palette(t)
@@ -299,7 +299,7 @@ func TestYouTubeCodeWithoutLink(t *testing.T) {
 	assert.NotContains(t, plain, "╭───────────────────╮")
 
 	link := plexdialog.New(plexdialog.Deps{
-		Parent: t.Context(), Linker: designtest.NewPlex(t), Editor: nil, Run: testRun(t), Now: designNow,
+		Parent: t.Context(), Linker: designtest.NewPlex(t), Editor: nil, Run: testRun(t), Now: designtest.BoardNow,
 	})
 	require.Equal(t, link.Gaps(), d.Gaps(), "the code step leaves out the Link Plex dialog's rows")
 }

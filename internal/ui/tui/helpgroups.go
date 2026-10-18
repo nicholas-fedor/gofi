@@ -5,6 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -24,7 +25,7 @@ func helpGroups(vw *view) []help.Group {
 		viewKeys = append(viewKeys, each.key())
 	}
 
-	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: viewToggleKey, Seek: seekStep})
+	groups := help.Groups(&help.Bindings{Views: viewKeys, Grid: albumsview.ViewToggleKey, Seek: seekStep})
 
 	return append(groups, viewHelp(vw)...)
 }

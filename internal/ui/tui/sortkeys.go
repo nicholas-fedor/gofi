@@ -8,7 +8,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -65,7 +64,7 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 func (m *Model) sortAllowed() bool {
 	switch m.view.tab {
 	case tabAlbums:
-		return m.view.shelf.detail == nil
+		return m.view.detail == nil
 	case tabTracks:
 		return m.view.sort.liked
 	case tabArtists, tabPlaylists, tabQueue, tabRadio, tabSources:
@@ -83,15 +82,17 @@ func (m *Model) openSort() {
 	m.view.menu.open = false
 	menu.open = true
 
+	albums := m.view.albums
+
 	switch {
 	case m.view.tab == tabTracks && m.view.tracks.FavoritesOnly():
 		menu.cursor = 1
 	case m.view.tab == tabTracks:
 		menu.cursor = 0
-	case menu.favoritesOnly(m.view.artist):
-		menu.cursor = len(menu.orders)
+	case albums.FavoritesOnly():
+		menu.cursor = len(albums.Orders())
 	default:
-		menu.cursor = max(slices.Index(menu.orders, menu.inUse(m.view.artist)), 0)
+		menu.cursor = max(slices.Index(albums.Orders(), albums.Order()), 0)
 	}
 }
 
@@ -129,37 +130,4 @@ func (m *Model) sortPress(key string) tea.Cmd {
 	}
 
 	return nil
-}
-
-// sortBy chooses the order of the listing the Albums tab shows: every album of the active
-// source, or the artist's albums while the artist filter is set. The choice stays for the
-// session, and every album of the source lists again in place of its favorites alone. When the
-// order in use changes, the active source is listed again from the top in a new generation, as a
-// source switch does, which cancels the requests made in the order before it. The artist filter
-// stays.
-//
-// Parameters:
-//   - order: the chosen order.
-//
-// Returns:
-//   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
-//     stays the same.
-func (m *Model) sortBy(order sources.AlbumSort) tea.Cmd {
-	menu := &m.view.sort
-	before, favored := menu.inUse(m.view.artist), menu.favoritesOnly(m.view.artist)
-
-	if m.view.artist.set() {
-		menu.artist = order
-	} else {
-		menu.all, menu.favorites = order, false
-	}
-
-	if menu.inUse(m.view.artist) == before && !favored {
-		return nil
-	}
-
-	m.lineup.bump()
-	m.showSource()
-
-	return m.loadAlbums()
 }

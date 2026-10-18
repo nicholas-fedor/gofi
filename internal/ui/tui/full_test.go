@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -35,7 +36,7 @@ func flacState() playback.State {
 // board's tracks have, so the detail marks the playing track.
 func detailState() playback.State {
 	st := designtest.HistoryState()
-	tracks := detailTracks()
+	tracks := designtest.DetailTracks()
 
 	for i := range min(len(tracks), len(st.Queue)) {
 		st.Queue[i].Item.Ref = tracks[i].Ref
@@ -152,7 +153,7 @@ func TestFullLayout(t *testing.T) {
 			assert.Equal(t, "╭─ Library ────────────╮╭─ Albums 1,046 ─", string(top[:41]))
 			assert.Equal(t, '╮', top[tt.panelRight])
 			assert.Equal(t, tt.upNext, strings.Contains(rows[fullTop], "Up next 12 · 65 min"))
-			assert.Equal(t, "│  ⚙ Settings          │", string([]rune(rows[bottom-2])[:sidebarWidth]))
+			assert.Equal(t, "│  ⚙ Settings          │", string([]rune(rows[bottom-2])[:layout.SidebarWidth]))
 			assert.True(t, strings.HasPrefix(rows[bottom], "╭─ Now playing ─"), "row %d", bottom)
 			assert.True(t, strings.HasSuffix(rows[bottom], " Next ─╮"), "row %d", bottom)
 			assert.True(t, strings.HasPrefix(rows[tt.height-1], "╰──"))
@@ -174,7 +175,7 @@ func TestFullColors(t *testing.T) {
 	surface := designtest.SGR(pal.Style(theme.Text, theme.Surface, false))
 
 	assert.Contains(t, rows[0], surface+"  ", "the header")
-	assert.Contains(t, rows[20], surface+strings.Repeat(" ", sidebarWidth-style.BorderCells), "inside the sidebar")
+	assert.Contains(t, rows[20], surface+strings.Repeat(" ", layout.SidebarWidth-style.BorderCells), "inside the sidebar")
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Text, theme.Background, false)), designtest.StyleAt(t, rows[20], "Hounds of Love"),
 		"inside the main panel")
 	assert.Contains(t, rows[20], designtest.SGR(pal.Style(theme.BorderFocus, theme.Background, false))+"│", "the main panel has focus")
@@ -239,7 +240,7 @@ func TestFullListRows(t *testing.T) {
 	m := fullModel(t)
 	pressAndLoad(t, m, tea.KeyPressMsg{Code: tea.KeyPgDown})
 
-	assert.Equal(t, listRows(36), m.view.shelf.albumList.Cursor)
+	assert.Equal(t, listRows(36), m.view.albums.Cursor())
 	assert.Contains(t, plainFrame(m), "2–26 of 40", "the cursor on row 26 scrolls the 25 rows by one")
 }
 
@@ -296,7 +297,7 @@ func TestFullSearch(t *testing.T) {
 	assert.Contains(t, rows[0], "gofi › Search")
 	assert.Equal(t, "▎/ boards▏", string([]rune(rows[0])[38:48]))
 	assert.Contains(t, rows[fullTop], "╮╭─ Search ")
-	assert.Equal(t, "│  ◉ Albums          2 │", string([]rune(rows[3])[:sidebarWidth]))
+	assert.Equal(t, "│  ◉ Albums          2 │", string([]rune(rows[3])[:layout.SidebarWidth]))
 
 	send(m, keyCode(tea.KeyEscape))
 
@@ -304,5 +305,5 @@ func TestFullSearch(t *testing.T) {
 
 	assert.False(t, m.view.search.Showing())
 	assert.Contains(t, rows[fullTop], "╮╭─ Albums ")
-	assert.Equal(t, "│▎ ◉ Albums          2 │", string([]rune(rows[3])[:sidebarWidth]))
+	assert.Equal(t, "│▎ ◉ Albums          2 │", string([]rune(rows[3])[:layout.SidebarWidth]))
 }

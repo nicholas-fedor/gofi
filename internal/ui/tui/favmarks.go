@@ -351,12 +351,12 @@ func (m *Model) wantedMarks() []favorites.Key {
 
 	var keys []favorites.Key
 
-	for album := range vw.shelf.albums.All() {
+	for album := range vw.albums.Albums() {
 		keys = append(keys, albumMark(&album))
 	}
 
-	keys = detailKeys(keys, vw.shelf.detail)
-	keys = detailKeys(keys, vw.lists.shelf.detail)
+	keys = albumDetailKeys(keys, vw.detail)
+	keys = playlistDetailKeys(keys, vw.lists.detail)
 
 	for track := range vw.tracks.Tracks() {
 		keys = append(keys, trackMark(track.Source, track.Ref))
@@ -365,28 +365,4 @@ func (m *Model) wantedMarks() []favorites.Key {
 	keys = vw.searchKeys(queueKeys(keys, vw, &m.state))
 
 	return artistsFavoriteKeys(keys, vw.artists)
-}
-
-// detailKeys appends the keys of an album or playlist detail: the album's own and its tracks'.
-//
-// Parameters:
-//   - keys: the keys so far.
-//   - detail: the detail, or nil.
-//
-// Returns:
-//   - []favorites.Key: keys with the detail's.
-func detailKeys(keys []favorites.Key, detail *albumDetailState) []favorites.Key {
-	if detail == nil {
-		return keys
-	}
-
-	if !detail.playlist {
-		keys = append(keys, albumMark(&detail.album))
-	}
-
-	for i := range detail.tracks {
-		keys = append(keys, trackMark(detail.tracks[i].Source, detail.tracks[i].Ref))
-	}
-
-	return keys
 }

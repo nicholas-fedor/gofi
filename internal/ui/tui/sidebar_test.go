@@ -25,9 +25,9 @@ func sidebarCanvas(t *testing.T, height int, st *playback.State, vw *view) *canv
 	t.Helper()
 
 	pal := designtest.Palette(t)
-	cv := canvas.New(sidebarWidth, height, pal.Base)
+	cv := canvas.New(layout.SidebarWidth, height, pal.Base)
 
-	drawSidebar(cv, &layout.Rect{Col: 0, Row: fullTop, Width: sidebarWidth, Height: height - fullTop}, st, vw, pal)
+	drawSidebar(cv, &layout.Rect{Col: 0, Row: fullTop, Width: layout.SidebarWidth, Height: height - fullTop}, st, vw, pal)
 
 	return cv
 }

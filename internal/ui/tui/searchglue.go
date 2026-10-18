@@ -118,7 +118,7 @@ func (m *Model) openSearch() {
 func (m *Model) closeSearch() tea.Cmd {
 	m.view.search.Close()
 
-	return m.loadAlbums()
+	return m.view.albums.Load()
 }
 
 // foundAlbum loads the tracks of an album a search found from the album's own source, which
@@ -196,7 +196,7 @@ func (m *Model) searchAsk(msg tea.Msg) (tea.Cmd, bool) {
 	case searchview.ArtistAskMsg:
 		return m.openArtist(&msg.Artist), true
 	case searchview.ClosedMsg:
-		return m.loadAlbums(), true
+		return m.view.albums.Load(), true
 	default:
 		return nil, false
 	}

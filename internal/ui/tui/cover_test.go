@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
@@ -178,7 +179,7 @@ func TestCoverKeySets(t *testing.T) {
 		assert.True(t, coverLeaves(key), key)
 	}
 
-	for _, key := range []string{"a", "j", keymap.Enter, "[", viewToggleKey, keymap.Space} {
+	for _, key := range []string{"a", "j", keymap.Enter, "[", albumsview.ViewToggleKey, keymap.Space} {
 		assert.False(t, coverLeaves(key), key)
 	}
 
@@ -186,7 +187,7 @@ func TestCoverKeySets(t *testing.T) {
 		assert.True(t, coverPasses(key), key)
 	}
 
-	for _, key := range []string{"a", "A", "j", keymap.Down, keymap.Enter, "[", "]", viewToggleKey, keymap.Esc} {
+	for _, key := range []string{"a", "A", "j", keymap.Down, keymap.Enter, "[", "]", albumsview.ViewToggleKey, keymap.Esc} {
 		assert.False(t, coverPasses(key), key)
 	}
 }

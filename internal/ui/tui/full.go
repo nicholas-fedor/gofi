@@ -16,8 +16,6 @@ import (
 const (
 	// fullTop is the first row of the sidebar and the panels beside it, below the header.
 	fullTop = 1
-	// sidebarWidth is the width of the sidebar, border included.
-	sidebarWidth = 24
 	// upNextWidth is the width of the Up next panel, border included.
 	upNextWidth = 40
 	// nowPlayingRows is the height of the Now playing panel, border included.
@@ -47,7 +45,7 @@ func drawFull(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palett
 
 	rows := panelHeight(height)
 
-	drawSidebar(cv, &layout.Rect{Col: 0, Row: fullTop, Width: sidebarWidth, Height: rows}, st, vw, pal)
+	drawSidebar(cv, &layout.Rect{Col: 0, Row: fullTop, Width: layout.SidebarWidth, Height: rows}, st, vw, pal)
 
 	if layout.ShowsUpNext(width, height) {
 		panel := layout.Rect{Col: width - upNextWidth, Row: fullTop, Width: upNextWidth, Height: rows}

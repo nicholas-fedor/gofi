@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
 
 // TestBuiltinRows covers the rows of Favorites and Recently played: a favorite's icon, title,
@@ -45,7 +46,7 @@ func TestBuiltinRows(t *testing.T) {
 	assert.True(t, builtinRow(recent, 12, plays[12], &playing).Pending)
 	assert.Equal(t, "source removed", builtinRow(recent, 12, plays[12], &playing).Cells[3])
 
-	short := &albumDetailState{album: recent.album, playlist: true, tracks: recent.tracks[:1], now: recentNow}
+	short := &playlistDetail{album: recent.album, list: albumdetail.List{Tracks: recent.list.Tracks[:1]}, now: recentNow}
 	assert.Empty(t, builtinRow(short, 0, "♪", &playing).Cells[4], "a row whose play has not loaded says nothing")
 }
 
@@ -79,11 +80,11 @@ func TestFavoriteCells(t *testing.T) {
 func TestBuiltinMeta(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "128 tracks  ·  12 albums  ·  5 artists  ·  3 stations", detailMeta(boardFavoritesDetail(t)))
-	assert.Equal(t, "1,204 plays", detailMeta(boardRecentDetail(t)))
+	assert.Equal(t, "128 tracks  ·  12 albums  ·  5 artists  ·  3 stations", playlistMeta(boardFavoritesDetail(t)))
+	assert.Equal(t, "1,204 plays", playlistMeta(boardRecentDetail(t)))
 
 	waiting := boardRecentDetail(t)
-	waiting.loaded = false
+	waiting.list.Loaded = false
 	assert.Empty(t, builtinMeta(waiting))
 
 	one := boardFavoritesDetail(t)

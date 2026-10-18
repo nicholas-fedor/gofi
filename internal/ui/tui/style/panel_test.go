@@ -39,6 +39,31 @@ func TestToolbarCol(t *testing.T) {
 	}
 }
 
+// TestMarkToolbar covers each toolbar segment taking the tag given for it, from the column the
+// toolbar starts at, and the segments past the tags or with a nil tag taking none.
+func TestMarkToolbar(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	area := layout.Rect{Col: 3, Row: 0, Width: 90, Height: 4}
+	spec := Panel{
+		Title: "Albums", Count: "", Footer: "", Background: theme.Background, Menus: nil, CountCells: 6, Dashes: 2,
+		Toolbar: []Segment{
+			{Style: pal.Text, Text: " ≡ List "}, {Style: pal.Text, Text: " ▦ Grid "}, {Style: pal.Text, Text: " more "},
+		},
+		Focused: true,
+	}
+
+	cv := canvas.New(100, 4, pal.Base)
+	MarkToolbar(cv, &area, &spec, []any{"list", nil})
+
+	zones := cv.Zones()
+	require.Len(t, zones, 1)
+	assert.Equal(t, "list", zones[0].Tag)
+	assert.Equal(t, ToolbarCol(&area, &spec), zones[0].Col)
+	assert.Equal(t, canvas.Width(" ≡ List "), zones[0].Width)
+}
+
 // TestDrawPanel covers a panel's rounded border with the title, the count and the footer in it,
 // the inside it returns, and the focus colors, which a blurred palette leaves out.
 func TestDrawPanel(t *testing.T) {

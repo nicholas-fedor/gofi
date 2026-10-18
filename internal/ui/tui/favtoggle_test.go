@@ -15,8 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 )
 
@@ -37,9 +39,9 @@ func TestToggleFavorite(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.files.tracks = detailTracks()
+	r.files.tracks = designtest.DetailTracks()
 	album := r.files.listing[2]
-	r.m.view.shelf.albumList.Cursor = 2
+	drain(t, r.m, clickAlbums(t, r.m.view.albums, albumsview.RowZone{Index: 2}))
 
 	r.key(t, "*")
 
@@ -50,7 +52,7 @@ func TestToggleFavorite(t *testing.T) {
 	assert.Contains(t, splitFrame(r.m)[fullTop+5], "* "+album.Title)
 
 	r.key(t, keymap.Enter)
-	require.NotNil(t, r.m.view.shelf.detail)
+	require.NotNil(t, r.m.view.detail)
 	assert.Contains(t, splitFrame(r.m)[fullTop+2], album.Title+" *", "the detail marks a favorite album")
 
 	r.key(t, "*")

@@ -1,0 +1,216 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"strconv"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+)
+
+// newBoardAlbums returns the Albums view of a design board, listing files as the source with key
+// and name, which offers sorts, in a window width wide and height high. Favorites only is offered,
+// as on every board, and the added times count from the boards' clock. The view has not loaded.
+//
+// Parameters:
+//   - t: the test.
+//   - src: the source the view lists.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - *albumsview.State: the view, showing the source.
+func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *albumsview.State {
+	t.Helper()
+
+	log := zerolog.Nop()
+	set := newSourceSet(t.Context(), []Source{{
+		Browser: src.Browser, Searcher: nil, Err: nil, Key: src.Key, Name: src.Name, Kind: src.Key,
+		Status: StatusUnchecked, InSearch: true, Sorts: src.Sorts,
+	}})
+
+	s := albumsview.New(albumsview.Deps{
+		Lineup: albumsSourceSet{set: set},
+		Ctrl:   mocks.NewMockControls(t),
+		Active: func() *albumsview.Source { return src },
+		Favorites: func(browser sources.Browser, _ string) sources.Browser {
+			return browser
+		},
+		Now:  designtest.BoardNow,
+		Load: nil,
+		Log:  &log,
+	})
+
+	s.Show()
+	s.Resize(listRows(height), mainPanelWidth(width, height), panelHeight(height))
+
+	return s
+}
+
+// boardAlbumsView returns the Albums view of a design board with the pages around the cursor
+// loaded from files, listed as the source with key and name, which offers sorts.
+//
+// Parameters:
+//   - t: the test.
+//   - key: the key of the source.
+//   - name: the display name of the source.
+//   - sorts: the orders the source offers.
+//   - files: the source's albums.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - *albumsview.State: the view.
+func boardAlbumsView(
+	t *testing.T, key, name string, sorts []sources.AlbumSort, files *designtest.AlbumsBrowser, width, height int,
+) *albumsview.State {
+	t.Helper()
+
+	s := newBoardAlbums(t, &albumsview.Source{Browser: files, Key: key, Name: name, Sorts: sorts}, width, height)
+	settleAlbums(t, s, s.Load())
+
+	return s
+}
+
+// localBoardAlbums returns the Albums view of the full layout boards: the local files' albums,
+// loaded around the cursor, with Moon Safari, the third album, under it.
+//
+// Parameters:
+//   - t: the test.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - *albumsview.State: the view.
+func localBoardAlbums(t *testing.T, width, height int) *albumsview.State {
+	t.Helper()
+
+	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
+	s := boardAlbumsView(t, sources.LocalKey, localName, local.AlbumSorts(), files, width, height)
+
+	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: designtest.AlbumsCursor}))
+
+	return s
+}
+
+// clickAlbums hands a click to the Albums view, failing the test when the view does not take it.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - tag: the tag of the zone.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts.
+func clickAlbums(t *testing.T, s *albumsview.State, tag any) tea.Cmd {
+	t.Helper()
+
+	cmd, ok := s.Click(tag)
+	if !ok {
+		t.Fatalf("the Albums view takes %#v", tag)
+	}
+
+	return cmd
+}
+
+// settleAlbums runs cmd and every command it leads to, handing each message to the Albums view,
+// so the pages it asks for land.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - cmd: the command, or nil.
+func settleAlbums(t *testing.T, s *albumsview.State, cmd tea.Cmd) {
+	t.Helper()
+
+	pending := []tea.Cmd{cmd}
+
+	for len(pending) > 0 {
+		next := pending[0]
+		pending = pending[1:]
+
+		if next == nil {
+			continue
+		}
+
+		switch msg := next().(type) {
+		case nil:
+			// The command delivered nothing.
+		case tea.BatchMsg:
+			pending = append(pending, msg...)
+		default:
+			follow, _ := s.Update(msg)
+			pending = append(pending, follow)
+		}
+	}
+}
+
+// pageFailedAlbums returns the Albums view of the board whose sixth page failed: the server's
+// first five pages loaded, as the cursor going to their last row asks for each next one, and the
+// cursor on Disintegration, the third row shown, with the failure on the last row shown.
+//
+// Parameters:
+//   - t: the test.
+//   - src: the board's source, whose browser the view's pages come from in place of its own.
+//   - width: the window width.
+//   - height: the window height.
+//
+// Returns:
+//   - *albumsview.State: the view.
+func pageFailedAlbums(t *testing.T, src *albumsview.Source, width, height int) *albumsview.State {
+	t.Helper()
+
+	files := &designtest.AlbumsBrowser{
+		Listing: designtest.PageFailedAlbums(), Total: sources.TotalUnknown, FailFrom: designtest.PageFailedLoaded,
+	}
+	s := boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
+
+	for range designtest.PageFailedLoaded / paging.DefaultPageSize {
+		cmd, _ := s.Key("G")
+		settleAlbums(t, s, cmd)
+	}
+
+	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: designtest.PageFailedLoaded}))
+	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: 490}))
+
+	return s
+}
+
+// boardSize returns the window size a design board shows, from the size its name ends with, such
+// as 80x24, or 120x36 for a board whose name names none.
+//
+// Parameters:
+//   - board: the board's name.
+//
+// Returns:
+//   - int: the width.
+//   - int: the height.
+func boardSize(board string) (int, int) {
+	for part := range strings.SplitSeq(board, "-") {
+		width, height, ok := strings.Cut(part, "x")
+		if !ok {
+			continue
+		}
+
+		w, errW := strconv.Atoi(width)
+		h, errH := strconv.Atoi(height)
+
+		if errW == nil && errH == nil {
+			return w, h
+		}
+	}
+
+	return layout.FullMinWidth, 36
+}

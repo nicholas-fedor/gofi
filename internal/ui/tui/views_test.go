@@ -203,7 +203,7 @@ func TestSourcesViewInModel(t *testing.T) {
 	m, admin := sourcesModel(t)
 
 	pressAndLoad(t, m, keyRune(']'))
-	require.Equal(t, boardServerName, m.view.shelf.source)
+	require.Equal(t, boardServerName, m.view.albums.Source())
 
 	pressAndLoad(t, m, tabPress(tabSources))
 	assert.Contains(t, plainFrame(m), "/music · ", "the Local card names the music folder")
@@ -225,7 +225,7 @@ func TestSourcesViewInModel(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune('y'))
 	assert.Equal(t, []string{designtest.ServerKey}, admin.Removed)
-	assert.Equal(t, localName, m.view.shelf.source, "the local files take the removed server's place")
+	assert.Equal(t, localName, m.view.albums.Source(), "the local files take the removed server's place")
 	assert.Contains(t, plainFrame(m), "Sources 1 configured")
 	assert.Len(t, m.lineup.participants(), 1, "the search asks the one source left")
 }

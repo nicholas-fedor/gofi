@@ -14,11 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -54,8 +56,8 @@ func TestPlaylistTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			detail := &albumDetailState{playlist: true, album: sources.Album{Source: boardYouTubeKey}}
-			tbl := detailTable(&tt.area, detail, []string{"1", "412"})
+			detail := &playlistDetail{album: sources.Album{Source: boardYouTubeKey}}
+			tbl := playlistTrackTable(&tt.area, []string{"1", "412"}, detail)
 
 			cols, widths := map[string]int{}, map[string]int{}
 			for _, col := range tbl.Columns {
@@ -69,14 +71,11 @@ func TestPlaylistTrackTable(t *testing.T) {
 		})
 	}
 
-	album := detailTable(&tests[0].area, &albumDetailState{}, []string{"1"})
-	assert.Len(t, album.Columns, 3, "an album's detail shows no channel")
-
-	server := detailTable(&tests[0].area, &albumDetailState{playlist: true}, []string{"1"})
+	server := playlistTrackTable(&tests[0].area, []string{"1"}, &playlistDetail{})
 	assert.Equal(t, "Artist", server.Columns[2].Title, "a server's playlist names its artists")
 
-	own := &albumDetailState{playlist: true, entries: []playlists.Entry{{}}}
-	cols := detailTable(&tests[0].area, own, []string{"1"}).Columns
+	own := &playlistDetail{entries: []playlists.Entry{{}}}
+	cols := playlistTrackTable(&tests[0].area, []string{"1"}, own).Columns
 	require.Len(t, cols, 5, "a gofi playlist adds the source")
 	assert.Equal(t, []string{"#", "Title", "Artist", nowplaying.SourceLabel, table.LengthTitle},
 		[]string{cols[0].Title, cols[1].Title, cols[2].Title, cols[3].Title, cols[4].Title})
@@ -93,39 +92,41 @@ func TestPlaylistDetailText(t *testing.T) {
 	t.Parallel()
 
 	detail := likedMusicDetail(t)
-	playing := playlistQueue(detail.tracks, playback.Origin{Source: boardYouTubeKey, Ref: boardLikedRef})[boardPlayingVideo]
+	playing := playlistQueue(detail.list.Tracks, playback.Origin{Source: boardYouTubeKey, Ref: boardLikedRef})[boardPlayingVideo]
 
 	row := detailRow(detail, boardPlayingVideo, "6", &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.Cells)
 	assert.True(t, row.Playing)
 
-	album := &albumDetailState{tracks: detail.tracks}
-	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, detailRow(album, boardPlayingVideo, "6", &playing).Cells)
-
-	assert.Equal(t, "412 videos  ·  27 h 48 min", detailMeta(detail))
-	assert.Equal(t, "1–15 of 412", playlistFooter(detail, detailTrackRows(panelHeight(36))))
+	assert.Equal(t, "412 videos  ·  27 h 48 min", playlistMeta(detail))
+	assert.Equal(t, "1–15 of 412", playlistFooter(detail, albumdetail.TrackRows(panelHeight(36))))
 	assert.Equal(t, loadingVideosCopy, detailLoadingCopy(detail))
-	assert.Equal(t, table.LoadingTracks, detailLoadingCopy(&albumDetailState{}))
+	assert.Equal(t, table.LoadingTracks, detailLoadingCopy(&playlistDetail{}))
 
-	detail.pos = paging.Position{Cursor: 411, Offset: 0}
-	assert.Equal(t, "398–412 of 412", playlistFooter(detail, detailTrackRows(panelHeight(36))), "the range follows the cursor")
+	detail.list.Pos = paging.Position{Cursor: 411, Offset: 0}
+	assert.Equal(t, "398–412 of 412", playlistFooter(detail, albumdetail.TrackRows(panelHeight(36))),
+		"the range follows the cursor")
 
 	items := detail.queue()
 	require.Len(t, items, boardLikedVideos)
 	assert.Equal(t, playlistOrigin(&detail.album), items[0].From)
-	assert.Equal(t, detail.tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
+	assert.Equal(t, detail.list.Tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
 
-	searched := detail.tracks[boardPlayingVideo].Item()
+	searched := detail.list.Tracks[boardPlayingVideo].Item()
 	assert.False(t, detailRow(detail, boardPlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := newAlbumDetail(&sources.Album{Source: boardYouTubeKey, Ref: "PLx", Title: "Mix"}, nil, nil)
-	waiting.playlist = true
+	waiting := newPlaylistDetail(&sources.Album{Source: boardYouTubeKey, Ref: "PLx", Title: "Mix"}, nil, nil)
 
-	assert.Empty(t, detailMeta(waiting), "nothing is known before the videos load")
+	assert.Empty(t, playlistMeta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, playlistFooter(waiting, 15))
 
-	cv := detailCanvas(t, waiting, &playback.State{}, detailPanelWidth, detailPanelHeight)
+	pal := designtest.Palette(t)
+	panel := designtest.DetailPanel()
+	cv := canvas.New(panel.Width, panel.Height, pal.Base)
+	area := layout.Rect{Col: 0, Row: 0, Width: panel.Width, Height: panel.Height}
+
+	drawPlaylistDetail(cv, &area, waiting, &playback.State{}, nil, &favoriteMarks{}, pal)
 	assert.Contains(t, cv.Plain(), style.GlyphLoading+loadingVideosCopy+style.GlyphPending)
 }
 
@@ -145,13 +146,14 @@ func TestPlaylistDetailButtons(t *testing.T) {
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
-	require.NotNil(t, m.view.lists.shelf.detail)
+	require.NotNil(t, m.view.lists.detail)
 
-	cmd := detailPlayZone{shuffle: false}.click(m)
+	cmd, ok := m.playlistDetailClick(albumdetail.PlayZone{Shuffle: false})
+	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
-	cmd, ok := m.view.lists.shelf.detail.key(keymap.AddAlbum)
+	cmd, ok = m.view.lists.detail.key(keymap.AddAlbum)
 	require.True(t, ok)
 	assert.Nil(t, cmd())
 }
@@ -163,14 +165,14 @@ func TestSoundCloudDetailRows(t *testing.T) {
 	t.Parallel()
 
 	likes := sources.Album{Source: boardSoundCloudKey, Ref: "likes", Title: "Likes", Artist: boardSoundCloudUser}
-	detail := newAlbumDetail(&likes, nil, nil)
-	detail.playlist, detail.gone = true, boardAvailability
-	detail.tracks = []sources.Track{
+	detail := newPlaylistDetail(&likes, nil, nil)
+	detail.gone = boardAvailability
+	detail.list.Tracks = []sources.Track{
 		{Source: boardSoundCloudKey, Ref: boardPreviewRef, Title: "Teaser", Artist: "label", Duration: designtest.MinSec(0, 30)},
 		{Source: boardSoundCloudKey, Ref: boardBlockedRef, Title: "Locked Away", Artist: "label", Duration: designtest.MinSec(4, 0)},
 		{Source: boardSoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive", Artist: "coastals"},
 	}
-	detail.loaded = true
+	detail.list.Loaded = true
 
 	preview := detailRow(detail, 0, "1", &playback.Item{})
 	assert.True(t, preview.Pending, "the preview dims")

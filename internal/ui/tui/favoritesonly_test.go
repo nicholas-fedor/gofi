@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -22,7 +23,7 @@ func TestFavoriteAlbums(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.files.tracks = detailTracks()
+	r.files.tracks = designtest.DetailTracks()
 
 	for _, album := range r.files.listing[:3] {
 		r.favor(t, favorites.FromAlbum(&album))
@@ -37,11 +38,11 @@ func TestFavoriteAlbums(t *testing.T) {
 	assert.Equal(t, 3, page.Total, "another source's favorite is left out")
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, r.files.listing[1].Title, page.Items[0].Title)
-	assert.Equal(t, len(detailTracks()), page.Items[0].Tracks)
+	assert.Equal(t, len(designtest.DetailTracks()), page.Items[0].Tracks)
 
 	tracks, err := listing.AlbumTracks(t.Context(), "al")
 	require.NoError(t, err)
-	assert.Len(t, tracks, len(detailTracks()))
+	assert.Len(t, tracks, len(designtest.DetailTracks()))
 
 	r.files.err = errors.New("offline")
 
@@ -75,7 +76,7 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 	require.True(t, r.m.view.sort.open)
 	assert.Contains(t, plainFrame(r.m), "│ "+favoritesOnlyCopy+" │")
 
-	for range r.m.view.sort.orders {
+	for range r.m.view.albums.Orders() {
 		r.key(t, keymap.Down)
 	}
 
@@ -87,14 +88,14 @@ func TestFavoritesOnlyAlbums(t *testing.T) {
 	assert.Contains(t, rows[fullTop+3], "* "+r.files.listing[3].Title)
 
 	r.key(t, keymap.SortMenu)
-	assert.Equal(t, len(r.m.view.sort.orders), r.m.view.sort.cursor, "the menu opens on Favorites only")
+	assert.Equal(t, len(r.m.view.albums.Orders()), r.m.view.sort.cursor, "the menu opens on Favorites only")
 	r.key(t, keymap.Enter)
-	assert.Nil(t, r.m.chooseFavorites(), "Favorites only lists the favorites already")
+	assert.Nil(t, r.m.view.albums.ListFavorites(), "Favorites only lists the favorites already")
 
 	r.key(t, keymap.SortMenu)
 	r.key(t, keymap.Up)
 	r.key(t, keymap.Enter)
-	assert.False(t, r.m.view.sort.favorites)
+	assert.False(t, r.m.view.albums.FavoritesOnly())
 	assert.Contains(t, splitFrame(r.m)[fullTop], "╭─ Albums 1,046 ")
 }
 
@@ -131,7 +132,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 	r.m.opts.Favorites = nil
 	r.m.view.tracks = newTracksView(r.m)
 	assert.Nil(t, r.m.view.tracks.ListFavorites(r.m.tracksSource()), "gofi keeps no favorites")
-	assert.Nil(t, r.m.sortChosen(len(r.m.view.sort.orders)+1+len(r.m.view.sort.orders)))
+	assert.Nil(t, r.m.sortChosen(len(r.m.view.albums.Orders())+1+len(r.m.view.albums.Orders())))
 }
 
 // TestPageOf covers one page of a listing held whole: from its offset up to its limit, every row

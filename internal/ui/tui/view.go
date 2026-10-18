@@ -7,13 +7,13 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/help"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
@@ -25,32 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
-
-// shelf is the state of one listing of album rows and the detail that opens from it: the Albums
-// tab's albums, or the Playlists view's playlists, which its rows hold as albums.
-type shelf struct {
-	// albums holds the rows that have loaded: the albums of the active source, most recently added
-	// first, or the albums of one artist while the artist filter is set, or the playlists of the
-	// Playlists view's source.
-	albums *paging.Window[sources.Album]
-	// detail is the album or playlist detail shown in place of the list, or nil while the list
-	// shows.
-	detail *albumDetailState
-	// source is the display name of the source the rows come from, such as "Local".
-	source string
-	// held is the Ref of the album the cursor goes back to once its row loads, after a scan
-	// listed the local files again, or "" when the cursor stays where it is.
-	held string
-	// grid is the cover grid, which shows in place of the list while it is on.
-	grid albumGrid
-	// albumList is the cursor and scroll position of the list.
-	albumList paging.Position
-	// playlists reports whether the rows are playlists, as the Playlists view's are.
-	playlists bool
-	// creates reports whether the list ends with a row that creates a playlist, as the list of
-	// gofi's own playlists does once it has loaded.
-	creates bool
-}
 
 // view is the TUI state that is not playback state.
 type view struct {
@@ -79,19 +53,22 @@ type view struct {
 	// welcome is the Welcome dialog of the first run, which shows in place of the open tab, or
 	// nil once it closed.
 	welcome *welcomedialog.Dialog
+	// albums is the state of the Albums view: its listing, its cover grid, its order and its
+	// artist filter.
+	albums *albumsview.State
 	// artists is the state of the Artists view: its three columns, their cursors and the column
 	// in focus.
 	artists *artists.State
 	// tracks is the state of the Tracks view: the tracks of the active source, the cursor and the
 	// scroll position.
 	tracks *tracks.State
+	// detail is the album detail, which shows in place of the Albums tab's list while it is open,
+	// or nil while the list shows.
+	detail *albumdetail.State
 	// artwork holds the album covers the art tiles draw, or nil to draw only placeholders.
 	artwork *artwork.Artwork
 	// nextList is the cursor of the Up next panel while it has focus.
 	nextList *queue.State
-	// artist is the artist the Albums tab lists the albums of, or the zero filter for every album
-	// of the active source.
-	artist artistFilter
 	// warm readies the item under the cursor, and an open playlist's first entry, to start
 	// sooner.
 	warm warmState
@@ -112,10 +89,8 @@ type view struct {
 	marks favoriteMarks
 	// menu is the source menu, which opens over the Albums, Artists, Tracks and Playlists panels.
 	menu sourceMenu
-	// sort is the order of the Albums tab's listing, and the sort menu that opens over its panel.
+	// sort is the sort menu that opens over the Albums and Tracks panels.
 	sort sortMenu
-	// shelf is the Albums tab's listing and its album detail.
-	shelf shelf
 	// upNext is how far the wheel has scrolled the Up next panel of wide windows.
 	upNext player.UpNextScroll
 	// tab is the open view of the compact and full layouts. While the Search, Now playing or
@@ -140,10 +115,10 @@ type view struct {
 }
 
 // newView returns the TUI state a model starts with: the Albums tab open with no view in its
-// place, the session's sort orders at their defaults, and the Up next panel following the current
-// entry, and the main panel in focus. The views that drive the model, such as the Search, Queue
-// and Artists views and the Up next panel's cursor, and the album covers, which log through the
-// model, are left nil for [NewModel] to make.
+// place, the sort menu closed, the Up next panel following the current entry, and the main panel
+// in focus. The views that drive the model, such as the Albums, Search, Queue and Artists views
+// and the Up next panel's cursor, and the album covers, which log through the model, are left nil
+// for [NewModel] to make.
 //
 // Parameters:
 //   - ctx: the root context, which the Playlists view works under.
@@ -153,11 +128,6 @@ type view struct {
 //   - view: the state.
 func newView(ctx context.Context, opts *Options) view {
 	return view{
-		shelf: shelf{
-			albums: paging.NewWindow[sources.Album](paging.DefaultPageSize), detail: nil, source: "", held: "",
-			grid:      albumGrid{fetch: nil, size: gridSize{cols: 0, rows: 0}, top: 0, on: false},
-			albumList: paging.Position{Cursor: 0, Offset: 0}, playlists: false, creates: false,
-		},
 		lists:      newPlaylistsState(ctx),
 		now:        time.Now,
 		search:     nil,
@@ -173,11 +143,12 @@ func newView(ctx context.Context, opts *Options) view {
 		scrobble:   newScrobbleState(),
 		artwork:    nil,
 		nowPlaying: nowplaying.State{Output: opts.Output, Open: false},
+		albums:     nil,
 		artists:    nil,
 		tracks:     nil,
+		detail:     nil,
 		help:       help.State{Open: false},
 		warm:       newWarmState(),
-		artist:     artistFilter{ref: "", name: ""},
 		lineup:     nil,
 		menu:       sourceMenu{entries: nil, cursor: 0, open: false},
 		sort:       newSortMenu(),

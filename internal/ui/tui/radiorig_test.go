@@ -82,7 +82,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := &fakeBrowser{listing: designAlbums(), total: designAlbumCount}
+	files := &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}
 	ctrl := mocks.NewMockControls(t)
 	m := NewModel(t.Context(), ctrl, &Options{
 		Sources: []Source{{

@@ -13,48 +13,32 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// boardArtist is the artist the artist albums board lists, whose name is also its local Ref.
-const boardArtist = "Boards of Canada"
-
-// artistAlbums returns the local albums of boardArtist as the artist albums board lists them.
-func artistAlbums() []sources.Album {
-	named := []boardAlbum{
-		{"Music Has the Right to Children", boardArtist, designtest.MinSec(70, 44), 1998},
-		{"In a Beautiful Place Out in the Country", boardArtist, designtest.MinSec(29, 43), 2000},
-		{"Geogaddi", boardArtist, designtest.MinSec(66, 7), 2002},
-		{"The Campfire Headphase", boardArtist, designtest.MinSec(62, 12), 2005},
-		{"Trans Canada Highway", boardArtist, designtest.MinSec(28, 4), 2006},
-		{"Tomorrow’s Harvest", boardArtist, designtest.MinSec(62, 0), 2013},
-	}
-
-	return boardListing(sources.LocalKey, len(named), 0, named)
-}
-
 // artistModel builds an 80x24 model over the local files and one server, with the local artist
-// boardArtist holding count albums, and opens that artist's albums. The local files list 40
+// designtest.AlbumsArtist holding count albums, and opens that artist's albums. The local files list 40
 // albums, which load before the artist opens.
 func artistModel(t *testing.T, count int) (*Model, *fakeBrowser, *fakeBrowser) {
 	t.Helper()
 
 	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
-	files.byArtist = map[string][]sources.Album{boardArtist: boardListing(sources.LocalKey, count, 0, nil)}
+	files.byArtist = map[string][]sources.Album{designtest.AlbumsArtist: boardListing(sources.LocalKey, count, 0, nil)}
 
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))
-	drain(t, m, m.openArtist(&sources.Artist{Source: sources.LocalKey, Ref: boardArtist, Name: boardArtist, Albums: count}))
+	drain(t, m, m.openArtist(&sources.Artist{Source: sources.LocalKey, Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist, Albums: count}))
 
 	return m, files, server
 }
 
-// artistOffsets returns the offsets of the queries for boardArtist's albums, in order.
+// artistOffsets returns the offsets of the queries for designtest.AlbumsArtist's albums, in order.
 func artistOffsets(browser *fakeBrowser) []int {
 	var offsets []int
 
 	for _, q := range browser.queries {
-		if q.Artist == boardArtist {
+		if q.Artist == designtest.AlbumsArtist {
 			offsets = append(offsets, q.Offset)
 		}
 	}
@@ -75,11 +59,11 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Contains(t, plainFrame(m), "1–13 of 1,090")
 
 	pressAndLoad(t, m, keyRune('G'))
-	assert.Equal(t, 1089, m.view.shelf.albumList.Cursor)
+	assert.Equal(t, 1089, m.view.albums.Cursor())
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "one request, at the last offset")
 
 	pressAndLoad(t, m, keyRune('g'))
-	assert.Equal(t, 0, m.view.shelf.albumList.Cursor)
+	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "the first page stays loaded")
 
 	total, ok := m.lineup.total(sources.LocalKey)
@@ -101,7 +85,7 @@ func TestArtistViewBack(t *testing.T) {
 
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
 	assert.False(t, m.view.search.Showing())
-	assert.True(t, m.view.artist.set(), "esc in the search goes back to the artist's albums")
+	assert.NotEmpty(t, m.view.albums.Artist().Ref, "esc in the search goes back to the artist's albums")
 	assert.Contains(t, headerRow(m), "gofi › Albums › Boards of Canada")
 
 	_, gen := m.lineup.generation()
@@ -109,7 +93,7 @@ func TestArtistViewBack(t *testing.T) {
 
 	drain(t, m, send(m, keyCode(tea.KeyEscape)))
 
-	assert.False(t, m.view.artist.set())
+	assert.Empty(t, m.view.albums.Artist().Ref)
 	assert.False(t, m.view.search.Showing())
 
 	_, after := m.lineup.generation()
@@ -132,11 +116,11 @@ func TestArtistViewSourceKeys(t *testing.T) {
 	m, files, server := artistModel(t, 6)
 
 	pressAndLoad(t, m, ctrlKey('r'))
-	assert.True(t, m.view.artist.set())
+	assert.NotEmpty(t, m.view.albums.Artist().Ref)
 	assert.Equal(t, []int{0, 0}, artistOffsets(files), "ctrl+r lists the artist again")
 
 	pressAndLoad(t, m, keyRune(']'))
-	assert.False(t, m.view.artist.set())
+	assert.Empty(t, m.view.albums.Artist().Ref)
 	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, server.queries)
 
 	chosen, _, menuServer := artistModel(t, 6)
@@ -145,7 +129,7 @@ func TestArtistViewSourceKeys(t *testing.T) {
 	send(chosen, keyCode(tea.KeyDown))
 	pressAndLoad(t, chosen, keyCode(tea.KeyEnter))
 
-	assert.False(t, chosen.view.artist.set())
+	assert.Empty(t, chosen.view.albums.Artist().Ref)
 	assert.Equal(t, []sources.AlbumQuery{{Artist: "", Offset: 0, Limit: paging.DefaultPageSize}}, menuServer.queries)
 }
 
@@ -157,9 +141,9 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 	m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
 	_, gen := m.lineup.generation()
 
-	assert.Nil(t, m.openArtist(&sources.Artist{Source: "gone:9", Ref: "ar-1", Name: boardArtist, Albums: 0}))
-	assert.Nil(t, m.openArtist(&sources.Artist{Source: sources.LocalKey, Ref: "", Name: boardArtist, Albums: 0}))
-	assert.False(t, m.view.artist.set())
+	assert.Nil(t, m.openArtist(&sources.Artist{Source: "gone:9", Ref: "ar-1", Name: designtest.AlbumsArtist, Albums: 0}))
+	assert.Nil(t, m.openArtist(&sources.Artist{Source: sources.LocalKey, Ref: "", Name: designtest.AlbumsArtist, Albums: 0}))
+	assert.Empty(t, m.view.albums.Artist().Ref)
 
 	_, after := m.lineup.generation()
 	assert.Equal(t, gen, after)
@@ -170,7 +154,15 @@ func TestOpenArtistNeedsSource(t *testing.T) {
 func TestCrumbsOf(t *testing.T) {
 	t.Parallel()
 
-	artist := artistFilter{ref: "ar-1", name: boardArtist}
+	artist := albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}
+	filtered := newBoardAlbums(t, &albumsview.Source{
+		Browser: listingBrowser(sources.LocalKey, 0, 0), Key: sources.LocalKey, Name: localName, Sorts: nil,
+	}, 120, 36)
+	filtered.Filter(artist)
+
+	every := newBoardAlbums(t, &albumsview.Source{
+		Browser: listingBrowser(sources.LocalKey, 0, 0), Key: sources.LocalKey, Name: localName, Sorts: nil,
+	}, 120, 36)
 
 	// tests lists each view with its breadcrumb.
 	tests := []struct {
@@ -181,10 +173,10 @@ func TestCrumbsOf(t *testing.T) {
 		// want is the breadcrumb after the app name.
 		want []string
 	}{
-		{name: "search", vw: view{search: shownSearch(t), tab: tabAlbums, artist: artist}, want: []string{"Search"}},
-		{name: "artist", vw: view{tab: tabAlbums, artist: artist}, want: []string{"Albums", boardArtist}},
-		{name: "other tab", vw: view{tab: tabTracks, artist: artist}, want: []string{"Tracks"}},
-		{name: "albums", vw: view{tab: tabAlbums}, want: []string{"Albums"}},
+		{name: "search", vw: view{search: shownSearch(t), tab: tabAlbums, albums: filtered}, want: []string{"Search"}},
+		{name: "artist", vw: view{tab: tabAlbums, albums: filtered}, want: []string{"Albums", designtest.AlbumsArtist}},
+		{name: "other tab", vw: view{tab: tabTracks, albums: filtered}, want: []string{"Tracks"}},
+		{name: "albums", vw: view{tab: tabAlbums, albums: every}, want: []string{"Albums"}},
 	}
 
 	for _, tt := range tests {
@@ -219,7 +211,7 @@ func TestSearchOpensArtist(t *testing.T) {
 
 	assert.False(t, m.view.search.Showing())
 	assert.Equal(t, tabAlbums, m.view.tab)
-	assert.Equal(t, artistFilter{ref: "ar-1", name: boardArtist}, m.view.artist)
+	assert.Equal(t, albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}, m.view.albums.Artist())
 	assert.True(t, m.view.search.Holds(), "the search keeps its results")
 
 	src, ok := m.lineup.active()
@@ -244,7 +236,7 @@ func TestSearchOpensArtist(t *testing.T) {
 
 	assert.True(t, m.view.search.Showing())
 	assert.False(t, m.view.search.Typing())
-	assert.False(t, m.view.artist.set())
+	assert.Empty(t, m.view.albums.Artist().Ref)
 
 	artist, ok := m.view.search.FocusedArtist()
 	require.True(t, ok)
