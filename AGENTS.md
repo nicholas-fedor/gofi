@@ -69,7 +69,7 @@ task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), bett
 - `internal/playback` owns all playback state in one goroutine.
 - Commands are method calls that send on a command channel and wait for a reply.
 - State goes out as versioned, immutable snapshots. `Subscribe(ctx)` delivers the latest snapshot only (1-slot, drops stale).
-- The TUI, IPC server and integrations (MPRIS, scrobbling, notifications) are subscribers. They never mutate playback state directly, and no other package keeps its own copy of it.
+- The TUI, IPC server and integrations (MPRIS, the tray icon, the Plasma widget, scrobbling, notifications) are subscribers. They never mutate playback state directly, and no other package keeps its own copy of it.
 
 ### 7. Audio Thread Rules
 

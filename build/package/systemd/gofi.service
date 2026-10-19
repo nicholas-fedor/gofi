@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # systemd user unit for gofi serve, which runs the player in the background without the TUI.
-# Start it with systemctl --user start gofi, or enable it to start with the desktop session.
+# Start it with systemctl --user start gofi, or enable it to start with the desktop session. The
+# Plasma widget's Start gofi button starts it through D-Bus, which names it in
+# com.nickfedor.Gofi1.service, and it is ready once it owns that name.
 
 [Unit]
 Description=gofi music player
@@ -11,7 +13,8 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-Type=exec
+Type=dbus
+BusName=com.nickfedor.Gofi1
 ExecStart=/usr/bin/gofi serve
 Restart=on-failure
 RestartSec=5s

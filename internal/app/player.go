@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
+	"github.com/nicholas-fedor/gofi/internal/desktop/widget"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -127,6 +128,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 
 	follow(ctx, &wg, sess, ctrl, srcs, feed, log)
 	wg.Go(func() { mpris.Follow(ctx, ctrl, art.Path, app, log) })
+	wg.Go(func() { widget.Follow(ctx, ctrl, art.Path, app, log) })
 
 	started := &player{
 		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.FFmpeg, run.events, log),

@@ -38,6 +38,9 @@ vars:
     sh: echo "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
   APPDIR:
     sh: echo "${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+  DBUSDIR:
+    sh: echo "${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
+  BUS_NAME: com.nickfedor.Gofi1
   # The packaged unit names /usr/bin. A user install points it at BINDIR.
   RENDER: sed -e 's|/usr/bin/gofi|{{.BINDIR}}/gofi|g'
 
@@ -55,7 +58,7 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/gofi{{exeExt}} .
 
   install:
-    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service, icon and app entry on Linux"
+    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon and app entry on Linux"
     env:
       CGO_ENABLED: "0"
     cmds:
@@ -68,22 +71,28 @@ tasks:
         platforms: [linux]
       - cmd: mkdir -p "{{.APPDIR}}" && {{.RENDER}} build/package/applications/gofi.desktop > "{{.APPDIR}}/gofi.desktop"
         platforms: [linux]
+      - cmd: mkdir -p "{{.DBUSDIR}}" && {{.RENDER}} build/package/dbus/{{.BUS_NAME}}.service > "{{.DBUSDIR}}/{{.BUS_NAME}}.service"
+        platforms: [linux]
       - cmd: systemctl --user daemon-reload
+        platforms: [linux]
+      - cmd: busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null
         platforms: [linux]
       - cmd: systemctl --user try-restart gofi.service
         platforms: [linux]
 
   uninstall:
-    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service, icon and app entry on Linux"
+    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon and app entry on Linux"
     cmds:
       - cmd: systemctl --user disable --now gofi.service
         platforms: [linux]
         ignore_error: true
-      - cmd: rm -f "{{.UNITDIR}}/gofi.service"
+      - cmd: rm -f "{{.UNITDIR}}/gofi.service" "{{.DBUSDIR}}/{{.BUS_NAME}}.service"
         platforms: [linux]
       - cmd: rm -f "{{.ICONDIR}}"/*/apps/gofi.png "{{.ICONDIR}}/scalable/apps/gofi.svg" "{{.APPDIR}}/gofi.desktop"
         platforms: [linux]
       - cmd: systemctl --user daemon-reload
+        platforms: [linux]
+      - cmd: busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null
         platforms: [linux]
       - rm -f "{{.BINDIR}}/gofi{{exeExt}}"
 
