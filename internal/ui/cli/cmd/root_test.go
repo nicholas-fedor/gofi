@@ -44,7 +44,7 @@ func refusePlayer(t *testing.T) Player {
 func TestNewRootCmd(t *testing.T) {
 	t.Parallel()
 
-	root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
+	root := NewRootCmd(accounts.Connector{}, refusePlayer(t), refusePlayer(t))
 
 	assert.Equal(t, "gofi", root.Use)
 	assert.True(t, root.SilenceUsage)
@@ -76,7 +76,7 @@ func TestRootRejects(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
+			root := NewRootCmd(accounts.Connector{}, refusePlayer(t), refusePlayer(t))
 			root.SetArgs(tt.args)
 			root.SetOut(io.Discard)
 			root.SetErr(io.Discard)
@@ -94,7 +94,7 @@ func TestRootHelp(t *testing.T) {
 
 	var out bytes.Buffer
 
-	root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
+	root := NewRootCmd(accounts.Connector{}, refusePlayer(t), refusePlayer(t))
 	root.SetArgs([]string{"--help"})
 	root.SetOut(&out)
 	root.SetErr(io.Discard)
@@ -111,7 +111,7 @@ func TestRootRunsSubcommand(t *testing.T) {
 
 	var out bytes.Buffer
 
-	root := NewRootCmd(accounts.Connector{}, refusePlayer(t))
+	root := NewRootCmd(accounts.Connector{}, refusePlayer(t), refusePlayer(t))
 	root.SetArgs([]string{"version"})
 	root.SetOut(&out)
 
@@ -130,7 +130,7 @@ func TestRootStartsPlayer(t *testing.T) {
 		dataDir, logLevel = dir, level
 
 		return nil
-	})
+	}, refusePlayer(t))
 	root.SetArgs([]string{"--data-dir", "/srv/gofi", "--debug"})
 	root.SetOut(io.Discard)
 	root.SetErr(io.Discard)

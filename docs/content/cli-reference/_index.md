@@ -93,6 +93,7 @@ gofi [command]
 | [gofi scrobble logout](/cli-reference/scrobble/logout/) | Unlink a service and drop the plays waiting for it |
 | [gofi scrobble status](/cli-reference/scrobble/status/) | Show which services are linked and how many plays wait for each |
 | [gofi seek](/cli-reference/seek/) | Seek to a position such as 1:30, or by an offset such as +10s |
+| [gofi serve](/cli-reference/serve/) | Run gofi in the background without the TUI |
 | [gofi shuffle](/cli-reference/shuffle/) | Turn shuffle on or off, or flip it |
 | [gofi source](/cli-reference/source/) | Add, edit, list, test and remove music servers, YouTube and SoundCloud, and choose what search asks |
 | [gofi source add](/cli-reference/source/add/) | Add a music server |

@@ -31,10 +31,11 @@ type Player func(ctx context.Context, dataDir, logLevel string) error
 // Parameters:
 //   - connector: builds the music servers of the user's accounts, for source test.
 //   - play: builds and runs the player when the root command runs without a subcommand.
+//   - serve: builds and runs the player without the TUI, for gofi serve.
 //
 // Returns:
 //   - The configured root command.
-func NewRootCmd(connector accounts.Connector, play Player) *cobra.Command {
+func NewRootCmd(connector accounts.Connector, play, serve Player) *cobra.Command {
 	rootCmd := &cobra.Command{
 		Use:           "gofi",
 		Short:         "Terminal music player",
@@ -55,7 +56,7 @@ func NewRootCmd(connector accounts.Connector, play Player) *cobra.Command {
 		return play(cmd.Context(), flags.DataDir, flags.Level())
 	}
 
-	registerCmds(rootCmd, flags, connector)
+	registerCmds(rootCmd, flags, connector, serve)
 
 	return rootCmd
 }

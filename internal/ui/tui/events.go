@@ -21,6 +21,18 @@ type Events struct {
 	send func(tea.Msg)
 }
 
+// NewDiscardEvents returns the events of a gofi that runs without the TUI, such as gofi serve.
+// Nothing shows the changes, so each one is dropped at once.
+//
+// Returns:
+//   - *Events: the events, which never wait.
+func NewDiscardEvents() *Events {
+	ready := make(chan struct{})
+	close(ready)
+
+	return &Events{ready: ready, send: nil}
+}
+
 // NewEvents returns the events of a TUI that is not running yet.
 //
 // Returns:
@@ -93,11 +105,14 @@ func (e *Events) attach(send func(tea.Msg)) {
 	close(e.ready)
 }
 
-// tell hands msg to the program once it is attached.
+// tell hands msg to the program once it is attached, or drops it when the events discard.
 //
 // Parameters:
 //   - msg: the message.
 func (e *Events) tell(msg tea.Msg) {
 	<-e.ready
-	e.send(msg)
+
+	if e.send != nil {
+		e.send(msg)
+	}
 }

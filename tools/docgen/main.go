@@ -80,7 +80,7 @@ func document(out string) error {
 	}
 
 	// The reference documents the commands without running them, so no player is built.
-	tree := cmd.NewRootCmd(accounts.Connector{}, nil)
+	tree := cmd.NewRootCmd(accounts.Connector{}, nil, nil)
 	tree.InitDefaultCompletionCmd()
 
 	return generate(tree, out)

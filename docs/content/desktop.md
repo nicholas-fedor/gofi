@@ -1,12 +1,27 @@
 ---
 title: Desktop integration
-description: MPRIS media controls, playerctl and desktop notifications on Linux
+description: The background service, MPRIS media controls, playerctl and desktop notifications on Linux
 weight: 5
 ---
 
 On Linux, the running gofi joins your desktop session: it is an MPRIS player, so media keys, desktop widgets and `playerctl` control it, and it shows a notification when the track changes. Both need a D-Bus session bus, which every Linux desktop runs. macOS and Windows have neither, and gofi plays on without them.
 
-Both run only while the TUI does. `gofi doctor` checks them, as [Troubleshooting](/troubleshooting/#gofi-doctor) explains.
+Both run while gofi does, with the TUI or as the [background service](#background-service). `gofi doctor` checks them, as [Troubleshooting](/troubleshooting/#gofi-doctor) explains.
+
+## Background service
+
+`gofi serve` runs gofi without the TUI. Playback, the media controls, notifications, scrobbling and the [remote control commands](/remote-control/) keep working with no terminal open. On Linux, `task install` also installs a systemd user unit that runs it:
+
+```bash
+systemctl --user start gofi     # start it now
+systemctl --user enable gofi    # start it with your desktop session from now on
+systemctl --user stop gofi      # stop it
+journalctl --user -u gofi       # what it printed
+```
+
+gofi still writes its own [log](/files/#logs). The service runs with the environment of your systemd user session, which KDE Plasma and GNOME fill from the desktop session, so ffmpeg and yt-dlp must be on that `PATH`.
+
+The service holds the data directory, so `gofi` with the TUI reports that gofi is already running while it runs. Stop the service before you open the TUI.
 
 ## Media controls (MPRIS)
 

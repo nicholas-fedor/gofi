@@ -1,0 +1,66 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e"
+)
+
+// TestServe covers gofi serve, which runs the player with no terminal: the gofi commands play
+// a folder, list the queue it filled and skip through it, a second gofi serve is refused while
+// the first holds the data directory, and SIGTERM, as systemd stops the service, ends it
+// cleanly.
+func TestServe(t *testing.T) {
+	t.Parallel()
+
+	sb, err := e2e.NewSandbox(binary, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
+
+	require.NoError(t, e2e.SeedLibrary(t.Context(), sb, e2e.DefaultLibrary()))
+
+	svc, err := sb.Serve(t.Context())
+	require.NoError(t, err)
+
+	stopped := false
+
+	t.Cleanup(func() {
+		if !stopped {
+			assert.NoError(t, svc.Stop())
+		}
+	})
+
+	out, err := sb.Run(t.Context(), "", "status")
+	require.NoError(t, err)
+	assert.Contains(t, out, "nothing queued")
+
+	_, err = sb.Run(t.Context(), "", "play", sb.Music)
+	require.NoError(t, err)
+
+	out, err = sb.Run(t.Context(), "", "queue")
+	require.NoError(t, err)
+	assert.Contains(t, out, "Angel")
+
+	_, err = sb.Run(t.Context(), "", "next")
+	require.NoError(t, err)
+
+	out, err = sb.Run(t.Context(), "", "status")
+	require.NoError(t, err)
+	assert.NotContains(t, out, "nothing queued")
+
+	out, err = sb.Run(t.Context(), "", "serve")
+	require.Error(t, err)
+	assert.Contains(t, out, "already running")
+
+	stopped = true
+
+	require.NoError(t, svc.Stop())
+}

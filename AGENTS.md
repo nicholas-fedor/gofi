@@ -105,7 +105,7 @@ The oto context is opened once per process. Tracks with a different sample rate 
 
 ### 11. Single Instance and IPC
 
-- The running `gofi` holds a file lock and owns the TUI, playback, DB writer and IPC socket.
+- The running `gofi`, with the TUI or as `gofi serve` without it, holds a file lock and owns playback, the DB writer and the IPC socket.
 - CLI commands that change state are thin IPC clients (NDJSON, JSON-RPC 2.0 shaped, versioned handshake). With no instance running, DB-writing commands take the same lock first.
 
 ### 12. XDG Only
@@ -123,7 +123,7 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 
 - `main.go` only calls `app.Run()`. No logic, no signals.
 - `internal/app` is the composition root. `Run` sets up the signals, the root context and the exit code. The rest of the package only constructs: it calls each package's constructor in order and hands the results to the packages that need them (the session, the log, the source registry, the playback controller and its followers, the keepers, the IPC server, then `tui.New` and `tui.Run`). It exports nothing but `Run`, holds no adapters, interface implementations or helpers, and nothing imports it but `main.go`. If a function in `internal/app` would need a unit test for its behaviour, it belongs in a domain package.
-- The command tree gets the player from `internal/app` as a `cmd.Player` func, which the root command calls only when it runs without a subcommand. No `cmd` package builds the player itself.
+- The command tree gets the player from `internal/app` as two `cmd.Player` funcs: one the root command calls only when it runs without a subcommand, and one `gofi serve` calls to run it without the TUI. No `cmd` package builds the player itself.
 - Each `internal/ui/cli/cmd/<command>` package holds one whole command. Its `command.go` holds only the cobra definitions, and its other files implement the subcommands, one per file, named for the subcommand. Domain logic lives in the domain packages. All flags live in `internal/ui/cli/flags/<command>`.
 - Commands reach the data directory through `internal/ui/cli/owner` (read-only, under the instance lock, or through the running gofi), print through `internal/ui/cli/output`, ask through `internal/ui/cli/confirm`, and format counts and times through `internal/ui/format`. They keep no local copies of these.
 - `version`, `help` and `config` never open audio or the TUI: `internal/app` builds the player only inside the `cmd.Player` the root command calls.

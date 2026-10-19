@@ -1,0 +1,38 @@
+# Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# systemd user unit for gofi serve, which runs the player in the background without the TUI.
+# Start it with systemctl --user start gofi, or enable it to start with the desktop session.
+
+[Unit]
+Description=gofi music player
+Documentation=https://gofi.nickfedor.com/
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/gofi serve
+Restart=on-failure
+RestartSec=5s
+Slice=app.slice
+
+# Light sandboxing only. gofi reads music anywhere under the home directory and on network
+# mounts, writes its own data, settings, cache and state, runs ffmpeg and yt-dlp, and talks to
+# the session bus, the sound server and the music servers.
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=graphical-session.target

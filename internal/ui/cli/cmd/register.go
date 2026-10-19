@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/podcast"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/serve"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/version"
@@ -31,7 +32,8 @@ import (
 //   - rootCmd: the root command.
 //   - rootFlags: the root flags.
 //   - connector: builds the music servers source test logs in to.
-func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accounts.Connector) {
+//   - service: builds and runs the player without the TUI, for gofi serve.
+func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accounts.Connector, service Player) {
 	rootCmd.AddCommand(
 		auth.NewCommand(rootFlags),
 		config.NewCommand(rootFlags),
@@ -44,6 +46,7 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accou
 		podcast.NewCommand(rootFlags),
 		radio.NewCommand(rootFlags),
 		scrobble.NewCommand(rootFlags),
+		serve.NewCommand(rootFlags, serve.Service(service)),
 		source.NewCommand(rootFlags, connector),
 		theme.NewCommand(rootFlags),
 		version.NewCommand(),

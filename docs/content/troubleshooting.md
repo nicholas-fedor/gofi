@@ -134,11 +134,11 @@ They need Linux and a D-Bus session bus. `gofi doctor` shows whether gofi finds 
 
 ### gofi says it is already running
 
-Only one gofi runs per data directory. A second `gofi` prints `gofi: start player: already running (data directory ...)`. Use the [remote control commands](/remote-control/) to control the one that runs, or switch to its terminal. If no gofi runs and it still says so, check for a gofi in another terminal, a tmux session or another login.
+Only one gofi runs per data directory. A second `gofi` prints `gofi: start player: already running (data directory ...)`. Use the [remote control commands](/remote-control/) to control the one that runs, or switch to its terminal. If no gofi runs and it still says so, check for a gofi in another terminal, a tmux session or another login, and for the [background service](/desktop/#background-service) with `systemctl --user status gofi`.
 
 ### Commands say gofi is not running
 
-The playback commands need the TUI to be running, and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the same `--data-dir` to the commands as to the gofi you started. `gofi: socket path too long` means the socket's path is too long for a Unix socket. On Linux and macOS, gofi then puts the socket in `$TMPDIR/gofi-<uid>`, as [The socket](/remote-control/#the-socket) explains, so this shows only when that path is too long as well. On other systems, the folder that holds the socket has too long a path.
+The playback commands need gofi to be running, with the TUI or as the [background service](/desktop/#background-service), and print `gofi: gofi is not running` otherwise. Each data directory has its own socket, so pass the same `--data-dir` to the commands as to the gofi you started. `gofi: socket path too long` means the socket's path is too long for a Unix socket. On Linux and macOS, gofi then puts the socket in `$TMPDIR/gofi-<uid>`, as [The socket](/remote-control/#the-socket) explains, so this shows only when that path is too long as well. On other systems, the folder that holds the socket has too long a path.
 
 ### The database was created by a newer gofi
 

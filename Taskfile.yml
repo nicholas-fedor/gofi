@@ -28,6 +28,12 @@ vars:
   # toolchain exists, such as the Windows CI runners.
   RACE:
     sh: echo "${GOFI_RACE--race}"
+  BINDIR:
+    sh: b="$(go env GOBIN)"; echo "${b:-$(go env GOPATH)/bin}"
+  UNITDIR:
+    sh: echo "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  # The packaged unit names /usr/bin. A user install points it at BINDIR.
+  RENDER: sed -e 's|/usr/bin/gofi|{{.BINDIR}}/gofi|g'
 
 tasks:
   default:
@@ -43,21 +49,31 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/gofi{{exeExt}} .
 
   install:
-    desc: "Install gofi to $GOBIN (or $GOPATH/bin)"
+    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service on Linux"
     env:
       CGO_ENABLED: "0"
     cmds:
       - go install -trimpath -ldflags "{{.LDFLAGS}}" .
+      - cmd: mkdir -p "{{.UNITDIR}}"
+        platforms: [linux]
+      - cmd: '{{.RENDER}} build/package/systemd/gofi.service > "{{.UNITDIR}}/gofi.service"'
+        platforms: [linux]
+      - cmd: systemctl --user daemon-reload
+        platforms: [linux]
+      - cmd: systemctl --user try-restart gofi.service
+        platforms: [linux]
 
   uninstall:
-    desc: "Remove gofi from $GOBIN (or $GOPATH/bin)"
-    vars:
-      BIN:
-        sh: go env GOBIN
-      GOPATH:
-        sh: go env GOPATH
+    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service on Linux"
     cmds:
-      - rm -f "{{if .BIN}}{{.BIN}}{{else}}{{.GOPATH}}/bin{{end}}/gofi{{exeExt}}"
+      - cmd: systemctl --user disable --now gofi.service
+        platforms: [linux]
+        ignore_error: true
+      - cmd: rm -f "{{.UNITDIR}}/gofi.service"
+        platforms: [linux]
+      - cmd: systemctl --user daemon-reload
+        platforms: [linux]
+      - rm -f "{{.BINDIR}}/gofi{{exeExt}}"
 
   update:
     desc: "Update every dependency to its latest release and tidy go.mod"

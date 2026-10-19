@@ -66,3 +66,18 @@ func TestEventsWait(t *testing.T) {
 
 	assert.Equal(t, stationsChangedMsg{}, <-sent)
 }
+
+// TestDiscardEvents covers the events of a gofi with no TUI, which drop each change at once
+// rather than waiting for a program that never runs.
+func TestDiscardEvents(t *testing.T) {
+	t.Parallel()
+
+	events := NewDiscardEvents()
+	status := watch.Status{Folders: nil, PollEvery: 0, Watching: false}
+
+	assert.NotPanics(t, func() {
+		events.StationsChanged()
+		events.ScanProgress(10, true)
+		events.WatchStatus(status)
+	})
+}

@@ -18,7 +18,7 @@ func TestRegisterCmds(t *testing.T) {
 	t.Parallel()
 
 	rootCmd := &cobra.Command{Use: "gofi"}
-	registerCmds(rootCmd, &root.Flags{}, accounts.Connector{})
+	registerCmds(rootCmd, &root.Flags{}, accounts.Connector{}, nil)
 
 	names := make([]string, 0, len(rootCmd.Commands()))
 	for _, sub := range rootCmd.Commands() {
@@ -27,7 +27,7 @@ func TestRegisterCmds(t *testing.T) {
 
 	assert.ElementsMatch(t, []string{
 		"auth", "config", "debug", "doctor", "favorite", "history", "library", "playlist", "podcast", "radio",
-		"scrobble", "source", "theme", "version",
+		"scrobble", "serve", "source", "theme", "version",
 		"play", "pause", "resume", "toggle", "stop", "next", "prev", "seek", "volume", "repeat",
 		"shuffle", "status", "queue",
 	}, names)
