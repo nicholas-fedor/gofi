@@ -1,0 +1,54 @@
+---
+name: Lint Packaging
+
+on:
+  workflow_call:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read # Set default read-only permissions
+
+jobs:
+  qml:
+    name: Lint the Plasma Widget
+    runs-on: ubuntu-latest
+    # Arch ships the current Plasma 6, whose QML modules the widget imports. Ubuntu's runners do not.
+    # Harden-Runner does not support container jobs, so this job runs without it.
+    container:
+      image: archlinux:latest@sha256:e43f1fd80e073992c5f173efbbbf65144170bf60aeb7369940087d63eacea8f4
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # qmllint reads only the modules' type files, so the KDE packages skip their dependencies.
+      - name: Install qmllint and the Plasma QML Modules
+        run: |
+          pacman -Syu --noconfirm --needed qt6-declarative
+          pacman -Sdd --noconfirm --needed kirigami libplasma plasma-workspace
+
+      - name: Run qmllint
+        # i18n() is injected by Plasma at runtime, so unqualified-access warnings are noise.
+        run: /usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml --unqualified disable --max-warnings 0 plasmoid/contents/ui/*.qml
+
+  goreleaser:
+    name: Check the Release Configuration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the Runner (Step Security)
+        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the GoReleaser Configuration
+        uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: check --config build/goreleaser/goreleaser.yaml

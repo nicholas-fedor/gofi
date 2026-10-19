@@ -6,14 +6,18 @@ on:
   pull_request:
     paths:
       - .github/workflows/lint.yaml
+      - .github/workflows/lint-packaging.yaml
       - .github/workflows/pull-request.yaml
       - .github/workflows/test.yaml
       - build/golangci-lint/**
+      - build/goreleaser/**
+      - build/package/**
       - internal/**
       - tools/**
       - go.mod
       - go.sum
       - main.go
+      - plasmoid/**
       - Taskfile.yml
 
 permissions:
@@ -23,6 +27,12 @@ jobs:
   lint:
     name: Lint
     uses: ./.github/workflows/lint.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
+    permissions:
+      contents: read # For code checkout
+
+  lint-packaging:
+    name: Lint Packaging
+    uses: ./.github/workflows/lint-packaging.yaml # zizmor: ignore[self-repository] actionlint rejects $/ until rhysd/actionlint#711
     permissions:
       contents: read # For code checkout
 
