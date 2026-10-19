@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -47,72 +48,6 @@ type MockSettingReader_Expecter struct {
 
 func (_m *MockSettingReader) EXPECT() *MockSettingReader_Expecter {
 	return &MockSettingReader_Expecter{mock: &_m.Mock}
-}
-
-// Bool provides a mock function for the type MockSettingReader
-func (_mock *MockSettingReader) Bool(ctx context.Context, key string) (bool, error) {
-	ret := _mock.Called(ctx, key)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Bool")
-	}
-
-	var r0 bool
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (bool, error)); ok {
-		return returnFunc(ctx, key)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) bool); ok {
-		r0 = returnFunc(ctx, key)
-	} else {
-		r0 = ret.Get(0).(bool)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, key)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockSettingReader_Bool_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Bool'
-type MockSettingReader_Bool_Call struct {
-	*mock.Call
-}
-
-// Bool is a helper method to define mock.On call
-//   - ctx context.Context
-//   - key string
-func (_e *MockSettingReader_Expecter) Bool(ctx any, key any) *MockSettingReader_Bool_Call {
-	return &MockSettingReader_Bool_Call{Call: _e.mock.On("Bool", ctx, key)}
-}
-
-func (_c *MockSettingReader_Bool_Call) Run(run func(ctx context.Context, key string)) *MockSettingReader_Bool_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockSettingReader_Bool_Call) Return(b bool, err error) *MockSettingReader_Bool_Call {
-	_c.Call.Return(b, err)
-	return _c
-}
-
-func (_c *MockSettingReader_Bool_Call) RunAndReturn(run func(ctx context.Context, key string) (bool, error)) *MockSettingReader_Bool_Call {
-	_c.Call.Return(run)
-	return _c
 }
 
 // Changes provides a mock function for the type MockSettingReader
@@ -164,6 +99,72 @@ func (_c *MockSettingReader_Changes_Call) Return(valCh <-chan struct{}) *MockSet
 }
 
 func (_c *MockSettingReader_Changes_Call) RunAndReturn(run func(ctx context.Context) <-chan struct{}) *MockSettingReader_Changes_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Get provides a mock function for the type MockSettingReader
+func (_mock *MockSettingReader) Get(ctx context.Context, key string) (settings.Value, error) {
+	ret := _mock.Called(ctx, key)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Get")
+	}
+
+	var r0 settings.Value
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (settings.Value, error)); ok {
+		return returnFunc(ctx, key)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) settings.Value); ok {
+		r0 = returnFunc(ctx, key)
+	} else {
+		r0 = ret.Get(0).(settings.Value)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, key)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockSettingReader_Get_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Get'
+type MockSettingReader_Get_Call struct {
+	*mock.Call
+}
+
+// Get is a helper method to define mock.On call
+//   - ctx context.Context
+//   - key string
+func (_e *MockSettingReader_Expecter) Get(ctx any, key any) *MockSettingReader_Get_Call {
+	return &MockSettingReader_Get_Call{Call: _e.mock.On("Get", ctx, key)}
+}
+
+func (_c *MockSettingReader_Get_Call) Run(run func(ctx context.Context, key string)) *MockSettingReader_Get_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSettingReader_Get_Call) Return(value settings.Value, err error) *MockSettingReader_Get_Call {
+	_c.Call.Return(value, err)
+	return _c
+}
+
+func (_c *MockSettingReader_Get_Call) RunAndReturn(run func(ctx context.Context, key string) (settings.Value, error)) *MockSettingReader_Get_Call {
 	_c.Call.Return(run)
 	return _c
 }

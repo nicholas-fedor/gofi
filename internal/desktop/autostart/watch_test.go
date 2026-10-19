@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -116,33 +117,32 @@ func watchUnit(t *testing.T, cfg SettingReader, unit Unit, log *zerolog.Logger) 
 	})
 }
 
-// waitCalls waits until the unit was asked for want.
-func waitCalls(t *testing.T, unit *fakeUnit, want ...string) {
+// waitUnit waits until cond holds for the unit, failing the test after a while.
+func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) bool) {
 	t.Helper()
 
-	require.Eventually(t, func() bool { return assert.ObjectsAreEqual(want, unit.made()) },
-		5*time.Second, 5*time.Millisecond, "the unit is asked for %v, not %v", want, unit.made())
+	require.Eventually(t, func() bool {
+		unit.mu.Lock()
+		defer unit.mu.Unlock()
+
+		return cond(unit)
+	}, 5*time.Second, 5*time.Millisecond, what)
 }
 
-// TestWatch covers the setting reaching the unit: off at startup disables a unit enabled by
-// hand, on enables it, a change of another setting asks nothing, and a failed enable is tried
-// again on the next change.
+// TestWatch covers the setting reaching the unit: on at startup enables a unit left disabled,
+// and off disables it, after a failed disable is tried again on the next change.
 func TestWatch(t *testing.T) {
 	t.Parallel()
 
 	cfg := newSettings(t)
-	unit := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: true}
+	unit := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
 	log := zerolog.Nop()
-
-	watchUnit(t, cfg, unit, &log)
-	waitCalls(t, unit, "disable")
 
 	_, err := cfg.Set(t.Context(), settingKey, []string{"true"})
 	require.NoError(t, err)
-	waitCalls(t, unit, "disable", "enable")
 
-	_, err = cfg.Set(t.Context(), "ui.mouse", []string{"false"})
-	require.NoError(t, err)
+	watchUnit(t, cfg, unit, &log)
+	waitUnit(t, unit, "the unit is enabled", func(u *fakeUnit) bool { return u.enabled })
 
 	unit.mu.Lock()
 	unit.changeErr = errBus
@@ -150,15 +150,40 @@ func TestWatch(t *testing.T) {
 
 	_, err = cfg.Set(t.Context(), settingKey, []string{"false"})
 	require.NoError(t, err)
-	waitCalls(t, unit, "disable", "enable", "disable")
+	waitUnit(t, unit, "a disable is tried", func(u *fakeUnit) bool { return slices.Contains(u.calls, "disable") })
 
 	unit.mu.Lock()
 	unit.changeErr = nil
 	unit.mu.Unlock()
 
-	_, err = cfg.Set(t.Context(), "ui.mouse", []string{"true"})
+	_, err = cfg.Set(t.Context(), "ui.mouse", []string{"false"})
 	require.NoError(t, err)
-	waitCalls(t, unit, "disable", "enable", "disable", "disable")
+	waitUnit(t, unit, "the unit is disabled", func(u *fakeUnit) bool { return !u.enabled })
+	assert.Equal(t, "enable", unit.made()[0])
+}
+
+// TestWatchUnset covers a setting left off, which leaves a unit enabled by hand as it is at
+// startup, and disables it once the setting goes on and off again.
+func TestWatchUnset(t *testing.T) {
+	t.Parallel()
+
+	cfg := newSettings(t)
+	unit := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: true}
+	log := zerolog.Nop()
+
+	w := watcher{cfg: cfg, unit: unit, log: &log, applied: false, have: false}
+	w.apply(t.Context())
+	assert.Empty(t, unit.made())
+
+	_, err := cfg.Set(t.Context(), settingKey, []string{"true"})
+	require.NoError(t, err)
+	w.apply(t.Context())
+
+	_, err = cfg.Set(t.Context(), settingKey, []string{"false"})
+	require.NoError(t, err)
+	w.apply(t.Context())
+
+	assert.Equal(t, []string{"disable"}, unit.made(), "the unit was enabled already when the setting went on")
 }
 
 // TestWatchLeavesAlone covers the units the watch leaves alone: one already as the setting
@@ -170,18 +195,27 @@ func TestWatchLeavesAlone(t *testing.T) {
 
 	log := zerolog.New(&out)
 
+	on := func() *settings.Settings {
+		cfg := newSettings(t)
+
+		_, err := cfg.Set(t.Context(), settingKey, []string{"true"})
+		require.NoError(t, err)
+
+		return cfg
+	}
+
 	for _, unit := range []*fakeUnit{
-		{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false},
-		{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: false, enabled: true},
-		{checkErr: errBus, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: true},
+		{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: true},
+		{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: false, enabled: false},
+		{checkErr: errBus, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false},
 	} {
-		w := watcher{cfg: newSettings(t), unit: unit, log: &log, applied: false, have: false}
+		w := watcher{cfg: on(), unit: unit, log: &log, applied: false, have: false}
 		w.apply(t.Context())
 		assert.Empty(t, unit.made())
 	}
 
-	unreachable := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: true}
-	w := watcher{cfg: newSettings(t), unit: unreachable, log: &log, applied: false, have: false}
+	unreachable := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
+	w := watcher{cfg: on(), unit: unreachable, log: &log, applied: false, have: false}
 
 	w.unit = &enabledFails{fakeUnit: unreachable}
 	w.apply(t.Context())
