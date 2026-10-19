@@ -8,9 +8,25 @@ On Linux, the running gofi joins your desktop session: it is an MPRIS player, so
 
 Both run while gofi does, with the TUI or as the [background service](#background-service). `gofi doctor` checks them, as [Troubleshooting](/troubleshooting/#gofi-doctor) explains.
 
+## What works where
+
+Most of this page follows freedesktop standards, so it works on any Linux desktop. Starting the service, at login or from the desktop, goes through systemd, and the widget is KDE Plasma's alone.
+
+| Feature                                                                       | Where it works                                                                                                                                                                     |
+|-------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [Media controls](#media-controls-mpris) and [notifications](#notifications)   | Linux, on any desktop with a session bus                                                                                                                                           |
+| [Tray icon](#tray-icon)                                                       | Linux, on a desktop whose tray shows StatusNotifierItems: KDE Plasma, Xfce, Cinnamon, MATE, LXQt, Budgie, or waybar. GNOME needs the AppIndicator extension, which Ubuntu turns on |
+| [`gofi serve`](#background-service)                                           | Linux, macOS and Windows                                                                                                                                                           |
+| [Opening the TUI](#opening-the-tui) on `gofi serve`                           | Linux and macOS. On Windows the gofi commands control `gofi serve`, and `gofi` reports that it runs already                                                                        |
+| The systemd user service, **Start at login**, and `gofi` starting the service | Linux with systemd                                                                                                                                                                 |
+| **Open gofi** from the tray, the widget and the media controls                | Linux with systemd, which runs the terminal                                                                                                                                        |
+| [Plasma widget](#plasma-widget)                                               | KDE Plasma 6                                                                                                                                                                       |
+
+On Linux without systemd, such as Alpine, Void or Artix, run `gofi serve` yourself, for example from your desktop's autostart, and the tray icon, media controls, notifications and widget work as on any other system.
+
 ## Background service
 
-`gofi serve` runs gofi without the TUI. Playback, the media controls, notifications, scrobbling and the [remote control commands](/remote-control/) keep working with no terminal open. On Linux, `task install` also installs a systemd user unit that runs it:
+`gofi serve` runs gofi without the TUI. Playback, the media controls, notifications, scrobbling and the [remote control commands](/remote-control/) keep working with no terminal open. On Linux with systemd, the gofi packages and `task install` also install a systemd user unit that runs it:
 
 ```bash
 systemctl --user start gofi     # start it now
@@ -24,7 +40,7 @@ gofi still writes its own [log](/files/#logs). The service runs with the environ
 
 ### Opening the TUI
 
-`gofi` opens the TUI on the service when the service runs, and starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](/tui/keys/#closing-and-quitting) explains.
+On Linux and macOS, `gofi` opens the TUI on the service when the service runs, and on Linux it starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](/tui/keys/#closing-and-quitting) explains.
 
 The TUI shows on one terminal at a time. Running `gofi` in a second terminal moves it there, and the first prints `gofi: open gofi: gofi opened in another terminal`. The TUI opens as you left it: the same view, cursor, open album and search, on whichever terminal opens it, while covers are drawn again for that terminal. Changes made while it was closed, such as a scan or a playlist edited with `gofi playlist`, show as it opens. To open it afresh each time instead, turn off **Reopen where you left off** in Settings › Desktop, or run `gofi config set ui.resume false`.
 
@@ -40,7 +56,7 @@ Only the terminal and the variables that say what it draws, such as `TERM`, `COL
 
 ## Tray icon
 
-While the background service runs, gofi shows its icon in the system tray, as a StatusNotifierItem that KDE Plasma and other trays that take one show:
+While the background service runs, gofi shows its icon in the system tray, as a StatusNotifierItem. KDE Plasma, Xfce, Cinnamon, MATE, LXQt, Budgie and waybar show it. GNOME shows it with the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/), which Ubuntu turns on.
 
 - **A click** opens the TUI in your terminal, as [Opening the TUI](#opening-the-tui) explains.
 - **A middle click** plays or pauses.
@@ -53,7 +69,7 @@ To hide the icon, turn off **Tray icon** in Settings › Desktop, or run `gofi c
 
 ## Plasma widget
 
-On KDE Plasma, gofi has a widget for the panel and the desktop, which `task install` installs. Add it as any other: right-click the panel or the desktop, choose **Add Widgets…**, and pick **gofi**.
+On KDE Plasma 6, gofi has a widget for the panel and the desktop, which the `gofi-plasma-widget` package and `task install` install. Other desktops have no use for it. Add it as any other: right-click the panel or the desktop, choose **Add Widgets…**, and pick **gofi**.
 
 In the panel it shows the cover, the title and artist, and **Previous**, **Play** or **Pause**, and **Next**. A vertical panel stacks the cover over the buttons. On the desktop, a widget too short for the full view shows the cover beside the title and artist, with the buttons under them. With nothing playing, or while gofi isn't running, it shows gofi's icon alone. Hovering over it shows the track.
 
