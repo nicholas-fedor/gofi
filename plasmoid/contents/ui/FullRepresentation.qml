@@ -158,7 +158,12 @@ Item {
                     text: i18nc("@action:button", "Shuffle")
                     checkable: true
                     checked: full.player.shuffle
-                    onToggled: full.player.setShuffle(checked)
+                    onClicked: {
+                        // The snapshot decides the checked state.
+                        const on = checked;
+                        checked = Qt.binding(() => full.player.shuffle);
+                        full.player.setShuffle(on);
+                    }
                     PlasmaComponents3.ToolTip.text: text
                     PlasmaComponents3.ToolTip.visible: hovered
                 }

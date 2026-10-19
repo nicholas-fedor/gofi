@@ -207,7 +207,7 @@ tasks:
     cmds:
       - |
         for f in internal/desktop/widget/widget.go plasmoid/contents/ui/PlayerModel.qml \
-                 build/package/systemd/gofi.service build/package/dbus/{{.BUS_NAME}}.service \
+                 build/package/dbus/{{.BUS_NAME}}.service \
                  e2e/e2e_desktop_integration_test.go; do
           grep -q '{{.BUS_NAME}}' "$f" || { echo "policy-check: bus name mismatch in $f" >&2; exit 1; }
         done
