@@ -17,7 +17,7 @@ type transportZone struct {
 	key string
 }
 
-// volumeZone is the volume of a player, which the wheel turns up and down.
+// volumeZone is the volume of a player, which the wheel turns up and down and a click mutes.
 type volumeZone struct{}
 
 // nowViewZone is the cover art and the track's info block, which open the Now playing view.
@@ -36,6 +36,7 @@ type upNextRowZone struct {
 var (
 	_ clicker  = transportZone{key: ""}
 	_ scroller = volumeZone{}
+	_ clicker  = volumeZone{}
 	_ clicker  = nowViewZone{}
 	_ clicker  = queueViewZone{}
 	_ clicker  = upNextRowZone{index: 0}
@@ -52,6 +53,17 @@ var (
 //   - tea.Cmd: the controller command.
 func (z transportZone) click(model *Model) tea.Cmd {
 	return model.key(z.key)
+}
+
+// click mutes, or restores the volume from before the mute, as m does.
+//
+// Parameters:
+//   - model: the model.
+//
+// Returns:
+//   - tea.Cmd: the volume command.
+func (volumeZone) click(model *Model) tea.Cmd {
+	return model.mute()
 }
 
 // scroll turns the volume up for a step up and down for a step down, as + and - do.

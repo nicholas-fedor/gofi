@@ -160,3 +160,24 @@ func TestWheelVolume(t *testing.T) {
 		assert.Zero(t, r.m.unmuted, "the wheel ends a mute, %dx%d", size[0], size[1])
 	}
 }
+
+// TestClickVolume covers a click on the volume: it mutes, as m does, and a second click restores
+// the volume from before the mute, at each layout that shows it.
+func TestClickVolume(t *testing.T) {
+	t.Parallel()
+
+	for _, size := range [][2]int{{120, 36}, {80, 24}, {60, 12}} {
+		r := newMouseRig(t, size[0], size[1])
+		col, row := r.cellOf(t, "♪ 72%", 0)
+
+		mock.InOrder(
+			r.ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0)).Return(nil).Once(),
+			r.ctrl.EXPECT().SetVolume(mock.Anything, volumeNear(0.72)).Return(nil).Once(),
+		)
+
+		r.click(t, col, row)
+		r.m.state.Volume = 0
+		r.click(t, col+2, row)
+		assert.Zero(t, r.m.unmuted, "the second click ends the mute, %dx%d", size[0], size[1])
+	}
+}

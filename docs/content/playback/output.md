@@ -30,7 +30,7 @@ Files with more than two channels play their front left and right channels.
 | `m`      |                     | Mute, or restore the volume from before the mute |
 |          | `gofi volume 70`    | Set the volume to 70%                            |
 
-The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` sets it to 0% and remembers the level before, and a second `m` brings that level back. `+` during a mute steps up from 0% and forgets the remembered level. With the mouse, the wheel over the volume label changes it.
+The volume is gofi's own, from 0% to 100%, separate from your system's volume. gofi keeps it across restarts. `m` sets it to 0% and remembers the level before, and a second `m` brings that level back. `+` during a mute steps up from 0% and forgets the remembered level. With the mouse, the wheel over the volume label changes it, and a click on it mutes or restores it, as `m` does.
 
 ## Audio backends
 
