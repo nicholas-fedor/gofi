@@ -118,8 +118,8 @@ func isTabKey(key string) bool {
 }
 
 // passesSearch reports whether a key keeps its global meaning while the search results have
-// focus: the quit key and the playback keys. The plain arrows scope the search there instead of
-// seeking, so only their shifted forms seek.
+// focus: the close and quit keys and the playback keys. The plain arrows scope the search there
+// instead of seeking, so only their shifted forms seek.
 //
 // Parameters:
 //   - key: the key press.
@@ -128,7 +128,9 @@ func isTabKey(key string) bool {
 //   - bool: whether the key passes to the global keys.
 func passesSearch(key string) bool {
 	switch key {
-	case "q", "space", "n", "p", "s", "r", "+", "=", "-", "m", "shift+left", "shift+right":
+	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift:
+		return true
+	case "space", "n", "p", "s", "r", "+", "=", "-", "m", "shift+left", "shift+right":
 		return true
 	default:
 		return false

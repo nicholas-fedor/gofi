@@ -13,11 +13,11 @@
 │  ● Navidr│  /       search          n  p    next / prev track  enter   open / play      e       edit      │          │
 │  ▲ Plex  │  1–7     library views   ← →     seek ±5 s          a       add to queue     t       test      │nected ─╮ │
 │  + Add so│  tab     next panel      + −     volume             A       add album        i       in search │        │ │
-│          │  q       quit            s  r    shuffle / repeat   v       list / grid      x       remove    │Remove  │ │
-│          │  ctrl+r  refresh source  m       mute               esc     back                               │────────╯ │
-│          │  ctrl+s  source menu                                [ ]     change source                      │          │
-│          │  ctrl+o  sort menu                                  *       favorite                           │linked ─╮ │
-│          │                                                     P       add to playlist                    │        │ │
+│          │  q       close           s  r    shuffle / repeat   v       list / grid      x       remove    │Remove  │ │
+│          │  Q       quit gofi       m       mute               esc     back                               │────────╯ │
+│          │  ctrl+r  refresh source                             [ ]     change source                      │          │
+│          │  ctrl+s  source menu                                *       favorite                           │linked ─╮ │
+│          │  ctrl+o  sort menu                                  P       add to playlist                    │        │ │
 │          │                                                                                                │Remove  │ │
 │          │  Mouse: click selects · double-click plays · scroll · click the bar to seek          esc close │────────╯ │
 │          ╰────────────────────────────────────────────────────────────────────────────────────────────────╯          │

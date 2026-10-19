@@ -373,3 +373,27 @@ func savePick(ctx context.Context, store settingsview.Setter, pick theme.Pick) e
 
 	return nil
 }
+
+// settingsTyping hands the key presses and pastes to the Settings view while one of its text
+// settings is edited in its field, so the keys type into it rather than act. ctrl+c still quits.
+//
+// Parameters:
+//   - msg: the message.
+//
+// Returns:
+//   - tea.Cmd: the write enter starts, or nil.
+//   - bool: whether the field took the message.
+func (m *Model) settingsTyping(msg tea.Msg) (tea.Cmd, bool) {
+	if m.view.settings == nil || !m.view.settings.Typing() {
+		return nil, false
+	}
+
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		return m.view.settings.Type(msg.String(), msg.Text)
+	case tea.PasteMsg:
+		return nil, m.view.settings.Paste(msg.Content)
+	default:
+		return nil, false
+	}
+}

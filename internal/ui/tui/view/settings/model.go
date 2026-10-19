@@ -131,6 +131,8 @@ type State struct {
 	chosen string
 	// desktop is the desktop check, once it ran.
 	desktop desktopCheck
+	// edit is the text setting being edited in its field, or nil.
+	edit *fieldEdit
 	// choices are the rows of the theme list.
 	choices []themeChoice
 	// links reports how the scrobbling services are linked, once read.
@@ -164,7 +166,7 @@ type themeChoice struct {
 // appearanceFocus is the control of the Appearance section that takes the movement keys.
 type appearanceFocus int
 
-// desktopCheck is the doctor's check of the desktop, which the Notifications section shows.
+// desktopCheck is the doctor's check of the desktop, which the Desktop section shows.
 type desktopCheck struct {
 	// check is the outcome, once it ran.
 	check doctor.Check
@@ -186,8 +188,8 @@ const (
 	SectionSources
 	// SectionScrobbling is ListenBrainz, Last.fm and the music servers.
 	SectionScrobbling
-	// SectionNotifications is the desktop notifications.
-	SectionNotifications
+	// SectionDesktop is the desktop notifications.
+	SectionDesktop
 	// SectionAdvanced is the mouse, cover art, the secrets store, the first run and gofi's
 	// directories.
 	SectionAdvanced
@@ -230,6 +232,7 @@ func New(deps *Deps) *State {
 		kept: deps.Kept, pick: deps.Kept, chosen: deps.Kept.Mode, choices: choices,
 		links: nil, resolver: theme.Resolver{Themes: slices.Clone(deps.Themes), Detected: deps.Detected},
 		desktop: desktopCheck{check: doctor.Check{Err: nil, Name: "", Detail: "", Warn: ""}, asked: false, done: false},
+		edit:    nil,
 		stops:   [sectionCount]int{}, list: paging.Position{Cursor: 0, Offset: 0}, rows: len(choices), button: 0,
 		focus: focusThemes, section: SectionAppearance, listFocus: false,
 	}
@@ -285,8 +288,8 @@ func (s *State) lines() []paneLine {
 		lines = s.sourcesLines()
 	case SectionScrobbling:
 		lines = s.scrobbleLines()
-	case SectionNotifications:
-		lines = s.notifyLines()
+	case SectionDesktop:
+		lines = s.desktopLines()
 	case SectionAdvanced:
 		lines = s.advancedLines()
 	case SectionAppearance, sectionCount:
@@ -323,7 +326,7 @@ func (s *State) sectionIndex() int {
 }
 
 // showSection shows a section at the right. The Scrobbling section reads how the services are
-// linked each time it shows, and the Notifications section runs the desktop check the first
+// linked each time it shows, and the Desktop section runs the desktop check the first
 // time.
 //
 // Parameters:
@@ -341,7 +344,7 @@ func (s *State) showSection(section Section) tea.Cmd {
 	switch section {
 	case SectionScrobbling:
 		return s.LoadLinks()
-	case SectionNotifications:
+	case SectionDesktop:
 		return s.checkDesktop()
 	case SectionPlayback, SectionLibrary, SectionAppearance, SectionSources, SectionAdvanced, sectionCount:
 		return nil

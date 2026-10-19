@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││  Appearance      │ Which sources a search of every source asks.                              │
 │  ≡ Queue 18        5 ││▎ Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││  Notifications   │    Local       files       ● ready                              in search │
+│                      ││  Desktop         │    Local       files       ● ready                              in search │
 │  SOURCES           7 ││  Advanced        │    Jellyfin    Jellyfin    ● not checked                        in search │
 │▎ ● Local       1,046 ││                  │    Navidrome   Subsonic    ● connected                          in search │
 │  ● Jellyfin          ││                  │    Plex        Plex        ▲ not linked                     not in search │

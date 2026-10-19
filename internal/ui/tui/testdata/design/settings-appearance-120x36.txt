@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││▎ Appearance      │ Colours for every view. Import Ghostty, base16/base24 or gofi themes.     │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││  Notifications   │  ● gofi Dark            dark                                              │
+│                      ││  Desktop         │  ● gofi Dark            dark                                              │
 │  SOURCES           7 ││  Advanced        │    gofi Light           light                                             │
 │▎ ● Local       1,046 ││                  │    Terminal (ANSI)      auto                                              │
 │  ● Jellyfin          ││                  │    Catppuccin Mocha     dark                                              │

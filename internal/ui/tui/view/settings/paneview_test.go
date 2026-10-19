@@ -33,7 +33,8 @@ func drawnSettingsBoard(t *testing.T, state *State) *canvas.Canvas {
 // TestSettingsSectionStyles covers the colors the plain-text section boards cannot show: the
 // section's title in bold, the cursor's row on the selection colors with its label in bold,
 // the chosen pill on the accent and the others on the alternate surface, the stepper's arrows
-// dimmer than its value, the buttons on the alternate surface, read-only values in text-muted,
+// dimmer than its value, the buttons and a text setting's field on the alternate surface,
+// read-only values in text-muted,
 // hints in text-dim, and a list's columns in their own colors away from the cursor.
 func TestSettingsSectionStyles(t *testing.T) {
 	t.Parallel()
@@ -41,6 +42,7 @@ func TestSettingsSectionStyles(t *testing.T) {
 	pal := designtest.Palette(t)
 	pill, chosen := pal.Style(theme.TextMuted, theme.SurfaceAlt, false), pal.Style(theme.AccentFg, theme.Accent, true)
 	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
+	field := button
 	bg := func(token theme.Token) canvas.Style { return pal.Style(token, theme.Background, false) }
 
 	// tests lists texts of a board's panel rows and the style each is drawn in.
@@ -79,8 +81,11 @@ func TestSettingsSectionStyles(t *testing.T) {
 		{"settings-scrobbling-120x36", "unlink", "Unlink", button, 3},
 		{"settings-scrobbling-120x36", "cursor status", "not linked", pal.Cursor, 10},
 		{"settings-scrobbling-120x36", "link", "Link…", button, 10},
-		{"settings-notifications-120x36", "desktop mark", style.GlyphDone, bg(theme.Success), 8},
-		{"settings-notifications-120x36", "desktop text", "session bus", bg(theme.TextMuted), 8},
+		{"settings-desktop-120x36", "status mark", style.GlyphDone, bg(theme.Success), 20},
+		{"settings-desktop-120x36", "status text", "session bus", bg(theme.TextMuted), 20},
+		{"settings-desktop-120x36", "chosen close with q", "Keep playing", chosen, 12},
+		{"settings-desktop-120x36", "quit gofi pill", "Quit gofi", pill, 12},
+		{"settings-desktop-120x36", "terminal field", "xdg-terminal-exec", field, 15},
 		{"settings-advanced-120x36", "chosen cover art", "Auto", chosen, 6},
 		{"settings-advanced-120x36", "cover art pill", "Sixel", pill, 6},
 		{"settings-advanced-120x36", "directory label", "Data", pal.Muted, 17},

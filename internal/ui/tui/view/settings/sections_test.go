@@ -93,7 +93,7 @@ func settingsBoardState(t *testing.T, board string) *State {
 		stop    int
 	}{
 		"playback": {SectionPlayback, 1}, "library": {SectionLibrary, 2}, "sources": {SectionSources, 4},
-		"scrobbling": {SectionScrobbling, 2}, "notifications": {SectionNotifications, 0},
+		"scrobbling": {SectionScrobbling, 2}, "desktop": {SectionDesktop, 0},
 		"advanced": {SectionAdvanced, 0},
 	}
 
@@ -221,13 +221,14 @@ func TestPlaybackLines(t *testing.T) {
 	assert.Equal(t, valueNone, state.playbackLines()[5].value.kind, "no device names no output")
 }
 
-// TestNotifyLines covers the Notifications section and its Desktop row: nothing before the check
+// TestDesktopLines covers the Desktop section's rows and its Status row: nothing before the check
 // runs, checking while it runs, and the check's detail, warning or failure once it ran.
-func TestNotifyLines(t *testing.T) {
+func TestDesktopLines(t *testing.T) {
 	t.Parallel()
 
-	state := settingsBoardState(t, "settings-notifications-120x36")
-	assert.Equal(t, []string{trackChangesCopy}, labels(state.notifyLines()))
+	state := settingsBoardState(t, "settings-desktop-120x36")
+	assert.Equal(t, []string{trackChangesCopy, trayCopy, autostartCopy, closeWithQCopy, terminalCopy},
+		labels(state.desktopLines()))
 
 	// tests lists desktop checks and the value the Desktop row shows.
 	tests := []struct {
@@ -262,7 +263,7 @@ func TestNotifyLines(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			state := settingsBoardState(t, "settings-notifications-120x36")
+			state := settingsBoardState(t, "settings-desktop-120x36")
 			state.desktop = tt.check
 
 			assert.Equal(t, tt.want, state.desktopValue())
@@ -275,7 +276,7 @@ func TestNotifyLines(t *testing.T) {
 func TestCheckDesktop(t *testing.T) {
 	t.Parallel()
 
-	state := settingsBoardState(t, "settings-notifications-120x36")
+	state := settingsBoardState(t, "settings-desktop-120x36")
 	state.desktop = desktopCheck{check: doctor.Check{}, asked: false, done: false}
 	assert.Nil(t, state.checkDesktop(), "no probe checks nothing")
 	assert.False(t, state.desktop.asked)

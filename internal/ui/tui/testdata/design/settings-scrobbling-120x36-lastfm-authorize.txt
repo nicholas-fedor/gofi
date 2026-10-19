@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│                      ││  Notifications   │                                                                           │
+│                      ││  Desktop         │                                                                           │
 │  SOURCES           7 ││  Advanced        │ ───────────────────────────────────────────────────────────────────────── │
 │▎ ● Local       1,046 ││   ╭─ Link Last.fm ───────────────────────────────────────────────╮                           │
 │  ● Jellyfin          ││   │                                                              │       not linked   Link…  │

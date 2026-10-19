@@ -19,7 +19,7 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// Settings the Playback, Notifications and Advanced sections show.
+// Settings the Playback, Desktop and Advanced sections show.
 const (
 	// sampleRateKey is the output sample rate.
 	sampleRateKey = "audio.sample_rate"
@@ -33,13 +33,21 @@ const (
 	fallbackGainKey = "audio.replaygain_fallback"
 	// notificationsKey is whether a desktop notification shows when the track changes.
 	notificationsKey = "notifications.enabled"
+	// trayKey is whether gofi shows its icon in the system tray.
+	trayKey = "desktop.tray"
+	// autostartKey is whether gofi starts in the background at login.
+	autostartKey = "desktop.autostart"
+	// quitKeyKey is what q does in the TUI.
+	quitKeyKey = "ui.q"
+	// terminalKey is the terminal the tray icon and the widget open gofi in.
+	terminalKey = "desktop.terminal"
 	// mouseKey is whether gofi takes the mouse.
 	mouseKey = "ui.mouse"
 	// gainStep is how far one press of a gain stepper moves it, in dB.
 	gainStep = 0.5
 )
 
-// Copy of the Playback, Notifications and Advanced sections, from their boards.
+// Copy of the Playback, Desktop and Advanced sections, from their boards.
 const (
 	// restartCopy says a change takes effect once gofi starts again.
 	restartCopy = "Applies after a restart."
@@ -65,8 +73,28 @@ const (
 	trackChangesCopy = "Track changes"
 	// trackChangesHintCopy follows the desktop notifications.
 	trackChangesHintCopy = "A desktop notification shows when the track changes."
-	// desktopCopy labels the desktop check.
-	desktopCopy = "Desktop"
+	// trayCopy labels the tray icon.
+	trayCopy = "Tray icon"
+	// trayHintCopy follows the tray icon.
+	trayHintCopy = "An icon in the system tray with the player’s controls."
+	// autostartCopy labels the start at login.
+	autostartCopy = "Start at login"
+	// autostartHintCopy follows the start at login.
+	autostartHintCopy = "gofi starts in the background when you log in."
+	// closeWithQCopy labels what q does.
+	closeWithQCopy = "Close with q"
+	// closeWithQHintCopy follows what q does.
+	closeWithQHintCopy = "Q always quits gofi."
+	// keepPlayingCopy is the pill of q closing the TUI while gofi keeps playing.
+	keepPlayingCopy = "Keep playing"
+	// quitGofiCopy is the pill of q quitting gofi.
+	quitGofiCopy = "Quit gofi"
+	// terminalCopy labels the terminal.
+	terminalCopy = "Terminal"
+	// terminalHintCopy follows the terminal.
+	terminalHintCopy = "Opens gofi from the tray icon and the widget."
+	// statusCopy labels the desktop check.
+	statusCopy = "Status"
 	// desktopHintCopy follows the desktop check.
 	desktopHintCopy = "As gofi doctor reports it."
 	// coverArtCopy labels how covers draw.
@@ -134,7 +162,7 @@ func (s *State) advancedLines() []paneLine {
 }
 
 // checkDesktop runs the doctor's check of the desktop outside the update loop, the first time
-// the Notifications section shows.
+// the Desktop section shows.
 //
 // Returns:
 //   - tea.Cmd: the check, which delivers a DesktopMsg, or nil when it ran already or the
@@ -152,7 +180,7 @@ func (s *State) checkDesktop() tea.Cmd {
 	})
 }
 
-// desktopValue returns how the Desktop row shows the doctor's check: what passed after a ✓,
+// desktopValue returns how the Status row shows the doctor's check: what passed after a ✓,
 // what works with limits after a ▲, or the failure after a ×, and checking while it runs.
 //
 // Returns:
@@ -188,17 +216,24 @@ func (s *State) gainRow(pane *paneRows, label, hint, key string) {
 		stepperValue(format.Decibels(s.values.number(key))), stepAct(key, gainStep, lo, hi))
 }
 
-// notifyLines returns the lines of the Notifications section: the desktop notifications, and
-// the desktop as gofi doctor reports it.
+// desktopLines returns the lines of the Desktop section: the desktop notifications, the tray
+// icon, the start at login, what q does and the terminal, then the desktop as gofi doctor
+// reports it.
 //
 // Returns:
 //   - []paneLine: the lines.
-func (s *State) notifyLines() []paneLine {
-	pane := newPaneRows(sectionNames()[SectionNotifications], "", nil)
+func (s *State) desktopLines() []paneLine {
+	pane := newPaneRows(sectionNames()[SectionDesktop], "", nil)
 
 	pane.toggle(trackChangesCopy, trackChangesHintCopy, notificationsKey, s.values)
+	pane.toggle(trayCopy, trayHintCopy, trayKey, s.values)
+	pane.toggle(autostartCopy, autostartHintCopy, autostartKey, s.values)
+
+	quit := choiceAct(quitKeyKey, s.values[quitKeyKey].Def.Choices...)
+	pane.add(closeWithQCopy, closeWithQHintCopy, pillsValue(s.chosenOf(quit), keepPlayingCopy, quitGofiCopy), quit)
+	pane.add(terminalCopy, terminalHintCopy, s.fieldValue(terminalKey), fieldAct(terminalKey))
 	pane.group()
-	pane.add(desktopCopy, desktopHintCopy, s.desktopValue(), nil)
+	pane.add(statusCopy, desktopHintCopy, s.desktopValue(), nil)
 
 	return pane.lines
 }

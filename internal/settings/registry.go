@@ -52,6 +52,9 @@ const SearchLocalKey = "search.local"
 // textOn is the canonical text of a boolean setting that is on.
 const textOn = "true"
 
+// textOff is the canonical text of a boolean setting that is off.
+const textOff = "false"
+
 // textAuto is the value of a setting that leaves its choice to gofi.
 const textAuto = "auto"
 
@@ -203,6 +206,42 @@ func desktopDefs() []Def {
 			Doc:     "Whether a desktop notification shows when the track changes",
 			Kind:    KindBool,
 			Default: textOn,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     "desktop.tray",
+			Doc:     "Whether gofi shows an icon with the player's controls in the system tray",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     "desktop.autostart",
+			Doc:     "Whether gofi starts in the background when you log in, as its systemd user service",
+			Kind:    KindBool,
+			Default: textOff,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     "ui.q",
+			Doc:     "What q does in the TUI: close it and keep gofi playing, or quit gofi",
+			Kind:    KindString,
+			Default: "close",
+			Choices: []string{"close", "quit"},
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
+			Key:     "desktop.terminal",
+			Doc:     "The terminal the tray icon and the widget open gofi in, such as konsole -e",
+			Kind:    KindString,
+			Default: "xdg-terminal-exec",
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,

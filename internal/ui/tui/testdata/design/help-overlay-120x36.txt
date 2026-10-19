@@ -13,11 +13,11 @@
 │  ● Navidrome│  /         search              n  p      next / prev track   enter     open / play       │  13   74:26 │
 │  ▲ Plex     │  1–7       library views       ← →       seek ±5 s           a         add to queue      │  18   70:44 │
 │  + Add sourc│  tab       next panel          + −       volume              A         add album         │   9   45:01 │
-│             │  q         quit                s  r      shuffle / repeat    v         list / grid       │  10   43:35 │
-│             │  ctrl+r    refresh source      m         mute                esc       back              │  10   71:50 │
-│             │  ctrl+s    source menu                                       [ ]       change source     │  15   48:51 │
-│             │  ctrl+o    sort menu                                         *         favorite          │  12   55:39 │
-│             │                                                              P         add to playlist   │  23   66:07 │
+│             │  q         close               s  r      shuffle / repeat    v         list / grid       │  10   43:35 │
+│             │  Q         quit gofi           m         mute                esc       back              │  10   71:50 │
+│             │  ctrl+r    refresh source                                    [ ]       change source     │  15   48:51 │
+│             │  ctrl+s    source menu                                       *         favorite          │  12   55:39 │
+│             │  ctrl+o    sort menu                                         P         add to playlist   │  23   66:07 │
 │             │                                                                                          │  12   47:36 │
 │             │  Mouse: click selects · double-click plays · scroll · click the bar to seek    esc close │  11   48:36 │
 │             ╰──────────────────────────────────────────────────────────────────────────────────────────╯   4   48:27 │

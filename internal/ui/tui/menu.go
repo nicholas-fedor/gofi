@@ -110,7 +110,7 @@ func (m *Model) menuPress(key string) tea.Cmd {
 	menu := &m.view.menu
 
 	switch key {
-	case "q", "ctrl+c":
+	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
 		return tea.Quit
 	case "up", "k", "down", "j":
 		menu.cursor = paging.Moved(menu.cursor, len(menu.entries), 0, key)

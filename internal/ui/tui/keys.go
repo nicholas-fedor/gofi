@@ -98,7 +98,7 @@ func (m *Model) key(key string) tea.Cmd {
 	}
 
 	switch key {
-	case "q", "ctrl+c":
+	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
 		return tea.Quit
 	case keymap.Refresh:
 		return m.refreshSource()

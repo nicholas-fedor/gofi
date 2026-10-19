@@ -159,8 +159,9 @@ func (m *Model) Init() tea.Cmd {
 
 // Update handles one message. The mouse messages go to the zones of the frame on screen first.
 // The flows take theirs next, and every key press but ctrl+c and every paste while one of their
-// dialogs shows. The help overlay takes every key press while it shows, but ctrl+c. The Search
-// view takes its own messages next, and every key press and paste while it shows. Update then
+// dialogs shows. The help overlay takes every key press while it shows, but ctrl+c, and a field
+// of the Settings view takes them and every paste while it is edited. The Search view takes its
+// own messages next, and every key press and paste while it shows. Update then
 // lists the sources as they are after the message, in the sidebar and the open source menu, so
 // a status or count that changes shows at once, gives the focus back to the main panel when it
 // should have it, keeps the zones of the frame the message leaves,
@@ -189,6 +190,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	if !ok {
 		ok = m.helpMsg(msg)
+	}
+
+	if !ok {
+		cmd, ok = m.settingsTyping(msg)
 	}
 
 	if !ok {

@@ -113,7 +113,7 @@ func (m *Model) sortPress(key string) tea.Cmd {
 	menu := &m.view.sort
 
 	switch key {
-	case "q", keymap.Quit:
+	case keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
 		return tea.Quit
 	case keymap.Up, "k", keymap.Down, "j":
 		menu.cursor = paging.Moved(menu.cursor, len(m.sortNames()), 0, key)

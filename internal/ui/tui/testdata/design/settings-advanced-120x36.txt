@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││  Appearance      │ Off leaves the mouse to the terminal. Applies after a restart.            │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Cover art                                  Auto   Kitty   Sixel   Blocks  │
-│                      ││  Notifications   │ Auto uses kitty graphics or sixel where the terminal has them.            │
+│                      ││  Desktop         │ Auto uses kitty graphics or sixel where the terminal has them.            │
 │  SOURCES           7 ││▎ Advanced        │                                                                           │
 │▎ ● Local       1,046 ││                  │ Secrets                                                        OS keyring │
 │  ● Jellyfin          ││                  │ Set with gofi auth init or the keyring dialog. Applies after a restart.   │

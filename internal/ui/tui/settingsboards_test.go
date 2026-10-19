@@ -73,7 +73,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	}{
 		"playback": {settingsview.SectionPlayback, 1}, "library": {settingsview.SectionLibrary, 2},
 		"sources": {settingsview.SectionSources, 4}, "scrobbling": {settingsview.SectionScrobbling, 2},
-		"notifications": {settingsview.SectionNotifications, 0}, "advanced": {settingsview.SectionAdvanced, 0},
+		"desktop": {settingsview.SectionDesktop, 0}, "advanced": {settingsview.SectionAdvanced, 0},
 	}
 
 	name := strings.TrimPrefix(strings.SplitN(board, "-120x36", 2)[0], "settings-")
@@ -100,7 +100,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 
 	for _, cmd := range []tea.Cmd{
 		state.Load(), state.OpenSection(settingsview.SectionScrobbling),
-		state.OpenSection(settingsview.SectionNotifications), state.OpenSection(at.section),
+		state.OpenSection(settingsview.SectionDesktop), state.OpenSection(at.section),
 	} {
 		for _, msg := range runCmds(cmd) {
 			_, landed := state.Update(msg)

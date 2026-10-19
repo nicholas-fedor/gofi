@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // paneKind is what one line of a section's pane holds.
@@ -48,6 +49,8 @@ type paneValue struct {
 	markTone theme.Token
 	// tone colors the text.
 	tone theme.Token
+	// input is the field being edited, for a field, or nil.
+	input *form.Input
 	// pills are the choice's labels, in order.
 	pills []string
 	// buttons are the buttons' labels, from left to right.
@@ -121,6 +124,8 @@ const (
 	valueStatus
 	// valueCursorButton shows one button on the cursor's row alone, as a list row's Remove.
 	valueCursorButton
+	// valueField shows the field of a text setting.
+	valueField
 )
 
 // What the keys do on a line.
@@ -133,6 +138,8 @@ const (
 	actPress
 	// actFlip flips the line with the arrows and enter alike, as a list row's in search does.
 	actFlip
+	// actEdit starts editing a text setting in its field with enter.
+	actEdit
 )
 
 // Pane layout, from the 120x36 settings section boards.
@@ -191,6 +198,8 @@ func (s *State) change(lines []paneLine, stops []int, by int) tea.Cmd {
 		return nil
 	case actFlip:
 		return act.press(0)
+	case actEdit:
+		return nil
 	default:
 		return nil
 	}
@@ -284,6 +293,10 @@ func (s *State) press(lines []paneLine, stops []int) tea.Cmd {
 		return s.Write(act.key, act.choices[(s.chosenOf(act)+1)%len(act.choices)])
 	case actPress, actFlip:
 		return act.press(s.button)
+	case actEdit:
+		s.startEdit(act.key)
+
+		return nil
 	case actStepper:
 		return nil
 	default:

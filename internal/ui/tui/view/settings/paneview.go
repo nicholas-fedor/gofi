@@ -181,22 +181,42 @@ func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *paneValue, spot 
 		return drawPills(cv, end, line.Row, value, spot.stop, pal)
 	case valueStepper:
 		return drawStepper(cv, end, line.Row, value.text, spot.stop, pal)
-	case valueButtons:
-		return drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
-	case valueStatus:
-		start := drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
-
-		return drawStatusText(cv, start-paneButtonGap, line.Row, value, spot, pal)
-	case valueCursorButton:
-		if !spot.cursor {
-			return end
-		}
-
-		return drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
+	case valueButtons, valueStatus, valueCursorButton:
+		return drawButtonsValue(cv, line, value, spot, pal)
+	case valueField:
+		return drawField(cv, end, line.Row, value, pal)
 	case valueNone:
 		return end
 	default:
 		return end
+	}
+}
+
+// drawButtonsValue draws a value of buttons at the right of a row: the buttons, a status and
+// its button, or one button on the cursor's row alone.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - line: the row.
+//   - value: the value.
+//   - spot: where the line sits among the lines the cursor stops on.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - int: the first column the value takes, or the column after the row when it shows
+//     nothing.
+func drawButtonsValue(cv *canvas.Canvas, line *layout.Rect, value *paneValue, spot *paneSpot, pal *style.Palette) int {
+	end := line.Col + line.Width
+
+	switch {
+	case value.kind == valueCursorButton && !spot.cursor:
+		return end
+	case value.kind == valueStatus:
+		start := drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
+
+		return drawStatusText(cv, start-paneButtonGap, line.Row, value, spot, pal)
+	default:
+		return drawPaneButtons(cv, end, line.Row, value.buttons, spot, pal)
 	}
 }
 

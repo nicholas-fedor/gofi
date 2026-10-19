@@ -24,27 +24,31 @@ func TestListGetSet(t *testing.T) {
 
 	var out bytes.Buffer
 	require.NoError(t, listSettings(ctx, &out, s))
-	assert.Equal(t, "audio.sample_rate          44100    default\n"+
-		"audio.replaygain           off      default\n"+
-		"audio.replaygain_preamp    0        default\n"+
-		"audio.replaygain_clip      true     default\n"+
-		"audio.replaygain_fallback  0        default\n"+
-		"library.paths              (none)   default\n"+
-		"library.watch              true     default\n"+
-		"library.poll_minutes       15       default\n"+
-		"search.local               true     default\n"+
-		"ui.theme                   gofi     default\n"+
-		"ui.appearance              auto     default\n"+
-		"ui.mouse                   true     default\n"+
-		"ui.cover_art               auto     default\n"+
-		"ui.first_run               true     default\n"+
-		"notifications.enabled      true     default\n"+
-		"secrets.backend            keyring  default\n"+
-		"scrobble.listenbrainz      true     default\n"+
-		"scrobble.lastfm            true     default\n"+
-		"scrobble.servers           true     default\n"+
-		"radio.report_clicks        true     default\n"+
-		"podcasts.refresh_hours     6        default\n", out.String())
+	assert.Equal(t, "audio.sample_rate          44100              default\n"+
+		"audio.replaygain           off                default\n"+
+		"audio.replaygain_preamp    0                  default\n"+
+		"audio.replaygain_clip      true               default\n"+
+		"audio.replaygain_fallback  0                  default\n"+
+		"library.paths              (none)             default\n"+
+		"library.watch              true               default\n"+
+		"library.poll_minutes       15                 default\n"+
+		"search.local               true               default\n"+
+		"ui.theme                   gofi               default\n"+
+		"ui.appearance              auto               default\n"+
+		"ui.mouse                   true               default\n"+
+		"ui.cover_art               auto               default\n"+
+		"ui.first_run               true               default\n"+
+		"notifications.enabled      true               default\n"+
+		"desktop.tray               true               default\n"+
+		"desktop.autostart          false              default\n"+
+		"ui.q                       close              default\n"+
+		"desktop.terminal           xdg-terminal-exec  default\n"+
+		"secrets.backend            keyring            default\n"+
+		"scrobble.listenbrainz      true               default\n"+
+		"scrobble.lastfm            true               default\n"+
+		"scrobble.servers           true               default\n"+
+		"radio.report_clicks        true               default\n"+
+		"podcasts.refresh_hours     6                  default\n", out.String())
 
 	out.Reset()
 	require.NoError(t, setSetting(ctx, &out, s, "audio.sample_rate", []string{"48000"}))

@@ -143,7 +143,7 @@ func themeRows(height, count int) int {
 // Returns:
 //   - []string: the section names.
 func sectionNames() []string {
-	return []string{"Playback", "Library", form.AppearanceCopy, "Sources", "Scrobbling", "Notifications", "Advanced"}
+	return []string{"Playback", "Library", form.AppearanceCopy, "Sources", "Scrobbling", "Desktop", "Advanced"}
 }
 
 // drawSections draws the section list below a blank row, with the section under its cursor

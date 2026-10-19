@@ -159,8 +159,8 @@ func choiceAct(key string, choices ...string) *paneAct {
 //   - paneValue: the value.
 func noValue() paneValue {
 	return paneValue{
-		mark: "", text: "", pills: nil, buttons: nil, markTone: theme.Text, tone: theme.Text, chosen: 0,
-		kind: valueNone,
+		mark: "", text: "", input: nil, pills: nil, buttons: nil, markTone: theme.Text, tone: theme.Text,
+		chosen: 0, kind: valueNone,
 	}
 }
 

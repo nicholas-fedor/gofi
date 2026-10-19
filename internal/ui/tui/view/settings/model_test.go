@@ -279,7 +279,7 @@ func TestSettingsSectionList(t *testing.T) {
 }
 
 // TestSettingsShowSection covers what a section reads as it shows: the Scrobbling section reads
-// the links each time, the Notifications section runs the desktop check the first time alone,
+// the links each time, the Desktop section runs the desktop check the first time alone,
 // and a section shown already reads nothing.
 func TestSettingsShowSection(t *testing.T) {
 	t.Parallel()
@@ -295,12 +295,12 @@ func TestSettingsShowSection(t *testing.T) {
 
 	assert.Nil(t, rig.state.showSection(SectionScrobbling), "the shown section reads nothing again")
 
-	checked, ok := rig.state.showSection(SectionNotifications)().(DesktopMsg)
+	checked, ok := rig.state.showSection(SectionDesktop)().(DesktopMsg)
 	require.True(t, ok)
 	assert.Equal(t, designtest.BoardDesktop, checked.check.Detail)
 
 	rig.state.showSection(SectionAdvanced)
-	assert.Nil(t, rig.state.showSection(SectionNotifications), "the check runs once")
+	assert.Nil(t, rig.state.showSection(SectionDesktop), "the check runs once")
 	assert.NotNil(t, rig.state.showSection(SectionScrobbling), "the links are read each time")
 }
 

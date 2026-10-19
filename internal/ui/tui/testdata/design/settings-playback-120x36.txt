@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││  Appearance      │ Applies after a restart.                                                  │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Output                                                 44.1 kHz · float32 │
-│                      ││  Notifications   │ In use now.                                                               │
+│                      ││  Desktop         │ In use now.                                                               │
 │  SOURCES           7 ││  Advanced        │                                                                           │
 │▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │  ● Jellyfin          ││                  │                                                                           │

@@ -373,3 +373,53 @@ func TestSettingsMouse(t *testing.T) {
 	_, ok := m.settingsScroll(settingsview.LineZone{Stop: 0}, keymap.Down)
 	assert.True(t, ok)
 }
+
+// TestSettingsTyping covers the Terminal field while it is edited: q and ? type into it rather
+// than close the TUI or open the help overlay, a paste goes into it, and enter writes it.
+func TestSettingsTyping(t *testing.T) {
+	t.Parallel()
+
+	m, cfg := settingsModel(t, nil)
+
+	for _, msg := range runCmds(m.view.settings.OpenSection(settingsview.SectionDesktop)) {
+		update(m, msg)
+	}
+
+	for range 4 {
+		update(m, settingsTypingKey(keymap.Down))
+	}
+
+	update(m, settingsTypingKey(keymap.Enter))
+	require.True(t, m.view.settings.Typing())
+
+	for _, key := range []string{"ctrl+u", "q", "?"} {
+		_, cmd := m.Update(settingsTypingKey(key))
+		assert.NotContains(t, runCmds(cmd), tea.Msg(tea.QuitMsg{}), key)
+	}
+
+	assert.False(t, m.view.help.Open, "? types into the field")
+
+	update(m, tea.PasteMsg{Content: " -e"})
+	update(m, settingsTypingKey(keymap.Enter))
+
+	value, err := cfg.Get(t.Context(), "desktop.terminal")
+	require.NoError(t, err)
+	assert.Equal(t, "q? -e", value.Text)
+}
+
+// settingsTypingKey returns the key press a key name stands for, typing its text when it is a
+// printable character.
+func settingsTypingKey(key string) tea.KeyPressMsg {
+	switch key {
+	case keymap.Down:
+		return tea.KeyPressMsg{Code: tea.KeyDown}
+	case keymap.Enter:
+		return tea.KeyPressMsg{Code: tea.KeyEnter}
+	case "ctrl+u":
+		return tea.KeyPressMsg{Code: 'u', Mod: tea.ModCtrl}
+	default:
+		r := []rune(key)[0]
+
+		return tea.KeyPressMsg{Code: r, Text: key}
+	}
+}

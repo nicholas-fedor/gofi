@@ -117,13 +117,13 @@ func (m *Model) helpMsg(msg tea.Msg) bool {
 // helpAllowed reports whether the help key opens the help overlay.
 //
 // Returns:
-//   - bool: whether the layout browses and neither a menu, the remove dialog nor the search input
-//     takes the key.
+//   - bool: whether the layout browses and neither a menu, the remove dialog, the search input
+//     nor a settings field takes the key.
 func (m *Model) helpAllowed() bool {
 	vw := &m.view
 
 	return layout.Browses(layout.For(m.width, m.height)) && !vw.menuOpen() && !vw.sources.Removing() &&
-		!vw.search.Typing() && !m.radioTyping()
+		!vw.search.Typing() && !m.radioTyping() && (vw.settings == nil || !vw.settings.Typing())
 }
 
 // press handles a key press outside the Search view. The keys of panel focus come first, then

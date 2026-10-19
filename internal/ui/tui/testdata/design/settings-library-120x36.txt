@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││  Appearance      │ Folders gofi scans for music.                                             │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ ───────────────────────────────────────────────────────────────────────── │
-│                      ││  Notifications   │    ~/Music                         watching for changes                   │
+│                      ││  Desktop         │    ~/Music                         watching for changes                   │
 │  SOURCES           7 ││  Advanced        │    /mnt/nas/music                  checking every 15 min          Remove  │
 │▎ ● Local       1,046 ││                  │ ───────────────────────────────────────────────────────────────────────── │
 │  ● Jellyfin          ││                  │                                                                           │

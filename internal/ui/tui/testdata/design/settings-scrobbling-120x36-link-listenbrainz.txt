@@ -6,7 +6,7 @@
 │  ◇ Playlists       4 ││  Appearance      │ Takes your ListenBrainz user token.                                       │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││▎ Scrobbling      │ Send plays                                                      On   Off  │
-│                      ││  N╭─ Link ListenBrainz ──────────────────────────────────────────╮                           │
+│                      ││  D╭─ Link ListenBrainz ──────────────────────────────────────────╮                           │
 │  SOURCES           7 ││  A│                                                              │────────────────────────── │
 │▎ ● Local       1,046 ││   │  Copy your user token from listenbrainz.org/settings         │                           │
 │  ● Jellyfin          ││   │                                                              │       not linked   Link…  │

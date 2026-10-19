@@ -4,7 +4,7 @@ description: The Settings view's sections, their rows and keys, and the dialogs 
 weight: 7
 ---
 
-`,` opens Settings over the main panel, and so does **⚙ Settings** at the bottom of the sidebar. The section list at the left holds **Playback**, **Library**, **Appearance**, **Sources**, **Scrobbling**, **Notifications** and **Advanced**, and the section under its cursor shows at the right. The breadcrumb names it, as in `gofi › Settings › Library`.
+`,` opens Settings over the main panel, and so does **⚙ Settings** at the bottom of the sidebar. The section list at the left holds **Playback**, **Library**, **Appearance**, **Sources**, **Scrobbling**, **Desktop** and **Advanced**, and the section under its cursor shows at the right. The breadcrumb names it, as in `gofi › Settings › Library`.
 
 Settings opens on Appearance with the theme list in focus. A change is written at once, as [`gofi config set`](/settings/#from-the-shell) writes it, and a change made with `gofi config` in another terminal shows in the open section. Rows whose hint reads **Applies after a restart.** take effect at the next start.
 
@@ -97,14 +97,18 @@ The section's title has an **Open Sources view** button, which closes Settings a
 
 **Unlink ListenBrainz** or **Unlink Last.fm** names the account and the plays it drops, such as `Drops 3 queued plays`, or reads `No plays are queued for it`. It takes the same keys as the dialog that removes a folder.
 
-## Notifications
+## Desktop
 
-| Row           | Shows or sets                                                                                                                                   |
-|---------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-| Track changes | `notifications.enabled`, **On** or **Off**                                                                                                      |
-| Desktop       | The desktop as [`gofi doctor`](/troubleshooting/#gofi-doctor) reports it: `✓` and what answers, `▲` and what is missing, or `×` and the failure |
+| Row            | Shows or sets                                                                                                                                   |
+|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| Track changes  | `notifications.enabled`, **On** or **Off**                                                                                                      |
+| Tray icon      | `desktop.tray`, **On** or **Off**                                                                                                               |
+| Start at login | `desktop.autostart`, **On** or **Off**                                                                                                          |
+| Close with q   | `ui.q`: **Keep playing** closes the TUI while gofi plays on in the background, **Quit gofi** quits it. `Q` always quits gofi                    |
+| Terminal       | `desktop.terminal`, the terminal the tray icon and the widget open gofi in. `enter` edits it, `enter` again saves it and `esc` puts it back       |
+| Status         | The desktop as [`gofi doctor`](/troubleshooting/#gofi-doctor) reports it: `✓` and what answers, `▲` and what is missing, or `×` and the failure |
 
-The Desktop check runs the first time the section shows, and reads `◐ checking` meanwhile.
+The Status check runs the first time the section shows, and reads `◐ checking` meanwhile. While you edit the terminal, the field takes every key but `ctrl+c`.
 
 ## Advanced
 

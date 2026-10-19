@@ -12,6 +12,13 @@ const (
 	// Quit quits from anywhere, even while a menu, a dialog or an overlay takes the other
 	// keys.
 	Quit = "ctrl+c"
+	// Close closes the TUI as the ui.q setting says: gofi keeps playing in the background, or
+	// it quits.
+	Close = "q"
+	// QuitGofi quits gofi and stops the music, wherever the global keys reach.
+	QuitGofi = "Q"
+	// QuitGofiShift is QuitGofi as a terminal that reports the shift key names it.
+	QuitGofiShift = "shift+q"
 	// Space plays and pauses.
 	Space = "space"
 	// Toggle checks or unchecks the choice under the cursor, such as a station to import.

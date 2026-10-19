@@ -189,7 +189,8 @@ func coverPasses(key string) bool {
 	switch key {
 	case keymap.Space, "n", "p", keymap.Left, keymap.Right, "shift+left", "shift+right", "+", "=", "-", "m", "s", "r":
 		return true
-	case keymap.Help, "q", keymap.Quit, keymap.Refresh, keymap.NextFocus, "shift+tab":
+	case keymap.Help, keymap.Close, keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit, keymap.Refresh,
+		keymap.NextFocus, "shift+tab":
 		return true
 	default:
 		return false

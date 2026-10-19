@@ -46,7 +46,7 @@ type ButtonZone struct {
 // Click handles a click on one of the view's zones: a section opens, as enter does on it in the
 // section list, a line takes the cursor, a pill is chosen, an arrow steps its stepper, a button
 // is pressed, a theme row is previewed, an appearance is chosen, and Export… exports the theme
-// under the cursor.
+// under the cursor. A click puts back a field being edited first, as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -55,6 +55,8 @@ type ButtonZone struct {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is the view's.
 func (s *State) Click(tag any) (tea.Cmd, bool) {
+	s.edit = nil
+
 	switch zone := tag.(type) {
 	case SectionZone:
 		return s.OpenSection(zone.Section), true
@@ -94,7 +96,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 
 // Scroll handles a step of the wheel over a line of a section's pane, which moves the focus to
 // the section's controls and the cursor up or down, or over a theme row, which moves the focus to
-// the theme list and its cursor, previewing the theme under it, as the arrow keys do.
+// the theme list and its cursor, previewing the theme under it, as the arrow keys do. A step
+// puts back a field being edited first, as esc does.
 //
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
@@ -104,6 +107,8 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - tea.Cmd: nil.
 //   - bool: whether the zone is one the view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
+	s.edit = nil
+
 	switch tag.(type) {
 	case LineZone:
 		if s.section == SectionAppearance {
