@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.4",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "nick@nickfedor.com",
+                "Name": "Nicholas Fedor"
+            }
+        ],
+        "Category": "Multimedia",
+        "Description": "Controls and track details of the gofi music player",
+        "Icon": "gofi",
+        "Id": "com.nickfedor.gofi",
+        "Name": "gofi",
+        "Version": "0.1.0",
+        "License": "AGPL-3.0-or-later",
+        "Website": "https://gofi.nickfedor.com/"
+    }
+}

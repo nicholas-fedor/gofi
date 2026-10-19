@@ -41,6 +41,8 @@ vars:
   DBUSDIR:
     sh: echo "${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
   BUS_NAME: com.nickfedor.Gofi1
+  APPLET_ID: com.nickfedor.gofi
+  QMLLINT: /usr/lib/qt6/bin/qmllint
   # The packaged unit names /usr/bin. A user install points it at BINDIR.
   RENDER: sed -e 's|/usr/bin/gofi|{{.BINDIR}}/gofi|g'
 
@@ -58,7 +60,7 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/gofi{{exeExt}} .
 
   install:
-    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon and app entry on Linux"
+    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon, app entry and Plasma widget on Linux"
     env:
       CGO_ENABLED: "0"
     cmds:
@@ -79,15 +81,23 @@ tasks:
         platforms: [linux]
       - cmd: systemctl --user try-restart gofi.service
         platforms: [linux]
+      - cmd: |
+          if command -v kpackagetool6 >/dev/null; then
+            kpackagetool6 -t Plasma/Applet -u plasmoid >/dev/null 2>&1 || kpackagetool6 -t Plasma/Applet -i plasmoid
+          fi
+        platforms: [linux]
 
   uninstall:
-    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon and app entry on Linux"
+    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon, app entry and Plasma widget on Linux"
     cmds:
       - cmd: systemctl --user disable --now gofi.service
         platforms: [linux]
         ignore_error: true
       - cmd: rm -f "{{.UNITDIR}}/gofi.service" "{{.DBUSDIR}}/{{.BUS_NAME}}.service"
         platforms: [linux]
+      - cmd: kpackagetool6 -t Plasma/Applet -r {{.APPLET_ID}} >/dev/null 2>&1
+        platforms: [linux]
+        ignore_error: true
       - cmd: rm -f "{{.ICONDIR}}"/*/apps/gofi.png "{{.ICONDIR}}/scalable/apps/gofi.svg" "{{.APPDIR}}/gofi.desktop"
         platforms: [linux]
       - cmd: systemctl --user daemon-reload
@@ -180,6 +190,34 @@ tasks:
       - golangci-lint run --config {{.LINT_CONFIG}} ./...
       - "{{.BETTERALIGN}} {{.BETTERALIGN_EXCLUDE}} ./..."
 
+  qmllint:
+    desc: "Lint the Plasma widget's QML with the Qt 6 qmllint, where Qt 6 is installed"
+    # i18n() is injected by Plasma at runtime, so unqualified-access warnings are noise.
+    platforms: [linux]
+    cmds:
+      - |
+        if [ -x "{{.QMLLINT}}" ]; then
+          {{.QMLLINT}} -I /usr/lib/qt6/qml --unqualified disable plasmoid/contents/ui/*.qml
+        else
+          echo "qmllint: {{.QMLLINT}} is not installed, so the widget's QML is not linted"
+        fi
+
+  policy-check:
+    desc: "Fail when the files that name gofi's bus name disagree"
+    cmds:
+      - |
+        for f in internal/desktop/widget/widget.go plasmoid/contents/ui/PlayerModel.qml \
+                 build/package/systemd/gofi.service build/package/dbus/{{.BUS_NAME}}.service \
+                 e2e/e2e_desktop_integration_test.go; do
+          grep -q '{{.BUS_NAME}}' "$f" || { echo "policy-check: bus name mismatch in $f" >&2; exit 1; }
+        done
+
+  reload:
+    desc: "Restart plasmashell so it loads the widget's new QML"
+    platforms: [linux]
+    cmds:
+      - systemctl --user restart plasma-plasmashell.service
+
   e2e:
     desc: "Lint the e2e-tagged code, then run the end-to-end tests that drive gofi in a pseudo-terminal"
     vars:
@@ -219,13 +257,15 @@ tasks:
       - go tool govulncheck ./...
 
   check:
-    desc: "Run fmt, vet, modernize, test, lint, then vuln"
+    desc: "Run fmt, vet, modernize, test, lint, qmllint, policy-check, then vuln"
     cmds:
       - task: fmt
       - task: vet
       - task: modernize
       - task: test
       - task: lint
+      - task: qmllint
+      - task: policy-check
       - task: vuln
 
   release:

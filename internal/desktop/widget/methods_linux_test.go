@@ -5,6 +5,7 @@ package widget
 
 import (
 	"bytes"
+	"math"
 	"sync"
 	"testing"
 	"time"
@@ -30,10 +31,11 @@ func TestWidgetMethods(t *testing.T) {
 		{method: "Toggle", args: nil},
 		{method: "Next", args: nil},
 		{method: "Previous", args: nil},
-		{method: "SetPosition", args: []any{int64(90_500)}},
-		{method: "SetPosition", args: []any{int64(-5)}},
+		{method: "SetPosition", args: []any{90_500.0}},
+		{method: "SetPosition", args: []any{-5.0}},
 		{method: "SetVolume", args: []any{0.55}},
 		{method: "SetVolume", args: []any{1.5}},
+		{method: "SetVolume", args: []any{math.NaN()}},
 		{method: "SetShuffle", args: []any{true}},
 		{method: "SetRepeat", args: []any{"one"}},
 		{method: "Open", args: nil},
@@ -46,7 +48,7 @@ func TestWidgetMethods(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"Toggle", "Next", "Prev", "Seek " + (90*time.Second + 500*time.Millisecond).String(), "Seek 0s",
-		"SetVolume 0.55", "SetVolume 1.00", "SetShuffle true", "SetRepeat one",
+		"SetVolume 0.55", "SetVolume 1.00", "SetVolume 0.00", "SetShuffle true", "SetRepeat one",
 	}, r.ctrl.made())
 	assert.Equal(t, []string{"Raise", "Quit"}, r.app.made())
 
@@ -89,4 +91,15 @@ func TestMethodFails(t *testing.T) {
 	failed := calls.Toggle()
 	require.NotNil(t, failed)
 	assert.Equal(t, "org.freedesktop.DBus.Error.Failed", failed.Name)
+}
+
+// TestPing covers a ping of the object, which the widget's Start gofi button sends to have D-Bus
+// start gofi, and which a running gofi answers.
+func TestPing(t *testing.T) {
+	t.Parallel()
+
+	first := playingAt(0)
+	r := startRig(t, &first, true)
+
+	require.NoError(t, r.object().Call("org.freedesktop.DBus.Peer.Ping", 0).Err)
 }

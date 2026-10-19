@@ -43,7 +43,7 @@ Registration uses explicit calls. `internal/app` registers the sources and build
 ### 3. Validation Gate
 
 ```bash
-task check    # fmt, vet (host and every release OS), modernize, test (race, 80% coverage), lint, vuln
+task check    # fmt, vet (host and every release OS), modernize, test (race, 80% coverage), lint, qmllint, policy-check, vuln
 task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), betteralign
 ```
 

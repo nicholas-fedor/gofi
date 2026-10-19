@@ -1,6 +1,6 @@
 ---
 title: Desktop integration
-description: The background service, the tray icon, MPRIS media controls, playerctl and desktop notifications on Linux
+description: The background service, the tray icon, the Plasma widget, MPRIS media controls, playerctl and desktop notifications on Linux
 weight: 5
 ---
 
@@ -50,6 +50,22 @@ While the background service runs, gofi shows its icon in the system tray, as a 
 A right click opens its menu: what plays, **Pause** or **Play**, **Previous**, **Next**, **Shuffle**, the **Repeat** submenu with **Off**, **All** and **One**, then **Open gofi** and **Quit gofi**, which stops the service. With nothing queued, the menu reads **Nothing playing** and the playback items are off.
 
 To hide the icon, turn off **Tray icon** in Settings › Desktop, or run `gofi config set desktop.tray false`. The icon is gofi's own, which `task install` puts in your icon theme. A gofi that runs its own TUI shows no tray icon.
+
+## Plasma widget
+
+On KDE Plasma, gofi has a widget for the panel and the desktop, which `task install` installs. Add it as any other: right-click the panel or the desktop, choose **Add Widgets…**, and pick **gofi**.
+
+In the panel it shows the cover, the title and artist, and **Previous**, **Play** or **Pause**, and **Next**. A vertical panel stacks the cover over the buttons. With nothing playing, or while gofi isn't running, it shows gofi's icon alone.
+
+- **A click** opens the popup.
+- **A middle click** plays or pauses.
+- **The wheel** turns the volume up or down by 5% a notch.
+
+The popup, and the widget on the desktop, show the cover, the title, artist, album, year and source, the progress bar, which you can drag to seek, **Shuffle**, **Previous**, **Play** or **Pause**, **Next**, **Repeat**, which steps through off, all and one, the volume, and the next three tracks under **Up next**. While the background service runs, **Open gofi** opens the TUI in your terminal. A cover shows once gofi has it cached.
+
+The widget follows whichever gofi runs, with the TUI or as the background service. While none runs, it reads **gofi isn’t running** and offers **Start gofi**, which starts the background service. Adding the widget never starts gofi on its own. Use **Start at login** for that.
+
+gofi talks to the widget on the session bus as `com.nickfedor.Gofi1`, and D-Bus starts the service when **Start gofi** asks for that name. After `task install` updates the widget, run `task reload` to restart the Plasma shell, which loads the new widget.
 
 ## Media controls (MPRIS)
 

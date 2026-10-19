@@ -5,6 +5,7 @@ package widget
 
 import (
 	"context"
+	"math"
 	"time"
 
 	"github.com/godbus/dbus/v5"
@@ -68,16 +69,17 @@ func (m methods) Quit() *dbus.Error {
 	return nil
 }
 
-// SetPosition moves the current entry to a position.
+// SetPosition moves the current entry to a position. It takes a double, as the widget's QML
+// sends a number.
 //
 // Parameters:
-//   - positionMs: the position in milliseconds, with a negative one taken as 0.
+//   - positionMs: the position in milliseconds, with a negative one or NaN taken as 0.
 //
 // Returns:
 //   - *dbus.Error: the command's failure.
-func (m methods) SetPosition(positionMs int64) *dbus.Error {
+func (m methods) SetPosition(positionMs float64) *dbus.Error {
 	return m.run(func(ctx context.Context) error {
-		return m.w.ctrl.Seek(ctx, time.Duration(max(positionMs, 0))*time.Millisecond)
+		return m.w.ctrl.Seek(ctx, time.Duration(max(numberOr0(positionMs), 0)*float64(time.Millisecond)))
 	})
 }
 
@@ -116,13 +118,13 @@ func (m methods) SetShuffle(on bool) *dbus.Error {
 // SetVolume sets the output gain.
 //
 // Parameters:
-//   - volume: the gain from 0 to 1, with values outside taken as the nearest end.
+//   - volume: the gain from 0 to 1, with values outside taken as the nearest end, and NaN as 0.
 //
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) SetVolume(volume float64) *dbus.Error {
 	return m.run(func(ctx context.Context) error {
-		return m.w.ctrl.SetVolume(ctx, min(max(volume, 0), 1))
+		return m.w.ctrl.SetVolume(ctx, min(max(numberOr0(volume), 0), 1))
 	})
 }
 
@@ -159,4 +161,19 @@ func (m methods) run(command func(ctx context.Context) error) *dbus.Error {
 //   - *dbus.Error: NotSupported.
 func notServing() *dbus.Error {
 	return dbus.NewError(errNotSupported, []any{"gofi runs its own TUI, which it opens and quits itself"})
+}
+
+// numberOr0 returns a number a caller sent, or 0 for NaN, which min and max pass on.
+//
+// Parameters:
+//   - value: the number.
+//
+// Returns:
+//   - float64: the number, or 0.
+func numberOr0(value float64) float64 {
+	if math.IsNaN(value) {
+		return 0
+	}
+
+	return value
 }
