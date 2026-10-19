@@ -34,10 +34,15 @@ func NewCommand(rootFlags *root.Flags, run Service) *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve",
 		Short: "Run gofi in the background without the TUI",
-		Long: `Run gofi in the background without the TUI, as the gofi systemd user service does.
+		Long: `Run gofi in the background without the TUI.
 
-Playback, the media controls, notifications and scrobbling keep running, and the gofi commands
-control it. It runs until it is stopped, such as with systemctl --user stop gofi.`,
+Playback and scrobbling keep running, and the gofi commands control it. On Linux and macOS, gofi
+run in a terminal opens the TUI on it. On Linux it also shows in the desktop's media controls and
+system tray and shows notifications, and the gofi systemd user service runs it where systemd runs
+the session.
+
+It runs until it is stopped: with Q in its TUI, Quit gofi in the tray, systemctl --user stop gofi,
+or ctrl+c in the terminal it runs in.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return run(cmd.Context(), rootFlags.DataDir, rootFlags.Level())

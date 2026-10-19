@@ -20,6 +20,15 @@ const (
 	fdSize = 4
 )
 
+// CanAttach reports whether a terminal can open the TUI of gofi serve here, which passes the
+// terminal's descriptors over the socket. Unix systems can.
+//
+// Returns:
+//   - bool: true.
+func CanAttach() bool {
+	return true
+}
+
 // sendTerminal passes the terminal's input and output descriptors over a Unix socket, with one
 // byte to carry them.
 //

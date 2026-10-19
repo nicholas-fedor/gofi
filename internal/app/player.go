@@ -137,7 +137,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 
 	var attacher ipc.Attacher
 
-	if run.stop != nil {
+	if run.stop != nil && ipc.CanAttach() {
 		attacher = hostOf(ctx, started, run.stop)
 	}
 

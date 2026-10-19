@@ -10,6 +10,16 @@ import (
 	"os"
 )
 
+// CanAttach reports whether a terminal can open the TUI of gofi serve here, which passes the
+// terminal's descriptors over the socket. Only Unix systems can, so here gofi serve runs without
+// a TUI and the gofi commands control it.
+//
+// Returns:
+//   - bool: false.
+func CanAttach() bool {
+	return false
+}
+
 // sendTerminal fails, since only Unix systems pass descriptors over a socket.
 //
 // Returns:

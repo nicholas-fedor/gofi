@@ -63,11 +63,11 @@ var envPrefixes = []string{"KITTY_", "GHOSTTY_", "WEZTERM_", "KONSOLE_", "VTE_"}
 //
 // Returns:
 //   - bool: whether the TUI opened, false when gofi should run its own, as it does without a
-//     terminal or a gofi serve to attach to, and next to a gofi that runs its own TUI, which then
-//     reports that it runs already.
+//     terminal or a gofi serve to attach to, on a system that cannot pass a terminal over the
+//     socket, and next to a gofi that runs its own TUI, which then reports that it runs already.
 //   - error: the failure, such as [ipc.ErrReplaced] after another terminal took the TUI over.
 func Open(ctx context.Context, dataDir string, service Service, in, out *os.File) (bool, error) {
-	if !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
+	if !ipc.CanAttach() || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
 		return false, nil
 	}
 
