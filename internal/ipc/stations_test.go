@@ -70,7 +70,7 @@ func TestStationsInvalidParams(t *testing.T) {
 	t.Parallel()
 
 	replies := exchange(t, serveMocks(t),
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":9}}`,
+		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":10}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"radio.add","params":{"name":1}}`,
 		`{"jsonrpc":"2.0","id":3,"method":"radio.import","params":{"entries":"x"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"source.search","params":[]}`,

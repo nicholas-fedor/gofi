@@ -1,0 +1,63 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2e_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/e2e"
+)
+
+// TestAttach covers gofi opening the TUI of gofi serve: q closes the TUI and gofi serve plays
+// on, gofi opens the TUI again in a terminal of another size, a third terminal takes the TUI
+// over from it, which says so as it exits, and Q quits gofi serve.
+func TestAttach(t *testing.T) {
+	t.Parallel()
+
+	sb, err := e2e.NewSandbox(binary, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, sb.Remove()) })
+
+	require.NoError(t, e2e.SeedLibrary(t.Context(), sb, e2e.DefaultLibrary()))
+
+	svc, err := sb.Serve(t.Context())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, svc.Stop()) })
+
+	first := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 120, Height: 36})
+	first.WaitFor(t, "Mezzanine", startTimeout)
+	first.Press("q")
+	first.WaitExit(t, startTimeout)
+
+	_, err = sb.Run(t.Context(), "", "status")
+	require.NoError(t, err, "gofi serve plays on after q")
+
+	second, err := e2e.LaunchIn(t.Context(), sb, &e2e.Options{Width: 100, Height: 30})
+	require.NoError(t, err)
+	require.NoError(t, second.Wait(t.Context(), func(screen []string) bool {
+		return e2e.Contains(screen, "Mezzanine")
+	}))
+
+	third := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 80, Height: 24})
+	third.WaitFor(t, "Mezzanine", startTimeout)
+
+	ctx, cancel := context.WithTimeout(t.Context(), startTimeout)
+	defer cancel()
+
+	require.Error(t, second.WaitExit(ctx), "the replaced gofi exits with the reason")
+	assert.Contains(t, second.Text(), "gofi opened in another terminal")
+	_ = second.Close()
+
+	third.Press("Q")
+	third.WaitExit(t, startTimeout)
+
+	_, err = sb.Run(t.Context(), "", "status")
+	require.Error(t, err, "Q quits gofi serve")
+}

@@ -17,7 +17,8 @@ These work in every view of the compact and full layouts. The playback keys also
 | `o`                  | Now playing view                                           |
 | `,`                  | Settings                                                   |
 | `?`                  | Help overlay                                               |
-| `q`, `ctrl+c`        | Quit                                                       |
+| `q`                  | Close the TUI. See [Closing and quitting](#closing-and-quitting) |
+| `Q`, `ctrl+c`        | Quit gofi                                                  |
 | `esc`                | Back, or dismiss the toasts first when any show            |
 | `tab`, `shift+tab`   | Next or previous panel, in the [full layout](#panel-focus) |
 | `ctrl+r`             | Refresh the source, or the station list in the Radio view  |
@@ -31,7 +32,11 @@ These work in every view of the compact and full layouts. The playback keys also
 | `r`                  | Repeat off, all, one                                       |
 
 > [!TIP]
-> `ctrl+c` quits from anywhere. `q` quits too, except while the help overlay, a dialog, the Welcome screen or the remove confirmation shows, and while you type a search query or a search in the Radio view's Browse. There it types into the field, or does nothing.
+> `ctrl+c` quits from anywhere. `q` and `Q` work too, except while the help overlay, a dialog, the Welcome screen or the remove confirmation shows, and while you type a search query, a search in the Radio view's Browse or a setting's field. There they type into the field, or do nothing.
+
+### Closing and quitting
+
+When gofi runs its own TUI, `q`, `Q` and `ctrl+c` all quit it. When the TUI is open on the [background service](/desktop/#background-service), `q` closes the TUI and the music plays on, and `Q` and `ctrl+c` quit gofi and stop the music. To make `q` quit gofi too, set **Close with q** to **Quit gofi** in Settings › Desktop, or `gofi config set ui.q quit`.
 
 ## Lists
 
@@ -185,6 +190,6 @@ In the theme editor, `↑` `↓` move between the tokens, `←` `→` switch col
 
 ## Menus and dialogs
 
-In the source, sort, add source and Add to playlist menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q` quits from a menu. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes, deletes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.
+In the source, sort, add source and Add to playlist menus, `↑` `↓` or `k` `j` move, `enter` chooses, and `esc` closes, as does the key that opened the menu. `q`, `Q` and `ctrl+c` close or quit from a menu as they do elsewhere. In a dialog, `tab` and `↓` move to the next control, `shift+tab` and `↑` to the one before, `enter` presses the control in focus or moves on from a field, and `esc` closes it. Fields take `←` `→`, `home` or `ctrl+a`, `end` or `ctrl+e`, `backspace`, `delete`, `ctrl+u` to clear up to the cursor, and paste. A dialog that asks before it removes, deletes or unlinks something takes `y` to go ahead and `n` or `esc` to cancel.
 
 In Add YouTube and Edit YouTube, `space` or `enter` checks or unchecks the **Browser cookies** or **Google account** row in focus, and the **Browser** and **Profile** pickers take `←` `→` or `space` to step through their choices, and `enter` to open a menu of them all. In that menu, `↑` `↓` or `k` `j` move, `enter` or `space` chooses, and `esc` closes it without choosing. [Choosing the browser and profile](/sources/youtube/#choosing-the-browser-and-profile) has the details.

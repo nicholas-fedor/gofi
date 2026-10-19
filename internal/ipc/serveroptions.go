@@ -28,6 +28,8 @@ type ServerOptions struct {
 	Favorites FavoriteKeeper
 	// History clears the plays the history method asks to clear.
 	History HistoryKeeper
+	// Attacher runs the TUI on the terminals that attach, or is nil when gofi runs its own TUI.
+	Attacher Attacher
 	// Log receives connection failures.
 	Log *zerolog.Logger
 }

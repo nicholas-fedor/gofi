@@ -21,7 +21,13 @@ journalctl --user -u gofi       # what it printed
 
 gofi still writes its own [log](/files/#logs). The service runs with the environment of your systemd user session, which KDE Plasma and GNOME fill from the desktop session, so ffmpeg and yt-dlp must be on that `PATH`.
 
-The service holds the data directory, so `gofi` with the TUI reports that gofi is already running while it runs. Stop the service before you open the TUI.
+### Opening the TUI
+
+`gofi` opens the TUI on the service when the service runs, and starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](/tui/keys/#closing-and-quitting) explains.
+
+The TUI shows on one terminal at a time. Running `gofi` in a second terminal moves it there, and the first prints `gofi: open gofi: gofi opened in another terminal`. Each time the TUI opens it starts afresh, so the view, the cursor and the search are back to where gofi starts, while the queue and what plays go on.
+
+Only the terminal and the variables that say what it draws, such as `TERM`, `COLORTERM` and `KITTY_WINDOW_ID`, pass to the service. With `--data-dir` or `GOFI_DATA_DIR`, `gofi` opens the TUI of a service already running on that directory, and never starts one.
 
 ## Media controls (MPRIS)
 

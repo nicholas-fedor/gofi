@@ -7,11 +7,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 )
@@ -35,20 +37,41 @@ type Feeds struct {
 // The controller streams the snapshots.
 var _ StateSubscriber = (*playback.Controller)(nil)
 
-// Run runs the model in a bubbletea program until the user quits or ctx is canceled. The
+// Run runs the model in a bubbletea program until the user quits or ctx is canceled, which
+// quits the program as a detachMsg does. The
 // program hears the playback snapshots, the scrobbler's reports, each change of the settings
-// and the changes the events tell of. On the way out it deletes the kitty graphics images the
-// TUI uploaded.
+// and the changes the events tell of. It runs on gofi's own terminal, or on the terminal of a
+// gofi that attached to gofi serve, whose resizes it hears. On the way out it deletes the kitty
+// graphics images the TUI uploaded.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
 //   - model: the model, from [New].
 //   - feeds: the snapshots, the reports and the events.
+//   - term: the attached terminal, or nil for gofi's own.
 //
 // Returns:
 //   - error: nil for a clean quit, or the program's failure.
-func Run(ctx context.Context, model *Model, feeds *Feeds) error {
-	program := tea.NewProgram(model, tea.WithContext(ctx))
+func Run(ctx context.Context, model *Model, feeds *Feeds, term *tty.Terminal) error {
+	// The program quits gracefully when ctx is canceled, and is killed through its own context
+	// only when it does not.
+	running, kill := context.WithCancel(context.WithoutCancel(ctx))
+	defer kill()
+
+	options := []tea.ProgramOption{tea.WithContext(running), tea.WithFilter(quitFilter)}
+	out := io.Writer(os.Stdout)
+
+	var resized <-chan tty.Size
+
+	if term != nil {
+		options = append(options,
+			tea.WithInput(term.In), tea.WithOutput(term.Out), tea.WithEnvironment(term.Env),
+			tea.WithWindowSize(term.Size.Width, term.Size.Height), tea.WithoutSignalHandler(),
+		)
+		out, resized = term.Out, term.Resized
+	}
+
+	program := tea.NewProgram(model, options...)
 
 	feeds.Events.attach(program.Send)
 
@@ -58,12 +81,16 @@ func Run(ctx context.Context, model *Model, feeds *Feeds) error {
 
 	wg.Go(func() { bridge(ctx, feeds.States, feeds.Reports, program.Send) })
 	wg.Go(func() { forwardSettings(ctx, model.opts.Settings, model.changes, program.Send, &model.log) })
+	wg.Go(func() { forwardResizes(ctx, resized, program.Send) })
+	wg.Go(func() { endOnDone(ctx, running, program.Send, kill) })
 
 	final, err := program.Run()
 
+	feeds.Events.detach()
+	kill()
 	cancel()
 	wg.Wait()
-	farewell(final)
+	farewell(final, out)
 
 	return runError(err)
 }
@@ -101,9 +128,28 @@ func bridge(ctx context.Context, states StateSubscriber, reports <-chan scrobble
 //
 // Parameters:
 //   - final: the model the program ended with.
-func farewell(final tea.Model) {
+//   - out: the terminal the program drew on.
+func farewell(final tea.Model, out io.Writer) {
 	if done, ok := final.(*Model); ok {
-		_, _ = os.Stdout.WriteString(done.Farewell()) //nolint:errcheck // Nothing is left to report to.
+		_, _ = io.WriteString(out, done.Farewell()) //nolint:errcheck // Nothing is left to report to.
+	}
+}
+
+// forwardResizes hands each size an attached terminal reports to the program until ctx is
+// canceled.
+//
+// Parameters:
+//   - ctx: cancellation for the forwarding.
+//   - resized: the sizes, or nil for gofi's own terminal, whose size the program follows itself.
+//   - send: hands a message to the program, such as [tea.Program.Send].
+func forwardResizes(ctx context.Context, resized <-chan tty.Size, send func(tea.Msg)) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case size := <-resized:
+			send(tea.WindowSizeMsg{Width: size.Width, Height: size.Height})
+		}
 	}
 }
 

@@ -4,6 +4,8 @@
 package tui
 
 import (
+	"sync"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
@@ -12,33 +14,38 @@ import (
 
 // Events tell the running TUI of the changes made outside it: by the gofi commands over the
 // socket, the scans of the music folders and their watch. The keepers of what gofi keeps take
-// its methods as the calls they make after each change. [Run] hands it the program, and a
-// change told before then waits for the program to run, as [tea.Program.Send] waits.
+// its methods as the calls they make after each change. [Run] attaches each program it runs,
+// and a change told before the first one waits for it to run, as [tea.Program.Send] waits.
+// While no program is attached after that, a change is dropped.
 type Events struct {
-	// ready closes once the program is attached.
+	// ready closes once the first program is attached.
 	ready chan struct{}
-	// send hands a message to the program, once ready closes.
+	// send hands a message to the attached program, or is nil while none is attached.
 	send func(tea.Msg)
+	// once closes ready.
+	once sync.Once
+	// mu guards send.
+	mu sync.Mutex
 }
 
-// NewDiscardEvents returns the events of a gofi that runs without the TUI, such as gofi serve.
-// Nothing shows the changes, so each one is dropped at once.
+// NewDetachedEvents returns the events of gofi serve, which runs a TUI only while a terminal is
+// attached. A change told while none is attached is dropped at once.
 //
 // Returns:
 //   - *Events: the events, which never wait.
-func NewDiscardEvents() *Events {
-	ready := make(chan struct{})
-	close(ready)
+func NewDetachedEvents() *Events {
+	events := NewEvents()
+	events.once.Do(func() { close(events.ready) })
 
-	return &Events{ready: ready, send: nil}
+	return events
 }
 
 // NewEvents returns the events of a TUI that is not running yet.
 //
 // Returns:
-//   - *Events: the events, which wait for [Run] to attach the program.
+//   - *Events: the events, which wait for [Run] to attach the first program.
 func NewEvents() *Events {
-	return &Events{ready: make(chan struct{}), send: nil}
+	return &Events{ready: make(chan struct{}), send: nil, once: sync.Once{}, mu: sync.Mutex{}}
 }
 
 // FavoritesChanged tells the TUI that a gofi favorite command changed the favorites.
@@ -96,23 +103,41 @@ func (e *Events) WatchStatus(status watch.Status) {
 	e.tell(libraryWatchMsg{status: status})
 }
 
-// attach hands the events the program's send, once, before the program runs.
+// attach hands the events a program's send, before the program runs.
 //
 // Parameters:
 //   - send: hands a message to the program, such as [tea.Program.Send].
 func (e *Events) attach(send func(tea.Msg)) {
+	e.mu.Lock()
+
 	e.send = send
-	close(e.ready)
+	e.mu.Unlock()
+
+	e.once.Do(func() { close(e.ready) })
 }
 
-// tell hands msg to the program once it is attached, or drops it when the events discard.
+// detach takes the program away once it has stopped, so later changes are dropped.
+func (e *Events) detach() {
+	e.mu.Lock()
+
+	e.send = nil
+	e.mu.Unlock()
+}
+
+// tell hands msg to the attached program, once the first program is attached, or drops it while
+// none is.
 //
 // Parameters:
 //   - msg: the message.
 func (e *Events) tell(msg tea.Msg) {
 	<-e.ready
 
-	if e.send != nil {
-		e.send(msg)
+	e.mu.Lock()
+
+	send := e.send
+	e.mu.Unlock()
+
+	if send != nil {
+		send(msg)
 	}
 }

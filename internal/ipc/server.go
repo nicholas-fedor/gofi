@@ -31,6 +31,8 @@ type Server struct {
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
 	methods map[string]handler
+	// attacher runs the TUI on the terminals that attach, or is nil.
+	attacher Attacher
 	// streams maps each method that sends notifications before its result to its handler.
 	streams map[string]streamer
 }
@@ -64,6 +66,8 @@ const (
 	connClosed
 	// connStreaming turns the connection into a stream of state notifications.
 	connStreaming
+	// connAttaching takes the client's terminal and runs the TUI on it.
+	connAttaching
 )
 
 // errHangup is returned by readLine when the client closed the connection.
@@ -81,7 +85,7 @@ var errHangup = errors.New("client hung up")
 func NewServer(opts *ServerOptions) *Server {
 	srv := &Server{
 		ctrl: opts.Ctrl, items: opts.Items, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
-		streams: nil,
+		attacher: opts.Attacher, streams: nil,
 	}
 
 	srv.methods = srv.handlers()
@@ -141,20 +145,25 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 //
 // Parameters:
 //   - ctx: cancellation for the call.
+//   - conn: the connection, which an attach hands its terminal over.
 //   - line: the raw message.
 //   - notify: sends a notification ahead of the response, for the methods that send them.
 //
 // Returns:
 //   - *response: the response to send.
 //   - connState: what happens to the connection next.
-func (s *Server) answer(ctx context.Context, line []byte, notify notifier) (*response, connState) {
+func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify notifier) (*response, connState) {
 	req, refused := decode(line)
 	if refused != nil {
 		return refused, connClosed
 	}
 
-	if req.Method == methodSubscribe {
+	switch req.Method {
+	case methodSubscribe:
 		return success(req.ID, nil), connStreaming
+	case methodAttach:
+		return s.answerAttach(conn, &req)
+	default:
 	}
 
 	var (
@@ -176,6 +185,33 @@ func (s *Server) answer(ctx context.Context, line []byte, notify notifier) (*res
 	}
 
 	return success(req.ID, result), connOpen
+}
+
+// finish ends a connection the way its last response says: it becomes a stream of state
+// notifications, hands its terminal over, or closes.
+//
+// Parameters:
+//   - ctx: cancellation for the connection.
+//   - conn: the connection.
+//   - lines: the scanner reading conn.
+//   - out: the encoder writing to conn.
+//   - line: the last request.
+//   - next: what happens to the connection after the last response.
+func (s *Server) finish(
+	ctx context.Context, conn net.Conn, lines *bufio.Scanner, out *json.Encoder, line []byte, next connState,
+) {
+	switch next {
+	case connStreaming:
+		s.stream(ctx, conn, out)
+	case connAttaching:
+		// answerAttach accepts an attach only over a Unix socket.
+		if unix, ok := conn.(*net.UnixConn); ok {
+			s.attach(ctx, unix, lines, out, line)
+		}
+	case connOpen, connClosed:
+		// Nothing more happens on the connection.
+	default:
+	}
 }
 
 // hello checks the opening request of a connection.
@@ -248,7 +284,9 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 
 		resp, next := handle(ctx, line, notify)
 
-		handle = s.answer
+		handle = func(ctx context.Context, line []byte, notify notifier) (*response, connState) {
+			return s.answer(ctx, conn, line, notify)
+		}
 
 		err = writeLine(conn, out, resp)
 		if err != nil {
@@ -257,16 +295,9 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 			return
 		}
 
-		switch next {
-		case connStreaming:
-			s.stream(ctx, conn, out)
+		if next != connOpen {
+			s.finish(ctx, conn, lines, out, line, next)
 
-			return
-		case connOpen:
-			// Wait for the next request.
-		case connClosed:
-			return
-		default:
 			return
 		}
 	}

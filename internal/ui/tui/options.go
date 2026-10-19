@@ -180,6 +180,9 @@ type Options struct {
 	Favorites *favorites.Library
 	// History keeps the plays, which the Playlists view lists as Recently played.
 	History *history.Log
+	// Stop stops gofi serve, which the quit keys of an attached TUI call, or is nil when the TUI
+	// is gofi itself and quitting it is quitting gofi.
+	Stop func()
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
 	// Connections are the sources startup connected, which the TUI lists after the local files.
@@ -251,7 +254,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		Store: opts.Store, FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,
 		Theme: ui.theme, Appearance: ui.appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.coverArt,
 		Output: opts.Output, Sources: listed, Playlists: opts.Playlists, Favorites: opts.Favorites,
-		History: opts.History, Themes: themes, Mouse: ui.mouse, Welcome: welcome,
+		History: opts.History, Themes: themes, Mouse: ui.mouse, Welcome: welcome, Stop: opts.Stop,
 	}
 
 	// A model without a manager of a kind offers none of its dialogs.

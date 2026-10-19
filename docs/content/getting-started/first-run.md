@@ -40,7 +40,7 @@ gofi opens in the [Albums view](/tui/library/#albums), browsing your music folde
 | `1` to `7` | Artists, Albums, Tracks, Playlists, Queue, Radio and Sources |
 | `/`        | Search every source                               |
 | `?`        | The main keys                                     |
-| `q`        | Quit                                              |
+| `q`        | Quit, or close the TUI of the background service  |
 
 When you quit, gofi keeps the queue and where you were. The next start has the same track ready at the same place, and `space` carries on. [The TUI](/tui/) has the rest.
 

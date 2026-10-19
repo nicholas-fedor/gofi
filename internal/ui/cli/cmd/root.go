@@ -5,17 +5,20 @@ package cmd
 
 import (
 	"context"
+	"os"
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/attach"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
 // Player builds the player and runs it until the user quits or ctx is canceled. The root command
-// calls it only when it runs without a subcommand, so the other commands never open audio or
-// the TUI.
+// calls it only when it runs without a subcommand and finds no gofi serve to open the TUI of, so
+// the other commands never open audio or the TUI.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run.
@@ -52,7 +55,14 @@ func NewRootCmd(connector accounts.Connector, play, serve Player) *cobra.Command
 		logging.QuietStd(flags.Level(), cmd.ErrOrStderr())
 	}
 
+	// Without a subcommand, gofi opens the TUI of gofi serve when it runs, or can be started, and
+	// runs a TUI of its own otherwise.
 	rootCmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		opened, err := attach.Open(cmd.Context(), flags.DataDir, systemd.User{}, os.Stdin, os.Stdout)
+		if opened || err != nil {
+			return err //nolint:wrapcheck // attach says what failed.
+		}
+
 		return play(cmd.Context(), flags.DataDir, flags.Level())
 	}
 

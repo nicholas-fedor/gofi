@@ -53,26 +53,35 @@ type player struct {
 //
 // Returns:
 //   - error: the failure that stopped the frontend, or nil when the user quit.
-type frontend func(ctx context.Context, p *player) error
+type frontend func(ctx context.Context, started *player) error
 
-// runPlayer builds the player on the open session and runs front in front of it until front
-// returns: the sources, the controller on the audio device with the saved queue restored, what
-// follows the controller, the keepers, the socket's server and the watch of the music folders.
+// mode is how the player runs: with its own TUI in front, or as gofi serve, which runs a TUI on
+// each terminal that attaches.
+type mode struct {
+	// events tell the TUI of the changes made outside it.
+	events *tui.Events
+	// host builds the host of the attached terminals' TUIs from the started player, or is nil
+	// when the player runs its own TUI.
+	host func(started *player) *tui.Host
+	// front runs in front of the player.
+	front frontend
+}
+
+// runPlayer builds the player on the open session and runs run's frontend in front of it until
+// it returns: the sources, the controller on the audio device with the saved queue restored,
+// what follows the controller, the keepers, the socket's server and the watch of the music
+// folders.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
 //   - sess: the open session with the settings and the store.
 //   - art: the art cache, which the TUI draws covers from and the media controls show.
 //   - log: the logger for background failures.
-//   - events: tell front of the changes the keepers and the socket's commands make.
-//   - front: runs in front of the player, such as runTUI or waitForStop.
+//   - run: how the player runs.
 //
 // Returns:
-//   - error: the failure that stopped the player, or nil when front returned cleanly.
-func runPlayer(
-	ctx context.Context, sess *session.Session, art *covers.Cache, log *zerolog.Logger, events *tui.Events,
-	front frontend,
-) error {
+//   - error: the failure that stopped the player, or nil when the frontend returned cleanly.
+func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, log *zerolog.Logger, run *mode) error {
 	srcs, feed := registerSources(ctx, sess, servers(), log), scrobble.NewFeed()
 
 	ctrl, devices, err := openController(ctx, sess, srcs)
@@ -101,20 +110,27 @@ func runPlayer(
 
 	follow(ctx, &wg, sess, ctrl, srcs, feed, art, log)
 
-	keep := newKeepers(sess, srcs, ctrl, devices.FFmpeg, events, log)
-	srv := newServer(ctrl, sess, srcs, keep, events, log)
+	started := &player{
+		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.FFmpeg, run.events, log),
+		devices: &devices, art: art, log: log, ctrl: ctrl, feed: feed, events: run.events,
+	}
+
+	var attacher ipc.Attacher
+
+	if run.host != nil {
+		attacher = run.host(started)
+	}
+
+	srv := newServer(started, attacher)
 	watcher := watch.New(&watch.Options{
-		Indexer: keep.library, Settings: sess.Settings, Log: log, Report: events.WatchStatus,
+		Indexer: started.keep.library, Settings: sess.Settings, Log: log, Report: run.events.WatchStatus,
 	})
 
 	wg.Go(func() { sock.Serve(ctx, srv) })
 	wg.Go(func() { watcher.Run(ctx, sess.Settings.Changes(ctx)) })
-	wg.Go(func() { history.Follow(ctx, ctrl, keep.history, log) })
+	wg.Go(func() { history.Follow(ctx, ctrl, started.keep.history, log) })
 
-	return front(ctx, &player{
-		sess: sess, srcs: srcs, keep: keep, devices: &devices, art: art, log: log, ctrl: ctrl, feed: feed,
-		events: events,
-	})
+	return run.front(ctx, started)
 }
 
 // runTUI runs the TUI on the started player until the user quits or ctx is canceled.
@@ -126,25 +142,44 @@ func runPlayer(
 // Returns:
 //   - error: the failure that stopped the TUI, or nil when the user quit.
 func runTUI(ctx context.Context, started *player) error {
-	model, err := tui.New(ctx, started.ctrl, tuiOptions(
-		started.sess, started.srcs, started.keep, started.devices, started.art, started.log,
-	))
+	model, err := tui.New(ctx, started.ctrl, tuiOptions(started, nil))
 	if err != nil {
 		//nolint:wrapcheck // The TUI says what failed to start.
 		return err
 	}
 
 	//nolint:wrapcheck // The TUI wraps the failure of its program itself.
-	return tui.Run(ctx, model, &tui.Feeds{
-		States: started.ctrl, Reports: started.feed.Reports(), Events: started.events,
-	})
+	return tui.Run(ctx, model, feedsOf(started), nil)
+}
+
+// hostOf returns the host of gofi serve's TUIs on the started player, whose quit keys call stop.
+//
+// Parameters:
+//   - started: the started player.
+//   - stop: stops gofi serve.
+//
+// Returns:
+//   - *tui.Host: the host.
+func hostOf(started *player, stop func()) *tui.Host {
+	return tui.NewHost(started.ctrl, tuiOptions(started, stop), feedsOf(started))
+}
+
+// feedsOf returns what the TUI follows from the started player.
+//
+// Parameters:
+//   - started: the started player.
+//
+// Returns:
+//   - *tui.Feeds: the snapshots, the scrobbler's reports and the events.
+func feedsOf(started *player) *tui.Feeds {
+	return &tui.Feeds{States: started.ctrl, Reports: started.feed.Reports(), Events: started.events}
 }
 
 // waitForStop keeps the started player running with nothing in front of it until ctx is
-// canceled, as gofi serve runs it.
+// canceled, as gofi serve runs it, while attached terminals run their own TUIs.
 //
 // Parameters:
-//   - ctx: cancellation for the player, such as the stop signal.
+//   - ctx: cancellation for the player, such as the stop signal or the Q key.
 //
 // Returns:
 //   - error: always nil.

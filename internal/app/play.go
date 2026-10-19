@@ -25,11 +25,12 @@ import (
 // Returns:
 //   - error: the failures of the run and of closing the log and the session, joined.
 func play(ctx context.Context, dataDir, logLevel string) error {
-	return own(ctx, dataDir, logLevel, tui.NewEvents(), runTUI)
+	return own(ctx, dataDir, logLevel, &mode{events: tui.NewEvents(), host: nil, front: runTUI})
 }
 
-// serve owns a data directory and runs the player on it without the TUI until ctx is canceled,
-// as gofi serve asks.
+// serve owns a data directory and runs the player on it without a TUI of its own until ctx is
+// canceled or an attached TUI quits gofi, as gofi serve asks. Each terminal that attaches runs a
+// TUI of its own.
 //
 // Parameters:
 //   - ctx: cancellation for the whole run, such as the stop signal.
@@ -39,10 +40,17 @@ func play(ctx context.Context, dataDir, logLevel string) error {
 // Returns:
 //   - error: the failures of the run and of closing the log and the session, joined.
 func serve(ctx context.Context, dataDir, logLevel string) error {
-	return own(ctx, dataDir, logLevel, tui.NewDiscardEvents(), waitForStop)
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+
+	return own(ctx, dataDir, logLevel, &mode{
+		events: tui.NewDetachedEvents(),
+		host:   func(started *player) *tui.Host { return hostOf(started, stop) },
+		front:  waitForStop,
+	})
 }
 
-// own owns a data directory and runs the player on it with front in front until front returns.
+// own owns a data directory and runs the player on it as run says until its frontend returns.
 // The album covers are kept in the art cache, whose fetches in flight end before the session
 // closes.
 //
@@ -50,12 +58,11 @@ func serve(ctx context.Context, dataDir, logLevel string) error {
 //   - ctx: cancellation for the whole run.
 //   - dataDir: replaces the data directory when not empty.
 //   - logLevel: the lowest level written to the log file.
-//   - events: tell front of the changes made outside it.
-//   - front: runs in front of the player.
+//   - run: how the player runs.
 //
 // Returns:
 //   - error: the failures of the run and of closing the log and the session, joined.
-func own(ctx context.Context, dataDir, logLevel string, events *tui.Events, front frontend) error {
+func own(ctx context.Context, dataDir, logLevel string, run *mode) error {
 	sess, err := session.Open(ctx, dataDir)
 	if err != nil {
 		return fmt.Errorf("start player: %w", err)
@@ -73,7 +80,7 @@ func own(ctx context.Context, dataDir, logLevel string, events *tui.Events, fron
 		return errors.Join(fmt.Errorf("open the art cache: %w", err), stopLog(), sess.Close())
 	}
 
-	err = runPlayer(log.WithContext(ctx), sess, art, &log, events, front)
+	err = runPlayer(log.WithContext(ctx), sess, art, &log, run)
 
 	// The player has stopped, so every fetch has lost its waiters and ends at once.
 	art.Wait()

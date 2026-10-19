@@ -101,6 +101,17 @@ type modelOptions struct {
 	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
 	// session only.
 	Settings *settings.Settings
+	// Playlists keeps gofi's own playlists, which the Playlists view lists first, or is nil to
+	// list none.
+	Playlists *playlists.Library
+	// Favorites keeps the favorites, which the views mark and the Playlists view lists, or is nil
+	// to keep none.
+	Favorites *favorites.Library
+	// History keeps the plays, which the Playlists view lists as Recently played, or is nil to
+	// list none.
+	History *history.Log
+	// Stop stops gofi serve when the TUI is attached to it, or is nil.
+	Stop func()
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
 	// Theme is the ui.theme setting.
@@ -117,15 +128,6 @@ type modelOptions struct {
 	// Sources are the sources the TUI browses, in display order: the local files first, then
 	// the servers by name. The first one is active at startup.
 	Sources []Source
-	// Playlists keeps gofi's own playlists, which the Playlists view lists first, or is nil to
-	// list none.
-	Playlists *playlists.Library
-	// Favorites keeps the favorites, which the views mark and the Playlists view lists, or is nil
-	// to keep none.
-	Favorites *favorites.Library
-	// History keeps the plays, which the Playlists view lists as Recently played, or is nil to
-	// list none.
-	History *history.Log
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell

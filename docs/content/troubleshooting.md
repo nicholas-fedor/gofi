@@ -134,7 +134,7 @@ They need Linux and a D-Bus session bus. `gofi doctor` shows whether gofi finds 
 
 ### gofi says it is already running
 
-Only one gofi runs per data directory. A second `gofi` prints `gofi: start player: already running (data directory ...)`. Use the [remote control commands](/remote-control/) to control the one that runs, or switch to its terminal. If no gofi runs and it still says so, check for a gofi in another terminal, a tmux session or another login, and for the [background service](/desktop/#background-service) with `systemctl --user status gofi`.
+Only one gofi runs per data directory. A second `gofi` opens the TUI of the [background service](/desktop/#opening-the-tui) when that is what runs. Next to a gofi that runs its own TUI, it prints `gofi: start player: already running (data directory ...)`. Use the [remote control commands](/remote-control/) to control the one that runs, or switch to its terminal. If no gofi runs and it still says so, check for a gofi in another terminal, a tmux session or another login, and for the [background service](/desktop/#background-service) with `systemctl --user status gofi`.
 
 ### Commands say gofi is not running
 

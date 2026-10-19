@@ -45,6 +45,32 @@ func Start(tb testing.TB, opts Options) *TUI {
 	return tui
 }
 
+// StartIn launches gofi for a test in a sandbox the test owns, as [LaunchIn] does, failing it
+// when gofi cannot start. gofi is closed when the test ends, and the test fails if gofi then
+// panics or exits with an error.
+//
+// Parameters:
+//   - tb: the test.
+//   - sb: the sandbox.
+//   - opts: the arguments and the terminal.
+//
+// Returns:
+//   - *TUI: the running gofi.
+func StartIn(tb testing.TB, sb *Sandbox, opts Options) *TUI {
+	tb.Helper()
+
+	term, err := LaunchIn(tb.Context(), sb, &opts)
+	if err != nil {
+		tb.Fatalf("start gofi: %v", err)
+	}
+
+	tui := &TUI{term: term, tb: tb}
+
+	tb.Cleanup(tui.Close)
+
+	return tui
+}
+
 // Answer waits for a prompt gofi asks on the terminal, such as the secrets file's passphrase
 // while the TUI hands the terminal over, and types the answer and enter, failing tb with the
 // screen when the prompt does not show.

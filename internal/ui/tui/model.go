@@ -54,6 +54,8 @@ type Model struct {
 	opts modelOptions
 	// sixel draws the sixel images the frame places once it is on the screen.
 	sixel artwork.SixelPainter
+	// lastKey is the last key press, which tells a quit from a close.
+	lastKey string
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
 	// view is the state of the TUI itself.
@@ -115,6 +117,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		width:    0,
 		height:   0,
 		sixel:    artwork.NewSixelPainter(),
+		lastKey:  "",
 	}
 
 	model.view.queue = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: model.unavailable})
@@ -178,6 +181,10 @@ func (m *Model) Init() tea.Cmd {
 //nolint:ireturn // The [tea.Model] interface requires returning tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	before := m.view.lineup
+
+	if cmd, ok := m.noteQuit(msg); ok {
+		return m, cmd
+	}
 
 	cmd, ok := m.graphicsMsg(msg)
 	if !ok {

@@ -165,6 +165,35 @@ func Launch(ctx context.Context, opts *Options) (*Term, error) {
 	return term, nil
 }
 
+// LaunchIn runs gofi in a new pseudo-terminal in a sandbox the caller owns, such as one where
+// gofi serve runs, and waits until the TUI shows. Close leaves the sandbox as it is.
+//
+// Parameters:
+//   - ctx: bounds the start, and is the parent of gofi's context.
+//   - sb: the sandbox.
+//   - opts: the arguments and the terminal size. Setup, Binary and Keep are not used.
+//
+// Returns:
+//   - *Term: the running gofi, which the caller closes.
+//   - error: the start failure, or a TUI that never showed.
+func LaunchIn(ctx context.Context, sb *Sandbox, opts *Options) (*Term, error) {
+	kept := *opts
+
+	kept.Keep = true
+
+	term, err := spawn(ctx, sb, &kept)
+	if err != nil {
+		return nil, err
+	}
+
+	err = term.ready(ctx)
+	if err != nil {
+		return nil, errors.Join(err, term.Close())
+	}
+
+	return term, nil
+}
+
 // Close quits gofi with ctrl+c, which quits from every view, and removes the sandbox unless
 // [Options.Keep] is set. It stops gofi with SIGTERM and then SIGKILL when ctrl+c does not
 // work. Before the sandbox goes, Close looks in every file of it for the credentials of the

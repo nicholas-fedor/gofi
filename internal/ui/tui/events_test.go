@@ -67,17 +67,24 @@ func TestEventsWait(t *testing.T) {
 	assert.Equal(t, stationsChangedMsg{}, <-sent)
 }
 
-// TestDiscardEvents covers the events of a gofi with no TUI, which drop each change at once
-// rather than waiting for a program that never runs.
-func TestDiscardEvents(t *testing.T) {
+// TestDetachedEvents covers the events of gofi serve, which drop each change at once while no
+// program is attached, hand the changes to the program attached, and drop them again once it
+// is detached.
+func TestDetachedEvents(t *testing.T) {
 	t.Parallel()
 
-	events := NewDiscardEvents()
+	events := NewDetachedEvents()
 	status := watch.Status{Folders: nil, PollEvery: 0, Watching: false}
 
-	assert.NotPanics(t, func() {
-		events.StationsChanged()
-		events.ScanProgress(10, true)
-		events.WatchStatus(status)
-	})
+	events.StationsChanged()
+	events.WatchStatus(status)
+
+	var sent []tea.Msg
+
+	events.attach(func(msg tea.Msg) { sent = append(sent, msg) })
+	events.ScanProgress(10, true)
+	events.detach()
+	events.HistoryChanged()
+
+	assert.Equal(t, []tea.Msg{scanProgressMsg{percent: 10, running: true}}, sent)
 }

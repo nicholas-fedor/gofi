@@ -4,13 +4,8 @@
 package app
 
 import (
-	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
@@ -26,19 +21,18 @@ import (
 // for, the stations library, the art cache and the audio devices.
 //
 // Parameters:
-//   - sess: the session with the settings, the store and the directories.
-//   - srcs: the sources startup connected, the radio-browser.info client and the picks.
-//   - keep: the keepers.
-//   - devices: the ffmpeg decoder and the audio output.
-//   - art: the art cache.
-//   - log: the logger the TUI writes to.
+//   - started: the started player: the session with the settings, the store and the
+//     directories, the sources startup connected, the radio-browser.info client and the picks,
+//     the keepers, the ffmpeg decoder and the audio output, the art cache, and the logger the
+//     TUI writes to.
+//   - stop: stops gofi serve, for the quit keys of an attached TUI, or nil when the TUI is gofi
+//     itself.
 //
 // Returns:
 //   - *tui.Options: the options.
-func tuiOptions(
-	sess *session.Session, srcs *playerSources, keep *keepers, devices *playback.Devices, art *covers.Cache,
-	log *zerolog.Logger,
-) *tui.Options {
+func tuiOptions(started *player, stop func()) *tui.Options {
+	sess, srcs, keep, devices, art, log := started.sess, started.srcs, started.keep, started.devices, started.art,
+		started.log
 	radio := stations.NewLibrary(sess.Store, keep.favorites.Library)
 
 	return &tui.Options{
@@ -57,5 +51,6 @@ func tuiOptions(
 		Secrets:    keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
 		Store: sess.Store, FFmpeg: devices.FFmpeg, Settings: sess.Settings, Output: devices.Output,
 		Playlists: keep.playlists.Library, Favorites: keep.favorites.Library, History: keep.history.Log,
+		Stop: stop,
 	}
 }
