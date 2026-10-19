@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -122,7 +123,7 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 		return
 	}
 
-	name, status := sourceLabel(item.Source), unlistedStatus(item.Source)
+	name, status := accounts.SourceLabel(item.Source), unlistedStatus(item.Source)
 
 	for i := range vw.lineup {
 		if vw.lineup[i].key == item.Source {

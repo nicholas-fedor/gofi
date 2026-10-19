@@ -42,3 +42,16 @@ func TestKindOf(t *testing.T) {
 	assert.Equal(t, "local", kindOf("local"))
 	assert.Empty(t, kindOf(""))
 }
+
+// TestSourceLabel covers naming known, empty and unknown sources by their keys.
+func TestSourceLabel(t *testing.T) {
+	t.Parallel()
+
+	for key, want := range map[string]string{
+		"local": "Local", "navidrome:3": "Navidrome", "radio": "Internet radio", "youtube:7": "YouTube",
+		"soundcloud:6": "SoundCloud", "": "Unknown", "funkwhale": "Funkwhale", "plex:2": "Plex",
+		"jellyfin:1": "Jellyfin", "subsonic:4": "Subsonic",
+	} {
+		assert.Equal(t, want, SourceLabel(key), key)
+	}
+}

@@ -5,6 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -52,7 +53,7 @@ func nowViewSource(lineup []menuEntry, key string) string {
 		}
 	}
 
-	return sourceLabel(key)
+	return accounts.SourceLabel(key)
 }
 
 // nowPlayingKey handles a key press for the Now playing view. The view key opens the view, and

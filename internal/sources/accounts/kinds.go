@@ -3,7 +3,11 @@
 
 package accounts
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/sources"
+)
 
 // PlaysVideos reports whether a source's tracks are videos, as a YouTube source's are, by the
 // kind its key starts with, as [Account.Key] makes it.
@@ -32,6 +36,28 @@ func UserPosted(key string) bool {
 	return kind == KindYouTube || kind == KindSoundCloud
 }
 
+// SourceLabel returns the display name of a source by its key: Local, Internet radio, or the
+// name of the server software or service its key starts with, such as Navidrome for
+// navidrome:3.
+//
+// Parameters:
+//   - key: the source's key.
+//
+// Returns:
+//   - string: the display name, Unknown for no key, or the kind capitalized when it is not known.
+func SourceLabel(key string) string {
+	switch kind := kindOf(key); kind {
+	case sources.LocalKey:
+		return "Local"
+	case sources.RadioKey:
+		return "Internet radio"
+	case "":
+		return "Unknown"
+	default:
+		return serverLabel(kind)
+	}
+}
+
 // kindOf returns the kind a source's key starts with, the part before its colon.
 //
 // Parameters:
@@ -43,4 +69,31 @@ func kindOf(key string) string {
 	kind, _, _ := strings.Cut(key, ":")
 
 	return kind
+}
+
+// serverLabel is the display name of a kind of server or service, such as SoundCloud, whose
+// capitals the kind's key does not hold.
+//
+// Parameters:
+//   - kind: the kind, such as navidrome or soundcloud.
+//
+// Returns:
+//   - string: the display name, or the kind capitalized when it is not known.
+func serverLabel(kind string) string {
+	switch kind {
+	case "navidrome":
+		return "Navidrome"
+	case KindSubsonic:
+		return "Subsonic"
+	case KindJellyfin:
+		return "Jellyfin"
+	case KindPlex:
+		return "Plex"
+	case KindYouTube:
+		return "YouTube"
+	case KindSoundCloud:
+		return "SoundCloud"
+	default:
+		return strings.ToUpper(kind[:1]) + kind[1:]
+	}
 }

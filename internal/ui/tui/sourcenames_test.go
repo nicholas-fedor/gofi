@@ -14,18 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// TestSourceLabel covers sourceLabel naming known, empty and unknown sources, and clock
-// formatting hours and clamping negative durations to zero.
-func TestSourceLabel(t *testing.T) {
+// TestClock covers clock formatting hours and clamping negative durations to zero.
+func TestClock(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "Local", sourceLabel("local"))
-	assert.Equal(t, "Navidrome", sourceLabel("navidrome:3"))
-	assert.Equal(t, "Internet radio", sourceLabel("radio"))
-	assert.Equal(t, "YouTube", sourceLabel("youtube:7"))
-	assert.Equal(t, "SoundCloud", sourceLabel("soundcloud:6"), "SoundCloud keeps its capital C")
-	assert.Equal(t, "Unknown", sourceLabel(""))
-	assert.Equal(t, "Funkwhale", sourceLabel("funkwhale"))
 	assert.Equal(t, "1:02:03", format.Clock(time.Hour+2*time.Minute+3*time.Second))
 	assert.Equal(t, "0:00", format.Clock(-time.Second))
 }
