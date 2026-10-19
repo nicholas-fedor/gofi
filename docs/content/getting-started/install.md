@@ -63,7 +63,7 @@ The `.deb` and `.rpm` packages suggest ffmpeg, which gofi uses for the formats i
 
 ### Plasma widget
 
-On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](/desktop/#plasma-widget). It holds no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace`, so install it the same way, after gofi. Other desktops have no use for it.
+On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](/desktop/#plasma-widget). It holds no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace` (the `.rpm` only recommends `plasma-workspace`, since openSUSE names it `plasma6-workspace`), so install it the same way, after gofi. Other desktops have no use for it.
 
 ## Verify a download
 

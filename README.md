@@ -111,7 +111,7 @@ Arch, Manjaro:
 sudo pacman -U gofi_linux_*.pkg.tar.zst
 ```
 
-The `.deb` and `.rpm` packages suggest ffmpeg. On KDE Plasma 6, the `gofi-plasma-widget` package adds the Plasma widget. It fits every architecture, needs `gofi` and `plasma-workspace`, and installs the same way.
+The `.deb` and `.rpm` packages suggest ffmpeg. On KDE Plasma 6, the `gofi-plasma-widget` package adds the Plasma widget. It fits every architecture, needs `gofi` and Plasma, and installs the same way.
 
 ### Verify a download
 

@@ -237,6 +237,14 @@ nfpms:
     dependencies:
       - gofi
       - plasma-workspace
+    # openSUSE names Plasma's package plasma6-workspace, so the rpm only recommends
+    # plasma-workspace, which a system without that name skips.
+    overrides:
+      rpm:
+        dependencies:
+          - gofi
+        recommends:
+          - plasma-workspace
     archlinux: *archlinux
     file_name_template: *package_name
     contents:

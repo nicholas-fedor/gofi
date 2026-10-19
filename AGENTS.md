@@ -133,7 +133,7 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 ### 15. Platforms and Packaging
 
 - gofi builds for Linux, macOS and Windows. The desktop integrations (MPRIS, notifications, the tray icon and the widget's bus object) are Linux only, in `_linux.go` files with `_other.go` no-ops. Opening the TUI on `gofi serve` needs a Unix system (`ipc.CanAttach`). The systemd user service, Start at login, `gofi` starting the service and Open gofi need systemd, and fail safe where it is missing.
-- Only the Linux release artifacts carry desktop files (the `gofi-linux` build). The `gofi` package holds the binary, the app entry, the icons and the D-Bus activation file, and the systemd unit in every format but apk. `gofi-plasma-widget` holds the plasmoid alone and depends on `gofi` and `plasma-workspace`. Nothing Plasma-specific goes into `gofi`.
+- Only the Linux release artifacts carry desktop files (the `gofi-linux` build). The `gofi` package holds the binary, the app entry, the icons and the D-Bus activation file, and the systemd unit in every format but apk. `gofi-plasma-widget` holds the plasmoid alone and depends on `gofi` and `plasma-workspace`, which the rpm only recommends, since openSUSE names it `plasma6-workspace`. Nothing Plasma-specific goes into `gofi`.
 - `task install` installs each part only where its system supports it, and says what it skipped. CI lints the plasmoid in an Arch container (`lint-packaging.yaml`).
 
 ---
