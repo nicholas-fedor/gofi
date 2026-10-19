@@ -20,9 +20,13 @@ Download the archive for your system from the [releases page](https://github.com
 
 The macOS archive holds one universal binary that runs on both Intel and Apple silicon. Every archive also carries the license and the README.
 
+The Linux archives also carry, under `lib/` and `share/`, what a package installs beside the binary: the systemd user service, the D-Bus activation file, the app entry, the icons and the KDE Plasma widget, laid out as under `/usr`. They name `/usr/bin/gofi`, so copy them into `/usr` with the binary, or change that path in them for a binary elsewhere.
+
 ## Linux packages
 
-Each release attaches `.deb`, `.rpm`, `.apk` and Arch Linux packages for amd64 and arm64, named like the archives, such as `gofi_linux_amd64_<version>.deb`. Download the one for your distribution, then install it from the directory you saved it in. The package installs `gofi` to `/usr/bin`.
+Each release attaches `.deb`, `.rpm`, `.apk` and Arch Linux packages for amd64 and arm64, named like the archives, such as `gofi_linux_amd64_<version>.deb`. Download the one for your distribution, then install it from the directory you saved it in.
+
+The package installs `gofi` to `/usr/bin`, with what every Linux desktop reads: the app entry, the icon, and the D-Bus activation file through which the Plasma widget starts gofi. Every package but Alpine's, since Alpine has no systemd, also installs the systemd user service that runs gofi in the [background](/desktop/#background-service).
 
 {{< tabs >}}
 {{< tab name="Debian, Ubuntu" >}}
@@ -57,6 +61,10 @@ sudo pacman -U gofi_linux_*.pkg.tar.zst
 
 The `.deb` and `.rpm` packages suggest ffmpeg, which gofi uses for the formats it does not decode itself. Install it alongside if you want those. See [ffmpeg](/getting-started/requirements/#ffmpeg-optional).
 
+### Plasma widget
+
+On KDE Plasma 6, the `gofi-plasma-widget` package adds the [Plasma widget](/desktop/#plasma-widget). It holds no binary, so one package fits every architecture, such as `gofi-plasma-widget_linux_all_<version>.deb`. It needs `gofi` and Plasma's `plasma-workspace`, so install it the same way, after gofi. Other desktops have no use for it.
+
 ## Verify a download
 
 Each release's `checksums.txt` is signed with Sigstore keyless signing, and every file it lists has a build provenance attestation. Check the signature of `checksums.txt` with [cosign](https://docs.sigstore.dev/cosign/), then the checksum of your download:
@@ -86,7 +94,7 @@ With Go 1.27.1 or later:
 go install github.com/nicholas-fedor/gofi@latest
 ```
 
-This puts `gofi` in `$GOBIN`, or in `$(go env GOPATH)/bin` when `GOBIN` is not set.
+This puts `gofi` in `$GOBIN`, or in `$(go env GOPATH)/bin` when `GOBIN` is not set. It installs the binary alone, without the background service, the app entry, the icon or the Plasma widget. On Linux, a package or `task install` adds those.
 
 ## From source
 
@@ -98,7 +106,7 @@ cd gofi
 task install
 ```
 
-`task install` builds gofi without cgo, with its version stamped in, and installs it to `$GOBIN`. `task build` builds `./bin/gofi` instead, and `task uninstall` removes an installed copy. [CONTRIBUTING.md](https://github.com/nicholas-fedor/gofi/blob/main/CONTRIBUTING.md) covers the rest of the development setup.
+`task install` builds gofi without cgo, with its version stamped in, and installs it to `$GOBIN`. On Linux it also installs, for your user, the app entry, the icon and the D-Bus activation file, the systemd user service when systemd runs your session, and the Plasma widget when KDE Plasma 6 is installed. It skips what your system lacks, and says so. `task build` builds `./bin/gofi` instead, and `task uninstall` removes an installed copy. [CONTRIBUTING.md](https://github.com/nicholas-fedor/gofi/blob/main/CONTRIBUTING.md) covers the rest of the development setup.
 
 ## Shell completion
 

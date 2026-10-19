@@ -130,6 +130,12 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 - Commands reach the data directory through `internal/ui/cli/owner` (read-only, under the instance lock, or through the running gofi), print through `internal/ui/cli/output`, ask through `internal/ui/cli/confirm`, and format counts and times through `internal/ui/format`. They keep no local copies of these.
 - `version`, `help` and `config` never open audio or the TUI: `internal/app` builds the player only inside the `cmd.Player` the root command calls.
 
+### 15. Platforms and Packaging
+
+- gofi builds for Linux, macOS and Windows. The desktop integrations (MPRIS, notifications, the tray icon and the widget's bus object) are Linux only, in `_linux.go` files with `_other.go` no-ops. Opening the TUI on `gofi serve` needs a Unix system (`ipc.CanAttach`). The systemd user service, Start at login, `gofi` starting the service and Open gofi need systemd, and fail safe where it is missing.
+- Only the Linux release artifacts carry desktop files (the `gofi-linux` build). The `gofi` package holds the binary, the app entry, the icons and the D-Bus activation file, and the systemd unit in every format but apk. `gofi-plasma-widget` holds the plasmoid alone and depends on `gofi` and `plasma-workspace`. Nothing Plasma-specific goes into `gofi`.
+- `task install` installs each part only where its system supports it, and says what it skipped. CI lints the plasmoid in an Arch container (`lint-packaging.yaml`).
+
 ---
 
 ## Code Style

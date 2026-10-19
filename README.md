@@ -81,11 +81,11 @@ Download the archive for your system from the [releases page](https://github.com
 | Windows | `gofi_windows_amd64_<version>.zip`      |
 | Windows | `gofi_windows_arm64v8_<version>.zip`    |
 
-The macOS archive holds one universal binary for Intel and Apple silicon.
+The macOS archive holds one universal binary for Intel and Apple silicon. The Linux archives also carry, under `lib/` and `share/`, the systemd user service, the D-Bus activation file, the app entry, the icons and the KDE Plasma widget, laid out as under `/usr`.
 
 ### Linux packages
 
-Releases attach `.deb`, `.rpm`, `.apk` and Arch packages for amd64 and arm64. Download the one for your distribution, then install it from the directory you saved it in.
+Releases attach `.deb`, `.rpm`, `.apk` and Arch packages for amd64 and arm64. Download the one for your distribution, then install it from the directory you saved it in. Besides the binary, each installs the app entry, the icon and the D-Bus activation file, and each but Alpine's the systemd user service.
 
 Debian, Ubuntu:
 
@@ -111,7 +111,7 @@ Arch, Manjaro:
 sudo pacman -U gofi_linux_*.pkg.tar.zst
 ```
 
-The `.deb` and `.rpm` packages suggest ffmpeg.
+The `.deb` and `.rpm` packages suggest ffmpeg. On KDE Plasma 6, the `gofi-plasma-widget` package adds the Plasma widget. It fits every architecture, needs `gofi` and `plasma-workspace`, and installs the same way.
 
 ### Verify a download
 
@@ -142,6 +142,8 @@ Requires Go 1.27.1 or later.
 go install github.com/nicholas-fedor/gofi@latest
 ```
 
+This installs the binary alone, without the background service, the app entry, the icon or the Plasma widget.
+
 ### From source
 
 Requires Go 1.27.1 or later and [Task](https://taskfile.dev).
@@ -152,7 +154,7 @@ cd gofi
 task install
 ```
 
-`task build` builds `./bin/gofi` instead.
+On Linux, `task install` also installs the app entry, the icon and the D-Bus activation file for your user, the systemd user service when systemd runs your session, and the Plasma widget when KDE Plasma 6 is installed. `task build` builds `./bin/gofi` instead.
 
 ## Quick start
 

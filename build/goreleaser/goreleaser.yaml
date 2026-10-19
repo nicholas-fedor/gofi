@@ -49,25 +49,36 @@ before:
 # running, so no audio library is a build dependency.
 ################################################################################
 builds:
-  - id: "gofi"
+  # Linux gets a build of its own, so only its archives and packages carry the
+  # desktop files.
+  - id: "gofi-linux"
     main: "main.go"
     binary: "gofi"
-    flags:
+    flags: &flags
       - -trimpath
-    ldflags:
+    ldflags: &ldflags
       - -s -w
       - -X github.com/nicholas-fedor/gofi/internal/app/metadata.Version={{.Version}}
       - -X github.com/nicholas-fedor/gofi/internal/app/metadata.CommitSHA={{.ShortCommit}}
       - -X github.com/nicholas-fedor/gofi/internal/app/metadata.BuildTime={{.Date}}
-    env:
+    env: &env
       - CGO_ENABLED=0
     goos:
       - linux
-      - darwin
-      - windows
-    goarch:
+    goarch: &goarch
       - amd64
       - arm64
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  - id: "gofi"
+    main: "main.go"
+    binary: "gofi"
+    flags: *flags
+    ldflags: *ldflags
+    env: *env
+    goos:
+      - darwin
+      - windows
+    goarch: *goarch
     mod_timestamp: "{{ .CommitTimestamp }}"
 
 ################################################################################
@@ -83,10 +94,18 @@ universal_binaries:
 ################################################################################
 # Binary Archive Configuration
 # https://goreleaser.com/customization/package/archives/
+#
+# The Linux archives also hold what a package installs beside the binary, laid
+# out as under /usr: the systemd user unit, the D-Bus activation file, the app
+# entry and icons, and the KDE Plasma widget. Their files name /usr/bin/gofi,
+# so a binary installed elsewhere needs that path changed in them.
 ################################################################################
 archives:
-  - formats: ["tar.gz"]
-    name_template: >-
+  - id: "linux"
+    ids:
+      - gofi-linux
+    formats: ["tar.gz"]
+    name_template: &archive_name >-
       {{- .ProjectName }}_
       {{- if eq .Os "darwin" }}macOS
       {{- else }}{{ .Os }}{{ end }}_
@@ -94,6 +113,29 @@ archives:
       {{- else if eq .Arch "arm64" }}arm64v8
       {{- else }}{{ .Arch }}{{ end }}_
       {{- .Version -}}
+    files:
+      - LICENSE.md
+      - README.md
+      - src: build/package/systemd/gofi.service
+        dst: lib/systemd/user
+        strip_parent: true
+      - src: build/package/dbus/com.nickfedor.Gofi1.service
+        dst: share/dbus-1/services
+        strip_parent: true
+      - src: build/package/applications/gofi.desktop
+        dst: share/applications
+        strip_parent: true
+      - src: build/package/icons/hicolor
+        dst: share/icons/hicolor
+      - src: plasmoid
+        dst: share/plasma/plasmoids/com.nickfedor.gofi
+    builds_info:
+      mtime: "{{ .CommitDate }}"
+  - id: "other"
+    ids:
+      - gofi
+    formats: ["tar.gz"]
+    name_template: *archive_name
     format_overrides:
       - goos: windows
         formats: ["zip"]
@@ -111,18 +153,24 @@ archives:
 # File names match the archives (no ConventionalFileName: GitHub rewrites
 # '~' and would invalidate checksums). ffmpeg is only suggested, because gofi
 # plays FLAC, MP3, Ogg Vorbis and WAV without it.
+#
+# gofi holds the player and what any freedesktop desktop reads: the D-Bus
+# activation file, the app entry and the icons, each listed so the rpm owns no
+# directory of the icon theme. The systemd user unit goes into
+# every package but Alpine's, which has no systemd. gofi-plasma-widget holds the
+# KDE Plasma widget alone, so only Plasma systems install it.
 ################################################################################
 nfpms:
   - id: gofi
     package_name: gofi
     ids:
-      - gofi
-    vendor: Nicholas Fedor
-    homepage: https://github.com/nicholas-fedor/gofi
-    maintainer: Nicholas Fedor <nick@nickfedor.com>
+      - gofi-linux
+    vendor: &vendor Nicholas Fedor
+    homepage: &homepage https://github.com/nicholas-fedor/gofi
+    maintainer: &maintainer Nicholas Fedor <nick@nickfedor.com>
     description: Terminal music player for local files, media servers and internet radio.
-    license: AGPL-3.0-or-later
-    formats:
+    license: &license AGPL-3.0-or-later
+    formats: &formats
       - deb
       - rpm
       - apk
@@ -133,10 +181,10 @@ nfpms:
     mtime: "{{ .CommitDate }}"
     suggests:
       - ffmpeg
-    archlinux:
+    archlinux: &archlinux
       packager: Nicholas Fedor <nick@nickfedor.com>
 
-    file_name_template: >-
+    file_name_template: &package_name >-
       {{- .PackageName }}_
       {{- .Os }}_
       {{- if eq .Arch "arm64" }}arm64v8
@@ -147,6 +195,56 @@ nfpms:
         dst: /usr/share/doc/gofi/LICENSE
       - src: README.md
         dst: /usr/share/doc/gofi/README.md
+      - src: build/package/systemd/gofi.service
+        dst: /usr/lib/systemd/user/gofi.service
+        packager: deb
+      - src: build/package/systemd/gofi.service
+        dst: /usr/lib/systemd/user/gofi.service
+        packager: rpm
+      - src: build/package/systemd/gofi.service
+        dst: /usr/lib/systemd/user/gofi.service
+        packager: archlinux
+      - src: build/package/dbus/com.nickfedor.Gofi1.service
+        dst: /usr/share/dbus-1/services/com.nickfedor.Gofi1.service
+      - src: build/package/applications/gofi.desktop
+        dst: /usr/share/applications/gofi.desktop
+      - src: build/package/icons/hicolor/16x16/apps/gofi.png
+        dst: /usr/share/icons/hicolor/16x16/apps/gofi.png
+      - src: build/package/icons/hicolor/22x22/apps/gofi.png
+        dst: /usr/share/icons/hicolor/22x22/apps/gofi.png
+      - src: build/package/icons/hicolor/24x24/apps/gofi.png
+        dst: /usr/share/icons/hicolor/24x24/apps/gofi.png
+      - src: build/package/icons/hicolor/32x32/apps/gofi.png
+        dst: /usr/share/icons/hicolor/32x32/apps/gofi.png
+      - src: build/package/icons/hicolor/48x48/apps/gofi.png
+        dst: /usr/share/icons/hicolor/48x48/apps/gofi.png
+      - src: build/package/icons/hicolor/256x256/apps/gofi.png
+        dst: /usr/share/icons/hicolor/256x256/apps/gofi.png
+      - src: build/package/icons/hicolor/scalable/apps/gofi.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/gofi.svg
+  - id: gofi-plasma-widget
+    package_name: gofi-plasma-widget
+    meta: true
+    vendor: *vendor
+    homepage: *homepage
+    maintainer: *maintainer
+    description: KDE Plasma 6 widget with the controls and track details of the gofi music player.
+    license: *license
+    formats: *formats
+    section: sound
+    priority: optional
+    mtime: "{{ .CommitDate }}"
+    dependencies:
+      - gofi
+      - plasma-workspace
+    archlinux: *archlinux
+    file_name_template: *package_name
+    contents:
+      - src: plasmoid
+        dst: /usr/share/plasma/plasmoids/com.nickfedor.gofi
+        type: tree
+      - src: LICENSE.md
+        dst: /usr/share/doc/gofi-plasma-widget/LICENSE
 
 ################################################################################
 # Source Archive Configuration

@@ -60,50 +60,83 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/gofi{{exeExt}} .
 
   install:
-    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon, app entry and Plasma widget on Linux"
+    desc: "Install gofi to $GOBIN (or $GOPATH/bin). On Linux also its icon, app entry and D-Bus activation, the systemd user service where systemd runs, and the Plasma widget where Plasma runs"
     env:
       CGO_ENABLED: "0"
     cmds:
       - go install -trimpath -ldflags "{{.LDFLAGS}}" .
-      - cmd: mkdir -p "{{.UNITDIR}}"
-        platforms: [linux]
-      - cmd: '{{.RENDER}} build/package/systemd/gofi.service > "{{.UNITDIR}}/gofi.service"'
-        platforms: [linux]
-      - cmd: mkdir -p "{{.ICONDIR}}" && cp -r build/package/icons/hicolor/. "{{.ICONDIR}}/"
-        platforms: [linux]
-      - cmd: mkdir -p "{{.APPDIR}}" && {{.RENDER}} build/package/applications/gofi.desktop > "{{.APPDIR}}/gofi.desktop"
-        platforms: [linux]
-      - cmd: mkdir -p "{{.DBUSDIR}}" && {{.RENDER}} build/package/dbus/{{.BUS_NAME}}.service > "{{.DBUSDIR}}/{{.BUS_NAME}}.service"
-        platforms: [linux]
-      - cmd: systemctl --user daemon-reload
-        platforms: [linux]
-      - cmd: busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null
-        platforms: [linux]
-      - cmd: systemctl --user try-restart gofi.service
+      - task: install:desktop
+      - task: install:service
+      - task: install:widget
+
+  install:desktop:
+    internal: true
+    desc: "Install the icon, the app entry and the D-Bus activation file, which every freedesktop desktop reads"
+    platforms: [linux]
+    cmds:
+      - mkdir -p "{{.ICONDIR}}" && cp -r build/package/icons/hicolor/. "{{.ICONDIR}}/"
+      - mkdir -p "{{.APPDIR}}" && {{.RENDER}} build/package/applications/gofi.desktop > "{{.APPDIR}}/gofi.desktop"
+      - mkdir -p "{{.DBUSDIR}}" && {{.RENDER}} build/package/dbus/{{.BUS_NAME}}.service > "{{.DBUSDIR}}/{{.BUS_NAME}}.service"
+      - task: reload-bus
+
+  install:service:
+    internal: true
+    desc: "Install the systemd user service, where systemd runs the user's session"
+    platforms: [linux]
+    cmds:
+      - |
+        if command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
+          mkdir -p "{{.UNITDIR}}"
+          {{.RENDER}} build/package/systemd/gofi.service > "{{.UNITDIR}}/gofi.service"
+          systemctl --user daemon-reload
+          systemctl --user try-restart gofi.service
+        else
+          echo "install: no systemd user session, so the gofi service is not installed. Run gofi serve yourself."
+        fi
+
+  install:widget:
+    internal: true
+    desc: "Install or upgrade the Plasma widget, where KDE Plasma 6 is installed"
+    platforms: [linux]
+    cmds:
+      - |
+        if command -v kpackagetool6 >/dev/null; then
+          kpackagetool6 -t Plasma/Applet -u plasmoid >/dev/null 2>&1 || kpackagetool6 -t Plasma/Applet -i plasmoid
+        else
+          echo "install: KDE Plasma 6 is not installed, so the Plasma widget is not installed."
+        fi
+
+  reload-bus:
+    internal: true
+    desc: "Have the session bus read its activation files again, where a session bus runs"
+    platforms: [linux]
+    cmds:
+      - |
+        if command -v busctl >/dev/null; then
+          busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null 2>&1 || true
+        elif command -v dbus-send >/dev/null; then
+          dbus-send --session --type=method_call --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+            org.freedesktop.DBus.ReloadConfig >/dev/null 2>&1 || true
+        fi
+
+  uninstall:
+    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its icon, app entry, D-Bus activation, systemd user service and Plasma widget on Linux"
+    cmds:
+      - cmd: |
+          if command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; then
+            systemctl --user disable --now gofi.service >/dev/null 2>&1 || true
+            rm -f "{{.UNITDIR}}/gofi.service"
+            systemctl --user daemon-reload
+          fi
         platforms: [linux]
       - cmd: |
           if command -v kpackagetool6 >/dev/null; then
-            kpackagetool6 -t Plasma/Applet -u plasmoid >/dev/null 2>&1 || kpackagetool6 -t Plasma/Applet -i plasmoid
+            kpackagetool6 -t Plasma/Applet -r {{.APPLET_ID}} >/dev/null 2>&1 || true
           fi
         platforms: [linux]
-
-  uninstall:
-    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service, D-Bus activation, icon, app entry and Plasma widget on Linux"
-    cmds:
-      - cmd: systemctl --user disable --now gofi.service
+      - cmd: rm -f "{{.ICONDIR}}"/*/apps/gofi.png "{{.ICONDIR}}/scalable/apps/gofi.svg" "{{.APPDIR}}/gofi.desktop" "{{.DBUSDIR}}/{{.BUS_NAME}}.service"
         platforms: [linux]
-        ignore_error: true
-      - cmd: rm -f "{{.UNITDIR}}/gofi.service" "{{.DBUSDIR}}/{{.BUS_NAME}}.service"
-        platforms: [linux]
-      - cmd: kpackagetool6 -t Plasma/Applet -r {{.APPLET_ID}} >/dev/null 2>&1
-        platforms: [linux]
-        ignore_error: true
-      - cmd: rm -f "{{.ICONDIR}}"/*/apps/gofi.png "{{.ICONDIR}}/scalable/apps/gofi.svg" "{{.APPDIR}}/gofi.desktop"
-        platforms: [linux]
-      - cmd: systemctl --user daemon-reload
-        platforms: [linux]
-      - cmd: busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null
-        platforms: [linux]
+      - task: reload-bus
       - rm -f "{{.BINDIR}}/gofi{{exeExt}}"
 
   update:
@@ -197,7 +230,7 @@ tasks:
     cmds:
       - |
         if [ -x "{{.QMLLINT}}" ]; then
-          {{.QMLLINT}} -I /usr/lib/qt6/qml --unqualified disable plasmoid/contents/ui/*.qml
+          {{.QMLLINT}} -I /usr/lib/qt6/qml --unqualified disable --max-warnings 0 plasmoid/contents/ui/*.qml
         else
           echo "qmllint: {{.QMLLINT}} is not installed, so the widget's QML is not linted"
         fi
