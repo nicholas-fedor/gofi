@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -28,6 +29,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -326,4 +328,45 @@ func TestSigned(t *testing.T) {
 	assert.Equal(t, "+15", signed(15))
 	assert.Equal(t, "0", signed(0))
 	assert.Equal(t, "+2", signed(1.6), "a whole number")
+}
+
+// TestDesktopLinesPerPlatform covers the Desktop section on the other systems: macOS keeps what q
+// does and the reopen, which the cursor moves between and clicks reach, with a cursor kept from
+// Linux's longer list clamped to them, and Windows reads that it has none, takes every key without
+// a row to act on, and reads neither the desktop nor the terminals.
+func TestDesktopLinesPerPlatform(t *testing.T) {
+	t.Parallel()
+
+	mac := settingsBoardState(t, "settings-desktop-120x36")
+	mac.deps.Platform = platform.Features{Integrations: false, Attach: true}
+	mac.stops[SectionDesktop] = 5
+
+	assert.Equal(t, []string{closeWithQCopy, resumeCopy}, labels(mac.desktopLines()))
+
+	mac.lines()
+	assert.Equal(t, 1, mac.stop(), "the cursor clamps to the last row")
+
+	mac.Key(keymap.Up)
+	assert.Equal(t, 0, mac.stop())
+
+	_, ok := mac.Click(PillZone{Stop: 1, Pill: 1})
+	require.True(t, ok)
+	assert.Equal(t, 1, mac.stop())
+
+	windows := settingsBoardState(t, "settings-desktop-120x36")
+	windows.deps.Platform = platform.Features{Integrations: false, Attach: false}
+	windows.section = SectionPlayback
+
+	assert.Nil(t, windows.OpenSection(SectionDesktop), "nothing to read on Windows")
+
+	lines := windows.desktopLines()
+	require.Empty(t, paneStops(lines))
+	assert.Equal(t, noDesktopCopy, lines[len(lines)-1].label)
+
+	for _, key := range []string{keymap.Down, keymap.Up, keymap.Left, keymap.Right, keymap.Enter, "x"} {
+		assert.NotPanics(t, func() { windows.Key(key) }, key)
+	}
+
+	_, ok = windows.Click(LineZone{Stop: 0})
+	assert.True(t, ok)
 }

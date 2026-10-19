@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -68,6 +69,8 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 		Sources: nil, Themes: themes, Theme: "gofi", Appearance: theme.ModeDark, Log: zerolog.Nop(),
 		Settings: cfg, Mouse: true, Admin: admin,
 	}
+	options.Hooks.Platform = platform.All()
+
 	if opts != nil {
 		opts(options)
 	}

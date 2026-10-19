@@ -99,6 +99,8 @@ The section's title has an **Open Sources view** button, which closes Settings a
 
 ## Desktop
 
+The section shows only the rows your system supports, as [What works where](/desktop/#what-works-where) sets out. Linux shows them all. macOS shows **Close with q** and **Reopen where you left off**, since a terminal there can open the TUI of `gofi serve`, but it has none of the desktop integrations. Windows has neither, and the section reads **No desktop settings on this system.** The settings stay in `gofi config` either way.
+
 | Row            | Shows or sets                                                                                                                                   |
 |----------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
 | Track changes  | `notifications.enabled`, **On** or **Off**                                                                                                      |

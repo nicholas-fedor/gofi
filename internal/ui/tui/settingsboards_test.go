@@ -13,6 +13,7 @@ import (
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
@@ -91,7 +92,8 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	state := settingsview.New(&settingsview.Deps{
 		Store: nil, Lister: &designtest.SettingsLister{Err: nil, Values: designtest.SettingsValues()},
 		Links: &designtest.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
-		Probe: designtest.BoardProbe, Terminals: designtest.BoardTerminals{}, Exporter: nil, KeepPick: nil, ServiceName: scrobbleName,
+		Probe: designtest.BoardProbe, Terminals: designtest.BoardTerminals{}, Platform: boardPlatform(board),
+		Exporter: nil, KeepPick: nil, ServiceName: scrobbleName,
 		Apply: func(string, string) {}, Run: testRun(t), Dirs: designtest.BoardDirs(), LogLevel: designtest.BoardLogLevel,
 		Output: designtest.BoardOutput(), Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto},
 		Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
@@ -114,6 +116,26 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	terminalBoard(t, state, board)
 
 	return state, sources
+}
+
+// boardPlatform returns what the system of a settings board supports: macOS opens the TUI of
+// gofi serve but has no desktop integrations, Windows has neither, and every other board is
+// Linux's, with both.
+//
+// Parameters:
+//   - board: the board's name.
+//
+// Returns:
+//   - platform.Features: the system's features.
+func boardPlatform(board string) platform.Features {
+	switch {
+	case strings.HasSuffix(board, "-macos"):
+		return platform.Features{Integrations: false, Attach: true}
+	case strings.HasSuffix(board, "-windows"):
+		return platform.Features{Integrations: false, Attach: false}
+	default:
+		return platform.All()
+	}
 }
 
 // terminalBoard drives the Terminal picker as its boards show it: its menu open with the cursor

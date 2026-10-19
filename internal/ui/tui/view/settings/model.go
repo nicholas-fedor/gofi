@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -81,12 +82,12 @@ type Deps struct {
 	Sources Sources
 	// Scrobble holds the scrobbler's latest report.
 	Scrobble Reporter
-	// Probe checks the desktop's notification service.
-	Probe doctor.DesktopProbe
 	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
 	Terminals TerminalFinder
 	// Exporter writes the theme under the cursor for Export….
 	Exporter Exporter
+	// Probe checks the desktop's notification service.
+	Probe doctor.DesktopProbe
 	// KeepPick keeps a pick in the settings, or is nil to keep it for the session only.
 	KeepPick func(pick theme.Pick) tea.Cmd
 	// ServiceName names a scrobbling service as the boards do, such as Last.fm.
@@ -98,16 +99,18 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Dirs are gofi's directories.
 	Dirs dirs.Dirs
+	// Kept is the pick the settings hold when the view opens.
+	Kept theme.Pick
 	// LogLevel is the level gofi logs at, such as info.
 	LogLevel string
 	// Output is what the audio output plays through.
 	Output audio.Device
-	// Kept is the pick the settings hold when the view opens.
-	Kept theme.Pick
 	// Themes are the themes to choose from, in display order.
 	Themes []*theme.Theme
 	// Detected is the terminal's appearance, which auto follows.
 	Detected theme.Appearance
+	// Platform is what the system supports, which decides the Desktop section's rows.
+	Platform platform.Features
 }
 
 // State is the state of the Settings view: the section list at the left and the section under
@@ -118,12 +121,14 @@ type Deps struct {
 // It holds no lock, so only the update loop may use it. Its calls run outside the loop and hand
 // their outcome back as messages for Update.
 type State struct {
-	// deps is what the view reads, writes and drives.
-	deps Deps
 	// values holds the settings the sections show, by key.
 	values settingValues
 	// writes holds the settings with a write in flight, by key.
 	writes map[string]*queuedWrite
+	// edit is the text setting being edited in its field, or nil.
+	edit *fieldEdit
+	// menu is the open Terminal menu, or nil.
+	menu *pickerMenu
 	// kept is the pick the settings hold.
 	kept theme.Pick
 	// pick is the pick the TUI shows now, kept or not.
@@ -133,18 +138,16 @@ type State struct {
 	chosen string
 	// desktop is the desktop check, once it ran.
 	desktop desktopCheck
-	// edit is the text setting being edited in its field, or nil.
-	edit *fieldEdit
-	// menu is the open Terminal menu, or nil.
-	menu *pickerMenu
-	// terminals are the terminals the Terminal picker offers, once read.
-	terminals terminalChoices
 	// choices are the rows of the theme list.
 	choices []themeChoice
 	// links reports how the scrobbling services are linked, once read.
 	links []scrobble.Status
+	// terminals are the terminals the Terminal picker offers, once read.
+	terminals terminalChoices
 	// resolver finds the theme a pick paints with.
 	resolver theme.Resolver
+	// deps is what the view reads, writes and drives.
+	deps Deps
 	// stops holds each section's cursor, as its place among the lines the cursor stops on.
 	stops [sectionCount]int
 	// list is the cursor and scroll position of the theme list.
@@ -352,6 +355,10 @@ func (s *State) showSection(section Section) tea.Cmd {
 	case SectionScrobbling:
 		return s.LoadLinks()
 	case SectionDesktop:
+		if !s.deps.Platform.Integrations {
+			return nil
+		}
+
 		return tea.Batch(s.checkDesktop(), s.loadTerminals())
 	case SectionPlayback, SectionLibrary, SectionAppearance, SectionSources, SectionAdvanced, sectionCount:
 		return nil

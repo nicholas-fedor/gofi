@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -60,8 +61,8 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 
 	rig := &settingsRig{state: nil, kept: nil, applied: nil}
 	rig.state = New(&Deps{
-		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Exporter: nil,
-		KeepPick: func(pick theme.Pick) tea.Cmd {
+		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Platform: platform.All(),
+		Exporter: nil, KeepPick: func(pick theme.Pick) tea.Cmd {
 			rig.kept = append(rig.kept, pick)
 
 			return func() tea.Msg { return keptMsg{pick: pick} }

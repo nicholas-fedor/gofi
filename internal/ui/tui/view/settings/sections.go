@@ -103,6 +103,8 @@ const (
 	statusCopy = "Status"
 	// desktopHintCopy follows the desktop check.
 	desktopHintCopy = "As gofi doctor reports it."
+	// noDesktopCopy fills the Desktop section on a system with none of its features.
+	noDesktopCopy = "No desktop settings on this system."
 	// coverArtCopy labels how covers draw.
 	coverArtCopy = "Cover art"
 	// coverArtHintCopy follows how covers draw.
@@ -222,25 +224,39 @@ func (s *State) gainRow(pane *paneRows, label, hint, key string) {
 		stepperValue(format.Decibels(s.values.number(key))), stepAct(key, gainStep, lo, hi))
 }
 
-// desktopLines returns the lines of the Desktop section: the desktop notifications, the tray
-// icon, the start at login, what q does, whether the TUI reopens as it was left and the terminal,
-// then the desktop as gofi doctor reports it.
+// desktopLines returns the lines of the Desktop section, each where the system supports it: the
+// desktop notifications, the tray icon and the start at login, which the integrations need, what
+// q does and whether the TUI reopens as it was left, which opening the TUI of gofi serve needs,
+// then the terminal and the desktop as gofi doctor reports it, which the integrations need. A
+// system with none of them reads so.
 //
 // Returns:
 //   - []paneLine: the lines.
 func (s *State) desktopLines() []paneLine {
 	pane := newPaneRows(sectionNames()[SectionDesktop], "", nil)
+	can := s.deps.Platform
 
-	pane.toggle(trackChangesCopy, trackChangesHintCopy, notificationsKey, s.values)
-	pane.toggle(trayCopy, trayHintCopy, trayKey, s.values)
-	pane.toggle(autostartCopy, autostartHintCopy, autostartKey, s.values)
+	if can.Integrations {
+		pane.toggle(trackChangesCopy, trackChangesHintCopy, notificationsKey, s.values)
+		pane.toggle(trayCopy, trayHintCopy, trayKey, s.values)
+		pane.toggle(autostartCopy, autostartHintCopy, autostartKey, s.values)
+	}
 
-	quit := choiceAct(quitKeyKey, s.values[quitKeyKey].Def.Choices...)
-	pane.add(closeWithQCopy, closeWithQHintCopy, pillsValue(s.chosenOf(quit), keepPlayingCopy, quitGofiCopy), quit)
-	pane.toggle(resumeCopy, resumeHintCopy, resumeKey, s.values)
-	pane.add(terminalCopy, terminalHintCopy, s.pickerValue(), menuAct(terminalKey))
-	pane.group()
-	pane.add(statusCopy, desktopHintCopy, s.desktopValue(), nil)
+	if can.Attach {
+		quit := choiceAct(quitKeyKey, s.values[quitKeyKey].Def.Choices...)
+		pane.add(closeWithQCopy, closeWithQHintCopy, pillsValue(s.chosenOf(quit), keepPlayingCopy, quitGofiCopy), quit)
+		pane.toggle(resumeCopy, resumeHintCopy, resumeKey, s.values)
+	}
+
+	if can.Integrations {
+		pane.add(terminalCopy, terminalHintCopy, s.pickerValue(), menuAct(terminalKey))
+		pane.group()
+		pane.add(statusCopy, desktopHintCopy, s.desktopValue(), nil)
+	}
+
+	if !can.Integrations && !can.Attach {
+		pane.hint(noDesktopCopy)
+	}
 
 	return pane.lines
 }

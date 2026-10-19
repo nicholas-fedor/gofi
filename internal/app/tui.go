@@ -5,6 +5,7 @@ package app
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
@@ -41,7 +42,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		Radio: tui.RadioOptions{Stations: radio, Listing: radio, Directory: srcs.directory, Picks: srcs.picks},
 		Hooks: tui.SettingsHooks{
 			Scanner: keep.library, Scrobble: keep.scrobble, Desktop: notify.Probe, Dirs: sess.Dirs,
-			Terminals: terminal.NewFinder(terminal.SystemDirs()),
+			Terminals: terminal.NewFinder(terminal.SystemDirs()), Platform: platform.Here(),
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		Subsonic: subsonic.NewManager(keep.accounts), Jellyfin: jellyfin.NewManager(keep.accounts),

@@ -1,0 +1,36 @@
+  gofi › Settings › Desktop            / Search artists, albums, tracks…                                        ? help  
+╭─ Library ────────────╮╭─ Settings ───────────────────────────────────────────────────────────────────────────────────╮
+│  ♫ Artists         1 ││                  │ Desktop                                                                   │
+│  ◉ Albums          2 ││  Playback        │                                                                           │
+│  ♪ Tracks          3 ││  Library         │ Close with q                                    Keep playing   Quit gofi  │
+│  ◇ Playlists       4 ││  Appearance      │ Q always quits gofi.                                                      │
+│  ≡ Queue 18        5 ││  Sources         │                                                                           │
+│  ◎ Radio           6 ││  Scrobbling      │ Reopen where you left off                                       On   Off  │
+│                      ││▎ Desktop         │ The TUI opens as you left it.                                             │
+│  SOURCES           7 ││  Advanced        │                                                                           │
+│▎ ● Local       1,046 ││                  │                                                                           │
+│  ● Jellyfin          ││                  │                                                                           │
+│  ● Navidrome   2,104 ││                  │                                                                           │
+│  ▲ Plex      sign in ││                  │                                                                           │
+│  + Add source        ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│                      ││                  │                                                                           │
+│▎ ⚙ Settings          ││                                                                                              │
+╰──────────────────────╯╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Now playing ───────────────────────────────────────────────────────────────────────────────────────────────── Next ─╮
+│           Dissolved Girl                              ╭─────╮                                         Man Next Door  │
+│           Massive Attack                      ⇄   ▏◀  │ ▐ ▌ │  ▶▕  ↻       ♪ 72%                     Massive Attack  │
+│           Mezzanine · 1998                            ╰─────╯                                           ● Navidrome  │
+│           2:07 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────────────────── 6:05  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

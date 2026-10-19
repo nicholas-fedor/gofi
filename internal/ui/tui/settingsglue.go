@@ -65,7 +65,8 @@ var _ settingsview.Reporter = (*scrobbleState)(nil)
 func (m *Model) openSettings() tea.Cmd {
 	deps := settingsview.Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: m.view.sources, Scrobble: &m.view.scrobble,
-		Probe: m.opts.Hooks.Desktop, Terminals: m.opts.Hooks.Terminals, Exporter: nil, KeepPick: nil,
+		Probe: m.opts.Hooks.Desktop, Terminals: m.opts.Hooks.Terminals, Platform: m.opts.Hooks.Platform,
+		Exporter: nil, KeepPick: nil,
 		ServiceName: scrobbleName, Apply: m.applyTheme,
 		Run: m.run, Dirs: m.opts.Hooks.Dirs, LogLevel: m.opts.Log.GetLevel().String(), Output: m.view.nowPlaying.Output,
 		Kept: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}, Themes: m.opts.Themes, Detected: m.detected,

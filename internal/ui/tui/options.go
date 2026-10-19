@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/covers"
+	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -71,6 +72,9 @@ type SettingsHooks struct {
 	Desktop doctor.DesktopProbe
 	// Dirs are gofi's directories, whose themes directory holds the themes the user imported.
 	Dirs dirs.Dirs
+	// Platform is what the system supports, which decides the Desktop section's rows. Its zero
+	// value supports nothing.
+	Platform platform.Features
 }
 
 // ThemeKeeper reads the theme files the Import theme dialog names, keeps the themes it imports
