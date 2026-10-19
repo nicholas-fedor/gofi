@@ -75,8 +75,15 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, err
 	}
 
+	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
+		return WithRefresh(ctx, s.conn, func(server *MediaServer) (*http.Response, error) {
+			return server.FileRange(ctx, ref, first, -1)
+		})
+	}
+
 	return &sources.Stream{
-		Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: "track" + path.Ext(ref), Start: 0, Length: 0,
+		Body:   httpx.NewReadAhead(httpx.NewResuming(ctx, body, 0, refetch), 0),
+		Redial: nil, Name: "track" + path.Ext(ref), Start: 0, Length: 0,
 	}, nil
 }
 

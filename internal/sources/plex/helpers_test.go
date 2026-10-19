@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -32,6 +33,8 @@ const (
 	testServerToken = "server-token-1"
 	// testMachine is the server's machine identifier.
 	testMachine = "machine-1"
+	// droppingPart is the part whose connection drops a third of the way through.
+	droppingPart = "/library/parts/10/1/file.flac"
 )
 
 // fakePlex plays plex.tv and one Plex Media Server. It checks the PIN code on claims, the
@@ -174,6 +177,8 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 	case "/library/parts/7/1700000000/file.flac":
 		w.Header().Set("Content-Type", "audio/flac")
 		_, _ = w.Write([]byte("fLaC"))
+	case droppingPart:
+		f.serveDropping(w, r)
 	case "/library/parts/8/1/file.wav", "/library/parts/9/1/file.ogg":
 		f.mu.Lock()
 		f.ranges = append(f.ranges, r.Header.Get("Range"))
@@ -189,6 +194,61 @@ func (f *fakePlex) serveServer(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// serveDropping sends the dropping part. Asked for the whole file, it sends a third of it and
+// drops the connection, as a server or network that ends a long stream does. Asked for a byte
+// range, it sends that range.
+//
+// Parameters:
+//   - w: the response.
+//   - r: the request.
+func (f *fakePlex) serveDropping(w http.ResponseWriter, r *http.Request) {
+	file := droppingFile()
+
+	if r.Header.Get("Range") != "" {
+		f.mu.Lock()
+		f.ranges = append(f.ranges, r.Header.Get("Range"))
+		f.mu.Unlock()
+
+		w.Header().Set("Content-Type", "audio/flac")
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(file))
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "audio/flac")
+	w.Header().Set("Content-Length", strconv.Itoa(len(file)))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(file[:len(file)/3])
+
+	flusher, flushes := w.(http.Flusher)
+	hijacker, hijacks := w.(http.Hijacker)
+
+	if !assert.True(f.t, flushes && hijacks, "the test server flushes and hands over connections") {
+		return
+	}
+
+	flusher.Flush()
+
+	conn, _, err := hijacker.Hijack()
+	if assert.NoError(f.t, err) {
+		_ = conn.Close()
+	}
+}
+
+// droppingFile returns the dropping part's file: bytes that count up, so a part out of place
+// shows.
+//
+// Returns:
+//   - []byte: the file.
+func droppingFile() []byte {
+	file := make([]byte, 30000)
+	for i := range file {
+		file[i] = byte(i % 251)
+	}
+
+	return file
 }
 
 // newFakeServer returns a server client against the shared fake, with the token its server

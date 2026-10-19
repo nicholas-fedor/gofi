@@ -4,6 +4,7 @@
 package plex
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -92,6 +94,36 @@ func TestSourceRefreshes(t *testing.T) {
 	conn.fail = true
 	_, err = source.Open(t.Context(), ref)
 	require.ErrorIs(t, err, errDown)
+}
+
+// TestSourceResumes covers a stream whose connection drops partway through: the rest of the
+// file comes by a range from the next byte, the whole file plays once in order, and the resume
+// is logged with the byte it resumed at.
+func TestSourceResumes(t *testing.T) {
+	t.Parallel()
+
+	var logged bytes.Buffer
+
+	fake := newFakePlex(t)
+	source := NewSource(&fakeConnector{
+		stale: newTestServer(t, fake, testServerToken), fresh: newTestServer(t, fake, testServerToken),
+	})
+	ctx := zerolog.New(&logged).WithContext(t.Context())
+
+	stream, err := source.Open(ctx, droppingPart)
+	require.NoError(t, err)
+
+	got, err := io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, droppingFile(), got)
+
+	fake.mu.Lock()
+	ranges := slices.Clone(fake.ranges)
+	fake.mu.Unlock()
+
+	assert.Equal(t, []string{"bytes=10000-"}, ranges)
+	assert.Contains(t, logged.String(), "resumed a stream whose connection ended early")
 }
 
 // TestSourceOpenAt covers a track opening partway through by byte ranges of its part, with the

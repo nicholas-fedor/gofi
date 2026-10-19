@@ -4,14 +4,17 @@
 package jellyfin
 
 import (
+	"bytes"
 	"io"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -185,4 +188,55 @@ func TestItemGenre(t *testing.T) {
 
 	assert.Equal(t, "Trip Hop", (&Item{Genres: []string{"Trip Hop", "Electronic"}}).Genre())
 	assert.Empty(t, (&Item{}).Genre())
+}
+
+// TestStreamFrom covers asking again for a song's audio from a byte: the universal request a
+// stream opens with, with the same query and a Range header for the rest of the file, which the
+// server answers with those bytes.
+func TestStreamFrom(t *testing.T) {
+	t.Parallel()
+
+	file := []byte("0123456789")
+
+	var (
+		mu     sync.Mutex
+		ranges []string
+		paths  []string
+	)
+
+	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		ranges = append(ranges, r.Header.Get("Range"))
+		paths = append(paths, r.URL.Path+"?"+r.URL.RawQuery)
+		mu.Unlock()
+
+		w.Header().Set("Content-Type", "audio/flac")
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(file))
+	})
+
+	client, err := New(server.URL, testDevice, secrets.New(testToken), httpx.NewClient())
+	require.NoError(t, err)
+
+	opened, err := client.Stream(t.Context(), testUserID, "s1")
+	require.NoError(t, err)
+	require.NoError(t, opened.Body.Close())
+
+	resp, err := client.StreamFrom(t.Context(), testUserID, "s1", 4)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = resp.Body.Close() })
+
+	_, err = httpx.Partial(resp, 4)
+	require.NoError(t, err)
+
+	rest, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	assert.Equal(t, "456789", string(rest))
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	assert.Equal(t, []string{"", "bytes=4-"}, ranges)
+	require.Len(t, paths, 2)
+	assert.Equal(t, paths[0], paths[1], "the rest is asked for with the request the stream opened with")
 }

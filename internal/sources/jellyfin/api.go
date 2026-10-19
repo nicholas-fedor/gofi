@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -223,7 +224,46 @@ func (c *Client) Info(ctx context.Context) (Info, error) {
 //   - *Stream: the stream, which the caller closes.
 //   - error: the request failure.
 func (c *Client) Stream(ctx context.Context, userID, id string) (*Stream, error) {
-	query := url.Values{
+	query := c.universalQuery(userID)
+
+	//nolint:bodyclose // The caller closes the stream.
+	resp, err := c.do(ctx, http.MethodGet, universalPath(id), query, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
+}
+
+// StreamFrom asks again for a song's audio as [Client.Stream] opened it, from byte first to its
+// end. The server answers with those bytes when it sends the file as it is. A transcode it sends
+// as it goes cannot start partway, so it answers with the whole stream instead.
+//
+// Parameters:
+//   - ctx: bounds the whole stream, so it must outlive the read.
+//   - userID: the user playing the song.
+//   - id: the item ID.
+//   - first: the first byte.
+//
+// Returns:
+//   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
+//   - error: the request failure.
+func (c *Client) StreamFrom(ctx context.Context, userID, id string, first int64) (*http.Response, error) {
+	header := http.Header{"Accept": {anyType}, "Range": {httpx.RangeHeader(first, -1)}}
+
+	return c.send(ctx, http.MethodGet, universalPath(id), c.universalQuery(userID), nil, header)
+}
+
+// universalQuery returns the query of the universal audio endpoint, which sends the formats gofi
+// decodes as they are and transcodes the rest to MP3.
+//
+// Parameters:
+//   - userID: the user playing the song.
+//
+// Returns:
+//   - [url.Values]: the query.
+func (c *Client) universalQuery(userID string) url.Values {
+	return url.Values{
 		"UserId":               {userID},
 		"DeviceId":             {c.deviceID},
 		"Container":            {streamContainers},
@@ -232,15 +272,6 @@ func (c *Client) Stream(ctx context.Context, userID, id string) (*Stream, error)
 		"AudioCodec":           {"mp3"},
 		"MaxStreamingBitrate":  {"320000"},
 	}
-
-	path := "/Audio/" + url.PathEscape(id) + "/universal"
-
-	resp, err := c.do(ctx, http.MethodGet, path, query, nil) //nolint:bodyclose // The caller closes the stream.
-	if err != nil {
-		return nil, err
-	}
-
-	return &Stream{Body: resp.Body, ContentType: resp.Header.Get("Content-Type")}, nil
 }
 
 // Added returns when the server added the item.
@@ -320,4 +351,15 @@ func (it *Item) Kbps() int {
 //   - [time.Duration]: the length, or 0 when unknown.
 func (it *Item) Length() time.Duration {
 	return time.Duration(it.RunTimeTicks) * (time.Second / ticksPerSecond)
+}
+
+// universalPath returns the path of an item's universal audio endpoint.
+//
+// Parameters:
+//   - id: the item ID.
+//
+// Returns:
+//   - string: the path.
+func universalPath(id string) string {
+	return "/Audio/" + url.PathEscape(id) + "/universal"
 }

@@ -198,18 +198,23 @@ func (f *file) open(ctx context.Context, cut *plan) (*sources.Stream, error) {
 		return nil, fmt.Errorf("fetch audio: %w", err)
 	}
 
-	var body io.Reader = resp.Body
+	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
+		return f.fetcher.Fetch(ctx, first, cut.last)
+	}
+	resuming := httpx.NewResuming(ctx, resp.Body, cut.first, refetch)
+
+	var body io.Reader = resuming
 
 	if cut.align != nil {
-		body, err = cut.align(resp.Body)
+		body, err = cut.align(resuming)
 		if err != nil {
-			_ = resp.Body.Close()
+			_ = resuming.Close()
 
 			return nil, err
 		}
 	}
 
-	spliced := readCloser{Reader: io.MultiReader(bytes.NewReader(cut.prefix), body), Closer: resp.Body}
+	spliced := readCloser{Reader: io.MultiReader(bytes.NewReader(cut.prefix), body), Closer: resuming}
 
 	return &sources.Stream{
 		Body: httpx.NewReadAhead(spliced, 0), Redial: nil, Name: cut.name, Start: cut.start, Length: cut.length,
