@@ -163,6 +163,23 @@ func (a *Artwork) Playing(st *playback.State, size TileSize, bg color.Color) *Ti
 	return a.Cover(item.Source, item.AlbumRef, size, bg)
 }
 
+// Reattach forgets the terminal the covers drew on, as when the TUI of gofi serve opens on
+// another terminal: the loads in flight stop, the tiles drawn so far and the images uploaded go,
+// and the probe of what the terminal draws starts again. The covers load again for the new
+// terminal, under the same ui.cover_art mode.
+func (a *Artwork) Reattach() {
+	mode := a.gfx.mode
+
+	a.bump()
+
+	a.gfx = newCoverGraphics()
+	a.gfx.mode = mode
+	a.memo, a.images = newTileMemo(), newImagePool()
+	a.waits = map[coverAlbum]time.Time{}
+	a.profile = 0
+	a.icons = ModeIcons{tiles: nil, made: modeIconsFor{}}
+}
+
 // Take takes in the terminal's color depth and the tiles loads drew. A load that failed for
 // another reason than the album having no cover is logged, and its tile keeps the placeholder.
 //

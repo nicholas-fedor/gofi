@@ -34,15 +34,17 @@ type Feeds struct {
 	Events *Events
 }
 
+// programOptionCount is how many options a program on an attached terminal takes.
+const programOptionCount = 7
+
 // The controller streams the snapshots.
 var _ StateSubscriber = (*playback.Controller)(nil)
 
 // Run runs the model in a bubbletea program until the user quits or ctx is canceled, which
-// quits the program as a detachMsg does. The
-// program hears the playback snapshots, the scrobbler's reports, each change of the settings
-// and the changes the events tell of. It runs on gofi's own terminal, or on the terminal of a
-// gofi that attached to gofi serve, whose resizes it hears. On the way out it deletes the kitty
-// graphics images the TUI uploaded.
+// quits the program as a detachMsg does. The program hears the playback snapshots, the
+// scrobbler's reports, each change of the settings and the changes the events tell of. It runs
+// on gofi's own terminal, or on the terminal of a gofi that attached to gofi serve, whose
+// resizes it hears. On the way out it deletes the kitty graphics images the TUI uploaded.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -53,27 +55,44 @@ var _ StateSubscriber = (*playback.Controller)(nil)
 // Returns:
 //   - error: nil for a clean quit, or the program's failure.
 func Run(ctx context.Context, model *Model, feeds *Feeds, term *tty.Terminal) error {
+	return runProgram(ctx, model, feeds, term, nil)
+}
+
+// runProgram runs the model as Run does. With a router, the model's commands and the events go
+// through it, so what lands after the program ends reaches the next program that runs the
+// model, and the program first takes what landed while none ran.
+//
+// Parameters:
+//   - ctx: cancellation for the program and what it follows.
+//   - model: the model.
+//   - feeds: the snapshots, the reports and the events.
+//   - term: the attached terminal, or nil for gofi's own.
+//   - route: the router of a model that opens again as it was left, or nil.
+//
+// Returns:
+//   - error: nil for a clean quit, or the program's failure.
+func runProgram(ctx context.Context, model *Model, feeds *Feeds, term *tty.Terminal, route *router) error {
 	// The program quits gracefully when ctx is canceled, and is killed through its own context
 	// only when it does not.
 	running, kill := context.WithCancel(context.WithoutCancel(ctx))
 	defer kill()
 
-	options := []tea.ProgramOption{tea.WithContext(running), tea.WithFilter(quitFilter)}
-	out := io.Writer(os.Stdout)
+	options, out, resized := programOptions(running, model, term)
 
-	var resized <-chan tty.Size
+	var program *tea.Program
 
-	if term != nil {
-		options = append(options,
-			tea.WithInput(term.In), tea.WithOutput(term.Out), tea.WithEnvironment(term.Env),
-			tea.WithWindowSize(term.Size.Width, term.Size.Height), tea.WithoutSignalHandler(),
-		)
-		out, resized = term.Out, term.Resized
+	if route != nil {
+		program = tea.NewProgram(routed{model: model, route: route}, options...)
+	} else {
+		program = tea.NewProgram(model, options...)
 	}
 
-	program := tea.NewProgram(model, options...)
+	events, kept := program.Send, []tea.Msg(nil)
+	if route != nil {
+		events, kept = route.deliver, route.attach(program.Send)
+	}
 
-	feeds.Events.attach(program.Send)
+	feeds.Events.attach(events)
 
 	ctx, cancel := context.WithCancel(ctx)
 
@@ -83,16 +102,69 @@ func Run(ctx context.Context, model *Model, feeds *Feeds, term *tty.Terminal) er
 	wg.Go(func() { forwardSettings(ctx, model.opts.Settings, model.changes, program.Send, &model.log) })
 	wg.Go(func() { forwardResizes(ctx, resized, program.Send) })
 	wg.Go(func() { endOnDone(ctx, running, program.Send, kill) })
+	wg.Go(func() { sendAll(kept, program.Send) })
 
-	final, err := program.Run()
+	_, err := program.Run()
 
-	feeds.Events.detach()
+	if route != nil {
+		route.detach()
+	} else {
+		feeds.Events.detach()
+	}
+
 	kill()
 	cancel()
 	wg.Wait()
-	farewell(final, out)
+	farewell(model, out)
 
 	return runError(err)
+}
+
+// programOptions returns the options of the program that runs the model: its context, the
+// quit filter and, on an attached terminal, that terminal with its environment and size.
+//
+// Parameters:
+//   - running: the program's context.
+//   - model: the model.
+//   - term: the attached terminal, or nil for gofi's own.
+//
+// Returns:
+//   - []tea.ProgramOption: the options.
+//   - [io.Writer]: the terminal the program draws on.
+//   - <-chan tty.Size: the attached terminal's sizes, or nil.
+//
+//nolint:nonamedreturns // The returns differ in type but read best named.
+func programOptions(
+	running context.Context, model *Model, term *tty.Terminal,
+) (options []tea.ProgramOption, out io.Writer, resized <-chan tty.Size) {
+	options = make([]tea.ProgramOption, 0, programOptionCount)
+	options = append(options,
+		tea.WithContext(running),
+		//nolint:contextcheck // A filter has no context, and the model's own bounds what it reads.
+		tea.WithFilter(func(_ tea.Model, msg tea.Msg) tea.Msg { return quitFilter(model, msg) }),
+	)
+
+	if term == nil {
+		return options, os.Stdout, nil
+	}
+
+	options = append(options,
+		tea.WithInput(term.In), tea.WithOutput(term.Out), tea.WithEnvironment(term.Env),
+		tea.WithWindowSize(term.Size.Width, term.Size.Height), tea.WithoutSignalHandler(),
+	)
+
+	return options, term.Out, term.Resized
+}
+
+// sendAll hands msgs to the program in order, once it runs.
+//
+// Parameters:
+//   - msgs: the messages.
+//   - send: hands a message to the program, such as [tea.Program.Send].
+func sendAll(msgs []tea.Msg, send func(tea.Msg)) {
+	for _, msg := range msgs {
+		send(msg)
+	}
 }
 
 // bridge forwards the latest playback state and the scrobbler's latest report to the program
@@ -127,12 +199,10 @@ func bridge(ctx context.Context, states StateSubscriber, reports <-chan scrobble
 // deleted. The screen is the shell's again by then, so the deletes are all gofi writes to it.
 //
 // Parameters:
-//   - final: the model the program ended with.
+//   - model: the model the program ran.
 //   - out: the terminal the program drew on.
-func farewell(final tea.Model, out io.Writer) {
-	if done, ok := final.(*Model); ok {
-		_, _ = io.WriteString(out, done.Farewell()) //nolint:errcheck // Nothing is left to report to.
-	}
+func farewell(model *Model, out io.Writer) {
+	_, _ = io.WriteString(out, model.Farewell()) //nolint:errcheck // Nothing is left to report to.
 }
 
 // forwardResizes hands each size an attached terminal reports to the program until ctx is

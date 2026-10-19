@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -28,23 +29,19 @@ const (
 	detachGrace = 2 * time.Second
 )
 
-// quitFilter decides, as the TUI quits, whether gofi serve stops with it, as [tea.WithFilter]
-// takes a filter. Every message but the quit passes untouched.
+// quitFilter decides, as the TUI quits, whether gofi serve stops with it. Run hands it to
+// [tea.WithFilter]. Every message but the quit passes untouched.
 //
 // Parameters:
-//   - model: the model, a *Model.
+//   - m: the model.
 //   - msg: the message.
 //
 // Returns:
 //   - tea.Msg: msg.
 //
 //nolint:ireturn // [tea.WithFilter] takes a filter that returns a tea.Msg.
-func quitFilter(model tea.Model, msg tea.Msg) tea.Msg {
-	if _, ok := msg.(tea.QuitMsg); !ok {
-		return msg
-	}
-
-	if m, ok := model.(*Model); ok {
+func quitFilter(m *Model, msg tea.Msg) tea.Msg {
+	if _, ok := msg.(tea.QuitMsg); ok {
 		m.stopWithQuit()
 	}
 
@@ -150,4 +147,14 @@ func (m *Model) closeQuitsGofi() bool {
 	}
 
 	return value.Text == closeQuits
+}
+
+// reattach makes the model ready for another terminal: the covers and the sixel pictures forget
+// the terminal before, the mouse forgets its zones and clicks, and no key was pressed yet.
+func (m *Model) reattach() {
+	m.view.artwork.Reattach()
+
+	m.sixel = artwork.NewSixelPainter()
+	m.pointer = newPointer(time.Now)
+	m.lastKey = ""
 }

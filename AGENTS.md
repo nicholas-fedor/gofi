@@ -106,7 +106,7 @@ The oto context is opened once per process. Tracks with a different sample rate 
 ### 11. Single Instance and IPC
 
 - The running `gofi`, with the TUI or as `gofi serve` without it, holds a file lock and owns playback, the DB writer and the IPC socket.
-- `gofi serve` runs a TUI of its own (`tui.Host`) on each terminal that attaches, one at a time, and a new attach takes over. The client passes its terminal's descriptors over the socket (SCM_RIGHTS) with only the variables that say what the terminal draws. Keys, credentials and the rest of the environment never cross the socket.
+- `gofi serve` runs a TUI of its own (`tui.Host`) on each terminal that attaches, one at a time, and a new attach takes over. While `ui.resume` is on, the same model runs on each terminal, and a router hands it the results of its commands and the events that land between terminals. The client passes its terminal's descriptors over the socket (SCM_RIGHTS) with only the variables that say what the terminal draws. Keys, credentials and the rest of the environment never cross the socket.
 - CLI commands that change state are thin IPC clients (NDJSON, JSON-RPC 2.0 shaped, versioned handshake). With no instance running, DB-writing commands take the same lock first.
 
 ### 12. XDG Only

@@ -8,7 +8,6 @@ package tui
 import (
 	"bytes"
 	"context"
-	"io"
 	"os"
 	"sync"
 	"testing"
@@ -106,7 +105,7 @@ func TestHostAttach(t *testing.T) {
 
 	_, opts := sessionOptions(t, zerolog.Nop())
 	ctrl, _ := runController(t)
-	host := NewHost(ctrl, opts, &Feeds{States: ctrl, Reports: make(chan scrobble.Report), Events: NewDetachedEvents()})
+	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: make(chan scrobble.Report), Events: NewDetachedEvents()})
 
 	first, firstScreen := ptyTerminal(t)
 	second, secondScreen := ptyTerminal(t)
@@ -129,6 +128,43 @@ func TestHostAttach(t *testing.T) {
 	require.NoError(t, <-secondDone)
 }
 
+// TestHostResume covers the model a terminal opens: the one left by the terminal before while
+// ui.resume is on, made ready for the new terminal, and a new one, which replaces it, while it
+// is off.
+func TestHostResume(t *testing.T) {
+	t.Parallel()
+
+	sess, opts := sessionOptions(t, zerolog.Nop())
+	ctrl, _ := runController(t)
+	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil, Events: NewDetachedEvents()})
+
+	first, err := host.model(t.Context())
+	require.NoError(t, err)
+
+	first.model.lastKey = "q"
+
+	again, err := host.model(t.Context())
+	require.NoError(t, err)
+	assert.Same(t, first, again, "the TUI opens as it was left")
+	assert.Empty(t, again.model.lastKey, "the model is ready for the new terminal")
+
+	_, err = sess.Settings.Set(t.Context(), resumeSetting, []string{"false"})
+	require.NoError(t, err)
+
+	fresh, err := host.model(t.Context())
+	require.NoError(t, err)
+	assert.NotSame(t, first.model, fresh.model, "the TUI opens afresh")
+	require.Error(t, first.model.ctx.Err(), "the model replaced stops")
+
+	host.opts.Settings = nil
+	assert.True(t, host.resumes(t.Context()), "without settings the TUI reopens as left")
+
+	require.NoError(t, sess.Close())
+
+	host.opts.Settings = sess.Settings
+	assert.True(t, host.resumes(t.Context()), "an unread setting reopens as left")
+}
+
 // TestHostAttachFails covers a TUI that cannot start, whose failure the attach returns.
 func TestHostAttachFails(t *testing.T) {
 	t.Parallel()
@@ -137,7 +173,7 @@ func TestHostAttachFails(t *testing.T) {
 	require.NoError(t, sess.Close())
 
 	ctrl, _ := runController(t)
-	host := NewHost(ctrl, opts, &Feeds{States: ctrl, Reports: nil, Events: NewDetachedEvents()})
+	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil, Events: NewDetachedEvents()})
 	term, _ := ptyTerminal(t)
 
 	require.Error(t, host.Attach(t.Context(), term))
@@ -176,6 +212,5 @@ func TestFarewellWrites(t *testing.T) {
 	var out bytes.Buffer
 
 	farewell(m, &out)
-	farewell(nil, io.Discard)
 	assert.Equal(t, m.Farewell(), out.String())
 }

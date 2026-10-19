@@ -45,7 +45,7 @@ func serve(ctx context.Context, dataDir, logLevel string) error {
 
 	return own(ctx, dataDir, logLevel, &mode{
 		events: tui.NewDetachedEvents(),
-		host:   func(started *player) *tui.Host { return hostOf(started, stop) },
+		host:   func(ctx context.Context, started *player) *tui.Host { return hostOf(ctx, started, stop) },
 		front:  waitForStop,
 	})
 }

@@ -227,7 +227,7 @@ func TestDesktopLines(t *testing.T) {
 	t.Parallel()
 
 	state := settingsBoardState(t, "settings-desktop-120x36")
-	assert.Equal(t, []string{trackChangesCopy, trayCopy, autostartCopy, closeWithQCopy, terminalCopy},
+	assert.Equal(t, []string{trackChangesCopy, trayCopy, autostartCopy, closeWithQCopy, resumeCopy, terminalCopy},
 		labels(state.desktopLines()))
 
 	// tests lists desktop checks and the value the Desktop row shows.

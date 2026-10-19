@@ -28,6 +28,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`desktop.tray`](/desktop/#background-service)                        | `true`    | Whether gofi shows an icon with the player's controls in the system tray                                | At once           |
 | [`desktop.autostart`](/desktop/#background-service)                   | `false`   | Whether gofi starts in the background when you log in, as its systemd user service                      | At once           |
 | [`ui.q`](/tui/keys/)                                                  | `close`   | What `q` does: `close` closes the TUI and gofi keeps playing, `quit` quits gofi                         | At once           |
+| [`ui.resume`](/desktop/#opening-the-tui)                              | `true`    | Whether the TUI of the background service opens as you left it, rather than afresh                      | At once           |
 | [`desktop.terminal`](/desktop/#background-service)                    | `xdg-terminal-exec` | The terminal the tray icon and the widget open gofi in, such as `konsole -e`                  | At once           |
 | [`secrets.backend`](/security/#using-the-encrypted-file)              | `keyring` | `keyring` or `file`: where credentials live. Set it with `gofi auth init`                               | After a restart   |
 | [`scrobble.listenbrainz`](/scrobbling/#turning-services-off)          | `true`    | Whether plays go to ListenBrainz once it is linked                                                      | At once           |
@@ -70,6 +71,7 @@ notifications.enabled      true               default
 desktop.tray               true               default
 desktop.autostart          false              default
 ui.q                       close              default
+ui.resume                  true               default
 desktop.terminal           xdg-terminal-exec  default
 secrets.backend            keyring            default
 scrobble.listenbrainz      true               default
@@ -154,7 +156,7 @@ An import checks every value first, then applies them all at once, or none when 
 | Appearance    | [`ui.theme` and `ui.appearance`](/themes/#choosing-a-theme)                                                                           |
 | Sources       | Which sources a search of every source asks, `search.local` among them                                                                |
 | Scrobbling    | [ListenBrainz and Last.fm links](/scrobbling/#from-the-tui), `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`        |
-| Desktop       | `notifications.enabled`, `desktop.tray`, `desktop.autostart`, `ui.q` and `desktop.terminal`                                           |
+| Desktop       | `notifications.enabled`, `desktop.tray`, `desktop.autostart`, `ui.q`, `ui.resume` and `desktop.terminal`                              |
 | Advanced      | `ui.mouse`, `ui.cover_art`, and **Show the welcome again**, which turns `ui.first_run` back on                                        |
 
 `secrets.backend` shows in Advanced, but only `gofi auth init` and the No keyring available dialog change it. `podcasts.refresh_hours` has no row, so set it from the shell.

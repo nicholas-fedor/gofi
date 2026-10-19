@@ -60,9 +60,9 @@ type frontend func(ctx context.Context, started *player) error
 type mode struct {
 	// events tell the TUI of the changes made outside it.
 	events *tui.Events
-	// host builds the host of the attached terminals' TUIs from the started player, or is nil
-	// when the player runs its own TUI.
-	host func(started *player) *tui.Host
+	// host builds the host of the attached terminals' TUIs from the player's context and the
+	// started player, or is nil when the player runs its own TUI.
+	host func(ctx context.Context, started *player) *tui.Host
 	// front runs in front of the player.
 	front frontend
 }
@@ -118,7 +118,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	var attacher ipc.Attacher
 
 	if run.host != nil {
-		attacher = run.host(started)
+		attacher = run.host(ctx, started)
 	}
 
 	srv := newServer(started, attacher)
@@ -155,13 +155,14 @@ func runTUI(ctx context.Context, started *player) error {
 // hostOf returns the host of gofi serve's TUIs on the started player, whose quit keys call stop.
 //
 // Parameters:
+//   - ctx: gofi serve's lifetime, which the TUI it keeps between terminals lives within.
 //   - started: the started player.
 //   - stop: stops gofi serve.
 //
 // Returns:
 //   - *tui.Host: the host.
-func hostOf(started *player, stop func()) *tui.Host {
-	return tui.NewHost(started.ctrl, tuiOptions(started, stop), feedsOf(started))
+func hostOf(ctx context.Context, started *player, stop func()) *tui.Host {
+	return tui.NewHost(ctx, started.ctrl, tuiOptions(started, stop), feedsOf(started))
 }
 
 // feedsOf returns what the TUI follows from the started player.

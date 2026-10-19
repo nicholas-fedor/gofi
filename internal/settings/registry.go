@@ -200,7 +200,7 @@ func interfaceDefs() []Def {
 // Returns:
 //   - []Def: the settings, in list order.
 func desktopDefs() []Def {
-	return []Def{
+	return slices.Concat([]Def{
 		{
 			Key:     "notifications.enabled",
 			Doc:     "Whether a desktop notification shows when the track changes",
@@ -210,6 +210,26 @@ func desktopDefs() []Def {
 			Bounds:  nil,
 			Restart: false,
 		},
+	}, serviceDefs(), []Def{
+		{
+			Key:     "secrets.backend",
+			Doc:     "Where credentials live: the OS keyring, or an encrypted file (set with gofi auth init)",
+			Kind:    KindString,
+			Default: "keyring",
+			Choices: []string{"keyring", "file"},
+			Bounds:  nil,
+			Restart: true,
+		},
+	})
+}
+
+// serviceDefs returns the settings of gofi serve: its tray icon, its start at login, what q
+// does in its TUI, whether its TUI opens as it was left, and the terminal its tray icon opens.
+//
+// Returns:
+//   - []Def: the settings, in list order.
+func serviceDefs() []Def {
+	return []Def{
 		{
 			Key:     "desktop.tray",
 			Doc:     "Whether gofi shows an icon with the player's controls in the system tray",
@@ -238,6 +258,15 @@ func desktopDefs() []Def {
 			Restart: false,
 		},
 		{
+			Key:     "ui.resume",
+			Doc:     "Whether the TUI of gofi serve opens as it was left, rather than afresh",
+			Kind:    KindBool,
+			Default: textOn,
+			Choices: nil,
+			Bounds:  nil,
+			Restart: false,
+		},
+		{
 			Key:     "desktop.terminal",
 			Doc:     "The terminal the tray icon and the widget open gofi in, such as konsole -e",
 			Kind:    KindString,
@@ -245,15 +274,6 @@ func desktopDefs() []Def {
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,
-		},
-		{
-			Key:     "secrets.backend",
-			Doc:     "Where credentials live: the OS keyring, or an encrypted file (set with gofi auth init)",
-			Kind:    KindString,
-			Default: "keyring",
-			Choices: []string{"keyring", "file"},
-			Bounds:  nil,
-			Restart: true,
 		},
 	}
 }

@@ -39,6 +39,8 @@ const (
 	autostartKey = "desktop.autostart"
 	// quitKeyKey is what q does in the TUI.
 	quitKeyKey = "ui.q"
+	// resumeKey is whether the TUI of gofi serve opens as it was left.
+	resumeKey = "ui.resume"
 	// terminalKey is the terminal the tray icon and the widget open gofi in.
 	terminalKey = "desktop.terminal"
 	// mouseKey is whether gofi takes the mouse.
@@ -89,6 +91,10 @@ const (
 	keepPlayingCopy = "Keep playing"
 	// quitGofiCopy is the pill of q quitting gofi.
 	quitGofiCopy = "Quit gofi"
+	// resumeCopy labels whether the TUI opens as it was left.
+	resumeCopy = "Reopen where you left off"
+	// resumeHintCopy follows whether the TUI opens as it was left.
+	resumeHintCopy = "The TUI opens as you left it."
 	// terminalCopy labels the terminal.
 	terminalCopy = "Terminal"
 	// terminalHintCopy follows the terminal.
@@ -217,8 +223,8 @@ func (s *State) gainRow(pane *paneRows, label, hint, key string) {
 }
 
 // desktopLines returns the lines of the Desktop section: the desktop notifications, the tray
-// icon, the start at login, what q does and the terminal, then the desktop as gofi doctor
-// reports it.
+// icon, the start at login, what q does, whether the TUI reopens as it was left and the terminal,
+// then the desktop as gofi doctor reports it.
 //
 // Returns:
 //   - []paneLine: the lines.
@@ -231,6 +237,7 @@ func (s *State) desktopLines() []paneLine {
 
 	quit := choiceAct(quitKeyKey, s.values[quitKeyKey].Def.Choices...)
 	pane.add(closeWithQCopy, closeWithQHintCopy, pillsValue(s.chosenOf(quit), keepPlayingCopy, quitGofiCopy), quit)
+	pane.toggle(resumeCopy, resumeHintCopy, resumeKey, s.values)
 	pane.add(terminalCopy, terminalHintCopy, s.fieldValue(terminalKey), fieldAct(terminalKey))
 	pane.group()
 	pane.add(statusCopy, desktopHintCopy, s.desktopValue(), nil)

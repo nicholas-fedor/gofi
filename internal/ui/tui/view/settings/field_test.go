@@ -18,7 +18,7 @@ import (
 )
 
 // terminalStop is the Terminal row's place among the Desktop section's lines the cursor stops on.
-const terminalStop = 4
+const terminalStop = 5
 
 // typeKeys hands key presses to the field being edited, each typing the text a printable key
 // types, and lands what they lead to.
@@ -126,16 +126,16 @@ func TestDrawField(t *testing.T) {
 	fill := pal.Style(theme.Text, theme.SurfaceAlt, false)
 
 	rows := strings.Split(drawnSettingsBoard(t, rig.state).Render(), "\n")
-	assert.Equal(t, designtest.StyleCode(t, fill), designtest.StyleAt(t, rows[15], "xdg-terminal-exec"))
+	assert.Equal(t, designtest.StyleCode(t, fill), designtest.StyleAt(t, rows[18], "xdg-terminal-exec"))
 
 	rig.state.moveTo(terminalStop)
 	rig.press(t, keymap.Enter)
 
 	cv := drawnSettingsBoard(t, rig.state)
 	plain := strings.Split(cv.Plain(), "\n")
-	assert.Contains(t, plain[15], "xdg-terminal-exec"+style.GlyphCaret)
-	assert.Contains(t, plain[16], terminalHintCopy)
-	assert.NotContains(t, plain[16], style.GlyphUnderline)
+	assert.Contains(t, plain[18], "xdg-terminal-exec"+style.GlyphCaret)
+	assert.Contains(t, plain[19], terminalHintCopy)
+	assert.NotContains(t, plain[19], style.GlyphUnderline)
 
 	value := rig.state.fieldValue(terminalKey)
 	assert.Equal(t, valueField, value.kind)

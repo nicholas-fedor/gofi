@@ -339,6 +339,29 @@ func TestArtworkDepth(t *testing.T) {
 	}
 }
 
+// TestArtworkReattach covers the covers moving to another terminal: the loads in flight stop,
+// the probe starts again under the same mode, and the depth, the waits and the images go.
+func TestArtworkReattach(t *testing.T) {
+	t.Parallel()
+
+	a := truecolorArt(t, knownCovers())
+	first, gen := a.ctx, a.gen
+	a.pending[memoKey(1)] = true
+	a.gfx.settled, a.gfx.mode = true, graphics.ParseMode("sixel")
+	a.waits[coverAlbum{source: "local", album: "a"}] = time.Now()
+
+	a.Reattach()
+
+	require.ErrorIs(t, first.Err(), context.Canceled, "the loads in flight stop")
+	assert.Equal(t, gen+1, a.gen)
+	assert.Empty(t, a.pending)
+	assert.Empty(t, a.waits)
+	assert.False(t, a.gfx.settled, "the probe starts again")
+	assert.Equal(t, graphics.ParseMode("sixel"), a.gfx.mode)
+	assert.Equal(t, Profile(0), a.profile)
+	assert.Empty(t, a.Farewell(), "no image is left to delete")
+}
+
 // TestArtworkFollow covers the theme: a new theme starts a new generation, and the same theme
 // again does not.
 func TestArtworkFollow(t *testing.T) {

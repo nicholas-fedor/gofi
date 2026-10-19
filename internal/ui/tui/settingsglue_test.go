@@ -385,7 +385,7 @@ func TestSettingsTyping(t *testing.T) {
 		update(m, msg)
 	}
 
-	for range 4 {
+	for range 5 {
 		update(m, settingsTypingKey(keymap.Down))
 	}
 

@@ -16,8 +16,9 @@ import (
 )
 
 // TestAttach covers gofi opening the TUI of gofi serve: q closes the TUI and gofi serve plays
-// on, gofi opens the TUI again in a terminal of another size, a third terminal takes the TUI
-// over from it, which says so as it exits, and Q quits gofi serve.
+// on, gofi opens the TUI again as it was left in a terminal of another size, a third terminal
+// takes the TUI over from it, which says so as it exits, and opens it afresh once ui.resume is
+// off, and Q quits gofi serve.
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
@@ -33,6 +34,8 @@ func TestAttach(t *testing.T) {
 
 	first := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 120, Height: 36})
 	first.WaitFor(t, "Mezzanine", startTimeout)
+	first.Press(e2e.ViewTracks)
+	first.WaitFor(t, "gofi › Tracks", screenTimeout)
 	first.Press("q")
 	first.WaitExit(t, startTimeout)
 
@@ -42,11 +45,15 @@ func TestAttach(t *testing.T) {
 	second, err := e2e.LaunchIn(t.Context(), sb, &e2e.Options{Width: 100, Height: 30})
 	require.NoError(t, err)
 	require.NoError(t, second.Wait(t.Context(), func(screen []string) bool {
-		return e2e.Contains(screen, "Mezzanine")
-	}))
+		return e2e.Contains(screen, "gofi › Tracks")
+	}), "the TUI opens as it was left")
+
+	_, err = sb.Run(t.Context(), "", "config", "set", "ui.resume", "false")
+	require.NoError(t, err)
 
 	third := e2e.StartIn(t, sb, e2e.Options{Binary: binary, Width: 80, Height: 24})
 	third.WaitFor(t, "Mezzanine", startTimeout)
+	assert.False(t, e2e.Contains(third.Screen(), "gofi › Tracks"), "the TUI opens afresh with ui.resume off")
 
 	ctx, cancel := context.WithTimeout(t.Context(), startTimeout)
 	defer cancel()

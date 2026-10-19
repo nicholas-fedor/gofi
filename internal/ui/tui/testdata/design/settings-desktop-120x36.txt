@@ -14,6 +14,9 @@
 │  ▲ Plex      sign in ││                  │ Close with q                                    Keep playing   Quit gofi  │
 │  + Add source        ││                  │ Q always quits gofi.                                                      │
 │                      ││                  │                                                                           │
+│                      ││                  │ Reopen where you left off                                       On   Off  │
+│                      ││                  │ The TUI opens as you left it.                                             │
+│                      ││                  │                                                                           │
 │                      ││                  │ Terminal                                    xdg-terminal-exec             │
 │                      ││                  │ Opens gofi from the tray icon and the widget.                             │
 │                      ││                  │                                                                           │
@@ -21,9 +24,6 @@
 │                      ││                  │                                                                           │
 │                      ││                  │ Status                       ✓ session bus, notifications by dunst 1.12.2 │
 │                      ││                  │ As gofi doctor reports it.                                                │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
-│                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │                      ││                  │                                                                           │
 │▎ ⚙ Settings          ││                                                                                              │

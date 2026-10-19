@@ -26,7 +26,7 @@ gofi still writes its own [log](/files/#logs). The service runs with the environ
 
 `gofi` opens the TUI on the service when the service runs, and starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](/tui/keys/#closing-and-quitting) explains.
 
-The TUI shows on one terminal at a time. Running `gofi` in a second terminal moves it there, and the first prints `gofi: open gofi: gofi opened in another terminal`. Each time the TUI opens it starts afresh, so the view, the cursor and the search are back to where gofi starts, while the queue and what plays go on.
+The TUI shows on one terminal at a time. Running `gofi` in a second terminal moves it there, and the first prints `gofi: open gofi: gofi opened in another terminal`. The TUI opens as you left it: the same view, cursor, open album and search, on whichever terminal opens it, while covers are drawn again for that terminal. Changes made while it was closed, such as a scan or a playlist edited with `gofi playlist`, show as it opens. To open it afresh each time instead, turn off **Reopen where you left off** in Settings › Desktop, or run `gofi config set ui.resume false`.
 
 Only the terminal and the variables that say what it draws, such as `TERM`, `COLORTERM` and `KITTY_WINDOW_ID`, pass to the service. With `--data-dir` or `GOFI_DATA_DIR`, `gofi` opens the TUI of a service already running on that directory, and never starts one.
 

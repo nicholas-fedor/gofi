@@ -105,6 +105,7 @@ The section's title has an **Open Sources view** button, which closes Settings a
 | Tray icon      | `desktop.tray`, **On** or **Off**                                                                                                               |
 | Start at login | `desktop.autostart`, **On** or **Off**                                                                                                          |
 | Close with q   | `ui.q`: **Keep playing** closes the TUI while gofi plays on in the background, **Quit gofi** quits it. `Q` always quits gofi                    |
+| Reopen where you left off | `ui.resume`, **On** or **Off**. On, the TUI of the background service opens as you left it                                |
 | Terminal       | `desktop.terminal`, the terminal the tray icon and the widget open gofi in. `enter` edits it, `enter` again saves it and `esc` puts it back       |
 | Status         | The desktop as [`gofi doctor`](/troubleshooting/#gofi-doctor) reports it: `✓` and what answers, `▲` and what is missing, or `×` and the failure |
 

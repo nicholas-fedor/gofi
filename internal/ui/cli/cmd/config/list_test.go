@@ -42,6 +42,7 @@ func TestListGetSet(t *testing.T) {
 		"desktop.tray               true               default\n"+
 		"desktop.autostart          false              default\n"+
 		"ui.q                       close              default\n"+
+		"ui.resume                  true               default\n"+
 		"desktop.terminal           xdg-terminal-exec  default\n"+
 		"secrets.backend            keyring            default\n"+
 		"scrobble.listenbrainz      true               default\n"+

@@ -48,14 +48,14 @@ type Model struct {
 	changes <-chan struct{}
 	// held is the theme and appearance the settings hold, as their latest change reported them.
 	held theme.Pick
+	// lastKey is the last key press, which tells a quit from a close.
+	lastKey string
 	// palette holds the styles of the current theme.
 	palette style.Palette
 	// opts holds the settings the model was built with.
 	opts modelOptions
 	// sixel draws the sixel images the frame places once it is on the screen.
 	sixel artwork.SixelPainter
-	// lastKey is the last key press, which tells a quit from a close.
-	lastKey string
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
 	// view is the state of the TUI itself.
@@ -70,6 +70,9 @@ type Model struct {
 	width int
 	// height is the window height in cells.
 	height int
+	// started reports whether a program ran the model already, so a model that opens again as
+	// it was left warns and counts nothing again.
+	started bool
 }
 
 const (
@@ -118,6 +121,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		height:   0,
 		sixel:    artwork.NewSixelPainter(),
 		lastKey:  "",
+		started:  false,
 	}
 
 	model.view.queue = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: model.unavailable})
@@ -146,12 +150,18 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 // Init asks the terminal for its background color when the appearance follows it, warns of the
 // servers that need signing in to, counts the audio files of the first run's folder, and counts
 // the local files' albums, artists and tracks from their index for the sidebar. It asks no server
-// for anything: the first window size starts loading the active source's albums.
+// for anything: the first window size starts loading the active source's albums. A model that
+// opens again as it was left, on another terminal, only asks for the background color.
 //
 // Returns:
 //   - tea.Cmd: the background color request, the warnings' timers and the counts, or nil.
 func (m *Model) Init() tea.Cmd {
-	warnings := tea.Batch(m.signInToasts(nil), m.countWelcome(), m.countLocal())
+	var warnings tea.Cmd
+
+	if !m.started {
+		m.started = true
+		warnings = tea.Batch(m.signInToasts(nil), m.countWelcome(), m.countLocal())
+	}
 
 	if m.opts.Appearance == theme.ModeAuto {
 		return tea.Batch(tea.RequestBackgroundColor, warnings)
