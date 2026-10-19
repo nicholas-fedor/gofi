@@ -187,6 +187,18 @@ func TestCommands(t *testing.T) {
 	assert.Equal(t, "▶ 1  Angel · Massive Attack · Mezzanine  6:19\n", out)
 }
 
+// TestQuitOwnTUI covers gofi quit against a gofi that runs its own TUI, which refuses it, since
+// that TUI quits it.
+func TestQuitOwnTUI(t *testing.T) {
+	t.Parallel()
+
+	data := t.TempDir()
+	serve(t, data)
+
+	_, err := gofi(t, data, "quit")
+	require.ErrorContains(t, err, "gofi runs its own TUI, so quit it there")
+}
+
 // TestStatusFollowStops covers status --follow, in text and JSON, ending without an error when
 // it is canceled.
 func TestStatusFollowStops(t *testing.T) {

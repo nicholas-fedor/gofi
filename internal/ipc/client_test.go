@@ -69,7 +69,7 @@ func TestCallAfterHangup(t *testing.T) {
 
 		requests := bufio.NewScanner(server)
 		if requests.Scan() {
-			_, _ = server.Write([]byte(`{"jsonrpc":"2.0","result":{"proto":10},"id":1}` + "\n"))
+			_, _ = server.Write([]byte(`{"jsonrpc":"2.0","result":{"proto":11},"id":1}` + "\n"))
 		}
 
 		requests.Scan()
@@ -95,7 +95,7 @@ func TestCallCanceled(t *testing.T) {
 
 		requests := bufio.NewScanner(server)
 		if requests.Scan() {
-			_, _ = server.Write([]byte(`{"jsonrpc":"2.0","result":{"proto":10},"id":1}` + "\n"))
+			_, _ = server.Write([]byte(`{"jsonrpc":"2.0","result":{"proto":11},"id":1}` + "\n"))
 		}
 
 		// Cancel once the call is in flight, and never answer it.

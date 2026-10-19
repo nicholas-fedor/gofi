@@ -25,6 +25,7 @@ These commands control the running gofi, and need one to be running:
 | [`gofi radio play NAME`](/cli-reference/radio/play/)                                                                    | Plays a saved station                                                                 |
 | [`gofi podcast play NAME [EPISODE]`](/cli-reference/podcast/play/)                                                      | Plays a [podcast](/sources/podcasts/) episode from where it stopped                   |
 | [`gofi playlist play NAME`](/cli-reference/playlist/play/)                                                              | Plays one of your [playlists](/playback/playlists/), with `--shuffle` to shuffle it   |
+| [`gofi quit`](/cli-reference/quit/)                                                                                     | Stops [`gofi serve`](/desktop/#background-service). A gofi that runs its own TUI refuses, since that TUI quits it|
 
 On success they print nothing, except `status` and `queue`, which print what they show, `podcast play`, which names the episode it plays, and `playlist play`, which names the playlist and counts its tracks. With no gofi running, each prints `gofi: gofi is not running` and exits with status 1. They never start gofi themselves.
 

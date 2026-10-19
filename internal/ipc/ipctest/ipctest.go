@@ -131,7 +131,7 @@ func serveSession(
 	log := zerolog.Nop()
 	opts := &ipc.ServerOptions{
 		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: sess.Settings, Keeper: keeper,
-		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Attacher: nil, Log: &log,
+		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Attacher: nil, Quit: nil, Log: &log,
 	}
 
 	if use != nil {

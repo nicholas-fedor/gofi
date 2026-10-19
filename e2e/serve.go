@@ -32,8 +32,13 @@ const (
 	servePoll = 100 * time.Millisecond
 )
 
-// ErrServeExited is returned by [Sandbox.Serve] when gofi serve exits before it answers.
-var ErrServeExited = errors.New("gofi serve exited")
+// Errors of a gofi serve that does not run as asked.
+var (
+	// ErrServeExited is returned by [Sandbox.Serve] when gofi serve exits before it answers.
+	ErrServeExited = errors.New("gofi serve exited")
+	// ErrServeRuns is returned by [Service.Wait] when gofi serve has not exited after killDelay.
+	ErrServeRuns = errors.New("gofi serve still runs")
+)
 
 // Serve starts gofi serve in the sandbox and waits until it answers gofi status.
 //
@@ -96,6 +101,30 @@ func (s *Service) Stop() error {
 		_ = s.cmd.Process.Kill() //nolint:errcheck // The exit below reports the kill.
 
 		<-s.done
+	}
+
+	if s.err != nil {
+		return fmt.Errorf("gofi serve: %w\n%s", s.err, s.out.String())
+	}
+
+	return nil
+}
+
+// Wait waits for gofi serve to exit on its own, as gofi quit has it, and kills it when it has
+// not exited after killDelay.
+//
+// Returns:
+//   - error: [ErrServeRuns] when it had to be killed, the exit failure, with what gofi wrote, or
+//     nil for a clean exit.
+func (s *Service) Wait() error {
+	select {
+	case <-s.done:
+	case <-time.After(killDelay):
+		_ = s.cmd.Process.Kill() //nolint:errcheck // The error below reports the kill.
+
+		<-s.done
+
+		return fmt.Errorf("%w\n%s", ErrServeRuns, s.out.String())
 	}
 
 	if s.err != nil {

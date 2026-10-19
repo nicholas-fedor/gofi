@@ -20,10 +20,11 @@ import (
 //     a command puts in search, and the logger for the server's failures.
 //   - attacher: runs the TUI on the terminals that attach to gofi serve, or nil when gofi runs
 //     its own TUI.
+//   - quit: stops gofi serve when a client asks, or nil when gofi runs its own TUI.
 //
 // Returns:
 //   - *ipc.Server: the server, not yet serving.
-func newServer(started *player, attacher ipc.Attacher) *ipc.Server {
+func newServer(started *player, attacher ipc.Attacher, quit func()) *ipc.Server {
 	keep, srcs := started.keep, started.srcs
 
 	items := ipc.Resolvers{
@@ -39,6 +40,6 @@ func newServer(started *player, attacher ipc.Attacher) *ipc.Server {
 	return ipc.NewServer(&ipc.ServerOptions{
 		Ctrl: started.ctrl, Items: items, Settings: started.sess.Settings, Keeper: changes, Podcasts: srcs.pods,
 		Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history, Attacher: attacher,
-		Log: started.log,
+		Quit: quit, Log: started.log,
 	})
 }

@@ -37,6 +37,7 @@ func NewCommands(rootFlags *root.Flags) []*cobra.Command {
 		shuffleCommand(rootFlags),
 		statusCommand(rootFlags),
 		queueCommand(rootFlags),
+		transportCommand(rootFlags, "quit", "Stop gofi serve, the background service", Player.Quit),
 	}
 }
 

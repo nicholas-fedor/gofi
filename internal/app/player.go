@@ -141,7 +141,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 		attacher = hostOf(ctx, started, run.stop)
 	}
 
-	srv := newServer(started, attacher)
+	srv := newServer(started, attacher, run.stop)
 	watcher := watch.New(&watch.Options{
 		Indexer: started.keep.library, Settings: sess.Settings, Log: log, Report: run.events.WatchStatus,
 	})

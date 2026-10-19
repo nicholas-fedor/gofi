@@ -132,6 +132,6 @@ func TestNewCommands(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		"play", "pause", "resume", "toggle", "stop", "next", "prev", "seek", "volume", "repeat", "shuffle",
 		"status", "queue", "queue add", "queue remove", "queue jump", "queue move", "queue clear",
-		"queue reshuffle",
+		"queue reshuffle", "quit",
 	}, names)
 }

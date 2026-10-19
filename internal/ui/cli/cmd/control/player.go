@@ -34,6 +34,8 @@ type Player interface {
 	Jump(ctx context.Context, id uint64) error
 	// Follow streams the playback state to fn until ctx is canceled or the connection ends.
 	Follow(ctx context.Context, fn func(st *ipc.Status) error) error
+	// Quit stops gofi serve.
+	Quit(ctx context.Context) error
 }
 
 // The running gofi's client is the player.

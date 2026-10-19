@@ -41,8 +41,8 @@ run in a terminal opens the TUI on it. On Linux it also shows in the desktop's m
 system tray and shows notifications, and the gofi systemd user service runs it where systemd runs
 the session.
 
-It runs until it is stopped: with Q in its TUI, Quit gofi in the tray, systemctl --user stop gofi,
-or ctrl+c in the terminal it runs in.`,
+It runs until it is stopped: with gofi quit, Q in its TUI, Quit gofi in the tray, systemctl --user
+stop gofi, or ctrl+c in the terminal it runs in.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return run(cmd.Context(), rootFlags.DataDir, rootFlags.Level())

@@ -30,6 +30,8 @@ type ServerOptions struct {
 	History HistoryKeeper
 	// Attacher runs the TUI on the terminals that attach, or is nil when gofi runs its own TUI.
 	Attacher Attacher
+	// Quit stops gofi serve, or is nil when gofi runs its own TUI, which quits from there.
+	Quit func()
 	// Log receives connection failures.
 	Log *zerolog.Logger
 }

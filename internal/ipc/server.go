@@ -33,6 +33,8 @@ type Server struct {
 	methods map[string]handler
 	// attacher runs the TUI on the terminals that attach, or is nil.
 	attacher Attacher
+	// quit stops gofi serve, or is nil when gofi runs its own TUI.
+	quit func()
 	// streams maps each method that sends notifications before its result to its handler.
 	streams map[string]streamer
 }
@@ -68,6 +70,8 @@ const (
 	connStreaming
 	// connAttaching takes the client's terminal and runs the TUI on it.
 	connAttaching
+	// connQuitting stops gofi serve once the response is sent.
+	connQuitting
 )
 
 // errHangup is returned by readLine when the client closed the connection.
@@ -85,7 +89,7 @@ var errHangup = errors.New("client hung up")
 func NewServer(opts *ServerOptions) *Server {
 	srv := &Server{
 		ctrl: opts.Ctrl, items: opts.Items, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
-		attacher: opts.Attacher, streams: nil,
+		attacher: opts.Attacher, quit: opts.Quit, streams: nil,
 	}
 
 	srv.methods = srv.handlers()
@@ -163,6 +167,8 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 		return success(req.ID, nil), connStreaming
 	case methodAttach:
 		return s.answerAttach(conn, &req)
+	case methodQuit:
+		return s.answerQuit(&req)
 	default:
 	}
 
@@ -208,6 +214,8 @@ func (s *Server) finish(
 		if unix, ok := conn.(*net.UnixConn); ok {
 			s.attach(ctx, unix, lines, out, line)
 		}
+	case connQuitting:
+		s.quit()
 	case connOpen, connClosed:
 		// Nothing more happens on the connection.
 	default:

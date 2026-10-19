@@ -111,7 +111,7 @@ type moveParams struct {
 const (
 	// ProtoVersion is the protocol version this build speaks. A client and a server of other
 	// versions refuse each other, so each change to the methods or their params takes a new one.
-	ProtoVersion = 10
+	ProtoVersion = 11
 	// jsonrpcVersion is the JSON-RPC version every message carries.
 	jsonrpcVersion = "2.0"
 	// maxMessage is the longest message either side accepts, in bytes.
@@ -205,6 +205,8 @@ const (
 	methodState = "state"
 	// methodAttach hands the running gofi the caller's terminal, which then runs the TUI.
 	methodAttach = "attach"
+	// methodQuit stops gofi serve.
+	methodQuit = "quit"
 	// methodResize is the notification that carries an attached terminal's new size.
 	methodResize = "resize"
 	// methodReplaced is the notification that another terminal took the TUI over.
