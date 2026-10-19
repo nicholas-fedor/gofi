@@ -155,6 +155,27 @@ func (w *watcher) due(ctx context.Context) (on, due bool) {
 	}
 }
 
+// run enables or disables the unit with change, logging what happened.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - change: the unit's Enable or Disable.
+//
+// Returns:
+//   - bool: whether the change worked.
+func (w *watcher) run(ctx context.Context, change func(ctx context.Context) error) bool {
+	err := change(ctx)
+	if err != nil {
+		w.log.Warn().Err(err).Msg("could not change whether gofi starts at login")
+
+		return false
+	}
+
+	w.log.Info().Msg("changed whether gofi starts at login")
+
+	return true
+}
+
 // state asks whether the unit is installed and enabled.
 //
 // Parameters:
@@ -182,25 +203,4 @@ func (w *watcher) state(ctx context.Context) (enabled, installed, known bool) {
 	}
 
 	return enabled, true, true
-}
-
-// run enables or disables the unit with change, logging what happened.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - change: the unit's Enable or Disable.
-//
-// Returns:
-//   - bool: whether the change worked.
-func (w *watcher) run(ctx context.Context, change func(ctx context.Context) error) bool {
-	err := change(ctx)
-	if err != nil {
-		w.log.Warn().Err(err).Msg("could not change whether gofi starts at login")
-
-		return false
-	}
-
-	w.log.Info().Msg("changed whether gofi starts at login")
-
-	return true
 }
