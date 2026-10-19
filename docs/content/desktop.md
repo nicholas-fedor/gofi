@@ -1,6 +1,6 @@
 ---
 title: Desktop integration
-description: The background service, MPRIS media controls, playerctl and desktop notifications on Linux
+description: The background service, the tray icon, MPRIS media controls, playerctl and desktop notifications on Linux
 weight: 5
 ---
 
@@ -31,6 +31,19 @@ The TUI shows on one terminal at a time. Running `gofi` in a second terminal mov
 From the desktop, the media controls' Raise opens the TUI too: gofi starts the terminal **Terminal** names in Settings › Desktop, or `desktop.terminal`, running `gofi`, as a systemd user unit of its own. The default, `xdg-terminal-exec`, opens your desktop's default terminal. Name another with its options, such as `konsole -e` or `kitty`, and gofi adds itself after them.
 
 Only the terminal and the variables that say what it draws, such as `TERM`, `COLORTERM` and `KITTY_WINDOW_ID`, pass to the service. With `--data-dir` or `GOFI_DATA_DIR`, `gofi` opens the TUI of a service already running on that directory, and never starts one.
+
+## Tray icon
+
+While the background service runs, gofi shows its icon in the system tray, as a StatusNotifierItem that KDE Plasma and other trays that take one show:
+
+- **A click** opens the TUI in your terminal, as [Opening the TUI](#opening-the-tui) explains.
+- **A middle click** plays or pauses.
+- **The wheel** turns the volume up or down by 5% a notch.
+- **Its tooltip** shows what plays, its artist and album, and Paused while paused.
+
+A right click opens its menu: what plays, **Pause** or **Play**, **Previous**, **Next**, **Shuffle**, the **Repeat** submenu with **Off**, **All** and **One**, then **Open gofi** and **Quit gofi**, which stops the service. With nothing queued, the menu reads **Nothing playing** and the playback items are off.
+
+To hide the icon, turn off **Tray icon** in Settings › Desktop, or run `gofi config set desktop.tray false`. The icon is gofi's own, which `task install` puts in your icon theme. A gofi that runs its own TUI shows no tray icon.
 
 ## Media controls (MPRIS)
 

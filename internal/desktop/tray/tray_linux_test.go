@@ -1,0 +1,383 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tray
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/godbus/dbus/v5"
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// waitTimeout bounds every wait for the tray.
+const waitTimeout = 5 * time.Second
+
+// fakeWatcher plays the desktop's tray: it records the items that register.
+type fakeWatcher struct {
+	// items are the bus names registered, in order.
+	items []string
+	// mu guards items.
+	mu sync.Mutex
+}
+
+// fakeCtrl plays the playback controller: it streams the snapshots the test sends and records
+// the commands.
+type fakeCtrl struct {
+	// states are the snapshots.
+	states chan playback.State
+	// calls are the commands, such as Next or SetVolume 0.55.
+	calls []string
+	// mu guards calls.
+	mu sync.Mutex
+}
+
+// fakeApp plays gofi serve: it records Raise and Quit.
+type fakeApp struct {
+	// calls are Raise and Quit, in order.
+	calls []string
+	// mu guards calls.
+	mu sync.Mutex
+}
+
+// rig is a tray on a private bus, with the fakes it talks to.
+type rig struct {
+	// cfg holds desktop.tray.
+	cfg *settings.Settings
+	// watcher is the desktop's tray.
+	watcher *fakeWatcher
+	// ctrl is the controller.
+	ctrl *fakeCtrl
+	// app is gofi serve.
+	app *fakeApp
+	// client is a connection of the test's own.
+	client *dbus.Conn
+	// watcherConn is the connection that owns the watcher's name.
+	watcherConn *dbus.Conn
+	// signals receives what the tray signals.
+	signals chan *dbus.Signal
+	// address is the bus's address.
+	address string
+}
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
+}
+
+// RegisterStatusNotifierItem records the item.
+func (w *fakeWatcher) RegisterStatusNotifierItem(service string) *dbus.Error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	w.items = append(w.items, service)
+
+	return nil
+}
+
+// registered returns the items registered.
+func (w *fakeWatcher) registered() []string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	return slices.Clone(w.items)
+}
+
+// Subscribe streams the snapshots the test sends.
+func (c *fakeCtrl) Subscribe(context.Context) (<-chan playback.State, error) { return c.states, nil }
+
+// Toggle records the call.
+func (c *fakeCtrl) Toggle(context.Context) error { return c.record("Toggle") }
+
+// Next records the call.
+func (c *fakeCtrl) Next(context.Context) error { return c.record("Next") }
+
+// Prev records the call.
+func (c *fakeCtrl) Prev(context.Context) error { return c.record("Prev") }
+
+// SetShuffle records the call.
+func (c *fakeCtrl) SetShuffle(_ context.Context, on bool) error {
+	return c.record(fmt.Sprintf("SetShuffle %t", on))
+}
+
+// SetRepeat records the call.
+func (c *fakeCtrl) SetRepeat(_ context.Context, mode playback.Repeat) error {
+	return c.record(fmt.Sprintf("SetRepeat %d", mode))
+}
+
+// SetVolume records the call.
+func (c *fakeCtrl) SetVolume(_ context.Context, volume float64) error {
+	return c.record(fmt.Sprintf("SetVolume %.2f", volume))
+}
+
+// record keeps a call.
+func (c *fakeCtrl) record(call string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.calls = append(c.calls, call)
+
+	return nil
+}
+
+// made returns the calls.
+func (c *fakeCtrl) made() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return slices.Clone(c.calls)
+}
+
+// Raise records the call.
+func (a *fakeApp) Raise(context.Context) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	a.calls = append(a.calls, "Raise")
+
+	return nil
+}
+
+// Quit records the call.
+func (a *fakeApp) Quit() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	a.calls = append(a.calls, "Quit")
+}
+
+// made returns the calls.
+func (a *fakeApp) made() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	return slices.Clone(a.calls)
+}
+
+// startRig serves a tray whose first snapshot is first on a private bus with a tray watcher,
+// and waits until the item registers.
+func startRig(t *testing.T, first *playback.State) *rig {
+	t.Helper()
+
+	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, st.Close()) })
+
+	address := sessionbustest.Start(t)
+	r := &rig{
+		cfg: settings.New(st, settings.Builtin()), watcher: &fakeWatcher{items: nil, mu: sync.Mutex{}},
+		ctrl: &fakeCtrl{states: make(chan playback.State, 1), calls: nil, mu: sync.Mutex{}},
+		app:  &fakeApp{calls: nil, mu: sync.Mutex{}}, client: sessionbustest.Dial(t, address),
+		watcherConn: nil, signals: make(chan *dbus.Signal, 16), address: address,
+	}
+
+	r.startWatcher(t)
+
+	require.NoError(t, r.client.AddMatchSignal(dbus.WithMatchInterface(menuInterface)))
+	require.NoError(t, r.client.AddMatchSignal(dbus.WithMatchInterface(itemInterface)))
+	r.client.Signal(r.signals)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	log := zerolog.Nop()
+
+	r.ctrl.states <- *first
+
+	go func() { done <- serve(ctx, sessionbustest.Dial(t, address), r.ctrl, r.app, r.cfg, &log) }()
+
+	t.Cleanup(func() {
+		cancel()
+		assert.NoError(t, <-done)
+	})
+
+	r.waitRegistered(t, 1)
+
+	return r
+}
+
+// startWatcher puts a tray watcher on the bus.
+func (r *rig) startWatcher(t *testing.T) {
+	t.Helper()
+
+	r.watcherConn = sessionbustest.Dial(t, r.address)
+	require.NoError(t, r.watcherConn.Export(r.watcher, watcherPath, watcherName))
+
+	reply, err := r.watcherConn.RequestName(watcherName, dbus.NameFlagDoNotQueue)
+	require.NoError(t, err)
+	require.Equal(t, dbus.RequestNameReplyPrimaryOwner, reply)
+}
+
+// waitRegistered waits until the watcher has n registrations.
+func (r *rig) waitRegistered(t *testing.T, n int) {
+	t.Helper()
+
+	require.Eventually(t, func() bool { return len(r.watcher.registered()) == n }, waitTimeout, 5*time.Millisecond,
+		"the item registers %d times", n)
+}
+
+// item returns the item as the test's connection sees it.
+func (r *rig) item() dbus.BusObject {
+	return r.client.Object(r.watcher.registered()[0], itemPath)
+}
+
+// menuObject returns the menu as the test's connection sees it.
+func (r *rig) menuObject() dbus.BusObject {
+	return r.client.Object(r.watcher.registered()[0], menuPath)
+}
+
+// waitSignal waits for a signal of name from the tray.
+func (r *rig) waitSignal(t *testing.T, name string) {
+	t.Helper()
+
+	timeout := time.After(waitTimeout)
+
+	for {
+		select {
+		case signal := <-r.signals:
+			if signal.Name == name {
+				return
+			}
+		case <-timeout:
+			require.Fail(t, "no signal "+name)
+		}
+	}
+}
+
+// TestTrayItem covers the item a tray shows: its name, its icon and tooltip, and its menu.
+func TestTrayItem(t *testing.T) {
+	t.Parallel()
+
+	first := playingState(playback.StatusPlaying)
+	r := startRig(t, &first)
+
+	assert.Equal(t, fmt.Sprintf("org.kde.StatusNotifierItem-%d-1", os.Getpid()), r.watcher.registered()[0])
+
+	name, err := r.item().GetProperty(itemInterface + ".IconName")
+	require.NoError(t, err)
+	assert.Equal(t, iconName, name.Value())
+
+	var tip toolTip
+
+	require.NoError(t, r.item().Call("org.freedesktop.DBus.Properties.Get", 0, itemInterface, "ToolTip").Store(&tip))
+	assert.Equal(t, "Dissolved Girl\nMassive Attack · Mezzanine", tip.Description)
+	assert.NotEmpty(t, tip.IconPixmap)
+
+	var (
+		revision uint32
+		layout   menuLayout
+	)
+
+	require.NoError(t, r.menuObject().Call(menuInterface+".GetLayout", 0, int32(0), int32(-1), []string{}).
+		Store(&revision, &layout))
+	require.Len(t, layout.Children, 12)
+
+	var header menuLayout
+
+	require.NoError(t, layout.Children[0].Store(&header))
+	assert.Equal(t, "Dissolved Girl", header.Properties["label"].Value())
+	assert.Equal(t, false, header.Properties["enabled"].Value())
+}
+
+// TestTrayActions covers what the tray does: the menu's items, a click that opens the TUI, a
+// middle click that plays or pauses, and the wheel that changes the volume.
+func TestTrayActions(t *testing.T) {
+	t.Parallel()
+
+	first := playingState(playback.StatusPlaying)
+	r := startRig(t, &first)
+	click := func(id int32) {
+		require.NoError(t, r.menuObject().Call(menuInterface+".Event", 0, id, clicked, dbus.MakeVariant(""), uint32(0)).Err)
+	}
+
+	for _, id := range []int32{idToggle, idPrev, idNext, idShuffle, idRepeatOne, idTitle} {
+		click(id)
+	}
+
+	require.NoError(t, r.item().Call(itemInterface+".SecondaryActivate", 0, int32(0), int32(0)).Err)
+	require.NoError(t, r.item().Call(itemInterface+".Scroll", 0, int32(120), "vertical").Err)
+	require.NoError(t, r.item().Call(itemInterface+".Scroll", 0, int32(-30), "Vertical").Err)
+	require.NoError(t, r.item().Call(itemInterface+".Scroll", 0, int32(240), "horizontal").Err)
+
+	assert.Equal(t, []string{
+		"Toggle", "Prev", "Next", "SetShuffle false", "SetRepeat 2", "Toggle", "SetVolume 0.55", "SetVolume 0.50",
+	}, r.ctrl.made())
+
+	require.NoError(t, r.item().Call(itemInterface+".Activate", 0, int32(0), int32(0)).Err)
+	require.NoError(t, r.item().Call(itemInterface+".ContextMenu", 0, int32(0), int32(0)).Err)
+	click(idOpen)
+	click(idQuit)
+	assert.Equal(t, []string{"Raise", "Raise", "Quit"}, r.app.made())
+
+	require.Error(t, r.menuObject().Call(menuInterface+".Event", 0, int32(99), clicked, dbus.MakeVariant(""), uint32(0)).Err)
+}
+
+// TestTrayFollows covers a new snapshot, which signals the menu's new layout and the new
+// tooltip, desktop.tray, which hides the item and shows it again, and a tray that starts again,
+// which the item registers with anew.
+func TestTrayFollows(t *testing.T) {
+	t.Parallel()
+
+	first := playingState(playback.StatusPlaying)
+	r := startRig(t, &first)
+
+	paused := playingState(playback.StatusPaused)
+	r.ctrl.states <- paused
+
+	r.waitSignal(t, menuInterface+".LayoutUpdated")
+	r.waitSignal(t, itemInterface+".NewToolTip")
+
+	name := r.watcher.registered()[0]
+	owned := func() bool {
+		var has bool
+
+		require.NoError(t, r.client.BusObject().Call("org.freedesktop.DBus.NameHasOwner", 0, name).Store(&has))
+
+		return has
+	}
+
+	_, err := r.cfg.Set(t.Context(), settingKey, []string{"false"})
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return !owned() }, waitTimeout, 5*time.Millisecond, "the item hides")
+
+	_, err = r.cfg.Set(t.Context(), settingKey, []string{"true"})
+	require.NoError(t, err)
+	r.waitRegistered(t, 2)
+	assert.True(t, owned())
+
+	_, err = r.watcherConn.ReleaseName(watcherName)
+	require.NoError(t, err)
+
+	r.startWatcher(t)
+	r.waitRegistered(t, 3)
+}
+
+// TestWireSignatures covers the D-Bus signatures of the item's and the menu's structs, which
+// godbus builds from the order of their fields, so a reordered field fails here.
+func TestWireSignatures(t *testing.T) {
+	t.Parallel()
+
+	for want, value := range map[string]any{
+		"(iiay)":       pixmap{},
+		"(sa(iiay)ss)": toolTip{},
+		"(ia{sv}av)":   menuLayout{},
+		"(ia{sv})":     menuProperties{},
+		"(isvu)":       menuEvent{},
+	} {
+		assert.Equal(t, want, dbus.SignatureOf(value).String())
+	}
+}

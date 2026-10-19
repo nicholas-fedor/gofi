@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
+	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -74,7 +75,7 @@ type mode struct {
 // runPlayer builds the player on the open session and runs run's frontend in front of it until
 // it returns: the sources, the controller on the audio device with the saved queue restored,
 // what follows the controller, the keepers, the socket's server and the watch of the music
-// folders.
+// folders, and for gofi serve the tray icon.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
@@ -112,11 +113,15 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	// answered rather than finding no gofi.
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
-	// gofi serve has the desktop's controls raise and quit it.
+	// gofi serve has the desktop's controls raise and quit it, and shows in the system tray.
 	var app mpris.App
 
 	if run.stop != nil {
-		app = launcher.New(sess.Settings, systemd.User{}, launcher.Self(), os.Getenv("PATH"), run.stop)
+		opener := launcher.New(sess.Settings, systemd.User{}, launcher.Self(), os.Getenv("PATH"), run.stop)
+
+		app = opener
+
+		wg.Go(func() { tray.Follow(ctx, ctrl, opener, sess.Settings, log) })
 	}
 
 	follow(ctx, &wg, sess, ctrl, srcs, feed, log)

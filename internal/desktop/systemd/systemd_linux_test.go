@@ -278,3 +278,18 @@ func TestUser(t *testing.T) {
 	_, err = User{}.Enabled(t.Context())
 	require.Error(t, err)
 }
+
+// TestWireSignatures covers the D-Bus signatures of the manager's structs, which godbus builds
+// from the order of their fields, so a reordered field fails here.
+func TestWireSignatures(t *testing.T) {
+	t.Parallel()
+
+	for want, value := range map[string]any{
+		"(sss)":    unitChange{},
+		"(sv)":     unitProperty{},
+		"(sa(sv))": auxUnit{},
+		"(sasb)":   execCommand{},
+	} {
+		assert.Equal(t, want, dbus.SignatureOf(value).String())
+	}
+}

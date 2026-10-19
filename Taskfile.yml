@@ -21,7 +21,7 @@ vars:
     -X '{{.METADATA}}.BuildTime={{.BUILD_TIME}}'
   LINT_CONFIG: build/golangci-lint/golangci-lint.yaml
   # The D-Bus structs keep the field order of their signatures, which betteralign would change.
-  BETTERALIGN_EXCLUDE: -exclude_files internal/desktop/systemd/wire_linux.go
+  BETTERALIGN_EXCLUDE: -exclude_files internal/desktop/systemd/wire_linux.go -exclude_files internal/desktop/tray/wire_linux.go
   BETTERALIGN:
     sh: echo "$(go env GOPATH)/bin/betteralign"
   PKGS:
