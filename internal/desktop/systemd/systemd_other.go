@@ -29,3 +29,37 @@ func (User) Installed(context.Context) (bool, error) {
 func (User) Start(context.Context) error {
 	return ErrUnsupported
 }
+
+// Enabled reports that this system has no gofi user service to enable.
+//
+// Parameters:
+//   - _: the context, unused.
+//
+// Returns:
+//   - bool: always false.
+//   - error: always [ErrUnsupported].
+func (User) Enabled(context.Context) (bool, error) {
+	return false, ErrUnsupported
+}
+
+// Enable fails, since this system has no systemd user services.
+//
+// Parameters:
+//   - _: the context, unused.
+//
+// Returns:
+//   - error: always [ErrUnsupported].
+func (User) Enable(context.Context) error {
+	return ErrUnsupported
+}
+
+// Disable fails, since this system has no systemd user services.
+//
+// Parameters:
+//   - _: the context, unused.
+//
+// Returns:
+//   - error: always [ErrUnsupported].
+func (User) Disable(context.Context) error {
+	return ErrUnsupported
+}

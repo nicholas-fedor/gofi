@@ -4,6 +4,7 @@
 package systemd
 
 import (
+	"fmt"
 	"os"
 	"sync"
 	"testing"
@@ -16,15 +17,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 )
 
-// fakeManager plays the user's systemd manager: it knows gofi's unit file or not, and records
-// the units it is asked to start.
+// fakeManager plays the user's systemd manager: it knows gofi's unit file or not, enabled or
+// not, and records what it is asked to do.
 type fakeManager struct {
-	// started are the units and job modes StartUnit was asked for.
-	started []string
-	// mu guards started.
+	// calls are the calls made of it, such as StartUnit gofi.service replace.
+	calls []string
+	// mu guards calls and enabled.
 	mu sync.Mutex
 	// installed reports whether the unit file is there.
 	installed bool
+	// enabled reports whether the unit file is enabled.
+	enabled bool
 }
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -32,31 +35,72 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// GetUnitFileState answers disabled for an installed unit, and a missing file otherwise.
+// GetUnitFileState answers enabled or disabled for an installed unit, and a missing file
+// otherwise.
 func (f *fakeManager) GetUnitFileState(string) (string, *dbus.Error) {
-	if !f.installed {
-		return "", dbus.NewError(fileNotFound, []any{"No such file or directory"})
-	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 
-	return "disabled", nil
+	switch {
+	case !f.installed:
+		return "", dbus.NewError(fileNotFound, []any{"No such file or directory"})
+	case f.enabled:
+		return enabledState, nil
+	default:
+		return "disabled", nil
+	}
 }
 
 // StartUnit records the unit and the mode, and answers a job.
 func (f *fakeManager) StartUnit(name, mode string) (dbus.ObjectPath, *dbus.Error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	f.started = append(f.started, name+" "+mode)
+	f.record("StartUnit " + name + " " + mode)
 
 	return "/org/freedesktop/systemd1/job/1", nil
 }
 
-// starts returns the units and job modes StartUnit was asked for.
-func (f *fakeManager) starts() []string {
+// EnableUnitFiles enables the unit and records the call.
+func (f *fakeManager) EnableUnitFiles(files []string, runtime, force bool) (bool, []unitChange, *dbus.Error) {
+	f.mu.Lock()
+	f.enabled = true
+	f.mu.Unlock()
+
+	f.record(fmt.Sprintf("EnableUnitFiles %v %t %t", files, runtime, force))
+
+	return true, []unitChange{{Kind: "symlink", File: "/wants/" + Unit, Target: "/" + Unit}}, nil
+}
+
+// DisableUnitFiles disables the unit and records the call.
+func (f *fakeManager) DisableUnitFiles(files []string, runtime bool) ([]unitChange, *dbus.Error) {
+	f.mu.Lock()
+	f.enabled = false
+	f.mu.Unlock()
+
+	f.record(fmt.Sprintf("DisableUnitFiles %v %t", files, runtime))
+
+	return []unitChange{{Kind: "unlink", File: "/wants/" + Unit, Target: ""}}, nil
+}
+
+// Reload records the call.
+func (f *fakeManager) Reload() *dbus.Error {
+	f.record("Reload")
+
+	return nil
+}
+
+// record keeps a call.
+func (f *fakeManager) record(call string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	return append([]string(nil), f.started...)
+	f.calls = append(f.calls, call)
+}
+
+// made returns the calls made of the fake.
+func (f *fakeManager) made() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]string(nil), f.calls...)
 }
 
 // runManager starts a private bus with fake on it as the systemd manager and returns the bus
@@ -81,7 +125,7 @@ func TestInstalled(t *testing.T) {
 	t.Parallel()
 
 	for _, want := range []bool{true, false} {
-		conn := sessionbustest.Dial(t, runManager(t, &fakeManager{started: nil, mu: sync.Mutex{}, installed: want}))
+		conn := sessionbustest.Dial(t, runManager(t, &fakeManager{calls: nil, mu: sync.Mutex{}, installed: want, enabled: false}))
 
 		got, err := installed(t.Context(), conn)
 		require.NoError(t, err)
@@ -97,29 +141,70 @@ func TestInstalled(t *testing.T) {
 func TestStart(t *testing.T) {
 	t.Parallel()
 
-	fake := &fakeManager{started: nil, mu: sync.Mutex{}, installed: true}
+	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
 	conn := sessionbustest.Dial(t, runManager(t, fake))
 
 	require.NoError(t, start(t.Context(), conn))
-	assert.Equal(t, []string{"gofi.service replace"}, fake.starts())
+	assert.Equal(t, []string{"StartUnit gofi.service replace"}, fake.made())
 
 	require.Error(t, start(t.Context(), sessionbustest.Dial(t, sessionbustest.Start(t))))
 }
 
+// TestEnable covers enabling and disabling the unit, each followed by a reload, the enabled
+// state either way, and a bus with no systemd manager.
+func TestEnable(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
+	conn := sessionbustest.Dial(t, runManager(t, fake))
+
+	require.NoError(t, enable(t.Context(), conn))
+
+	state, err := unitFileState(t.Context(), conn)
+	require.NoError(t, err)
+	assert.Equal(t, enabledState, state)
+
+	require.NoError(t, disable(t.Context(), conn))
+	assert.Equal(t, []string{
+		"EnableUnitFiles [gofi.service] false true", "Reload", "DisableUnitFiles [gofi.service] false", "Reload",
+	}, fake.made())
+
+	empty := sessionbustest.Dial(t, sessionbustest.Start(t))
+	require.Error(t, enable(t.Context(), empty))
+	require.Error(t, disable(t.Context(), empty))
+	require.Error(t, reload(t.Context(), empty))
+}
+
 // TestUser covers the user service on the bus the environment names, and no reachable bus.
 func TestUser(t *testing.T) {
-	fake := &fakeManager{started: nil, mu: sync.Mutex{}, installed: true}
+	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", runManager(t, fake))
 
 	got, err := User{}.Installed(t.Context())
 	require.NoError(t, err)
 	assert.True(t, got)
 	require.NoError(t, User{}.Start(t.Context()))
-	assert.Len(t, fake.starts(), 1)
+
+	require.NoError(t, User{}.Enable(t.Context()))
+
+	on, err := User{}.Enabled(t.Context())
+	require.NoError(t, err)
+	assert.True(t, on)
+
+	require.NoError(t, User{}.Disable(t.Context()))
+
+	on, err = User{}.Enabled(t.Context())
+	require.NoError(t, err)
+	assert.False(t, on)
 
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/bus")
 
 	_, err = User{}.Installed(t.Context())
 	require.Error(t, err)
 	require.Error(t, User{}.Start(t.Context()))
+	require.Error(t, User{}.Enable(t.Context()))
+	require.Error(t, User{}.Disable(t.Context()))
+
+	_, err = User{}.Enabled(t.Context())
+	require.Error(t, err)
 }

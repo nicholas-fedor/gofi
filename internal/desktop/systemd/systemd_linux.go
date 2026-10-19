@@ -13,6 +13,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 )
 
+// unitChange is one change systemd reports making to the unit files: its kind, the file and
+// the file it points at.
+type unitChange struct {
+	// Kind is the change, such as symlink or unlink.
+	Kind string
+	// File is the file changed.
+	File string
+	// Target is the file a symlink points at.
+	Target string
+}
+
 // The user's systemd manager on the session bus.
 const (
 	// managerName is the manager's bus name.
@@ -25,6 +36,8 @@ const (
 	fileNotFound = "org.freedesktop.DBus.Error.FileNotFound"
 	// replaceMode is the job mode that replaces a pending job of the unit.
 	replaceMode = "replace"
+	// enabledState is the unit file state of a unit enabled to start with its target.
+	enabledState = "enabled"
 )
 
 // Installed reports whether gofi's user unit is installed, as task install installs it.
@@ -64,6 +77,108 @@ func (User) Start(ctx context.Context) error {
 	return start(ctx, conn)
 }
 
+// Enabled reports whether gofi's user unit starts with the desktop session.
+//
+// Parameters:
+//   - ctx: bounds the bus connection and the call.
+//
+// Returns:
+//   - bool: whether the unit file is enabled.
+//   - error: the bus or manager failure, such as a unit that is not installed.
+func (User) Enabled(ctx context.Context) (bool, error) {
+	conn, err := sessionbus.Connect(ctx)
+	if err != nil {
+		return false, fmt.Errorf("reach systemd: %w", err)
+	}
+
+	defer func() { _ = conn.Close() }()
+
+	state, err := unitFileState(ctx, conn)
+
+	return state == enabledState, err
+}
+
+// Enable makes gofi's user unit start with the desktop session, as systemctl --user enable does.
+//
+// Parameters:
+//   - ctx: bounds the bus connection and the calls.
+//
+// Returns:
+//   - error: the bus or manager failure.
+func (User) Enable(ctx context.Context) error {
+	conn, err := sessionbus.Connect(ctx)
+	if err != nil {
+		return fmt.Errorf("reach systemd: %w", err)
+	}
+
+	defer func() { _ = conn.Close() }()
+
+	return enable(ctx, conn)
+}
+
+// Disable stops gofi's user unit starting with the desktop session, as systemctl --user disable
+// does. A running gofi serve keeps running.
+//
+// Parameters:
+//   - ctx: bounds the bus connection and the calls.
+//
+// Returns:
+//   - error: the bus or manager failure.
+func (User) Disable(ctx context.Context) error {
+	conn, err := sessionbus.Connect(ctx)
+	if err != nil {
+		return fmt.Errorf("reach systemd: %w", err)
+	}
+
+	defer func() { _ = conn.Close() }()
+
+	return disable(ctx, conn)
+}
+
+// disable asks the manager on conn to disable gofi's unit file and reload.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - conn: the session bus.
+//
+// Returns:
+//   - error: the manager's failure.
+func disable(ctx context.Context, conn *dbus.Conn) error {
+	var changes []unitChange
+
+	err := conn.Object(managerName, managerPath).
+		CallWithContext(ctx, managerInterface+".DisableUnitFiles", 0, []string{Unit}, false).Store(&changes)
+	if err != nil {
+		return fmt.Errorf("disable %s: %w", Unit, err)
+	}
+
+	return reload(ctx, conn)
+}
+
+// enable asks the manager on conn to enable gofi's unit file and reload.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - conn: the session bus.
+//
+// Returns:
+//   - error: the manager's failure.
+func enable(ctx context.Context, conn *dbus.Conn) error {
+	var (
+		installInfo bool
+		changes     []unitChange
+	)
+
+	err := conn.Object(managerName, managerPath).
+		CallWithContext(ctx, managerInterface+".EnableUnitFiles", 0, []string{Unit}, false, true).
+		Store(&installInfo, &changes)
+	if err != nil {
+		return fmt.Errorf("enable %s: %w", Unit, err)
+	}
+
+	return reload(ctx, conn)
+}
+
 // installed asks the manager on conn for the state of gofi's unit file.
 //
 // Parameters:
@@ -74,10 +189,7 @@ func (User) Start(ctx context.Context) error {
 //   - bool: whether the unit file is there.
 //   - error: the manager's failure, other than a missing file.
 func installed(ctx context.Context, conn *dbus.Conn) (bool, error) {
-	var state string
-
-	err := conn.Object(managerName, managerPath).
-		CallWithContext(ctx, managerInterface+".GetUnitFileState", 0, Unit).Store(&state)
+	_, err := unitFileState(ctx, conn)
 
 	var busErr dbus.Error
 
@@ -85,10 +197,48 @@ func installed(ctx context.Context, conn *dbus.Conn) (bool, error) {
 	case errors.As(err, &busErr) && busErr.Name == fileNotFound:
 		return false, nil
 	case err != nil:
-		return false, fmt.Errorf("ask systemd for %s: %w", Unit, err)
+		return false, err
 	default:
 		return true, nil
 	}
+}
+
+// reload asks the manager on conn to read the unit files again.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - conn: the session bus.
+//
+// Returns:
+//   - error: the manager's failure.
+func reload(ctx context.Context, conn *dbus.Conn) error {
+	err := conn.Object(managerName, managerPath).CallWithContext(ctx, managerInterface+".Reload", 0).Err
+	if err != nil {
+		return fmt.Errorf("reload systemd: %w", err)
+	}
+
+	return nil
+}
+
+// unitFileState asks the manager on conn for the state of gofi's unit file, such as enabled.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - conn: the session bus.
+//
+// Returns:
+//   - string: the state.
+//   - error: the manager's failure, such as a dbus.Error for a missing file.
+func unitFileState(ctx context.Context, conn *dbus.Conn) (string, error) {
+	var state string
+
+	err := conn.Object(managerName, managerPath).
+		CallWithContext(ctx, managerInterface+".GetUnitFileState", 0, Unit).Store(&state)
+	if err != nil {
+		return "", fmt.Errorf("ask systemd for %s: %w", Unit, err)
+	}
+
+	return state, nil
 }
 
 // start asks the manager on conn to start gofi's unit.

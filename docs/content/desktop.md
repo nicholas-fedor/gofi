@@ -14,10 +14,11 @@ Both run while gofi does, with the TUI or as the [background service](#backgroun
 
 ```bash
 systemctl --user start gofi     # start it now
-systemctl --user enable gofi    # start it with your desktop session from now on
 systemctl --user stop gofi      # stop it
 journalctl --user -u gofi       # what it printed
 ```
+
+To start it with your desktop session, turn on **Start at login** in Settings › Desktop, or run `gofi config set desktop.autostart true`. The running gofi then enables the unit through systemd, as `systemctl --user enable gofi` would, and disables it again when you turn the setting off. The setting decides: each time gofi starts, it enables or disables the unit to match it.
 
 gofi still writes its own [log](/files/#logs). The service runs with the environment of your systemd user session, which KDE Plasma and GNOME fill from the desktop session, so ffmpeg and yt-dlp must be on that `PATH`.
 
