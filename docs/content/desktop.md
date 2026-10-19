@@ -55,13 +55,13 @@ To hide the icon, turn off **Tray icon** in Settings › Desktop, or run `gofi c
 
 On KDE Plasma, gofi has a widget for the panel and the desktop, which `task install` installs. Add it as any other: right-click the panel or the desktop, choose **Add Widgets…**, and pick **gofi**.
 
-In the panel it shows the cover, the title and artist, and **Previous**, **Play** or **Pause**, and **Next**. A vertical panel stacks the cover over the buttons. With nothing playing, or while gofi isn't running, it shows gofi's icon alone.
+In the panel it shows the cover, the title and artist, and **Previous**, **Play** or **Pause**, and **Next**. A vertical panel stacks the cover over the buttons. On the desktop, a widget too short for the full view shows the cover beside the title and artist, with the buttons under them. With nothing playing, or while gofi isn't running, it shows gofi's icon alone. Hovering over it shows the track.
 
 - **A click** opens the popup.
 - **A middle click** plays or pauses.
 - **The wheel** turns the volume up or down by 5% a notch.
 
-The popup, and the widget on the desktop, show the cover, the title, artist, album, year and source, the progress bar, which you can drag to seek, **Shuffle**, **Previous**, **Play** or **Pause**, **Next**, **Repeat**, which steps through off, all and one, the volume, and the next three tracks under **Up next**. While the background service runs, **Open gofi** opens the TUI in your terminal. A cover shows once gofi has it cached.
+The popup, and the widget on the desktop, show the cover, the title, artist, album, year and source, the progress bar, which you can drag to seek, **Shuffle**, **Previous**, **Play** or **Pause**, **Next**, **Repeat**, which steps through off, all and one, the volume, and the next three tracks under **Up next**. A click on the volume icon mutes, and a second click restores the volume, as `m` does in the TUI. While the background service runs, **Open gofi** opens the TUI in your terminal. A cover shows once gofi has it cached.
 
 The widget follows whichever gofi runs, with the TUI or as the background service. While none runs, it reads **gofi isn’t running** and offers **Start gofi**, which starts the background service. Adding the widget never starts gofi on its own. Use **Start at login** for that.
 

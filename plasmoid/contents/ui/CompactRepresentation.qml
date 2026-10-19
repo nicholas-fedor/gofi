@@ -11,9 +11,11 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
 // Panel view: the cover, the title over the artist, and previous, play or pause, and next. A
-// vertical panel stacks the cover over the buttons, and with nothing playing it shows gofi's
-// icon alone. A left click opens the popup, a middle click plays or pauses, and the wheel
-// changes the volume.
+// vertical panel stacks the cover over the buttons, and on the desktop, where the widget is too
+// short for the full view, the title and artist sit over the buttons beside the cover. With
+// nothing playing it shows gofi's icon alone. A left click opens the popup, a middle click plays
+// or pauses, and the wheel changes the volume. The buttons take no tooltips of their own, since
+// the widget's tooltip shows the track on hover.
 MouseArea {
     id: compact
 
@@ -21,6 +23,9 @@ MouseArea {
     required property PlasmoidItem plasmoidItem
 
     readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool onDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
+        || Plasmoid.formFactor === PlasmaCore.Types.MediaCenter
+    readonly property bool stacked: onDesktop && player.hasTrack
     readonly property real side: vertical ? width : height
     readonly property real coverSide: Math.max(Kirigami.Units.iconSizes.small, side - Kirigami.Units.smallSpacing * 2)
     // A wheel notch is 120 units, and each notch steps the volume by 5%.
@@ -61,6 +66,7 @@ MouseArea {
         id: layout
 
         anchors.centerIn: parent
+        visible: !compact.stacked
         flow: compact.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
         rowSpacing: Kirigami.Units.smallSpacing
         columnSpacing: Kirigami.Units.smallSpacing
@@ -116,8 +122,67 @@ MouseArea {
                 display: PlasmaComponents3.AbstractButton.IconOnly
                 text: control.text
                 onClicked: control.run()
-                PlasmaComponents3.ToolTip.text: text
-                PlasmaComponents3.ToolTip.visible: hovered
+            }
+        }
+    }
+
+    // On the desktop: the cover beside the title, the artist and the buttons.
+    RowLayout {
+        id: stack
+
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.smallSpacing
+        visible: compact.stacked
+        spacing: Kirigami.Units.largeSpacing
+
+        Cover {
+            Layout.preferredWidth: stack.height
+            Layout.preferredHeight: stack.height
+            source: compact.player.hasTrack ? compact.player.track.artUrl : ""
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
+
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                text: compact.player.hasTrack ? compact.player.track.title : ""
+                textFormat: Text.PlainText
+                font.weight: Font.Bold
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: compact.player.hasTrack ? compact.player.track.artist : ""
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+            }
+            Item {
+                Layout.fillHeight: true
+            }
+            RowLayout {
+                spacing: 0
+
+                // Keyed by count, as the panel's buttons are.
+                Repeater {
+                    model: compact.stacked ? compact.controls.length : 0
+
+                    delegate: PlasmaComponents3.ToolButton {
+                        required property int index
+                        readonly property var control: compact.controls[index]
+                        icon.name: control.icon
+                        display: PlasmaComponents3.AbstractButton.IconOnly
+                        text: control.text
+                        onClicked: control.run()
+                    }
+                }
             }
         }
     }

@@ -18,6 +18,8 @@ QtObject {
 
     property var snapshot: null
     property string lastJson: ""
+    // The volume from before a mute, or 0 while not muted.
+    property real unmuted: 0
     // Wall clock for the position. It ticks while the position advances.
     property double now: Date.now()
 
@@ -27,6 +29,12 @@ QtObject {
     readonly property bool playing: hasTrack && snapshot.status === "playing"
     readonly property bool canOpen: running && snapshot !== null && snapshot.canOpen
     readonly property real volume: snapshot ? snapshot.volume : 0
+    // A volume raised anywhere, such as in the TUI, ends the widget's mute.
+    onVolumeChanged: {
+        if (volume > 0) {
+            unmuted = 0;
+        }
+    }
     readonly property bool shuffle: snapshot ? snapshot.shuffle : false
     readonly property string repeat: snapshot ? snapshot.repeat : "off"
     readonly property var upNext: hasTrack ? snapshot.upNext : []
@@ -105,7 +113,23 @@ QtObject {
     function previous() { call("Previous", []); }
     function open() { call("Open", []); }
     function setPosition(ms: real) { call("SetPosition", [ms]); }
-    function setVolume(value: real) { call("SetVolume", [Math.max(0, Math.min(1, value))]); }
+    // Sets the volume, which ends a mute.
+    function setVolume(value: real) {
+        unmuted = 0;
+        call("SetVolume", [Math.max(0, Math.min(1, value))]);
+    }
+
+    // Mutes, or restores the volume from before the mute, as the TUI's m does.
+    function toggleMute() {
+        let target = 0;
+        if (unmuted > 0) {
+            target = unmuted;
+            unmuted = 0;
+        } else if (volume > 0) {
+            unmuted = volume;
+        }
+        call("SetVolume", [target]);
+    }
     function setShuffle(on: bool) { call("SetShuffle", [!!on]); }
 
     // Off, then all, then one, as the TUI cycles it.

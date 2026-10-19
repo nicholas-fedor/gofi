@@ -212,12 +212,15 @@ Item {
                 Item {
                     Layout.fillWidth: true
                 }
-                Kirigami.Icon {
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    source: full.player.volume <= 0 ? "audio-volume-muted"
+                PlasmaComponents3.ToolButton {
+                    icon.name: full.player.volume <= 0 ? "audio-volume-muted"
                         : full.player.volume < 0.34 ? "audio-volume-low"
                         : full.player.volume < 0.67 ? "audio-volume-medium" : "audio-volume-high"
+                    display: PlasmaComponents3.AbstractButton.IconOnly
+                    text: full.player.volume <= 0 ? i18nc("@action:button", "Unmute") : i18nc("@action:button", "Mute")
+                    onClicked: full.player.toggleMute()
+                    PlasmaComponents3.ToolTip.text: text
+                    PlasmaComponents3.ToolTip.visible: hovered
                 }
                 PlasmaComponents3.Slider {
                     id: volume
