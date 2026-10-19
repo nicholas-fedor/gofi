@@ -6,7 +6,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"os"
 	"sync"
 
 	"github.com/rs/zerolog"
@@ -16,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
+	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -117,7 +117,8 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	var app mpris.App
 
 	if run.stop != nil {
-		opener := launcher.New(sess.Settings, systemd.User{}, launcher.Self(), os.Getenv("PATH"), run.stop)
+		finder := terminal.NewFinder(terminal.SystemDirs())
+		opener := launcher.New(sess.Settings, systemd.User{}, finder, launcher.Self(), run.stop)
 
 		app = opener
 

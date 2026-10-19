@@ -75,6 +75,10 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 		s.desktop.check, s.desktop.done = msg.check, true
 
 		return nil, true
+	case TerminalsMsg:
+		s.terminals.preferred, s.terminals.found = msg.preferred, msg.found
+
+		return nil, true
 	default:
 		return nil, false
 	}

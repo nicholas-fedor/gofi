@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
 // StationDirectory finds stations in radio-browser.info for the Radio view's Browse. Its calls
@@ -64,6 +65,8 @@ type SettingsHooks struct {
 	Scanner LibraryScanner
 	// Scrobble links and unlinks ListenBrainz and Last.fm, and reads how they are linked.
 	Scrobble ScrobbleLinker
+	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
+	Terminals settingsview.TerminalFinder
 	// Desktop checks the desktop's notification service, as gofi doctor does.
 	Desktop doctor.DesktopProbe
 	// Dirs are gofi's directories, whose themes directory holds the themes the user imported.

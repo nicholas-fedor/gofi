@@ -28,7 +28,13 @@ gofi still writes its own [log](/files/#logs). The service runs with the environ
 
 The TUI shows on one terminal at a time. Running `gofi` in a second terminal moves it there, and the first prints `gofi: open gofi: gofi opened in another terminal`. The TUI opens as you left it: the same view, cursor, open album and search, on whichever terminal opens it, while covers are drawn again for that terminal. Changes made while it was closed, such as a scan or a playlist edited with `gofi playlist`, show as it opens. To open it afresh each time instead, turn off **Reopen where you left off** in Settings › Desktop, or run `gofi config set ui.resume false`.
 
-From the desktop, the media controls' Raise opens the TUI too: gofi starts the terminal **Terminal** names in Settings › Desktop, or `desktop.terminal`, running `gofi`, as a systemd user unit of its own. The default, `xdg-terminal-exec`, opens your desktop's default terminal. Name another with its options, such as `konsole -e` or `kitty`, and gofi adds itself after them.
+From the desktop, the [tray icon](#tray-icon) and the media controls' Raise open the TUI in a terminal of its own:
+
+- **By default** gofi uses your preferred terminal, as the freedesktop [Default Terminal Execution Specification](https://github.com/Vladimir-csp/xdg-terminal-exec) has it: the first installed terminal an `xdg-terminals.list` file names, such as `~/.config/xdg-terminals.list` or your desktop's own, like `ubuntu-xdg-terminals.list`. gofi reads these files itself, so `xdg-terminal-exec` need not be installed.
+- **Without a preference,** gofi picks an installed terminal that belongs to your desktop, such as Konsole on KDE Plasma or Console on GNOME, then any other.
+- **Settings › Desktop › Terminal** picks one of the terminals gofi found instead, or a command of your own, such as `foot --app-id gofi`, after which gofi adds itself. `desktop.terminal` holds the choice: empty for your default, a desktop entry such as `kitty.desktop`, or the command.
+
+The terminal runs as a systemd user unit of its own, and where it can, its window is titled gofi with gofi's app ID, so it groups under gofi's icon. `task install` also adds gofi to your app launcher, which opens it in your desktop's own terminal.
 
 Only the terminal and the variables that say what it draws, such as `TERM`, `COLORTERM` and `KITTY_WINDOW_ID`, pass to the service. With `--data-dir` or `GOFI_DATA_DIR`, `gofi` opens the TUI of a service already running on that directory, and never starts one.
 

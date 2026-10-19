@@ -267,10 +267,11 @@ func serviceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "desktop.terminal",
-			Doc:     "The terminal the tray icon and the widget open gofi in, such as konsole -e",
+			Key: "desktop.terminal",
+			Doc: "The terminal the tray icon and the widget open gofi in: empty for your default, " +
+				"a terminal's desktop entry such as kitty.desktop, or a command such as konsole -e",
 			Kind:    KindString,
-			Default: "xdg-terminal-exec",
+			Default: "",
 			Choices: nil,
 			Bounds:  nil,
 			Restart: false,

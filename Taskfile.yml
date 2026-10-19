@@ -36,6 +36,8 @@ vars:
     sh: echo "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
   ICONDIR:
     sh: echo "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
+  APPDIR:
+    sh: echo "${XDG_DATA_HOME:-$HOME/.local/share}/applications"
   # The packaged unit names /usr/bin. A user install points it at BINDIR.
   RENDER: sed -e 's|/usr/bin/gofi|{{.BINDIR}}/gofi|g'
 
@@ -53,7 +55,7 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/gofi{{exeExt}} .
 
   install:
-    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service and icon on Linux"
+    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service, icon and app entry on Linux"
     env:
       CGO_ENABLED: "0"
     cmds:
@@ -64,20 +66,22 @@ tasks:
         platforms: [linux]
       - cmd: mkdir -p "{{.ICONDIR}}" && cp -r build/package/icons/hicolor/. "{{.ICONDIR}}/"
         platforms: [linux]
+      - cmd: mkdir -p "{{.APPDIR}}" && {{.RENDER}} build/package/applications/gofi.desktop > "{{.APPDIR}}/gofi.desktop"
+        platforms: [linux]
       - cmd: systemctl --user daemon-reload
         platforms: [linux]
       - cmd: systemctl --user try-restart gofi.service
         platforms: [linux]
 
   uninstall:
-    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service and icon on Linux"
+    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service, icon and app entry on Linux"
     cmds:
       - cmd: systemctl --user disable --now gofi.service
         platforms: [linux]
         ignore_error: true
       - cmd: rm -f "{{.UNITDIR}}/gofi.service"
         platforms: [linux]
-      - cmd: rm -f "{{.ICONDIR}}"/*/apps/gofi.png "{{.ICONDIR}}/scalable/apps/gofi.svg"
+      - cmd: rm -f "{{.ICONDIR}}"/*/apps/gofi.png "{{.ICONDIR}}/scalable/apps/gofi.svg" "{{.APPDIR}}/gofi.desktop"
         platforms: [linux]
       - cmd: systemctl --user daemon-reload
         platforms: [linux]

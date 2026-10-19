@@ -6,13 +6,14 @@ package launcher
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -30,6 +31,13 @@ type fakeStarter struct {
 	names []string
 }
 
+// fakeTerminals plays the finder: Konsole is the default, kitty is installed, and the programs
+// are under /usr/bin.
+type fakeTerminals struct {
+	// none reports whether no terminal is installed.
+	none bool
+}
+
 // StartTransient records the unit, or fails.
 func (f *fakeStarter) StartTransient(_ context.Context, name, _ string, argv []string) error {
 	if f.err != nil {
@@ -42,9 +50,46 @@ func (f *fakeStarter) StartTransient(_ context.Context, name, _ string, argv []s
 	return nil
 }
 
+// Default returns Konsole, or fails with none installed.
+func (f fakeTerminals) Default() (terminal.Entry, error) {
+	if f.none {
+		return terminal.Entry{}, terminal.ErrNotFound
+	}
+
+	return terminal.Entry{ID: "org.kde.konsole.desktop", Name: "Konsole", Exec: []string{"konsole"}}, nil
+}
+
+// Find returns kitty, or fails for any other ID.
+func (fakeTerminals) Find(id string) (terminal.Entry, error) {
+	if id != "kitty.desktop" {
+		return terminal.Entry{}, terminal.ErrNotFound
+	}
+
+	return terminal.Entry{ID: id, Name: "kitty", Exec: []string{"kitty"}}, nil
+}
+
+// Command runs argv after the terminal's program, its window named, or fails for a terminal
+// called broken.
+func (fakeTerminals) Command(entry *terminal.Entry, appID, title string, argv []string) ([]string, error) {
+	if entry.Name == "broken" {
+		return nil, terminal.ErrNotFound
+	}
+
+	return append([]string{"/usr/bin/" + entry.Exec[0], appID, title, "-e"}, argv...), nil
+}
+
+// Which finds the programs whose names start with k or f.
+func (fakeTerminals) Which(name string) (string, error) {
+	if !strings.HasPrefix(name, "k") && !strings.HasPrefix(name, "f") {
+		return "", terminal.ErrNotFound
+	}
+
+	return "/usr/bin/" + name, nil
+}
+
 // newSettings returns gofi's settings over a fresh database with desktop.terminal set to
-// terminal, or left as it is for "".
-func newSettings(t *testing.T, terminal string) *settings.Settings {
+// choice, or left at the default for "".
+func newSettings(t *testing.T, choice string) *settings.Settings {
 	t.Helper()
 
 	st, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
@@ -53,72 +98,62 @@ func newSettings(t *testing.T, terminal string) *settings.Settings {
 
 	cfg := settings.New(st, settings.Builtin())
 
-	if terminal != "" {
-		_, err = cfg.Set(t.Context(), terminalKey, []string{terminal})
+	if choice != "" {
+		_, err = cfg.Set(t.Context(), terminalKey, []string{choice})
 		require.NoError(t, err)
 	}
 
 	return cfg
 }
 
-// program writes a runnable file name in dir and returns its path.
-func program(t *testing.T, dir, name string) string {
-	t.Helper()
-
-	path := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\n"), 0o700))
-
-	return path
-}
-
-// TestOpenTUI covers opening the terminal: by name on the search path with its words, by its
-// own path, and in a unit named afresh each time.
+// TestOpenTUI covers the terminals the TUI opens in: the user's default when desktop.terminal is
+// empty, the terminal of an entry ID, and a command with gofi after it, each in a unit named
+// afresh.
 func TestOpenTUI(t *testing.T) {
 	t.Parallel()
 
-	bin := t.TempDir()
-	konsole := program(t, bin, "konsole")
 	units := &fakeStarter{err: nil, started: nil, names: nil}
 
-	l := New(newSettings(t, "konsole -e"), units, "/opt/gofi", "relative:"+bin, nil)
-	require.NoError(t, l.OpenTUI(t.Context()))
-
-	l = New(newSettings(t, konsole), units, "/opt/gofi", "", nil)
-	require.NoError(t, l.OpenTUI(t.Context()))
-	require.NoError(t, l.OpenTUI(t.Context()))
+	for _, choice := range []string{"", "kitty.desktop", "foot --app-id gofi"} {
+		l := New(newSettings(t, choice), units, fakeTerminals{none: false}, "/opt/gofi", nil)
+		require.NoError(t, l.OpenTUI(t.Context()), choice)
+	}
 
 	assert.Equal(t, [][]string{
-		{konsole, "-e", "/opt/gofi"}, {konsole, "/opt/gofi"}, {konsole, "/opt/gofi"},
+		{"/usr/bin/konsole", "gofi", "gofi", "-e", "/opt/gofi"},
+		{"/usr/bin/kitty", "gofi", "gofi", "-e", "/opt/gofi"},
+		{"/usr/bin/foot", "--app-id", "gofi", "/opt/gofi"},
 	}, units.started)
-	require.Len(t, units.names, 3)
-	assert.NotEqual(t, units.names[1], units.names[2])
+
+	again := &fakeStarter{err: nil, started: nil, names: nil}
+	l := New(newSettings(t, ""), again, fakeTerminals{none: false}, "/opt/gofi", nil)
+	require.NoError(t, l.OpenTUI(t.Context()))
+	require.NoError(t, l.OpenTUI(t.Context()))
+	require.Len(t, again.names, 2)
+	assert.NotEqual(t, again.names[0], again.names[1], "each terminal has a unit of its own")
 }
 
-// TestOpenTUIFails covers the terminals that do not open: none named, one that is not found,
-// one that is not runnable, and a start that fails.
+// TestOpenTUIFails covers the terminals that do not open: none installed, an entry not
+// installed, a command whose program is not found, and a start that fails.
 func TestOpenTUIFails(t *testing.T) {
 	t.Parallel()
 
-	bin := t.TempDir()
-	program(t, bin, "kitty")
-	require.NoError(t, os.WriteFile(filepath.Join(bin, "notes"), nil, 0o600))
-
 	units := &fakeStarter{err: nil, started: nil, names: nil}
 
-	require.ErrorIs(t, New(newSettings(t, " "), units, "/opt/gofi", bin, nil).OpenTUI(t.Context()), ErrNoTerminal)
-	require.ErrorIs(t, New(newSettings(t, "foot"), units, "/opt/gofi", bin, nil).OpenTUI(t.Context()), ErrNotFound)
-	require.ErrorIs(t, New(newSettings(t, "notes"), units, "/opt/gofi", bin, nil).OpenTUI(t.Context()), ErrNotFound)
-	require.ErrorIs(t, New(newSettings(t, bin+"/foot"), units, "/opt/gofi", "", nil).OpenTUI(t.Context()), ErrNotFound)
+	open := func(choice string, terminals Terminals, starter Starter) error {
+		return New(newSettings(t, choice), starter, terminals, "/opt/gofi", nil).OpenTUI(t.Context())
+	}
 
-	failing := &fakeStarter{err: errBus, started: nil, names: nil}
-	require.ErrorIs(t, New(newSettings(t, "kitty"), failing, "/opt/gofi", bin, nil).OpenTUI(t.Context()), errBus)
-
-	cfg := newSettings(t, "")
-	l := New(cfg, units, "/opt/gofi", bin, nil)
+	require.ErrorIs(t, open("", fakeTerminals{none: true}, units), terminal.ErrNotFound)
+	require.ErrorIs(t, open("alacritty.desktop", fakeTerminals{none: false}, units), terminal.ErrNotFound)
+	require.ErrorIs(t, open("xterm -e", fakeTerminals{none: false}, units), terminal.ErrNotFound)
+	require.ErrorIs(t, open("", fakeTerminals{none: false}, &fakeStarter{err: errBus, started: nil, names: nil}), errBus)
 	assert.Empty(t, units.started)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
+
+	l := New(newSettings(t, ""), units, fakeTerminals{none: false}, "/opt/gofi", nil)
 	require.Error(t, l.OpenTUI(ctx), "a setting that cannot be read")
 }
 
@@ -127,14 +162,12 @@ func TestOpenTUIFails(t *testing.T) {
 func TestRaiseQuit(t *testing.T) {
 	t.Parallel()
 
-	bin := t.TempDir()
-	foot := program(t, bin, "foot")
 	units := &fakeStarter{err: nil, started: nil, names: nil}
 	stopped := false
 
-	l := New(newSettings(t, "foot"), units, "/opt/gofi", bin, func() { stopped = true })
+	l := New(newSettings(t, ""), units, fakeTerminals{none: false}, "/opt/gofi", func() { stopped = true })
 	require.NoError(t, l.Raise(t.Context()))
-	assert.Equal(t, [][]string{{foot, "/opt/gofi"}}, units.started)
+	assert.Len(t, units.started, 1)
 
 	l.Quit()
 	assert.True(t, stopped)

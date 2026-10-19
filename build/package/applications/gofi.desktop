@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=gofi
+GenericName=Music Player
+Comment=Play music from your files, servers and streams
+TryExec=/usr/bin/gofi
+Exec=/usr/bin/gofi
+Icon=gofi
+Terminal=true
+Categories=AudioVideo;Audio;Player;ConsoleOnly;
+Keywords=music;player;audio;radio;podcast;
+StartupWMClass=gofi

@@ -374,8 +374,9 @@ func TestSettingsMouse(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// TestSettingsTyping covers the Terminal field while it is edited: q and ? type into it rather
-// than close the TUI or open the help overlay, a paste goes into it, and enter writes it.
+// TestSettingsTyping covers the Terminal picker: its menu takes the keys, Custom command opens its
+// field, where q and ? type rather than close the TUI or open the help overlay, a paste goes in,
+// and enter writes it.
 func TestSettingsTyping(t *testing.T) {
 	t.Parallel()
 
@@ -390,7 +391,15 @@ func TestSettingsTyping(t *testing.T) {
 	}
 
 	update(m, settingsTypingKey(keymap.Enter))
-	require.True(t, m.view.settings.Typing())
+	require.True(t, m.view.settings.Typing(), "the Terminal menu takes the keys")
+
+	// The menu lists System default, the terminals found and Custom command, which is last.
+	for range 8 {
+		update(m, settingsTypingKey(keymap.Down))
+	}
+
+	update(m, settingsTypingKey(keymap.Enter))
+	require.True(t, m.view.settings.Typing(), "the custom command's field takes the keys")
 
 	for _, key := range []string{"ctrl+u", "q", "?"} {
 		_, cmd := m.Update(settingsTypingKey(key))

@@ -65,7 +65,8 @@ var _ settingsview.Reporter = (*scrobbleState)(nil)
 func (m *Model) openSettings() tea.Cmd {
 	deps := settingsview.Deps{
 		Store: nil, Lister: nil, Links: nil, Sources: m.view.sources, Scrobble: &m.view.scrobble,
-		Probe: m.opts.Hooks.Desktop, Exporter: nil, KeepPick: nil, ServiceName: scrobbleName, Apply: m.applyTheme,
+		Probe: m.opts.Hooks.Desktop, Terminals: m.opts.Hooks.Terminals, Exporter: nil, KeepPick: nil,
+		ServiceName: scrobbleName, Apply: m.applyTheme,
 		Run: m.run, Dirs: m.opts.Hooks.Dirs, LogLevel: m.opts.Log.GetLevel().String(), Output: m.view.nowPlaying.Output,
 		Kept: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}, Themes: m.opts.Themes, Detected: m.detected,
 	}
@@ -181,8 +182,8 @@ func (m *Model) settingsLanded(msg tea.Msg) (tea.Cmd, bool) {
 		m.warn(msg.Err, "could not change the setting")
 	case settingsview.LinksMsg:
 		m.warn(msg.Err, "could not read the scrobble links")
-	case settingsview.DesktopMsg:
-		// The check lands in the view while it shows.
+	case settingsview.DesktopMsg, settingsview.TerminalsMsg:
+		// The check and the terminals land in the view while it shows.
 	default:
 		return nil, false
 	}

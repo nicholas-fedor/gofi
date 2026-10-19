@@ -23,9 +23,6 @@ type fieldEdit struct {
 	input form.Input
 }
 
-// fieldWidth is the width of a text setting's field, from the Desktop section board.
-const fieldWidth = 30
-
 // Paste puts pasted text at the cursor of the field being edited.
 //
 // Parameters:
@@ -56,6 +53,10 @@ func (s *State) Paste(text string) bool {
 //   - bool: whether the field took the key, which it does for every key but ctrl+c while it
 //     is edited.
 func (s *State) Type(key, text string) (tea.Cmd, bool) {
+	if s.menu != nil {
+		return s.menuKey(key)
+	}
+
 	if s.edit == nil || key == keymap.Quit {
 		return nil, false
 	}
@@ -85,12 +86,13 @@ func (s *State) Type(key, text string) (tea.Cmd, bool) {
 	}
 }
 
-// Typing reports whether a text setting is edited in its field, which then takes the keys.
+// Typing reports whether a text setting is edited in its field, or the Terminal menu is open,
+// either of which then takes the keys.
 //
 // Returns:
 //   - bool: whether a field takes the keys.
 func (s *State) Typing() bool {
-	return s.edit != nil
+	return s.edit != nil || s.menu != nil
 }
 
 // fieldValue returns the field of a text setting: the field being edited, or the setting's text.
@@ -120,9 +122,9 @@ func (s *State) startEdit(key string) {
 	s.edit = &fieldEdit{key: key, input: form.NewInput(s.values.text(key))}
 }
 
-// drawField draws a text setting's field ending before a column: in focus with its caret while
-// it is edited, or its text on the input fill. The row below holds the field's hint, so the
-// field leaves out the focus line a dialog's field draws there.
+// drawField draws a text setting's field ending before a column: in focus with its caret and the
+// focus line on the row below while it is edited, or its text on the input fill. The field is as
+// wide as the picker it stands in for, so the focus line ends the hint's row clear of the hint.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -134,8 +136,8 @@ func (s *State) startEdit(key string) {
 // Returns:
 //   - int: the field's first column.
 func drawField(cv *canvas.Canvas, end, row int, value *paneValue, pal *style.Palette) int {
-	col := end - fieldWidth
-	place := layout.Rect{Col: col, Row: row, Width: fieldWidth, Height: 1}
+	col := end - pickerWidth
+	place := layout.Rect{Col: col, Row: row, Width: pickerWidth, Height: 1}
 
 	input, focused := value.input, value.input != nil
 	if !focused {
@@ -146,20 +148,16 @@ func drawField(cv *canvas.Canvas, end, row int, value *paneValue, pal *style.Pal
 
 	form.DrawField(cv, &place, &form.Field{Tag: nil, Input: input, Label: "", Focused: focused}, pal)
 
-	if focused {
-		cv.Fill(col, row+1, fieldWidth, 1, pal.Base)
-	}
-
 	return col
 }
 
-// fieldAct returns the act of a text setting's field, which enter starts editing.
+// menuAct returns the act of a picker, which enter opens.
 //
 // Parameters:
 //   - key: the setting.
 //
 // Returns:
 //   - *paneAct: the act.
-func fieldAct(key string) *paneAct {
-	return &paneAct{press: nil, key: key, choices: nil, step: 0, lo: 0, hi: 0, kind: actEdit}
+func menuAct(key string) *paneAct {
+	return &paneAct{press: nil, key: key, choices: nil, step: 0, lo: 0, hi: 0, kind: actMenu}
 }

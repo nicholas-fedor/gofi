@@ -17,7 +17,7 @@
 │                      ││                  │ Reopen where you left off                                       On   Off  │
 │                      ││                  │ The TUI opens as you left it.                                             │
 │                      ││                  │                                                                           │
-│                      ││                  │ Terminal                                    xdg-terminal-exec             │
+│                      ││                  │ Terminal                                      System default · Konsole ▾  │
 │                      ││                  │ Opens gofi from the tray icon and the widget.                             │
 │                      ││                  │                                                                           │
 │                      ││                  │ ───────────────────────────────────────────────────────────────────────── │

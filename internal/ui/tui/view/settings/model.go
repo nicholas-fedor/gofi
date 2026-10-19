@@ -83,6 +83,8 @@ type Deps struct {
 	Scrobble Reporter
 	// Probe checks the desktop's notification service.
 	Probe doctor.DesktopProbe
+	// Terminals finds the terminals the Terminal picker offers, or is nil to offer none.
+	Terminals TerminalFinder
 	// Exporter writes the theme under the cursor for Export….
 	Exporter Exporter
 	// KeepPick keeps a pick in the settings, or is nil to keep it for the session only.
@@ -133,6 +135,10 @@ type State struct {
 	desktop desktopCheck
 	// edit is the text setting being edited in its field, or nil.
 	edit *fieldEdit
+	// menu is the open Terminal menu, or nil.
+	menu *pickerMenu
+	// terminals are the terminals the Terminal picker offers, once read.
+	terminals terminalChoices
 	// choices are the rows of the theme list.
 	choices []themeChoice
 	// links reports how the scrobbling services are linked, once read.
@@ -232,8 +238,9 @@ func New(deps *Deps) *State {
 		kept: deps.Kept, pick: deps.Kept, chosen: deps.Kept.Mode, choices: choices,
 		links: nil, resolver: theme.Resolver{Themes: slices.Clone(deps.Themes), Detected: deps.Detected},
 		desktop: desktopCheck{check: doctor.Check{Err: nil, Name: "", Detail: "", Warn: ""}, asked: false, done: false},
-		edit:    nil,
-		stops:   [sectionCount]int{}, list: paging.Position{Cursor: 0, Offset: 0}, rows: len(choices), button: 0,
+		edit:    nil, menu: nil,
+		terminals: terminalChoices{preferred: "", found: nil, asked: false},
+		stops:     [sectionCount]int{}, list: paging.Position{Cursor: 0, Offset: 0}, rows: len(choices), button: 0,
 		focus: focusThemes, section: SectionAppearance, listFocus: false,
 	}
 
@@ -345,7 +352,7 @@ func (s *State) showSection(section Section) tea.Cmd {
 	case SectionScrobbling:
 		return s.LoadLinks()
 	case SectionDesktop:
-		return s.checkDesktop()
+		return tea.Batch(s.checkDesktop(), s.loadTerminals())
 	case SectionPlayback, SectionLibrary, SectionAppearance, SectionSources, SectionAdvanced, sectionCount:
 		return nil
 	default:

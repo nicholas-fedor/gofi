@@ -91,7 +91,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	state := settingsview.New(&settingsview.Deps{
 		Store: nil, Lister: &designtest.SettingsLister{Err: nil, Values: designtest.SettingsValues()},
 		Links: &designtest.ScrobbleLinks{Err: nil, Statuses: links}, Sources: sources, Scrobble: &report,
-		Probe: designtest.BoardProbe, Exporter: nil, KeepPick: nil, ServiceName: scrobbleName,
+		Probe: designtest.BoardProbe, Terminals: designtest.BoardTerminals{}, Exporter: nil, KeepPick: nil, ServiceName: scrobbleName,
 		Apply: func(string, string) {}, Run: testRun(t), Dirs: designtest.BoardDirs(), LogLevel: designtest.BoardLogLevel,
 		Output: designtest.BoardOutput(), Kept: theme.Pick{Name: "gofi", Mode: theme.ModeAuto},
 		Themes: designtest.SettingsThemes(t), Detected: theme.Dark,
@@ -111,7 +111,48 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	_, ok = state.Click(settingsview.LineZone{Stop: at.stop})
 	require.True(t, ok)
 
+	terminalBoard(t, state, board)
+
 	return state, sources
+}
+
+// terminalBoard drives the Terminal picker as its boards show it: its menu open with the cursor
+// on kitty, or a custom command typed into its field.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the Settings view on the Desktop section.
+//   - board: the board's name.
+func terminalBoard(t *testing.T, state *settingsview.State, board string) {
+	t.Helper()
+
+	// terminalStop is the Terminal row's place among the Desktop section's lines.
+	const terminalStop = 5
+
+	keys := map[string][]string{
+		"settings-desktop-120x36-terminal-menu": {keymap.Down, keymap.Down, keymap.Down},
+		"settings-desktop-120x36-terminal-custom": {
+			keymap.Down, keymap.Down, keymap.Down, keymap.Down, keymap.Down, keymap.Down, keymap.Enter,
+		},
+	}[board]
+	if keys == nil {
+		return
+	}
+
+	_, ok := state.Click(settingsview.LineZone{Stop: terminalStop})
+	require.True(t, ok)
+
+	_, ok = state.Key(keymap.Enter)
+	require.True(t, ok)
+
+	for _, key := range keys {
+		_, ok = state.Type(key, "")
+		require.True(t, ok, key)
+	}
+
+	if board == "settings-desktop-120x36-terminal-custom" {
+		require.True(t, state.Paste("foot --app-id gofi"))
+	}
 }
 
 // boardSettingsSources returns the Sources view the settings section boards read: the sources

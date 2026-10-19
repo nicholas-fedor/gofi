@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -47,6 +48,10 @@ type ScrobbleLinks struct {
 	// Statuses are what ScrobbleStatuses returns.
 	Statuses []scrobble.Status
 }
+
+// BoardTerminals finds the terminals the Desktop section's boards show: Konsole as the system
+// default, and Alacritty, Ghostty, kitty, Konsole and WezTerm installed.
+type BoardTerminals struct{}
 
 // Sample data of the settings section boards.
 const (
@@ -249,4 +254,40 @@ func (p *SettingsStore) Writes() []string {
 	defer p.mu.Unlock()
 
 	return append([]string(nil), p.writes...)
+}
+
+// Default returns Konsole.
+//
+// Returns:
+//   - terminal.Entry: Konsole.
+//   - error: nil.
+func (BoardTerminals) Default() (terminal.Entry, error) {
+	return boardTerminal("org.kde.konsole.desktop", "Konsole"), nil
+}
+
+// Terminals returns the five terminals, by name.
+//
+// Returns:
+//   - []terminal.Entry: the terminals.
+func (BoardTerminals) Terminals() []terminal.Entry {
+	return []terminal.Entry{
+		boardTerminal("Alacritty.desktop", "Alacritty"), boardTerminal("com.mitchellh.ghostty.desktop", "Ghostty"),
+		boardTerminal("kitty.desktop", "kitty"), boardTerminal("org.kde.konsole.desktop", "Konsole"),
+		boardTerminal("org.wezfurlong.wezterm.desktop", "WezTerm"),
+	}
+}
+
+// boardTerminal returns a terminal of the boards.
+//
+// Parameters:
+//   - id: its entry ID.
+//   - name: its name.
+//
+// Returns:
+//   - terminal.Entry: the terminal.
+func boardTerminal(id, name string) terminal.Entry {
+	return terminal.Entry{
+		ID: id, Name: name, TryExec: "", Exec: []string{strings.ToLower(name)},
+		Categories: []string{"TerminalEmulator"}, OnlyShowIn: nil, NotShowIn: nil, Hidden: false,
+	}
 }

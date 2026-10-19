@@ -238,7 +238,7 @@ func (s *State) desktopLines() []paneLine {
 	quit := choiceAct(quitKeyKey, s.values[quitKeyKey].Def.Choices...)
 	pane.add(closeWithQCopy, closeWithQHintCopy, pillsValue(s.chosenOf(quit), keepPlayingCopy, quitGofiCopy), quit)
 	pane.toggle(resumeCopy, resumeHintCopy, resumeKey, s.values)
-	pane.add(terminalCopy, terminalHintCopy, s.fieldValue(terminalKey), fieldAct(terminalKey))
+	pane.add(terminalCopy, terminalHintCopy, s.pickerValue(), menuAct(terminalKey))
 	pane.group()
 	pane.add(statusCopy, desktopHintCopy, s.desktopValue(), nil)
 

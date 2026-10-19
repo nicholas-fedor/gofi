@@ -29,7 +29,7 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`desktop.autostart`](/desktop/#background-service)                   | `false`   | Whether gofi starts in the background when you log in, as its systemd user service                      | At once           |
 | [`ui.q`](/tui/keys/)                                                  | `close`   | What `q` does: `close` closes the TUI and gofi keeps playing, `quit` quits gofi                         | At once           |
 | [`ui.resume`](/desktop/#opening-the-tui)                              | `true`    | Whether the TUI of the background service opens as you left it, rather than afresh                      | At once           |
-| [`desktop.terminal`](/desktop/#background-service)                    | `xdg-terminal-exec` | The terminal the tray icon and the widget open gofi in, such as `konsole -e`                  | At once           |
+| [`desktop.terminal`](/desktop/#opening-the-tui)                       | none      | The terminal the tray icon and the widget open gofi in: none for your default, a terminal's desktop entry such as `kitty.desktop`, or a command such as `konsole -e` | At once           |
 | [`secrets.backend`](/security/#using-the-encrypted-file)              | `keyring` | `keyring` or `file`: where credentials live. Set it with `gofi auth init`                               | After a restart   |
 | [`scrobble.listenbrainz`](/scrobbling/#turning-services-off)          | `true`    | Whether plays go to ListenBrainz once it is linked                                                      | At once           |
 | [`scrobble.lastfm`](/scrobbling/#turning-services-off)                | `true`    | Whether plays go to Last.fm once it is linked                                                           | At once           |
@@ -53,32 +53,32 @@ gofi config reset
 
 ```console
 $ gofi config list
-audio.sample_rate          44100              default
-audio.replaygain           off                default
-audio.replaygain_preamp    0                  default
-audio.replaygain_clip      true               default
-audio.replaygain_fallback  0                  default
-library.paths              (none)             default
-library.watch              true               default
-library.poll_minutes       15                 default
-search.local               true               default
-ui.theme                   gofi               default
-ui.appearance              auto               default
-ui.mouse                   true               default
-ui.cover_art               auto               default
-ui.first_run               true               default
-notifications.enabled      true               default
-desktop.tray               true               default
-desktop.autostart          false              default
-ui.q                       close              default
-ui.resume                  true               default
-desktop.terminal           xdg-terminal-exec  default
-secrets.backend            keyring            default
-scrobble.listenbrainz      true               default
-scrobble.lastfm            true               default
-scrobble.servers           true               default
-radio.report_clicks        true               default
-podcasts.refresh_hours     6                  default
+audio.sample_rate          44100    default
+audio.replaygain           off      default
+audio.replaygain_preamp    0        default
+audio.replaygain_clip      true     default
+audio.replaygain_fallback  0        default
+library.paths              (none)   default
+library.watch              true     default
+library.poll_minutes       15       default
+search.local               true     default
+ui.theme                   gofi     default
+ui.appearance              auto     default
+ui.mouse                   true     default
+ui.cover_art               auto     default
+ui.first_run               true     default
+notifications.enabled      true     default
+desktop.tray               true     default
+desktop.autostart          false    default
+ui.q                       close    default
+ui.resume                  true     default
+desktop.terminal           (none)   default
+secrets.backend            keyring  default
+scrobble.listenbrainz      true     default
+scrobble.lastfm            true     default
+scrobble.servers           true     default
+radio.report_clicks        true     default
+podcasts.refresh_hours     6        default
 ```
 
 `gofi config set` takes one value, or for `library.paths` one argument per folder. Booleans take `true` or `false`. A negative number needs `--` before it, as in `gofi config set audio.replaygain_preamp -- -3`. A change that needs a restart says so:

@@ -51,6 +51,8 @@ type paneValue struct {
 	tone theme.Token
 	// input is the field being edited, for a field, or nil.
 	input *form.Input
+	// menu is a picker's open menu, or nil.
+	menu *pickerMenu
 	// pills are the choice's labels, in order.
 	pills []string
 	// buttons are the buttons' labels, from left to right.
@@ -126,6 +128,8 @@ const (
 	valueCursorButton
 	// valueField shows the field of a text setting.
 	valueField
+	// valuePicker shows a picker, which opens a menu.
+	valuePicker
 )
 
 // What the keys do on a line.
@@ -140,6 +144,8 @@ const (
 	actFlip
 	// actEdit starts editing a text setting in its field with enter.
 	actEdit
+	// actMenu opens the line's picker menu with enter.
+	actMenu
 )
 
 // Pane layout, from the 120x36 settings section boards.
@@ -198,7 +204,7 @@ func (s *State) change(lines []paneLine, stops []int, by int) tea.Cmd {
 		return nil
 	case actFlip:
 		return act.press(0)
-	case actEdit:
+	case actEdit, actMenu:
 		return nil
 	default:
 		return nil
@@ -295,6 +301,10 @@ func (s *State) press(lines []paneLine, stops []int) tea.Cmd {
 		return act.press(s.button)
 	case actEdit:
 		s.startEdit(act.key)
+
+		return nil
+	case actMenu:
+		s.openMenu()
 
 		return nil
 	case actStepper:

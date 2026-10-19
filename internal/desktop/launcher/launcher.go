@@ -5,17 +5,15 @@ package launcher
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
+	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
@@ -23,6 +21,18 @@ import (
 type Starter interface {
 	// StartTransient runs argv as the transient unit name.
 	StartTransient(ctx context.Context, name, description string, argv []string) error
+}
+
+// Terminals finds the terminals, as the Default Terminal Execution Specification has it.
+type Terminals interface {
+	// Default returns the terminal the user prefers.
+	Default() (terminal.Entry, error)
+	// Find returns the installed terminal of an entry ID.
+	Find(id string) (terminal.Entry, error)
+	// Command returns the command line that runs argv in a terminal.
+	Command(entry *terminal.Entry, appID, title string, argv []string) ([]string, error)
+	// Which returns the absolute path of a program.
+	Which(name string) (string, error)
 }
 
 // SettingReader reads the terminal setting.
@@ -34,41 +44,40 @@ type SettingReader interface {
 // Launcher opens the TUI of gofi serve in a terminal, and stops gofi serve, for the desktop's
 // controls of it, such as the media controls.
 type Launcher struct {
-	// stop stops gofi serve.
-	stop func()
 	// cfg holds desktop.terminal.
 	cfg SettingReader
 	// units runs the terminal.
 	units Starter
+	// terminals finds the terminal.
+	terminals Terminals
+	// stop stops gofi serve.
+	stop func()
 	// gofi is the gofi binary the terminal runs.
 	gofi string
-	// path is the search path for a terminal named without a folder, as PATH holds it.
-	path string
 	// opened counts the terminals opened, which names their units.
 	opened atomic.Uint64
 }
 
-// The terminal setting and the units of the terminals.
+// The terminal setting, the units of the terminals and their windows.
 const (
-	// terminalKey is the terminal the TUI opens in, such as konsole -e.
+	// terminalKey is the terminal the TUI opens in: "" for the user's default, a desktop entry
+	// ID, or a command.
 	terminalKey = "desktop.terminal"
+	// entrySuffix ends a desktop entry ID.
+	entrySuffix = ".desktop"
 	// description is what a terminal's unit runs, as systemctl shows it.
 	description = "gofi in a terminal"
-	// executableBits are the mode bits of a file anyone may run.
-	executableBits = 0o111
+	// appID is the terminal window's app ID, which a desktop matches to gofi's entry and icon.
+	appID = "gofi"
+	// title is the terminal window's title, gofi's name as its app ID is.
+	title = appID
 )
 
-var (
-	// ErrNoTerminal is returned when desktop.terminal names no terminal.
-	ErrNoTerminal = errors.New("desktop.terminal names no terminal")
-	// ErrNotFound is returned when the terminal cannot be found.
-	ErrNotFound = errors.New("terminal not found")
-)
-
-// The user's systemd manager runs the terminals, gofi's settings name them, and the media
-// controls raise and quit gofi serve through the launcher.
+// The user's systemd manager runs the terminals, the finder finds them, gofi's settings name
+// them, and the media controls raise and quit gofi serve through the launcher.
 var (
 	_ Starter       = systemd.User{}
+	_ Terminals     = (*terminal.Finder)(nil)
 	_ SettingReader = (*settings.Settings)(nil)
 	_ mpris.App     = (*Launcher)(nil)
 )
@@ -78,14 +87,14 @@ var (
 // Parameters:
 //   - cfg: the settings, with desktop.terminal.
 //   - units: runs the terminal as a user unit, such as [systemd.User].
-//   - gofi: the gofi binary the terminal runs, such as [os.Executable] gives it.
-//   - path: where a terminal named without a folder is looked for, as PATH holds it.
+//   - terminals: finds the terminal, such as a [terminal.Finder].
+//   - gofi: the gofi binary the terminal runs, such as Self gives it.
 //   - stop: stops gofi serve.
 //
 // Returns:
 //   - *Launcher: the launcher.
-func New(cfg SettingReader, units Starter, gofi, path string, stop func()) *Launcher {
-	return &Launcher{stop: stop, cfg: cfg, units: units, gofi: gofi, path: path, opened: atomic.Uint64{}}
+func New(cfg SettingReader, units Starter, terminals Terminals, gofi string, stop func()) *Launcher {
+	return &Launcher{cfg: cfg, units: units, terminals: terminals, stop: stop, gofi: gofi, opened: atomic.Uint64{}}
 }
 
 // Self returns the gofi binary that runs, for the terminal to run, or gofi, to look it up on
@@ -102,37 +111,32 @@ func Self() string {
 	return self
 }
 
-// OpenTUI opens the terminal desktop.terminal names, running gofi, which opens the TUI of gofi
-// serve. The setting splits into words at spaces, the terminal first, and gofi comes after the
-// last.
+// OpenTUI opens a terminal running gofi, which opens the TUI of gofi serve. desktop.terminal
+// chooses it: left empty, the terminal the user prefers, as the Default Terminal Execution
+// Specification has it, a desktop entry ID, that terminal, and anything else, a command, after
+// whose last word gofi comes.
 //
 // Parameters:
 //   - ctx: bounds the read and the start.
 //
 // Returns:
-//   - error: [ErrNoTerminal], [ErrNotFound], or the read or start failure.
+//   - error: [terminal.ErrNotFound], or the read or start failure.
 func (l *Launcher) OpenTUI(ctx context.Context) error {
 	value, err := l.cfg.Get(ctx, terminalKey)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", terminalKey, err)
 	}
 
-	words := strings.Fields(value.Text)
-	if len(words) == 0 {
-		return ErrNoTerminal
-	}
-
-	program, err := find(words[0], l.path)
+	argv, err := l.command(strings.TrimSpace(value.Text))
 	if err != nil {
 		return err
 	}
 
-	argv := append(append([]string{program}, words[1:]...), l.gofi)
 	name := "app-gofi-" + strconv.Itoa(os.Getpid()) + "-" + strconv.FormatUint(l.opened.Add(1), 10) + ".service"
 
 	err = l.units.StartTransient(ctx, name, description, argv)
 	if err != nil {
-		return fmt.Errorf("open %s: %w", words[0], err)
+		return fmt.Errorf("open %s: %w", argv[0], err)
 	}
 
 	return nil
@@ -154,49 +158,58 @@ func (l *Launcher) Raise(ctx context.Context) error {
 	return l.OpenTUI(ctx)
 }
 
-// find returns the absolute path of a program: the name itself when it has a folder, or the
-// first runnable file of that name in path.
+// command returns the command line that opens gofi in the terminal a desktop.terminal value
+// names.
 //
 // Parameters:
-//   - name: the program, such as konsole or /usr/bin/konsole.
-//   - path: the search path, as PATH holds it.
+//   - choice: the value.
 //
 // Returns:
-//   - string: the program's absolute path.
-//   - error: [ErrNotFound] when no runnable file has the name.
-func find(name, path string) (string, error) {
-	if strings.ContainsRune(name, filepath.Separator) {
-		abs, err := filepath.Abs(name)
-		if err == nil && runnable(abs) {
-			return abs, nil
-		}
+//   - []string: the command line.
+//   - error: the failure to find the terminal.
+func (l *Launcher) command(choice string) ([]string, error) {
+	var (
+		entry terminal.Entry
+		err   error
+	)
 
-		return "", fmt.Errorf("%w: %s", ErrNotFound, name)
+	switch {
+	case choice == "":
+		entry, err = l.terminals.Default()
+	case strings.HasSuffix(choice, entrySuffix):
+		entry, err = l.terminals.Find(choice)
+	default:
+		return l.custom(choice)
 	}
 
-	for _, dir := range filepath.SplitList(path) {
-		if !filepath.IsAbs(dir) {
-			continue
-		}
-
-		candidate := filepath.Join(dir, name)
-		if runnable(candidate) {
-			return candidate, nil
-		}
+	if err != nil {
+		return nil, fmt.Errorf("find the terminal: %w", err)
 	}
 
-	return "", fmt.Errorf("%w: %s", ErrNotFound, name)
+	argv, err := l.terminals.Command(&entry, appID, title, []string{l.gofi})
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", entry.Name, err)
+	}
+
+	return argv, nil
 }
 
-// runnable reports whether path is a regular file anyone may run.
+// custom returns the command line of a command desktop.terminal holds, with gofi after its last
+// word.
 //
 // Parameters:
-//   - path: the file.
+//   - choice: the command, such as konsole -e, which is not empty.
 //
 // Returns:
-//   - bool: whether it is runnable.
-func runnable(path string) bool {
-	info, err := os.Stat(path)
+//   - []string: the command line.
+//   - error: the failure to find its program.
+func (l *Launcher) custom(choice string) ([]string, error) {
+	words := strings.Fields(choice)
 
-	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&fs.FileMode(executableBits) != 0
+	program, err := l.terminals.Which(words[0])
+	if err != nil {
+		return nil, fmt.Errorf("find the terminal: %w", err)
+	}
+
+	return append(append([]string{program}, words[1:]...), l.gofi), nil
 }

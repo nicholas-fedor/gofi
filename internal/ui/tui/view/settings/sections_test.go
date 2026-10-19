@@ -117,6 +117,10 @@ func settingsBoardState(t *testing.T, board string) *State {
 		asked: true, done: true,
 	}
 
+	state.deps.Terminals = designtest.BoardTerminals{}
+	state.terminals.asked = false
+	state.Update(state.loadTerminals()())
+
 	return state
 }
 

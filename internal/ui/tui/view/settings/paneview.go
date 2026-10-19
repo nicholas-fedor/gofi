@@ -47,17 +47,30 @@ func drawPane(cv *canvas.Canvas, pane *layout.Rect, lines []paneLine, look *pane
 
 	stop := 0
 
+	var (
+		open     *pickerMenu
+		openLine layout.Rect
+	)
+
 	for i := range lines {
 		row := pane.Row + i - offset
 		if i >= offset && row < pane.Row+pane.Height {
 			line := layout.Rect{Col: pane.Col, Row: row, Width: pane.Width, Height: 1}
 			drawPaneLine(cv, &line, &lines[i], &paneSpot{stop: stop, cursor: i == look.cursor, button: look.button},
 				pal)
+
+			if lines[i].value.menu != nil {
+				open, openLine = lines[i].value.menu, line
+			}
 		}
 
 		if lines[i].act != nil {
 			stop++
 		}
+	}
+
+	if open != nil {
+		drawPickerMenu(cv, pane, &openLine, open, pal)
 	}
 }
 
@@ -185,6 +198,8 @@ func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *paneValue, spot 
 		return drawButtonsValue(cv, line, value, spot, pal)
 	case valueField:
 		return drawField(cv, end, line.Row, value, pal)
+	case valuePicker:
+		return drawPicker(cv, end, line.Row, value, pal)
 	case valueNone:
 		return end
 	default:

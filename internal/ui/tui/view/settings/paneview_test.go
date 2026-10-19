@@ -43,6 +43,7 @@ func TestSettingsSectionStyles(t *testing.T) {
 	pill, chosen := pal.Style(theme.TextMuted, theme.SurfaceAlt, false), pal.Style(theme.AccentFg, theme.Accent, true)
 	button := pal.Style(theme.Text, theme.SurfaceAlt, false)
 	field := button
+	arrow := pal.Style(theme.TextMuted, theme.SurfaceAlt, false)
 	bg := func(token theme.Token) canvas.Style { return pal.Style(token, theme.Background, false) }
 
 	// tests lists texts of a board's panel rows and the style each is drawn in.
@@ -86,7 +87,8 @@ func TestSettingsSectionStyles(t *testing.T) {
 		{"settings-desktop-120x36", "reopen on", "On", chosen, 15},
 		{"settings-desktop-120x36", "chosen close with q", "Keep playing", chosen, 12},
 		{"settings-desktop-120x36", "quit gofi pill", "Quit gofi", pill, 12},
-		{"settings-desktop-120x36", "terminal field", "xdg-terminal-exec", field, 18},
+		{"settings-desktop-120x36", "terminal picker", "System default", field, 18},
+		{"settings-desktop-120x36", "terminal picker arrow", "▾", arrow, 18},
 		{"settings-advanced-120x36", "chosen cover art", "Auto", chosen, 6},
 		{"settings-advanced-120x36", "cover art pill", "Sixel", pill, 6},
 		{"settings-advanced-120x36", "directory label", "Data", pal.Muted, 17},
