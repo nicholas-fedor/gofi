@@ -41,6 +41,15 @@ type TerminalItemZone struct {
 	Index int
 }
 
+// PickerZone is the Terminal picker in the Desktop section's pane.
+type PickerZone struct {
+	// Stop is the picker's line among the lines the cursor stops on.
+	Stop int
+}
+
+// PickerMenuZone is the open Terminal menu's box, between and around its entries.
+type PickerMenuZone struct{}
+
 // terminalOption is a terminal the picker offers: its desktop entry ID and its name.
 type terminalOption struct {
 	// id is the entry ID desktop.terminal holds for it.
@@ -226,6 +235,51 @@ func (s *State) menuKey(key string) (tea.Cmd, bool) {
 	}
 }
 
+// clickMenu handles a click on the Terminal picker or its open menu: the picker takes the cursor
+// and opens the menu, or closes it when open, an entry is chosen, and the box between the
+// entries keeps the menu open.
+//
+// Parameters:
+//   - tag: the tag of the zone the click hit.
+//
+// Returns:
+//   - tea.Cmd: the write of a terminal chosen, or nil.
+//   - bool: whether the click was the picker's or its menu's.
+func (s *State) clickMenu(tag any) (tea.Cmd, bool) {
+	switch zone := tag.(type) {
+	case TerminalItemZone:
+		if s.menu == nil {
+			return nil, false
+		}
+
+		return s.pickTerminal(zone.Index), true
+	case PickerMenuZone:
+		return nil, s.menu != nil
+	case PickerZone:
+		s.clickPicker(zone)
+
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
+// clickPicker moves the cursor to the Terminal picker's line and opens its menu, or closes the
+// menu when it is open.
+//
+// Parameters:
+//   - zone: the picker.
+func (s *State) clickPicker(zone PickerZone) {
+	open := s.menu != nil
+
+	s.menu = nil
+
+	act, ok := s.pointLine(zone.Stop)
+	if ok && act != nil && act.kind == actMenu && !open {
+		s.openMenu()
+	}
+}
+
 // pickTerminal takes an entry of the Terminal menu: a terminal is written, and Custom command edits
 // the command in the row's field, from the one held.
 //
@@ -256,18 +310,19 @@ func (s *State) pickTerminal(index int) tea.Cmd {
 }
 
 // drawPicker draws the Terminal picker ending before a column: its text and arrow on the input
-// fill, in the accent while its menu is open.
+// fill, in the accent while its menu is open. It takes clicks, which open the menu.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - end: the column after the picker.
 //   - row: the row.
 //   - value: the picker's value.
+//   - stop: the picker's line among the lines the cursor stops on.
 //   - pal: the styles to draw with.
 //
 // Returns:
 //   - int: the picker's first column.
-func drawPicker(cv *canvas.Canvas, end, row int, value *paneValue, pal *style.Palette) int {
+func drawPicker(cv *canvas.Canvas, end, row int, value *paneValue, stop int, pal *style.Palette) int {
 	col := end - pickerWidth
 	text, arrow := pal.Style(theme.Text, theme.SurfaceAlt, false), pal.Style(theme.TextMuted, theme.SurfaceAlt, false)
 
@@ -281,6 +336,7 @@ func drawPicker(cv *canvas.Canvas, end, row int, value *paneValue, pal *style.Pa
 	cv.Fill(col, row, pickerWidth, 1, text)
 	cv.Text(col+1, row, canvas.Fit(value.text, room), text, room)
 	cv.Text(end-pickerArrowInset, row, strings.TrimSpace(style.MenuArrow), arrow, 1)
+	cv.Mark(col, row, pickerWidth, 1, PickerZone{Stop: stop})
 
 	return col
 }
@@ -311,6 +367,7 @@ func drawPickerMenu(cv *canvas.Canvas, pane, line *layout.Rect, open *pickerMenu
 
 	surface := pal.Style(theme.Text, theme.Surface, false)
 	style.DrawRoundBox(cv, &box, pal.Style(theme.BorderFocus, theme.Surface, false), surface)
+	cv.Mark(box.Col, box.Row, box.Width, box.Height, PickerMenuZone{})
 
 	shown := height - ruled - style.BorderCells
 	first := paging.Scrolled(0, open.cursor, shown, len(open.rows))

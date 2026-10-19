@@ -46,8 +46,9 @@ type ButtonZone struct {
 // Click handles a click on one of the view's zones: a section opens, as enter does on it in the
 // section list, a line takes the cursor, a pill is chosen, an arrow steps its stepper, a button
 // is pressed, a theme row is previewed, an appearance is chosen, and Export… exports the theme
-// under the cursor. A click puts back a field being edited first, as esc does, and a click on
-// the open Terminal menu chooses its entry, while a click elsewhere closes it.
+// under the cursor. A click puts back a field being edited first, as esc does. A click on the
+// Terminal picker opens its menu, or closes it when open, a click on an entry of the open menu
+// chooses it, and a click outside the menu closes it.
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
@@ -58,8 +59,8 @@ type ButtonZone struct {
 func (s *State) Click(tag any) (tea.Cmd, bool) {
 	s.edit = nil
 
-	if zone, ok := tag.(TerminalItemZone); ok && s.menu != nil {
-		return s.pickTerminal(zone.Index), true
+	if cmd, ok := s.clickMenu(tag); ok {
+		return cmd, true
 	}
 
 	s.menu = nil

@@ -106,10 +106,10 @@ The section's title has an **Open Sources view** button, which closes Settings a
 | Start at login | `desktop.autostart`, **On** or **Off**                                                                                                          |
 | Close with q   | `ui.q`: **Keep playing** closes the TUI while gofi plays on in the background, **Quit gofi** quits it. `Q` always quits gofi                    |
 | Reopen where you left off | `ui.resume`, **On** or **Off**. On, the TUI of the background service opens as you left it                                |
-| Terminal       | `desktop.terminal`, the terminal the tray icon and the widget open gofi in. `enter` opens a menu of **System default**, named after the terminal it finds, the terminals gofi finds installed, and **Custom command…**, whose field takes a command of your own |
+| Terminal       | `desktop.terminal`, the terminal the tray icon and the widget open gofi in. `enter` or a click opens a menu of **System default**, named after the terminal it finds, the terminals gofi finds installed, and **Custom command…**, whose field takes a command of your own |
 | Status         | The desktop as [`gofi doctor`](/troubleshooting/#gofi-doctor) reports it: `✓` and what answers, `▲` and what is missing, or `×` and the failure |
 
-The Status check and the list of terminals are read the first time the section shows. The Status check reads `◐ checking` meanwhile. While the Terminal menu is open, `↑` `↓` move, `enter` chooses and `esc` closes it. While you edit a custom command, the field takes every key but `ctrl+c`, `enter` saves it and `esc` puts it back.
+The Status check and the list of terminals are read the first time the section shows. The Status check reads `◐ checking` meanwhile. While the Terminal menu is open, `↑` `↓` move, `enter` or a click chooses, and `esc` or a click outside it closes it. While you edit a custom command, the field takes every key but `ctrl+c`, `enter` saves it and `esc` puts it back.
 
 ## Advanced
 

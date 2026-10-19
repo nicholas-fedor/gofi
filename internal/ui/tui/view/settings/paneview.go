@@ -199,7 +199,7 @@ func drawPaneValue(cv *canvas.Canvas, line *layout.Rect, value *paneValue, spot 
 	case valueField:
 		return drawField(cv, end, line.Row, value, pal)
 	case valuePicker:
-		return drawPicker(cv, end, line.Row, value, pal)
+		return drawPicker(cv, end, line.Row, value, spot.stop, pal)
 	case valueNone:
 		return end
 	default:

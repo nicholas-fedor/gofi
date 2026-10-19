@@ -174,3 +174,33 @@ func TestDrawPickerMenu(t *testing.T) {
 	assert.NotContains(t, plain, "System default", "the entries scroll to the cursor")
 	assert.True(t, strings.HasPrefix(strings.Split(plain, "\n")[0], strings.Repeat(" ", 10)), "the menu ends at the picker")
 }
+
+// TestClickPicker covers the mouse on the Terminal picker: the Desktop board marks the picker,
+// a click on it moves the cursor there and opens the menu, a click inside the menu's box between
+// entries keeps it open, and a second click on the picker closes it.
+func TestClickPicker(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-desktop-120x36")
+
+	var picker any
+
+	for _, zone := range drawnSettingsBoard(t, rig.state).Zones() {
+		if _, ok := zone.Tag.(PickerZone); ok {
+			picker = zone.Tag
+		}
+	}
+
+	require.Equal(t, PickerZone{Stop: terminalStop}, picker)
+
+	rig.click(t, picker)
+	require.NotNil(t, rig.state.menu, "a click opens the menu")
+	assert.Equal(t, terminalStop, rig.state.stop())
+
+	rig.click(t, PickerMenuZone{})
+	assert.NotNil(t, rig.state.menu, "a click inside the menu keeps it open")
+
+	rig.click(t, picker)
+	assert.Nil(t, rig.state.menu, "a second click closes the menu")
+	assert.Empty(t, rig.store.Writes())
+}
