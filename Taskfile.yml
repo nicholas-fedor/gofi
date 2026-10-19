@@ -213,7 +213,7 @@ tasks:
         done
 
   reload:
-    desc: "Restart plasmashell so it loads the widget's new QML"
+    desc: "Restart plasmashell so a widget already in place loads its new QML. A first install needs no restart"
     platforms: [linux]
     cmds:
       - systemctl --user restart plasma-plasmashell.service

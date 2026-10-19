@@ -65,7 +65,7 @@ The popup, and the widget on the desktop, show the cover, the title, artist, alb
 
 The widget follows whichever gofi runs, with the TUI or as the background service. While none runs, it reads **gofi isn’t running** and offers **Start gofi**, which starts the background service. Adding the widget never starts gofi on its own. Use **Start at login** for that.
 
-gofi talks to the widget on the session bus as `com.nickfedor.Gofi1`, and D-Bus starts the service when **Start gofi** asks for that name. After `task install` updates the widget, run `task reload` to restart the Plasma shell, which loads the new widget.
+gofi talks to the widget on the session bus as `com.nickfedor.Gofi1`, and D-Bus starts the service when **Start gofi** asks for that name. A first install needs no restart, since the widget shows in **Add Widgets…** at once. After `task install` updates a widget already in your panel or on your desktop, run `task reload`, which restarts the Plasma shell so it loads the new widget. The desktop goes blank while the shell restarts, for up to 40 seconds when the old shell is slow to quit.
 
 ## Media controls (MPRIS)
 
