@@ -22,7 +22,7 @@ func TestFollow(t *testing.T) {
 	var buf bytes.Buffer
 
 	log := zerolog.New(&buf)
-	Follow(t.Context(), mocks.NewMockController(t), nil, &log)
+	Follow(t.Context(), mocks.NewMockController(t), nil, nil, &log)
 
 	if runtime.GOOS != "linux" {
 		assert.Empty(t, buf.String())

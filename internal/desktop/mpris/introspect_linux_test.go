@@ -30,12 +30,12 @@ func TestIntrospection(t *testing.T) {
 
 	srv := &server{ctrl: nil, conn: nil, log: nopLog(), now: nil}
 	methods := map[string]map[string]any{
-		ifaceRoot:   srv.rootMethods(),
+		ifaceRoot:   srv.rootMethods(t.Context()),
 		ifacePlayer: srv.playerMethods(t.Context()),
 		ifaceProps:  srv.propertyMethods(t.Context()),
 	}
 	props := map[string]map[string]dbus.Variant{
-		ifaceRoot:   rootProps(),
+		ifaceRoot:   rootProps(nil),
 		ifacePlayer: playerProps(song(playback.StatusPlaying, 0)),
 	}
 

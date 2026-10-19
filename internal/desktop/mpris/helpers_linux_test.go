@@ -39,6 +39,8 @@ type fixture struct {
 	done chan struct{}
 	// result is what serve returned, once done is closed.
 	result error
+	// app raises and quits gofi serve, or is nil.
+	app App
 }
 
 // waitTimeout bounds every wait for the player.
@@ -55,12 +57,29 @@ const waitTimeout = 5 * time.Second
 func startPlayer(t *testing.T, first *playback.State) *fixture {
 	t.Helper()
 
+	return startApp(t, first, nil)
+}
+
+// startApp serves a player of gofi serve, which app raises and quits, whose first snapshot is
+// first, on a private bus.
+//
+// Parameters:
+//   - t: the test that owns the player.
+//   - first: the snapshot the subscription starts with.
+//   - app: raises and quits gofi serve, or nil for a gofi that runs its own TUI.
+//
+// Returns:
+//   - *fixture: the running player, stopped when the test ends.
+func startApp(t *testing.T, first *playback.State, app App) *fixture {
+	t.Helper()
+
 	address := sessionbustest.Start(t)
 	f, ctx := newFixture(t, address, first)
+	f.app = app
 	conn := sessionbustest.Dial(t, address)
 
 	go func() {
-		f.result = serve(ctx, conn, f.ctrl, nil, nopLog())
+		f.result = serve(ctx, conn, f.ctrl, nil, f.app, nopLog())
 		close(f.done)
 	}()
 

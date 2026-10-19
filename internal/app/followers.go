@@ -9,9 +9,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/autostart"
-	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
@@ -25,7 +23,7 @@ import (
 
 // follow starts what follows the controller on wg until ctx is canceled: the queue's saver, the
 // stations' titles, the fill of their details and the clicks that tell radio-browser.info of
-// their starts, the media controls and notifications, the start at login of gofi's systemd
+// their starts, the notifications, the start at login of gofi's systemd
 // service, the scrobbler, the ReplayGain watch, and the podcasts' refresher and progress.
 //
 // Parameters:
@@ -36,17 +34,15 @@ import (
 //   - srcs: the radio's reports and directory, the secrets store, the connector and the
 //     podcasts.
 //   - feed: carries the scrobbler's reports to the TUI.
-//   - art: the art cache, whose covers the media controls show.
 //   - log: receives their failures.
 func follow(
 	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, srcs *playerSources,
-	feed *scrobble.Feed, art *covers.Cache, log *zerolog.Logger,
+	feed *scrobble.Feed, log *zerolog.Logger,
 ) {
 	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
 	wg.Go(func() { srcs.titles.Forward(ctx, ctrl) })
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, srcs.streams, ctrl, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
-	wg.Go(func() { mpris.Follow(ctx, ctrl, art.Path, log) })
 	wg.Go(func() { notify.Follow(ctx, ctrl, sess.Settings, log) })
 	wg.Go(func() { autostart.Watch(ctx, sess.Settings, systemd.User{}, log) })
 	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.connector, feed, log))

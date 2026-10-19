@@ -30,6 +30,8 @@ type server struct {
 	conn *dbus.Conn
 	// log receives the failures no client hears of.
 	log *zerolog.Logger
+	// app raises and quits gofi serve, or is nil for a gofi that runs its own TUI.
+	app App
 	// art finds the file of the current entry's cover, or is nil to show none.
 	art ArtFinder
 	// now tells the time between snapshots, for telling seeks from playing.
@@ -71,7 +73,7 @@ var ErrNameTaken = errors.New("the MPRIS bus name is taken")
 // Returns:
 //   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus, or the
 //     export or subscription failure.
-func Run(ctx context.Context, ctrl Controller, art ArtFinder, log *zerolog.Logger) error {
+func Run(ctx context.Context, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) error {
 	conn, err := sessionbus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
@@ -79,7 +81,7 @@ func Run(ctx context.Context, ctrl Controller, art ArtFinder, log *zerolog.Logge
 
 	defer func() { _ = conn.Close() }()
 
-	return serve(ctx, conn, ctrl, art, log)
+	return serve(ctx, conn, ctrl, art, app, log)
 }
 
 // serve exports the player on conn and follows the controller until ctx is canceled or the
@@ -94,7 +96,7 @@ func Run(ctx context.Context, ctrl Controller, art ArtFinder, log *zerolog.Logge
 //
 // Returns:
 //   - error: the export or subscription failure.
-func serve(ctx context.Context, conn *dbus.Conn, ctrl Controller, art ArtFinder, log *zerolog.Logger) error {
+func serve(ctx context.Context, conn *dbus.Conn, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) error {
 	// Ending the context on return ends the subscription when the player fails to start.
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -110,7 +112,7 @@ func serve(ctx context.Context, conn *dbus.Conn, ctrl Controller, art ArtFinder,
 	}
 
 	srv := &server{
-		ctrl: ctrl, conn: conn, log: log, art: art, now: time.Now, latest: atomic.Pointer[playback.State]{},
+		ctrl: ctrl, conn: conn, log: log, app: app, art: art, now: time.Now, latest: atomic.Pointer[playback.State]{},
 	}
 	srv.latest.Store(&first)
 
@@ -186,7 +188,7 @@ func (s *server) emit(signal string, values ...any) {
 //   - error: the export failure.
 func (s *server) export(ctx context.Context) error {
 	tables := map[string]map[string]any{
-		ifaceRoot:   s.rootMethods(),
+		ifaceRoot:   s.rootMethods(ctx),
 		ifacePlayer: s.playerMethods(ctx),
 		ifaceProps:  s.propertyMethods(ctx),
 	}

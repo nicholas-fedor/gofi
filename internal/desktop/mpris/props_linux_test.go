@@ -22,7 +22,7 @@ import (
 func TestRootProps(t *testing.T) {
 	t.Parallel()
 
-	props := rootProps()
+	props := rootProps(nil)
 
 	assert.Equal(t, "gofi", props["Identity"].Value())
 	assert.Equal(t, false, props["CanQuit"].Value())

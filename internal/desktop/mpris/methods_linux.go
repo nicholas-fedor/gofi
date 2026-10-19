@@ -39,11 +39,46 @@ const logMethod = "method"
 //
 // Returns:
 //   - map[string]any: the methods by name.
-func (*server) rootMethods() map[string]any {
+func (s *server) rootMethods(ctx context.Context) map[string]any {
 	return map[string]any{
-		"Raise": func() *dbus.Error { return nil },
-		"Quit":  func() *dbus.Error { return nil },
+		"Raise": func() *dbus.Error { return s.raise(ctx) },
+		"Quit":  func() *dbus.Error { return s.quit() },
 	}
+}
+
+// raise opens the TUI of gofi serve. A gofi that runs its own TUI raises nothing, as CanRaise
+// says.
+//
+// Parameters:
+//   - ctx: bounds the opening.
+//
+// Returns:
+//   - *dbus.Error: the failure, or nil.
+func (s *server) raise(ctx context.Context) *dbus.Error {
+	if s.app == nil {
+		return nil
+	}
+
+	err := s.app.Raise(ctx)
+	if err != nil {
+		s.log.Warn().Err(err).Str(logMethod, "Raise").Msg("media control failed")
+
+		return dbus.NewError(errFailed, []any{err.Error()})
+	}
+
+	return nil
+}
+
+// quit stops gofi serve. A gofi that runs its own TUI quits from it alone, as CanQuit says.
+//
+// Returns:
+//   - *dbus.Error: always nil.
+func (s *server) quit() *dbus.Error {
+	if s.app != nil {
+		s.app.Quit()
+	}
+
+	return nil
 }
 
 // playerMethods returns the methods of the org.mpris.MediaPlayer2.Player interface.
@@ -133,7 +168,7 @@ func (s *server) command(ctx context.Context, method string, run func(context.Co
 func (s *server) props(iface string) (map[string]dbus.Variant, *dbus.Error) {
 	switch iface {
 	case ifaceRoot:
-		return rootProps(), nil
+		return rootProps(s.app), nil
 	case ifacePlayer:
 		return s.player(s.latest.Load()), nil
 	default:

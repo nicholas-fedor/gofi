@@ -85,6 +85,30 @@ func TestRootMethods(t *testing.T) {
 	assert.Equal(t, errNotSupported, dbusErr.Name)
 }
 
+// TestRootMethodsApp covers the root methods of gofi serve's player: Raise opens the TUI, and
+// tells the client when that failed, Quit stops gofi serve, and both are offered.
+func TestRootMethodsApp(t *testing.T) {
+	t.Parallel()
+
+	app := mocks.NewMockApp(t)
+	f := startApp(t, song(playback.StatusPlaying, 0), app)
+
+	app.EXPECT().Raise(mock.Anything).Return(nil).Once()
+	require.NoError(t, f.call(t, ifaceRoot+".Raise").Err)
+
+	app.EXPECT().Raise(mock.Anything).Return(errBroken).Once()
+
+	var dbusErr dbus.Error
+	require.ErrorAs(t, f.call(t, ifaceRoot+".Raise").Err, &dbusErr)
+	assert.Equal(t, errFailed, dbusErr.Name)
+
+	app.EXPECT().Quit().Return().Once()
+	require.NoError(t, f.call(t, ifaceRoot+".Quit").Err)
+
+	assert.Equal(t, true, f.get(t, ifaceRoot, "CanRaise"))
+	assert.Equal(t, true, f.get(t, ifaceRoot, "CanQuit"))
+}
+
 // TestSeek covers relative seeks: forward and back within the entry, clamped at the start,
 // past the end as Next, and nothing for an entry that cannot seek.
 func TestSeek(t *testing.T) {
@@ -180,7 +204,7 @@ func TestGetProperties(t *testing.T) {
 
 	var root map[string]dbus.Variant
 	require.NoError(t, f.call(t, ifaceProps+".GetAll", ifaceRoot).Store(&root))
-	assert.Equal(t, rootProps(), root)
+	assert.Equal(t, rootProps(nil), root)
 	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"))
 
 	var dbusErr dbus.Error

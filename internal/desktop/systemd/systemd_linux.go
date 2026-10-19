@@ -13,17 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 )
 
-// unitChange is one change systemd reports making to the unit files: its kind, the file and
-// the file it points at.
-type unitChange struct {
-	// Kind is the change, such as symlink or unlink.
-	Kind string
-	// File is the file changed.
-	File string
-	// Target is the file a symlink points at.
-	Target string
-}
-
 // The user's systemd manager on the session bus.
 const (
 	// managerName is the manager's bus name.
@@ -38,6 +27,10 @@ const (
 	replaceMode = "replace"
 	// enabledState is the unit file state of a unit enabled to start with its target.
 	enabledState = "enabled"
+	// failMode is the job mode that fails when a job of the unit is pending.
+	failMode = "fail"
+	// collectMode makes a transient unit go once it ends, failed or not.
+	collectMode = "inactive-or-failed"
 )
 
 // Installed reports whether gofi's user unit is installed, as task install installs it.
@@ -177,6 +170,63 @@ func enable(ctx context.Context, conn *dbus.Conn) error {
 	}
 
 	return reload(ctx, conn)
+}
+
+// StartTransient runs argv as a transient user unit called name, as systemd-run --user does.
+// The program runs in a unit of its own, with the user manager's environment, so it outlives
+// gofi, and the unit goes once the program ends.
+//
+// Parameters:
+//   - ctx: bounds the bus connection and the call.
+//   - name: the unit's name, such as app-gofi-1.service.
+//   - description: what the unit runs, as systemctl shows it.
+//   - argv: the command line, its first word an absolute path.
+//
+// Returns:
+//   - error: the bus or manager failure.
+func (User) StartTransient(ctx context.Context, name, description string, argv []string) error {
+	conn, err := sessionbus.Connect(ctx)
+	if err != nil {
+		return fmt.Errorf("reach systemd: %w", err)
+	}
+
+	defer func() { _ = conn.Close() }()
+
+	return startTransient(ctx, conn, name, description, argv)
+}
+
+// startTransient asks the manager on conn to run argv as the transient unit name.
+//
+// Parameters:
+//   - ctx: bounds the call.
+//   - conn: the session bus.
+//   - name: the unit's name.
+//   - description: what the unit runs.
+//   - argv: the command line, its first word an absolute path.
+//
+// Returns:
+//   - error: the manager's failure.
+func startTransient(ctx context.Context, conn *dbus.Conn, name, description string, argv []string) error {
+	if len(argv) == 0 {
+		return fmt.Errorf("start %s: %w", name, ErrNoCommand)
+	}
+
+	properties := []unitProperty{
+		{Name: "Description", Value: dbus.MakeVariant(description)},
+		{Name: "ExecStart", Value: dbus.MakeVariant([]execCommand{{Path: argv[0], Argv: argv, IgnoreFailure: false}})},
+		{Name: "CollectMode", Value: dbus.MakeVariant(collectMode)},
+	}
+
+	var job dbus.ObjectPath
+
+	err := conn.Object(managerName, managerPath).CallWithContext(
+		ctx, managerInterface+".StartTransientUnit", 0, name, failMode, properties, []auxUnit{},
+	).Store(&job)
+	if err != nil {
+		return fmt.Errorf("start %s: %w", name, err)
+	}
+
+	return nil
 }
 
 // installed asks the manager on conn for the state of gofi's unit file.

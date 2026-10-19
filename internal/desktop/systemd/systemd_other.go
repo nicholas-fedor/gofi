@@ -63,3 +63,17 @@ func (User) Enable(context.Context) error {
 func (User) Disable(context.Context) error {
 	return ErrUnsupported
 }
+
+// StartTransient fails, since this system has no systemd user services.
+//
+// Parameters:
+//   - _: the context, unused.
+//   - _: the unit's name, unused.
+//   - _: the description, unused.
+//   - _: the command line, unused.
+//
+// Returns:
+//   - error: always [ErrUnsupported].
+func (User) StartTransient(context.Context, string, string, []string) error {
+	return ErrUnsupported
+}

@@ -23,6 +23,14 @@ import (
 //   - bool: whether a file holds the cover now.
 type ArtFinder func(source, album string) (string, bool)
 
+// App is gofi serve as the media controls raise and quit it.
+type App interface {
+	// Raise opens the TUI.
+	Raise(ctx context.Context) error
+	// Quit stops gofi serve.
+	Quit()
+}
+
 // Controller is the part of the playback controller the media controls watch and drive.
 type Controller interface {
 	Player

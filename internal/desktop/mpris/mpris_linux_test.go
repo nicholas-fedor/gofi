@@ -101,7 +101,7 @@ func TestServeInstanceName(t *testing.T) {
 
 	done := make(chan error, 1)
 
-	go func() { done <- serve(ctx, sessionbustest.Dial(t, address), f.ctrl, nil, nopLog()) }()
+	go func() { done <- serve(ctx, sessionbustest.Dial(t, address), f.ctrl, nil, nil, nopLog()) }()
 
 	instance := busName + ".instance" + strconv.Itoa(os.Getpid())
 	f.waitOwner(t, instance)
@@ -126,7 +126,7 @@ func TestServeFailures(t *testing.T) {
 		ctrl := mocks.NewMockController(t)
 		ctrl.EXPECT().Subscribe(mock.Anything).Return(nil, playback.ErrClosed)
 
-		err := serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nil, nopLog())
+		err := serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nil, nil, nopLog())
 		require.ErrorIs(t, err, playback.ErrClosed)
 	})
 
@@ -139,7 +139,7 @@ func TestServeFailures(t *testing.T) {
 		ctrl := mocks.NewMockController(t)
 		ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil)
 
-		require.NoError(t, serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nil, nopLog()))
+		require.NoError(t, serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nil, nil, nopLog()))
 	})
 
 	t.Run("closed connection", func(t *testing.T) {
@@ -150,7 +150,7 @@ func TestServeFailures(t *testing.T) {
 		conn := sessionbustest.Dial(t, address)
 		require.NoError(t, conn.Close())
 
-		require.Error(t, serve(ctx, conn, f.ctrl, nil, nopLog()))
+		require.Error(t, serve(ctx, conn, f.ctrl, nil, nil, nopLog()))
 
 		select {
 		case _, open := <-f.states:
@@ -171,7 +171,7 @@ func TestRun(t *testing.T) {
 
 	done := make(chan error, 1)
 
-	go func() { done <- Run(ctx, f.ctrl, nil, nopLog()) }()
+	go func() { done <- Run(ctx, f.ctrl, nil, nil, nopLog()) }()
 
 	f.waitOwner(t, busName)
 	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"))
@@ -191,6 +191,6 @@ func TestRun(t *testing.T) {
 func TestRunNoBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
-	err := Run(t.Context(), mocks.NewMockController(t), nil, nopLog())
+	err := Run(t.Context(), mocks.NewMockController(t), nil, nil, nopLog())
 	require.ErrorIs(t, err, sessionbus.ErrUnreachable)
 }

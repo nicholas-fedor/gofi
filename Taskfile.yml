@@ -20,6 +20,8 @@ vars:
     -X '{{.METADATA}}.CommitSHA={{.COMMIT_SHA}}'
     -X '{{.METADATA}}.BuildTime={{.BUILD_TIME}}'
   LINT_CONFIG: build/golangci-lint/golangci-lint.yaml
+  # The D-Bus structs keep the field order of their signatures, which betteralign would change.
+  BETTERALIGN_EXCLUDE: -exclude_files internal/desktop/systemd/wire_linux.go
   BETTERALIGN:
     sh: echo "$(go env GOPATH)/bin/betteralign"
   PKGS:
@@ -32,6 +34,8 @@ vars:
     sh: b="$(go env GOBIN)"; echo "${b:-$(go env GOPATH)/bin}"
   UNITDIR:
     sh: echo "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  ICONDIR:
+    sh: echo "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
   # The packaged unit names /usr/bin. A user install points it at BINDIR.
   RENDER: sed -e 's|/usr/bin/gofi|{{.BINDIR}}/gofi|g'
 
@@ -49,7 +53,7 @@ tasks:
       - go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/gofi{{exeExt}} .
 
   install:
-    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service on Linux"
+    desc: "Install gofi to $GOBIN (or $GOPATH/bin), with its systemd user service and icon on Linux"
     env:
       CGO_ENABLED: "0"
     cmds:
@@ -58,18 +62,22 @@ tasks:
         platforms: [linux]
       - cmd: '{{.RENDER}} build/package/systemd/gofi.service > "{{.UNITDIR}}/gofi.service"'
         platforms: [linux]
+      - cmd: mkdir -p "{{.ICONDIR}}" && cp -r build/package/icons/hicolor/. "{{.ICONDIR}}/"
+        platforms: [linux]
       - cmd: systemctl --user daemon-reload
         platforms: [linux]
       - cmd: systemctl --user try-restart gofi.service
         platforms: [linux]
 
   uninstall:
-    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service on Linux"
+    desc: "Remove gofi from $GOBIN (or $GOPATH/bin), with its systemd user service and icon on Linux"
     cmds:
       - cmd: systemctl --user disable --now gofi.service
         platforms: [linux]
         ignore_error: true
       - cmd: rm -f "{{.UNITDIR}}/gofi.service"
+        platforms: [linux]
+      - cmd: rm -f "{{.ICONDIR}}"/*/apps/gofi.png "{{.ICONDIR}}/scalable/apps/gofi.svg"
         platforms: [linux]
       - cmd: systemctl --user daemon-reload
         platforms: [linux]
@@ -112,7 +120,7 @@ tasks:
     desc: "Format code with golangci-lint fmt and align structs with betteralign"
     cmds:
       - golangci-lint fmt --config {{.LINT_CONFIG}} ./...
-      - "{{.BETTERALIGN}} -apply ./..."
+      - "{{.BETTERALIGN}} -apply {{.BETTERALIGN_EXCLUDE}} ./..."
 
   vet:
     desc: "Run go vet for the host and for every release OS without cgo"
@@ -157,7 +165,7 @@ tasks:
     cmds:
       - go mod tidy -diff
       - golangci-lint run --config {{.LINT_CONFIG}} ./...
-      - "{{.BETTERALIGN}} ./..."
+      - "{{.BETTERALIGN}} {{.BETTERALIGN_EXCLUDE}} ./..."
 
   e2e:
     desc: "Lint the e2e-tagged code, then run the end-to-end tests that drive gofi in a pseudo-terminal"

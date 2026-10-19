@@ -22,7 +22,8 @@ const integration = "media controls"
 //   - ctx: cancellation for the media controls.
 //   - ctrl: the controller to watch and drive.
 //   - art: finds the file of the current entry's cover, or nil to show none.
+//   - app: raises and quits gofi serve, or nil for a gofi that runs its own TUI.
 //   - log: receives the failures.
-func Follow(ctx context.Context, ctrl Controller, art ArtFinder, log *zerolog.Logger) {
-	sessionbus.LogStopped(log, integration, Run(ctx, ctrl, art, log))
+func Follow(ctx context.Context, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) {
+	sessionbus.LogStopped(log, integration, Run(ctx, ctrl, art, app, log))
 }

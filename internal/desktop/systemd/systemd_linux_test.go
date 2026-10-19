@@ -6,6 +6,7 @@ package systemd
 import (
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 
@@ -28,6 +29,23 @@ type fakeManager struct {
 	installed bool
 	// enabled reports whether the unit file is enabled.
 	enabled bool
+}
+
+// wireProperty is a transient unit's property as systemd's StartTransientUnit signature, (sv),
+// spells it, so the fake refuses properties in another order.
+type wireProperty struct {
+	// Name is the property's name.
+	Name string
+	// Value is the property's value.
+	Value dbus.Variant
+}
+
+// wireAux is an auxiliary unit as the signature, (sa(sv)), spells it.
+type wireAux struct {
+	// Name is the unit's name.
+	Name string
+	// Properties are its properties.
+	Properties []wireProperty
 }
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -78,6 +96,35 @@ func (f *fakeManager) DisableUnitFiles(files []string, runtime bool) ([]unitChan
 	f.record(fmt.Sprintf("DisableUnitFiles %v %t", files, runtime))
 
 	return []unitChange{{Kind: "unlink", File: "/wants/" + Unit, Target: ""}}, nil
+}
+
+// StartTransientUnit records the unit's name, its command and its other properties.
+func (f *fakeManager) StartTransientUnit(
+	name, mode string, properties []wireProperty, _ []wireAux,
+) (dbus.ObjectPath, *dbus.Error) {
+	call := "StartTransientUnit " + name + " " + mode
+
+	var callSb89 strings.Builder
+	for _, property := range properties {
+		if property.Name == "ExecStart" {
+			var commands []execCommand
+
+			if err := property.Value.Store(&commands); err != nil || len(commands) != 1 {
+				return "", dbus.NewError("org.freedesktop.DBus.Error.InvalidArgs", nil)
+			}
+
+			fmt.Fprintf(&callSb89, " %s %v", commands[0].Path, commands[0].Argv)
+
+			continue
+		}
+
+		fmt.Fprintf(&callSb89, " %s=%v", property.Name, property.Value.Value())
+	}
+	call += callSb89.String()
+
+	f.record(call)
+
+	return "/org/freedesktop/systemd1/job/2", nil
 }
 
 // Reload records the call.
@@ -175,6 +222,27 @@ func TestEnable(t *testing.T) {
 	require.Error(t, reload(t.Context(), empty))
 }
 
+// TestStartTransient covers running a command as a transient unit that goes once it ends, and
+// a command with nothing to run.
+func TestStartTransient(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
+	conn := sessionbustest.Dial(t, runManager(t, fake))
+
+	err := startTransient(t.Context(), conn, "app-gofi-1.service", "gofi", []string{"/usr/bin/konsole", "-e", "gofi"})
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"StartTransientUnit app-gofi-1.service fail Description=gofi /usr/bin/konsole [/usr/bin/konsole -e gofi] " +
+			"CollectMode=inactive-or-failed",
+	}, fake.made())
+
+	require.ErrorIs(t, startTransient(t.Context(), conn, "app-gofi-2.service", "gofi", nil), ErrNoCommand)
+	require.Error(t, startTransient(
+		t.Context(), sessionbustest.Dial(t, sessionbustest.Start(t)), "app-gofi-3.service", "gofi", []string{"/bin/true"},
+	))
+}
+
 // TestUser covers the user service on the bus the environment names, and no reachable bus.
 func TestUser(t *testing.T) {
 	fake := &fakeManager{calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
@@ -192,6 +260,7 @@ func TestUser(t *testing.T) {
 	assert.True(t, on)
 
 	require.NoError(t, User{}.Disable(t.Context()))
+	require.NoError(t, User{}.StartTransient(t.Context(), "app-gofi-1.service", "gofi", []string{"/bin/true"}))
 
 	on, err = User{}.Enabled(t.Context())
 	require.NoError(t, err)
@@ -204,6 +273,7 @@ func TestUser(t *testing.T) {
 	require.Error(t, User{}.Start(t.Context()))
 	require.Error(t, User{}.Enable(t.Context()))
 	require.Error(t, User{}.Disable(t.Context()))
+	require.Error(t, User{}.StartTransient(t.Context(), "app-gofi-2.service", "gofi", []string{"/bin/true"}))
 
 	_, err = User{}.Enabled(t.Context())
 	require.Error(t, err)

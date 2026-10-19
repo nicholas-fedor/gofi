@@ -1,6 +1,6 @@
 # gofi TUI design (v0.1, locked)
 
-The source of truth is the Penpot file **tui**. This directory is a read-only snapshot of it: PNG exports of every locked board in `screens/` and the colour tokens in `tokens.json`.
+The source of truth is the Penpot file **tui**. This directory is a read-only snapshot of it: PNG exports of every locked board in `screens/`, the colour tokens in `tokens.json`, and in `desktop/` the boards of page **09 Desktop**: the tray icon, its menu and tooltip, and the Plasma widget. Those are drawn as Plasma draws them, in Breeze Dark for reference, outside the cell grid and the theme tokens, since the desktop's own theme colours them.
 
 To change the design, change Penpot first, log it on the **99 Changelog** page, then re-export. Code follows the design, not the other way round.
 

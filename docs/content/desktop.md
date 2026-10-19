@@ -28,6 +28,8 @@ gofi still writes its own [log](/files/#logs). The service runs with the environ
 
 The TUI shows on one terminal at a time. Running `gofi` in a second terminal moves it there, and the first prints `gofi: open gofi: gofi opened in another terminal`. The TUI opens as you left it: the same view, cursor, open album and search, on whichever terminal opens it, while covers are drawn again for that terminal. Changes made while it was closed, such as a scan or a playlist edited with `gofi playlist`, show as it opens. To open it afresh each time instead, turn off **Reopen where you left off** in Settings › Desktop, or run `gofi config set ui.resume false`.
 
+From the desktop, the media controls' Raise opens the TUI too: gofi starts the terminal **Terminal** names in Settings › Desktop, or `desktop.terminal`, running `gofi`, as a systemd user unit of its own. The default, `xdg-terminal-exec`, opens your desktop's default terminal. Name another with its options, such as `konsole -e` or `kitty`, and gofi adds itself after them.
+
 Only the terminal and the variables that say what it draws, such as `TERM`, `COLORTERM` and `KITTY_WINDOW_ID`, pass to the service. With `--data-dir` or `GOFI_DATA_DIR`, `gofi` opens the TUI of a service already running on that directory, and never starts one.
 
 ## Media controls (MPRIS)
@@ -57,7 +59,8 @@ playerctl -p gofi metadata
 | Shuffle                      | Shuffle on or off                                                                                              |
 | LoopStatus                   | `None`, `Track` and `Playlist` are repeat off, one and all                                                     |
 | Metadata                     | Title, artist, album and length, the file's location for a local track, and the cover, once gofi has it cached |
-| OpenUri, Raise, Quit         | Not supported. OpenUri is refused, and gofi reports that it can neither raise nor quit                         |
+| Raise, Quit                  | For the background service, Raise opens the TUI in your terminal and Quit stops the service. A gofi that runs its own TUI reports that it can neither raise nor quit |
+| OpenUri                      | Not supported, and refused                                                                                     |
 
 While a station plays, the title is the song the station names, and the artist is the station.
 

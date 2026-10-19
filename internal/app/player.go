@@ -6,12 +6,16 @@ package app
 import (
 	"context"
 	"fmt"
+	"os"
 	"sync"
 
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/app/metadata"
 	"github.com/nicholas-fedor/gofi/internal/covers"
+	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
+	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
+	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -60,9 +64,9 @@ type frontend func(ctx context.Context, started *player) error
 type mode struct {
 	// events tell the TUI of the changes made outside it.
 	events *tui.Events
-	// host builds the host of the attached terminals' TUIs from the player's context and the
-	// started player, or is nil when the player runs its own TUI.
-	host func(ctx context.Context, started *player) *tui.Host
+	// stop stops gofi serve, which runs a TUI on each terminal that attaches, or is nil when the
+	// player runs its own TUI.
+	stop func()
 	// front runs in front of the player.
 	front frontend
 }
@@ -108,7 +112,15 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	// answered rather than finding no gofi.
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
-	follow(ctx, &wg, sess, ctrl, srcs, feed, art, log)
+	// gofi serve has the desktop's controls raise and quit it.
+	var app mpris.App
+
+	if run.stop != nil {
+		app = launcher.New(sess.Settings, systemd.User{}, launcher.Self(), os.Getenv("PATH"), run.stop)
+	}
+
+	follow(ctx, &wg, sess, ctrl, srcs, feed, log)
+	wg.Go(func() { mpris.Follow(ctx, ctrl, art.Path, app, log) })
 
 	started := &player{
 		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.FFmpeg, run.events, log),
@@ -117,8 +129,8 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 
 	var attacher ipc.Attacher
 
-	if run.host != nil {
-		attacher = run.host(ctx, started)
+	if run.stop != nil {
+		attacher = hostOf(ctx, started, run.stop)
 	}
 
 	srv := newServer(started, attacher)

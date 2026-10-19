@@ -25,7 +25,7 @@ import (
 // Returns:
 //   - error: the failures of the run and of closing the log and the session, joined.
 func play(ctx context.Context, dataDir, logLevel string) error {
-	return own(ctx, dataDir, logLevel, &mode{events: tui.NewEvents(), host: nil, front: runTUI})
+	return own(ctx, dataDir, logLevel, &mode{events: tui.NewEvents(), stop: nil, front: runTUI})
 }
 
 // serve owns a data directory and runs the player on it without a TUI of its own until ctx is
@@ -43,11 +43,7 @@ func serve(ctx context.Context, dataDir, logLevel string) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 
-	return own(ctx, dataDir, logLevel, &mode{
-		events: tui.NewDetachedEvents(),
-		host:   func(ctx context.Context, started *player) *tui.Host { return hostOf(ctx, started, stop) },
-		front:  waitForStop,
-	})
+	return own(ctx, dataDir, logLevel, &mode{events: tui.NewDetachedEvents(), stop: stop, front: waitForStop})
 }
 
 // own owns a data directory and runs the player on it as run says until its frontend returns.

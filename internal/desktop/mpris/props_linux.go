@@ -60,13 +60,17 @@ const (
 )
 
 // rootProps returns the properties of the org.mpris.MediaPlayer2 interface, which never change.
+// gofi serve can raise its TUI and quit, and a gofi that runs its own TUI can do neither.
+//
+// Parameters:
+//   - app: raises and quits gofi serve, or nil.
 //
 // Returns:
 //   - map[string]dbus.Variant: the properties by name.
-func rootProps() map[string]dbus.Variant {
+func rootProps(app App) map[string]dbus.Variant {
 	return map[string]dbus.Variant{
-		"CanQuit":             dbus.MakeVariant(false),
-		"CanRaise":            dbus.MakeVariant(false),
+		"CanQuit":             dbus.MakeVariant(app != nil),
+		"CanRaise":            dbus.MakeVariant(app != nil),
 		"HasTrackList":        dbus.MakeVariant(false),
 		"Identity":            dbus.MakeVariant(identity),
 		"SupportedUriSchemes": dbus.MakeVariant([]string{}),
