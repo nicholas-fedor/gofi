@@ -1,0 +1,60 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package theme
+
+import (
+	"testing"
+)
+
+// FuzzImport feeds arbitrary bytes to the theme importer, as a downloaded theme file can hold,
+// and checks that a theme it reads names a color for every token, encodes to gofi TOML that
+// reads back to the same theme, and goes through the contrast checks and adjustments.
+//
+// The seed corpus holds every built-in theme encoded, a Ghostty theme, a Base16 scheme and a
+// gofi theme with a color that does not parse.
+func FuzzImport(f *testing.F) {
+	themes, err := Builtin()
+	if err != nil {
+		f.Fatal(err)
+	}
+
+	for _, th := range themes {
+		f.Add(th.Encode())
+	}
+
+	f.Add([]byte("background = #1d2021\nforeground = #ebdbb2\npalette = 0=#282828\npalette = 1=#cc241d\n"))
+	f.Add([]byte("scheme: \"Ocean\"\nbase00: \"2b303b\"\nbase05: \"c0c5ce\"\nbase08: \"bf616a\"\n"))
+	f.Add([]byte("name = \"Bad\"\nappearance = \"dark\"\n[colors]\nbackground = \"#zzzzzz\"\n"))
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		th, _, err := parseAny(data)
+		if err != nil {
+			return
+		}
+
+		for _, tok := range Tokens() {
+			if _, ok := th.colors[tok]; !ok {
+				t.Fatalf("read a theme without %s", tok)
+			}
+		}
+
+		again, err := Parse(th.ID, th.Encode())
+		if err != nil {
+			t.Fatalf("the encoded theme does not read back: %v\n%s", err, th.Encode())
+		}
+
+		if again.Name != th.Name || again.Appearance != th.Appearance {
+			t.Fatalf("read back %q %v as %q %v", th.Name, th.Appearance, again.Name, again.Appearance)
+		}
+
+		for _, tok := range Tokens() {
+			if again.Color(tok) != th.Color(tok) {
+				t.Fatalf("read %s back as %v, not %v", tok, again.Color(tok), th.Color(tok))
+			}
+		}
+
+		adjusted, _ := Adjust(th)
+		_ = Unmet(adjusted)
+	})
+}
