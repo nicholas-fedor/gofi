@@ -110,7 +110,7 @@ func dropped(first, end int, err error) *droppedBody {
 	return &droppedBody{data: bytes.NewReader(file[first:end]), err: err, closed: false}
 }
 
-// partial returns a 206 response with body for the bytes from first to the end of file.
+// partialResponse returns a 206 response with body for the bytes from first to the end of file.
 //
 // Parameters:
 //   - first: the first byte.
@@ -118,7 +118,7 @@ func dropped(first, end int, err error) *droppedBody {
 //
 // Returns:
 //   - *http.Response: the response.
-func partial(first int, body io.ReadCloser) *http.Response {
+func partialResponse(first int, body io.ReadCloser) *http.Response {
 	header := http.Header{}
 	header.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", first, len(file)-1, len(file)))
 
@@ -142,10 +142,10 @@ func TestResumingResumes(t *testing.T) {
 	refetch := func(_ context.Context, at int64) (*http.Response, error) {
 		asked = append(asked, at)
 		if at == 10 {
-			return partial(10, second), nil
+			return partialResponse(10, second), nil
 		}
 
-		return partial(int(at), dropped(int(at), len(file), nil)), nil
+		return partialResponse(int(at), dropped(int(at), len(file), nil)), nil
 	}
 
 	reader := NewResuming(ctx, first, 0, refetch)
@@ -177,7 +177,7 @@ func TestResumingStartsPartway(t *testing.T) {
 	refetch := func(_ context.Context, at int64) (*http.Response, error) {
 		asked = at
 
-		return partial(int(at), dropped(int(at), len(file), nil)), nil
+		return partialResponse(int(at), dropped(int(at), len(file), nil)), nil
 	}
 
 	got, err := io.ReadAll(NewResuming(t.Context(), dropped(20, 25, errDropped), 20, refetch))
@@ -212,7 +212,7 @@ func TestResumingRefusals(t *testing.T) {
 		{
 			name: "another byte", want: ErrNoRanges,
 			refetch: func(context.Context, int64) (*http.Response, error) {
-				return partial(3, dropped(3, len(file), nil)), nil
+				return partialResponse(3, dropped(3, len(file), nil)), nil
 			},
 		},
 	}
@@ -262,7 +262,7 @@ func TestResumingGivesUp(t *testing.T) {
 		refetch := func(_ context.Context, at int64) (*http.Response, error) {
 			asks++
 
-			return partial(int(at), dropped(int(at), int(at), errDropped)), nil
+			return partialResponse(int(at), dropped(int(at), int(at), errDropped)), nil
 		}
 
 		_, err := io.ReadAll(NewResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch))
@@ -276,10 +276,10 @@ func TestResumingGivesUp(t *testing.T) {
 			// Every connection brings one byte and drops, so the count starts again each time.
 			end := min(int(at)+1, len(file))
 			if end == len(file) {
-				return partial(int(at), dropped(int(at), end, nil)), nil
+				return partialResponse(int(at), dropped(int(at), end, nil)), nil
 			}
 
-			return partial(int(at), dropped(int(at), end, errDropped)), nil
+			return partialResponse(int(at), dropped(int(at), end, errDropped)), nil
 		}
 
 		got, err := io.ReadAll(NewResuming(t.Context(), dropped(0, 1, errDropped), 0, refetch))
@@ -345,7 +345,7 @@ func TestResumingSwapAfterClose(t *testing.T) {
 	refetch := func(_ context.Context, at int64) (*http.Response, error) {
 		require.NoError(t, reader.Close())
 
-		return partial(int(at), late), nil
+		return partialResponse(int(at), late), nil
 	}
 
 	reader = NewResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch)
