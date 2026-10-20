@@ -14,14 +14,15 @@ import (
 )
 
 const (
-	// maxSize is the log size at which the next start rotates it.
+	// maxSize is the log size past which the log is moved aside and started anew.
 	maxSize = 5 << 20
 	// fileMode keeps the log private, since it can name files and servers.
 	fileMode = 0o600
 )
 
-// Open opens the log file at path for appending, after moving it to path.1 when it is larger
-// than 5 MB. The returned closer closes the file.
+// Open opens the log file at path for appending. Whenever it grows past 5 MB, at the start or
+// while gofi runs, it moves to path.1, replacing the one before, and starts anew. The returned
+// closer closes the file.
 //
 // Params:
 //   - path: the log file.
@@ -35,14 +36,9 @@ func Open(path, level string) (zerolog.Logger, io.Closer, error) {
 		return zerolog.Nop(), nil, fmt.Errorf("open log: %w", err)
 	}
 
-	err = rotate(path)
+	file, err := openRotating(path)
 	if err != nil {
 		return zerolog.Nop(), nil, err
-	}
-
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, fileMode)
-	if err != nil {
-		return zerolog.Nop(), nil, fmt.Errorf("open log: %w", err)
 	}
 
 	logger := zerolog.New(file).Level(parsed).With().Timestamp().Logger()
