@@ -6,7 +6,6 @@ package hls
 import (
 	"cmp"
 	"fmt"
-	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -67,6 +66,9 @@ type mediaTag func(p *mediaParser, value string) error
 
 // Values of the EXT-X-KEY and EXT-X-MAP tags.
 const (
+	// maxSegmentSeconds is the longest a segment or a target duration may be, a day, far past
+	// any real stream's seconds and short of what a duration overflows at.
+	maxSegmentSeconds = 24 * 60 * 60
 	// keyMethod is the attribute that names the encryption.
 	keyMethod = "METHOD"
 	// keyNone is the method of segments that are not encrypted.
@@ -244,8 +246,9 @@ func initSection(uri *url.URL, span string) (segment, error) {
 func (p *mediaParser) inf(value string) error {
 	durationText, title, _ := strings.Cut(value, ",")
 
+	// The comparisons refuse NaN too, and the bound keeps the duration from overflowing.
 	seconds, err := strconv.ParseFloat(strings.TrimSpace(durationText), 64)
-	if err != nil || seconds < 0 || math.IsInf(seconds, 0) {
+	if err != nil || !(seconds >= 0 && seconds <= maxSegmentSeconds) {
 		return fmt.Errorf("%w: segment duration %q", ErrBadPlaylist, durationText)
 	}
 
@@ -348,7 +351,7 @@ func (*mediaParser) skip(string) error {
 //   - error: [ErrBadPlaylist] for a duration that does not parse.
 func (p *mediaParser) targetDuration(value string) error {
 	seconds, err := strconv.Atoi(strings.TrimSpace(value))
-	if err != nil || seconds <= 0 {
+	if err != nil || seconds <= 0 || seconds > maxSegmentSeconds {
 		return fmt.Errorf("%w: target duration %q", ErrBadPlaylist, value)
 	}
 

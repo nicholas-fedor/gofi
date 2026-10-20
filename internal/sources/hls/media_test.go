@@ -146,6 +146,8 @@ func TestParseMediaRefuses(t *testing.T) {
 		},
 		{name: "no extinf", body: "a.ts\n", err: ErrBadPlaylist},
 		{name: "bad duration", body: "#EXTINF:six,\na.ts\n", err: ErrBadPlaylist},
+		{name: "overflowing duration", body: "#EXTINF:9227000000,\na.ts\n", err: ErrBadPlaylist},
+		{name: "not a number", body: "#EXTINF:NaN,\na.ts\n", err: ErrBadPlaylist},
 		{name: "bad range", body: "#EXTINF:6,\n#EXT-X-BYTERANGE:x@1\na.ts\n", err: ErrBadPlaylist},
 		{name: "bad offset", body: "#EXTINF:6,\n#EXT-X-BYTERANGE:10@x\na.ts\n", err: ErrBadPlaylist},
 		{name: "late sequence", body: "#EXTINF:6,\na.ts\n#EXT-X-MEDIA-SEQUENCE:4\n", err: ErrBadPlaylist},
