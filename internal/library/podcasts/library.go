@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -53,6 +54,10 @@ type Refreshed struct {
 	// Changed reports whether the server sent the feed, rather than saying it had not changed.
 	Changed bool
 }
+
+// maxEpisodes is the most episodes a podcast keeps from its feed, the newest, beside every
+// episode the user started or finished.
+const maxEpisodes = 5000
 
 // NewLibrary returns a library of the podcasts in db, which fetches their feeds with client. It
 // has no secrets store, so it refuses private feeds until [Library.UseSecrets] names one.
@@ -282,8 +287,9 @@ func (l *Library) save(
 		return 0, fmt.Errorf("count episodes: %w", err)
 	}
 
-	for i := range got.episodes {
-		err = upsertEpisode(ctx, tx, id, &got.episodes[i])
+	episodes := newest(got.episodes, maxEpisodes)
+	for i := range episodes {
+		err = upsertEpisode(ctx, tx, id, &episodes[i])
 		if err != nil {
 			return 0, err
 		}
@@ -294,7 +300,36 @@ func (l *Library) save(
 		return 0, fmt.Errorf("count episodes: %w", err)
 	}
 
+	// A feed may change its episodes' GUIDs on every refresh, so only the newest are kept, with
+	// every episode the user started or finished.
+	_, err = tx.ExecContext(ctx, `DELETE FROM episodes WHERE podcast_id = ? AND position_ms = 0 AND finished = 0
+		AND id NOT IN (SELECT id FROM episodes WHERE podcast_id = ? ORDER BY published DESC, id DESC LIMIT ?)`,
+		id, id, maxEpisodes)
+	if err != nil {
+		return 0, fmt.Errorf("prune episodes: %w", err)
+	}
+
 	return after - before, nil
+}
+
+// newest returns the newest limit episodes, by when they were published, or all of them when
+// there are no more.
+//
+// Parameters:
+//   - episodes: the episodes.
+//   - limit: the most to return.
+//
+// Returns:
+//   - []Episode: the newest episodes, in no particular order.
+func newest(episodes []Episode, limit int) []Episode {
+	if len(episodes) <= limit {
+		return episodes
+	}
+
+	sorted := slices.Clone(episodes)
+	slices.SortStableFunc(sorted, func(a, b Episode) int { return b.Published.Compare(a.Published) })
+
+	return sorted[:limit]
 }
 
 // upsertEpisode adds an episode, or updates the one with its GUID, keeping how far the user

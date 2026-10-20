@@ -51,6 +51,14 @@ const (
 	feedTimeout = time.Minute
 	// maxFeed is the most bytes of a feed read.
 	maxFeed = 32 << 20
+	// cdataStart opens a CDATA section.
+	cdataStart = "<![CDATA["
+	// cdataEnd closes a CDATA section.
+	cdataEnd = "]]>"
+	// maxTags is the most tags a feed may hold. The parser keeps maps for every element it does
+	// not know, so a feed of tiny empty elements would take far more memory than its bytes. A
+	// feed of thousands of episodes holds a few hundred thousand tags.
+	maxTags = 1 << 20
 	// userAgent names gofi to feed servers.
 	userAgent = "gofi"
 	// acceptFeeds is the Accept header of a feed request.
@@ -103,13 +111,9 @@ func fetchFeed(
 		return fetched{}, fmt.Errorf("%w: HTTP %d", ErrFeedRefused, resp.StatusCode)
 	}
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxFeed+1))
+	body, err := readFeed(resp.Body, redact)
 	if err != nil {
-		return fetched{}, fmt.Errorf("read feed: %w", redact(err))
-	}
-
-	if len(body) > maxFeed {
-		return fetched{}, fmt.Errorf("%w: the feed is over %d bytes", ErrNotFeed, maxFeed)
+		return fetched{}, err
 	}
 
 	parsed, err := parseFeed(bytes.NewReader(body))
@@ -157,6 +161,69 @@ func feedRequest(
 	}
 
 	return req, nil
+}
+
+// readFeed reads a feed's body, refusing one over [maxFeed] bytes or [maxTags] tags.
+//
+// Parameters:
+//   - body: the response body.
+//   - redact: keeps credentials out of a read error.
+//
+// Returns:
+//   - []byte: the feed.
+//   - error: [ErrNotFeed] for a feed too large, or the read failure.
+func readFeed(body io.Reader, redact func(error) error) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(body, maxFeed+1))
+	if err != nil {
+		return nil, fmt.Errorf("read feed: %w", redact(err))
+	}
+
+	if len(data) > maxFeed {
+		return nil, fmt.Errorf("%w: the feed is over %d bytes", ErrNotFeed, maxFeed)
+	}
+
+	if countTags(data) > maxTags {
+		return nil, fmt.Errorf("%w: the feed holds over %d tags", ErrNotFeed, maxTags)
+	}
+
+	return data, nil
+}
+
+// countTags counts the tags of an XML document without parsing it: every "<" outside a CDATA
+// section, since text escapes its own. The show notes many feeds hold in CDATA sections cost the
+// parser nothing, so their tags are not counted.
+//
+// Parameters:
+//   - body: the document.
+//
+// Returns:
+//   - int: the tags.
+func countTags(body []byte) int {
+	count := 0
+
+	for {
+		at := bytes.IndexByte(body, '<')
+		if at < 0 {
+			return count
+		}
+
+		body = body[at:]
+
+		if bytes.HasPrefix(body, []byte(cdataStart)) {
+			end := bytes.Index(body, []byte(cdataEnd))
+			if end < 0 {
+				return count
+			}
+
+			body = body[end+len(cdataEnd):]
+
+			continue
+		}
+
+		count++
+
+		body = body[1:]
+	}
 }
 
 // parseFeed parses an RSS or Atom feed with its iTunes tags, keeping the items that have audio.

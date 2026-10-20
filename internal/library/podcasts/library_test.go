@@ -4,6 +4,8 @@
 package podcasts
 
 import (
+	"database/sql"
+	"fmt"
 	"net/http"
 	"slices"
 	"testing"
@@ -219,4 +221,56 @@ func TestHostOf(t *testing.T) {
 	_, podcast := addFeed(t, db, feeds)
 
 	assert.Equal(t, feeds.server.Listener.Addr().String(), podcast.Title)
+}
+
+// TestSaveKeepsNewest covers a feed with more episodes than a podcast keeps: the newest are
+// kept, the added count counts them, and an older episode the user started stays.
+func TestSaveKeepsNewest(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	lib, podcast := addFeed(t, db, newFeedServer(t, rssFeed))
+
+	var started int
+
+	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "UPDATE episodes SET position_ms = 1000 WHERE podcast_id = ?", podcast.ID)
+		if err != nil {
+			return err
+		}
+
+		return tx.QueryRowContext(ctx, "SELECT count(*) FROM episodes WHERE podcast_id = ?", podcast.ID).
+			Scan(&started)
+	}))
+	require.Positive(t, started)
+
+	got := &feed{title: "Big", author: "", image: "", episodes: nil}
+	base := time.Date(2030, time.January, 1, 0, 0, 0, 0, time.UTC)
+
+	for i := range maxEpisodes + 10 {
+		got.episodes = append(got.episodes, Episode{
+			GUID: fmt.Sprintf("big-%d", i), Title: fmt.Sprintf("Episode %d", i),
+			Published: base.Add(time.Duration(i) * time.Hour), EnclosureURL: fmt.Sprintf("https://example.com/%d.mp3", i),
+		})
+	}
+
+	var added int
+
+	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
+		var err error
+
+		added, err = lib.save(ctx, tx, podcast.ID, got, Validators{}, "")
+
+		return err
+	}))
+	assert.Equal(t, maxEpisodes, added)
+
+	var kept, oldest int
+
+	require.NoError(t, db.Read().QueryRowContext(ctx,
+		"SELECT count(*), min(CASE WHEN guid LIKE 'big-%' THEN CAST(substr(guid, 5) AS INTEGER) END) FROM episodes "+
+			"WHERE podcast_id = ?", podcast.ID).Scan(&kept, &oldest))
+	assert.Equal(t, maxEpisodes+started, kept, "the newest and the started ones")
+	assert.Equal(t, 10, oldest, "the oldest new episodes are dropped")
 }

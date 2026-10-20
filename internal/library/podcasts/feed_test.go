@@ -97,10 +97,27 @@ func TestParseFeedRefuses(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFeed)
 }
 
+// TestCountTags covers counting the tags of a feed, with the tags inside CDATA sections and an
+// unclosed one left out.
+func TestCountTags(t *testing.T) {
+	t.Parallel()
+
+	for doc, want := range map[string]int{
+		"":                      0,
+		"<rss><channel/></rss>": 3,
+		"<d><![CDATA[<p>notes</p><b>x</b>]]></d>":   2,
+		"<d>a &lt; b</d>":                           2,
+		"<d><![CDATA[<p>never closed":               1,
+		"<a><![CDATA[]]><![CDATA[<x>]]></a><b></b>": 4,
+	} {
+		assert.Equal(t, want, countTags([]byte(doc)), doc)
+	}
+}
+
 // TestFetchFeed covers fetching a feed: a first fetch sends no validators and keeps the ones the
 // server sends, a fetch with them back gets no feed when it has not changed, a feed over the
-// size limit is refused, and so is a server that says a feed fetched without validators did not
-// change, since there is no feed to fall back on.
+// size or tag limit is refused, and so is a server that says a feed fetched without validators
+// did not change, since there is no feed to fall back on.
 func TestFetchFeed(t *testing.T) {
 	t.Parallel()
 
@@ -125,6 +142,16 @@ func TestFetchFeed(t *testing.T) {
 
 	_, err = fetchFeed(t.Context(), client, huge.URL, none, httpx.Redact)
 	require.ErrorIs(t, err, ErrNotFeed)
+
+	tags := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`<rss xmlns:x="x"><channel>`))
+		_, _ = w.Write(bytes.Repeat([]byte(`<x:a/>`), maxTags))
+	}))
+	t.Cleanup(tags.Close)
+
+	_, err = fetchFeed(t.Context(), client, tags.URL, none, httpx.Redact)
+	require.ErrorIs(t, err, ErrNotFeed)
+	require.ErrorContains(t, err, "tags")
 
 	unchanged := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotModified)
