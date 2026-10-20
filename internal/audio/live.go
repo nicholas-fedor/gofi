@@ -319,7 +319,7 @@ func (l *Live) streamer(dec *Decoded) beep.Streamer {
 		return dec.Stream
 	}
 
-	return beep.Resample(resampleQuality, dec.Format.SampleRate, l.format.SampleRate, dec.Stream)
+	return newResampler(dec.Format.SampleRate, l.format.SampleRate, dec.Stream)
 }
 
 // use makes feed the connection Close ends, unless the stream is closing, in which case it

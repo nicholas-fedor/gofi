@@ -66,7 +66,7 @@ type Engine struct {
 const (
 	// chunkFrames bounds how many frames are produced per lock hold on the audio goroutine.
 	chunkFrames = 1024
-	// resampleQuality is the beep resampler quality (interpolation points per side).
+	// resampleQuality is how many points each side of a frame the resampler interpolates over.
 	resampleQuality = 4
 )
 
@@ -312,5 +312,5 @@ func (e *Engine) prepare(track *Track) {
 		return
 	}
 
-	track.streamer = beep.Resample(resampleQuality, from, beep.SampleRate(e.rate), track.dec.Stream)
+	track.streamer = newResampler(from, beep.SampleRate(e.rate), track.dec.Stream)
 }
