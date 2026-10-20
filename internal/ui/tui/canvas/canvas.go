@@ -78,9 +78,30 @@ func New(width, height int, style Style) *Canvas {
 //   - h: the height in cells.
 //   - style: the style of the filled cells.
 func (c *Canvas) Fill(x, y, w, h int, style Style) {
-	for row := max(y, 0); row < min(y+h, c.height); row++ {
-		for col := max(x, 0); col < min(x+w, c.width); col++ {
-			c.put(col, row, cell{text: " ", style: style})
+	left, right := max(x, 0), min(x+w, c.width)
+	top, bottom := max(y, 0), min(y+h, c.height)
+
+	if left >= right {
+		return
+	}
+
+	blank := cell{text: " ", style: style}
+
+	for row := top; row < bottom; row++ {
+		line := c.cells[row*c.width : (row+1)*c.width]
+
+		// Only the edges can split a wide grapheme, as put would see it: a continuation at the
+		// left edge loses its start, and one past the right edge is orphaned.
+		if left > 0 && line[left].text == "" {
+			line[left-1].text = " "
+		}
+
+		if right < c.width && line[right].text == "" {
+			line[right].text = " "
+		}
+
+		for col := left; col < right; col++ {
+			line[col] = blank
 		}
 	}
 }

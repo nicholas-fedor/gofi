@@ -44,11 +44,11 @@ func browsingModel(t *testing.T, browsers ...*fakeBrowser) (*Model, *mocks.MockC
 // until no command is left. It unpacks batches, as the program would.
 //
 // Parameters:
-//   - t: the test.
+//   - tb: the test or benchmark.
 //   - m: the model that receives the messages.
 //   - cmd: the first command, or nil.
-func drain(t *testing.T, m *Model, cmd tea.Cmd) {
-	t.Helper()
+func drain(tb testing.TB, m *Model, cmd tea.Cmd) {
+	tb.Helper()
 
 	queue := []tea.Cmd{cmd}
 

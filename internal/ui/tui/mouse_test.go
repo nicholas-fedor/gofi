@@ -77,6 +77,28 @@ func TestMouseSetting(t *testing.T) {
 	assert.Equal(t, 1, on.m.view.albums.Cursor(), "a click with the mouse on selects the row")
 }
 
+// TestViewKeepsFrame covers View rendering the frame the last update drew to keep its zones,
+// which matches drawing it again, drawing a frame of its own when the update drew none, and a
+// model that opens again drawing its first frame anew.
+func TestViewKeepsFrame(t *testing.T) {
+	t.Parallel()
+
+	on := newMouseRig(t, 120, 36)
+	require.NotNil(t, on.m.drawn, "the update kept the frame it drew")
+	assert.Equal(t, on.m.frame().Render(), on.m.View().Content)
+
+	on.m.Init()
+	assert.Nil(t, on.m.drawn, "a model that opens again draws anew")
+	assert.Equal(t, on.m.frame().Render(), on.m.View().Content)
+
+	off := newMouseRig(t, 120, 36)
+	off.m.opts.Mouse = false
+
+	drain(t, off.m, send(off.m, tea.WindowSizeMsg{Width: 120, Height: 36}))
+	assert.Nil(t, off.m.drawn, "with the mouse off and no sixel, the update draws no frame")
+	assert.Equal(t, off.m.frame().Render(), off.m.View().Content)
+}
+
 // TestDoubleClick covers the double-click: a second click on the same row within 400 ms opens
 // it, a second click after that only selects, and a click on another row in between keeps the
 // next one from pairing.

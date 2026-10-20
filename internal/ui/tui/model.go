@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -58,6 +59,9 @@ type Model struct {
 	sixel artwork.SixelPainter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
+	// drawn is the frame the last update drew to keep its zones and pictures, which View
+	// renders rather than drawing it again, or nil when the update drew none.
+	drawn *canvas.Canvas
 	// view is the state of the TUI itself.
 	view view
 	// state is the latest playback snapshot.
@@ -115,6 +119,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		view:     newView(opts),
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
+		drawn:    nil,
 		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
 		unmuted:  0,
 		width:    0,
@@ -157,6 +162,9 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 //   - tea.Cmd: the background color request, the warnings' timers and the counts, or nil.
 func (m *Model) Init() tea.Cmd {
 	var warnings tea.Cmd
+
+	// A model that opens again draws its first frame for the terminal it opens on.
+	m.drawn = nil
 
 	if !m.started {
 		m.started = true
@@ -239,13 +247,19 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	)
 }
 
-// View draws the current frame. It changes nothing: the update loop keeps the frame's zones.
+// View draws the current frame: the one the last update drew, or else a new one. It changes
+// nothing: the update loop keeps the frame's zones.
 //
 // Returns:
 //   - tea.View: the frame in the alternate screen, with the window title, and with the mouse
 //     in cell motion mode while ui.mouse is on.
 func (m *Model) View() tea.View {
-	out := tea.NewView(m.frame().Render())
+	frame := m.drawn
+	if frame == nil {
+		frame = m.frame()
+	}
+
+	out := tea.NewView(frame.Render())
 
 	out.AltScreen = true
 	out.WindowTitle = appName

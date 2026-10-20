@@ -65,7 +65,8 @@ func TestNegativeX(t *testing.T) {
 	assert.Equal(t, "cdef", c.Plain())
 }
 
-// TestFill covers Fill blanking a rectangle and clipping it to the canvas.
+// TestFill covers Fill blanking a rectangle and clipping it to the canvas, and the wide chars it
+// cuts at either edge becoming spaces.
 func TestFill(t *testing.T) {
 	t.Parallel()
 
@@ -75,6 +76,15 @@ func TestFill(t *testing.T) {
 	c.Text(0, 0, "abcd", Style{}, -1)
 	c.Fill(1, 0, 2, 5, Style{BG: red})
 	assert.Equal(t, "a  d\n    ", c.Plain())
+
+	c.Fill(-3, 0, 2, 1, Style{BG: red})
+	c.Fill(5, 0, 2, 1, Style{BG: red})
+	assert.Equal(t, "a  d\n    ", c.Plain(), "a rectangle outside the canvas fills nothing")
+
+	wide := New(6, 1, Style{})
+	wide.Text(0, 0, "夜に駆", Style{}, -1)
+	wide.Fill(1, 0, 2, 1, Style{BG: red})
+	assert.Equal(t, "    駆", wide.Plain(), "the wide chars cut at both edges become spaces")
 }
 
 // TestRenderEmitsStyleChanges covers Render emitting one SGR sequence per run of equal

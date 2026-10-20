@@ -97,17 +97,17 @@ func lineup(t *testing.T, n int) []Source {
 // in order. A mock controller with no expectations drives it.
 //
 // Parameters:
-//   - t: the test.
+//   - tb: the test or benchmark.
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
 //   - *Model: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func modelOver(t *testing.T, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
-	t.Helper()
+func modelOver(tb testing.TB, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
+	tb.Helper()
 
 	themes, err := theme.Builtin()
-	require.NoError(t, err)
+	require.NoError(tb, err)
 
 	srcs := make([]Source, 0, len(browsers))
 	for i, browser := range browsers {
@@ -122,8 +122,8 @@ func modelOver(t *testing.T, browsers ...sources.Browser) (*Model, *mocks.MockCo
 		})
 	}
 
-	ctrl := mocks.NewMockControls(t)
-	m := newModel(t.Context(), ctrl, &modelOptions{
+	ctrl := mocks.NewMockControls(tb)
+	m := newModel(tb.Context(), ctrl, &modelOptions{
 		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 	})
 
@@ -134,7 +134,7 @@ func modelOver(t *testing.T, browsers ...sources.Browser) (*Model, *mocks.MockCo
 // asks for landed.
 //
 // Parameters:
-//   - t: the test.
+//   - tb: the test or benchmark.
 //   - width: the window width.
 //   - height: the window height.
 //   - browsers: the browsers of the sources, in display order.
@@ -142,13 +142,13 @@ func modelOver(t *testing.T, browsers ...sources.Browser) (*Model, *mocks.MockCo
 // Returns:
 //   - *Model: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func tabsModel(t *testing.T, width, height int, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
-	t.Helper()
+func tabsModel(tb testing.TB, width, height int, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
+	tb.Helper()
 
-	m, ctrl := modelOver(t, browsers...)
+	m, ctrl := modelOver(tb, browsers...)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: width, Height: height})
-	drain(t, m, cmd)
+	drain(tb, m, cmd)
 
 	return m, ctrl
 }

@@ -97,13 +97,15 @@ func (m *Model) frame() *canvas.Canvas {
 }
 
 // keepZones keeps what the next messages need of the frame the model now draws: its zones,
-// which the next mouse message is looked up in, and the sixel images it places. While ui.mouse
+// which the next mouse message is looked up in, and the sixel images it places. It keeps the
+// frame too, for View to render. While ui.mouse
 // is off, no mouse message comes and no zone is kept, and while covers draw otherwise than as
 // sixel, the frame places no image.
 func (m *Model) keepZones() {
 	sixel := m.view.artwork.Protocol() == graphics.Sixel
 
 	m.pointer.zones = nil
+	m.drawn = nil
 	m.sixel.Show(nil)
 
 	if !m.opts.Mouse && !sixel {
@@ -111,6 +113,8 @@ func (m *Model) keepZones() {
 	}
 
 	cv := m.frame()
+
+	m.drawn = cv
 
 	if m.opts.Mouse {
 		m.pointer.zones = cv.Zones()
