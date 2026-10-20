@@ -9,16 +9,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
-// The ORDER BY terms of the album orders. Each ends with [albumOrder], so every page of a
-// listing is stable. Names compare ignoring ASCII case, and then exactly.
+// The ORDER BY terms of the album orders, over the albums table. Each ends with
+// [artistOrder], so every page of a listing is stable. Names compare ignoring ASCII case, and
+// then exactly.
 const (
+	// artistOrder lists the albums by artist and then title.
+	artistOrder = "a.who COLLATE NOCASE, a.album COLLATE NOCASE, a.who, a.album"
 	// addedOrder lists the albums with the latest change to any of their files first.
-	addedOrder = "MAX(t.mtime) DESC, " + albumOrder
+	addedOrder = "a.added DESC, " + artistOrder
 	// nameOrder lists the albums by title.
-	nameOrder = "t.album COLLATE NOCASE, t.album, " + albumOrder
+	nameOrder = "a.album COLLATE NOCASE, a.album, " + artistOrder
 	// yearOrder lists the albums by the latest year of their tracks, the year an album carries,
 	// oldest first and then by title. Albums without a year have year 0, so they come first.
-	yearOrder = "MAX(t.year), " + nameOrder
+	yearOrder = "a.year, " + nameOrder
 )
 
 // AlbumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
@@ -47,7 +50,7 @@ func albumOrderBy(sort sources.AlbumSort) (string, error) {
 	case sources.SortName:
 		return nameOrder, nil
 	case sources.SortArtist:
-		return albumOrder, nil
+		return artistOrder, nil
 	case sources.SortYear:
 		return yearOrder, nil
 	default:

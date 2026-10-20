@@ -169,7 +169,7 @@ func TestAlbumOrderBy(t *testing.T) {
 	for _, sort := range AlbumSorts() {
 		order, err := albumOrderBy(sort)
 		require.NoError(t, err, sort.String())
-		assert.Contains(t, order, albumOrder, sort.String())
+		assert.Contains(t, order, artistOrder, sort.String())
 	}
 
 	_, err := albumOrderBy(sources.SortPlays)

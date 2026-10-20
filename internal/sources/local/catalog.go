@@ -139,12 +139,11 @@ func (c *Catalog) Albums(ctx context.Context, query sources.AlbumQuery) (sources
 
 	filter, args := albumFilter(query.Artist)
 
-	// The window count runs over the groups before LIMIT applies, so it counts the listing.
+	// The window count runs over the albums before LIMIT applies, so it counts the listing.
 	rows, err := c.db.Read().QueryContext(ctx, `
-		SELECT `+albumArtist+` AS who, t.album, `+albumTotals+`, COUNT(*) OVER ()
-		FROM tracks t
+		SELECT a.who, a.album, a.year, a.tracks, a.duration_ms, a.genre, a.added, COUNT(*) OVER ()
+		FROM albums a
 		WHERE `+filter+`
-		GROUP BY who, t.album
 		ORDER BY `+order+`
 		LIMIT ? OFFSET ?`, append(args, query.Limit, query.Offset)...)
 	if err != nil {
@@ -218,7 +217,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]sources.Album, 
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - filter: the condition that selects the listing's tracks, from [albumFilter].
+//   - filter: the condition that selects the listing's albums, from [albumFilter].
 //   - args: the arguments of filter.
 //
 // Returns:
@@ -227,10 +226,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]sources.Album, 
 func (c *Catalog) countAlbums(ctx context.Context, filter string, args []any) (int, error) {
 	var total int
 
-	err := c.db.Read().QueryRowContext(ctx, `
-		SELECT COUNT(*) FROM (
-			SELECT 1 FROM tracks t WHERE `+filter+` GROUP BY `+albumArtist+`, t.album
-		)`, args...).Scan(&total)
+	err := c.db.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM albums a WHERE `+filter, args...).Scan(&total)
 	if err != nil {
 		return 0, fmt.Errorf("count albums: %w", err)
 	}
@@ -282,10 +278,10 @@ func (c *Catalog) sourceTracks(tracks []Track) []sources.Track {
 //   - []any: the arguments of the condition.
 func albumFilter(artist string) (string, []any) {
 	if artist == "" {
-		return "t.album != ''", nil
+		return "a.album != ''", nil
 	}
 
-	return "t.album != '' AND " + byArtist, []any{artist, artist}
+	return "a.album != '' AND a.who = ?", []any{artist}
 }
 
 // albumRef returns the ref of an album: its artist and its title, joined by [albumRefSep].

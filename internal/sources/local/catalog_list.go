@@ -15,7 +15,7 @@ const (
 	// listedArtist selects the tracks that file an album under a named artist. The artist
 	// listing leaves out artists without albums, whose album listing would be empty, and the
 	// empty name, which [sources.AlbumQuery] takes to mean every album.
-	listedArtist = "t.album != '' AND " + albumArtist + " != ''"
+	listedArtist = "a.album != '' AND a.who != ''"
 	// trackTotal selects how many local tracks the index holds.
 	trackTotal = "SELECT COUNT(*) FROM tracks"
 	// trackOrder sorts tracks by their own artist, the one the Tracks view shows, and then by
@@ -46,11 +46,11 @@ func (c *Catalog) Artists(ctx context.Context, query sources.ListQuery) (sources
 
 	// The window count runs over the groups before LIMIT applies, so it counts the listing.
 	rows, err := c.db.Read().QueryContext(ctx, `
-		SELECT `+albumArtist+` AS who, COUNT(DISTINCT t.album), COUNT(*) OVER ()
-		FROM tracks t
+		SELECT a.who, COUNT(*), COUNT(*) OVER ()
+		FROM albums a
 		WHERE `+listedArtist+`
-		GROUP BY who
-		ORDER BY who COLLATE NOCASE, who
+		GROUP BY a.who
+		ORDER BY a.who COLLATE NOCASE, a.who
 		LIMIT ? OFFSET ?`, query.Limit, query.Offset)
 	if err != nil {
 		return sources.Page[sources.Artist]{}, fmt.Errorf("list artists: %w", err)
@@ -171,8 +171,8 @@ func (c *Catalog) collectArtists(rows *sql.Rows, extra ...any) ([]sources.Artist
 func (c *Catalog) countArtists(ctx context.Context) (int, error) {
 	var total int
 
-	err := c.db.Read().QueryRowContext(ctx, `
-		SELECT COUNT(DISTINCT `+albumArtist+`) FROM tracks t WHERE `+listedArtist).Scan(&total)
+	err := c.db.Read().QueryRowContext(ctx, `SELECT COUNT(DISTINCT a.who) FROM albums a WHERE `+listedArtist).
+		Scan(&total)
 	if err != nil {
 		return 0, fmt.Errorf("count artists: %w", err)
 	}
