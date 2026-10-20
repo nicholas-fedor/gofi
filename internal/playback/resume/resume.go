@@ -22,7 +22,8 @@ type saver struct {
 	lastSaved time.Time
 	// db is the store to write.
 	db *store.Store
-	// saved is what the last whole save wrote, which a save of the position alone updates.
+	// saved is the player state the last whole save wrote, without its queue, which a save of
+	// the position alone updates.
 	saved playback.Saved
 	// last is the latest state received.
 	last playback.State
@@ -376,6 +377,8 @@ func (s *saver) save(ctx context.Context, state *playback.State) error {
 		return err
 	}
 
+	// A save of the position alone writes the player state, so the queue need not be kept.
+	saved.Items, saved.Order = nil, nil
 	s.saved, s.stored = saved, true
 
 	return nil
