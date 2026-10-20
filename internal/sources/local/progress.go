@@ -5,12 +5,16 @@ package local
 
 import (
 	"context"
+	"fmt"
+	"strings"
 )
 
-// ScanCounted counts the audio files of roots as [Scanner.Count] does, then indexes them as
-// [Scanner.Scan] does, handing progress each audio file the scan's walks come to, changed or
-// not, with how many they have come to so far and how many the count found. Scan calls progress
-// on the goroutine that called ScanCounted, once per file, so progress returns quickly.
+// ScanCounted indexes roots as [Scanner.Scan] does, handing progress each audio file the scan's
+// walks come to, changed or not, with how many they have come to so far and how many there are.
+// How many there are is how many tracks the index holds under roots, which saves walking every
+// folder twice on a rescan, or, when it holds none, how many audio files [Scanner.Count] finds.
+// Scan calls progress on the goroutine that called ScanCounted, once per file, so progress
+// returns quickly.
 //
 // Parameters:
 //   - ctx: stops the count and the scan.
@@ -19,17 +23,59 @@ import (
 //
 // Returns:
 //   - Result: what the scan found.
-//   - error: the cancellation of ctx, or the scan failure.
+//   - error: the cancellation of ctx, or the count or scan failure.
 func (s *Scanner) ScanCounted(ctx context.Context, roots []string, progress func(found, total int)) (Result, error) {
-	counted, err := s.Count(ctx, roots)
+	total, err := s.indexed(ctx, roots)
 	if err != nil {
 		return Result{}, err
 	}
 
-	s.progress = func(found int) { progress(found, counted.Files) }
+	if total == 0 {
+		counted, countErr := s.Count(ctx, roots)
+		if countErr != nil {
+			return Result{}, countErr
+		}
+
+		total = counted.Files
+	}
+
+	s.progress = func(found int) { progress(found, total) }
+
 	defer func() { s.progress = nil }()
 
 	return s.Scan(ctx, roots)
+}
+
+// indexed returns how many tracks the index holds under roots.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - roots: the folders.
+//
+// Returns:
+//   - int: the count.
+//   - error: the query failure.
+func (s *Scanner) indexed(ctx context.Context, roots []string) (int, error) {
+	if len(roots) == 0 {
+		return 0, nil
+	}
+
+	args := make([]any, 0, len(roots))
+	for _, root := range roots {
+		args = append(args, root)
+	}
+
+	marks := strings.TrimSuffix(strings.Repeat("?,", len(roots)), ",")
+
+	var count int
+
+	err := s.db.Read().QueryRowContext(ctx, "SELECT COUNT(*) FROM tracks WHERE root IN ("+marks+")", args...).
+		Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count indexed tracks: %w", err)
+	}
+
+	return count, nil
 }
 
 // counter returns what a scan's walks call for each audio file they come to: it counts the files

@@ -11,9 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestScanCounted covers a scan reporting each audio file it comes to, counted across its
+// TestScanCounted covers a first scan reporting each audio file it comes to, counted across its
 // folders, against as many as its count found, a rescan with every file unchanged reporting
-// them all again, and a plain scan afterwards reporting nothing.
+// them all again against as many tracks as the index holds, which saves the count, and a plain
+// scan afterwards reporting nothing.
 func TestScanCounted(t *testing.T) {
 	t.Parallel()
 
@@ -23,6 +24,8 @@ func TestScanCounted(t *testing.T) {
 	counted, err := scanner.Count(t.Context(), []string{root})
 	require.NoError(t, err)
 	require.Positive(t, counted.Files)
+
+	want := counted.Files
 
 	for _, pass := range []string{"first scan", "rescan"} {
 		var found, totals []int
@@ -36,8 +39,11 @@ func TestScanCounted(t *testing.T) {
 
 		for i := range found {
 			assert.Equal(t, i+1, found[i], pass)
-			assert.Equal(t, counted.Files, totals[i], pass)
+			assert.Equal(t, want, totals[i], pass)
 		}
+
+		// A file that does not read is counted but never indexed.
+		want = res.Added + res.Updated + res.Unchanged
 	}
 
 	_, err = scanner.Scan(t.Context(), []string{root})

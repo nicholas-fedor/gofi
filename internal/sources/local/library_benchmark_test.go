@@ -389,3 +389,18 @@ func BenchmarkKnownUnder(b *testing.B) {
 		require.Len(b, known, 10)
 	}
 }
+
+// BenchmarkRescanCounted measures the rescan gofi makes as it starts, which reports its
+// progress, over the index of BenchmarkRescan with every file unchanged.
+func BenchmarkRescanCounted(b *testing.B) {
+	db, root, tracks := newBenchLibrary(b)
+	scanner := NewScanner(db)
+
+	for b.Loop() {
+		res, err := scanner.ScanCounted(b.Context(), []string{root}, func(int, int) {})
+		require.NoError(b, err)
+		require.Equal(b, tracks, res.Unchanged)
+	}
+
+	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*tracks), "ns/file")
+}
