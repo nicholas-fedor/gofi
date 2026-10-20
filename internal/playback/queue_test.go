@@ -225,3 +225,48 @@ func TestQueueSetShuffleUnchanged(t *testing.T) {
 	q.setShuffle(true, ids[0])
 	assert.Equal(t, shuffled, queueRefs(q), "turning shuffle on again keeps the order")
 }
+
+// TestQueueOrderedShared covers the play order being built once per change and shared until the
+// next: every change gives a new slice and a new version, a slice handed out earlier keeps what
+// it held, and an append to it cannot write into the queue's.
+func TestQueueOrderedShared(t *testing.T) {
+	t.Parallel()
+
+	q := newTestQueue()
+	ids := q.add(items("a", "b", "c"))
+
+	first, version := q.ordered(), q.version
+	assert.Same(t, &first[0], &q.ordered()[0], "an unchanged queue shares its play order")
+	assert.Equal(t, version, q.version)
+	assert.Equal(t, len(first), cap(first))
+
+	// changes lists each kind of change to the entries or the play order.
+	changes := map[string]func(){
+		"add":          func() { q.add(items("d")) },
+		"move":         func() { q.move(ids[0], 1) },
+		"remove":       func() { q.remove(ids[1]) },
+		"shuffle":      func() { q.setShuffle(true, ids[0]) },
+		"shuffleAfter": func() { q.shuffleAfter(0) },
+		"replace":      func() { q.replace(items("e", "f"), 0) },
+		"restore":      func() { q.restore(items("g", "h"), []int{1, 0}, false) },
+		"keep":         func() { q.keep(q.ordered()[0].ID) },
+	}
+
+	for _, name := range []string{"add", "move", "remove", "shuffle", "shuffleAfter", "replace", "restore", "keep"} {
+		before, was := q.ordered(), q.version
+		held := append([]Entry(nil), before...)
+
+		changes[name]()
+
+		after := q.ordered()
+		assert.NotEqual(t, was, q.version, name)
+		assert.Equal(t, held, before, "%s left an earlier play order as it was", name)
+
+		if len(before) > 0 && len(after) > 0 {
+			assert.NotSame(t, &before[0], &after[0], "%s builds a new play order", name)
+		}
+	}
+
+	appended := append(q.ordered(), Entry{ID: 99, Item: Item{Ref: "z"}})
+	assert.NotSame(t, &appended[0], &q.ordered()[0], "an append copies the shared play order")
+}

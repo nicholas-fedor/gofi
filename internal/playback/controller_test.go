@@ -210,3 +210,43 @@ func TestQueueEditsAreRaceFree(t *testing.T) {
 		assert.GreaterOrEqual(t, st.Index(), 0, "the current entry is queued")
 	}
 }
+
+// TestSnapshotSharesQueue covers snapshots sharing the queue while it is unchanged, and a
+// subscriber reading a snapshot it holds while commands change the queue, which the race
+// detector checks.
+func TestSnapshotSharesQueue(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, uniform(1000, "a", "b", "c"))
+	require.NoError(t, h.c.Play(t.Context(), items("a", "b", "c"), 0))
+
+	held := h.settle(t)
+	again, err := h.c.State(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, held.QueueVersion, again.QueueVersion)
+	assert.Same(t, &held.Queue[0], &again.Queue[0], "an unchanged queue is shared")
+
+	want := refs(&held)
+	done := make(chan []string)
+
+	go func() {
+		var seen []string
+
+		for range 100 {
+			seen = refs(&held)
+		}
+
+		done <- seen
+	}()
+
+	require.NoError(t, h.c.Add(t.Context(), items("d")))
+	require.NoError(t, h.c.Move(t.Context(), held.Queue[0].ID, 2))
+	require.NoError(t, h.c.Remove(t.Context(), held.Queue[1].ID))
+
+	assert.Equal(t, want, <-done)
+
+	changed, err := h.c.State(t.Context())
+	require.NoError(t, err)
+	assert.NotEqual(t, held.QueueVersion, changed.QueueVersion)
+	assert.Equal(t, want, refs(&held), "a held snapshot keeps its queue")
+}

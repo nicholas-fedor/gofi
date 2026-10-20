@@ -68,7 +68,8 @@ type State struct {
 	Err error
 	// StreamTitle is what a live stream, such as a radio station, says is on air now, or "".
 	StreamTitle string
-	// Queue lists the entries in play order. Callers must not modify it.
+	// Queue lists the entries in play order. Snapshots share it until the queue changes, so
+	// callers must not modify it.
 	Queue []Entry
 	// Stream is what the current entry's live stream said about itself when it opened, or the
 	// zero Stream when the current entry is not a live stream or its stream has not said.
@@ -78,6 +79,9 @@ type State struct {
 	Gain AppliedGain
 	// Version increases with every published snapshot.
 	Version uint64
+	// QueueVersion changes whenever the queue's entries or play order do, so that a subscriber
+	// can tell the queue is unchanged without comparing it.
+	QueueVersion uint64
 	// Current is the ID of the entry being heard, or the entry opening while Loading is true, or 0
 	// when none.
 	Current uint64

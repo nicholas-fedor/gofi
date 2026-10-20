@@ -18,17 +18,24 @@ type queue struct {
 	rng     *rand.Rand
 	entries []Entry
 	order   []int
-	nextID  uint64
+	// played is the entries in play order, as ordered last built it, or nil once the queue
+	// changed. Snapshots share it, so it is replaced, never written to.
+	played []Entry
+	nextID uint64
+	// version changes with every change to the entries or the play order.
+	version uint64
 	shuffle bool
 }
 
 // newQueue returns an empty queue that shuffles with rng.
 func newQueue(rng *rand.Rand) *queue {
-	return &queue{rng: rng, entries: nil, order: nil, nextID: 0, shuffle: false}
+	return &queue{rng: rng, entries: nil, order: nil, played: nil, nextID: 0, version: 0, shuffle: false}
 }
 
 // add appends items and returns their entry IDs.
 func (q *queue) add(items []Item) []uint64 {
+	q.touch()
+
 	ids := make([]uint64, 0, len(items))
 
 	for _, item := range items {
@@ -99,6 +106,8 @@ func (q *queue) index(id uint64) int {
 // keep removes every entry except the one with id, which keeps its ID. When id is not queued,
 // such as 0 for no entry, every entry is removed.
 func (q *queue) keep(id uint64) {
+	q.touch()
+
 	idx := q.index(id)
 	if idx < 0 {
 		q.entries, q.order = nil, nil
@@ -132,17 +141,27 @@ func (q *queue) move(id uint64, offset int) bool {
 
 	idx := q.order[pos]
 
+	q.touch()
+
 	q.order = slices.Insert(slices.Delete(q.order, pos, pos+1), target, idx)
 
 	return true
 }
 
-// ordered returns a copy of the entries in play order.
+// ordered returns the entries in play order. The slice is built once per change to the queue
+// and shared until the next, so callers must not modify it. Its capacity is its length, so an
+// append by a caller copies it rather than writing past its end.
 func (q *queue) ordered() []Entry {
+	if q.played != nil {
+		return q.played
+	}
+
 	out := make([]Entry, 0, len(q.order))
 	for _, i := range q.order {
 		out = append(out, q.entries[i])
 	}
+
+	q.played = out
 
 	return out
 }
@@ -178,6 +197,8 @@ func (q *queue) remove(id uint64) bool {
 		return false
 	}
 
+	q.touch()
+
 	q.entries = slices.Delete(q.entries, idx, idx+1)
 	q.order = slices.DeleteFunc(q.order, func(i int) bool { return i == idx })
 
@@ -193,6 +214,8 @@ func (q *queue) remove(id uint64) bool {
 // reorder rebuilds the play order. With shuffle on, current plays first and the rest follow in
 // random order.
 func (q *queue) reorder(current uint64) {
+	q.touch()
+
 	q.order = q.order[:0]
 	for i := range q.entries {
 		q.order = append(q.order, i)
@@ -213,6 +236,8 @@ func (q *queue) reorder(current uint64) {
 
 // replace sets the queue to items and returns the ID of the entry at start.
 func (q *queue) replace(items []Item, start int) uint64 {
+	q.touch()
+
 	q.entries = q.entries[:0]
 	q.order = q.order[:0]
 	q.add(items)
@@ -231,6 +256,8 @@ func (q *queue) replace(items []Item, start int) uint64 {
 // that is not a permutation of the items is replaced by the added order. It returns the new
 // entry IDs, indexed like items.
 func (q *queue) restore(items []Item, order []int, shuffle bool) []uint64 {
+	q.touch()
+
 	q.entries = q.entries[:0]
 	q.order = q.order[:0]
 	q.shuffle = false
@@ -263,9 +290,18 @@ func (q *queue) setShuffle(on bool, current uint64) {
 // before it keep their places, and the shuffle mode is unchanged. When id is not queued, such
 // as 0 for no entry, the whole play order is shuffled.
 func (q *queue) shuffleAfter(id uint64) {
+	q.touch()
+
 	rest := q.order[q.position(id)+1:]
 
 	q.rng.Shuffle(len(rest), func(i, j int) { rest[i], rest[j] = rest[j], rest[i] })
+}
+
+// touch records a change to the entries or the play order, so the next ordered builds them
+// again into a new slice and the queue has a new version.
+func (q *queue) touch() {
+	q.played = nil
+	q.version++
 }
 
 // isPermutation reports whether order holds each of 0 to count-1 exactly once.

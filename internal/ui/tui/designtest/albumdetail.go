@@ -92,8 +92,8 @@ func DetailPlayback(key string) playback.State {
 
 	return playback.State{
 		Err: nil, StreamTitle: "", Queue: []playback.Entry{{ID: 1, Item: item}}, Stream: playback.Stream{},
-		Gain: playback.AppliedGain{}, Version: 0, Current: 1, Position: MinSec(2, 7), Duration: MinSec(6, 5),
-		Volume: 0.72, Status: playback.StatusPlaying, Repeat: playback.RepeatAll, Shuffle: false, Reconnecting: false,
-		Loading: false,
+		Gain: playback.AppliedGain{}, Version: 0, QueueVersion: 0, Current: 1, Position: MinSec(2, 7),
+		Duration: MinSec(6, 5), Volume: 0.72, Status: playback.StatusPlaying, Repeat: playback.RepeatAll,
+		Shuffle: false, Reconnecting: false, Loading: false,
 	}
 }

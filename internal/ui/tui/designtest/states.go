@@ -150,7 +150,7 @@ func localItem(track *boardTrack) playback.Item {
 func playing(queue []playback.Entry, current uint64) playback.State {
 	return playback.State{
 		Err: nil, StreamTitle: "", Queue: queue, Stream: playback.Stream{}, Gain: playback.AppliedGain{},
-		Version: 0, Current: current, Position: MinSec(2, 7), Duration: MinSec(6, 5),
+		Version: 0, QueueVersion: 0, Current: current, Position: MinSec(2, 7), Duration: MinSec(6, 5),
 		Volume: boardVolume, Status: playback.StatusPlaying, Repeat: playback.RepeatAll, Shuffle: false,
 		Reconnecting: false, Loading: false,
 	}

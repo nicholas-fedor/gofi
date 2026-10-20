@@ -345,6 +345,7 @@ func (c *Controller) snapshot() State {
 	st := c.state
 
 	st.Queue = c.queue.ordered()
+	st.QueueVersion = c.queue.version
 	st.Shuffle = c.queue.shuffle
 	st.StreamTitle = ""
 	st.Stream = Stream{}
@@ -379,6 +380,7 @@ func startState() State {
 		Gain:         AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
 		Queue:        nil,
 		Version:      0,
+		QueueVersion: 0,
 		Current:      0,
 		Position:     0,
 		Duration:     0,
