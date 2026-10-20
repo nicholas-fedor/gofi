@@ -15,13 +15,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
+// Watcher reads what the running gofi plays: its state, once or as it changes, and its queue.
+type Watcher interface {
+	// Status returns the playback state.
+	Status(ctx context.Context) (ipc.Status, error)
+	// Queue returns the whole queue in play order.
+	Queue(ctx context.Context) (ipc.QueuePage, error)
+	// Follow streams the playback state to fn until ctx is canceled or the connection ends.
+	Follow(ctx context.Context, fn func(st *ipc.Status) error) error
+}
+
 // Player is the running gofi as the commands control it: its playback, its queue and the state
 // it streams.
 type Player interface {
 	ipc.Player
 	ipc.Editor
-	// Status returns the playback state.
-	Status(ctx context.Context) (ipc.Status, error)
+	Watcher
 	// Play replaces the queue with files and plays them from start.
 	Play(ctx context.Context, paths []string, start int) error
 	// PlayLinks replaces the queue with what links name and plays it.
@@ -32,8 +41,6 @@ type Player interface {
 	Remove(ctx context.Context, id uint64) error
 	// Jump plays a queue entry.
 	Jump(ctx context.Context, id uint64) error
-	// Follow streams the playback state to fn until ctx is canceled or the connection ends.
-	Follow(ctx context.Context, fn func(st *ipc.Status) error) error
 	// Quit stops gofi serve.
 	Quit(ctx context.Context) error
 }

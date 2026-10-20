@@ -99,6 +99,14 @@ type idParams struct {
 	ID uint64 `json:"id"`
 }
 
+// pageParams are the params of queue.list.
+type pageParams struct {
+	// Offset is the play order position of the first entry to return, from 0.
+	Offset int `json:"offset"`
+	// Limit is the most entries to return, from 1 to maxQueuePage.
+	Limit int `json:"limit"`
+}
+
 // moveParams moves a queue entry in play order.
 type moveParams struct {
 	// ID is the queue entry ID.
@@ -111,11 +119,14 @@ type moveParams struct {
 const (
 	// ProtoVersion is the protocol version this build speaks. A client and a server of other
 	// versions refuse each other, so each change to the methods or their params takes a new one.
-	ProtoVersion = 11
+	ProtoVersion = 12
 	// jsonrpcVersion is the JSON-RPC version every message carries.
 	jsonrpcVersion = "2.0"
-	// maxMessage is the longest message either side accepts, in bytes.
-	maxMessage = 1 << 20
+	// maxMessage is the longest message either side accepts, in bytes: room for the paths of
+	// every file of a large library, which play and queue.add carry.
+	maxMessage = 32 << 20
+	// maxQueuePage is the most entries one queue.list call returns.
+	maxQueuePage = 1000
 )
 
 // Error codes.
@@ -165,6 +176,8 @@ const (
 	methodPlayLinks = "play.links"
 	// methodQueueAdd appends to the queue.
 	methodQueueAdd = "queue.add"
+	// methodQueueList returns one page of the queue.
+	methodQueueList = "queue.list"
 	// methodQueueRemove deletes a queue entry.
 	methodQueueRemove = "queue.remove"
 	// methodQueueJump plays a queue entry.

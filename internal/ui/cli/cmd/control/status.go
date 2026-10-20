@@ -132,13 +132,11 @@ func writeStatusJSON(out io.Writer, st *ipc.Status) error {
 //   - ipc.Entry: the entry.
 //   - bool: whether an entry is current.
 func current(st *ipc.Status) (ipc.Entry, bool) {
-	for _, entry := range st.Queue {
-		if entry.ID == st.Current {
-			return entry, true
-		}
+	if st.Entry == nil {
+		return ipc.Entry{}, false
 	}
 
-	return ipc.Entry{}, false
+	return *st.Entry, true
 }
 
 // describe names an entry by its title, artist and album, leaving out what is unknown.

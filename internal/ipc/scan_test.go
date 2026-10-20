@@ -101,7 +101,7 @@ func TestScanStopsWhenClientLeaves(t *testing.T) {
 
 	replies := bufio.NewScanner(conn)
 
-	_, err := conn.Write([]byte(`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":11}}` + "\n"))
+	_, err := conn.Write([]byte(`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":12}}` + "\n"))
 	require.NoError(t, err)
 	require.True(t, replies.Scan())
 

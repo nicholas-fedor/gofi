@@ -4,10 +4,12 @@
 package control
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -42,12 +44,12 @@ var (
 // Returns:
 //   - error: the call or write failure.
 func listQueue(ctx context.Context, player Player, out io.Writer) error {
-	st, err := player.Status(ctx)
+	queue, err := player.Queue(ctx)
 	if err != nil {
 		return wrap("queue", err)
 	}
 
-	return writeQueue(out, &st)
+	return writeQueue(out, &queue)
 }
 
 // addToQueue appends files to the queue.
@@ -133,22 +135,22 @@ func moveEntry(ctx context.Context, player Player, idArg, offsetArg string) erro
 //
 // Parameters:
 //   - out: where the text goes.
-//   - st: the state whose queue is listed.
+//   - queue: the queue.
 //
 // Returns:
 //   - error: the write failure.
-func writeQueue(out io.Writer, st *ipc.Status) error {
-	if len(st.Queue) == 0 {
+func writeQueue(out io.Writer, queue *ipc.QueuePage) error {
+	if len(queue.Entries) == 0 {
 		return output.Line(out, "the queue is empty\n")
 	}
 
-	width := len(strconv.FormatUint(st.Queue[len(st.Queue)-1].ID, 10))
+	width := len(strconv.FormatUint(slices.MaxFunc(queue.Entries, byID).ID, 10))
 
-	for i := range st.Queue {
-		entry := &st.Queue[i]
+	for i := range queue.Entries {
+		entry := &queue.Entries[i]
 
 		marker := " "
-		if entry.ID == st.Current {
+		if entry.ID == queue.Current {
 			marker = currentMarker
 		}
 
@@ -164,6 +166,18 @@ func writeQueue(out io.Writer, st *ipc.Status) error {
 	}
 
 	return nil
+}
+
+// byID orders queue entries by ID.
+//
+// Parameters:
+//   - a: one entry.
+//   - b: the other entry.
+//
+// Returns:
+//   - int: negative when a comes first, positive when b does, 0 for the same ID.
+func byID(a, b ipc.Entry) int {
+	return cmp.Compare(a.ID, b.ID)
 }
 
 // parseID returns the queue entry ID an argument names.

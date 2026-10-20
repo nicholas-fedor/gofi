@@ -70,8 +70,8 @@ func TestListQueue(t *testing.T) {
 
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
-	player.EXPECT().Status(mock.Anything).Return(designStatus(), nil).Once()
-	player.EXPECT().Status(mock.Anything).Return(ipc.Status{}, errWrite).Once()
+	player.EXPECT().Queue(mock.Anything).Return(designQueue(), nil).Once()
+	player.EXPECT().Queue(mock.Anything).Return(ipc.QueuePage{}, errWrite).Once()
 
 	var out bytes.Buffer
 
@@ -81,24 +81,30 @@ func TestListQueue(t *testing.T) {
 	require.EqualError(t, listQueue(ctx, player, &out), "queue: write refused")
 }
 
-// TestWriteQueue covers the current entry's marker, aligned IDs, a radio station reading live in
-// place of a length, and an empty queue.
+// TestWriteQueue covers the current entry's marker, IDs aligned to the widest wherever it plays,
+// a radio station reading live in place of a length, and an empty queue.
 func TestWriteQueue(t *testing.T) {
 	t.Parallel()
 
-	st := designStatus()
+	st := designQueue()
 
 	var out bytes.Buffer
 	require.NoError(t, writeQueue(&out, &st))
 	assert.Equal(t, "   9  Angel · Massive Attack · Mezzanine  6:19\n▶ 10  untitled  1:02:05\n", out.String())
 
-	live := designStatus()
-	live.Queue = append(live.Queue, ipc.Entry{Source: sources.RadioKey, Title: "Groove Salad", ID: 11})
+	live := designQueue()
+	live.Entries = append(live.Entries, ipc.Entry{Source: sources.RadioKey, Title: "Groove Salad", ID: 11})
 	out.Reset()
 	require.NoError(t, writeQueue(&out, &live))
 	assert.Contains(t, out.String(), "  11  Groove Salad  live\n")
 
-	empty := ipc.Status{}
+	shuffled := designQueue()
+	shuffled.Entries = append([]ipc.Entry{{Source: "local", Title: "Late", ID: 100}}, shuffled.Entries...)
+	out.Reset()
+	require.NoError(t, writeQueue(&out, &shuffled))
+	assert.Contains(t, out.String(), "    9  Angel", "the widest ID sets the width wherever it plays")
+
+	empty := ipc.QueuePage{}
 	out.Reset()
 	require.NoError(t, writeQueue(&out, &empty))
 	assert.Equal(t, "the queue is empty\n", out.String())

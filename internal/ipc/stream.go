@@ -15,17 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// stateFilter picks the states a stream sends, and keeps the wire form of the queue it last
-// converted until the queue changes.
+// stateFilter picks the states a stream sends.
 type stateFilter struct {
 	// sentAt is when the last state was sent.
 	sentAt time.Time
-	// queue is the wire form of the queue at version queueVersion.
-	queue []Entry
 	// last is the last state sent.
 	last Status
-	// queueVersion is the version of the queue the last state sent holds.
-	queueVersion uint64
 	// sent reports whether any state was sent.
 	sent bool
 }
@@ -101,24 +96,18 @@ func (s *Server) stream(ctx context.Context, conn net.Conn, out *json.Encoder) {
 //   - Status: the wire form, when it is sent.
 //   - bool: whether to send it.
 func (f *stateFilter) next(st *playback.State, now time.Time) (Status, bool) {
-	sameQueue := f.sent && st.QueueVersion == f.queueVersion
-	if !sameQueue {
-		f.queue = queueOf(st.Queue)
-	}
+	next := statusOf(st)
 
-	next := statusWith(st, f.queue)
-
-	if sameQueue && samePosition(&f.last, &next) && now.Sub(f.sentAt) < positionInterval {
+	if f.sent && samePosition(&f.last, &next) && now.Sub(f.sentAt) < positionInterval {
 		return Status{}, false
 	}
 
-	f.last, f.sentAt, f.queueVersion, f.sent = next, now, st.QueueVersion, true
+	f.last, f.sentAt, f.sent = next, now, true
 
 	return next, true
 }
 
-// samePosition reports whether two states with the same queue differ in nothing but the
-// position and version.
+// samePosition reports whether two states differ in nothing but the position and version.
 //
 // Parameters:
 //   - a: one state.
@@ -128,8 +117,8 @@ func (f *stateFilter) next(st *playback.State, now time.Time) (Status, bool) {
 //   - bool: whether only the position or version changed, if anything.
 func samePosition(a, b *Status) bool {
 	return a.Status == b.Status && a.Repeat == b.Repeat && a.Error == b.Error &&
-		a.Current == b.Current && a.DurationMs == b.DurationMs && a.Volume == b.Volume &&
-		a.Shuffle == b.Shuffle && a.Loading == b.Loading
+		a.StreamTitle == b.StreamTitle && a.Current == b.Current && a.QueueVersion == b.QueueVersion &&
+		a.DurationMs == b.DurationMs && a.Volume == b.Volume && a.Shuffle == b.Shuffle && a.Loading == b.Loading
 }
 
 // writeNotification sends one state notification within the write timeout.

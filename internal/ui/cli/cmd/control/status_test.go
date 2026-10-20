@@ -75,12 +75,12 @@ func TestWriteStatus(t *testing.T) {
 func TestWriteStatusJSON(t *testing.T) {
 	t.Parallel()
 
-	st := ipc.Status{Status: "stopped", Repeat: "off", Queue: []ipc.Entry{}}
+	st := ipc.Status{Status: "stopped", Repeat: "off"}
 
 	var out bytes.Buffer
 	require.NoError(t, writeStatusJSON(&out, &st))
-	assert.JSONEq(t, `{"status":"stopped","repeat":"off","queue":[],"version":0,"current":0,
-		"positionMs":0,"durationMs":0,"volume":0,"shuffle":false}`, out.String())
+	assert.JSONEq(t, `{"status":"stopped","repeat":"off","version":0,"queueVersion":0,"current":0,
+		"positionMs":0,"durationMs":0,"queueLength":0,"volume":0,"shuffle":false}`, out.String())
 
 	require.ErrorIs(t, writeStatusJSON(failWriter{}, &st), errWrite)
 }

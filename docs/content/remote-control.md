@@ -59,29 +59,31 @@ gofi status --follow --json
 
 ```console
 $ gofi status --follow --json
-{"status":"offline","repeat":"","queue":[],"version":0,"current":0,"positionMs":0,"durationMs":0,"volume":0,"shuffle":false}
+{"status":"offline","repeat":"","version":0,"queueVersion":0,"current":0,"positionMs":0,"durationMs":0,"queueLength":0,"volume":0,"shuffle":false}
 ```
 
 It runs until you interrupt it, and then exits with status 0. A change of position alone, as while a track plays, goes out at most once a second.
 
 ### The JSON state
 
-| Key           | Type    | Meaning                                                                                                 |
-|---------------|---------|---------------------------------------------------------------------------------------------------------|
-| `status`      | string  | `playing`, `paused` or `stopped`, or `offline` from `--follow` while gofi is not running                |
-| `repeat`      | string  | `off`, `all` or `one`                                                                                   |
-| `error`       | string  | Why the last play failed. Left out when there is none                                                   |
-| `streamTitle` | string  | The song a radio station names. Left out when there is none                                             |
-| `queue`       | array   | The queue entries, in play order                                                                        |
-| `version`     | number  | Counts up with every change of state                                                                    |
-| `current`     | number  | The ID of the current entry, or 0 for none                                                              |
-| `positionMs`  | number  | The position in milliseconds                                                                            |
-| `durationMs`  | number  | The current track's length in milliseconds, or 0 when unknown                                           |
-| `volume`      | number  | The volume, from 0 to 1                                                                                 |
-| `shuffle`     | boolean | Whether shuffle is on                                                                                   |
-| `loading`     | boolean | `true` while the current entry opens, and `status` then says what it does once open. Left out otherwise |
+| Key            | Type    | Meaning                                                                                                 |
+|----------------|---------|---------------------------------------------------------------------------------------------------------|
+| `status`       | string  | `playing`, `paused` or `stopped`, or `offline` from `--follow` while gofi is not running                |
+| `repeat`       | string  | `off`, `all` or `one`                                                                                   |
+| `error`        | string  | Why the last play failed. Left out when there is none                                                   |
+| `streamTitle`  | string  | The song a radio station names. Left out when there is none                                             |
+| `entry`        | object  | The current entry. Left out when there is none                                                          |
+| `version`      | number  | Counts up with every change of state                                                                    |
+| `queueVersion` | number  | Changes whenever the queue's entries or their order do                                                  |
+| `current`      | number  | The ID of the current entry, or 0 for none                                                              |
+| `positionMs`   | number  | The position in milliseconds                                                                            |
+| `durationMs`   | number  | The current track's length in milliseconds, or 0 when unknown                                           |
+| `queueLength`  | number  | How many entries the queue holds. [`gofi queue`](/cli-reference/queue/) lists them                      |
+| `volume`       | number  | The volume, from 0 to 1                                                                                 |
+| `shuffle`      | boolean | Whether shuffle is on                                                                                   |
+| `loading`      | boolean | `true` while the current entry opens, and `status` then says what it does once open. Left out otherwise |
 
-Each queue entry has these keys:
+The entry has these keys:
 
 | Key          | Type   | Meaning                                                                             |
 |--------------|--------|-------------------------------------------------------------------------------------|
@@ -97,7 +99,7 @@ For example, with [jq](https://jqlang.org), this prints the current title, or th
 
 ```bash
 gofi status --follow --json |
-  jq -r --unbuffered '.current as $c | (.queue[] | select(.id == $c) | .title) // .status'
+  jq -r --unbuffered '.entry.title // .status'
 ```
 
 ## Commands that work while gofi runs

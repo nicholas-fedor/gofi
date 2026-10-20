@@ -13,34 +13,41 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestStatusOf covers the wire form carrying display metadata and the error text, and never
-// the reference a source opens, and an entry that opens carrying its status beside loading.
+// TestStatusOf covers the wire form carrying the current entry's display metadata, the queue's
+// length and version and the error text, and never the reference a source opens, and an entry
+// that opens carrying its status beside loading.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 
 	st := playback.State{
 		Err: errRefused,
-		Queue: []playback.Entry{{
-			Item: playback.Item{
-				Source: "subsonic", Ref: "secret-ref", Title: "Teardrop", Artist: "Massive Attack",
-				Album: "Mezzanine", Year: 1998, Duration: 329 * time.Second,
+		Queue: []playback.Entry{
+			{Item: playback.Item{Source: "local", Ref: "/a.flac", Title: "Before"}, ID: 2},
+			{
+				Item: playback.Item{
+					Source: "subsonic", Ref: "secret-ref", Title: "Teardrop", Artist: "Massive Attack",
+					Album: "Mezzanine", Year: 1998, Duration: 329 * time.Second,
+				},
+				ID: 3,
 			},
-			ID: 3,
-		}},
-		Version: 2, Current: 3, Position: 1500 * time.Millisecond, Duration: 329 * time.Second,
+		},
+		Version: 2, QueueVersion: 7, Current: 3, Position: 1500 * time.Millisecond, Duration: 329 * time.Second,
 		Volume: 0.25, Status: playback.StatusPaused, Repeat: playback.RepeatOff, Shuffle: false,
 	}
 
 	assert.Equal(t, Status{
 		Status: "paused", Repeat: "off", Error: "refused",
-		Queue: []Entry{{
+		Entry: &Entry{
 			Source: "subsonic", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 			ID: 3, DurationMs: 329000, Year: 1998,
-		}},
-		Version: 2, Current: 3, PositionMs: 1500, DurationMs: 329000, Volume: 0.25, Shuffle: false,
+		},
+		Version: 2, QueueVersion: 7, Current: 3, PositionMs: 1500, DurationMs: 329000, QueueLength: 2,
+		Volume: 0.25, Shuffle: false,
 	}, statusOf(&st))
 
-	assert.Empty(t, statusOf(&playback.State{}).Error, "no error has no text")
+	empty := statusOf(&playback.State{})
+	assert.Empty(t, empty.Error, "no error has no text")
+	assert.Nil(t, empty.Entry, "no entry is current")
 
 	st.Status, st.Loading = playback.StatusPlaying, true
 	opening := statusOf(&st)

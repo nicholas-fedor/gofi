@@ -5,6 +5,7 @@ package ipc
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -89,6 +90,26 @@ func TestClientPlayAndAdd(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, CodeFailed, rpcErr.Code)
 	assert.Equal(t, "resolve paths: refused", rpcErr.Message)
+}
+
+// TestClientAddLibrary covers queuing the paths of a large library in one request, several
+// megabytes long.
+func TestClientAddLibrary(t *testing.T) {
+	t.Parallel()
+
+	client, ctrl, items := newPipeClient(t)
+
+	paths := make([]string, 0, 20_000)
+	for i := range cap(paths) {
+		paths = append(paths, fmt.Sprintf("/home/user/Music/Some Artist Name/Some Album Title/%05d Track Title.flac", i))
+	}
+
+	resolved := []playback.Item{{Source: "local", Ref: paths[0]}}
+
+	items.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
+
+	require.NoError(t, client.Add(t.Context(), paths))
 }
 
 // TestClientStatus covers the state crossing the socket, and a controller failure arriving as

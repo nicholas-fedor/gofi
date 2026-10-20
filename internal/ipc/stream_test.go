@@ -139,7 +139,7 @@ func TestFollowSubscribeFails(t *testing.T) {
 func TestSamePosition(t *testing.T) {
 	t.Parallel()
 
-	base := Status{Status: "playing", Repeat: "off", Queue: []Entry{{ID: 1}}, Current: 1, Volume: 1}
+	base := Status{Status: "playing", Repeat: "off", QueueVersion: 1, QueueLength: 1, Current: 1, Volume: 1}
 
 	moved := base
 	moved.PositionMs, moved.Version = 5000, 9
@@ -149,6 +149,8 @@ func TestSamePosition(t *testing.T) {
 		"status":  func(st *Status) { st.Status = "paused" },
 		"volume":  func(st *Status) { st.Volume = 0.5 },
 		"current": func(st *Status) { st.Current = 2 },
+		"queue":   func(st *Status) { st.QueueVersion = 2 },
+		"title":   func(st *Status) { st.StreamTitle = "Teardrop" },
 		"error":   func(st *Status) { st.Error = "boom" },
 		"loading": func(st *Status) { st.Loading = true },
 	} {
@@ -159,8 +161,7 @@ func TestSamePosition(t *testing.T) {
 }
 
 // TestStateFilter covers the states a stream sends: the first, a change of position alone once
-// positionInterval passed, any other change at once, and a new queue version at once, which
-// brings the new queue.
+// positionInterval passed, any other change at once, and a new queue version at once.
 func TestStateFilter(t *testing.T) {
 	t.Parallel()
 
@@ -174,7 +175,7 @@ func TestStateFilter(t *testing.T) {
 
 	first, send := filter.next(&st, start)
 	require.True(t, send)
-	assert.Equal(t, []Entry{{Title: "One", ID: 1}}, first.Queue)
+	assert.Equal(t, &Entry{Title: "One", ID: 1}, first.Entry)
 
 	st.Position = 250 * time.Millisecond
 	_, send = filter.next(&st, start.Add(250*time.Millisecond))
@@ -192,7 +193,7 @@ func TestStateFilter(t *testing.T) {
 	st.QueueVersion = 2
 	added, send := filter.next(&st, start.Add(positionInterval))
 	require.True(t, send, "a new queue is sent at once")
-	assert.Len(t, added.Queue, 2)
+	assert.Equal(t, 2, added.QueueLength)
 }
 
 // clockOf formats milliseconds for test output.

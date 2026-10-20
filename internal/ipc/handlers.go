@@ -33,6 +33,7 @@ func (s *Server) handlers() map[string]handler {
 		methodPlay:           withParams(s.play),
 		methodPlayLinks:      withParams(s.playLinks),
 		methodQueueAdd:       withParams(s.add),
+		methodQueueList:      s.queueList,
 		methodQueueRemove:    withParams(s.remove),
 		methodQueueJump:      withParams(s.jump),
 		methodQueueMove:      withParams(s.move),

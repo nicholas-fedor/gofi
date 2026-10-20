@@ -43,21 +43,34 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// designStatus returns a paused queue of two entries, the second one current.
+// designStatus returns the state of a paused queue of two entries, the second one current.
 //
 // Returns:
 //   - ipc.Status: the state.
 func designStatus() ipc.Status {
+	queue := designQueue()
+
 	return ipc.Status{
-		Status: "paused", Repeat: "all", Error: "",
-		Queue: []ipc.Entry{
+		Status: "paused", Repeat: "all", Error: "", Entry: &queue.Entries[1],
+		Version: 4, QueueVersion: 2, Current: 10, PositionMs: 61000, DurationMs: 3725000, QueueLength: 2,
+		Volume: 0.7, Shuffle: true,
+	}
+}
+
+// designQueue returns the queue of designStatus.
+//
+// Returns:
+//   - ipc.QueuePage: the queue.
+func designQueue() ipc.QueuePage {
+	return ipc.QueuePage{
+		Entries: []ipc.Entry{
 			{
 				Source: "local", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine",
 				ID: 9, DurationMs: 379000, Year: 1998,
 			},
 			{Source: "local", Title: "untitled", Artist: "", Album: "", ID: 10, DurationMs: 3725000, Year: 0},
 		},
-		Version: 4, Current: 10, PositionMs: 61000, DurationMs: 3725000, Volume: 0.7, Shuffle: true,
+		Version: 2, Current: 10, Total: 2,
 	}
 }
 
