@@ -144,6 +144,26 @@ func TestDecodeImage(t *testing.T) {
 	}
 }
 
+// TestDecodable covers the pixel limits each color model has: the whole limit for 8 bits a
+// channel, half for 16 bits a channel, and a quarter for CMYK.
+func TestDecodable(t *testing.T) {
+	t.Parallel()
+
+	side := 4096 // 16M pixels, half of maxPixels.
+
+	for model, want := range map[color.Model]bool{
+		color.RGBAModel:    true,
+		color.YCbCrModel:   true,
+		color.NRGBA64Model: true,
+		color.CMYKModel:    false,
+	} {
+		assert.Equal(t, want, decodable(image.Config{ColorModel: model, Width: side, Height: side}), "%T", model)
+	}
+
+	over := image.Config{ColorModel: color.Gray16Model, Width: side, Height: side + 1}
+	assert.False(t, decodable(over), "16 bits a channel over half the limit")
+}
+
 // TestSafely covers a decoder that panics, which fails with [ErrBadImage], and one that does
 // not, whose result passes through.
 func TestSafely(t *testing.T) {

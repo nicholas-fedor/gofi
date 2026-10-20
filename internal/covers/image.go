@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"image/color"
 	"image/gif"
 	"image/jpeg"
 	"image/png"
@@ -32,8 +33,12 @@ type codec struct {
 const (
 	// maxSide is the widest and tallest image decoded.
 	maxSide = 8192
-	// maxPixels is the most pixels an image decoded may hold.
+	// maxPixels is the most pixels an image decoded may hold, in a model of 8 bits a channel.
 	maxPixels = 32 << 20
+	// maxWidePixels is the most pixels an image in a model of 16 bits a channel may hold.
+	maxWidePixels = maxPixels / 2
+	// maxCMYKPixels is the most pixels a CMYK image may hold.
+	maxCMYKPixels = maxPixels / 4
 )
 
 // The leading bytes that name each image format.
@@ -107,7 +112,7 @@ func (f codec) read(data []byte) (image.Image, error) {
 }
 
 // decodable reports whether an image's header shows a size gofi decodes: at least one pixel,
-// at most [maxSide] a side and at most [maxPixels] in all.
+// at most [maxSide] a side and at most the pixels [pixelLimit] allows its color model.
 //
 // Parameters:
 //   - cfg: the image's header.
@@ -117,7 +122,28 @@ func (f codec) read(data []byte) (image.Image, error) {
 func decodable(cfg image.Config) bool {
 	width, height := cfg.Width, cfg.Height
 
-	return width >= 1 && height >= 1 && width <= maxSide && height <= maxSide && width*height <= maxPixels
+	return width >= 1 && height >= 1 && width <= maxSide && height <= maxSide &&
+		width*height <= pixelLimit(cfg.ColorModel)
+}
+
+// pixelLimit returns the most pixels an image of a color model may hold. A model that takes
+// more memory a pixel may hold fewer: a CMYK JPEG keeps four components in full, and a model of
+// 16 bits a channel takes twice the memory of one of 8.
+//
+// Parameters:
+//   - model: the image's color model.
+//
+// Returns:
+//   - int: the most pixels.
+func pixelLimit(model color.Model) int {
+	switch model {
+	case color.CMYKModel:
+		return maxCMYKPixels
+	case color.RGBA64Model, color.NRGBA64Model, color.Gray16Model:
+		return maxWidePixels
+	default:
+		return maxPixels
+	}
 }
 
 // safely runs a decode and turns a panic in it into a failure.

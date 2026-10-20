@@ -44,6 +44,33 @@ func TestNew(t *testing.T) {
 	assert.Equal(t, time.Second, cache.timeout)
 }
 
+// TestDecodeWaitsForSlot covers a decode waiting while every slot is taken, giving up when its
+// context ends, and decoding once a slot frees.
+func TestDecodeWaitsForSlot(t *testing.T) {
+	t.Parallel()
+
+	cache, err := New(Options{Dir: t.TempDir(), Budget: 0, MissTTL: 0, Timeout: 0})
+	require.NoError(t, err)
+
+	for range maxDecodes {
+		cache.decodes <- struct{}{}
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err = cache.decode(ctx, encodePNG(t, 10, 10))
+	require.ErrorIs(t, err, context.Canceled)
+	require.NotErrorIs(t, err, ErrBadImage, "a decode that never ran says nothing of the image")
+
+	<-cache.decodes
+
+	img, err := cache.decode(t.Context(), encodePNG(t, 10, 10))
+	require.NoError(t, err)
+	assert.Equal(t, 10, img.Bounds().Dx())
+	assert.Len(t, cache.decodes, maxDecodes-1, "the decode gives its slot back")
+}
+
 // TestLoadKeepsCover covers fetching covers once and answering from the disk afterwards: a
 // PNG wider than the cache keeps is scaled down to 600 pixels wide, and a JPEG and a WebP
 // smaller than that keep their size, whatever media type the source gave.

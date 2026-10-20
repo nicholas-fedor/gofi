@@ -22,6 +22,9 @@ import (
 type Cache struct {
 	// flights holds the fetches in progress, by cache file name.
 	flights map[string]*flight
+	// decodes holds a slot for each cover being decoded, so a screen of covers decodes a few
+	// at a time rather than all at once.
+	decodes chan struct{}
 	// dir is the cache directory.
 	dir string
 	// wg tracks the fetches in progress.
@@ -71,6 +74,8 @@ const (
 	DefaultMissTTL = 24 * time.Hour
 	// DefaultTimeout bounds one fetch by default.
 	DefaultTimeout = 15 * time.Second
+	// maxDecodes is how many covers decode at once.
+	maxDecodes = 2
 )
 
 var (
@@ -102,6 +107,8 @@ func New(opts Options) (*Cache, error) {
 
 	return &Cache{
 		flights: map[string]*flight{},
+		// Each decode can take hundreds of megabytes at worst, so only a few run at once.
+		decodes: make(chan struct{}, maxDecodes),
 		dir:     opts.Dir,
 		wg:      sync.WaitGroup{},
 		budget:  cmp.Or(opts.Budget, DefaultBudget),
@@ -163,6 +170,32 @@ func (c *Cache) Wait() {
 	c.wg.Wait()
 }
 
+// decode decodes a cover and scales it down, once a decode slot is free.
+//
+// Parameters:
+//   - ctx: bounds the wait for a slot.
+//   - data: the encoded cover.
+//
+// Returns:
+//   - [image.Image]: the scaled cover.
+//   - error: [ErrBadImage], or ctx's error.
+func (c *Cache) decode(ctx context.Context, data []byte) (image.Image, error) {
+	select {
+	case c.decodes <- struct{}{}:
+	case <-ctx.Done():
+		return nil, fmt.Errorf("decode cover: %w", ctx.Err())
+	}
+
+	defer func() { <-c.decodes }()
+
+	img, err := decodeImage(data, sources.ArtLimit)
+	if err != nil {
+		return nil, err
+	}
+
+	return shrink(img), nil
+}
+
 // fetch fetches a cover from its source, scales it down and keeps it. An album without a cover,
 // or with one that does not decode, is remembered as such. Any other failure is not, so the
 // next call asks again.
@@ -193,14 +226,16 @@ func (c *Cache) fetch(ctx context.Context, src sources.ArtFetcher, name, album s
 		return nil, fmt.Errorf("read cover: %w", err)
 	}
 
-	img, err := decodeImage(data, sources.ArtLimit)
-	if err != nil {
+	small, err := c.decode(ctx, data)
+	if errors.Is(err, ErrBadImage) {
 		c.remember(name)
 
 		return nil, fmt.Errorf("%w: %w (%q)", sources.ErrNoArt, err, mediaType)
 	}
 
-	small := shrink(img)
+	if err != nil {
+		return nil, err
+	}
 
 	// The cache is best effort: a cover that cannot be kept is fetched again next time.
 	if c.store(name, small) == nil {
