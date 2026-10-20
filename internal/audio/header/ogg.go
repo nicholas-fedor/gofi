@@ -118,7 +118,7 @@ func vorbisIdent(packet []byte) (Info, error) {
 		return Info{}, fmt.Errorf("%w: Vorbis stream has no sample rate", ErrUnrecognized)
 	}
 
-	return Info{Codec: codecVorbis, BitDepth: 0, SampleRate: int(rate), InputRate: 0}, nil
+	return Info{Codec: codecVorbis, BitDepth: 0, SampleRate: int(rate), InputRate: 0, Samples: 0}, nil
 }
 
 // opusHead reads an Opus identification header. Opus decodes to 48 kHz whatever its input was,
@@ -141,5 +141,5 @@ func opusHead(packet []byte) (Info, error) {
 		input = 0
 	}
 
-	return Info{Codec: codecOpus, BitDepth: 0, SampleRate: opusRate, InputRate: input}, nil
+	return Info{Codec: codecOpus, BitDepth: 0, SampleRate: opusRate, InputRate: input, Samples: 0}, nil
 }

@@ -92,7 +92,8 @@ func probeBytes(t *testing.T, data []byte) (Info, error) {
 	return info, err
 }
 
-// TestProbeFixtures covers probing every generated audio fixture: FLAC at several rates, depths
+// TestProbeFixtures covers probing every generated audio fixture, with the samples the FLAC
+// STREAMINFO blocks and the MP3 Info and Xing headers count: FLAC at several rates, depths
 // and channel counts, PCM, 24-bit extensible and float WAV, MPEG-1 and MPEG-2 MP3 after ID3v2
 // tags with cover art, Vorbis and Opus in Ogg, AAC in an M4A whose movie box follows its audio,
 // 24-bit 96 kHz ALAC, a FLAC cut off after its header, and a file that is not audio.
@@ -101,17 +102,17 @@ func TestProbeFixtures(t *testing.T) {
 
 	// tests maps each fixture to the format its header declares.
 	tests := map[string]Info{
-		"s16-44k-stereo.flac": {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100},
-		"s16-44k-mono.flac":   {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100},
-		"s24-96k-stereo.flac": {Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
-		"s16-48k-5ch1.flac":   {Codec: "FLAC", BitDepth: 16, SampleRate: 48_000},
-		"no-seektable.flac":   {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100},
-		"truncated.flac":      {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100},
+		"s16-44k-stereo.flac": {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, Samples: 22_050},
+		"s16-44k-mono.flac":   {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, Samples: 22_050},
+		"s24-96k-stereo.flac": {Codec: "FLAC", BitDepth: 24, SampleRate: 96_000, Samples: 48_000},
+		"s16-48k-5ch1.flac":   {Codec: "FLAC", BitDepth: 16, SampleRate: 48_000, Samples: 24_000},
+		"no-seektable.flac":   {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, Samples: 22_050},
+		"truncated.flac":      {Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, Samples: 22_050},
 		"s16-44k.wav":         {Codec: "WAV", BitDepth: 16, SampleRate: 44_100},
 		"s24-44k.wav":         {Codec: "WAV", BitDepth: 24, SampleRate: 44_100},
 		"f32-44k.wav":         {Codec: "WAV", BitDepth: 32, SampleRate: 44_100},
-		"vbr-art.mp3":         {Codec: "MP3", BitDepth: 0, SampleRate: 44_100},
-		"cbr-22k-mono.mp3":    {Codec: "MP3", BitDepth: 0, SampleRate: 22_050},
+		"vbr-art.mp3":         {Codec: "MP3", BitDepth: 0, SampleRate: 44_100, Samples: 21 * 1152},
+		"cbr-22k-mono.mp3":    {Codec: "MP3", BitDepth: 0, SampleRate: 22_050, Samples: 22 * 576},
 		"vorbis-44k.ogg":      {Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100},
 		"opus-44k.opus":       {Codec: "OPUS", BitDepth: 0, SampleRate: 48_000, InputRate: 48_000},
 		"aac-44k.m4a":         {Codec: "AAC", BitDepth: 0, SampleRate: 44_100},
@@ -148,7 +149,7 @@ func TestProbeFile(t *testing.T) {
 
 	info, err := Probe(t.Context(), file)
 	require.NoError(t, err)
-	assert.Equal(t, Info{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000, InputRate: 0}, info)
+	assert.Equal(t, Info{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000, InputRate: 0, Samples: 48_000}, info)
 
 	offset, err := file.Seek(0, io.SeekCurrent)
 	require.NoError(t, err)

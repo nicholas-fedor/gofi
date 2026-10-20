@@ -18,6 +18,28 @@ type frame struct {
 
 // MPEG audio frame headers. A header is 32 bits: an 11-bit sync word, then the version, layer,
 // protection bit, bitrate index, sample rate index, padding bit, and fields the probe ignores.
+// The headers encoders put in an MP3 stream's first frame to say how long the stream is.
+const (
+	// xingMagic starts the Xing header of a variable bitrate stream.
+	xingMagic = "Xing"
+	// infoMagic starts the same header in a constant bitrate stream.
+	infoMagic = "Info"
+	// xingFlagsAt is where the flags follow the magic, which say which fields follow them.
+	xingFlagsAt = 4
+	// xingHasFrames is the flag of the frame count, which comes first after the flags.
+	xingHasFrames = 1
+	// xingCountAt is where the frame count is, when the flags say it is there.
+	xingCountAt = 8
+	// vbriMagic starts a VBRI header, which Fraunhofer encoders write.
+	vbriMagic = "VBRI"
+	// vbriAt is where a VBRI header starts: 32 bytes past the frame header, whatever the
+	// frame's side information.
+	vbriAt = frameHeaderSize + 32
+	// vbriCountAt is where the frame count is in a VBRI header: past its magic, version, delay,
+	// quality and byte count.
+	vbriCountAt = 14
+)
+
 const (
 	// mp3Window is how much of the file is searched for the first frame. Encoders put it right
 	// after the ID3v2 tag, but some leave a little junk before it.
@@ -95,7 +117,7 @@ func (s *source) mp3(off int64) (Info, error) {
 		// A frame that fills the rest of the window is taken alone only at the very start.
 		if next+frameHeaderSize > len(window) {
 			if at == 0 {
-				return mp3Info(first), nil
+				return mp3Info(first, window[at:]), nil
 			}
 
 			continue
@@ -103,7 +125,7 @@ func (s *source) mp3(off int64) (Info, error) {
 
 		second, ok := parseFrame(window[next:])
 		if ok && second.rate == first.rate {
-			return mp3Info(first), nil
+			return mp3Info(first, window[at:next]), nil
 		}
 	}
 
@@ -185,9 +207,44 @@ func kbps(version, index uint32) int {
 //
 // Parameters:
 //   - first: the first frame.
+//   - data: the first frame's bytes, as far as the window holds them.
 //
 // Returns:
-//   - Info: the codec and sample rate.
-func mp3Info(first frame) Info {
-	return Info{Codec: codecMP3, BitDepth: 0, SampleRate: first.rate, InputRate: 0}
+//   - Info: the codec, the sample rate and, when the first frame counts the frames, the
+//     samples.
+func mp3Info(first frame, data []byte) Info {
+	return Info{Codec: codecMP3, BitDepth: 0, SampleRate: first.rate, InputRate: 0, Samples: mp3Samples(data)}
+}
+
+// mp3Samples returns how many samples a channel an MP3 stream holds, when its first frame is a
+// Xing, Info or VBRI header that counts the stream's frames. Encoders write one even for a
+// constant bitrate, so a stream's length rarely needs every frame read.
+//
+// Parameters:
+//   - data: the first frame's bytes.
+//
+// Returns:
+//   - int64: the samples, or 0 when the frame counts none.
+func mp3Samples(data []byte) int64 {
+	parsed, ok := ParseMPEGFrame(data)
+	if !ok {
+		return 0
+	}
+
+	var frames uint32
+
+	switch at := parsed.InfoAt; {
+	case has(data, at, xingMagic) || has(data, at, infoMagic):
+		if len(data) < at+xingCountAt+4 || binary.BigEndian.Uint32(data[at+xingFlagsAt:])&xingHasFrames == 0 {
+			return 0
+		}
+
+		frames = binary.BigEndian.Uint32(data[at+xingCountAt:])
+	case has(data, vbriAt, vbriMagic) && len(data) >= vbriAt+vbriCountAt+4:
+		frames = binary.BigEndian.Uint32(data[vbriAt+vbriCountAt:])
+	default:
+		return 0
+	}
+
+	return int64(frames) * int64(parsed.Samples)
 }

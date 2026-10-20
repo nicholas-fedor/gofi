@@ -153,7 +153,7 @@ func (s *source) track(trak box) (Info, error) {
 	version := binary.BigEndian.Uint16(fields[entryVersionAt:])
 
 	if entry.typ == mp4aType {
-		info := Info{Codec: codecAAC, BitDepth: 0, SampleRate: 0, InputRate: 0}
+		info := Info{Codec: codecAAC, BitDepth: 0, SampleRate: 0, InputRate: 0, Samples: 0}
 		if version < soundV2 {
 			info.SampleRate = int(binary.BigEndian.Uint32(fields[entryRateAt:]) >> fixedPointShift)
 		}
@@ -176,7 +176,7 @@ func (s *source) track(trak box) (Info, error) {
 //   - Info: the codec, with the bit depth and sample rate when the configuration box is there.
 //   - error: the read failure.
 func (s *source) alac(entry box, version uint16) (Info, error) {
-	info := Info{Codec: codecALAC, BitDepth: 0, SampleRate: 0, InputRate: 0}
+	info := Info{Codec: codecALAC, BitDepth: 0, SampleRate: 0, InputRate: 0, Samples: 0}
 
 	children := entry.start + entrySize
 

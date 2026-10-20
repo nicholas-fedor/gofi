@@ -22,6 +22,9 @@ type Info struct {
 	// InputRate is the sample rate of the audio before it was encoded, which only Opus headers
 	// record. Opus always decodes to 48 kHz, whatever its input was.
 	InputRate int
+	// Samples is how many samples a channel the stream holds, as its header says, or 0 when the
+	// header does not say: a FLAC STREAMINFO block, or the Xing, Info or VBRI header of an MP3.
+	Samples int64
 }
 
 // source reads one file's header within a budget, so a probe never reads more than a few KB.

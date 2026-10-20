@@ -33,6 +33,10 @@ const (
 	flacDepthShift = 4
 	// flacDepthMask selects the bit depth less one.
 	flacDepthMask = 0x1f
+	// flacSamplesHigh masks the top four bits of the sample count in the packed word.
+	flacSamplesHigh = 0xf
+	// flacSamplesAt is where the low 32 bits of the sample count start in STREAMINFO.
+	flacSamplesAt = flacPackedAt + 4
 )
 
 // flac reads the STREAMINFO block of a FLAC stream.
@@ -64,10 +68,15 @@ func (s *source) flac(off int64) (Info, error) {
 		return Info{}, fmt.Errorf("%w: FLAC stream has no sample rate", ErrUnrecognized)
 	}
 
+	// The 36-bit sample count starts in the low bits of the packed word and goes on in the
+	// next one.
+	low := binary.BigEndian.Uint32(block[flacBlockHeaderSize+flacSamplesAt:])
+
 	return Info{
 		Codec:      codecFLAC,
 		BitDepth:   int(packed>>flacDepthShift&flacDepthMask) + 1,
 		SampleRate: int(rate),
 		InputRate:  0,
+		Samples:    int64(packed&flacSamplesHigh)<<32 | int64(low),
 	}, nil
 }

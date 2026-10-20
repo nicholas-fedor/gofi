@@ -136,3 +136,41 @@ func TestMP3Unrecognized(t *testing.T) {
 		})
 	}
 }
+
+// TestMP3Samples covers the frame counts of a stream's first frame: a Xing header and a VBRI
+// one each give the stream's samples, and an Info header without the count, one cut off before
+// it, a frame without either header and bytes that are no frame give none.
+func TestMP3Samples(t *testing.T) {
+	t.Parallel()
+
+	head := frameHeader(mpeg1, 9, 0)
+	parsed, ok := ParseMPEGFrame(head)
+	require.True(t, ok)
+
+	// withAt returns a first frame that holds header at offset at.
+	withAt := func(at int, header ...byte) []byte {
+		frame := frames(head, parsed.Size, 1)
+		copy(frame[at:], header)
+
+		return frame
+	}
+
+	xing := withAt(parsed.InfoAt, 'X', 'i', 'n', 'g', 0, 0, 0, 0x0f, 0, 0, 0x03, 0xe8)
+	info := withAt(parsed.InfoAt, 'I', 'n', 'f', 'o', 0, 0, 0, 0x0e, 0, 0, 0x03, 0xe8)
+	vbri := withAt(vbriAt, 'V', 'B', 'R', 'I', 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x07, 0xd0)
+
+	for name, tc := range map[string]struct {
+		data []byte
+		want int64
+	}{
+		"xing":          {data: xing, want: 1000 * 1152},
+		"vbri":          {data: vbri, want: 2000 * 1152},
+		"no count":      {data: info, want: 0},
+		"cut off":       {data: xing[:parsed.InfoAt+xingCountAt+2], want: 0},
+		"plain frame":   {data: frames(head, parsed.Size, 1), want: 0},
+		"not a frame":   {data: []byte("not an mp3 frame"), want: 0},
+		"no mpeg frame": {data: nil, want: 0},
+	} {
+		assert.Equal(t, tc.want, mp3Samples(tc.data), name)
+	}
+}

@@ -4,11 +4,14 @@
 package local
 
 import (
+	"bytes"
 	"database/sql"
+	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -25,6 +28,79 @@ const (
 	// tracks into.
 	benchFolders = 50
 )
+
+// Parts of the CBR MP3 fixture.
+const (
+	// mp3ID3End is where the fixture's ID3 tag ends and its first frame, LAME's Info frame,
+	// starts.
+	mp3ID3End = 44
+	// mp3FramesAt is where the Info frame counts the stream's frames.
+	mp3FramesAt = 65
+	// mp3AudioStart is where the fixture's audio frames start, after the Info frame.
+	mp3AudioStart = 226
+	// mp3AudioFrames is how many audio frames the fixture holds.
+	mp3AudioFrames = 22
+	// mp3Repeats is how many times a long MP3 repeats the fixture's audio frames: four minutes,
+	// and as many frames as a four-minute track at 44.1 kHz has.
+	mp3Repeats = 418
+)
+
+// longMP3 writes an MP3 of four minutes: the fixture's ID3 tag and its audio frames repeated,
+// after an Info frame that counts them, or with none to give the length away.
+//
+// Parameters:
+//   - b: the benchmark, which owns the file.
+//   - counted: whether the stream starts with the Info frame.
+//
+// Returns:
+//   - string: the file's path.
+func longMP3(b *testing.B, counted bool) string {
+	b.Helper()
+
+	raw, err := os.ReadFile(filepath.Join("..", "..", "audio", "testdata", "cbr-22k-mono.mp3"))
+	require.NoError(b, err)
+
+	data := bytes.Clone(raw[:mp3ID3End])
+
+	if counted {
+		info := bytes.Clone(raw[mp3ID3End:mp3AudioStart])
+		binary.BigEndian.PutUint32(info[mp3FramesAt-mp3ID3End:], mp3AudioFrames*mp3Repeats)
+		data = append(data, info...)
+	}
+
+	data = append(data, bytes.Repeat(raw[mp3AudioStart:], mp3Repeats)...)
+	path := filepath.Join(b.TempDir(), "long.mp3")
+	require.NoError(b, os.WriteFile(path, data, 0o600))
+
+	return path
+}
+
+// BenchmarkReadTrack measures reading a new four-minute MP3 for the index: its header, its tags
+// and its length, as the first scan of a library does for every file. Most encoders count the
+// frames in an Info or Xing header, while a stream without one is read whole.
+func BenchmarkReadTrack(b *testing.B) {
+	for _, counted := range []bool{true, false} {
+		name := map[bool]string{true: "info header", false: "frames only"}[counted]
+
+		b.Run(name, func(b *testing.B) {
+			path := longMP3(b, counted)
+
+			b.ReportAllocs()
+
+			for b.Loop() {
+				file, err := os.Open(path)
+				require.NoError(b, err)
+
+				info, err := file.Stat()
+				require.NoError(b, err)
+
+				track, err := readTrack(b.Context(), file, path, info, nil)
+				require.NoError(b, err)
+				require.InDelta(b, 4*time.Minute.Seconds(), track.Duration.Seconds(), 5)
+			}
+		})
+	}
+}
 
 // benchRows returns n local tracks in albums of 10, with 10 albums to an artist, each album
 // changed after the one before it.

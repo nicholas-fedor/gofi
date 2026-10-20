@@ -117,7 +117,7 @@ func (s *source) wavFormat(off, size int64) (Info, error) {
 		return Info{}, fmt.Errorf("%w: WAV file has no sample rate", ErrUnrecognized)
 	}
 
-	info := Info{Codec: codecWAV, BitDepth: 0, SampleRate: int(rate), InputRate: 0}
+	info := Info{Codec: codecWAV, BitDepth: 0, SampleRate: int(rate), InputRate: 0, Samples: 0}
 
 	if tag == formatPCM || tag == formatFloat {
 		info.BitDepth = int(bits)
