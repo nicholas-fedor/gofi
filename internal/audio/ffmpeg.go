@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/gopxl/beep/v2"
@@ -33,6 +34,10 @@ const (
 	frameBytes = 8
 	// outputBuffer is the read buffer on ffmpeg's output.
 	outputBuffer = 64 << 10
+	// fileProtocols are the only protocols ffmpeg may open while it reads a local file.
+	fileProtocols = "file"
+	// pipeProtocols are the only protocols ffmpeg may open while it reads a stream on stdin.
+	pipeProtocols = "pipe"
 	// waitDelay bounds waiting for ffmpeg's pipes after it is killed.
 	waitDelay = time.Second
 )
@@ -120,9 +125,10 @@ func (f *FFmpeg) Length(ctx context.Context, path string) (time.Duration, error)
 
 	// With no output named, ffmpeg prints the input's details and exits with an error.
 	//nolint:gosec // The path is ffmpeg from the PATH, reading the file to probe.
-	cmd := exec.CommandContext(ctx, f.path, "-hide_banner", "-nostdin", "-i", path)
+	cmd := exec.CommandContext(ctx, f.path,
+		"-hide_banner", "-nostdin", "-protocol_whitelist", fileProtocols, "-i", path)
 
-	cmd.Stderr = &stderr
+	cmd.Stderr = &limitedWriter{w: &stderr, mu: sync.Mutex{}, left: outputBuffer}
 	cmd.WaitDelay = waitDelay
 
 	_ = cmd.Run() //nolint:errcheck // ffmpeg exits with an error when no output is named.

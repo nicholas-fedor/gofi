@@ -201,10 +201,14 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 	args := []string{"-hide_banner", "-loglevel", "error"}
 
 	// A file is read by path, and ffmpeg must not touch stdin. A stream comes through stdin.
-	input := "pipe:0"
+	// Either way ffmpeg may open nothing else, so a file or a stream that holds a playlist, such
+	// as HLS, cannot make it fetch an address of its choosing.
+	input, protocols := "pipe:0", pipeProtocols
 	if s.path != "" {
-		args, input = append(args, "-nostdin"), s.path
+		args, input, protocols = append(args, "-nostdin"), s.path, fileProtocols
 	}
+
+	args = append(args, "-protocol_whitelist", protocols)
 
 	if frame > 0 {
 		offset := beep.SampleRate(s.ff.rate).D(frame).Seconds()

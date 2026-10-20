@@ -91,8 +91,8 @@ func TestAccountLifecycle(t *testing.T) {
 	assert.Greater(t, again.ID, added.ID, "a removed source's ID is never given out again")
 }
 
-// TestAddRefusals covers a duplicate name, a bad name, and a secrets store that is down, which
-// leaves no source behind.
+// TestAddRefusals covers a duplicate name, a bad name, an address holding a password, and a
+// secrets store that is down, which leaves no source behind.
 func TestAddRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -110,6 +110,11 @@ func TestAddRefusals(t *testing.T) {
 	bad.Name = "my server"
 	_, err = Add(ctx, db, creds, bad, fields)
 	require.ErrorIs(t, err, ErrBadName)
+
+	secretURL := navidrome()
+	secretURL.Name, secretURL.URL = "secret", "https://bob:pw@music.example"
+	_, err = Add(ctx, db, creds, secretURL, fields)
+	require.ErrorIs(t, err, ErrURLSecrets)
 
 	reserved := navidrome()
 	reserved.Name = "Local"

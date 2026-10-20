@@ -7,9 +7,12 @@ import (
 	"bytes"
 	"io"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -148,6 +151,42 @@ func TestFFmpegPipe(t *testing.T) {
 	assert.Greater(t, peak, 0.05)
 	require.ErrorIs(t, dec.Stream.Seek(10), ErrNotSeekable)
 	require.NoError(t, dec.Stream.Close())
+}
+
+// TestFFmpegOpensNothingElse covers a file and a stream that hold an HLS playlist in place of
+// audio: ffmpeg fetches none of the addresses the playlist names.
+func TestFFmpegOpensNothingElse(t *testing.T) {
+	t.Parallel()
+
+	ff := ffmpegOrSkip(t)
+
+	var fetched atomic.Int64
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fetched.Add(1)
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(server.Close)
+
+	playlist := []byte("#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\n" + server.URL + "/a.ts\n#EXT-X-ENDLIST\n")
+	path := filepath.Join(t.TempDir(), "disguised.m4a")
+	require.NoError(t, os.WriteFile(path, playlist, 0o600))
+
+	_, _ = ff.Length(t.Context(), path)
+
+	file, err := os.Open(path)
+	require.NoError(t, err)
+
+	for _, src := range []io.ReadCloser{file, io.NopCloser(bytes.NewReader(playlist))} {
+		dec, err := ff.Decode(t.Context(), src)
+		require.NoError(t, err)
+
+		frames, _ := drainPeak(dec)
+		assert.Zero(t, frames)
+		require.NoError(t, dec.Stream.Close())
+	}
+
+	assert.Zero(t, fetched.Load(), "ffmpeg fetched an address the playlist named")
 }
 
 // TestFFmpegFailures covers a file that is not audio, whose decode ends with ffmpeg's error, and

@@ -29,6 +29,11 @@ func TestCheckURL(t *testing.T) {
 		{name: "another scheme", raw: "ftp://music.example", want: "", err: ErrBadURL},
 		{name: "no host", raw: "https://", want: "", err: ErrBadURL},
 		{name: "empty", raw: "", want: "", err: ErrBadURL},
+		{name: "user and password", raw: "https://bob:pw@music.example", want: "", err: ErrURLSecrets},
+		{name: "user", raw: "https://bob@music.example", want: "", err: ErrURLSecrets},
+		{name: "query", raw: "https://music.example/?apiKey=k", want: "", err: ErrURLSecrets},
+		{name: "empty query", raw: "https://music.example/?", want: "", err: ErrURLSecrets},
+		{name: "fragment", raw: "https://music.example/#k", want: "", err: ErrURLSecrets},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

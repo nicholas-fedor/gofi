@@ -5,12 +5,12 @@ package app
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
 // Run executes the gofi command line and returns the process exit code. The root command builds
@@ -28,7 +28,9 @@ func Run() int {
 
 	err := cmd.NewRootCmd(servers(), play, serve).ExecuteContext(ctx)
 	if err != nil {
-		_, _ = fmt.Fprintf(os.Stderr, "gofi: %v\n", err)
+		// An error can quote what a server or a file sent, so it goes through output, which
+		// keeps escape sequences off the terminal.
+		_ = output.Line(os.Stderr, "gofi: %v\n", err) //nolint:errcheck // Nothing is left to report a failed write to.
 
 		return 1
 	}

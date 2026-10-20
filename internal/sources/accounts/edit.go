@@ -21,25 +21,36 @@ type rowQuerier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// ErrBadURL is returned by [Update] and [CheckURL] for a server address that is not http or
-// https with a host, which no server client accepts.
-var ErrBadURL = errors.New("server URL must start with http:// or https://")
+var (
+	// ErrBadURL is returned by [Update] and [CheckURL] for a server address that is not http or
+	// https with a host, which no server client accepts.
+	ErrBadURL = errors.New("server URL must start with http:// or https://")
+	// ErrURLSecrets is returned by [Add], [Update] and [CheckURL] for a server address that holds
+	// a user name, a password, a query or a fragment, which the database would keep as it is,
+	// while credentials belong in the secrets store.
+	ErrURLSecrets = errors.New("server URL must not hold a user name, password or query")
+)
 
 // CheckURL checks a server address as the server clients do when a source is added: http or
-// https, with a host.
+// https, with a host. It refuses an address that carries credentials or a query, which would be
+// stored with it.
 //
 // Parameters:
 //   - rawURL: the address, such as https://music.example.com.
 //
 // Returns:
 //   - string: the address without its surrounding space.
-//   - error: [ErrBadURL].
+//   - error: [ErrBadURL] or [ErrURLSecrets].
 func CheckURL(rawURL string) (string, error) {
 	rawURL = strings.TrimSpace(rawURL)
 
 	parsed, err := url.Parse(rawURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return "", ErrBadURL
+	}
+
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" {
+		return "", ErrURLSecrets
 	}
 
 	return rawURL, nil
@@ -118,7 +129,7 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 //
 // Returns:
 //   - Account: the source as stored.
-//   - error: [ErrBadURL], [ErrNoAccount], or the database failure.
+//   - error: [ErrBadURL], [ErrURLSecrets], [ErrNoAccount], or the database failure.
 func Update(ctx context.Context, db *store.Store, acct *Account, rawURL, user string) (Account, error) {
 	checked, err := CheckURL(rawURL)
 	if err != nil {

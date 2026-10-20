@@ -79,7 +79,8 @@ var (
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
 )
 
-// Add records a source under a name no source has in any case, and stores its credentials. When
+// Add records a source under a name no source has in any case, at an address [CheckURL] passes,
+// and stores its credentials. When
 // they cannot be stored, the source is removed again, so a source never exists without them.
 //
 // Parameters:
@@ -91,13 +92,19 @@ var (
 //
 // Returns:
 //   - Account: the recorded source.
-//   - error: [ErrBadName], [ErrReservedName], [ErrExists], or the database or secrets failure.
+//   - error: [ErrBadName], [ErrReservedName], [ErrBadURL], [ErrURLSecrets], [ErrExists], or the
+//     database or secrets failure.
 func Add(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
 ) (Account, error) {
 	nameErr := CheckName(acct.Name)
 	if nameErr != nil {
 		return Account{}, nameErr
+	}
+
+	_, urlErr := CheckURL(acct.URL)
+	if urlErr != nil {
+		return Account{}, urlErr
 	}
 
 	added := *acct
