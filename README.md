@@ -136,7 +136,7 @@ Each archive also has an SPDX software bill of materials (`<archive>.sbom.json`)
 
 ### Go
 
-Requires Go 1.27.2 or later.
+Requires Go 1.27.3 or later.
 
 ```bash
 go install github.com/nicholas-fedor/gofi@latest
@@ -146,7 +146,7 @@ This installs the binary alone, without the background service, the app entry, t
 
 ### From source
 
-Requires Go 1.27.2 or later and [Task](https://taskfile.dev).
+Requires Go 1.27.3 or later and [Task](https://taskfile.dev).
 
 ```bash
 git clone https://github.com/nicholas-fedor/gofi

@@ -88,7 +88,7 @@ Each archive also has an SPDX software bill of materials, `<archive>.sbom.json`.
 
 ## With Go
 
-With Go 1.27.2 or later:
+With Go 1.27.3 or later:
 
 ```bash
 go install github.com/nicholas-fedor/gofi@latest
@@ -98,7 +98,7 @@ This puts `gofi` in `$GOBIN`, or in `$(go env GOPATH)/bin` when `GOBIN` is not s
 
 ## From source
 
-With Go 1.27.2 or later and [Task](https://taskfile.dev):
+With Go 1.27.3 or later and [Task](https://taskfile.dev):
 
 ```bash
 git clone https://github.com/nicholas-fedor/gofi

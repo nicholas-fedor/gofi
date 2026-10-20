@@ -21,7 +21,7 @@ Thank you for helping with gofi. This guide covers the tools, the checks every c
 
 | Tool                                                   | Version          | Used by                               |
 |--------------------------------------------------------|------------------|---------------------------------------|
-| [Go](https://go.dev/dl/)                               | 1.27.2 or later  | Everything                            |
+| [Go](https://go.dev/dl/)                               | 1.27.3 or later  | Everything                            |
 | [Task](https://taskfile.dev)                           | 3.x              | Every task below                      |
 | [golangci-lint](https://golangci-lint.run)             | v2               | `task fmt`, `task lint`, `task e2e`   |
 | [betteralign](https://github.com/dkorunic/betteralign) | v0.15.2 or later | `task fmt`, `task lint`               |
