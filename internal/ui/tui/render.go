@@ -28,6 +28,22 @@ import (
 func render(width, height int, st *playback.State, vw *view, pal *style.Palette) *canvas.Canvas {
 	cv := canvas.New(width, height, pal.Base)
 
+	renderOn(cv, st, vw, pal)
+
+	return cv
+}
+
+// renderOn draws the frame [render] draws on a canvas of the frame's size, which it clears
+// first.
+//
+// Parameters:
+//   - cv: the canvas, whose size is the window's.
+//   - st: the playback state to show.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+func renderOn(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Palette) {
+	width, height := cv.Width(), cv.Height()
+
 	mode := layout.For(width, height)
 
 	switch mode {
@@ -60,8 +76,6 @@ func render(width, height int, st *playback.State, vw *view, pal *style.Palette)
 		help.Draw(cv, &area, helpGroups(vw), pal)
 		cv.Mark(0, 0, width, height, helpCloseZone{})
 	}
-
-	return cv
 }
 
 // playerRows returns how many rows the player takes at the bottom of a layout that browses:

@@ -93,7 +93,16 @@ func (m *Model) frame() *canvas.Canvas {
 		st.Position = m.pointer.drag.pos
 	}
 
-	return render(m.width, m.height, &st, &m.view, &m.palette)
+	// One canvas serves every frame: the frame it held before has been rendered by now.
+	if m.canvas == nil {
+		m.canvas = canvas.New(m.width, m.height, m.palette.Base)
+	} else {
+		m.canvas.Reset(m.width, m.height, m.palette.Base)
+	}
+
+	renderOn(m.canvas, &st, &m.view, &m.palette)
+
+	return m.canvas
 }
 
 // keepZones keeps what the next messages need of the frame the model now draws: its zones,

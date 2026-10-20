@@ -62,6 +62,8 @@ type Model struct {
 	// drawn is the frame the last update drew to keep its zones and pictures, which View
 	// renders rather than drawing it again, or nil when the update drew none.
 	drawn *canvas.Canvas
+	// canvas is what every frame is drawn on, kept from one frame to the next.
+	canvas *canvas.Canvas
 	// view is the state of the TUI itself.
 	view view
 	// state is the latest playback snapshot.
@@ -120,6 +122,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		detected: theme.Dark,
 		pointer:  newPointer(time.Now),
 		drawn:    nil,
+		canvas:   nil,
 		held:     theme.Pick{Name: opts.Theme, Mode: opts.Appearance},
 		unmuted:  0,
 		width:    0,

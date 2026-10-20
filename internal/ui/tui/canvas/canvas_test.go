@@ -200,3 +200,52 @@ func TestFitTail(t *testing.T) {
 		})
 	}
 }
+
+// TestReset covers a canvas drawn again: it takes its new size and style, keeps no text, zone or
+// picture of the frame before, and reuses its cells when they are enough.
+func TestReset(t *testing.T) {
+	t.Parallel()
+
+	red := color.RGBA{R: 0xFF, A: 0xFF}
+
+	c := New(4, 2, Style{})
+	c.Text(0, 0, "abcd", Style{}, -1)
+	c.Mark(0, 0, 1, 1, "zone")
+
+	first := &c.cells[0]
+
+	c.Reset(3, 2, Style{BG: red})
+	assert.Equal(t, "   \n   ", c.Plain())
+	assert.Equal(t, 3, c.Width())
+	assert.Empty(t, c.Zones())
+	assert.Same(t, first, &c.cells[0], "a smaller frame reuses the cells")
+	assert.Contains(t, c.Render(), "48;2;255;0;0")
+
+	c.Reset(10, 10, Style{})
+	assert.Equal(t, 10, c.Height())
+}
+
+// TestRenderCachesStyles covers the escape sequences a canvas renders being kept by style.
+func TestRenderCachesStyles(t *testing.T) {
+	t.Parallel()
+
+	red := color.RGBA{R: 0xFF, A: 0xFF}
+
+	c := New(2, 1, Style{FG: red})
+	first := c.Render()
+	assert.Equal(t, first, c.Render())
+	assert.Len(t, c.sgrs, 1)
+}
+
+// TestTextClusters covers ASCII text written a byte a cell, and an ASCII letter that a combining
+// mark follows staying one cell with its mark.
+func TestTextClusters(t *testing.T) {
+	t.Parallel()
+
+	c := New(5, 1, Style{})
+	assert.Equal(t, 4, c.Text(0, 0, "café", Style{}, -1))
+	assert.Equal(t, "café ", c.Plain())
+	assert.Equal(t, 4, Width("café"))
+	assert.Equal(t, 5, Width("plain"))
+	assert.Equal(t, 2, Width("夜"))
+}
