@@ -5,8 +5,10 @@ package resume
 
 import (
 	"context"
+	"database/sql"
 	"math/rand/v2"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -263,8 +265,8 @@ func TestRestoreKeepsArrangedOrder(t *testing.T) {
 	assert.False(t, after.Shuffle)
 }
 
-// TestChanged covers which differences are saved at once: the queue contents and order, the
-// current entry, the transport and the player settings. The position alone is not.
+// TestChanged covers which differences are saved at once: a new queue version, the current
+// entry, the transport and the player settings. The position alone is not.
 func TestChanged(t *testing.T) {
 	t.Parallel()
 
@@ -274,11 +276,12 @@ func TestChanged(t *testing.T) {
 		{ID: 3, Item: playback.Item{Source: "local", Ref: "c"}},
 	}
 	base := playback.State{
-		Queue:    queue,
-		Current:  1,
-		Position: time.Second,
-		Volume:   1,
-		Status:   playback.StatusPlaying,
+		Queue:        queue,
+		QueueVersion: 1,
+		Current:      1,
+		Position:     time.Second,
+		Volume:       1,
+		Status:       playback.StatusPlaying,
 	}
 
 	// tests lists a change to base and whether it is saved at once.
@@ -288,8 +291,7 @@ func TestChanged(t *testing.T) {
 		want bool
 	}{
 		{name: "position", edit: func(st *playback.State) { st.Position, st.Version = time.Minute, 9 }},
-		{name: "moved entry", edit: func(st *playback.State) { st.Queue = []playback.Entry{queue[0], queue[2], queue[1]} }, want: true},
-		{name: "cleared queue", edit: func(st *playback.State) { st.Queue = queue[:1] }, want: true},
+		{name: "queue", edit: func(st *playback.State) { st.Queue, st.QueueVersion = queue[:1], 2 }, want: true},
 		{name: "current", edit: func(st *playback.State) { st.Current = 2 }, want: true},
 		{name: "status", edit: func(st *playback.State) { st.Status = playback.StatusPaused }, want: true},
 		{name: "volume", edit: func(st *playback.State) { st.Volume = 0.5 }, want: true},
@@ -307,6 +309,58 @@ func TestChanged(t *testing.T) {
 			assert.Equal(t, tt.want, changed(&base, &next))
 		})
 	}
+}
+
+// TestSaverSavesPositionAlone covers a save of the position alone writing the player state and
+// leaving the saved queue as it is, and a change to the queue writing it again.
+func TestSaverSavesPositionAlone(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := openStore(t)
+	follower := saver{db: db}
+
+	state := playback.State{
+		Queue: []playback.Entry{
+			{ID: 1, Item: playback.Item{Source: "local", Ref: "/a.flac", Title: "A"}},
+			{ID: 2, Item: playback.Item{Source: "local", Ref: "/b.flac", Title: "B"}},
+		},
+		QueueVersion: 1, Current: 2, Position: time.Second, Volume: 1, Status: playback.StatusPlaying,
+	}
+	require.NoError(t, follower.save(ctx, &state))
+	follower.last = state
+
+	// A title written past the saver shows whether the next save rewrites the queue.
+	mark := func() {
+		require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, "UPDATE queue SET title = 'marked'")
+
+			return err
+		}))
+	}
+
+	mark()
+
+	moved := state
+	moved.Position = time.Minute
+	require.NoError(t, follower.save(ctx, &moved))
+	follower.last = moved
+
+	loaded, err := Load(ctx, db)
+	require.NoError(t, err)
+	assert.Equal(t, time.Minute, loaded.Position)
+	assert.Equal(t, 1, loaded.Current)
+	assert.Equal(t, "marked", loaded.Items[0].Title, "the queue is not written again")
+
+	added := moved
+	added.Queue = append(slices.Clone(moved.Queue), playback.Entry{ID: 3, Item: playback.Item{Ref: "/c.flac"}})
+	added.QueueVersion = 2
+	require.NoError(t, follower.save(ctx, &added))
+
+	loaded, err = Load(ctx, db)
+	require.NoError(t, err)
+	assert.Len(t, loaded.Items, 3)
+	assert.Equal(t, "A", loaded.Items[0].Title, "a changed queue is written again")
 }
 
 // TestRestoreRejectsBadOrder covers that Restore falls back to the added order for an invalid

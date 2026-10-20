@@ -15,18 +15,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// saver saves the states of a subscription, holding back saves of the position alone.
+// saver saves the states of a subscription, holding back saves of the position alone, which
+// write the player state without the queue.
 type saver struct {
 	// lastSaved is when a state was last saved.
 	lastSaved time.Time
 	// db is the store to write.
 	db *store.Store
+	// saved is what the last whole save wrote, which a save of the position alone updates.
+	saved playback.Saved
 	// last is the latest state received.
 	last playback.State
 	// interval is the least time between saves of the position alone.
 	interval time.Duration
 	// have reports whether any state was received.
 	have bool
+	// stored reports whether saved holds a whole save that succeeded.
+	stored bool
 }
 
 const (
@@ -36,56 +41,117 @@ const (
 	finalSaveTimeout = 2 * time.Second
 )
 
+// queueInsert writes one queue row.
+const queueInsert = `
+	INSERT INTO queue (seq, play_pos, source, ref, title, artist, album, year,
+		duration_ms, codec, bit_depth, sample_rate, bitrate, album_ref, disc,
+		track_number, track_count, track_gain, track_peak, album_gain, album_peak, from_source,
+		from_ref)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+
 // Save writes saved to the store, replacing what was there.
 func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
 	err := db.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "DELETE FROM queue")
+		err := writeQueue(ctx, tx, saved)
 		if err != nil {
-			return fmt.Errorf("save queue: %w", err)
+			return err
 		}
 
-		// Rows are written by added order. play_pos records where each plays.
-		playPos := make([]int, len(saved.Items)) //nolint:makezero // Filled by index, not append.
-		for pos, i := range saved.Order {
-			playPos[i] = pos
-		}
-
-		for i, item := range saved.Items {
-			_, err = tx.ExecContext(ctx, `
-				INSERT INTO queue (seq, play_pos, source, ref, title, artist, album, year,
-					duration_ms, codec, bit_depth, sample_rate, bitrate, album_ref, disc,
-					track_number, track_count, track_gain, track_peak, album_gain, album_peak, from_source,
-					from_ref)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				i+1, playPos[i], item.Source, []byte(item.Ref), item.Title, item.Artist,
-				item.Album, item.Year, item.Duration.Milliseconds(), item.Format.Codec,
-				item.Format.BitDepth, item.Format.SampleRate, item.Format.Bitrate, item.AlbumRef,
-				item.Disc, item.Number, item.TrackCount,
-				nullFloat(item.Gain.TrackGain, item.Gain.TrackGainKnown),
-				nullFloat(item.Gain.TrackPeak, item.Gain.TrackPeakKnown),
-				nullFloat(item.Gain.AlbumGain, item.Gain.AlbumGainKnown),
-				nullFloat(item.Gain.AlbumPeak, item.Gain.AlbumPeakKnown), item.From.Source, item.From.Ref)
-			if err != nil {
-				return fmt.Errorf("save queue: %w", err)
-			}
-		}
-
-		_, err = tx.ExecContext(ctx, `
-			INSERT INTO player_state (id, current_seq, position_ms, volume, repeat_mode, shuffle)
-			VALUES (1, ?, ?, ?, ?, ?)
-			ON CONFLICT (id) DO UPDATE SET current_seq = excluded.current_seq,
-				position_ms = excluded.position_ms, volume = excluded.volume,
-				repeat_mode = excluded.repeat_mode, shuffle = excluded.shuffle`,
-			saved.Current+1, saved.Position.Milliseconds(), saved.Volume, int(saved.Repeat),
-			saved.Shuffle)
-		if err != nil {
-			return fmt.Errorf("save player state: %w", err)
-		}
-
-		return nil
+		return writePlayer(ctx, tx, saved)
 	})
 	if err != nil {
 		return fmt.Errorf("save resume state: %w", err)
+	}
+
+	return nil
+}
+
+// savePlayer writes the player state of saved alone: the current entry, the position, the
+// volume and the modes. The queue must be the one saved last.
+//
+// Parameters:
+//   - ctx: cancellation for the write.
+//   - db: the store to write.
+//   - saved: the state to save.
+//
+// Returns:
+//   - error: the write failure.
+func savePlayer(ctx context.Context, db *store.Store, saved *playback.Saved) error {
+	err := db.Write(ctx, func(tx *sql.Tx) error { return writePlayer(ctx, tx, saved) })
+	if err != nil {
+		return fmt.Errorf("save resume state: %w", err)
+	}
+
+	return nil
+}
+
+// writeQueue replaces the saved queue with the items of saved, by added order, each with the
+// place it plays at.
+//
+// Parameters:
+//   - ctx: cancellation for the writes.
+//   - tx: the transaction to write in.
+//   - saved: the state to save.
+//
+// Returns:
+//   - error: the write failure.
+func writeQueue(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
+	_, err := tx.ExecContext(ctx, "DELETE FROM queue")
+	if err != nil {
+		return fmt.Errorf("save queue: %w", err)
+	}
+
+	insert, err := tx.PrepareContext(ctx, queueInsert)
+	if err != nil {
+		return fmt.Errorf("save queue: %w", err)
+	}
+
+	defer insert.Close()
+
+	// Rows are written by added order. play_pos records where each plays.
+	playPos := make([]int, len(saved.Items)) //nolint:makezero // Filled by index, not append.
+	for pos, i := range saved.Order {
+		playPos[i] = pos
+	}
+
+	for i, item := range saved.Items {
+		_, err = insert.ExecContext(ctx,
+			i+1, playPos[i], item.Source, []byte(item.Ref), item.Title, item.Artist,
+			item.Album, item.Year, item.Duration.Milliseconds(), item.Format.Codec,
+			item.Format.BitDepth, item.Format.SampleRate, item.Format.Bitrate, item.AlbumRef,
+			item.Disc, item.Number, item.TrackCount,
+			nullFloat(item.Gain.TrackGain, item.Gain.TrackGainKnown),
+			nullFloat(item.Gain.TrackPeak, item.Gain.TrackPeakKnown),
+			nullFloat(item.Gain.AlbumGain, item.Gain.AlbumGainKnown),
+			nullFloat(item.Gain.AlbumPeak, item.Gain.AlbumPeakKnown), item.From.Source, item.From.Ref)
+		if err != nil {
+			return fmt.Errorf("save queue: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// writePlayer writes the current entry, the position, the volume and the modes of saved.
+//
+// Parameters:
+//   - ctx: cancellation for the write.
+//   - tx: the transaction to write in.
+//   - saved: the state to save.
+//
+// Returns:
+//   - error: the write failure.
+func writePlayer(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
+	_, err := tx.ExecContext(ctx, `
+		INSERT INTO player_state (id, current_seq, position_ms, volume, repeat_mode, shuffle)
+		VALUES (1, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET current_seq = excluded.current_seq,
+			position_ms = excluded.position_ms, volume = excluded.volume,
+			repeat_mode = excluded.repeat_mode, shuffle = excluded.shuffle`,
+		saved.Current+1, saved.Position.Milliseconds(), saved.Volume, int(saved.Repeat),
+		saved.Shuffle)
+	if err != nil {
+		return fmt.Errorf("save player state: %w", err)
 	}
 
 	return nil
@@ -219,11 +285,15 @@ func Run(ctx context.Context, ctrl *playback.Controller, db *store.Store, interv
 	}
 
 	follower := saver{
-		last:      playback.State{},
+		last: playback.State{},
+		saved: playback.Saved{
+			Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: playback.RepeatOff, Shuffle: false,
+		},
 		lastSaved: time.Time{},
 		db:        db,
 		interval:  interval,
 		have:      false,
+		stored:    false,
 	}
 
 	err = follower.follow(ctx, states)
@@ -269,9 +339,7 @@ func (s *saver) follow(ctx context.Context, states <-chan playback.State) error 
 			continue
 		}
 
-		saved := state.Saved()
-
-		err := Save(ctx, s.db, &saved)
+		err := s.save(ctx, &state)
 		if err != nil && ctx.Err() == nil {
 			return err
 		}
@@ -279,6 +347,36 @@ func (s *saver) follow(ctx context.Context, states <-chan playback.State) error 
 		// A save cut short by cancellation is repeated by the final save.
 		s.last, s.lastSaved, s.have = state, time.Now(), true
 	}
+
+	return nil
+}
+
+// save writes state: the player state alone when only the position changed since the last
+// whole save, which leaves the saved queue as it is, or else everything.
+//
+// Parameters:
+//   - ctx: cancellation for the write.
+//   - state: the state to save.
+//
+// Returns:
+//   - error: the write failure.
+func (s *saver) save(ctx context.Context, state *playback.State) error {
+	if s.stored && !changed(&s.last, state) {
+		s.saved.Position = state.Position
+
+		return savePlayer(ctx, s.db, &s.saved)
+	}
+
+	saved := state.Saved()
+
+	s.stored = false
+
+	err := Save(ctx, s.db, &saved)
+	if err != nil {
+		return err
+	}
+
+	s.saved, s.stored = saved, true
 
 	return nil
 }
@@ -299,11 +397,11 @@ func saveCurrent(ctx context.Context, ctrl *playback.Controller, db *store.Store
 	return Save(final, db, &saved)
 }
 
-// changed reports whether anything other than the position differs.
+// changed reports whether anything other than the position differs. The queue differs when its
+// version does.
 func changed(a, b *playback.State) bool {
 	return a.Current != b.Current || a.Status != b.Status || a.Volume != b.Volume ||
-		a.Repeat != b.Repeat || a.Shuffle != b.Shuffle ||
-		!slices.Equal(a.Queue, b.Queue)
+		a.Repeat != b.Repeat || a.Shuffle != b.Shuffle || a.QueueVersion != b.QueueVersion
 }
 
 // nullFloat returns a value for a nullable column.
