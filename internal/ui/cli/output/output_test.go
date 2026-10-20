@@ -41,8 +41,19 @@ func TestLine(t *testing.T) {
 	require.ErrorIs(t, Line(failingWriter{}, "x"), errFull)
 }
 
+// TestLineControls covers escape sequences in the values reaching the terminal as text, with
+// the newlines and tabs of the format kept.
+func TestLineControls(t *testing.T) {
+	t.Parallel()
+
+	var out bytes.Buffer
+
+	require.NoError(t, Line(&out, "%s\t%s\n", "\x1b]52;c;aGk=\a", "A\u009b31mB\xff"))
+	assert.Equal(t, " ]52;c;aGk= \tA 31mB\ufffd\n", out.String())
+}
+
 // TestTable covers columns lined up two spaces past the widest cell, nothing written before the
-// flush, and a failed write.
+// flush, control characters in cells replaced, and a failed write.
 func TestTable(t *testing.T) {
 	t.Parallel()
 
@@ -55,6 +66,13 @@ func TestTable(t *testing.T) {
 
 	require.NoError(t, table.Flush())
 	assert.Equal(t, "Mix          3 tracks   9:00\nLonger name  12 tracks  1:02:03\n", out.String())
+
+	controls := NewTable(&out)
+	controls.Row("a\tb", "c\nd\x1b[2J")
+
+	out.Reset()
+	require.NoError(t, controls.Flush())
+	assert.Equal(t, "a b  c d [2J\n", out.String())
 
 	broken := NewTable(failingWriter{})
 	broken.Row("a", "b")

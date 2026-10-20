@@ -389,3 +389,15 @@ func TestAppendCapped(t *testing.T) {
 	assert.Len(t, appendCapped(nil, errs...), maxErrors)
 	assert.Len(t, appendCapped(errs[:maxErrors], context.Canceled), maxErrors)
 }
+
+// TestScannerReadPanic covers a read that panics, which fails that file alone.
+func TestScannerReadPanic(t *testing.T) {
+	t.Parallel()
+
+	// A nil folder makes the open panic, as a parser tripped by a malformed file would.
+	track, err := (&Scanner{}).read(t.Context(), nil, job{rel: "a.flac", path: "/music/a.flac"})
+
+	require.ErrorIs(t, err, errPanic)
+	require.ErrorContains(t, err, "/music/a.flac")
+	assert.Equal(t, Track{}, track)
+}

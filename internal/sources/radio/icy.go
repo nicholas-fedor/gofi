@@ -122,14 +122,14 @@ func (r *icyReader) readMeta() error {
 	return nil
 }
 
-// streamTitle returns the StreamTitle field of metadata text. The value ends at the first "';",
-// so titles holding apostrophes survive.
+// streamTitle returns the StreamTitle field of metadata text, as [CleanText] cleans it. The
+// value ends at the first "';", so titles holding apostrophes survive.
 //
 // Parameters:
 //   - meta: the metadata text, padded with NUL bytes.
 //
 // Returns:
-//   - string: the title, trimmed, or "" when there is none.
+//   - string: the title, or "" when there is none.
 func streamTitle(meta string) string {
 	meta = strings.TrimRight(meta, "\x00")
 
@@ -147,5 +147,5 @@ func streamTitle(meta string) string {
 		value = strings.TrimSuffix(value, "'")
 	}
 
-	return strings.TrimSpace(value)
+	return CleanText(value)
 }

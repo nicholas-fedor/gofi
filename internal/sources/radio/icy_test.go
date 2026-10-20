@@ -122,7 +122,8 @@ func TestICYReaderTruncated(t *testing.T) {
 	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
 }
 
-// TestStreamTitle covers pulling the title out of metadata text.
+// TestStreamTitle covers pulling the title out of metadata text, with escapes dropped and
+// Latin-1 read as such.
 func TestStreamTitle(t *testing.T) {
 	t.Parallel()
 
@@ -132,6 +133,8 @@ func TestStreamTitle(t *testing.T) {
 		"StreamUrl='x';StreamTitle='Late';":     "Late",
 		"StreamTitle='Unterminated":             "Unterminated",
 		"StreamTitle='  Padded  ';\x00\x00\x00": "Padded",
+		"StreamTitle='\x1b]52;c;aGk=\a';":       "]52;c;aGk=",
+		"StreamTitle='Bj\xf6rk - J\xf3ga';":     "Björk - Jóga",
 		"StreamUrl='x';":                        "",
 		"":                                      "",
 	}

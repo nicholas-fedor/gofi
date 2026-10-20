@@ -4,6 +4,7 @@
 package ipc
 
 import (
+	"bufio"
 	"context"
 	"io"
 	"net"
@@ -178,7 +179,7 @@ func TestAttachHangup(t *testing.T) {
 }
 
 // TestAttachRefused covers the attaches a server refuses: a server that runs its own TUI, a
-// terminal with no size, and a connection that is not a Unix socket.
+// terminal with no size or one too big to draw, and a connection that is not a Unix socket.
 func TestAttachRefused(t *testing.T) {
 	t.Parallel()
 
@@ -189,6 +190,9 @@ func TestAttachRefused(t *testing.T) {
 
 	never := &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return nil }}
 	err = serveAttach(t, never).Attach(t.Context(), in, out, nil, tty.Size{Width: 0, Height: 24}, nil)
+	require.ErrorContains(t, err, "attach needs a terminal size")
+
+	err = serveAttach(t, never).Attach(t.Context(), in, out, nil, tty.Size{Width: 50_000, Height: 50_000}, nil)
 	require.ErrorContains(t, err, "attach needs a terminal size")
 
 	server, conn := net.Pipe()
@@ -216,6 +220,29 @@ func TestAttachRefused(t *testing.T) {
 
 	pipeClient, _, _ := newPipeClient(t)
 	require.ErrorIs(t, pipeClient.Attach(t.Context(), in, out, nil, tty.Size{Width: 80, Height: 24}, nil), errNotUnix)
+}
+
+// TestFollowResizes covers resize notifications: the latest size the TUI can draw is kept, and
+// sizes it cannot draw and other messages are ignored.
+func TestFollowResizes(t *testing.T) {
+	t.Parallel()
+
+	server, client := net.Pipe()
+	t.Cleanup(func() { _ = server.Close() })
+
+	go func() {
+		_, _ = io.WriteString(client, `{"jsonrpc":"2.0","method":"resize","params":{"width":100,"height":30}}
+{"jsonrpc":"2.0","method":"other","params":{"width":90,"height":20}}
+{"jsonrpc":"2.0","method":"resize","params":{"width":50000,"height":50000}}
+{"jsonrpc":"2.0","method":"resize","params":{"width":0,"height":30}}
+`)
+		_ = client.Close()
+	}()
+
+	resized := make(chan tty.Size, 1)
+	followResizes(server, bufio.NewScanner(server), resized)
+
+	assert.Equal(t, tty.Size{Width: 100, Height: 30}, <-resized)
 }
 
 // TestReceiveTerminalWithout covers an attach whose message carries no descriptors, which the

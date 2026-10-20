@@ -5,6 +5,8 @@ package local
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"os"
 	"runtime"
 
@@ -97,6 +99,9 @@ const (
 	// maxErrors is how many per-file errors a result keeps.
 	maxErrors = 20
 )
+
+// errPanic is the failure of a file whose reading panicked.
+var errPanic = errors.New("reading the file panicked")
 
 // NewScanner returns a scanner writing to db.
 func NewScanner(db *store.Store) *Scanner {
@@ -199,6 +204,24 @@ func (s *Scanner) playable(name string) bool {
 	}
 }
 
+// read reads one queued file, or what the index lacks of it. A panic in a tag or stream parser
+// that a malformed file trips becomes the file's failure, so one file cannot stop gofi.
+//
+//nolint:nonamedreturns // The deferred recover sets the results.
+func (s *Scanner) read(ctx context.Context, dir *os.Root, queued job) (track Track, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			track, err = Track{}, readError(queued.path, fmt.Errorf("%w: %v", errPanic, r))
+		}
+	}()
+
+	if queued.refresh != (refresh{}) {
+		return refreshFile(ctx, dir, queued)
+	}
+
+	return readFile(ctx, dir, queued, s.ffmpeg)
+}
+
 // scanRoot indexes one folder, calling found for each audio file its walk comes to. A folder
 // that cannot be opened, or that holds nothing while the index holds tracks under it, is listed
 // as missing, and its tracks are kept.
@@ -246,16 +269,7 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result, found 
 //   - outcomes: where each read is sent.
 func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-chan job, outcomes chan<- outcome) {
 	for queued := range jobs {
-		var (
-			track Track
-			err   error
-		)
-
-		if queued.refresh != (refresh{}) {
-			track, err = refreshFile(ctx, dir, queued)
-		} else {
-			track, err = readFile(ctx, dir, queued, s.ffmpeg)
-		}
+		track, err := s.read(ctx, dir, queued)
 
 		track.Root = root
 

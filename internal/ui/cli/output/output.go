@@ -9,6 +9,7 @@ import (
 	"io"
 	"strings"
 	"text/tabwriter"
+	"unicode"
 )
 
 // Table writes rows whose columns line up, two spaces apart.
@@ -22,7 +23,8 @@ type Table struct {
 // columnGap is the space between two columns.
 const columnGap = 2
 
-// Line writes formatted text.
+// Line writes formatted text, with every control character but newline and tab replaced, so
+// that text from a tag, a station or a server cannot send the terminal escape sequences.
 //
 // Parameters:
 //   - out: where the text goes.
@@ -32,7 +34,7 @@ const columnGap = 2
 // Returns:
 //   - error: the write failure.
 func Line(out io.Writer, format string, args ...any) error {
-	_, err := fmt.Fprintf(out, format, args...)
+	_, err := io.WriteString(out, clean(fmt.Sprintf(format, args...), "\n\t"))
 	if err != nil {
 		return fmt.Errorf("write result: %w", err)
 	}
@@ -64,7 +66,8 @@ func (t *Table) Flush() error {
 	return nil
 }
 
-// Row adds a row of cells.
+// Row adds a row of cells, with every control character in them replaced, as [Line] does,
+// including tabs and newlines, which would break the columns.
 //
 // Parameters:
 //   - cells: the row's cells, one per column.
@@ -73,5 +76,30 @@ func (t *Table) Row(cells ...string) {
 		return
 	}
 
-	_, t.err = io.WriteString(t.writer, strings.Join(cells, "\t")+"\n")
+	safe := make([]string, 0, len(cells))
+	for _, cell := range cells {
+		safe = append(safe, clean(cell, ""))
+	}
+
+	_, t.err = io.WriteString(t.writer, strings.Join(safe, "\t")+"\n")
+}
+
+// clean returns text with each control character, other than those in keep, replaced by a
+// space, and each byte that is not UTF-8 by U+FFFD. Escape sequences then reach the terminal
+// as text.
+//
+// Parameters:
+//   - text: the text.
+//   - keep: the control characters to leave as they are.
+//
+// Returns:
+//   - string: the text, safe to print.
+func clean(text, keep string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && !strings.ContainsRune(keep, r) {
+			return ' '
+		}
+
+		return r
+	}, text)
 }

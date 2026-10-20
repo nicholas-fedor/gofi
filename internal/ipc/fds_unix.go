@@ -70,11 +70,15 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 		return nil, nil, fmt.Errorf("take the terminal: %w", err)
 	}
 
-	if flags&syscall.MSG_CTRUNC != 0 {
+	// A message that carried more descriptors than oob holds arrives truncated, but the
+	// descriptors that fit are already open here, so they are parsed to be closed too.
+	truncated := flags&syscall.MSG_CTRUNC != 0
+
+	msgs, err := syscall.ParseSocketControlMessage(oob[:oobn])
+	if err != nil && truncated {
 		return nil, nil, errNoTerminal
 	}
 
-	msgs, err := syscall.ParseSocketControlMessage(oob[:oobn])
 	if err != nil {
 		return nil, nil, fmt.Errorf("take the terminal: %w", err)
 	}
@@ -88,7 +92,7 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 		}
 	}
 
-	if len(fds) != fdCount {
+	if truncated || len(fds) != fdCount {
 		for _, fd := range fds {
 			_ = syscall.Close(fd)
 		}
