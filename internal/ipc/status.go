@@ -69,21 +69,18 @@ var ErrUnknownRepeat = errors.New("unknown repeat mode")
 // Returns:
 //   - Status: the wire form.
 func statusOf(st *playback.State) Status {
-	queue := make([]Entry, 0, len(st.Queue))
-	for i := range st.Queue {
-		entry := &st.Queue[i]
+	return statusWith(st, queueOf(st.Queue))
+}
 
-		queue = append(queue, Entry{
-			Source:     entry.Item.Source,
-			Title:      entry.Item.Title,
-			Artist:     entry.Item.Artist,
-			Album:      entry.Item.Album,
-			ID:         entry.ID,
-			DurationMs: entry.Item.Duration.Milliseconds(),
-			Year:       entry.Item.Year,
-		})
-	}
-
+// statusWith converts a playback snapshot to its wire form with a queue already converted.
+//
+// Parameters:
+//   - st: the snapshot.
+//   - queue: the wire form of the snapshot's queue, as queueOf returns it.
+//
+// Returns:
+//   - Status: the wire form.
+func statusWith(st *playback.State, queue []Entry) Status {
 	message := ""
 	if st.Err != nil {
 		message = st.Err.Error()
@@ -103,6 +100,32 @@ func statusOf(st *playback.State) Status {
 		Shuffle:     st.Shuffle,
 		Loading:     st.Loading,
 	}
+}
+
+// queueOf converts queue entries to their wire form.
+//
+// Parameters:
+//   - entries: the entries, in play order.
+//
+// Returns:
+//   - []Entry: the wire form.
+func queueOf(entries []playback.Entry) []Entry {
+	queue := make([]Entry, 0, len(entries))
+	for i := range entries {
+		entry := &entries[i]
+
+		queue = append(queue, Entry{
+			Source:     entry.Item.Source,
+			Title:      entry.Item.Title,
+			Artist:     entry.Item.Artist,
+			Album:      entry.Item.Album,
+			ID:         entry.ID,
+			DurationMs: entry.Item.Duration.Milliseconds(),
+			Year:       entry.Item.Year,
+		})
+	}
+
+	return queue
 }
 
 // ParseRepeat returns the repeat mode a name stands for.

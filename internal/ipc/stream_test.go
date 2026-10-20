@@ -6,6 +6,7 @@ package ipc
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -133,7 +134,8 @@ func TestFollowSubscribeFails(t *testing.T) {
 	require.ErrorIs(t, err, ErrClosed)
 }
 
-// TestSamePosition covers which changes count as a change of position alone.
+// TestSamePosition covers which changes to a state with the same queue count as a change of
+// position alone.
 func TestSamePosition(t *testing.T) {
 	t.Parallel()
 
@@ -146,7 +148,6 @@ func TestSamePosition(t *testing.T) {
 	for name, change := range map[string]func(*Status){
 		"status":  func(st *Status) { st.Status = "paused" },
 		"volume":  func(st *Status) { st.Volume = 0.5 },
-		"queue":   func(st *Status) { st.Queue = []Entry{{ID: 2}} },
 		"current": func(st *Status) { st.Current = 2 },
 		"error":   func(st *Status) { st.Error = "boom" },
 		"loading": func(st *Status) { st.Loading = true },
@@ -155,6 +156,43 @@ func TestSamePosition(t *testing.T) {
 		change(&other)
 		assert.False(t, samePosition(&base, &other), name)
 	}
+}
+
+// TestStateFilter covers the states a stream sends: the first, a change of position alone once
+// positionInterval passed, any other change at once, and a new queue version at once, which
+// brings the new queue.
+func TestStateFilter(t *testing.T) {
+	t.Parallel()
+
+	var filter stateFilter
+
+	start := time.Now()
+	st := playback.State{
+		Queue:        []playback.Entry{{ID: 1, Item: playback.Item{Title: "One"}}},
+		QueueVersion: 1, Current: 1, Volume: 1, Status: playback.StatusPlaying,
+	}
+
+	first, send := filter.next(&st, start)
+	require.True(t, send)
+	assert.Equal(t, []Entry{{Title: "One", ID: 1}}, first.Queue)
+
+	st.Position = 250 * time.Millisecond
+	_, send = filter.next(&st, start.Add(250*time.Millisecond))
+	assert.False(t, send, "a change of position alone waits")
+
+	st.Position = time.Second
+	_, send = filter.next(&st, start.Add(positionInterval))
+	assert.True(t, send, "a change of position alone is sent once the interval passed")
+
+	st.Volume = 0.5
+	_, send = filter.next(&st, start.Add(positionInterval))
+	assert.True(t, send, "another change is sent at once")
+
+	st.Queue = append(slices.Clone(st.Queue), playback.Entry{ID: 2, Item: playback.Item{Title: "Two"}})
+	st.QueueVersion = 2
+	added, send := filter.next(&st, start.Add(positionInterval))
+	require.True(t, send, "a new queue is sent at once")
+	assert.Len(t, added.Queue, 2)
 }
 
 // clockOf formats milliseconds for test output.
