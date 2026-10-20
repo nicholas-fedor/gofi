@@ -250,3 +250,20 @@ func TestSnapshotSharesQueue(t *testing.T) {
 	assert.NotEqual(t, held.QueueVersion, changed.QueueVersion)
 	assert.Equal(t, want, refs(&held), "a held snapshot keeps its queue")
 }
+
+// TestInterval covers the position refreshing every tick while playing, and every idleTicks
+// ticks while paused or stopped.
+func TestInterval(t *testing.T) {
+	t.Parallel()
+
+	c := &Controller{tick: time.Second}
+
+	for status, want := range map[Status]time.Duration{
+		StatusPlaying: time.Second,
+		StatusPaused:  idleTicks * time.Second,
+		StatusStopped: idleTicks * time.Second,
+	} {
+		c.state.Status = status
+		assert.Equal(t, want, c.interval(), status.String())
+	}
+}

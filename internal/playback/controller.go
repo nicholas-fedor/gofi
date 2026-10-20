@@ -113,8 +113,14 @@ type Controller struct {
 	openGen uint64
 }
 
-// defaultTick is how often the position is refreshed while playing.
-const defaultTick = 250 * time.Millisecond
+// Refresh timing.
+const (
+	// defaultTick is how often the position is refreshed while playing.
+	defaultTick = 250 * time.Millisecond
+	// idleTicks is how many ticks pass between refreshes while nothing plays, when a refresh
+	// only notices a device failure.
+	idleTicks = 4
+)
 
 var (
 	// ErrClosed is returned by controller methods after [Controller.Run] has returned.
@@ -197,13 +203,17 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 func (c *Controller) Run(ctx context.Context) error {
 	defer close(c.done)
 
-	ticker := time.NewTicker(c.tick)
+	every := c.interval()
+
+	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 
 	c.sink.SetVolume(c.state.Volume)
 	c.publish()
 
 	for {
+		every = c.retime(ticker, every)
+
 		select {
 		case <-ctx.Done():
 			c.shutdown()
@@ -277,6 +287,19 @@ func (c *Controller) execute(ctx context.Context, cmd *command) {
 	}
 }
 
+// interval returns how often the position is refreshed now: every tick while playing, and every
+// idleTicks ticks otherwise.
+//
+// Returns:
+//   - [time.Duration]: the refresh interval.
+func (c *Controller) interval() time.Duration {
+	if c.state.Status == StatusPlaying {
+		return c.tick
+	}
+
+	return c.tick * idleTicks
+}
+
 // publish sends a new snapshot to every subscriber.
 func (c *Controller) publish() {
 	c.state.Version++
@@ -292,6 +315,24 @@ func (c *Controller) publish() {
 
 		sub.ch <- snap
 	}
+}
+
+// retime sets ticker to the refresh interval of the state now, since the position moves only
+// while playing.
+//
+// Parameters:
+//   - ticker: the refresh ticker.
+//   - every: the interval ticker runs at.
+//
+// Returns:
+//   - [time.Duration]: the interval ticker runs at now.
+func (c *Controller) retime(ticker *time.Ticker, every time.Duration) time.Duration {
+	want := c.interval()
+	if want != every {
+		ticker.Reset(want)
+	}
+
+	return want
 }
 
 // send hands cmd to the controller goroutine and waits for its result.
