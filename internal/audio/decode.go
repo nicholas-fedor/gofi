@@ -14,7 +14,6 @@ import (
 
 	"github.com/gopxl/beep/v2"
 	"github.com/gopxl/beep/v2/flac"
-	"github.com/gopxl/beep/v2/mp3"
 	"github.com/gopxl/beep/v2/vorbis"
 	"github.com/gopxl/beep/v2/wav"
 )
@@ -195,7 +194,7 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 
 	switch codec {
 	case CodecMP3:
-		stream, format, err = mp3.Decode(src)
+		stream, format, err = decodeMP3(src)
 	case CodecFLAC:
 		stream, format, err = flac.Decode(src)
 	case CodecVorbis:
