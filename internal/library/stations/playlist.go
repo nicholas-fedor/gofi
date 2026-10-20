@@ -150,5 +150,10 @@ func appendEntry(entries []Entry, name, rawURL string) []Entry {
 		name = strings.TrimSuffix(filepath.Base(rawURL), filepath.Ext(rawURL))
 	}
 
+	// A URL whose last part is only an extension, such as one that ends in "/.", leaves no name.
+	if name == "" {
+		name = rawURL
+	}
+
 	return append(entries, Entry{Name: cut(name, maxName), URL: rawURL})
 }

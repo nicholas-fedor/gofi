@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("file:///etc/ttppasswd\nrelative/path.mp3\nhttp://radio.example/.\n0000000000000000000000000")

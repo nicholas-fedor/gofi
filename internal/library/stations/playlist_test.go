@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestReadM3U covers names from #EXTINF lines, names made from URLs, comments, a byte order
-// mark, duplicates and lines that are not stream URLs.
+// TestReadM3U covers names from #EXTINF lines, names made from URLs, a URL that leaves no name
+// and names itself, comments, a byte order mark, duplicates and lines that are not stream URLs.
 func TestReadM3U(t *testing.T) {
 	t.Parallel()
 
@@ -23,13 +23,15 @@ func TestReadM3U(t *testing.T) {
 		"\n# a comment\n" +
 		"http://radio.example/jazz.mp3\n" +
 		"https://ice.somafm.com/groovesalad-128-mp3\n" +
-		"/local/file.mp3\n"
+		"/local/file.mp3\n" +
+		"http://radio.example/.\n"
 
 	entries, err := ReadPlaylist(strings.NewReader(playlist))
 	require.NoError(t, err)
 	assert.Equal(t, []Entry{
 		{Name: "SomaFM: Groove Salad", URL: "https://ice.somafm.com/groovesalad-128-mp3"},
 		{Name: "jazz", URL: "http://radio.example/jazz.mp3"},
+		{Name: "http://radio.example/.", URL: "http://radio.example/."},
 	}, entries)
 }
 
