@@ -40,6 +40,10 @@ const (
 	clientVersion = "0.1.0"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
+	// maxValues bounds the objects and arrays an API response may open. Real items take far
+	// more than 64 bytes each, while a body of empty objects would decode each 3 bytes into a
+	// whole item.
+	maxValues = maxResponse / 64
 	// jsonType is the media type of API requests and responses.
 	jsonType = "application/json"
 )
@@ -203,7 +207,7 @@ func (c *Client) send(
 // Returns:
 //   - error: [ErrBadResponse] when the body is not the expected JSON.
 func decode(body io.Reader, path string, result any) error {
-	err := json.NewDecoder(io.LimitReader(body, maxResponse)).Decode(result)
+	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(result)
 	if err != nil {
 		return fmt.Errorf("%s: %w", path, ErrBadResponse)
 	}

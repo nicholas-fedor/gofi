@@ -79,6 +79,10 @@ const (
 	attemptTimeout = 15 * time.Second
 	// maxBody is the most bytes read of one answer.
 	maxBody = 16 << 20
+	// maxValues bounds the objects and arrays one answer may open. A station takes far more
+	// than 64 bytes, while a list of empty objects would decode each 3 bytes into a whole
+	// station.
+	maxValues = maxBody / 64
 	// appName starts the User-Agent.
 	appName = "gofi"
 	// trueText is how radio-browser's queries and answers say true.
@@ -379,7 +383,7 @@ func decode(server string, body io.Reader, out any) error {
 		return nil
 	}
 
-	err := json.NewDecoder(body).Decode(out)
+	err := json.NewDecoder(httpx.LimitJSON(body, maxValues)).Decode(out)
 	if err != nil {
 		return &retryError{err: fmt.Errorf("read %s: %w", server, err)}
 	}

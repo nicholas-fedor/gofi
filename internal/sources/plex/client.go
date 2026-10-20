@@ -32,6 +32,10 @@ const (
 	version = "0.1.0"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
+	// maxValues bounds the objects and arrays an API response may open. Real items take far
+	// more than 64 bytes each, while a body of empty objects would decode each 3 bytes into a
+	// whole item.
+	maxValues = maxResponse / 64
 	// statusTokenExpired is Plex's status for an expired token.
 	statusTokenExpired = 498
 )
@@ -187,7 +191,7 @@ func getJSON(
 
 	defer func() { _ = resp.Body.Close() }()
 
-	err = json.NewDecoder(io.LimitReader(resp.Body, maxResponse)).Decode(result)
+	err = json.NewDecoder(httpx.LimitJSON(io.LimitReader(resp.Body, maxResponse), maxValues)).Decode(result)
 	if err != nil {
 		return fmt.Errorf("%s: %w", target.Path, ErrBadResponse)
 	}

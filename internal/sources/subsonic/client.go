@@ -106,6 +106,10 @@ const (
 	statusOK = "ok"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
+	// maxValues bounds the objects and arrays an API response may open. Real items take far
+	// more than 64 bytes each, while a body of empty objects would decode each 3 bytes into a
+	// whole item.
+	maxValues = maxResponse / 64
 )
 
 // Subsonic error codes gofi tells apart.
@@ -314,7 +318,7 @@ func (c *Client) sendWith(
 func decode(body io.Reader, method string) (*response, error) {
 	var env envelope
 
-	err := json.NewDecoder(io.LimitReader(body, maxResponse)).Decode(&env)
+	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(&env)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", method, ErrBadResponse)
 	}
