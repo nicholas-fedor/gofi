@@ -185,7 +185,7 @@ func BenchmarkCatalogTracks(b *testing.B) {
 }
 
 // newBenchLibrary copies the FLAC, MP3, Ogg Vorbis and WAV fixture tracks into [benchFolders]
-// folders and indexes them.
+// album folders, five to an artist folder, and indexes them.
 //
 // Parameters:
 //   - b: the benchmark, which owns the folders and the store.
@@ -207,8 +207,9 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 	root := b.TempDir()
 
 	for i := range benchFolders {
-		folder := filepath.Join(root, fmt.Sprintf("%02d", i))
-		require.NoError(b, os.Mkdir(folder, 0o700))
+		// A folder per album, under a folder per artist, as most libraries are laid out.
+		folder := filepath.Join(root, fmt.Sprintf("Artist %02d", i/5), fmt.Sprintf("Album %02d", i))
+		require.NoError(b, os.MkdirAll(folder, 0o700))
 
 		for _, name := range files {
 			data, err := os.ReadFile(filepath.Join("testdata", "music", name))
@@ -229,8 +230,10 @@ func newBenchLibrary(b *testing.B) (*store.Store, string, int) {
 // tracks in the page cache, and reports the cost per file. An unchanged rescan only compares
 // each file's size and change time with the index. The first scan of tracks indexed before
 // formats were recorded also opens each file, probes its header and records its format, so
-// the difference between the two is the backfill's cost per file. A full read, of files the
-// index does not hold, shows what the probe adds to: tags, a decoder and an insert per file.
+// the difference between the two is the backfill's cost per file. A touched rescan reads files
+// whose change time moved but whose tags did not, as after a tool rewrote them. A full read, of
+// files the index does not hold, shows what the probe adds to: tags, a decoder and an insert
+// per file.
 func BenchmarkRescan(b *testing.B) {
 	db, root, tracks := newBenchLibrary(b)
 	scanner := NewScanner(db)
@@ -247,6 +250,15 @@ func BenchmarkRescan(b *testing.B) {
 			b.Helper()
 
 			forget(b, db)
+		}},
+		{name: "touched", reset: func(b *testing.B) {
+			b.Helper()
+
+			require.NoError(b, db.Write(b.Context(), func(tx *sql.Tx) error {
+				_, err := tx.ExecContext(b.Context(), "UPDATE tracks SET mtime = 0")
+
+				return err
+			}))
 		}},
 		{name: "full read", reset: func(b *testing.B) {
 			b.Helper()
@@ -270,10 +282,34 @@ func BenchmarkRescan(b *testing.B) {
 
 				res, err := scanner.Scan(b.Context(), []string{root})
 				require.NoError(b, err)
-				require.Equal(b, tracks, res.Added+res.Unchanged)
+				require.Equal(b, tracks, res.Added+res.Updated+res.Unchanged)
 			}
 
 			b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*tracks), "ns/file")
 		})
+	}
+}
+
+// BenchmarkKnownUnder measures reading the index's entries for one album folder of a music
+// folder of 20,000 tracks, which a scan of the folder a watch event names does first.
+func BenchmarkKnownUnder(b *testing.B) {
+	db := newStore(b)
+	insertRows(b, db, benchRows(benchTracks))
+
+	// Every track lies in the one music folder.
+	require.NoError(b, db.Write(b.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(b.Context(), "UPDATE tracks SET root = '/music'")
+
+		return err
+	}))
+
+	scanner := NewScanner(db)
+
+	b.ReportAllocs()
+
+	for b.Loop() {
+		known, err := scanner.knownUnder(b.Context(), "/music", "Artist 010/Album 0105")
+		require.NoError(b, err)
+		require.Len(b, known, 10)
 	}
 }

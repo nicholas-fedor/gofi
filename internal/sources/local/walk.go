@@ -70,12 +70,12 @@ func newWalker(
 //   - ctx: stops the walk while it waits for a worker.
 //   - dir: the folder being scanned.
 //   - rel: the file's path inside the folder.
+//   - entry: the file's entry in its folder.
 //
 // Returns:
 //   - error: ctx's error, or nil.
-func (w *walker) queue(ctx context.Context, dir *os.Root, rel string) error {
-	// Stat follows symlinks that stay inside the folder.
-	info, err := dir.Stat(rel)
+func (w *walker) queue(ctx context.Context, dir *os.Root, rel string, entry fs.DirEntry) error {
+	info, err := stat(dir, rel, entry)
 	if err != nil {
 		w.errors = append(w.errors, err)
 
@@ -131,7 +131,7 @@ func (w *walker) visit(ctx context.Context, dir *os.Root, rel string, entry fs.D
 		return result
 	}
 
-	return w.queue(ctx, dir, rel)
+	return w.queue(ctx, dir, rel, entry)
 }
 
 // walkFailed handles an entry the walk could not read.
@@ -155,6 +155,36 @@ func (w *walker) walkFailed(rel string, walkErr error) error {
 	w.incomplete = true
 
 	return nil
+}
+
+// stat returns what a file's entry describes. The entry of a regular file already holds it,
+// which saves resolving the path again one folder at a time. A symlink is followed, as long as
+// it stays inside the folder.
+//
+// Parameters:
+//   - dir: the folder being scanned.
+//   - rel: the file's path inside the folder.
+//   - entry: the file's entry in its folder.
+//
+// Returns:
+//   - [fs.FileInfo]: the file's size, mode and change time.
+//   - error: the failure to read them.
+func stat(dir *os.Root, rel string, entry fs.DirEntry) (fs.FileInfo, error) {
+	if entry.Type().IsRegular() {
+		info, err := entry.Info()
+		if err != nil {
+			return nil, fmt.Errorf("stat %s: %w", rel, err)
+		}
+
+		return info, nil
+	}
+
+	info, err := dir.Stat(rel)
+	if err != nil {
+		return nil, fmt.Errorf("stat %s: %w", rel, err)
+	}
+
+	return info, nil
 }
 
 // skip reports whether the walk passes over entry instead of reading it. Hidden entries,

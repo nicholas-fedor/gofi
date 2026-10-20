@@ -352,3 +352,28 @@ func addSource(t *testing.T, db *store.Store, name string) int64 {
 
 	return id
 }
+
+// TestSearchFollowsTagChanges covers the full-text index after updates: an update that leaves
+// the searched tags as they were, such as a new change time, keeps the track findable, and a
+// changed tag replaces the old one in the index.
+func TestSearchFollowsTagChanges(t *testing.T) {
+	t.Parallel()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{})
+	require.NoError(t, err)
+
+	defer db.Close()
+
+	exec(t, db, `INSERT INTO tracks (id, root, path, size, mtime, codec, title, artist, album, album_artist, genre)
+		VALUES (1, '/m', CAST('/m/a.flac' AS BLOB), 1, 1, 'flac', 'Teardrop', 'Massive Attack', 'Mezzanine', '', 'Trip Hop')`)
+
+	exec(t, db, "UPDATE tracks SET mtime = 2, title = title, artist = artist, album = album WHERE id = 1")
+	assert.Equal(t, []int64{1}, matches(t, db, "teardrop"), "unchanged tags stay findable")
+
+	exec(t, db, "UPDATE tracks SET title = 'Angel', genre = '' WHERE id = 1")
+	assert.Empty(t, matches(t, db, "teardrop"), "the old title leaves the index")
+	assert.Equal(t, []int64{1}, matches(t, db, "angel"), "the new title is found")
+	assert.Empty(t, matches(t, db, "hop"), "a cleared genre leaves the index")
+
+	exec(t, db, "INSERT INTO tracks_fts (tracks_fts) VALUES ('integrity-check')")
+}

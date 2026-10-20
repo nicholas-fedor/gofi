@@ -107,10 +107,11 @@ func (s *Scanner) knownUnder(ctx context.Context, root, start string) (map[strin
 	at := filepath.Join(root, filepath.FromSlash(start))
 
 	// Paths stored as blobs compare byte by byte, so the paths under at sort from at and a
-	// separator up to at and the byte after the separator.
+	// separator up to at and the byte after the separator. The unary plus keeps SQLite from
+	// reading every track of root through its index, so it looks the paths up in theirs.
 	return s.loadIndex(ctx, `
 		SELECT path, size, mtime, probed, gain_read FROM tracks
-		WHERE root = ? AND (path = ? OR (path >= ? AND path < ?))`,
+		WHERE +root = ? AND (path = ? OR (path >= ? AND path < ?))`,
 		root, []byte(at), []byte(at+string(filepath.Separator)), []byte(at+string(filepath.Separator+1)))
 }
 
@@ -128,7 +129,8 @@ func (s *Scanner) knownUnder(ctx context.Context, root, start string) (map[strin
 //   - error: the walk or write failure.
 func (s *Scanner) scanTree(ctx context.Context, at *tree, res *Result, found func()) error {
 	jobs := make(chan job)
-	outcomes := make(chan outcome)
+	// A batch of room lets the workers keep reading while the writer commits the last batch.
+	outcomes := make(chan outcome, batchSize)
 
 	var workers, writer sync.WaitGroup
 

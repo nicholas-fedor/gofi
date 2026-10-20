@@ -5,6 +5,7 @@ package local
 
 import (
 	"context"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,14 +16,20 @@ import (
 
 // TestWalkerQueue covers what the walker does with each file: a new file and a changed one are
 // read whole, an unchanged one that was probed and had its loudness tags read is skipped, an
-// unchanged one that lacks either has only that read, a file that vanished is an error, and a
-// folder is passed over.
+// unchanged one that lacks either has only that read, a file that vanished is an error, a
+// folder is passed over, and a symlink is followed inside the folder and nowhere else.
 func TestWalkerQueue(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(root, "a.flac"), []byte("audio"), 0o600))
 	require.NoError(t, os.Mkdir(filepath.Join(root, "folder.flac"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "gone.flac"), []byte("audio"), 0o600))
+	require.NoError(t, os.Symlink("a.flac", filepath.Join(root, "inside.flac")))
+	require.NoError(t, os.Symlink(filepath.Join(t.TempDir(), "x.flac"), filepath.Join(root, "outside.flac")))
+
+	entries := dirEntries(t, root)
+	require.NoError(t, os.Remove(filepath.Join(root, "gone.flac")))
 
 	info, err := os.Stat(filepath.Join(root, "a.flac"))
 	require.NoError(t, err)
@@ -80,7 +87,7 @@ func TestWalkerQueue(t *testing.T) {
 			jobs := make(chan job, 1)
 			walk := newWalker(root, tt.known, jobs, func(string) bool { return true }, func() {})
 
-			require.NoError(t, walk.queue(t.Context(), dir, "a.flac"))
+			require.NoError(t, walk.queue(t.Context(), dir, "a.flac", entries["a.flac"]))
 			close(jobs)
 
 			queued, ok := <-jobs
@@ -100,7 +107,7 @@ func TestWalkerQueue(t *testing.T) {
 
 		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
 
-		require.NoError(t, walk.queue(t.Context(), dir, "gone.flac"))
+		require.NoError(t, walk.queue(t.Context(), dir, "gone.flac", entries["gone.flac"]))
 		assert.Len(t, walk.errors, 1)
 	})
 
@@ -109,8 +116,24 @@ func TestWalkerQueue(t *testing.T) {
 
 		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
 
-		require.NoError(t, walk.queue(t.Context(), dir, "folder.flac"))
+		require.NoError(t, walk.queue(t.Context(), dir, "folder.flac", entries["folder.flac"]))
 		assert.Empty(t, walk.seen)
+	})
+
+	t.Run("symlinks", func(t *testing.T) {
+		t.Parallel()
+
+		jobs := make(chan job, 1)
+		walk := newWalker(root, map[string]indexed{}, jobs, func(string) bool { return true }, func() {})
+
+		require.NoError(t, walk.queue(t.Context(), dir, "inside.flac", entries["inside.flac"]))
+		close(jobs)
+
+		queued := <-jobs
+		assert.Equal(t, "inside.flac", queued.rel, "a link inside the folder is followed")
+
+		require.NoError(t, walk.queue(t.Context(), dir, "outside.flac", entries["outside.flac"]))
+		assert.Len(t, walk.errors, 1, "a link out of the folder is an error")
 	})
 
 	t.Run("canceled", func(t *testing.T) {
@@ -121,6 +144,28 @@ func TestWalkerQueue(t *testing.T) {
 
 		walk := newWalker(root, map[string]indexed{}, make(chan job), func(string) bool { return true }, func() {})
 
-		require.ErrorIs(t, walk.queue(ctx, dir, "a.flac"), context.Canceled)
+		require.ErrorIs(t, walk.queue(ctx, dir, "a.flac", entries["a.flac"]), context.Canceled)
 	})
+}
+
+// dirEntries returns the entries of a folder by name.
+//
+// Parameters:
+//   - t: the test.
+//   - dir: the folder.
+//
+// Returns:
+//   - map[string]fs.DirEntry: the entries.
+func dirEntries(t *testing.T, dir string) map[string]fs.DirEntry {
+	t.Helper()
+
+	list, err := os.ReadDir(dir)
+	require.NoError(t, err)
+
+	entries := make(map[string]fs.DirEntry, len(list))
+	for _, entry := range list {
+		entries[entry.Name()] = entry
+	}
+
+	return entries
 }
