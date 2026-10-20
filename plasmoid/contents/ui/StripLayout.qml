@@ -26,8 +26,6 @@ Item {
         width: strip.height - 2 * strip.padding
         height: width
         source: strip.player.artUrl
-        clickable: strip.player.canOpen
-        onClicked: strip.player.open()
     }
 
     ColumnLayout {

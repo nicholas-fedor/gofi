@@ -7,7 +7,8 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 
-// Tiny: the cover fills the widget, with play or pause over it while the pointer is on it.
+// Tiny: the cover as a square in the middle of the widget, with play or pause over it while the
+// pointer is on it.
 Item {
     id: tiny
 
@@ -15,11 +16,10 @@ Item {
 
     Cover {
         id: cover
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.largeSpacing
+        anchors.centerIn: parent
+        width: Math.max(0, Math.min(tiny.width, tiny.height) - 2 * Kirigami.Units.largeSpacing)
+        height: width
         source: tiny.player.artUrl
-        clickable: tiny.player.canOpen
-        onClicked: tiny.player.open()
     }
 
     HoverHandler {

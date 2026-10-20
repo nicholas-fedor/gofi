@@ -34,8 +34,6 @@ Item {
         height: width
         radius: Kirigami.Units.cornerRadius + 1
         source: tall.player.artUrl
-        clickable: tall.player.canOpen
-        onClicked: tall.player.open()
     }
 
     ColumnLayout {

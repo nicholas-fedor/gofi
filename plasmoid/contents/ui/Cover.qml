@@ -6,23 +6,18 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-// The current track's cover with rounded corners, fading in once it loads, or a tile with gofi's
-// icon when there is none. A click opens gofi when the cover can.
+// The current track's cover, cropped to a square with rounded corners and fading in once it
+// loads, or a tile with gofi's icon when there is none.
 Item {
     id: cover
 
     property string source: ""
     property real radius: Kirigami.Units.cornerRadius
-    property bool clickable: false
-
-    signal clicked()
-
     readonly property bool loaded: art.status === Image.Ready
 
     Image {
         id: art
         anchors.fill: parent
-        visible: false
         source: cover.source
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -31,9 +26,19 @@ Item {
         sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
     }
 
+    // The cropped picture, which the rounded corners draw. The image's own texture is the whole
+    // picture, which would stretch a cover that isn't square.
+    ShaderEffectSource {
+        id: cropped
+        anchors.fill: parent
+        sourceItem: art
+        hideSource: true
+        visible: false
+    }
+
     Kirigami.ShadowedTexture {
         anchors.fill: parent
-        source: art
+        source: cropped
         radius: cover.radius
         opacity: cover.loaded ? 1 : 0
         Behavior on opacity {
@@ -55,12 +60,5 @@ Item {
             anchors.margins: Math.round(parent.width * 0.16)
             source: "gofi"
         }
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        enabled: cover.clickable
-        cursorShape: cover.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: cover.clicked()
     }
 }

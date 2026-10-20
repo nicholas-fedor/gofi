@@ -9,12 +9,13 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
 // Previous, play or pause and next, with shuffle and repeat at either end when full. Full also
-// makes the play button larger.
+// makes the play button larger. Without skips, play or pause stands alone.
 RowLayout {
     id: transport
 
     required property PlayerModel player
     property bool full: false
+    property bool skips: true
     property color iconColor: Kirigami.Theme.textColor
 
     spacing: Kirigami.Units.smallSpacing
@@ -38,6 +39,7 @@ RowLayout {
         PlasmaComponents3.ToolTip.visible: hovered
     }
     PlasmaComponents3.ToolButton {
+        visible: transport.skips
         icon.name: "media-skip-backward"
         icon.color: transport.iconColor
         display: PlasmaComponents3.AbstractButton.IconOnly
@@ -58,6 +60,7 @@ RowLayout {
         PlasmaComponents3.ToolTip.visible: hovered
     }
     PlasmaComponents3.ToolButton {
+        visible: transport.skips
         icon.name: "media-skip-forward"
         icon.color: transport.iconColor
         display: PlasmaComponents3.AbstractButton.IconOnly

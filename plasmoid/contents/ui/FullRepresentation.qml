@@ -10,10 +10,13 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasmoid
 
-// The widget on the desktop at any size, and the popup over the panel. It picks a layout by its
-// shape, then its size: a strip from 2.4 times as wide as tall and 4.5 grid units tall, tiny under
-// 7 grid units on the shorter side otherwise, landscape from 1.25 times as wide as tall, and
-// portrait under that. Near a boundary it keeps the layout
+// The widget on the desktop at any size, and the popup over the panel. It picks a layout by what
+// fits, then by its shape:
+//   - short (under 5 grid units tall, or under 7 on the shorter side): a strip when 5 grid units
+//     tall and 9 wider than tall, a bar when twice as wide as tall and 2 grid units tall, tiny
+//     otherwise;
+//   - larger: a strip from 2.4 times as wide as tall, landscape from 1.25 while its details keep
+//     7 grid units, portrait while 10 grid units tall, tiny otherwise. Near a boundary it keeps the layout
 // it has, so resizing across one doesn't flicker. The blurred cover fills it behind the layout,
 // whose text and icons turn white over it, as in Plasma's own media widget.
 PlasmaExtras.Representation {
@@ -25,8 +28,9 @@ PlasmaExtras.Representation {
         || Plasmoid.formFactor === PlasmaCore.Types.MediaCenter
     // How far past a boundary the aspect ratio must go before the layout changes.
     readonly property real band: 0.08
-    readonly property real stripHeight: Kirigami.Units.gridUnit * 4.5
-    readonly property real tinySide: Kirigami.Units.gridUnit * 7
+    readonly property real stripHeight: Kirigami.Units.gridUnit * 5
+    readonly property real barHeight: Kirigami.Units.gridUnit * 2
+    readonly property real smallSide: Kirigami.Units.gridUnit * 7
     property string layout: ""
 
     // The size hints never ask for more than the size the widget has, so the desktop keeps the
@@ -48,14 +52,20 @@ PlasmaExtras.Representation {
             return;
         }
         const aspect = width / height;
-        const strip = aspect >= 2.4 && height >= stripHeight;
-        if (!strip && Math.min(width, height) < tinySide) {
-            layout = "tiny";
+        const unit = Kirigami.Units.gridUnit;
+        if (height < stripHeight || Math.min(width, height) < smallSide) {
+            layout = height >= stripHeight && width >= height + unit * 9 ? "strip"
+                : aspect >= 2 && height >= barHeight ? "bar" : "tiny";
             return;
         }
-        const next = strip ? "strip" : aspect >= 1.25 ? "landscape" : "portrait";
+        // Landscape's details sit beside a cover of the height less the padding, at most 45% of
+        // the width.
+        const details = width - Math.min(height - unit * 1.5, width * 0.45) - unit * 2.5;
+        const next = aspect >= 2.4 ? "strip"
+            : aspect >= 1.25 && details >= unit * 7 ? "landscape"
+            : height >= unit * 10 ? "portrait" : "tiny";
         const near = Math.abs(aspect - 2.4) < band || Math.abs(aspect - 1.25) < band;
-        if (layout === "" || layout === "tiny" || !near) {
+        if (layout === "" || layout === "tiny" || layout === "bar" || !near) {
             layout = next;
         }
     }
@@ -86,6 +96,7 @@ PlasmaExtras.Representation {
             anchors.fill: parent
             sourceComponent: !full.player.hasTrack ? idleView
                 : full.layout === "tiny" ? tinyView
+                : full.layout === "bar" ? barView
                 : full.layout === "strip" ? stripView
                 : full.layout === "landscape" ? landscapeView : portraitView
         }
@@ -102,6 +113,14 @@ PlasmaExtras.Representation {
             id: tinyView
             TinyLayout {
                 player: full.player
+            }
+        }
+        Component {
+            id: barView
+            BarLayout {
+                player: full.player
+                textColor: area.ink
+                softColor: area.soft
             }
         }
         Component {
