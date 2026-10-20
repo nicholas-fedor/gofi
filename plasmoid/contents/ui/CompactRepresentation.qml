@@ -126,7 +126,8 @@ MouseArea {
         }
     }
 
-    // On the desktop: the cover beside the title, the artist and the buttons.
+    // On the desktop: the cover beside the title and the artist, with the buttons centred under
+    // them.
     RowLayout {
         id: stack
 
@@ -168,6 +169,7 @@ MouseArea {
                 Layout.fillHeight: true
             }
             RowLayout {
+                Layout.alignment: Qt.AlignHCenter
                 spacing: 0
 
                 // Keyed by count, as the panel's buttons are.
