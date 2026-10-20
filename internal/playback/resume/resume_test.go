@@ -311,8 +311,9 @@ func TestChanged(t *testing.T) {
 	}
 }
 
-// TestSaverSavesPositionAlone covers a save of the position alone writing the player state and
-// leaving the saved queue as it is, and a change to the queue writing it again.
+// TestSaverSavesPositionAlone covers saves of the position, the current entry and the player
+// settings writing the player state and leaving the saved queue as it is, and a change to the
+// queue writing it again.
 func TestSaverSavesPositionAlone(t *testing.T) {
 	t.Parallel()
 
@@ -352,7 +353,19 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	assert.Equal(t, 1, loaded.Current)
 	assert.Equal(t, "marked", loaded.Items[0].Title, "the queue is not written again")
 
-	added := moved
+	turned := moved
+	turned.Current, turned.Volume, turned.Repeat = 1, 0.5, playback.RepeatAll
+	require.NoError(t, follower.save(ctx, &turned))
+	follower.last = turned
+
+	loaded, err = Load(ctx, db)
+	require.NoError(t, err)
+	assert.Equal(t, 0, loaded.Current)
+	assert.InDelta(t, 0.5, loaded.Volume, 0)
+	assert.Equal(t, playback.RepeatAll, loaded.Repeat)
+	assert.Equal(t, "marked", loaded.Items[0].Title, "a new track or volume does not write the queue again")
+
+	added := turned
 	added.Queue = append(slices.Clone(moved.Queue), playback.Entry{ID: 3, Item: playback.Item{Ref: "/c.flac"}})
 	added.QueueVersion = 2
 	require.NoError(t, follower.save(ctx, &added))
@@ -361,6 +374,21 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, loaded.Items, 3)
 	assert.Equal(t, "A", loaded.Items[0].Title, "a changed queue is written again")
+}
+
+// TestAddedIndex covers the current entry's index in added order matching what Saved records, in
+// a shuffled play order, and no current entry.
+func TestAddedIndex(t *testing.T) {
+	t.Parallel()
+
+	state := playback.State{Queue: []playback.Entry{{ID: 7}, {ID: 2}, {ID: 9}, {ID: 4}}}
+
+	for _, current := range []uint64{7, 2, 9, 4, 0, 5} {
+		state.Current = current
+
+		saved := state.Saved()
+		assert.Equal(t, saved.Current, addedIndex(&state), "current %d", current)
+	}
 }
 
 // TestRestoreRejectsBadOrder covers that Restore falls back to the added order for an invalid

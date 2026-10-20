@@ -102,6 +102,28 @@ func BenchmarkSavePosition(b *testing.B) {
 	}
 }
 
+// BenchmarkSaveTrackChange measures the save the saver makes when the next track starts, which
+// changes the current entry and leaves the queue as it is.
+func BenchmarkSaveTrackChange(b *testing.B) {
+	for _, n := range benchQueues {
+		b.Run(fmt.Sprintf("queue=%d", n), func(b *testing.B) {
+			follower := saver{db: benchStore(b)}
+			state := benchState(n)
+
+			require.NoError(b, follower.save(b.Context(), &state))
+			follower.last = state
+
+			b.ReportAllocs()
+
+			for b.Loop() {
+				state.Current = state.Current%uint64(n) + 1
+
+				require.NoError(b, follower.save(b.Context(), &state))
+			}
+		})
+	}
+}
+
 // BenchmarkChanged measures telling whether a state differs from the last in more than its
 // position, which the saver does for every state the controller publishes, four times a second
 // while a track plays.

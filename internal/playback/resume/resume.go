@@ -15,20 +15,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// saver saves the states of a subscription, holding back saves of the position alone, which
-// write the player state without the queue.
+// saver saves the states of a subscription, holding back saves of the position alone. While the
+// queue is unchanged, it writes the player state without the queue.
 type saver struct {
 	// lastSaved is when a state was last saved.
 	lastSaved time.Time
 	// db is the store to write.
 	db *store.Store
 	// saved is the player state the last whole save wrote, without its queue, which a save of
-	// the position alone updates.
+	// the player state alone updates.
 	saved playback.Saved
 	// last is the latest state received.
 	last playback.State
 	// interval is the least time between saves of the position alone.
 	interval time.Duration
+	// queueVersion is the version of the queue the last whole save wrote.
+	queueVersion uint64
 	// have reports whether any state was received.
 	have bool
 	// stored reports whether saved holds a whole save that succeeded.
@@ -290,11 +292,12 @@ func Run(ctx context.Context, ctrl *playback.Controller, db *store.Store, interv
 		saved: playback.Saved{
 			Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: playback.RepeatOff, Shuffle: false,
 		},
-		lastSaved: time.Time{},
-		db:        db,
-		interval:  interval,
-		have:      false,
-		stored:    false,
+		lastSaved:    time.Time{},
+		db:           db,
+		interval:     interval,
+		have:         false,
+		stored:       false,
+		queueVersion: 0,
 	}
 
 	err = follower.follow(ctx, states)
@@ -352,8 +355,8 @@ func (s *saver) follow(ctx context.Context, states <-chan playback.State) error 
 	return nil
 }
 
-// save writes state: the player state alone when only the position changed since the last
-// whole save, which leaves the saved queue as it is, or else everything.
+// save writes state: the player state alone when the queue is the one the last whole save
+// wrote, which leaves the saved queue as it is, or else everything.
 //
 // Parameters:
 //   - ctx: cancellation for the write.
@@ -362,8 +365,10 @@ func (s *saver) follow(ctx context.Context, states <-chan playback.State) error 
 // Returns:
 //   - error: the write failure.
 func (s *saver) save(ctx context.Context, state *playback.State) error {
-	if s.stored && !changed(&s.last, state) {
-		s.saved.Position = state.Position
+	if s.stored && state.QueueVersion == s.queueVersion {
+		s.saved.Current = addedIndex(state)
+		s.saved.Position, s.saved.Volume = state.Position, state.Volume
+		s.saved.Repeat, s.saved.Shuffle = state.Repeat, state.Shuffle
 
 		return savePlayer(ctx, s.db, &s.saved)
 	}
@@ -377,11 +382,40 @@ func (s *saver) save(ctx context.Context, state *playback.State) error {
 		return err
 	}
 
-	// A save of the position alone writes the player state, so the queue need not be kept.
+	// A save of the player state alone does not write the queue, so it need not be kept.
 	saved.Items, saved.Order = nil, nil
-	s.saved, s.stored = saved, true
+	s.saved, s.queueVersion, s.stored = saved, state.QueueVersion, true
 
 	return nil
+}
+
+// addedIndex returns where the current entry of state was added to the queue, as
+// [playback.State.Saved] numbers it: entry IDs grow in the order entries are added, so it is
+// the count of entries with a smaller ID.
+//
+// Parameters:
+//   - state: the state.
+//
+// Returns:
+//   - int: the index, or -1 when no entry is current.
+func addedIndex(state *playback.State) int {
+	index, found := 0, false
+
+	for i := range state.Queue {
+		switch id := state.Queue[i].ID; {
+		case id < state.Current:
+			index++
+		case id == state.Current:
+			found = true
+		default:
+		}
+	}
+
+	if !found {
+		return -1
+	}
+
+	return index
 }
 
 // saveCurrent saves the controller's current state with a deadline of its own, for use after
