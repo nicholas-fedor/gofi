@@ -28,6 +28,10 @@ QtObject {
     readonly property bool hasTrack: track !== null && track !== undefined
     readonly property bool playing: hasTrack && snapshot.status === "playing"
     readonly property bool canOpen: running && snapshot !== null && snapshot.canOpen
+    readonly property bool canQuit: running && snapshot !== null && snapshot.canQuit
+    readonly property string artUrl: hasTrack ? track.artUrl : ""
+    // Whether the track has a length, which a radio stream has not.
+    readonly property bool timed: durationMs > 0
     readonly property real volume: snapshot ? snapshot.volume : 0
     // A volume raised anywhere, such as in the TUI, ends the widget's mute.
     onVolumeChanged: {
@@ -136,6 +140,24 @@ QtObject {
     function cycleRepeat() {
         call("SetRepeat", [repeat === "off" ? "all" : repeat === "all" ? "one" : "off"]);
     }
+
+    // A wheel notch is 120 units of angle, and each notch steps the volume by 5%.
+    readonly property real wheelNotch: 120
+    readonly property real volumeStep: 0.05
+    property real wheelDelta: 0
+
+    // Turns the volume up or down for a turn of the wheel, a notch at a time, keeping what is
+    // left of a notch for the next turn.
+    function wheel(event: var) {
+        wheelDelta += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+        const notches = Math.trunc(wheelDelta / wheelNotch);
+        if (notches !== 0) {
+            wheelDelta -= notches * wheelNotch;
+            stepVolume(notches * volumeStep);
+        }
+    }
+
+    function quit() { call("Quit", []); }
 
     // Steps the volume by a share of the whole, such as 0.05 for a notch of the wheel.
     function stepVolume(by: real) {

@@ -73,13 +73,22 @@ To hide the icon, turn off **Tray icon** in Settings › Desktop, or run `gofi c
 
 On KDE Plasma 6, gofi has a widget for the panel and the desktop, which the `gofi-plasma-widget` package and `task install` install. Other desktops have no use for it. Add it as any other: right-click the panel or the desktop, choose **Add Widgets…**, and pick **gofi**.
 
-In the panel it shows the cover, the title and artist, and **Previous**, **Play** or **Pause**, and **Next**. A vertical panel stacks the cover over the buttons. On the desktop, a widget too short for the full view shows the cover beside the title and artist, with the buttons under them. With nothing playing, or while gofi isn't running, it shows gofi's icon alone. Hovering over it shows the track.
+In the panel it shows the cover, the title and artist, and **Previous**, **Play** or **Pause**, and **Next**. A vertical panel stacks the cover over the buttons. With nothing playing, or while gofi isn't running, it shows gofi's icon alone. Hovering over it shows the track.
 
 - **A click** opens the popup.
 - **A middle click** plays or pauses.
 - **The wheel** turns the volume up or down by 5% a notch.
 
-The popup, and the widget on the desktop, show the cover, the title, artist, album, year and source, the progress bar, which you can drag to seek, **Shuffle**, **Previous**, **Play** or **Pause**, **Next**, **Repeat**, which steps through off, all and one, the volume, and the next three tracks under **Up next**. A click on the volume icon mutes, and a second click restores the volume, as `m` does in the TUI. While the background service runs, **Open gofi** opens the TUI in your terminal. A cover shows once gofi has it cached.
+On the desktop, the widget takes any size you give it and keeps it, and picks a layout by its shape and size:
+
+| Layout    | When                                                  | Shows                                                                                                                                                                                       |
+|-----------|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Strip     | At least 2.4 times as wide as tall, such as 416×112   | The cover, the title over the artist, and **Previous**, **Play** or **Pause** and **Next** under them, with a thin progress line along the bottom edge                                      |
+| Landscape | 1.25 to 2.4 times as wide as tall                     | The cover beside the title, artist, album, year and source, the seek bar and the controls, with **Shuffle** and **Repeat** when there is room. Large widgets add **Up next** and the volume |
+| Portrait  | Narrower than that                                    | The cover above the title and artist, **Up next** where it fits, the seek bar and the controls                                                                                              |
+| Tiny      | Under 126 px on its shorter side, unless it's a strip | The cover alone, with **Play** or **Pause** over it while the pointer is on it                                                                                                              |
+
+The cover, blurred and darkened, fills the widget behind it. A track without a cover, such as a radio station, shows gofi's icon in its place on the theme's background, and a track without a length has no seek bar. A click on the cover opens gofi in your terminal, as **Open gofi** in the right-click menu does, and the menu also has **Quit gofi**. A middle click plays or pauses and the wheel changes the volume anywhere on the widget. The popup over the panel shows the same layouts.
 
 The widget follows whichever gofi runs, with the TUI or as the background service. While none runs, it reads **gofi isn’t running** and offers **Start gofi**, which starts the background service. Adding the widget never starts gofi on its own. Use **Start at login** for that.
 

@@ -4,21 +4,40 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
+// gofi's widget. It sets no switch size, so the desktop shows the full view at every size, which
+// picks its own layout, and panels show the compact view with the full view as its popup.
 PlasmoidItem {
     id: root
 
     property PlayerModel player: PlayerModel {}
 
     Plasmoid.icon: "gofi"
+    Plasmoid.backgroundHints: PlasmaCore.Types.StandardBackground | PlasmaCore.Types.ConfigurableBackground
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: i18nc("@action", "Open gofi")
+            icon.name: "gofi"
+            visible: root.player.canOpen
+            onTriggered: root.player.open()
+        },
+        PlasmaCore.Action {
+            text: i18nc("@action", "Start gofi")
+            icon.name: "media-playback-start"
+            visible: !root.player.running
+            onTriggered: root.player.start()
+        },
+        PlasmaCore.Action {
+            text: i18nc("@action", "Quit gofi")
+            icon.name: "application-exit"
+            visible: root.player.canQuit
+            onTriggered: root.player.quit()
+        }
+    ]
 
-    // Small desktop placements fall back to the compact view.
-    switchWidth: Kirigami.Units.gridUnit * 14
-    switchHeight: Kirigami.Units.gridUnit * 10
-
-    toolTipMainText: player.hasTrack ? player.track.title : i18n("gofi")
+    toolTipMainText: player.hasTrack ? player.track.title : "gofi"
     toolTipSubText: player.hasTrack ? player.track.artist : player.idleText
     toolTipTextFormat: Text.PlainText
 

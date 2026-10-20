@@ -6,27 +6,61 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-// The current track's cover, or gofi's icon when no file holds it.
+// The current track's cover with rounded corners, fading in once it loads, or a tile with gofi's
+// icon when there is none. A click opens gofi when the cover can.
 Item {
     id: cover
 
     property string source: ""
+    property real radius: Kirigami.Units.cornerRadius
+    property bool clickable: false
+
+    signal clicked()
+
+    readonly property bool loaded: art.status === Image.Ready
 
     Image {
         id: art
         anchors.fill: parent
+        visible: false
         source: cover.source
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        sourceSize.width: width * Screen.devicePixelRatio
-        sourceSize.height: height * Screen.devicePixelRatio
-        visible: status === Image.Ready
+        sourceSize.width: Math.ceil(width * Screen.devicePixelRatio)
+        sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
     }
 
-    Kirigami.Icon {
+    Kirigami.ShadowedTexture {
         anchors.fill: parent
-        source: "gofi"
-        visible: art.status !== Image.Ready
+        source: art
+        radius: cover.radius
+        opacity: cover.loaded ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation { duration: Kirigami.Units.longDuration }
+        }
+    }
+
+    // The tile that stands in for a missing cover.
+    Rectangle {
+        anchors.fill: parent
+        visible: !cover.loaded
+        radius: cover.radius
+        color: Kirigami.Theme.alternateBackgroundColor
+        border.width: 1
+        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.15)
+
+        Kirigami.Icon {
+            anchors.fill: parent
+            anchors.margins: Math.round(parent.width * 0.16)
+            source: "gofi"
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        enabled: cover.clickable
+        cursorShape: cover.clickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: cover.clicked()
     }
 }

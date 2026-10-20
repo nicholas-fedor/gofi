@@ -6,314 +6,128 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents3
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.extras as PlasmaExtras
+import org.kde.plasma.plasmoid
 
-// The popup, and the widget itself on the desktop: gofi and Open gofi over the cover and the
-// track, the progress bar, the controls and the volume, and Up next. With nothing playing it
-// says so, and while gofi isn't running it offers Start gofi.
-Item {
+// The widget on the desktop at any size, and the popup over the panel. It picks a layout by its
+// shape, then its size: a strip from 2.4 times as wide as tall and 4.5 grid units tall, tiny under
+// 7 grid units on the shorter side otherwise, landscape from 1.25 times as wide as tall, and
+// portrait under that. Near a boundary it keeps the layout
+// it has, so resizing across one doesn't flicker. The blurred cover fills it behind the layout,
+// whose text and icons turn white over it, as in Plasma's own media widget.
+PlasmaExtras.Representation {
     id: full
 
     required property PlayerModel player
 
-    readonly property real coverSide: Kirigami.Units.gridUnit * 7
-    readonly property real padding: Kirigami.Units.largeSpacing
+    readonly property bool onDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
+        || Plasmoid.formFactor === PlasmaCore.Types.MediaCenter
+    // How far past a boundary the aspect ratio must go before the layout changes.
+    readonly property real band: 0.08
+    readonly property real stripHeight: Kirigami.Units.gridUnit * 4.5
+    readonly property real tinySide: Kirigami.Units.gridUnit * 7
+    property string layout: ""
 
-    implicitWidth: Kirigami.Units.gridUnit * 22
-    implicitHeight: content.implicitHeight + padding * 2
-    Layout.preferredWidth: implicitWidth
-    Layout.minimumWidth: Kirigami.Units.gridUnit * 18
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 14
-    Layout.preferredHeight: implicitHeight
+    // The size hints never ask for more than the size the widget has, so the desktop keeps the
+    // size the user gives it. Before it has one, they ask for a strip on the desktop and a
+    // landscape popup.
+    Layout.minimumWidth: Kirigami.Units.gridUnit * 3
+    Layout.minimumHeight: Kirigami.Units.gridUnit * 3
+    Layout.preferredWidth: width > 0 ? width : Kirigami.Units.gridUnit * (onDesktop ? 23 : 22)
+    Layout.preferredHeight: height > 0 ? height : Kirigami.Units.gridUnit * (onDesktop ? 6 : 12)
 
-    ColumnLayout {
-        id: content
+    collapseMarginsHint: true
 
-        anchors.fill: parent
-        anchors.margins: full.padding
-        spacing: Kirigami.Units.largeSpacing
+    onWidthChanged: choose()
+    onHeightChanged: choose()
+    Component.onCompleted: choose()
 
-        RowLayout {
-            Layout.fillWidth: true
+    function choose() {
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        const aspect = width / height;
+        const strip = aspect >= 2.4 && height >= stripHeight;
+        if (!strip && Math.min(width, height) < tinySide) {
+            layout = "tiny";
+            return;
+        }
+        const next = strip ? "strip" : aspect >= 1.25 ? "landscape" : "portrait";
+        const near = Math.abs(aspect - 2.4) < band || Math.abs(aspect - 1.25) < band;
+        if (layout === "" || layout === "tiny" || !near) {
+            layout = next;
+        }
+    }
 
-            Kirigami.Heading {
-                Layout.fillWidth: true
-                level: 4
-                text: i18n("gofi")
-                font.weight: Font.DemiBold
-                textFormat: Text.PlainText
-            }
-            PlasmaComponents3.Button {
-                visible: full.player.canOpen
-                text: i18nc("@action:button", "Open gofi")
-                onClicked: full.player.open()
-            }
+    contentItem: Item {
+        id: area
+
+        // The text and icons turn white over the blurred cover.
+        readonly property bool overCover: backdrop.shown && full.layout !== "tiny" && full.player.hasTrack
+        readonly property color ink: overCover ? "white" : Kirigami.Theme.textColor
+        readonly property color soft: Qt.alpha(ink, 0.75)
+
+        Backdrop {
+            id: backdrop
+            anchors.fill: parent
+            source: full.player.artUrl
         }
 
-        Kirigami.Separator {
-            Layout.fillWidth: true
+        // Middle click plays or pauses and the wheel changes the volume, anywhere on the widget.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.MiddleButton
+            onClicked: full.player.toggle()
+            onWheel: wheel => full.player.wheel(wheel)
         }
 
-        // Playing
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: full.player.hasTrack
-            spacing: Kirigami.Units.largeSpacing
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.largeSpacing
-
-                Cover {
-                    Layout.preferredWidth: full.coverSide
-                    Layout.preferredHeight: full.coverSide
-                    Layout.alignment: Qt.AlignTop
-                    source: full.player.hasTrack ? full.player.track.artUrl : ""
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignTop
-                    spacing: Kirigami.Units.smallSpacing
-
-                    Kirigami.Heading {
-                        Layout.fillWidth: true
-                        level: 3
-                        text: full.player.hasTrack ? full.player.track.title : ""
-                        textFormat: Text.PlainText
-                        font.weight: Font.Bold
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                    }
-                    PlasmaComponents3.Label {
-                        Layout.fillWidth: true
-                        visible: text !== ""
-                        text: full.player.hasTrack ? full.player.track.artist : ""
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                    }
-                    PlasmaComponents3.Label {
-                        Layout.fillWidth: true
-                        visible: text !== ""
-                        text: full.player.albumLine
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: Kirigami.Theme.disabledTextColor
-                    }
-                    PlasmaComponents3.Label {
-                        Layout.fillWidth: true
-                        Layout.topMargin: Kirigami.Units.smallSpacing
-                        text: full.player.hasTrack ? full.player.track.source : ""
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font: Kirigami.Theme.smallFont
-                        color: Kirigami.Theme.disabledTextColor
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-
-                PlasmaComponents3.Label {
-                    text: full.player.clock(seek.pressed ? seek.value : full.player.positionMs)
-                    textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                }
-                PlasmaComponents3.Slider {
-                    id: seek
-                    Layout.fillWidth: true
-                    enabled: full.player.durationMs > 0
-                    from: 0
-                    to: Math.max(full.player.durationMs, 1)
-                    // Follows the position, but not while dragged.
-                    Binding on value {
-                        when: !seek.pressed
-                        value: full.player.positionMs
-                    }
-                    onPressedChanged: {
-                        if (!pressed) {
-                            full.player.setPosition(value);
-                        }
-                    }
-                }
-                PlasmaComponents3.Label {
-                    text: full.player.durationMs > 0 ? full.player.clock(full.player.durationMs) : ""
-                    textFormat: Text.PlainText
-                    font: Kirigami.Theme.smallFont
-                    color: Kirigami.Theme.disabledTextColor
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
-
-                PlasmaComponents3.ToolButton {
-                    icon.name: "media-playlist-shuffle"
-                    display: PlasmaComponents3.AbstractButton.IconOnly
-                    text: i18nc("@action:button", "Shuffle")
-                    checkable: true
-                    checked: full.player.shuffle
-                    onClicked: {
-                        // The snapshot decides the checked state.
-                        const on = checked;
-                        checked = Qt.binding(() => full.player.shuffle);
-                        full.player.setShuffle(on);
-                    }
-                    PlasmaComponents3.ToolTip.text: text
-                    PlasmaComponents3.ToolTip.visible: hovered
-                }
-                PlasmaComponents3.ToolButton {
-                    icon.name: "media-skip-backward"
-                    display: PlasmaComponents3.AbstractButton.IconOnly
-                    text: i18nc("@action:button", "Previous")
-                    onClicked: full.player.previous()
-                    PlasmaComponents3.ToolTip.text: text
-                    PlasmaComponents3.ToolTip.visible: hovered
-                }
-                PlasmaComponents3.ToolButton {
-                    icon.name: full.player.playing ? "media-playback-pause" : "media-playback-start"
-                    icon.width: Kirigami.Units.iconSizes.medium
-                    icon.height: Kirigami.Units.iconSizes.medium
-                    display: PlasmaComponents3.AbstractButton.IconOnly
-                    text: full.player.playing ? i18nc("@action:button", "Pause") : i18nc("@action:button", "Play")
-                    onClicked: full.player.toggle()
-                    PlasmaComponents3.ToolTip.text: text
-                    PlasmaComponents3.ToolTip.visible: hovered
-                }
-                PlasmaComponents3.ToolButton {
-                    icon.name: "media-skip-forward"
-                    display: PlasmaComponents3.AbstractButton.IconOnly
-                    text: i18nc("@action:button", "Next")
-                    onClicked: full.player.next()
-                    PlasmaComponents3.ToolTip.text: text
-                    PlasmaComponents3.ToolTip.visible: hovered
-                }
-                PlasmaComponents3.ToolButton {
-                    icon.name: full.player.repeat === "one" ? "media-playlist-repeat-song" : "media-playlist-repeat"
-                    display: PlasmaComponents3.AbstractButton.IconOnly
-                    text: full.player.repeat === "one" ? i18nc("@action:button", "Repeat one")
-                        : full.player.repeat === "all" ? i18nc("@action:button", "Repeat all")
-                        : i18nc("@action:button", "Repeat off")
-                    checkable: true
-                    checked: full.player.repeat !== "off"
-                    onClicked: {
-                        // The snapshot decides the checked state.
-                        checked = Qt.binding(() => full.player.repeat !== "off");
-                        full.player.cycleRepeat();
-                    }
-                    PlasmaComponents3.ToolTip.text: text
-                    PlasmaComponents3.ToolTip.visible: hovered
-                }
-                Item {
-                    Layout.fillWidth: true
-                }
-                PlasmaComponents3.ToolButton {
-                    icon.name: full.player.volume <= 0 ? "audio-volume-muted"
-                        : full.player.volume < 0.34 ? "audio-volume-low"
-                        : full.player.volume < 0.67 ? "audio-volume-medium" : "audio-volume-high"
-                    display: PlasmaComponents3.AbstractButton.IconOnly
-                    text: full.player.volume <= 0 ? i18nc("@action:button", "Unmute") : i18nc("@action:button", "Mute")
-                    onClicked: full.player.toggleMute()
-                    PlasmaComponents3.ToolTip.text: text
-                    PlasmaComponents3.ToolTip.visible: hovered
-                }
-                PlasmaComponents3.Slider {
-                    id: volume
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 6
-                    from: 0
-                    to: 1
-                    stepSize: 0.01
-                    Binding on value {
-                        when: !volume.pressed
-                        value: full.player.volume
-                    }
-                    onMoved: full.player.setVolume(value)
-                }
-            }
-
-            Kirigami.Separator {
-                Layout.fillWidth: true
-                visible: full.player.upNext.length > 0
-            }
-
-            Kirigami.Heading {
-                visible: full.player.upNext.length > 0
-                level: 5
-                text: i18n("Up next")
-                font.weight: Font.DemiBold
-                textFormat: Text.PlainText
-            }
-
-            Repeater {
-                model: full.player.upNext.length
-
-                delegate: ColumnLayout {
-                    id: queued
-                    required property int index
-                    readonly property var entry: full.player.upNext[index] ?? ({ title: "", artist: "" })
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    PlasmaComponents3.Label {
-                        Layout.fillWidth: true
-                        text: queued.entry.title
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                    }
-                    PlasmaComponents3.Label {
-                        Layout.fillWidth: true
-                        visible: text !== ""
-                        text: queued.entry.artist
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font: Kirigami.Theme.smallFont
-                        color: Kirigami.Theme.disabledTextColor
-                    }
-                }
-            }
+        Loader {
+            anchors.fill: parent
+            sourceComponent: !full.player.hasTrack ? idleView
+                : full.layout === "tiny" ? tinyView
+                : full.layout === "strip" ? stripView
+                : full.layout === "landscape" ? landscapeView : portraitView
         }
 
-        // Nothing playing, or gofi isn't running
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: !full.player.hasTrack
-            spacing: Kirigami.Units.largeSpacing
-
-            Item {
-                Layout.fillHeight: true
-            }
-            Kirigami.Icon {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: Kirigami.Units.iconSizes.huge
-                Layout.preferredHeight: Kirigami.Units.iconSizes.huge
-                source: "gofi"
-            }
-            PlasmaComponents3.Label {
-                Layout.alignment: Qt.AlignHCenter
-                text: full.player.idleText
-                textFormat: Text.PlainText
-                color: Kirigami.Theme.disabledTextColor
-            }
-            PlasmaComponents3.Button {
-                Layout.alignment: Qt.AlignHCenter
-                visible: !full.player.running
-                text: i18nc("@action:button", "Start gofi")
-                onClicked: full.player.start()
-            }
-            Item {
-                Layout.fillHeight: true
+        Component {
+            id: idleView
+            IdleLayout {
+                player: full.player
+                tiny: full.layout === "tiny"
+                stacked: full.layout === "portrait"
             }
         }
-
-        Item {
-            Layout.fillHeight: true
-            visible: full.player.hasTrack
+        Component {
+            id: tinyView
+            TinyLayout {
+                player: full.player
+            }
+        }
+        Component {
+            id: stripView
+            StripLayout {
+                player: full.player
+                textColor: area.ink
+                softColor: area.soft
+            }
+        }
+        Component {
+            id: landscapeView
+            LandscapeLayout {
+                player: full.player
+                large: full.width >= Kirigami.Units.gridUnit * 36 && full.height >= Kirigami.Units.gridUnit * 20
+                textColor: area.ink
+                softColor: area.soft
+            }
+        }
+        Component {
+            id: portraitView
+            PortraitLayout {
+                player: full.player
+                textColor: area.ink
+                softColor: area.soft
+            }
         }
     }
 }
