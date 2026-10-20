@@ -136,7 +136,7 @@ func TestTrimRemovesLeftovers(t *testing.T) {
 			require.NoError(t, os.Chtimes(path, modified, modified))
 		}
 
-		cache.trim("oversize" + pngExt)
+		cache.trim("oversize"+pngExt, 1)
 
 		for name, want := range map[string]bool{
 			tempPrefix + "old": false, tempPrefix + "new": true, "stale" + missExt: false, "fresh" + missExt: true,
@@ -147,13 +147,50 @@ func TestTrimRemovesLeftovers(t *testing.T) {
 	})
 }
 
+// TestTrimCounts covers trimming once the cache has been swept: writes within the budget only
+// add to the count and leave the files alone, and a write that takes the count over the budget
+// sweeps the cache again, evicting the oldest cover.
+func TestTrimCounts(t *testing.T) {
+	t.Parallel()
+
+	cache, dir := newTestCache(t, Options{Budget: 10})
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+
+	old := time.Now().Add(-48 * time.Hour)
+	write := func(name string, size int) {
+		t.Helper()
+
+		path := filepath.Join(dir, name)
+		require.NoError(t, os.WriteFile(path, make([]byte, size), 0o600))
+		require.NoError(t, os.Chtimes(path, old, old))
+		old = old.Add(time.Hour)
+	}
+
+	write("a"+pngExt, 4)
+	cache.trim("a"+pngExt, 4)
+	assert.Equal(t, int64(4), cache.used.Load(), "the first trim sweeps")
+
+	write(tempPrefix+"left", 1)
+	write("b"+pngExt, 4)
+	cache.trim("b"+pngExt, 4)
+	assert.True(t, exists(filepath.Join(dir, tempPrefix+"left")), "a trim within the budget sweeps nothing")
+	assert.Equal(t, int64(8), cache.used.Load())
+
+	write("c"+pngExt, 4)
+	cache.trim("c"+pngExt, 4)
+	assert.False(t, exists(filepath.Join(dir, tempPrefix+"left")), "a trim over the budget sweeps")
+	assert.False(t, exists(filepath.Join(dir, "a"+pngExt)), "the oldest cover goes")
+	assert.True(t, exists(filepath.Join(dir, "b"+pngExt)))
+	assert.Equal(t, int64(8), cache.used.Load())
+}
+
 // TestTrimMissingDir covers trimming a cache whose directory does not exist yet.
 func TestTrimMissingDir(t *testing.T) {
 	t.Parallel()
 
 	cache, dir := newTestCache(t, Options{})
 
-	cache.trim("")
+	cache.trim("", 0)
 	assert.False(t, exists(dir))
 }
 

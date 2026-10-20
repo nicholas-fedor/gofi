@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"image/png"
 	"io"
 	"os"
 	"path/filepath"
@@ -155,9 +154,25 @@ func (c *Cache) remember(name string) {
 //   - img: the cover.
 //
 // Returns:
+//   - int64: the file's size.
 //   - error: the write failure.
-func (c *Cache) store(name string, img image.Image) error {
-	return c.write(name+pngExt, func(w io.Writer) error { return png.Encode(w, img) })
+func (c *Cache) store(name string, img image.Image) (int64, error) {
+	var size int64
+
+	err := c.write(name+pngExt, func(w io.Writer) error {
+		counted := &countingWriter{w: w, n: 0}
+
+		err := c.encoder.Encode(counted, img)
+		if err != nil {
+			return fmt.Errorf("encode cover: %w", err)
+		}
+
+		size = counted.n
+
+		return nil
+	})
+
+	return size, err
 }
 
 // sweep lists the kept covers and removes, on the way, the stale markers and the files left
@@ -209,12 +224,33 @@ func (c *Cache) sweep(keep string) ([]cachedFile, int64) {
 	return covers, total
 }
 
+// keep stores a cover and keeps the cache within its budget. The cache is best effort: a cover
+// that cannot be kept is fetched again next time.
+//
+// Parameters:
+//   - name: the cache file name.
+//   - img: the cover.
+func (c *Cache) keep(name string, img image.Image) {
+	size, err := c.store(name, img)
+	if err == nil {
+		c.trim(name+pngExt, size)
+	}
+}
+
 // trim removes the least recently used covers until the cache fits its budget, keeping the
-// file just written, and removes the leftovers [Cache.sweep] finds.
+// file just written, and removes the leftovers [Cache.sweep] finds. Once it has swept the
+// cache, it counts what is written and sweeps again only when the count passes the budget. The
+// count only ever runs over, as a cover written again counts twice, so the cache never grows
+// past its budget unswept.
 //
 // Parameters:
 //   - keep: the name of the file just written.
-func (c *Cache) trim(keep string) {
+//   - size: the size of the file just written.
+func (c *Cache) trim(keep string, size int64) {
+	if c.swept.Load() && c.used.Add(size) <= c.budget {
+		return
+	}
+
 	covers, total := c.sweep(keep)
 
 	slices.SortFunc(covers, func(a, b cachedFile) int {
@@ -223,13 +259,16 @@ func (c *Cache) trim(keep string) {
 
 	for _, cover := range covers {
 		if total <= c.budget {
-			return
+			break
 		}
 
 		if os.Remove(cover.path) == nil {
 			total -= cover.size
 		}
 	}
+
+	c.used.Store(total)
+	c.swept.Store(true)
 }
 
 // write writes a cache file atomically: into a temporary file that is renamed into place, so a

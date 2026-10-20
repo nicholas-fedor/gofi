@@ -9,8 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/png"
 	"io"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -20,6 +22,8 @@ import (
 // fetches a cover once however many callers ask for it at the same time, and remembers the
 // albums without a cover for [Options.MissTTL]. A Cache is safe for concurrent use.
 type Cache struct {
+	// encoder writes the kept covers, reusing its buffers from one cover to the next.
+	encoder png.Encoder
 	// flights holds the fetches in progress, by cache file name.
 	flights map[string]*flight
 	// decodes holds a slot for each cover being decoded, so a screen of covers decodes a few
@@ -31,12 +35,17 @@ type Cache struct {
 	wg sync.WaitGroup
 	// budget is the most bytes the cached files may hold.
 	budget int64
+	// used is how many bytes the cached files hold, as the last sweep found them and the writes
+	// since added to it.
+	used atomic.Int64
 	// missTTL is how long an album without a cover is remembered.
 	missTTL time.Duration
 	// timeout bounds one fetch.
 	timeout time.Duration
 	// mu guards flights and each flight's waiters.
 	mu sync.Mutex
+	// swept reports whether used holds a sweep's count yet.
+	swept atomic.Bool
 }
 
 // Options configure a [Cache]. A field left at zero takes its default.
@@ -112,6 +121,9 @@ func New(opts Options) (*Cache, error) {
 		dir:     opts.Dir,
 		wg:      sync.WaitGroup{},
 		budget:  cmp.Or(opts.Budget, DefaultBudget),
+		used:    atomic.Int64{},
+		swept:   atomic.Bool{},
+		encoder: png.Encoder{CompressionLevel: png.DefaultCompression, BufferPool: &encoderPool{pool: sync.Pool{}}},
 		missTTL: cmp.Or(opts.MissTTL, DefaultMissTTL),
 		timeout: cmp.Or(opts.Timeout, DefaultTimeout),
 		mu:      sync.Mutex{},
@@ -237,10 +249,7 @@ func (c *Cache) fetch(ctx context.Context, src sources.ArtFetcher, name, album s
 		return nil, err
 	}
 
-	// The cache is best effort: a cover that cannot be kept is fetched again next time.
-	if c.store(name, small) == nil {
-		c.trim(name + pngExt)
-	}
+	c.keep(name, small)
 
 	return small, nil
 }
