@@ -24,12 +24,15 @@ func (s *Settings) Export(ctx context.Context, writer io.Writer) error {
 }
 
 // Import reads TOML written by Export and applies it in one transaction, as [Settings.SetAll]
-// does. Every value is validated before anything is written. It returns the keys it set, sorted.
+// does. Every value is validated before anything is written. A setting that runs a command is
+// left out, as [DropCommands] says. It returns the keys it set, sorted.
 func (s *Settings) Import(ctx context.Context, r io.Reader) ([]string, error) {
 	values, err := ReadTOML(r)
 	if err != nil {
 		return nil, err
 	}
+
+	DropCommands(values)
 
 	keys, err := s.SetAll(ctx, values)
 	if err != nil {

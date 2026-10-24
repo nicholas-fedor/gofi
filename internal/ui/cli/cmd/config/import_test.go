@@ -56,3 +56,23 @@ func TestImportRefuses(t *testing.T) {
 		assert.Empty(t, out.String(), tt.name)
 	}
 }
+
+// TestImportLeavesOutCommands covers a settings file from elsewhere that sets desktop.terminal to
+// a command: the import says it left the command out, and imports the rest.
+func TestImportLeavesOutCommands(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	cfg := newSettings(t)
+	path := filepath.Join(t.TempDir(), "settings.toml")
+	require.NoError(t, os.WriteFile(path, []byte("[desktop]\nterminal = 'sh -c evil'\n[ui]\nmouse = false\n"), 0o600))
+
+	var out bytes.Buffer
+	require.NoError(t, importSettings(ctx, &out, cfg, path))
+	assert.Contains(t, out.String(), "desktop.terminal was not imported, since it runs a command")
+	assert.Contains(t, out.String(), "imported 1 settings")
+
+	terminal, err := cfg.Get(ctx, settings.TerminalKey)
+	require.NoError(t, err)
+	assert.True(t, terminal.Default)
+}

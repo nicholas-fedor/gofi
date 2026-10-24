@@ -23,7 +23,8 @@ const maxImport = 256 << 10
 var ErrImportTooLarge = errors.New("settings file is too large")
 
 // importSettings applies the TOML settings file at path in one write and reports how many settings it
-// set, then each changed setting that takes effect only after a restart.
+// set, then each changed setting that takes effect only after a restart. A setting that would run
+// a command, which a file from elsewhere must not set, is left out and named.
 //
 // Parameters:
 //   - ctx: bounds the reads and the write.
@@ -39,6 +40,14 @@ func importSettings(ctx context.Context, out io.Writer, cfg owner.SettingsWriter
 	values, err := readImport(path)
 	if err != nil {
 		return err
+	}
+
+	for _, key := range settings.DropCommands(values) {
+		err = output.Line(out, "%s was not imported, since it runs a command: set it in Settings or with "+
+			"gofi config set\n", key)
+		if err != nil {
+			return err
+		}
 	}
 
 	before, err := cfg.List(ctx)

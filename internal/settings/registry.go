@@ -49,6 +49,10 @@ type Registry struct {
 // SearchLocalKey is the setting that keeps the music folders in a search of every source.
 const SearchLocalKey = "search.local"
 
+// TerminalKey is the terminal the tray icon and the widget open gofi in: empty, a terminal's
+// desktop entry, or a command.
+const TerminalKey = "desktop.terminal"
+
 // textOn is the canonical text of a boolean setting that is on.
 const textOn = "true"
 
@@ -267,7 +271,7 @@ func serviceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key: "desktop.terminal",
+			Key: TerminalKey,
 			Doc: "The terminal the tray icon and the widget open gofi in: empty for your default, " +
 				"a terminal's desktop entry such as kitty.desktop, or a command such as konsole -e",
 			Kind:    KindString,

@@ -143,7 +143,7 @@ mouse = true
 theme = 'gofi'
 ```
 
-An import checks every value first, then applies them all at once, or none when one is invalid. A file can hold just the settings you want to change. Exports hold no credentials, so they are safe to keep with your dotfiles.
+An import checks every value first, then applies them all at once, or none when one is invalid. A file can hold just the settings you want to change. Exports hold no credentials, so they are safe to keep with your dotfiles. An import leaves out a `desktop.terminal` that holds a command rather than a terminal's desktop entry, and says so, since the tray icon and the widget run that command: set it in Settings › Desktop or with `gofi config set`.
 
 ## In the TUI
 
