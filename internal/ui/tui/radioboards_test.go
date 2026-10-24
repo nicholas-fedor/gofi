@@ -5,6 +5,7 @@ package tui
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -21,6 +22,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
+)
+
+// The station of the Browse board that would not play.
+const (
+	// browseFailed is its name.
+	browseFailed = "Talk Radio Europe"
+	// browseFailedID is the queue entry that failed to open it.
+	browseFailedID = 900
 )
 
 // errBrowseBoard stands in for a directory that does not answer.
@@ -217,7 +226,7 @@ func keyOfBrowse(t *testing.T, bs *radiobrowse.State, key string) tea.Cmd {
 
 // favorBrowseBoard makes the station under the Browse board's cursor, NTS Radio 1, a favorite
 // station the user added, with the stream address the directory lists for it, on the board
-// whose stations have loaded.
+// whose stations have loaded. On that board Talk Radio Europe would not play.
 //
 // Parameters:
 //   - t: the test.
@@ -241,4 +250,26 @@ func favorBrowseBoard(t *testing.T, vw *view, st *playback.State, board string) 
 	}
 
 	vw.radio = radioViewOf(t, st, listed, designtest.RadioCursor)
+
+	failBrowseStation(vw.radio, st, browseFailed)
+}
+
+// failBrowseStation has the Radio view see a station of Browse fail to open, as a snapshot whose
+// error names it shows, and then the board's own snapshot again.
+//
+// Parameters:
+//   - rv: the Radio view.
+//   - st: the board's playback state.
+//   - name: the station Browse lists that would not play.
+func failBrowseStation(rv *radio.State, st *playback.State, name string) {
+	at := slices.IndexFunc(designtest.BrowseStations(), func(found browser.Station) bool { return found.Name == name })
+	found := designtest.BrowseStations()[at]
+
+	failed := *st
+	entry := playback.Entry{Item: stations.Item(found.Name, found.StreamURL(), "", 0), ID: browseFailedID}
+	failed.Queue = append(slices.Clone(st.Queue), entry)
+	failed.Err = &playback.PlayError{Err: errBrowseBoard, Op: "open", Title: found.Name, ID: entry.ID}
+
+	rv.Observe(&failed)
+	rv.Observe(st)
 }

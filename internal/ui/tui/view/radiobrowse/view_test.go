@@ -57,7 +57,7 @@ func drawnBrowse(t *testing.T, bs *State, width int) (*canvas.Canvas, []string) 
 	height := designtest.RadioPanel().Height
 	cv := canvas.New(width, height, pal.Base)
 	st := playback.State{}
-	look := Look{Favorites: nil, Zones: &Zones{MenuBox: menuBoxZone{}, MenuItem: menuItem}}
+	look := Look{Favorites: nil, Failed: nil, Zones: &Zones{MenuBox: menuBoxZone{}, MenuItem: menuItem}}
 
 	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, bs, &look, pal)
 

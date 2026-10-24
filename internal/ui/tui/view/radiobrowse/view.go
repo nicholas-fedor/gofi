@@ -20,10 +20,13 @@ import (
 )
 
 // Look is what Browse draws with beside the playback state and its own state: the favorite
-// stations, whose stations it marks, and the zones of its pickers' menus.
+// stations and the stations that would not play, whose stations it marks, and the zones of its
+// pickers' menus.
 type Look struct {
 	// Favorites are the favorite stations' stream addresses.
 	Favorites map[string]bool
+	// Failed are the stream addresses of the stations that would not play.
+	Failed map[string]bool
 	// Zones are the zones the caller acts on.
 	Zones *Zones
 }
@@ -132,7 +135,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State
 
 		tbl := table.Table{Columns: cols.all(), Rows: nil, MarkerCol: inside.Col, Cursor: 0, Others: 1}
 		table.Draw(cv, &header, &tbl, pal)
-		drawRows(cv, &rows, state, offset, &marks{playing: &playing, streams: look.Favorites}, pal)
+		drawRows(cv, &rows, state, offset, &marks{playing: &playing, streams: look.Favorites, failed: look.Failed}, pal)
 	}
 
 	switch {

@@ -391,14 +391,14 @@ func (m *Model) resize(width, height int) tea.Cmd {
 //   - st: the new playback snapshot.
 //
 // Returns:
-//   - tea.Cmd: the command that loads the stations again, or nil. An error toast has no timer.
+//   - tea.Cmd: the commands that reload the stations and time a station's error toast, or nil.
 func (m *Model) setState(st *playback.State) tea.Cmd {
 	var cmd tea.Cmd
 
 	if st.Err != nil && !errors.Is(st.Err, m.state.Err) {
 		m.log.Error().Err(st.Err).Msg("playback")
 
-		cmd = m.view.toasts.Fail(st.Err, toast.PlayTitle)
+		cmd = m.playToast(st)
 	}
 
 	m.state = *st

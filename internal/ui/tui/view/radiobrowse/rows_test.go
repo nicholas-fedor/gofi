@@ -41,7 +41,7 @@ func drawnBrowseRows(t *testing.T, bs *State, playing *playback.Item) (*canvas.C
 	cv := canvas.New(width, bs.rows, pal.Base)
 	rows := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: bs.rows}
 
-	drawRows(cv, &rows, bs, 0, &marks{playing: playing, streams: nil}, pal)
+	drawRows(cv, &rows, bs, 0, &marks{playing: playing, streams: nil, failed: nil}, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -105,6 +105,40 @@ func TestBrowseRowLooks(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(cols.country.Col, 2))
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(cols.codec.Col, 2))
 	assert.Len(t, rows, r.bs.rows)
+}
+
+// TestBrowseRowFailed covers stations that would not play: the failed mark in the error color with
+// the row in text-dim, while the playing station keeps its marker and colors though it failed
+// before it played.
+func TestBrowseRowFailed(t *testing.T) {
+	t.Parallel()
+
+	r := newBrowseRig(t)
+	pal := designtest.Palette(t)
+	found := designtest.BrowseStations()
+
+	deliver(r.bs.results, 0, sources.Page[browser.Station]{Items: found[:3], Total: 3})
+	r.bs.pos.Cursor = 2
+
+	playing := playback.Item{Ref: found[0].StreamURL()}
+	failed := map[string]bool{found[0].StreamURL(): true, found[1].StreamURL(): true}
+
+	width := designtest.RadioPanel().Width
+	area := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: r.bs.rows}
+	cv := canvas.New(width, r.bs.rows, pal.Base)
+	drawRows(cv, &area, r.bs, 0, &marks{playing: &playing, streams: nil, failed: failed}, pal)
+
+	rows := strings.Split(cv.Plain(), "\n")
+	cols := layoutColumns(&area)
+
+	require.True(t, strings.HasPrefix(rows[0], " "+style.GlyphPlaying+" "), rows[0])
+	require.True(t, strings.HasPrefix(rows[1], " "+style.GlyphFailed+" "+found[1].Name[:10]), rows[1])
+
+	dim := pal.Style(theme.TextDim, theme.Background, false)
+	assert.Equal(t, pal.Style(theme.Error, theme.Background, false), cv.StyleAt(area.Col, 1))
+	assert.Equal(t, dim, cv.StyleAt(cols.station.Col, 1))
+	assert.Equal(t, dim, cv.StyleAt(cols.codec.Col, 1))
+	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.Col, 0))
 }
 
 // deliver lands a page in win as a fetch that Missing asked for would.

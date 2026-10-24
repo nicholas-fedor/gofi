@@ -184,8 +184,8 @@ func drawButtons(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel, pal *s
 }
 
 // drawStations draws the visible stations below the list header, or the row that says they
-// failed to load or that there are none. A click on a station selects it, and a double-click
-// plays it.
+// failed to load or that there are none. A station that would not play shows the failed mark,
+// and its row dims. A click on a station selects it, and a double-click plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -225,14 +225,14 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *p
 	for i := offset; i < len(state.stations) && shown < rows.Height; i++ {
 		station := &state.stations[i]
 		row := rows.Row + shown
-		styles := plainStyles(station, playing, pal)
+		marks, styles := rowLook(station, playing, state.failed, pal)
 
 		if i == state.pos.Cursor {
 			styles = CursorStyles(pal)
 			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.Other)
 		}
 
-		DrawMarker(cv, rows.Col, row, plays(playing, station), station.Favorite, &styles)
+		DrawMarker(cv, rows.Col, row, marks, &styles)
 
 		drawStation(cv, row, &cols, station, &styles)
 		cv.Mark(rows.Col, row, rows.Width-1, 1, RowZone{Index: i})

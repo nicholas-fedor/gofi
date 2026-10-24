@@ -16,25 +16,29 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// marks is what marks a station row of Browse: the station that plays, and the favorites.
+// marks is what marks a station row of Browse: the station that plays, the stations that would
+// not play, and the favorites.
 type marks struct {
 	// playing is the current station's item, or the zero item.
 	playing *playback.Item
 	// streams are the favorite stations' stream addresses.
 	streams map[string]bool
+	// failed are the stream addresses of the stations that would not play.
+	failed map[string]bool
 }
 
 // drawRows draws the visible stations, or the row that says they are loading, failed to load or
 // that the query found none. A station still loading shows a dim ellipsis, and the first one that
-// failed to load says so. The station that plays shows the playing marker, and a favorite the
-// favorite's mark in its place. A click on a station selects it, and a double-click plays it.
+// failed to load says so. The station that plays shows the playing marker, a station that would
+// not play the failed mark with its row dimmed, and a favorite the favorite's mark. A click on a
+// station selects it, and a double-click plays it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - rows: where the stations go, the full width of the inside of the panel.
 //   - state: Browse's state.
 //   - offset: the first visible station.
-//   - shown: the station that plays and the favorites.
+//   - shown: the station that plays, the stations that would not play, and the favorites.
 //   - pal: the styles to draw with.
 func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *State, offset int, shown *marks, pal *style.Palette) {
 	cols := layoutColumns(rows)
@@ -54,13 +58,23 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *State, offset int, sh
 			continue
 		}
 
+		mark := radio.RowMarks{
+			Playing: plays(shown.playing, &found), Failed: false, Favorite: favorite(&found, shown.streams),
+		}
+
+		mark.Failed = !mark.Playing && shown.failed[found.StreamURL()]
+
 		styles := plainStyles(&found, shown.playing, pal)
+		if mark.Failed {
+			styles = radio.FailedStyles(pal)
+		}
+
 		if index == state.pos.Cursor {
 			styles = radio.CursorStyles(pal)
 			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.Other)
 		}
 
-		radio.DrawMarker(cv, rows.Col, row, plays(shown.playing, &found), favorite(&found, shown.streams), &styles)
+		radio.DrawMarker(cv, rows.Col, row, mark, &styles)
 
 		drawCells(cv, row, &cols, &found, &styles)
 		cv.Mark(rows.Col, row, rows.Width-1, 1, RowZone{Index: index})
@@ -135,6 +149,7 @@ func plainStyles(found *browser.Station, playing *playback.Item, pal *style.Pale
 	return radio.RowStyles{
 		Primary: plain.Primary, Other: plain.Other, Country: pal.Style(theme.TextDim, theme.Background, false),
 		Decoder: plain.Other, Marker: plain.Marker, Favorite: plain.Favorite,
+		Failed: pal.Style(theme.Error, theme.Background, false),
 	}
 }
 

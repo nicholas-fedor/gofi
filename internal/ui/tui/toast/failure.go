@@ -64,6 +64,27 @@ func (s *Stack) Fail(err error, title string) tea.Cmd {
 	return s.Push(Error, title, body)
 }
 
+// FailBrief pushes the error toast for a failure as Fail does, but the toast clears after a
+// warning's time. It suits a failure the user moves past at once, such as a station that would
+// not play while the user switches through stations, so the errors do not pile up.
+//
+// Parameters:
+//   - err: the failure.
+//   - title: the title for a failure that is neither the audio device's nor ffmpeg's, such as
+//     PlayTitle.
+//
+// Returns:
+//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil for a
+//     failure that needs no toast.
+func (s *Stack) FailBrief(err error, title string) tea.Cmd {
+	title, body, ok := Failure(err, title)
+	if !ok {
+		return nil
+	}
+
+	return s.show(Error, title, body, warningTimeout)
+}
+
 // Failure returns the title and the body of the toast for a failure. Failures the user caused or
 // can see without a toast get none: seeking with nothing playing or in a track that cannot seek,
 // a seek the next track overtook, a queue entry that went away before the call reached it, which

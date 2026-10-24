@@ -29,8 +29,8 @@ const (
 
 // Push shows a toast at the bottom of the stack. A toast with the same kind and title replaces
 // the one shown, taking its new body and a new timeout, so a repeated failure shows once. When
-// the stack is full, the oldest timed toast leaves, so an error stays until it is dismissed or
-// replaced. Only a stack of errors drops its oldest error.
+// the stack is full, the oldest timed toast leaves, so an error without a timer stays until it is
+// dismissed or replaced. Only a stack of such errors drops its oldest error.
 //
 // Parameters:
 //   - kind: how serious the toast is.
@@ -41,7 +41,34 @@ const (
 //   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil for an
 //     error toast, which has no timeout.
 func (s *Stack) Push(kind Kind, title, body string) tea.Cmd {
-	timeout := kind.timeout()
+	return s.show(kind, title, body, kind.timeout())
+}
+
+// Tick removes the timed toasts whose time is up. A toast that was pushed again since the timer
+// started has a later deadline, so it stays until its own timer fires.
+//
+// Parameters:
+//   - msg: the timer's message.
+func (s *Stack) Tick(msg TickMsg) {
+	s.shown = slices.DeleteFunc(s.shown, func(shown Item) bool {
+		return !shown.Expires.IsZero() && !msg.At.Before(shown.Expires)
+	})
+}
+
+// show shows a toast at the bottom of the stack, as Push describes, for a timeout of the
+// caller's choosing.
+//
+// Parameters:
+//   - kind: how serious the toast is.
+//   - title: the title in the top border.
+//   - body: the line inside the box.
+//   - timeout: how long the toast shows, or 0 for a toast that stays until it is dismissed or
+//     replaced.
+//
+// Returns:
+//   - tea.Cmd: the timer that delivers a TickMsg once the toast's time is up, or nil without a
+//     timeout.
+func (s *Stack) show(kind Kind, title, body string, timeout time.Duration) tea.Cmd {
 	// The deadline is taken before the timer starts, so the timer never fires before it.
 	now := time.Now()
 	next := Item{Expires: time.Time{}, Title: title, Body: body, Kind: kind}
@@ -68,19 +95,8 @@ func (s *Stack) Push(kind Kind, title, body string) tea.Cmd {
 	return tea.Tick(timeout, func(at time.Time) tea.Msg { return TickMsg{At: at} })
 }
 
-// Tick removes the timed toasts whose time is up. A toast that was pushed again since the timer
-// started has a later deadline, so it stays until its own timer fires.
-//
-// Parameters:
-//   - msg: the timer's message.
-func (s *Stack) Tick(msg TickMsg) {
-	s.shown = slices.DeleteFunc(s.shown, func(shown Item) bool {
-		return !shown.Expires.IsZero() && !msg.At.Before(shown.Expires)
-	})
-}
-
 // evictee returns the toast an overfull stack drops: the oldest timed toast before the newest
-// one, or the oldest toast when every toast before the newest is an error.
+// one, or the oldest toast when every toast before the newest is an error without a timer.
 //
 // Returns:
 //   - int: the index of the toast to drop.

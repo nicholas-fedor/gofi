@@ -298,3 +298,29 @@ func TestResumeRetriesFailedEntry(t *testing.T) {
 	require.NoError(t, st.Err)
 	assert.Equal(t, 2, h.opener.tries("gone"))
 }
+
+// TestFailed covers reading the failed entries out of a state's error: one failure, several
+// joined in order, a failure wrapped once more, and errors that name no entry.
+func TestFailed(t *testing.T) {
+	t.Parallel()
+
+	first := &PlayError{Err: errMissing, Op: "open", Title: "gone", ID: 3}
+	second := &PlayError{Err: errMissing, Op: "play", Title: "lost", ID: 7}
+
+	for name, tc := range map[string]struct {
+		err  error
+		want []uint64
+	}{
+		"none":    {err: nil, want: nil},
+		"other":   {err: errMissing, want: nil},
+		"one":     {err: first, want: []uint64{3}},
+		"joined":  {err: joined([]error{first, errMissing, second}), want: []uint64{3, 7}},
+		"wrapped": {err: fmt.Errorf("play: %w", second), want: []uint64{7}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.want, Failed(tc.err))
+		})
+	}
+}

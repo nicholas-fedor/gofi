@@ -20,7 +20,7 @@
 │                      ││  Radio Paradise World/Etc Mix 320k… AAC     320  US    california, eclectic, wor…      1,511 │
 │                      ││  Radio Paradise Main Mix (EU) FLAC… OGG    1442  US    california, eclectic, fre…      1,361 │
 │                      ││  NTS Radio 2                        MP3     256  GB    community radio, dj sets…       1,359 │
-│                      ││  Talk Radio Europe                  MP3     128  ES    eclectic, news, sport, ta…      1,293 │
+│                      ││× Talk Radio Europe                  MP3     128  ES    eclectic, news, sport, ta…      1,293 │
 │                      ││  FIP (no pub)                       HLS          FR    eclectic, m3u8, public ra…      1,228 │
 │                      ││  Le Bon Mix HiFi Flac 1411 Kbps     OGG          FR    eclectic, electro, jazz…        1,168 │
 │                      ││  Radio Paradise Mellow Mix 64k AAC  AAC      64  US    california, alternative…        1,063 │

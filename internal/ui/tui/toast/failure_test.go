@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -87,6 +89,33 @@ func TestFail(t *testing.T) {
 
 	assert.Nil(t, stack.Fail(fmt.Errorf("audio output: %w: busy", audio.ErrDevice), PlayTitle))
 	assert.Equal(t, []Item{{Title: DeviceTitle, Body: DeviceBody, Kind: Error}}, stack.Shown())
+}
+
+// TestFailBrief covers the toast of a failure the user moves past at once, such as a station that
+// would not play: an error toast with the failure's copy that leaves after a warning's time, and
+// nothing for a failure that needs no toast.
+func TestFailBrief(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		var stack Stack
+
+		assert.Nil(t, stack.FailBrief(context.Canceled, PlayTitle))
+		assert.Empty(t, stack.Shown())
+
+		start := time.Now()
+		failed := &playback.PlayError{Err: errRefused, Op: "open", Title: "Talk Radio Europe", ID: 1}
+		timer := stack.FailBrief(failed, PlayTitle)
+		assert.Equal(t, []Item{{
+			Expires: start.Add(warningTimeout), Title: "Could not play Talk Radio Europe", Body: LogBody, Kind: Error,
+		}}, stack.Shown())
+
+		tick := runTick(t, timer)
+		assert.Equal(t, warningTimeout, tick.At.Sub(start))
+
+		stack.Tick(tick)
+		assert.Empty(t, stack.Shown(), "the error leaves with its timer")
+	})
 }
 
 // TestSignInTitle covers the title of a sign in warning: Plex is not linked, and any other

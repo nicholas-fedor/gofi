@@ -89,6 +89,9 @@ type State struct {
 	title streamKey
 	// stations are the stations, in display order.
 	stations []Station
+	// failed holds the stream addresses of the stations that would not play since gofi started,
+	// until each plays.
+	failed map[string]bool
 	// stream is what the current station's stream last said about itself. The stations load
 	// again when it changes, because the report fills the station's unknown details.
 	stream playback.Stream
@@ -132,8 +135,8 @@ const (
 func New(deps Deps) *State {
 	return &State{
 		deps: deps, err: nil, since: time.Time{}, seen: time.Time{}, title: streamKey{title: "", entry: 0},
-		stream: playback.Stream{}, stations: nil, pos: paging.Position{Cursor: 0, Offset: 0}, rows: 0,
-		loaded: false, streaming: false,
+		stream: playback.Stream{}, stations: nil, failed: map[string]bool{}, pos: paging.Position{Cursor: 0, Offset: 0},
+		rows: 0, loaded: false, streaming: false,
 	}
 }
 
@@ -165,7 +168,8 @@ func (s *State) Load() tea.Cmd {
 // Observe takes in a playback snapshot. It notes whether a radio station is current, and when
 // its stream title last changed, since the snapshot carries no time for it. When the current
 // stream says something new about itself, the loaded stations load again, so the details the
-// report filled in show in the list.
+// report filled in show in the list. The stations the snapshot's error names are marked as
+// failing to play, until each plays.
 //
 // Parameters:
 //   - st: the snapshot.
@@ -199,6 +203,7 @@ func (s *State) Observe(st *playback.State) tea.Cmd {
 
 	s.seen = now
 
+	s.noteFailures(st)
 	s.move("")
 
 	return reload

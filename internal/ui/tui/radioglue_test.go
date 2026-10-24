@@ -6,6 +6,7 @@ package tui
 import (
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -24,6 +25,7 @@ import (
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -427,4 +429,33 @@ func TestRadioRows(t *testing.T) {
 	rows, err = radioRows(&modelOptions{})(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, rows, "a model without a listing lists no stations")
+}
+
+// TestPlayToast covers the toast of a playback error: a station that would not play shows an
+// error toast with a timer and is marked in the Radio view, and a track that would not play
+// shows an error toast that stays.
+func TestPlayToast(t *testing.T) {
+	t.Parallel()
+
+	m, _ := newTestModel(t, "dark")
+	st := radioScreenPlayback()
+
+	station := st
+	entry := playback.Entry{Item: stations.Item("Talk Radio Europe", "https://example.com/tre", "", 0), ID: 900}
+	station.Queue = append(slices.Clone(st.Queue), entry)
+	station.Err = &playback.PlayError{Err: errEditor, Op: "open", Title: entry.Item.Title, ID: entry.ID}
+
+	m.setState(&station)
+	assert.Equal(t, map[string]bool{entry.Item.Ref: true}, m.view.radio.FailedStreams())
+	assert.NotNil(t, m.playToast(&station), "a station's error toast has a timer")
+
+	track := st
+	track.Err = &playback.PlayError{Err: errEditor, Op: "open", Title: st.Queue[0].Item.Title, ID: st.Queue[0].ID}
+	assert.Nil(t, m.playToast(&track), "a track's error toast stays")
+
+	shown := m.view.toasts.Shown()
+	require.Len(t, shown, 2)
+	assert.Equal(t, toast.PlayTitle+" Talk Radio Europe", shown[0].Title)
+	assert.False(t, shown[0].Expires.IsZero())
+	assert.True(t, shown[1].Expires.IsZero())
 }

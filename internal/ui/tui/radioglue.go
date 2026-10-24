@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -127,6 +128,23 @@ func radioRows(opts *modelOptions) func(ctx context.Context) ([]radio.Station, e
 	}
 }
 
+// playToast pushes the toast of a snapshot's playback error. The failure of stations alone
+// clears after its timer, so switching through stations that would not play leaves no stack of
+// errors. Any other failure stays until it is dismissed or replaced.
+//
+// Parameters:
+//   - st: the snapshot.
+//
+// Returns:
+//   - tea.Cmd: the toast's timer, or nil.
+func (m *Model) playToast(st *playback.State) tea.Cmd {
+	if _, alone := radio.FailedStations(st); alone {
+		return m.view.toasts.FailBrief(st.Err, toast.PlayTitle)
+	}
+
+	return m.view.toasts.Fail(st.Err, toast.PlayTitle)
+}
+
 // drawRadioTab draws the Radio view's panel, or Browse in its place while it shows, with the
 // zones of Browse's picker menus.
 //
@@ -140,6 +158,7 @@ func drawRadioTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *
 	if vw.browse.Showing() {
 		look := radiobrowse.Look{
 			Favorites: vw.radio.FavoriteStreams(),
+			Failed:    vw.radio.FailedStreams(),
 			Zones:     &radiobrowse.Zones{MenuBox: menuBoxZone{}, MenuItem: menuItem},
 		}
 

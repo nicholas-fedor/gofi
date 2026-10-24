@@ -30,6 +30,18 @@ type RowStyles struct {
 	Marker canvas.Style
 	// Favorite styles the favorite's mark.
 	Favorite canvas.Style
+	// Failed styles the mark of a station that would not play.
+	Failed canvas.Style
+}
+
+// RowMarks is what a station row's marker cell may mark, which [DrawMarker] picks one of.
+type RowMarks struct {
+	// Playing reports whether the station plays.
+	Playing bool
+	// Failed reports whether the station would not play.
+	Failed bool
+	// Favorite reports whether the station is a favorite.
+	Favorite bool
 }
 
 // CursorStyles returns the styles of the station row under the cursor, which takes the selection
@@ -50,24 +62,43 @@ func CursorStyles(pal *style.Palette) RowStyles {
 		Decoder:  selected.Other,
 		Marker:   selected.Marker,
 		Favorite: selected.Favorite,
+		Failed:   selected.Marker,
 	}
 }
 
-// DrawMarker draws a station row's marker cell: the playing marker on the station that plays, or
-// else the favorite's mark on a favorite.
+// FailedStyles returns the styles of a station row away from the cursor whose station would not
+// play: its text takes the dim color, and its mark the error color.
+//
+// Parameters:
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - RowStyles: the row's styles.
+func FailedStyles(pal *style.Palette) RowStyles {
+	dim := pal.Style(theme.TextDim, theme.Background, false)
+
+	return RowStyles{
+		Primary: dim, Other: dim, Country: dim, Decoder: dim, Marker: dim, Favorite: dim,
+		Failed: pal.Style(theme.Error, theme.Background, false),
+	}
+}
+
+// DrawMarker draws a station row's marker cell: the playing marker on the station that plays, the
+// failed mark on a station that would not play, or else the favorite's mark on a favorite.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - col: the marker cell's column.
 //   - row: the canvas row to draw on.
-//   - playing: whether the station plays.
-//   - favorite: whether the station is a favorite.
+//   - marks: what the cell may mark.
 //   - styles: the row's styles.
-func DrawMarker(cv *canvas.Canvas, col, row int, playing, favorite bool, styles *RowStyles) {
+func DrawMarker(cv *canvas.Canvas, col, row int, marks RowMarks, styles *RowStyles) {
 	switch {
-	case playing:
+	case marks.Playing:
 		cv.Text(col, row, style.GlyphPlaying, styles.Marker, 1)
-	case favorite:
+	case marks.Failed:
+		cv.Text(col, row, style.GlyphFailed, styles.Failed, 1)
+	case marks.Favorite:
 		cv.Text(col, row, style.GlyphFavorite, styles.Favorite, 1)
 	default:
 		// The marker cell stays blank.
@@ -182,7 +213,34 @@ func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) R
 		Decoder:  pal.Style(decoderToken(station.Decoder), theme.Background, false),
 		Marker:   plain.Marker,
 		Favorite: plain.Favorite,
+		Failed:   pal.Style(theme.Error, theme.Background, false),
 	}
+}
+
+// rowLook returns what a station row of the list marks, and the styles it draws with away from
+// the cursor. A station that would not play shows the failed mark and dims, unless it plays.
+//
+// Parameters:
+//   - station: the station.
+//   - playing: the current station's item, or the zero item.
+//   - failed: the stream addresses of the stations that would not play.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - RowMarks: what the marker cell marks.
+//   - RowStyles: the row's styles.
+func rowLook(
+	station *Station, playing *playback.Item, failed map[string]bool, pal *style.Palette,
+) (RowMarks, RowStyles) {
+	marks := RowMarks{Playing: plays(playing, station), Failed: false, Favorite: station.Favorite}
+
+	marks.Failed = !marks.Playing && failed[station.URL]
+
+	if marks.Failed {
+		return marks, FailedStyles(pal)
+	}
+
+	return marks, plainStyles(station, playing, pal)
 }
 
 // decoderToken returns the color of a decoder label.

@@ -45,6 +45,33 @@ func (e *PlayError) Unwrap() error {
 	return e.Err
 }
 
+// Failed returns the entries an error names as failing to open or play, such as [State.Err],
+// which names each entry that failed on the way to the current one.
+//
+// Parameters:
+//   - err: the error, or nil.
+//
+// Returns:
+//   - []uint64: the ID of each entry a [*PlayError] names, in the error's order, or nil for none.
+func Failed(err error) []uint64 {
+	if multi, ok := err.(interface{ Unwrap() []error }); ok {
+		failures := multi.Unwrap()
+		ids := make([]uint64, 0, len(failures))
+
+		for _, each := range failures {
+			ids = append(ids, Failed(each)...)
+		}
+
+		return ids
+	}
+
+	if failure, ok := errors.AsType[*PlayError](err); ok {
+		return []uint64{failure.ID}
+	}
+
+	return nil
+}
+
 // begin starts opening entry id at offset, to make it the only loaded track with the transport
 // set to status, playing or paused. The track playing stops at once, so it never plays on out of
 // sight, and the state shows the entry as current and loading until it opens, at offset, or at 0
