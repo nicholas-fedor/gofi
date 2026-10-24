@@ -19,22 +19,33 @@ Restart=on-failure
 RestartSec=5s
 Slice=app.slice
 
-# Light sandboxing only. gofi reads music anywhere under the home directory and on network
-# mounts, writes its own data, settings, cache and state, runs ffmpeg and yt-dlp, and talks to
-# the session bus, the sound server and the music servers.
+# gofi reads music anywhere under the home directory and on network mounts, writes its own data,
+# settings, cache and state, runs ffmpeg and yt-dlp, and talks to the session bus, the sound
+# server and the music servers. The sandbox keeps to what that leaves out.
 NoNewPrivileges=yes
 ProtectSystem=full
-PrivateTmp=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes
 ProtectControlGroups=yes
 ProtectClock=yes
 ProtectHostname=yes
+ProtectProc=invisible
 LockPersonality=yes
 RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+LimitCORE=0
+
+# gofi and its ffmpeg and yt-dlp runs stay well within these. gofi sets its own Go memory limit.
+MemoryHigh=1G
+MemoryMax=2G
+TasksMax=512
 
 [Install]
 WantedBy=graphical-session.target
