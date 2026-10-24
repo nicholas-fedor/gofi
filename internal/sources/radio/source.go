@@ -60,8 +60,9 @@ type answeredBody struct {
 }
 
 var (
-	// ErrBadURL is returned for a station URL that is not http or https.
-	ErrBadURL = errors.New("station URL must start with http:// or https://")
+	// ErrBadURL is returned for a station URL that is not http or https, or that holds a user
+	// name or password.
+	ErrBadURL = errors.New("station URL must start with http:// or https:// and hold no user name or password")
 	// ErrUnknownFormat is returned for a station whose format gofi cannot decode.
 	ErrUnknownFormat = errors.New("unsupported station format")
 	// ErrStation is returned when the station refuses the stream.
@@ -72,7 +73,9 @@ var (
 
 var _ sources.Source = (*Source)(nil)
 
-// NewSource returns a source that plays stations and reports their titles to titles.
+// NewSource returns a source that plays stations and reports their titles to titles. Its
+// requests send no Referer when a station redirects, since a station's address can carry a
+// listener key.
 //
 // Parameters:
 //   - client: the HTTP client, usually [httpx.NewClient].
@@ -82,7 +85,7 @@ var _ sources.Source = (*Source)(nil)
 //   - *Source: the source.
 func NewSource(client *http.Client, titles *Titles) *Source {
 	return &Source{
-		http: client, titles: titles, streams: nil,
+		http: httpx.NoReferer(client), titles: titles, streams: nil,
 		backoff: backoff{
 			first: redialFirst, limit: redialLimit, giveUp: redialGiveUp, stall: redialStall, headers: answerHeaders,
 		},
@@ -189,7 +192,7 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 //   - error: [ErrBadURL], [ErrStation], or the redacted request failure.
 func (s *Source) request(ctx context.Context, ref string) (*http.Response, error) {
 	target, err := url.Parse(ref)
-	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" {
+	if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" || target.User != nil {
 		return nil, ErrBadURL
 	}
 

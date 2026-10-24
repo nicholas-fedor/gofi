@@ -50,6 +50,38 @@ func Private(client *http.Client) *http.Client {
 	return &private
 }
 
+// NoReferer returns a copy of client that sends no Referer header when it follows a redirect,
+// which net/http fills with the previous address and its query string. A radio station's address
+// can carry a listener key there. Unlike a [Private] client, it follows a redirect from https to
+// plain http, which some stations' streams take. It stops after ten redirects. A CheckRedirect
+// that client already has still runs after it allows a redirect.
+//
+// Parameters:
+//   - client: the HTTP client.
+//
+// Returns:
+//   - *[http.Client]: the copy.
+func NoReferer(client *http.Client) *http.Client {
+	copied := *client
+	next := client.CheckRedirect
+
+	copied.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		req.Header.Del(refererHeader)
+
+		if len(via) >= maxRedirects {
+			return errRedirectLoop
+		}
+
+		if next != nil {
+			return next(req, via)
+		}
+
+		return nil
+	}
+
+	return &copied
+}
+
 // checkPrivateRedirect allows a redirect to any server, except one from https to plain http,
 // within [maxRedirects].
 //

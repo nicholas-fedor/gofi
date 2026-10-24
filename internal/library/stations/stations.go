@@ -14,6 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -91,8 +92,9 @@ var (
 	// ErrBadName is returned for an empty or overlong name, or one that holds control
 	// characters, which would reach a terminal or a desktop as they are.
 	ErrBadName = errors.New("station names must be 1 to 100 characters, without control characters")
-	// ErrBadURL is returned for a stream URL that is not http or https.
-	ErrBadURL = errors.New("stream URL must start with http:// or https://")
+	// ErrBadURL is returned for a stream URL that is not http or https, or that holds a user
+	// name or password, which would be stored and shown with the station.
+	ErrBadURL = errors.New("stream URL must start with http:// or https:// and hold no user name or password")
 	// ErrBadGenre is returned for an overlong genre.
 	ErrBadGenre = errors.New("genres must be at most 100 characters")
 	// ErrBadCountry is returned for a country code that is not two letters.
@@ -188,7 +190,8 @@ func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, deta
 	return added, nil
 }
 
-// CheckURL reports whether rawURL can be a stream URL.
+// CheckURL reports whether rawURL can be a stream URL. The failure names the URL without its
+// query string, where a station can carry a listener key.
 //
 // Parameters:
 //   - rawURL: the URL.
@@ -197,8 +200,8 @@ func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, deta
 //   - error: [ErrBadURL], or nil.
 func CheckURL(rawURL string) error {
 	parsed, err := url.Parse(rawURL)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		return fmt.Errorf("%w: %q", ErrBadURL, rawURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil {
+		return fmt.Errorf("%w: %q", ErrBadURL, httpx.RedactURL(rawURL))
 	}
 
 	return nil

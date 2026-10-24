@@ -78,15 +78,17 @@ func redirectTo(t *testing.T, target string) *httptest.Server {
 }
 
 // TestPrivateDropsReferer covers a redirect to another server: net/http sends the previous
-// address with its query string as the Referer, while a private client follows the redirect
-// without it.
+// address with its query string as the Referer, while a private client and a NoReferer one
+// follow the redirect without it.
 func TestPrivateDropsReferer(t *testing.T) {
 	t.Parallel()
 
 	target := newReferers(t)
 	feed := redirectTo(t, target.server.URL+"/audio.mp3").URL + "/feed.xml?auth=" + testSecret
 
-	for name, client := range map[string]*http.Client{"plain": NewClient(), "private": Private(NewClient())} {
+	for name, client := range map[string]*http.Client{
+		"plain": NewClient(), "private": Private(NewClient()), "no referer": NoReferer(NewClient()),
+	} {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, feed, http.NoBody)
 		require.NoError(t, err)
 
@@ -100,7 +102,7 @@ func TestPrivateDropsReferer(t *testing.T) {
 		if name == "plain" {
 			assert.Contains(t, *referer, testSecret, "net/http sends the token along")
 		} else {
-			assert.Empty(t, *referer, "the private client sends no Referer")
+			assert.Empty(t, *referer, "%s sends no Referer", name)
 		}
 	}
 }
@@ -126,6 +128,45 @@ func TestPrivateRefusesDowngrade(t *testing.T) {
 	require.ErrorIs(t, err, ErrDowngradeRedirect)
 	assert.NotContains(t, Redact(err).Error(), testSecret)
 	assert.Zero(t, target.hits.Load(), "nothing reached the plain server")
+}
+
+// TestNoRefererFollowsDowngrade covers a redirect from https to plain http, which a NoReferer
+// client follows, as a station's stream may need, and a chain past ten redirects, which it
+// refuses.
+func TestNoRefererFollowsDowngrade(t *testing.T) {
+	t.Parallel()
+
+	target := newReferers(t)
+	secure := httptest.NewTLSServer(redirector(target.server.URL + "/stream"))
+	t.Cleanup(secure.Close)
+
+	client := NoReferer(secure.Client())
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, secure.URL+"/listen?key="+testSecret,
+		http.NoBody)
+	require.NoError(t, err)
+
+	resp, err := client.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	assert.Equal(t, int64(1), target.hits.Load())
+
+	var loop *httptest.Server
+
+	loop = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, loop.URL, http.StatusFound)
+	}))
+	t.Cleanup(loop.Close)
+
+	req, err = http.NewRequestWithContext(t.Context(), http.MethodGet, loop.URL, http.NoBody)
+	require.NoError(t, err)
+
+	resp, err = NoReferer(NewClient()).Do(req)
+	if resp != nil {
+		_ = resp.Body.Close()
+	}
+
+	require.ErrorIs(t, err, errRedirectLoop)
 }
 
 // TestCheckPrivateRedirect covers the redirects a private client follows: the first request,
