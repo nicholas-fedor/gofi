@@ -22,6 +22,8 @@ type searchCall struct {
 	kind string
 	// path is the API path.
 	path string
+	// limit is the most matches kept, however many the server sends.
+	limit int
 }
 
 // Limits are the most matches of each kind a search returns. A limit of zero or less skips its
@@ -93,7 +95,7 @@ func (c *Client) SearchWithin(
 		// The artist listing takes no Recursive parameter, because it always covers the library.
 		calls = append(calls, searchCall{
 			items: &artists, query: withSearch(userQuery(userID), term, limits.Artists), kind: "artists",
-			path: "/Artists/AlbumArtists",
+			path: "/Artists/AlbumArtists", limit: limits.Artists,
 		})
 	}
 
@@ -101,14 +103,18 @@ func (c *Client) SearchWithin(
 		albumQuery := withSearch(listQuery(userID, typeAlbum), term, limits.Albums)
 		albumQuery.Set("Fields", albumFields)
 
-		calls = append(calls, searchCall{items: &albums, query: albumQuery, kind: "albums", path: "/Items"})
+		calls = append(calls, searchCall{
+			items: &albums, query: albumQuery, kind: "albums", path: "/Items", limit: limits.Albums,
+		})
 	}
 
 	if limits.Tracks > 0 {
 		trackQuery := withSearch(listQuery(userID, typeAudio), term, limits.Tracks)
 		trackQuery.Set("Fields", trackFields)
 
-		calls = append(calls, searchCall{items: &tracks, query: trackQuery, kind: "tracks", path: "/Items"})
+		calls = append(calls, searchCall{
+			items: &tracks, query: trackQuery, kind: "tracks", path: "/Items", limit: limits.Tracks,
+		})
 	}
 
 	if len(calls) == 0 {
@@ -157,7 +163,8 @@ func (c *Client) searchAll(ctx context.Context, calls []searchCall) error {
 				return
 			}
 
-			*call.items = result.Items
+			// A server that ignores the limit sends more, so the matches are cut to it.
+			*call.items = result.Items[:min(len(result.Items), call.limit)]
 		})
 	}
 

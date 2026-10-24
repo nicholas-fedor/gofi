@@ -398,3 +398,18 @@ func TestSearchWithin(t *testing.T) {
 func answerEmptyRequest(w http.ResponseWriter, _ *http.Request) {
 	answerEmpty(w)
 }
+
+// TestSearchWithinCuts covers a server that ignores the limit: the matches past it are dropped.
+func TestSearchWithinCuts(t *testing.T) {
+	t.Parallel()
+
+	server := fakeServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, `{"Items":[{"Name":"A","Id":"al1","Type":"MusicAlbum"},`+
+			`{"Name":"B","Id":"al2","Type":"MusicAlbum"},{"Name":"C","Id":"al3","Type":"MusicAlbum"}]}`)
+	})
+
+	limits := Limits{Artists: 0, Albums: 2, Tracks: 0}
+	_, albums, _, err := newClient(t, server, testToken).SearchWithin(t.Context(), testUserID, "a", limits)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"al1", "al2"}, ids(albums))
+}
