@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -47,7 +48,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 		model: nil, adder: designtest.NewSubsonic(), setup: newFakeSetup(), stations: designtest.NewStations(),
 		admin: designtest.NewSourceAdmin(), log: &strings.Builder{},
 	}
-	srcs := []Source{
+	srcs := []roster.Source{
 		{
 			Browser: listingBrowser(sources.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
 			Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,

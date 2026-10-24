@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -31,7 +32,7 @@ func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) 
 	jellyfinAdder, plexLinker := designtest.NewJellyfin(t), designtest.NewPlex(t)
 	rig.model.opts.Jellyfin, rig.model.opts.Plex = jellyfinAdder, plexLinker
 
-	for _, src := range []Source{
+	for _, src := range []roster.Source{
 		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusSignIn},
 		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: accounts.StatusSignIn},
 		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: accounts.StatusSignIn},

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -132,14 +133,14 @@ func ownLibrary(opts *modelOptions) playlistsview.Library {
 //   - opts: gofi's own playlists, or nil for none, and the favorites and the plays.
 //
 // Returns:
-//   - *Source: the source, or nil without playlists.
-func ownSource(opts *modelOptions) *Source {
+//   - *roster.Source: the source, or nil without playlists.
+func ownSource(opts *modelOptions) *roster.Source {
 	lib := opts.Playlists
 	if lib == nil {
 		return nil
 	}
 
-	return &Source{
+	return &roster.Source{
 		Browser: nil, Lists: gofi.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Err: nil,
 		Key: sources.PlaylistsKey, Name: ownName, Kind: sources.PlaylistsKey, Host: "", Sorts: nil,
 		Status: accounts.StatusConnected, InSearch: false, PlaylistsOnly: true,

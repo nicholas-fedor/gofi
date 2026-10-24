@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -99,9 +100,9 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 // named after its kind.
 //
 // Returns:
-//   - Source: the source.
-func boardSoundCloudSource() Source {
-	return Source{
+//   - roster.Source: the source.
+func boardSoundCloudSource() roster.Source {
+	return roster.Source{
 		Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardSoundCloudKey,
 		Name: soundcloud.Name, Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: accounts.StatusConnected,
 		InSearch: true, PlaylistsOnly: true,
@@ -154,7 +155,7 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 	}
 
 	adder := designtest.NewSoundCloud(t, boardSoundCloudSource())
-	d := soundclouddialog.New(soundclouddialog.Deps[Source]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t)})
+	d := soundclouddialog.New(soundclouddialog.Deps[roster.Source]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t)})
 	t.Cleanup(d.Release)
 
 	d.Paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")

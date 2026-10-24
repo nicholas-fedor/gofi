@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
@@ -154,9 +155,9 @@ func TestSourceSetRefresh(t *testing.T) {
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Albums(mock.Anything, query).Return(page, nil).Times(2)
 
-		set := newSourceSet(t.Context(), connectSources(nil, []accounts.Connection{{
+		set := newSourceSet(t.Context(), []roster.Source{roster.Local(nil, true), roster.Server(&accounts.Connection{
 			Server: server, Err: nil, Acct: accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true},
-		}}, true))
+		})})
 		require.True(t, set.next(), "the server follows the local files")
 
 		// browse asks the active source for the first page, in the current generation.
@@ -266,9 +267,9 @@ func TestSourceSetParticipants(t *testing.T) {
 	list := lineup(t, 2)
 	list[1].InSearch = false
 
-	down := unavailable{err: errors.New("connect den: unknown source kind")}
-	list = append(list, Source{
-		Browser: down, Searcher: down, Err: down.err, Key: "tape:7", Name: "den", Kind: "tape",
+	down := roster.Unreachable{Err: errors.New("connect den: unknown source kind")}
+	list = append(list, roster.Source{
+		Browser: down, Searcher: down, Err: down.Err, Key: "tape:7", Name: "den", Kind: "tape",
 		Status: accounts.StatusOffline, InSearch: true,
 	})
 

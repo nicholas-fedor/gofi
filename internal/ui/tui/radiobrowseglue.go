@@ -139,14 +139,14 @@ func (m *Model) favoriteFound() tea.Cmd {
 
 	entry, details := stations.Listed(&found)
 
-	var adder stations.Adder
+	var add func(ctx context.Context, name, rawURL string, details stations.Details) error
 
 	if m.opts.Radio.Stations != nil {
-		adder = m.opts.Radio.Stations
+		add = m.opts.Radio.Stations.AddStation
 	}
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		station, err := stations.Keep(ctx, db, adder, &entry, details)
+		station, err := stations.Keep(ctx, db, add, &entry, details)
 		fav := favorites.FromStation(&station)
 
 		switch {

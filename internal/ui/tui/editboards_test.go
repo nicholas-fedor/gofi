@@ -13,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -74,8 +75,8 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog[Source]: the dialog.
-func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[Source] {
+//   - *youtubedialog.Dialog[roster.Source]: the dialog.
+func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
 	t.Helper()
 
 	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeCookies)
@@ -97,8 +98,8 @@ func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[Source] {
 //   - board: the Sources view, whose cards say how the source reaches the account.
 //
 // Returns:
-//   - *youtubedialog.Dialog[Source]: the dialog.
-func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog[Source] {
+//   - *youtubedialog.Dialog[roster.Source]: the dialog.
+func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog[roster.Source] {
 	t.Helper()
 
 	src, ok := board.set.byKey(boardYouTubeKey)

@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -175,7 +176,7 @@ func menuEntries(set *sourceSet, kind countKind) []menuEntry {
 
 // libraryEntries lists the sources the source menu of the Albums, Artists and Tracks views
 // offers: every source that lists albums, artists and tracks, which leaves out the sources that
-// keep playlists alone, by their [Source.PlaylistsOnly] flag, each counting its albums.
+// keep playlists alone, by their [roster.Source.PlaylistsOnly] flag, each counting its albums.
 //
 // Parameters:
 //   - set: the sources.
@@ -222,7 +223,7 @@ func playlistEntries(set *sourceSet) []menuEntry {
 //
 // Returns:
 //   - menuEntry: the entry.
-func menuEntryOf(src *Source, total func(key string) (int, bool)) menuEntry {
+func menuEntryOf(src *roster.Source, total func(key string) (int, bool)) menuEntry {
 	count, counted := total(src.Key)
 
 	return menuEntry{

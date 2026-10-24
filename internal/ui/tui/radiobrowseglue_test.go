@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -78,7 +79,7 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 	dir := designtest.NewDirectory(found)
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []Source{{
+		Sources: []roster.Source{{
 			Browser: &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}, Key: sources.LocalKey,
 			Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		}},

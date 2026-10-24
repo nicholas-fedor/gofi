@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -112,7 +113,7 @@ func playlistsModel(t *testing.T, lister *fakePlaylists) (*Model, *mocks.MockCon
 // Returns:
 //   - *Model: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*Model, *mocks.MockControls) {
+func playlistsModelWith(t *testing.T, own *playlists.Library, more ...roster.Source) (*Model, *mocks.MockControls) {
 	t.Helper()
 
 	themes, err := theme.Builtin()
@@ -121,7 +122,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 	files := listingBrowser(sources.LocalKey, 0, designtest.AlbumsCount)
 	files.listing = designtest.BoardAlbums()
 
-	srcs := append([]Source{{
+	srcs := append([]roster.Source{{
 		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
 		Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 	}}, more...)
@@ -142,9 +143,9 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...Source) (*
 //   - lister: the source's browser.
 //
 // Returns:
-//   - Source: the source.
-func youtubeLister(lister *fakePlaylists) Source {
-	return Source{
+//   - roster.Source: the source.
+func youtubeLister(lister *fakePlaylists) roster.Source {
+	return roster.Source{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube,
 		Sorts: []sources.AlbumSort{sources.SortAdded}, Status: accounts.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
@@ -160,9 +161,9 @@ func youtubeLister(lister *fakePlaylists) Source {
 //   - lister: the server's browser.
 //
 // Returns:
-//   - Source: the source.
-func playlistServer(key, name string, lister *fakePlaylists) Source {
-	return Source{
+//   - roster.Source: the source.
+func playlistServer(key, name string, lister *fakePlaylists) roster.Source {
+	return roster.Source{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
 		Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusConnected, InSearch: true,
 	}

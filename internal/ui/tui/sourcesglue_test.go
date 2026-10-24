@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -165,19 +166,21 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			conn := connection(t, 3, boardServerName, accounts.KindSubsonic, true, nil)
-
-			server, ok := conn.Server.(*sourcemocks.MockServer)
-			require.True(t, ok)
+			server := sourcemocks.NewMockServer(t)
 			server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Once()
 
-			s, set, _, _ := loggedSources(t, []Source{serverSource(&conn)})
+			conn := accounts.Connection{
+				Server: server, Err: nil,
+				Acct: accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true},
+			}
+
+			s, set, _, _ := loggedSources(t, []roster.Source{roster.Server(&conn)})
 
 			cmd, taken := s.Key("t")
 			require.True(t, taken)
 			require.NotNil(t, cmd)
 
-			_, ok = s.Update(cmd())
+			_, ok := s.Update(cmd())
 			require.True(t, ok)
 
 			src, ok := set.byKey(conn.Acct.Key())
@@ -199,7 +202,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		rig := newFlowRig(t, false)
 		adder := newFakeYouTube(t)
-		src := Source{Key: key, Name: youtube.Name}
+		src := roster.Source{Key: key, Name: youtube.Name}
 
 		rig.model.opts.YouTube = adder
 		rig.admin.Listed = []accounts.Account{
@@ -211,7 +214,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		cmd := rig.model.openYouTubeEdit(&src)
 		require.NotNil(t, cmd)
 
-		_, open := rig.model.view.dialog.(*youtubedialog.Dialog[Source])
+		_, open := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
 		require.True(t, open)
 
 		batch, isBatch := cmd().(tea.BatchMsg)

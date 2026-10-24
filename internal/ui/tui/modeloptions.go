@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -45,18 +46,17 @@ type plexServers interface {
 
 // youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
 // adds the YouTube sources they ask for, signs in to a source's Google account again, and edits a
-// source. It hands back the source the TUI lists, so it stays inside the package, and the tests
-// fake it by hand.
+// source. It hands back the source the TUI lists, and the tests fake it by hand.
 type youtubeAdder interface {
-	youtubedialog.Adder[Source]
-	youtubedialog.Editor[Source]
+	youtubedialog.Adder[roster.Source]
+	youtubedialog.Editor[roster.Source]
 }
 
 // soundcloudAdder starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud sources
 // they approve, signs in to a source again, and renames one. It hands back the source the TUI
-// lists, so it stays inside the package, and the tests fake it by hand.
+// lists, and the tests fake it by hand.
 type soundcloudAdder interface {
-	soundclouddialog.Adder[Source]
+	soundclouddialog.Adder[roster.Source]
 	soundclouddialog.Renamer
 }
 
@@ -127,7 +127,7 @@ type modelOptions struct {
 	Output audio.Device
 	// Sources are the sources the TUI browses, in display order: the local files first, then
 	// the servers by name. The first one is active at startup.
-	Sources []Source
+	Sources []roster.Source
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell
@@ -137,3 +137,9 @@ type modelOptions struct {
 	// folders and no servers whose first run was not dismissed.
 	Welcome bool
 }
+
+// The adapters of the YouTube and SoundCloud managers serve their dialogs.
+var (
+	_ youtubeAdder    = roster.YouTubeAdmin{YouTubeManager: nil}
+	_ soundcloudAdder = roster.SoundCloudAdmin{SoundCloudManager: nil}
+)

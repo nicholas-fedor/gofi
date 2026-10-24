@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -37,7 +38,7 @@ type sourcesBoard struct {
 // from.
 type boardSource struct {
 	// src is the source.
-	src Source
+	src roster.Source
 	// acct is its account.
 	acct accounts.Account
 }
@@ -56,7 +57,7 @@ func (b *sourcesBoard) show(vw *view) {
 
 // testSources returns the Sources view of list with an admin that answers nothing, whose calls
 // run at once under the test's context and whose failures are logged nowhere.
-func testSources(t *testing.T, list []Source) *sourcesview.State {
+func testSources(t *testing.T, list []roster.Source) *sourcesview.State {
 	t.Helper()
 
 	log := zerolog.Nop()
@@ -68,7 +69,7 @@ func testSources(t *testing.T, list []Source) *sourcesview.State {
 // calls run at once under the test's context, the source set it shows, the admin, and the buffer
 // its failures are logged to.
 func loggedSources(
-	t *testing.T, list []Source,
+	t *testing.T, list []roster.Source,
 ) (*sourcesview.State, *sourceSet, *designtest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
@@ -85,8 +86,8 @@ func loggedSources(
 // boardLineup returns the sources the Sources board lists: the local files, Jellyfin and
 // Navidrome connected and in search, and Plex out of search with its credentials missing.
 // Jellyfin and Navidrome answer their tests through server.
-func boardLineup(server *designtest.TestedServer) []Source {
-	return []Source{
+func boardLineup(server *designtest.TestedServer) []roster.Source {
+	return []roster.Source{
 		{
 			Browser: nil, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
 			Status: accounts.StatusConnected, InSearch: true,
@@ -100,7 +101,7 @@ func boardLineup(server *designtest.TestedServer) []Source {
 			Kind: accounts.KindSubsonic, Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
-			Browser: unavailable{err: nil}, Searcher: unavailable{err: nil},
+			Browser: roster.Unreachable{Err: nil}, Searcher: roster.Unreachable{Err: nil},
 			Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
 			Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusSignIn, InSearch: false,
 		},
@@ -156,7 +157,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 //   - boardSource: the source and its account.
 func youtubeBoardSource(acct accounts.Account) boardSource {
 	return boardSource{
-		src: Source{
+		src: roster.Source{
 			Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardYouTubeKey,
 			Name: youtube.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: accounts.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,

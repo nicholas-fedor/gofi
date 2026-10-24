@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"testing"
 )
 
 // The answers of the sign-in.
@@ -237,4 +238,43 @@ func apiError(resp http.ResponseWriter, status int) {
 	reply(resp, status, map[string]any{
 		"code": status, "message": http.StatusText(status), "link": docsLink,
 	})
+}
+
+// Approve opens a sign-in's link as the browser does, without following the redirect, and
+// returns the address the browser would end on, as a user who approves the sign-in sees it.
+//
+// Parameters:
+//   - tb: the test, failed when the sign-in page does not send the browser back.
+//   - signIn: the sign-in's link.
+//
+// Returns:
+//   - string: the redirect address with the code and the state.
+func (f *Fake) Approve(tb testing.TB, signIn string) string {
+	tb.Helper()
+
+	browser := &http.Client{
+		Transport:     f.Client().Transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Jar:           nil,
+		Timeout:       0,
+	}
+
+	req, err := http.NewRequestWithContext(tb.Context(), http.MethodGet, signIn, http.NoBody)
+	if err != nil {
+		tb.Fatalf("open the sign-in: %v", err)
+	}
+
+	resp, err := browser.Do(req)
+	if err != nil {
+		tb.Fatalf("open the sign-in: %v", err)
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	location := resp.Header.Get("Location")
+	if location == "" {
+		tb.Fatal("the sign-in page did not send the browser back")
+	}
+
+	return location
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -232,7 +233,7 @@ func TestPlaylistsSourceSet(t *testing.T) {
 	t.Parallel()
 
 	server := &refreshingPlaylists{fakePlaylists: newFakePlaylists()}
-	set := newSourceSet(t.Context(), []Source{{Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"}})
+	set := newSourceSet(t.Context(), []roster.Source{{Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"}})
 	lineup := playlistsSourceSet{set: set}
 
 	_, gen := lineup.Generation()

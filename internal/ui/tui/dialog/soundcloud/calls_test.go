@@ -39,7 +39,7 @@ func TestSoundCloudPasteWins(t *testing.T) {
 
 	go func() { waited <- wait() }()
 
-	d.Paste(designtest.Authorized(t, adder.Fake, d.link))
+	d.Paste(adder.Fake.Approve(t, d.link.URL()))
 
 	paste, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
@@ -66,7 +66,7 @@ func TestSoundCloudPasteAfterWait(t *testing.T) {
 	d, _ := startedDialog(t, adder)
 
 	d.waiting = false
-	d.Paste(designtest.Authorized(t, adder.Fake, d.link))
+	d.Paste(adder.Fake.Approve(t, d.link.URL()))
 
 	paste, _ := d.Key(keymap.Enter, "")
 
@@ -116,7 +116,7 @@ func TestSoundCloudNoListener(t *testing.T) {
 
 	go func() { waited <- wait() }()
 
-	d.Paste(designtest.Authorized(t, adder.Fake, d.link))
+	d.Paste(adder.Fake.Approve(t, d.link.URL()))
 
 	paste, _ := d.Key(keymap.Enter, "")
 	d.Land(paste())

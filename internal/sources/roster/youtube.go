@@ -1,43 +1,82 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package roster
 
 import (
 	"context"
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
-	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
-// youtubeManager checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
-// adds the YouTube sources they ask for, signs in to a source's Google account again, and edits a
-// source, handing back the connection of each source it adds or changes, as [youtube.Manager]
-// does.
-type youtubeManager interface {
-	youtubedialog.Adder[youtube.Connection]
-	youtubedialog.Editor[youtube.Connection]
+// youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
+// adds the YouTube sources they ask for, and signs in to a source's Google account again. It hands
+// back the connection of each source it adds or signs in to again, as [youtube.Manager] does.
+type youtubeAdder interface {
+	// ProbeYouTube finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
+	ProbeYouTube(ctx context.Context) ytdlp.Toolchain
+	// AddYouTube adds a YouTube source with no account.
+	AddYouTube(ctx context.Context) (youtube.Connection, error)
+	// AddYouTubeCookies adds a YouTube source whose yt-dlp reads a browser's YouTube session.
+	AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (youtube.Connection, error)
+	// StartYouTube starts a Google sign-in with the user's OAuth client.
+	StartYouTube(ctx context.Context, id, secret secrets.Secret) (*youtube.GoogleLink, error)
+	// AddYouTubeGoogle waits for the user to approve the sign-in, then adds the source, with a
+	// browser's cookies beside the Google account or none.
+	AddYouTubeGoogle(
+		ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies,
+	) (youtube.Connection, error)
+	// StartYouTubeAgain starts a new Google sign-in for the source with key, with the OAuth
+	// client it keeps.
+	StartYouTubeAgain(ctx context.Context, key string) (*youtube.GoogleLink, error)
+	// RelinkYouTube waits for the user to approve the sign-in, then keeps it for the source with
+	// key.
+	RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (youtube.Connection, error)
+	// FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
+	// computer, the ones found first.
+	FoundBrowsers(ctx context.Context) ([]browsers.Found, error)
 }
 
-// youtubeAdmin hands the YouTube dialogs the sources the TUI lists, from the connections the
+// youtubeEditor edits a YouTube source and reads the OAuth client it keeps. It hands back the
+// connection of each source it changes, as [youtube.Manager] does.
+type youtubeEditor interface {
+	// EditYouTube gives the source with key a new name, turns its browser's cookies on, off or to
+	// another browser, and turns the Google account it keeps on or off.
+	EditYouTube(ctx context.Context, key, name string, login youtube.Login) (youtube.Connection, error)
+	// EditYouTubeGoogle waits for the user to approve the sign-in, then gives the source with key
+	// a new name, the Google account, and a browser's cookies beside it or none.
+	EditYouTubeGoogle(
+		ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
+	) (youtube.Connection, error)
+	// YouTubeClient reads the OAuth client ID the source with key keeps.
+	YouTubeClient(ctx context.Context, key string) (secrets.Secret, error)
+}
+
+// YouTubeManager adds, signs in to again and edits the YouTube sources the dialogs ask for, as
+// [youtube.Manager] does.
+type YouTubeManager interface {
+	youtubeAdder
+	youtubeEditor
+}
+
+// YouTubeAdmin hands the YouTube dialogs the sources the TUI lists, from the connections the
 // YouTube manager makes as it adds, signs in to again and edits the YouTube sources.
-type youtubeAdmin struct {
-	youtubeManager
+type YouTubeAdmin struct {
+	YouTubeManager
 }
 
 // youtubeHost is what the sidebar names a YouTube source's host.
 const youtubeHost = "youtube.com"
 
-// The manager makes the connections, and the adapter serves the YouTube dialogs.
-var (
-	_ youtubeManager = (*youtube.Manager)(nil)
-	_ youtubeAdder   = youtubeAdmin{youtubeManager: nil}
-)
+// The manager makes the connections the adapter turns into sources.
+var _ YouTubeManager = (*youtube.Manager)(nil)
 
 // AddYouTube adds a YouTube source with no account, as [youtube.Manager.AddYouTube] does.
 //
@@ -47,8 +86,8 @@ var (
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the add's failure.
-func (a youtubeAdmin) AddYouTube(ctx context.Context) (Source, error) {
-	return listedYouTube(a.youtubeManager.AddYouTube(ctx))
+func (a YouTubeAdmin) AddYouTube(ctx context.Context) (Source, error) {
+	return listedYouTube(a.YouTubeManager.AddYouTube(ctx))
 }
 
 // AddYouTubeCookies adds a YouTube source whose yt-dlp reads a browser's YouTube session, as
@@ -61,8 +100,8 @@ func (a youtubeAdmin) AddYouTube(ctx context.Context) (Source, error) {
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the add's failure.
-func (a youtubeAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error) {
-	return listedYouTube(a.youtubeManager.AddYouTubeCookies(ctx, cookies))
+func (a YouTubeAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error) {
+	return listedYouTube(a.YouTubeManager.AddYouTubeCookies(ctx, cookies))
 }
 
 // AddYouTubeGoogle waits for the Google sign-in's approval, then adds the source of the account,
@@ -76,10 +115,10 @@ func (a youtubeAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Co
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the add's failure.
-func (a youtubeAdmin) AddYouTubeGoogle(
+func (a YouTubeAdmin) AddYouTubeGoogle(
 	ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies,
 ) (Source, error) {
-	return listedYouTube(a.youtubeManager.AddYouTubeGoogle(ctx, link, cookies))
+	return listedYouTube(a.YouTubeManager.AddYouTubeGoogle(ctx, link, cookies))
 }
 
 // EditYouTube edits the YouTube source with key, as [youtube.Manager.EditYouTube] does.
@@ -93,8 +132,8 @@ func (a youtubeAdmin) AddYouTubeGoogle(
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the edit's failure.
-func (a youtubeAdmin) EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error) {
-	return listedYouTube(a.youtubeManager.EditYouTube(ctx, key, name, login))
+func (a YouTubeAdmin) EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error) {
+	return listedYouTube(a.YouTubeManager.EditYouTube(ctx, key, name, login))
 }
 
 // EditYouTubeGoogle waits for the Google sign-in's approval, then edits the YouTube source with
@@ -110,10 +149,10 @@ func (a youtubeAdmin) EditYouTube(ctx context.Context, key, name string, login y
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the edit's failure.
-func (a youtubeAdmin) EditYouTubeGoogle(
+func (a YouTubeAdmin) EditYouTubeGoogle(
 	ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
 ) (Source, error) {
-	return listedYouTube(a.youtubeManager.EditYouTubeGoogle(ctx, key, name, link, cookies))
+	return listedYouTube(a.YouTubeManager.EditYouTubeGoogle(ctx, key, name, link, cookies))
 }
 
 // RelinkYouTube waits for the Google sign-in's approval, then keeps it for the source with key,
@@ -127,8 +166,8 @@ func (a youtubeAdmin) EditYouTubeGoogle(
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the relink's failure.
-func (a youtubeAdmin) RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (Source, error) {
-	return listedYouTube(a.youtubeManager.RelinkYouTube(ctx, key, link))
+func (a YouTubeAdmin) RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (Source, error) {
+	return listedYouTube(a.YouTubeManager.RelinkYouTube(ctx, key, link))
 }
 
 // listedYouTube returns the source the TUI lists for the connection a YouTube manager call made.
@@ -186,7 +225,7 @@ func youtubeSource(conn *youtube.Connection) Source {
 	}
 
 	if conn.Err != nil {
-		down := unavailable{err: conn.Err}
+		down := Unreachable{Err: conn.Err}
 
 		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, accounts.StatusOf(conn.Err)
 
@@ -229,7 +268,7 @@ func withServices(lineup, more []Source) []Source {
 	}
 
 	rest := append(slices.Clone(lineup[1:]), more...)
-	slices.SortFunc(rest, compareServers)
+	slices.SortFunc(rest, CompareServers)
 
 	return append(lineup[:1:1], rest...)
 }

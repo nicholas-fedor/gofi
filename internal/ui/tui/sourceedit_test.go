@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 )
 
 // TestSourceSetDrop covers removing a source from the set: the active source stays active when
@@ -72,11 +73,11 @@ func TestSourceSetDrop(t *testing.T) {
 func TestSourceSetAdd(t *testing.T) {
 	t.Parallel()
 
-	server := func(key, name string) Source {
-		return Source{Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: true}
+	server := func(key, name string) roster.Source {
+		return roster.Source{Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: true}
 	}
 
-	set := newSourceSet(t.Context(), []Source{
+	set := newSourceSet(t.Context(), []roster.Source{
 		{Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey}, server("b:1", "beta"), server("d:2", "Delta"),
 	})
 	require.True(t, set.activate("d:2"))
@@ -115,7 +116,7 @@ func TestSourceSetReplace(t *testing.T) {
 	set.tallied("s1", kindAlbums, 7)
 	require.True(t, set.activate("s1"))
 
-	assert.True(t, set.replace(Source{Key: "s1", Name: "again", Status: accounts.StatusUnchecked}))
+	assert.True(t, set.replace(roster.Source{Key: "s1", Name: "again", Status: accounts.StatusUnchecked}))
 
 	src, ok := set.byKey("s1")
 	require.True(t, ok)
@@ -124,8 +125,8 @@ func TestSourceSetReplace(t *testing.T) {
 	_, counted := set.total("s1")
 	assert.False(t, counted)
 
-	assert.False(t, set.replace(Source{Key: "s2", Name: "other"}))
-	assert.False(t, set.replace(Source{Key: "s9", Name: "nowhere"}))
+	assert.False(t, set.replace(roster.Source{Key: "s2", Name: "other"}))
+	assert.False(t, set.replace(roster.Source{Key: "s9", Name: "nowhere"}))
 	assert.Len(t, set.all(), 3)
 }
 
@@ -152,7 +153,7 @@ func TestSourceSetMarkInSearch(t *testing.T) {
 func TestSourceSetReplaceRenamed(t *testing.T) {
 	t.Parallel()
 
-	set := newSourceSet(t.Context(), []Source{
+	set := newSourceSet(t.Context(), []roster.Source{
 		{Key: sources.LocalKey, Name: localName},
 		{Key: "a:1", Name: "Alpha"},
 		{Key: "m:2", Name: "Mid"},
@@ -160,7 +161,7 @@ func TestSourceSetReplaceRenamed(t *testing.T) {
 	})
 	require.True(t, set.activate("m:2"))
 
-	assert.False(t, set.replace(Source{Key: "a:1", Name: "Yankee"}))
+	assert.False(t, set.replace(roster.Source{Key: "a:1", Name: "Yankee"}))
 
 	keys := make([]string, 0, 4)
 	for _, src := range set.all() {
@@ -173,7 +174,7 @@ func TestSourceSetReplaceRenamed(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "m:2", active.Key, "the active source stays active")
 
-	assert.True(t, set.replace(Source{Key: "m:2", Name: "Aardvark"}))
+	assert.True(t, set.replace(roster.Source{Key: "m:2", Name: "Aardvark"}))
 
 	active, _ = set.active()
 	assert.Equal(t, "m:2", active.Key)

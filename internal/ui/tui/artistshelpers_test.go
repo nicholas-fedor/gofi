@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -40,14 +41,14 @@ func newGlueArtists(
 ) (*artists.State, *sourceSet, *mocks.MockControls) {
 	t.Helper()
 
-	list := make([]Source, 0, len(browsers))
+	list := make([]roster.Source, 0, len(browsers))
 	for i, browser := range browsers {
 		key, name := sources.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
 
-		list = append(list, Source{
+		list = append(list, roster.Source{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
 			Status: accounts.StatusUnchecked, InSearch: true,
 		})

@@ -231,38 +231,6 @@ func (f *SoundCloud[S]) start(ctx context.Context, id, secret secrets.Secret) (*
 	return link, nil
 }
 
-// Authorized opens a sign-in's link as the browser does, against the fake, without following
-// the redirect, and returns the address the browser would end on.
-//
-// Parameters:
-//   - t: the test.
-//   - fake: the fake SoundCloud.
-//   - link: the sign-in.
-//
-// Returns:
-//   - string: the redirect address with the code and the state.
-func Authorized(t *testing.T, fake *soundcloudtest.Fake, link *soundcloud.Link) string {
-	t.Helper()
-
-	browser := &http.Client{
-		Transport:     fake.Client().Transport,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
-
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, link.URL(), http.NoBody)
-	require.NoError(t, err)
-
-	resp, err := browser.Do(req)
-	require.NoError(t, err)
-
-	defer func() { _ = resp.Body.Close() }()
-
-	location := resp.Header.Get("Location")
-	require.NotEmpty(t, location, "the sign-in page sends the browser back")
-
-	return location
-}
-
 // ApproveInBrowser opens a sign-in's link and follows its redirect to gofi's listener, as the
 // browser does on the same computer.
 //
@@ -273,7 +241,7 @@ func Authorized(t *testing.T, fake *soundcloudtest.Fake, link *soundcloud.Link) 
 func ApproveInBrowser(t *testing.T, fake *soundcloudtest.Fake, link *soundcloud.Link) {
 	t.Helper()
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, Authorized(t, fake, link), http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, fake.Approve(t, link.URL()), http.NoBody)
 	require.NoError(t, err)
 
 	resp, err := http.DefaultClient.Do(req)

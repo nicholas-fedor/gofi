@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 )
@@ -24,7 +25,7 @@ import (
 // Returns:
 //   - tea.Cmd: the commands that test the source and list the sources, or nil when the add
 //     failed.
-func (m *Model) landSoundCloud(msg *soundclouddialog.AddedMsg[Source]) tea.Cmd {
+func (m *Model) landSoundCloud(msg *soundclouddialog.AddedMsg[roster.Source]) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, context.Canceled):
 		return nil
@@ -61,7 +62,7 @@ func (m *Model) landSoundCloudRename(msg *soundclouddialog.RenamedMsg) tea.Cmd {
 		return nil
 	}
 
-	src.Name = soundcloudName(msg.Account.Name)
+	src.Name = roster.SoundCloudName(msg.Account.Name)
 
 	return m.replaceSource(src)
 }
@@ -81,7 +82,7 @@ func (m *Model) openSoundCloud() {
 //
 // Parameters:
 //   - src: the source.
-func (m *Model) openSoundCloudRename(src *Source) {
+func (m *Model) openSoundCloudRename(src *roster.Source) {
 	if m.opts.SoundCloud == nil {
 		return
 	}
@@ -100,7 +101,7 @@ func (m *Model) openSoundCloudRename(src *Source) {
 //
 // Returns:
 //   - tea.Cmd: the start, or nil.
-func (m *Model) openSoundCloudSignIn(src *Source) tea.Cmd {
+func (m *Model) openSoundCloudSignIn(src *roster.Source) tea.Cmd {
 	if m.opts.SoundCloud == nil {
 		return nil
 	}
@@ -119,9 +120,9 @@ func (m *Model) openSoundCloudSignIn(src *Source) tea.Cmd {
 // model's lifetime their calls derive from, and how the model runs them.
 //
 // Returns:
-//   - soundclouddialog.Deps[Source]: the dependencies.
-func (m *Model) soundcloudDeps() soundclouddialog.Deps[Source] {
-	return soundclouddialog.Deps[Source]{
+//   - soundclouddialog.Deps[roster.Source]: the dependencies.
+func (m *Model) soundcloudDeps() soundclouddialog.Deps[roster.Source] {
+	return soundclouddialog.Deps[roster.Source]{
 		Parent: m.ctx, Adder: m.opts.SoundCloud, Renamer: m.opts.SoundCloud, Run: m.run,
 	}
 }
@@ -137,7 +138,7 @@ func (m *Model) soundcloudDeps() soundclouddialog.Deps[Source] {
 //   - bool: whether the message was such an outcome.
 func (m *Model) soundcloudOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case soundclouddialog.AddedMsg[Source]:
+	case soundclouddialog.AddedMsg[roster.Source]:
 		return m.landSoundCloud(&msg), true
 	case soundclouddialog.RenamedMsg:
 		return m.landSoundCloudRename(&msg), true

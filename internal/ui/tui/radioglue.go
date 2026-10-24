@@ -62,7 +62,6 @@ const (
 // stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
 var (
 	_ StationEditor          = (*stations.Library)(nil)
-	_ stations.Adder         = StationEditor(nil)
 	_ stationdialog.Adder    = StationEditor(nil)
 	_ stationdialog.Editor   = StationEditor(nil)
 	_ stationdialog.Remover  = StationEditor(nil)

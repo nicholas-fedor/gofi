@@ -62,8 +62,7 @@ func TestFindID(t *testing.T) {
 	require.ErrorIs(t, err, ErrGone, "no database keeps no station")
 }
 
-// addingStations is an Adder that adds stations to a database, as the stations library does,
-// or fails with err.
+// addingStations adds stations to a database, as the stations library does, or fails with err.
 type addingStations struct {
 	// db is the database.
 	db *store.Store
@@ -104,10 +103,10 @@ func TestKeep(t *testing.T) {
 	_, err = Keep(ctx, db, nil, &entry, none)
 	require.ErrorIs(t, err, ErrNoAdder)
 
-	_, err = Keep(ctx, db, addingStations{db: db, err: errFavorites}, &entry, none)
+	_, err = Keep(ctx, db, addingStations{db: db, err: errFavorites}.AddStation, &entry, none)
 	require.ErrorIs(t, err, errFavorites)
 
-	added, err := Keep(ctx, db, addingStations{db: db, err: nil}, &entry, none)
+	added, err := Keep(ctx, db, addingStations{db: db, err: nil}.AddStation, &entry, none)
 	require.NoError(t, err)
 	assert.Equal(t, entry.URL, added.URL)
 	assert.Equal(t, entry.Name, added.Name)

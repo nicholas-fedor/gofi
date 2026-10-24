@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	searchmocks "github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -32,6 +33,12 @@ const (
 	menuLocalCount = 1046
 	// menuServerCount is the count the source menu boards show for the Navidrome server.
 	menuServerCount = 2104
+	// localName is what the sidebar calls the local files.
+	localName = "Local"
+	// youtubeHost is what the sidebar names a YouTube source's host.
+	youtubeHost = "youtube.com"
+	// soundcloudHost is what the sidebar names a SoundCloud source's host.
+	soundcloudHost = "soundcloud.com"
 )
 
 // boardAlbum is an album as a design board lists it.
@@ -77,12 +84,12 @@ func boardListing(key string, length, at int, named []boardAlbum) []sources.Albu
 
 // lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
 // no expectations, so switching or refreshing that calls a source fails the test.
-func lineup(t *testing.T, n int) []Source {
+func lineup(t *testing.T, n int) []roster.Source {
 	t.Helper()
 
-	list := make([]Source, 0, n)
+	list := make([]roster.Source, 0, n)
 	for i := range n {
-		list = append(list, Source{
+		list = append(list, roster.Source{
 			Browser: sourcemocks.NewMockBrowser(t), Searcher: searchmocks.NewMockSearcher(t), Err: nil,
 			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic",
 			Status: accounts.StatusUnchecked, InSearch: true,
@@ -109,14 +116,14 @@ func modelOver(tb testing.TB, browsers ...sources.Browser) (*Model, *mocks.MockC
 	themes, err := theme.Builtin()
 	require.NoError(tb, err)
 
-	srcs := make([]Source, 0, len(browsers))
+	srcs := make([]roster.Source, 0, len(browsers))
 	for i, browser := range browsers {
 		key, name := sources.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
 
-		srcs = append(srcs, Source{
+		srcs = append(srcs, roster.Source{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
 			Status: accounts.StatusUnchecked, InSearch: true,
 		})

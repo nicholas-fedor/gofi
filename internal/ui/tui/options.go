@@ -25,6 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -163,9 +164,9 @@ type Options struct {
 	// Plex links, links again and renames the Plex servers the flows ask for.
 	Plex plexServers
 	// YouTube adds, signs in to again and edits the YouTube sources the dialogs ask for.
-	YouTube youtubeManager
+	YouTube roster.YouTubeManager
 	// SoundCloud adds, signs in to again and renames the SoundCloud sources the dialogs ask for.
-	SoundCloud soundcloudManager
+	SoundCloud roster.SoundCloudManager
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
 	Secrets SecretsKeeper
 	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
@@ -194,7 +195,7 @@ type Options struct {
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
 	// Connections are the sources startup connected, which the TUI lists after the local files.
-	Connections Connections
+	Connections roster.Connections
 	// Output is what the audio output plays through, which the Now playing view and the
 	// Settings view name.
 	Output audio.Device
@@ -252,7 +253,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		return nil, err //nolint:wrapcheck // settings errors already say what failed.
 	}
 
-	listed := opts.Connections.sources(ctx, opts.Store, opts.Settings, &opts.Log)
+	listed := opts.Connections.Sources(ctx, opts.Store, opts.Settings, &opts.Log)
 
 	// The first run shows only while gofi has no servers, the local files alone listed.
 	welcome := false
@@ -275,11 +276,11 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 
 	// A model without a manager of a kind offers none of its dialogs.
 	if opts.YouTube != nil {
-		cfg.YouTube = youtubeAdmin{youtubeManager: opts.YouTube}
+		cfg.YouTube = roster.YouTubeAdmin{YouTubeManager: opts.YouTube}
 	}
 
 	if opts.SoundCloud != nil {
-		cfg.SoundCloud = soundcloudAdmin{soundcloudManager: opts.SoundCloud}
+		cfg.SoundCloud = roster.SoundCloudAdmin{SoundCloudManager: opts.SoundCloud}
 	}
 
 	model := newModel(ctx, ctrl, cfg)

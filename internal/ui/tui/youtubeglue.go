@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -27,7 +28,7 @@ import (
 // Returns:
 //   - tea.Cmd: the commands that test the source and list the sources, or nil when the add
 //     failed.
-func (m *Model) landYouTube(msg *youtubedialog.AddedMsg[Source]) tea.Cmd {
+func (m *Model) landYouTube(msg *youtubedialog.AddedMsg[roster.Source]) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, context.Canceled):
 		return nil
@@ -112,7 +113,7 @@ func (m *Model) openYouTubeAgain(held *youtubedialog.Form) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: what the dialog starts, or nil when it did not open.
-func (m *Model) openYouTubeDialog(opened *youtubedialog.Dialog[Source]) tea.Cmd {
+func (m *Model) openYouTubeDialog(opened *youtubedialog.Dialog[roster.Source]) tea.Cmd {
 	if !m.openDialog(opened) {
 		return nil
 	}
@@ -129,7 +130,7 @@ func (m *Model) openYouTubeDialog(opened *youtubedialog.Dialog[Source]) tea.Cmd 
 // Returns:
 //   - tea.Cmd: the check of yt-dlp, the search for the browsers and the read of the client ID,
 //     or nil.
-func (m *Model) openYouTubeEdit(src *Source) tea.Cmd {
+func (m *Model) openYouTubeEdit(src *roster.Source) tea.Cmd {
 	if m.opts.YouTube == nil {
 		return nil
 	}
@@ -166,7 +167,7 @@ func (m *Model) openYouTubeEditGoogle(key string) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the call for the code, or nil.
-func (m *Model) openYouTubeSignIn(src *Source) tea.Cmd {
+func (m *Model) openYouTubeSignIn(src *roster.Source) tea.Cmd {
 	if m.opts.YouTube == nil {
 		return nil
 	}
@@ -181,9 +182,9 @@ func (m *Model) openYouTubeSignIn(src *Source) tea.Cmd {
 // counts with.
 //
 // Returns:
-//   - youtubedialog.Deps[Source]: the dependencies.
-func (m *Model) youtubeDeps() youtubedialog.Deps[Source] {
-	return youtubedialog.Deps[Source]{
+//   - youtubedialog.Deps[roster.Source]: the dependencies.
+func (m *Model) youtubeDeps() youtubedialog.Deps[roster.Source] {
+	return youtubedialog.Deps[roster.Source]{
 		Parent: m.ctx, Adder: m.opts.YouTube, Editor: m.opts.YouTube, Run: m.run, Now: m.view.now,
 	}
 }
@@ -195,8 +196,8 @@ func (m *Model) youtubeDeps() youtubedialog.Deps[Source] {
 //   - src: the source.
 //
 // Returns:
-//   - *youtubedialog.Dialog[Source]: the dialog.
-func (m *Model) youtubeEdit(src *Source) *youtubedialog.Dialog[Source] {
+//   - *youtubedialog.Dialog[roster.Source]: the dialog.
+func (m *Model) youtubeEdit(src *roster.Source) *youtubedialog.Dialog[roster.Source] {
 	login, kept := m.view.sources.YouTubeLogin(src.Key)
 
 	return youtubedialog.NewEdit(m.youtubeDeps(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""},
@@ -215,7 +216,7 @@ func (m *Model) youtubeEdit(src *Source) *youtubedialog.Dialog[Source] {
 //   - bool: whether the message was such an outcome.
 func (m *Model) youtubeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case youtubedialog.AddedMsg[Source]:
+	case youtubedialog.AddedMsg[roster.Source]:
 		return m.landYouTube(&msg), true
 	case youtubedialog.SecretsMsg:
 		return m.landYouTubeSecrets(&msg), true

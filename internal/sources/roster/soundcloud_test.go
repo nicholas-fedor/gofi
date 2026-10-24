@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package roster
 
 import (
 	"fmt"
@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // TestSoundCloudSource covers the source the TUI lists for a SoundCloud account: one whose
@@ -30,7 +29,7 @@ func TestSoundCloudSource(t *testing.T) {
 
 	ctx := t.Context()
 	fake := soundcloudtest.New(t, nil)
-	db := youtubeDB(t)
+	db := sessionDB(t)
 	creds := secretstest.NewMemory()
 	acct := accounts.Account{
 		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: "soundcloud", URL: soundcloud.Home, User: "nick",
@@ -71,7 +70,7 @@ func TestSoundCloudSource(t *testing.T) {
 	_, err = down.Lists.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, sources.ErrSignIn)
 
-	assert.Equal(t, "work", soundcloudName("work"))
+	assert.Equal(t, "work", SoundCloudName("work"))
 }
 
 // TestSoundCloudAdmin covers the adapter handing the SoundCloud dialogs the source the TUI lists
@@ -80,19 +79,19 @@ func TestSoundCloudAdmin(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	db := youtubeDB(t)
+	db := sessionDB(t)
 	fake := soundcloudtest.New(t, nil)
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: sources.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
 		HTTP: fake.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
 	})
-	admin := soundcloudAdmin{soundcloudManager: soundcloud.NewManager(accts, "127.0.0.1:0")}
+	admin := SoundCloudAdmin{SoundCloudManager: soundcloud.NewManager(accts, "127.0.0.1:0")}
 
 	link, err := admin.StartSoundCloud(ctx, secrets.New(soundcloudtest.ClientID), secrets.New(soundcloudtest.ClientSecret))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = link.Close() })
 
-	require.NoError(t, link.Paste(ctx, designtest.Authorized(t, fake, link)))
+	require.NoError(t, link.Paste(ctx, fake.Approve(t, link.URL())))
 
 	src, err := admin.AddSoundCloud(ctx, link)
 	require.NoError(t, err)
@@ -103,7 +102,7 @@ func TestSoundCloudAdmin(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = again.Close() })
 
-	require.NoError(t, again.Paste(ctx, designtest.Authorized(t, fake, again)))
+	require.NoError(t, again.Paste(ctx, fake.Approve(t, again.URL())))
 
 	relinked, err := admin.RelinkSoundCloud(ctx, src.Key, again)
 	require.NoError(t, err)

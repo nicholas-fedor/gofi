@@ -21,10 +21,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/podcast"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
 
 // playerSources are what the player plays from, registered before the TUI takes the terminal,
@@ -51,7 +51,7 @@ type playerSources struct {
 	// http is the HTTP client the sources and the keepers share, with its connections.
 	http *http.Client
 	// conns are the music servers and the YouTube and SoundCloud sources the user added.
-	conns tui.Connections
+	conns roster.Connections
 }
 
 // registerSources registers every source the player plays from: the local files and internet
@@ -94,7 +94,7 @@ func registerSources(
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links, titles: titles, streams: streams,
 		directory: browser.NewDefault(metadata.GetInfo().Version), picks: stations.NewPicks(),
-		conns: tui.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks}, connector: connector,
+		conns: roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks}, connector: connector,
 		http: client,
 	}
 }

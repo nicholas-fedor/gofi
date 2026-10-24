@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -47,7 +48,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 	library := stations.NewLibrary(sess.Store, nil)
 
 	return sess, &Options{
-		Log: log, Connections: Connections{Servers: nil, YouTube: nil, SoundCloud: nil},
+		Log: log, Connections: roster.Connections{Servers: nil, YouTube: nil, SoundCloud: nil},
 		Radio:    RadioOptions{Stations: library, Listing: library, Directory: nil, Picks: nil},
 		Hooks:    SettingsHooks{Scanner: nil, Scrobble: nil, Desktop: nil, Dirs: sess.Dirs},
 		Accounts: nil, Backend: sess,

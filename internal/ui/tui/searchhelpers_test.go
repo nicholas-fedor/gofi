@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -250,14 +251,14 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 	}
 
 	fakes := searchFakes{browsers: map[string]*fakeBrowser{}, searchers: map[string]*designtest.Searcher{}}
-	lineup := make([]Source, 0, len(entries))
+	lineup := make([]roster.Source, 0, len(entries))
 
 	for _, entry := range entries {
 		browser := listingBrowser(entry.key, 30, 30)
 		searcher := &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}
 
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
-		lineup = append(lineup, Source{
+		lineup = append(lineup, roster.Source{
 			Browser: browser, Searcher: searcher, Err: nil, Sorts: listing.AlbumSorts(), Key: entry.key,
 			Name: entry.name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: entry.inSearch,
 		})

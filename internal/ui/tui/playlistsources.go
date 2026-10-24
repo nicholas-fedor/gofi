@@ -3,15 +3,17 @@
 
 package tui
 
+import "github.com/nicholas-fedor/gofi/internal/sources/roster"
+
 // playlistSources returns the sources the Playlists view lists, in the order of its source menu:
 // gofi's own playlists first, then the sources that list albums as well, which are the servers,
 // by name, and then the sources that keep playlists alone, which are the YouTube and SoundCloud
 // accounts, by name. The local files keep no playlists and are left out.
 //
 // Returns:
-//   - []Source: the sources, in a new slice.
-func (s *sourceSet) playlistSources() []Source {
-	listed := make([]Source, 0, len(s.list)+1)
+//   - []roster.Source: the sources, in a new slice.
+func (s *sourceSet) playlistSources() []roster.Source {
+	listed := make([]roster.Source, 0, len(s.list)+1)
 	if s.own != nil {
 		listed = append(listed, *s.own)
 	}
@@ -37,7 +39,7 @@ func (s *sourceSet) playlistSources() []Source {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (s *sourceSet) ownTotal(src *Source) (int, bool) {
+func (s *sourceSet) ownTotal(src *roster.Source) (int, bool) {
 	if src.PlaylistsOnly {
 		return s.playlistTotal(src.Key)
 	}

@@ -12,12 +12,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // The fake stands in for the admin.
-var _ soundcloudAdder = (*designtest.SoundCloud[Source])(nil)
+var _ soundcloudAdder = (*designtest.SoundCloud[roster.Source])(nil)
 
 // soundcloudFormDialog returns the Add SoundCloud dialog of adder with the fake's app typed in
 // and the focus on the client secret.
@@ -27,11 +28,11 @@ var _ soundcloudAdder = (*designtest.SoundCloud[Source])(nil)
 //   - adder: the adder.
 //
 // Returns:
-//   - *soundclouddialog.Dialog[Source]: the dialog.
-func soundcloudFormDialog(t *testing.T, adder soundcloudAdder) *soundclouddialog.Dialog[Source] {
+//   - *soundclouddialog.Dialog[roster.Source]: the dialog.
+func soundcloudFormDialog(t *testing.T, adder soundcloudAdder) *soundclouddialog.Dialog[roster.Source] {
 	t.Helper()
 
-	d := soundclouddialog.New(soundclouddialog.Deps[Source]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t)})
+	d := soundclouddialog.New(soundclouddialog.Deps[roster.Source]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t)})
 	t.Cleanup(d.Release)
 
 	d.Paste(soundcloudtest.ClientID)
@@ -49,9 +50,9 @@ func soundcloudFormDialog(t *testing.T, adder soundcloudAdder) *soundclouddialog
 //   - adder: the adder.
 //
 // Returns:
-//   - *soundclouddialog.Dialog[Source]: the dialog.
+//   - *soundclouddialog.Dialog[roster.Source]: the dialog.
 //   - tea.Cmd: the wait, which delivers a [soundclouddialog.AddedMsg].
-func startedDialog(t *testing.T, adder soundcloudAdder) (*soundclouddialog.Dialog[Source], tea.Cmd) {
+func startedDialog(t *testing.T, adder soundcloudAdder) (*soundclouddialog.Dialog[roster.Source], tea.Cmd) {
 	t.Helper()
 
 	d := soundcloudFormDialog(t, adder)

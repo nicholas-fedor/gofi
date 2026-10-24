@@ -13,15 +13,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // The fake stands in for the admin.
-var _ youtubeAdder = (*designtest.YouTube[Source])(nil)
+var _ youtubeAdder = (*designtest.YouTube[roster.Source])(nil)
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
 // against a fresh fake Google, and adds the boards' YouTube source.
@@ -30,11 +28,11 @@ var _ youtubeAdder = (*designtest.YouTube[Source])(nil)
 //   - t: the test.
 //
 // Returns:
-//   - *designtest.YouTube[Source]: the adder.
-func newFakeYouTube(t *testing.T) *designtest.YouTube[Source] {
+//   - *designtest.YouTube[roster.Source]: the adder.
+func newFakeYouTube(t *testing.T) *designtest.YouTube[roster.Source] {
 	t.Helper()
 
-	return designtest.NewYouTube(t, Source{
+	return designtest.NewYouTube(t, roster.Source{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: "youtube", Host: youtubeHost, InSearch: true,
 		Status: accounts.StatusUnchecked,
 	})
@@ -48,8 +46,8 @@ func newFakeYouTube(t *testing.T) *designtest.YouTube[Source] {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog[Source]: the dialog.
-func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[Source] {
+//   - *youtubedialog.Dialog[roster.Source]: the dialog.
+func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
 	t.Helper()
 
 	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeGoogle)
@@ -74,8 +72,8 @@ func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[Source] {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog[Source]: the dialog.
-func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[Source] {
+//   - *youtubedialog.Dialog[roster.Source]: the dialog.
+func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
 	t.Helper()
 
 	adder := newFakeYouTube(t)
@@ -110,43 +108,9 @@ func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[Source] {
 //   - now: the clock.
 //
 // Returns:
-//   - youtubedialog.Deps[Source]: the dependencies.
-func testYouTubeDeps(t *testing.T, adder youtubeAdder, now func() time.Time) youtubedialog.Deps[Source] {
+//   - youtubedialog.Deps[roster.Source]: the dependencies.
+func testYouTubeDeps(t *testing.T, adder youtubeAdder, now func() time.Time) youtubedialog.Deps[roster.Source] {
 	t.Helper()
 
-	return youtubedialog.Deps[Source]{Parent: t.Context(), Adder: adder, Editor: adder, Run: testRun(t), Now: now}
-}
-
-// addYouTube records a YouTube account in a fresh session, beside a Subsonic one, as gofi
-// source add youtube does.
-//
-// Parameters:
-//   - t: the test.
-//
-
-// youtubeDB opens a fresh session's database, closed when the test ends.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *store.Store: the database.
-func youtubeDB(t *testing.T) *store.Store {
-	t.Helper()
-
-	sess, err := session.Open(t.Context(), t.TempDir())
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sess.Close() })
-
-	return sess.Store
-}
-
-// noYtdlp finds no yt-dlp, as on a system without it.
-func noYtdlp() (*ytdlp.Runner, error) {
-	return nil, ytdlp.ErrNoYtdlp
-}
-
-// anyYtdlp finds a yt-dlp that the tests never run, since they ask nothing of it.
-func anyYtdlp() (*ytdlp.Runner, error) {
-	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
+	return youtubedialog.Deps[roster.Source]{Parent: t.Context(), Adder: adder, Editor: adder, Run: testRun(t), Now: now}
 }

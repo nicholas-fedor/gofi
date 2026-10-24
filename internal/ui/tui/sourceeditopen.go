@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
@@ -30,7 +31,7 @@ func (m *Model) landEdit(msg *signin.SourceEditedMsg) tea.Cmd {
 		return nil
 	}
 
-	return m.replaceSource(serverSource(&msg.Conn))
+	return m.replaceSource(roster.Server(&msg.Conn))
 }
 
 // openEdit opens what the Edit button of a source's card opens: the Settings view's Library

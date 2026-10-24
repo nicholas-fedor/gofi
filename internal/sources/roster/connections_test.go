@@ -1,11 +1,13 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package roster
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -13,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -41,6 +44,14 @@ type listed struct {
 	status accounts.Status
 	// inSearch is whether a search of every source asks the source.
 	inSearch bool
+}
+
+// errFake is the error the sources that could not be connected fail with.
+var errFake = errors.New("fake failure")
+
+// TestMain runs the tests away from the real home directory and the desktop's session bus.
+func TestMain(m *testing.M) {
+	os.Exit(dirstest.RunIsolated(m))
 }
 
 // connection returns the connection of the server with the given account ID, name, kind and
@@ -175,9 +186,9 @@ func TestConnectSources(t *testing.T) {
 			}
 
 			gotKeys := make([]string, 0, len(got))
-			for _, p := range newSourceSet(t.Context(), got).participants() {
-				if p.InSearch {
-					gotKeys = append(gotKeys, p.Key)
+			for i := range got {
+				if got[i].InSearch {
+					gotKeys = append(gotKeys, got[i].Key)
 				}
 			}
 
@@ -216,7 +227,7 @@ func TestConnectionsSources(t *testing.T) {
 	}
 
 	log := zerolog.Nop()
-	list := conns.sources(ctx, db, cfg, &log)
+	list := conns.Sources(ctx, db, cfg, &log)
 
 	names := make([]string, 0, len(list))
 	for i := range list {
@@ -297,12 +308,12 @@ func TestLocalSource(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	src := localSource(db, true)
+	src := Local(db, true)
 
 	assert.Equal(t, listed{
 		err: nil, key: "local", name: "Local", kind: "local", status: accounts.StatusConnected, inSearch: true,
 	}, shown([]Source{src})[0])
-	assert.False(t, localSource(db, false).InSearch)
+	assert.False(t, Local(db, false).InSearch)
 	assert.IsType(t, &local.Catalog{}, src.Browser)
 	assert.Same(t, src.Browser, src.Searcher, "one catalog browses and searches")
 	assert.Same(t, src.Browser, src.Art, "the catalog fetches the covers")
@@ -326,7 +337,7 @@ func TestServerSource(t *testing.T) {
 
 		conn := connection(t, 3, "parlor", "subsonic", true, nil)
 		conn.Acct.URL = "https://music.home.lan:4533/navidrome"
-		src := serverSource(&conn)
+		src := Server(&conn)
 
 		require.NoError(t, src.Err)
 		assert.Equal(t, "music.home.lan", src.Host)
@@ -344,7 +355,7 @@ func TestServerSource(t *testing.T) {
 		refused := fmt.Errorf("connect parlor: %w: %w", sources.ErrSignIn, subsonic.ErrBadCredentials)
 		conn := connection(t, 3, "parlor", "subsonic", false, refused)
 		conn.Acct.URL = "http://192.168.1.10:4533"
-		src := serverSource(&conn)
+		src := Server(&conn)
 
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, "192.168.1.10", src.Host)

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -28,8 +29,8 @@ import (
 )
 
 // trackSource returns a connected source with key and name that browses through browser.
-func trackSource(key, name string, browser sources.Browser) Source {
-	return Source{
+func trackSource(key, name string, browser sources.Browser) roster.Source {
+	return roster.Source{
 		Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key, Status: accounts.StatusConnected,
 		InSearch: true,
 	}
@@ -60,7 +61,7 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 //   - *tracks.State: the view.
 //   - *sourceSet: the source set it lists under.
 //   - *mocks.MockControls: the controller mock.
-func newGlueTracks(t *testing.T, rows int, liked sources.TrackBrowser, srcs ...Source) (
+func newGlueTracks(t *testing.T, rows int, liked sources.TrackBrowser, srcs ...roster.Source) (
 	*tracks.State, *sourceSet, *mocks.MockControls,
 ) {
 	t.Helper()

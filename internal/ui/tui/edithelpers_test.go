@@ -6,6 +6,7 @@ package tui
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 
 	tea "charm.land/bubbletea/v2"
@@ -18,7 +19,7 @@ import (
 // Parameters:
 //   - t: the test.
 //   - d: the dialog.
-func landOpen(t *testing.T, d *youtubedialog.Dialog[Source]) {
+func landOpen(t *testing.T, d *youtubedialog.Dialog[roster.Source]) {
 	t.Helper()
 
 	cmd := d.Open()

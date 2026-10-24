@@ -27,7 +27,7 @@ func TestSoundCloud(t *testing.T) {
 	link, err := adder.StartSoundCloud(t.Context(), secrets.New(soundcloudtest.ClientID), secrets.New(soundcloudtest.ClientSecret))
 	require.NoError(t, err)
 	assert.True(t, Listening(t, link.Redirect()), "the sign-in listens for the browser")
-	assert.Contains(t, Authorized(t, adder.Fake, link), "code=")
+	assert.Contains(t, adder.Fake.Approve(t, link.URL()), "code=")
 
 	added := ApprovedWait(t, adder.Fake, link, func() tea.Msg {
 		src, addErr := adder.AddSoundCloud(t.Context(), link)

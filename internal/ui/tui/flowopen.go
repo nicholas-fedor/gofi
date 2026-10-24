@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -57,6 +58,6 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 //
 // Returns:
 //   - *signin.Source: the source.
-func signinSource(src *Source, details sourcesview.Server) *signin.Source {
+func signinSource(src *roster.Source, details sourcesview.Server) *signin.Source {
 	return &signin.Source{Key: src.Key, Name: src.Name, URL: details.URL, User: details.User}
 }

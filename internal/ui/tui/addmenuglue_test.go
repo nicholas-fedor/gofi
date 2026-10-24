@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -155,8 +156,8 @@ func TestAddMenuKeys(t *testing.T) {
 		{name: "Jellyfin", want: &jellyfindialog.Dialog{}},
 		{name: "Navidrome / Subsonic", want: &subsonicdialog.Dialog{}},
 		{name: "Plex", want: &plexdialog.Dialog{}},
-		{name: "SoundCloud", want: &soundclouddialog.Dialog[Source]{}},
-		{name: "YouTube", want: &youtubedialog.Dialog[Source]{}},
+		{name: "SoundCloud", want: &soundclouddialog.Dialog[roster.Source]{}},
+		{name: "YouTube", want: &youtubedialog.Dialog[roster.Source]{}},
 	}
 
 	for i, kind := range kinds {
@@ -248,7 +249,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*youtubedialog.Dialog[Source])
+	dialog, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
 	require.True(t, ok, "the dialog opens in place of the keyring dialog")
 	assert.Equal(t, youtube.ModeNone, dialog.Mode())
 	assert.Equal(t, "probe", adder.Called())

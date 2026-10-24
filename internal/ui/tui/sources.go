@@ -8,52 +8,10 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
-
-// Source is one source the TUI browses and searches: the local files, one server or YouTube
-// account, or gofi's own playlists.
-type Source struct {
-	// Browser lists the source's albums. A server's browser keeps its answers in a cache that
-	// [sourceSet.refresh] empties. A server that could not be connected gets a browser whose
-	// every call fails with Err. gofi's own playlists have none.
-	Browser sources.Browser
-	// Lists lists the source's playlists for the Playlists view, or is nil for a source that keeps
-	// none, such as the local files. A server that could not be connected lists them through a
-	// browser whose every call fails with Err, so it still shows in the Playlists view.
-	Lists sources.PlaylistBrowser
-	// Searcher answers the source's searches. A server that could not be connected gets a
-	// searcher whose every call fails with Err.
-	Searcher search.Searcher
-	// Art fetches the covers of the source's albums: the local files' catalog, or the server
-	// itself rather than its cached browser. A server that could not be connected has none, so
-	// its albums show the art placeholder.
-	Art sources.ArtFetcher
-	// Err is why the server could not be connected, or nil.
-	Err error
-	// Key is the key the source is registered under in a [sources.Registry], such as "local" or
-	// "navidrome:3".
-	Key string
-	// Name is what the sidebar calls the source, such as "Local" or "attic".
-	Name string
-	// Kind is the kind of source, such as "local" or "subsonic".
-	Kind string
-	// Host is the host name of a server, such as music.home.lan, without its scheme, port, path,
-	// user or query, or "" for the local files and a server whose address names none.
-	Host string
-	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
-	// names none lists in [sources.SortAdded] only.
-	Sorts []sources.AlbumSort
-	// Status is what the sidebar says about the source.
-	Status accounts.Status
-	// InSearch reports whether a search of every source asks this one.
-	InSearch bool
-	// PlaylistsOnly reports whether the source keeps playlists alone, as YouTube and gofi's own
-	// playlists do, so the Albums, Artists and Tracks views and their source menus leave it out.
-	PlaylistsOnly bool
-}
 
 // sourceSet holds the sources the TUI lists, which one is active, and the generation of the
 // requests made for it. A source switch or a refresh starts a new generation, which cancels
@@ -75,9 +33,9 @@ type sourceSet struct {
 	counts map[sourceCount]int
 	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
 	// is no source of the sidebar, the search or the views that list albums.
-	own *Source
+	own *roster.Source
 	// list holds the sources, the local files first and then the servers by name.
-	list []Source
+	list []roster.Source
 	// index is the position of the active source in list.
 	index int
 	// gen counts the generations, starting at 1.
@@ -93,7 +51,7 @@ type sourceSet struct {
 //
 // Returns:
 //   - *sourceSet: the set.
-func newSourceSet(ctx context.Context, list []Source) *sourceSet {
+func newSourceSet(ctx context.Context, list []roster.Source) *sourceSet {
 	genCtx, cancel := context.WithCancel(ctx)
 
 	return &sourceSet{
@@ -112,7 +70,7 @@ func newSourceSet(ctx context.Context, list []Source) *sourceSet {
 // Returns:
 //   - bool: false, changing nothing, when the set holds no source with key.
 func (s *sourceSet) activate(key string) bool {
-	index := slices.IndexFunc(s.list, func(src Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
 	if index < 0 {
 		return false
 	}
@@ -126,11 +84,11 @@ func (s *sourceSet) activate(key string) bool {
 // active returns the active source.
 //
 // Returns:
-//   - Source: the source.
+//   - roster.Source: the source.
 //   - bool: false when the set holds no source.
-func (s *sourceSet) active() (Source, bool) {
+func (s *sourceSet) active() (roster.Source, bool) {
 	if len(s.list) == 0 {
-		return Source{}, false
+		return roster.Source{}, false
 	}
 
 	return s.list[s.index], true
@@ -139,8 +97,8 @@ func (s *sourceSet) active() (Source, bool) {
 // all returns every source, in display order.
 //
 // Returns:
-//   - []Source: the sources, in a new slice.
-func (s *sourceSet) all() []Source {
+//   - []roster.Source: the sources, in a new slice.
+func (s *sourceSet) all() []roster.Source {
 	return slices.Clone(s.list)
 }
 
@@ -159,12 +117,12 @@ func (s *sourceSet) bump() {
 //   - key: the key of the source.
 //
 // Returns:
-//   - Source: the source.
+//   - roster.Source: the source.
 //   - bool: false when the set holds no source with key.
-func (s *sourceSet) byKey(key string) (Source, bool) {
-	index := slices.IndexFunc(s.list, func(src Source) bool { return src.Key == key })
+func (s *sourceSet) byKey(key string) (roster.Source, bool) {
+	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
 	if index < 0 {
-		return Source{}, false
+		return roster.Source{}, false
 	}
 
 	return s.list[index], true
@@ -180,7 +138,7 @@ func (s *sourceSet) byKey(key string) (Source, bool) {
 //   - bool: whether the active source changed. Choosing the active source, a source that keeps
 //     playlists alone, or a key the set does not hold, changes nothing.
 func (s *sourceSet) choose(key string) bool {
-	index := slices.IndexFunc(s.list, func(src Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
 	if index < 0 || index == s.index || s.list[index].PlaylistsOnly {
 		return false
 	}

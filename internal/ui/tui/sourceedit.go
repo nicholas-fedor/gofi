@@ -7,15 +7,16 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 )
 
 // add puts a server the user added into the set, after the local files and among the other
-// servers by name, as [connectSources] orders them at startup. The active source stays active.
+// servers by name, as [roster.Connections.Sources] orders them at startup. The active source stays active.
 //
 // Parameters:
 //   - src: the server. A key the set already holds changes nothing.
-func (s *sourceSet) add(src Source) {
-	if slices.ContainsFunc(s.list, func(each Source) bool { return each.Key == src.Key }) {
+func (s *sourceSet) add(src roster.Source) {
+	if slices.ContainsFunc(s.list, func(each roster.Source) bool { return each.Key == src.Key }) {
 		return
 	}
 
@@ -37,8 +38,8 @@ func (s *sourceSet) add(src Source) {
 //
 // Returns:
 //   - bool: whether the server is the active source.
-func (s *sourceSet) replace(src Source) bool {
-	index := slices.IndexFunc(s.list, func(each Source) bool { return each.Key == src.Key })
+func (s *sourceSet) replace(src roster.Source) bool {
+	index := slices.IndexFunc(s.list, func(each roster.Source) bool { return each.Key == src.Key })
 	if index < 0 {
 		return false
 	}
@@ -52,23 +53,23 @@ func (s *sourceSet) replace(src Source) bool {
 	if renamed {
 		s.list = slices.Delete(s.list, index, index+1)
 		s.list = slices.Insert(s.list, s.place(&src), src)
-		s.index = max(slices.IndexFunc(s.list, func(each Source) bool { return each.Key == activeKey }), 0)
+		s.index = max(slices.IndexFunc(s.list, func(each roster.Source) bool { return each.Key == activeKey }), 0)
 	}
 
 	return active
 }
 
 // place returns where a server goes in the set: after the local files, before the first server
-// it sorts ahead of by name, as [connectSources] orders them at startup.
+// it sorts ahead of by name, as [roster.Connections.Sources] orders them at startup.
 //
 // Parameters:
 //   - src: the server, which the set does not hold.
 //
 // Returns:
 //   - int: the position.
-func (s *sourceSet) place(src *Source) int {
+func (s *sourceSet) place(src *roster.Source) int {
 	for i := range s.list {
-		if s.list[i].Key != sources.LocalKey && compareServers(*src, s.list[i]) < 0 {
+		if s.list[i].Key != sources.LocalKey && roster.CompareServers(*src, s.list[i]) < 0 {
 			return i
 		}
 	}
@@ -86,7 +87,7 @@ func (s *sourceSet) place(src *Source) int {
 // Returns:
 //   - bool: whether the active source changed.
 func (s *sourceSet) drop(key string) bool {
-	index := slices.IndexFunc(s.list, func(src Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
 	if index < 0 {
 		return false
 	}
@@ -115,7 +116,7 @@ func (s *sourceSet) drop(key string) bool {
 //   - key: the key of the source. A key the set does not hold changes nothing.
 //   - on: whether the source is in search.
 func (s *sourceSet) markInSearch(key string, on bool) {
-	index := slices.IndexFunc(s.list, func(src Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
 	if index >= 0 {
 		s.list[index].InSearch = on
 	}

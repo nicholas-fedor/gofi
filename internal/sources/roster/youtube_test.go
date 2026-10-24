@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package tui
+package roster
 
 import (
 	"fmt"
@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -20,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // youtubeAdminOver returns the adapter of a YouTube manager over a fresh database and a fake
@@ -32,20 +33,20 @@ import (
 //   - find: looks for yt-dlp.
 //
 // Returns:
-//   - youtubeAdmin: the adapter.
+//   - YouTubeAdmin: the adapter.
 func youtubeAdminOver(
 	t *testing.T, opts *googletest.Options, find func() (*ytdlp.Runner, error),
-) youtubeAdmin {
+) YouTubeAdmin {
 	t.Helper()
 
-	db := youtubeDB(t)
+	db := sessionDB(t)
 	api := googletest.New(t, opts)
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: sources.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
 		HTTP: api.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
 	})
 
-	return youtubeAdmin{youtubeManager: youtube.NewManager(accts, &youtube.ManagerOptions{
+	return YouTubeAdmin{YouTubeManager: youtube.NewManager(accts, &youtube.ManagerOptions{
 		Find: find, Probe: ytdlp.Probe, Links: youtube.NewLinkHolder(), Poll: time.Millisecond,
 	})}
 }
@@ -82,7 +83,7 @@ func TestYouTubeSource(t *testing.T) {
 	require.ErrorIs(t, down[0].Err, ytdlp.ErrNoYtdlp)
 	assert.Equal(t, accounts.StatusOffline, down[0].Status)
 	assert.Equal(t, "YouTube", down[0].Name, "the source named after its kind reads YouTube")
-	assert.Equal(t, "YouTube", (&sourcesview.Source{Kind: down[0].Kind}).KindName())
+	assert.Equal(t, accounts.KindYouTube, down[0].Kind)
 	assert.Nil(t, down[0].Art)
 
 	_, err := down[0].Browser.Albums(t.Context(), sources.AlbumQuery{})
@@ -190,4 +191,31 @@ func TestWithServices(t *testing.T) {
 	assert.Equal(t, []string{"Local", "attic", "Zebra"}, names(lineup), "the lineup is not changed")
 	assert.Equal(t, []string{"Local", "attic", "Zebra"}, names(withServices(lineup, nil)))
 	assert.Equal(t, []string{"youtube"}, names(withServices(nil, named("youtube"))))
+}
+
+// sessionDB opens a fresh session's database, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *store.Store: the database.
+func sessionDB(t *testing.T) *store.Store {
+	t.Helper()
+
+	sess, err := session.Open(t.Context(), t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sess.Close() })
+
+	return sess.Store
+}
+
+// noYtdlp finds no yt-dlp, as on a system without it.
+func noYtdlp() (*ytdlp.Runner, error) {
+	return nil, ytdlp.ErrNoYtdlp
+}
+
+// anyYtdlp finds a yt-dlp that the tests never run, since they ask nothing of it.
+func anyYtdlp() (*ytdlp.Runner, error) {
+	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
 }

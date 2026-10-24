@@ -21,6 +21,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -42,7 +43,7 @@ func editRig(t *testing.T) *flowRig {
 	rig.model.opts.Jellyfin, rig.model.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
 	rig.model.opts.YouTube = newFakeYouTube(t)
 
-	for _, src := range []Source{
+	for _, src := range []roster.Source{
 		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: accounts.StatusConnected},
 		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusConnected},
 		{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: accounts.StatusConnected},
@@ -77,7 +78,7 @@ func TestOpenEdit(t *testing.T) {
 		{key: "zed:9", want: &subsonicdialog.EditDialog{}},
 		{key: designtest.JellyfinKey, want: &jellyfindialog.Dialog{}},
 		{key: designtest.PlexKey, want: &plexdialog.EditDialog{}},
-		{key: boardYouTubeKey, want: &youtubedialog.Dialog[Source]{}},
+		{key: boardYouTubeKey, want: &youtubedialog.Dialog[roster.Source]{}},
 	}
 
 	for _, tt := range tests {
@@ -95,7 +96,7 @@ func TestOpenEdit(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
 
 	assert.NotNil(t, rig.model.openEditFlow(boardYouTubeKey), "the dialog checks yt-dlp as it opens")
-	assert.IsType(t, &youtubedialog.Dialog[Source]{}, rig.model.view.dialog, "the YouTube edit needs no server editor")
+	assert.IsType(t, &youtubedialog.Dialog[roster.Source]{}, rig.model.view.dialog, "the YouTube edit needs no server editor")
 	rig.model.closeDialog()
 }
 
