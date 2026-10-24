@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -19,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
 
 // keepers change what the running gofi keeps, for the TUI's views and flows and for the
@@ -57,7 +57,7 @@ type keepers struct {
 // Returns:
 //   - *keepers: the keepers.
 func newKeepers(
-	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *audio.FFmpeg, events *tui.Events,
+	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *audio.FFmpeg, events *changes.Hub,
 	log *zerolog.Logger,
 ) *keepers {
 	creds := secrets.NewHolder(srcs.creds, sess.SecretsWithoutPrompt, sess.KeepSecretsInFile)

@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -106,7 +107,7 @@ func TestHostAttach(t *testing.T) {
 
 	_, opts := sessionOptions(t, zerolog.Nop())
 	ctrl, _ := runController(t)
-	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: make(chan scrobble.Report), Events: NewDetachedEvents()})
+	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: make(chan scrobble.Report), Events: changes.NewDetachedHub()})
 
 	first, firstScreen := ptyTerminal(t)
 	second, secondScreen := ptyTerminal(t)
@@ -137,7 +138,7 @@ func TestHostResume(t *testing.T) {
 
 	sess, opts := sessionOptions(t, zerolog.Nop())
 	ctrl, _ := runController(t)
-	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil, Events: NewDetachedEvents()})
+	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil, Events: changes.NewDetachedHub()})
 
 	first, err := host.model(t.Context())
 	require.NoError(t, err)
@@ -174,7 +175,7 @@ func TestHostAttachFails(t *testing.T) {
 	require.NoError(t, sess.Close())
 
 	ctrl, _ := runController(t)
-	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil, Events: NewDetachedEvents()})
+	host := NewHost(t.Context(), ctrl, opts, &Feeds{States: ctrl, Reports: nil, Events: changes.NewDetachedHub()})
 	term, _ := ptyTerminal(t)
 
 	require.Error(t, host.Attach(t.Context(), term))

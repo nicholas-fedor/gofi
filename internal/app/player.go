@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/app/metadata"
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
@@ -48,7 +49,7 @@ type player struct {
 	// feed holds the scrobbler's reports.
 	feed *scrobble.Feed
 	// events tell the frontend of the changes made outside it.
-	events *tui.Events
+	events *changes.Hub
 }
 
 // frontend runs in front of the started player until the user quits or ctx is canceled.
@@ -65,7 +66,7 @@ type frontend func(ctx context.Context, started *player) error
 // each terminal that attaches.
 type mode struct {
 	// events tell the TUI of the changes made outside it.
-	events *tui.Events
+	events *changes.Hub
 	// stop stops gofi serve, which runs a TUI on each terminal that attaches, or is nil when the
 	// player runs its own TUI.
 	stop func()

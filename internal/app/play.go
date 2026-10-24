@@ -8,10 +8,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/logging"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
 
 // play owns a data directory and runs the player on it with the TUI in front until the user
@@ -25,7 +25,7 @@ import (
 // Returns:
 //   - error: the failures of the run and of closing the log and the session, joined.
 func play(ctx context.Context, dataDir, logLevel string) error {
-	return own(ctx, dataDir, logLevel, &mode{events: tui.NewEvents(), stop: nil, front: runTUI})
+	return own(ctx, dataDir, logLevel, &mode{events: changes.NewHub(), stop: nil, front: runTUI})
 }
 
 // serve owns a data directory and runs the player on it without a TUI of its own until ctx is
@@ -43,7 +43,7 @@ func serve(ctx context.Context, dataDir, logLevel string) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 
-	return own(ctx, dataDir, logLevel, &mode{events: tui.NewDetachedEvents(), stop: stop, front: waitForStop})
+	return own(ctx, dataDir, logLevel, &mode{events: changes.NewDetachedHub(), stop: stop, front: waitForStop})
 }
 
 // own owns a data directory and runs the player on it as run says until its frontend returns.

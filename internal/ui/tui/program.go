@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -30,8 +31,8 @@ type Feeds struct {
 	States StateSubscriber
 	// Reports are the scrobbler's reports, such as [scrobble.Feed.Reports] gives them.
 	Reports <-chan scrobble.Report
-	// Events tell the TUI of the changes made outside it, once Run hands them the program.
-	Events *Events
+	// Events tell the TUI of the changes made outside it, once Run attaches the program.
+	Events *changes.Hub
 }
 
 // programOptionCount is how many options a program on an attached terminal takes.
@@ -92,7 +93,7 @@ func runProgram(ctx context.Context, model *Model, feeds *Feeds, term *tty.Termi
 		events, kept = route.deliver, route.attach(program.Send)
 	}
 
-	feeds.Events.attach(events)
+	feeds.Events.Attach(sendChanges(events))
 
 	ctx, cancel := context.WithCancel(ctx)
 
@@ -109,7 +110,7 @@ func runProgram(ctx context.Context, model *Model, feeds *Feeds, term *tty.Termi
 	if route != nil {
 		route.detach()
 	} else {
-		feeds.Events.detach()
+		feeds.Events.Detach()
 	}
 
 	kill()
