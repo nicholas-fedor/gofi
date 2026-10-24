@@ -106,7 +106,7 @@ func TestFFmpegFile(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), file)
+	dec, err := ff.Decode(t.Context(), file, 0)
 	require.NoError(t, err)
 	assert.True(t, dec.Seekable)
 	assert.Equal(t, CodecFFmpeg, dec.Codec)
@@ -142,7 +142,7 @@ func TestFFmpegPipe(t *testing.T) {
 	raw, err := os.ReadFile(makeAudio(t, ff, "tone.aac"))
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)))
+	dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), 0)
 	require.NoError(t, err)
 	assert.False(t, dec.Seekable)
 	assert.Zero(t, dec.Frames)
@@ -179,7 +179,7 @@ func TestFFmpegOpensNothingElse(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, src := range []io.ReadCloser{file, io.NopCloser(bytes.NewReader(playlist))} {
-		dec, err := ff.Decode(t.Context(), src)
+		dec, err := ff.Decode(t.Context(), src, 0)
 		require.NoError(t, err)
 
 		frames, _ := drainPeak(dec)
@@ -205,7 +205,7 @@ func TestFFmpegFailures(t *testing.T) {
 	file, err := os.Open(junk)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), file)
+	dec, err := ff.Decode(t.Context(), file, 0)
 	require.NoError(t, err)
 	assert.False(t, dec.Seekable, "no length, no seeking")
 
@@ -270,7 +270,7 @@ func TestFFmpegResamples(t *testing.T) {
 		file, err := os.Open(path)
 		require.NoError(t, err)
 
-		dec, err := ff.Decode(t.Context(), file)
+		dec, err := ff.Decode(t.Context(), file, 0)
 		require.NoError(t, err)
 
 		frames, peak := drainPeak(dec)
@@ -303,7 +303,7 @@ func TestFFmpegOwnRate(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), file)
+	dec, err := ff.Decode(t.Context(), file, 0)
 	require.NoError(t, err)
 	assert.Equal(t, 96_000, int(dec.Format.SampleRate))
 	assert.InDelta(t, 96_000, dec.Frames, 96_000/10)
@@ -315,10 +315,39 @@ func TestFFmpegOwnRate(t *testing.T) {
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	piped, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)))
+	piped, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), 0)
 	require.NoError(t, err)
 	assert.Equal(t, DefaultSampleRate, int(piped.Format.SampleRate))
 	require.NoError(t, piped.Stream.Close())
+}
+
+// TestFFmpegStreamAtItsRate covers a stream on stdin that only ffmpeg decodes, such as an AIFF
+// file a server sends, for a decoder of each file's own rate: it decodes at the rate the caller
+// knows, such as its item's, and at the default rate without one.
+func TestFFmpegStreamAtItsRate(t *testing.T) {
+	t.Parallel()
+
+	found := ffmpegOrSkip(t)
+	ff := &FFmpeg{path: found.path, rate: 0, soxr: found.soxr}
+	path := filepath.Join(t.TempDir(), "tone.aiff")
+
+	cmd := exec.CommandContext(t.Context(), ff.path, "-hide_banner", "-loglevel", "error", "-nostdin",
+		"-f", "lavfi", "-i", "sine=frequency=440:duration=0.5:sample_rate=96000", path)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+
+	for hint, want := range map[int]int{96_000: 96_000, 0: DefaultSampleRate} {
+		dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), hint)
+		require.NoError(t, err)
+		assert.Equal(t, want, int(dec.Format.SampleRate), "hint %d", hint)
+
+		frames, _ := drainPeak(dec)
+		assert.InDelta(t, want/2, frames, float64(want)/10, "half a second at %d Hz", want)
+		require.NoError(t, dec.Stream.Close())
+	}
 }
 
 // TestClockLength covers parts of a duration line that do not parse.

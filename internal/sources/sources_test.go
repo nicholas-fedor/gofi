@@ -56,7 +56,7 @@ func TestDecodeWAVShortReads(t *testing.T) {
 
 	stream := &Stream{Body: io.NopCloser(iotest.HalfReader(bytes.NewReader(out.Bytes()))), Name: "track.wav"}
 
-	dec, err := decode(t.Context(), stream, nil)
+	dec, err := decode(t.Context(), stream, nil, 0)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })

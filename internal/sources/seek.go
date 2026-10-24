@@ -95,7 +95,7 @@ func (r *Registry) OpenAt(
 		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	dec, err := decode(ctx, stream, ff)
+	dec, err := decode(ctx, stream, ff, item.Format.SampleRate)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -156,7 +156,8 @@ func (d *redialer) Redial(ctx context.Context) (audio.Feed, error) {
 			return audio.Feed{}, err
 		}
 
-		dec, err := decode(ctx, stream, d.ff)
+		// A station's stream says nothing of its rate ahead.
+		dec, err := decode(ctx, stream, d.ff, 0)
 		if err == nil {
 			return audio.Feed{Decoded: dec, Stop: stream.Body}, nil
 		}

@@ -37,7 +37,7 @@ type deviceOpener func(rate int, fill func(samples []float32)) (deviceStream, er
 // device stream drains, as a device player does. When the source asks for another rate, the pump
 // lets the device play what it holds, then opens a stream at that rate.
 type FollowingOutput struct {
-	// stream is the device stream, which mu guards.
+	// stream is the device stream, which only the pump touches once it runs.
 	stream deviceStream
 	// src is the frame source.
 	src FrameSource
@@ -63,8 +63,8 @@ type FollowingOutput struct {
 	rate atomic.Int64
 	// volume is the output gain the device ramps to, as the bits of a float64.
 	volume atomic.Uint64
-	// mu is held across each pull, each flush and each change of stream, so none of them runs
-	// during another.
+	// mu is held across each pull, each flush and the install of a new stream, so none of them
+	// runs during another.
 	mu sync.Mutex
 	// errMu guards failure.
 	errMu sync.Mutex
@@ -324,12 +324,7 @@ func (s *FollowingOutput) run(ctx context.Context) {
 		case <-ticker.C:
 		}
 
-		s.mu.Lock()
-
 		err := s.stream.Err()
-
-		s.mu.Unlock()
-
 		if err != nil {
 			s.fail(err)
 
@@ -354,7 +349,8 @@ func (s *FollowingOutput) shutdown() {
 // switchRate lets the device play what the ring and the device hold, then replaces the stream
 // with one at the rate the source asks for. A device that refuses the rate keeps the old one,
 // and the source resamples to it. A flush while the ring drains, such as a skip, may change what
-// the source asks for, which the switch then follows.
+// the source asks for, which the switch then follows. The streams change outside the lock, so a
+// sound server that never starts the new stream silences the output and holds up no flush.
 //
 // Parameters:
 //   - ctx: ends the wait for the ring to drain.
@@ -370,9 +366,10 @@ func (s *FollowingOutput) switchRate(ctx context.Context, tick <-chan time.Time)
 	}
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	want := s.wantRate()
+	s.mu.Unlock()
+
 	if want == 0 {
 		return
 	}
@@ -398,6 +395,9 @@ func (s *FollowingOutput) switchRate(ctx context.Context, tick <-chan time.Time)
 
 		return
 	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	s.use(stream)
 }

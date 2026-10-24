@@ -92,7 +92,7 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	decoded, err := decode(ctx, stream, ff)
+	decoded, err := decode(ctx, stream, ff, item.Format.SampleRate)
 	if err != nil {
 		return nil, err
 	}
@@ -164,11 +164,13 @@ func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
 //   - ctx: bounds an ffmpeg decode for as long as it plays.
 //   - stream: the stream, whose body the decoder takes over.
 //   - ff: the ffmpeg decoder, or nil.
+//   - rate: the stream's sample rate when its item says, which ffmpeg decodes a stream at when
+//     the output follows the tracks' rates, or 0.
 //
 // Returns:
 //   - *audio.Decoded: the decoder.
 //   - error: the decode failure.
-func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg) (*audio.Decoded, error) {
+func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg, rate int) (*audio.Decoded, error) {
 	codec := audio.CodecForName(stream.Name)
 	body := stream.Body
 
@@ -196,7 +198,7 @@ func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg) (*audio.Decod
 	)
 
 	if codec == audio.CodecFFmpeg && ff != nil {
-		decoded, err = ff.Decode(ctx, body)
+		decoded, err = ff.Decode(ctx, body, rate)
 	} else {
 		decoded, err = audio.Decode(ctx, body, codec)
 	}
