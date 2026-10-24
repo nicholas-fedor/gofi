@@ -58,6 +58,9 @@ const (
 	idleTimeout = time.Minute
 	// writeTimeout bounds writing one response.
 	writeTimeout = 5 * time.Second
+	// maxConns is the most connections served at once. The TUI, the CLI commands and the
+	// subscribers take a few, so a client that opens more is refused.
+	maxConns = 64
 )
 
 // Connection states.
@@ -115,7 +118,7 @@ func NewServer(opts *ServerOptions) *Server {
 }
 
 // Serve accepts connections on ln until ctx is canceled, then closes ln and waits for every
-// connection to finish.
+// connection to finish. A connection past [maxConns] at once is closed as it comes.
 //
 // Parameters:
 //   - ctx: cancellation for the server and its connections.
@@ -131,6 +134,9 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 
 	defer wg.Wait()
 
+	// Each connection holds a slot while it is served.
+	slots := make(chan struct{}, maxConns)
+
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
@@ -141,7 +147,21 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			return fmt.Errorf("accept: %w", err)
 		}
 
-		wg.Go(func() { s.serveConn(ctx, conn) })
+		select {
+		case slots <- struct{}{}:
+		default:
+			s.log.Warn().Msg("refused a connection past the limit")
+
+			_ = conn.Close()
+
+			continue
+		}
+
+		wg.Go(func() {
+			defer func() { <-slots }()
+
+			s.serveConn(ctx, conn)
+		})
 	}
 }
 

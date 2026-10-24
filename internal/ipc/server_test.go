@@ -5,6 +5,7 @@ package ipc
 
 import (
 	"context"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -210,6 +211,63 @@ func TestServeAcceptFailure(t *testing.T) {
 	})
 	err = srv.Serve(t.Context(), ln)
 	require.ErrorIs(t, err, net.ErrClosed)
+}
+
+// TestServeConnectionLimit covers a client that opens more connections than the server serves at
+// once: the one past the limit is closed as it comes, and a connection is served again once
+// others close.
+func TestServeConnectionLimit(t *testing.T) {
+	t.Parallel()
+
+	path := socketPath(t)
+
+	ln, err := Listen(t.Context(), path)
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	log := zerolog.Nop()
+	srv := NewServer(&ServerOptions{
+		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t),
+		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { assert.NoError(t, srv.Serve(ctx, ln)) })
+	t.Cleanup(func() {
+		cancel()
+		wg.Wait()
+	})
+
+	var dialer net.Dialer
+
+	held := make([]net.Conn, 0, maxConns)
+
+	for range maxConns {
+		conn, dialErr := dialer.DialContext(t.Context(), "unix", path)
+		require.NoError(t, dialErr)
+
+		held = append(held, conn)
+	}
+
+	past, err := dialer.DialContext(t.Context(), "unix", path)
+	require.NoError(t, err)
+	require.NoError(t, past.SetReadDeadline(time.Now().Add(5*time.Second)))
+
+	_, err = past.Read(make([]byte, 1))
+	require.ErrorIs(t, err, io.EOF, "the server closed the connection past the limit")
+	require.NoError(t, past.Close())
+
+	for _, conn := range held {
+		require.NoError(t, conn.Close())
+	}
+
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		client, dialErr := Dial(t.Context(), path)
+		if assert.NoError(c, dialErr) {
+			_ = client.Close()
+		}
+	}, 5*time.Second, 10*time.Millisecond)
 }
 
 // TestIdleConnectionCloses covers the server closing a connection whose client goes quiet.
