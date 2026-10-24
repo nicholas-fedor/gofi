@@ -65,7 +65,8 @@ func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response
 		Fragmented: false,
 	}
 
-	stream, err := hls.OpenResponse(ctx, s.http, resp, opts)
+	// The playlist's segments keep to the network the station is on.
+	stream, err := hls.OpenResponse(httpx.WithOrigin(ctx, ref), s.http, resp, opts)
 
 	switch {
 	case errors.Is(err, hls.ErrNotHLS):

@@ -35,7 +35,8 @@ const (
 )
 
 // NewClient returns an HTTP client for remote sources. TLS certificates are always verified.
-// The player builds one and hands it to every source, so they share its connections.
+// The player builds one and hands it to every source, so they share its connections. A request
+// whose context [WithOrigin] made keeps to the addresses its origin allows.
 //
 // Returns:
 //   - *[http.Client]: the client.
@@ -44,7 +45,7 @@ func NewClient() *http.Client {
 
 	transport := &http.Transport{
 		Proxy:                  http.ProxyFromEnvironment,
-		DialContext:            dialer.DialContext,
+		DialContext:            originDialer(dialer),
 		TLSHandshakeTimeout:    tlsTimeout,
 		ResponseHeaderTimeout:  headerTimeout,
 		IdleConnTimeout:        idleTimeout,

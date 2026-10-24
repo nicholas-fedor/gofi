@@ -47,9 +47,9 @@ func (s *Source) Art(ctx context.Context, album string) (io.ReadCloser, string, 
 		return nil, "", sources.ErrNoArt
 	}
 
-	file := enclosure{client: s.http, redact: httpx.Redact, address: address}
+	file := enclosure{client: s.http, redact: httpx.Redact, address: address, origin: podcast.FeedURL}
 	if podcast.Private {
-		file = s.privateFile(address)
+		file = s.privateFile(address, podcast.FeedURL)
 	}
 
 	resp, err := file.get(ctx, nil) //nolint:bodyclose // ReadImage closes it.

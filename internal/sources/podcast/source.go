@@ -52,6 +52,9 @@ type enclosure struct {
 	redact func(err error) error
 	// address is the file's address.
 	address string
+	// origin is the address of the feed that names the file, whose network the file's requests
+	// keep to.
+	origin string
 }
 
 // userAgent names gofi to podcast hosts.
@@ -67,7 +70,7 @@ var (
 var (
 	_ sources.Source = (*Source)(nil)
 	_ sources.Seeker = (*Source)(nil)
-	_ splice.Fetcher = enclosure{client: nil, redact: nil, address: ""}
+	_ splice.Fetcher = enclosure{client: nil, redact: nil, address: "", origin: ""}
 	_ Locator        = (*podcasts.Library)(nil)
 )
 
@@ -194,11 +197,16 @@ func (s *Source) enclosureOf(ctx context.Context, episode *podcasts.Episode) (en
 		return enclosure{}, fmt.Errorf("open episode: %w", err)
 	}
 
-	if episode.EnclosureURL == "" {
-		return s.privateFile(address), nil
+	podcast, err := podcasts.Get(ctx, s.db, episode.PodcastID)
+	if err != nil {
+		return enclosure{}, fmt.Errorf("open episode: %w", err)
 	}
 
-	return enclosure{client: s.http, redact: httpx.Redact, address: address}, nil
+	if episode.EnclosureURL == "" {
+		return s.privateFile(address, podcast.FeedURL), nil
+	}
+
+	return enclosure{client: s.http, redact: httpx.Redact, address: address, origin: podcast.FeedURL}, nil
 }
 
 // episode looks up the episode a ref names.
@@ -230,14 +238,16 @@ func (s *Source) episode(ctx context.Context, ref string) (podcasts.Episode, err
 //
 // Parameters:
 //   - address: the file's address.
+//   - feed: the address of the feed that names it, as the database keeps it.
 //
 // Returns:
 //   - enclosure: the file.
-func (s *Source) privateFile(address string) enclosure {
+func (s *Source) privateFile(address, feed string) enclosure {
 	origin := podcasts.OriginOf(address)
 
 	return enclosure{
 		client: s.private, redact: func(err error) error { return podcasts.HideURL(err, origin) }, address: address,
+		origin: feed,
 	}
 }
 
@@ -251,7 +261,8 @@ func (s *Source) privateFile(address string) enclosure {
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
 //   - error: [ErrRefused] for another status, or the redacted request failure.
 func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, e.address, http.NoBody)
+	// A public feed may not lead gofi onto the user's own network.
+	req, err := http.NewRequestWithContext(httpx.WithOrigin(ctx, e.origin), http.MethodGet, e.address, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("open episode: %w", e.redact(err))
 	}

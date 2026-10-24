@@ -196,7 +196,8 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 		return nil, ErrBadURL
 	}
 
-	reqCtx, cancel := context.WithCancel(ctx)
+	// A station listed by a public directory may not lead gofi onto the user's own network.
+	reqCtx, cancel := context.WithCancel(httpx.WithOrigin(ctx, ref))
 
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, ref, http.NoBody)
 	if err != nil {

@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/mmcdole/gofeed"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // Validators are what a server sent with a feed, so a later fetch asks for the feed only when
@@ -95,7 +97,8 @@ var (
 func fetchFeed(
 	ctx context.Context, client *http.Client, rawURL string, known Validators, redact func(err error) error,
 ) (fetched, error) {
-	ctx, cancel := context.WithTimeout(ctx, feedTimeout)
+	// A feed on the public internet may not redirect gofi onto the user's own network.
+	ctx, cancel := context.WithTimeout(httpx.WithOrigin(ctx, rawURL), feedTimeout)
 	defer cancel()
 
 	req, err := feedRequest(ctx, rawURL, known, redact)
