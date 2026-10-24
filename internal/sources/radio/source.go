@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -50,6 +51,14 @@ type stream struct {
 	io.Closer
 }
 
+// answeredBody is a station's response body, which ends the request's context as it closes.
+type answeredBody struct {
+	io.ReadCloser
+
+	// cancel ends the request's context.
+	cancel context.CancelFunc
+}
+
 var (
 	// ErrBadURL is returned for a station URL that is not http or https.
 	ErrBadURL = errors.New("station URL must start with http:// or https://")
@@ -57,6 +66,8 @@ var (
 	ErrUnknownFormat = errors.New("unsupported station format")
 	// ErrStation is returned when the station refuses the stream.
 	ErrStation = errors.New("the station refused the stream")
+	// ErrNoAnswer is returned for a station that does not answer within [answerHeaders].
+	ErrNoAnswer = errors.New("the station did not answer")
 )
 
 var _ sources.Source = (*Source)(nil)
@@ -72,12 +83,14 @@ var _ sources.Source = (*Source)(nil)
 func NewSource(client *http.Client, titles *Titles) *Source {
 	return &Source{
 		http: client, titles: titles, streams: nil,
-		backoff: backoff{first: redialFirst, limit: redialLimit, giveUp: redialGiveUp, stall: redialStall},
+		backoff: backoff{
+			first: redialFirst, limit: redialLimit, giveUp: redialGiveUp, stall: redialStall, headers: answerHeaders,
+		},
 	}
 }
 
-// Open starts a station's stream, asking for ICY metadata, or follows its HLS playlist. The
-// stream redials when its connection drops.
+// Open starts a station's stream, asking for ICY metadata, or follows its HLS playlist, and waits
+// for its first audio. The stream redials when its connection drops.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -85,10 +98,11 @@ func NewSource(client *http.Client, titles *Titles) *Source {
 //
 // Returns:
 //   - *sources.Stream: the audio, read ahead, named so its extension gives the codec.
-//   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], the HLS reader's refusal, such as
-//     [hls.ErrEncrypted], or the redacted request failure.
+//   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], [ErrNoAnswer], errSilent for a
+//     station that sends no audio, the HLS reader's refusal, such as [hls.ErrEncrypted], or the
+//     redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
-	conn, err := s.connect(ctx, ref)
+	conn, err := s.answer(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -145,14 +159,17 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 		metaint = 0
 	}
 
-	audio := newICYReader(resp.Body, metaint, func(title string) {
+	// A station that keeps the connection open but stops sending is ended, so it redials.
+	guarded := httpx.NewStallGuard(resp.Body, httpx.StreamIdle)
+
+	audio := newICYReader(guarded, metaint, func(title string) {
 		if s.titles != nil {
 			s.titles.Set(ref, title)
 		}
 	})
 
 	name := "station" + ext
-	ahead := httpx.NewReadAhead(stream{Reader: audio, Closer: resp.Body}, 0)
+	ahead := httpx.NewReadAhead(stream{Reader: audio, Closer: guarded}, 0)
 	opened := &sources.Stream{
 		Body: ahead, Name: name, Start: 0, Length: 0,
 		Redial: func(ctx context.Context) (*sources.Stream, error) { return s.redial(ctx, ref) },
@@ -176,17 +193,21 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 		return nil, ErrBadURL
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ref, http.NoBody)
+	reqCtx, cancel := context.WithCancel(ctx)
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, ref, http.NoBody)
 	if err != nil {
+		cancel()
+
 		return nil, fmt.Errorf("open station: %w", httpx.Redact(err))
 	}
 
 	req.Header.Set("Icy-Metadata", "1")
 	req.Header.Set("User-Agent", userAgent)
 
-	resp, err := s.http.Do(req)
+	resp, err := s.sendWithin(ctx, req, cancel)
 	if err != nil {
-		return nil, fmt.Errorf("open station: %w", httpx.Redact(err))
+		return nil, err
 	}
 
 	if resp.StatusCode != http.StatusOK {
@@ -196,4 +217,54 @@ func (s *Source) request(ctx context.Context, ref string) (*http.Response, error
 	}
 
 	return resp, nil
+}
+
+// sendWithin sends a station request and ends it unless the station answers within
+// [backoff.headers]. The body outlives the call, so only a late answer ends the request, and
+// closing the body ends it afterwards.
+//
+// Parameters:
+//   - ctx: bounds the stream for as long as it plays.
+//   - req: the request, made with a context that cancel ends.
+//   - cancel: ends the request's context.
+//
+// Returns:
+//   - *[http.Response]: the response, whose body ends the request as it closes.
+//   - error: [ErrNoAnswer], or the redacted request failure.
+func (s *Source) sendWithin(ctx context.Context, req *http.Request, cancel context.CancelFunc) (*http.Response, error) {
+	late := time.AfterFunc(s.backoff.headers, cancel)
+
+	resp, err := s.http.Do(req)
+
+	if !late.Stop() && ctx.Err() == nil {
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+
+		cancel()
+
+		return nil, fmt.Errorf("%w within %s", ErrNoAnswer, s.backoff.headers)
+	}
+
+	if err != nil {
+		cancel()
+
+		return nil, fmt.Errorf("open station: %w", httpx.Redact(err))
+	}
+
+	resp.Body = answeredBody{ReadCloser: resp.Body, cancel: cancel}
+
+	return resp, nil
+}
+
+// Close closes the body, then ends the request's context.
+//
+// Returns:
+//   - error: the body's close failure.
+func (b answeredBody) Close() error {
+	err := b.ReadCloser.Close()
+
+	b.cancel()
+
+	return err //nolint:wrapcheck // The body's close failure passes through as it is.
 }

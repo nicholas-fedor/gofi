@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -23,6 +25,8 @@ type backoff struct {
 	giveUp time.Duration
 	// stall is how long a new connection may take to send its first audio.
 	stall time.Duration
+	// headers is how long a station may take to answer a request with its response headers.
+	headers time.Duration
 }
 
 // Redialing a dropped station.
@@ -35,6 +39,9 @@ const (
 	redialGiveUp = 2 * time.Minute
 	// redialStall is how long a new connection may take to send its first audio.
 	redialStall = 10 * time.Second
+	// answerHeaders is how long a station may take to answer with its response headers, far
+	// below the HTTP client's own limit, which suits servers that work before they answer.
+	answerHeaders = 15 * time.Second
 	// redialPrime is how much audio a new connection must send to count as connected.
 	redialPrime = 4 << 10
 	// backoffFactor is how much longer each wait is than the one before.
@@ -49,21 +56,28 @@ var (
 	errSilent = errors.New("the station sent no audio")
 )
 
-// answer connects to a station and waits for its first audio.
+// answer connects to a station and waits for its first audio, so a station that answers but
+// sends nothing fails within [backoff.stall], whether it is opened or redialed.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
 //   - ref: the station's stream URL.
 //
 // Returns:
-//   - *sources.Stream: the audio, read ahead.
+//   - *connection: the connection, with its first audio read ahead.
 //   - error: errSilent for a connection that sends no audio, or the connect failure.
-func (s *Source) answer(ctx context.Context, ref string) (*sources.Stream, error) {
+func (s *Source) answer(ctx context.Context, ref string) (*connection, error) {
+	log := zerolog.Ctx(ctx)
+	start := time.Now()
+
 	conn, err := s.connect(ctx, ref)
 	if err != nil {
+		log.Debug().Err(err).Dur("after", time.Since(start)).Msg("a station did not answer")
+
 		return nil, err
 	}
 
+	answered := time.Since(start)
 	waitCtx, cancel := context.WithTimeout(ctx, s.backoff.stall)
 
 	err = conn.ahead.Prime(waitCtx, redialPrime)
@@ -73,10 +87,15 @@ func (s *Source) answer(ctx context.Context, ref string) (*sources.Stream, error
 	if err != nil || conn.ahead.Buffered() == 0 {
 		_ = conn.ahead.Close()
 
+		log.Debug().Dur("answered", answered).Dur("after", time.Since(start)).Msg("a station sent no audio")
+
 		return nil, errSilent
 	}
 
-	return conn.stream, nil
+	log.Debug().Str("format", conn.stream.Name).Dur("answered", answered).Dur("audio", time.Since(start)).
+		Msg("a station answered")
+
+	return conn, nil
 }
 
 // redial connects to a dropped station again, waiting longer after each failure, and gives up
@@ -107,12 +126,14 @@ func (s *Source) redial(ctx context.Context, ref string) (*sources.Stream, error
 
 		opened, err := s.answer(ctx, ref)
 		if err == nil {
-			return opened, nil
+			return opened.stream, nil
 		}
 
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("redial station: %w", ctx.Err())
 		}
+
+		zerolog.Ctx(ctx).Debug().Err(err).Dur("since_drop", time.Since(dropped)).Msg("a station redial failed")
 
 		if time.Since(dropped) >= s.backoff.giveUp {
 			return nil, fmt.Errorf("%w: %w", ErrDropped, err)

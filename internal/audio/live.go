@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/gopxl/beep/v2"
+	"github.com/rs/zerolog"
 )
 
 // Feed is one connection of a live stream: its decoder, and what stops the decoder's reads.
@@ -279,7 +280,10 @@ func (l *Live) run(ctx context.Context, feed Feed) {
 	for {
 		l.decode(ctx, stream, scratch)
 
-		// The connection has ended, so its decoder is closed here, off the audio thread.
+		// The connection has ended, so its decoder is closed here, off the audio thread, and the
+		// reason is logged here for the same reason.
+		zerolog.Ctx(ctx).Debug().Err(feed.Decoded.Stream.Err()).Msg("a live stream's connection ended")
+
 		_ = feed.Decoded.Stream.Close()
 
 		if ctx.Err() != nil {

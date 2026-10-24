@@ -42,6 +42,10 @@ const (
 	primeBytes = 128 << 10
 	// skipChunk is the most frames decoded at a time while skipping to the offset.
 	skipChunk = 4096
+	// redialDecodes is how many new connections in a row may fail to decode before a live stream
+	// ends. A station joined partway through can start with bytes no decoder takes, so one
+	// failure is worth another connection, but a stream that never decodes is not.
+	redialDecodes = 3
 )
 
 var (
@@ -135,26 +139,32 @@ func (r *Registry) Reopens(item *playback.Item) bool {
 	return ok
 }
 
-// Redial connects to the live stream again and decodes the new connection.
+// Redial connects to the live stream again and decodes the new connection. A connection that
+// does not decode is dropped for another, up to [redialDecodes] in a row, each through the
+// source's own redial and its waits.
 //
 // Parameters:
 //   - ctx: bounds the redial, and the connection for as long as it plays.
 //
 // Returns:
 //   - audio.Feed: the new connection.
-//   - error: the redial or decode failure.
+//   - error: the redial failure, or the last decode failure.
 func (d *redialer) Redial(ctx context.Context) (audio.Feed, error) {
-	stream, err := d.redial(ctx)
-	if err != nil {
-		return audio.Feed{}, err
-	}
+	for try := 1; ; try++ {
+		stream, err := d.redial(ctx)
+		if err != nil {
+			return audio.Feed{}, err
+		}
 
-	dec, err := decode(ctx, stream, d.ff)
-	if err != nil {
-		return audio.Feed{}, err
-	}
+		dec, err := decode(ctx, stream, d.ff)
+		if err == nil {
+			return audio.Feed{Decoded: dec, Stop: stream.Body}, nil
+		}
 
-	return audio.Feed{Decoded: dec, Stop: stream.Body}, nil
+		if try >= redialDecodes || ctx.Err() != nil {
+			return audio.Feed{}, err
+		}
+	}
 }
 
 // skipTo decodes and drops the frames from where a stream starts to offset.

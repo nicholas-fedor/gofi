@@ -21,9 +21,10 @@ type Refetch func(ctx context.Context, first int64) (*http.Response, error)
 
 // Resuming reads a file's body as a server sends it and, when the connection ends before the
 // file does, asks for the rest from the next byte and carries on, so a dropped connection does
-// not end the track. It accepts only a response that starts at that byte. A server that cannot
-// answer a range, such as one transcoding as it sends, fails the read with the dropped
-// connection's error. It logs each resume to the logger ctx carries, as the player's does.
+// not end the track. A connection that stops sending for [StreamIdle] counts as dropped. It
+// accepts only a response that starts at that byte. A server that cannot answer a range, such as
+// one transcoding as it sends, fails the read with the dropped connection's error. It logs each
+// resume to the logger ctx carries, as the player's does.
 type Resuming struct {
 	// ctx bounds the stream and its refetches, and carries the logger.
 	ctx context.Context //nolint:containedctx // The stream outlives the call that opened it.
@@ -70,8 +71,8 @@ var errResumingClosed = errors.New("read from a closed stream")
 //   - *Resuming: the reader, which the caller closes.
 func NewResuming(ctx context.Context, body io.ReadCloser, start int64, refetch Refetch) *Resuming {
 	return &Resuming{
-		ctx: ctx, body: body, refetch: refetch, broken: nil, done: make(chan struct{}), at: start, tries: 0,
-		mu: sync.Mutex{}, closed: false,
+		ctx: ctx, body: NewStallGuard(body, StreamIdle), refetch: refetch, broken: nil, done: make(chan struct{}),
+		at: start, tries: 0, mu: sync.Mutex{}, closed: false,
 	}
 }
 
@@ -193,7 +194,7 @@ func (r *Resuming) reopen() (io.ReadCloser, error) {
 		return nil, err
 	}
 
-	return resp.Body, nil
+	return NewStallGuard(resp.Body, StreamIdle), nil
 }
 
 // resume replaces the dropped connection with one that sends the rest of the file, waiting

@@ -44,7 +44,8 @@ const (
 // errMP3Seek is returned for a seek past either end of an MP3 stream.
 var errMP3Seek = errors.New("mp3: seek position out of range")
 
-// decodeMP3 starts decoding an MP3 file.
+// decodeMP3 starts decoding an MP3 file. A source that cannot seek is a stream, which may start
+// partway through a frame, so it is read from its first whole frame, as [syncMP3] finds it.
 //
 // Parameters:
 //   - src: the file, which the stream closes.
@@ -54,7 +55,18 @@ var errMP3Seek = errors.New("mp3: seek position out of range")
 //   - beep.Format: its format, 16-bit stereo at the file's rate.
 //   - error: the failure to read the file's first frame.
 func decodeMP3(src io.ReadCloser) (*mp3Stream, beep.Format, error) {
-	dec, err := mp3.NewDecoder(src)
+	var from io.Reader = src
+
+	if _, seeks := src.(io.Seeker); !seeks {
+		synced, err := syncMP3(src)
+		if err != nil {
+			return nil, beep.Format{}, fmt.Errorf("mp3: %w", err)
+		}
+
+		from = synced
+	}
+
+	dec, err := mp3.NewDecoder(from)
 	if err != nil {
 		return nil, beep.Format{}, fmt.Errorf("mp3: %w", err)
 	}

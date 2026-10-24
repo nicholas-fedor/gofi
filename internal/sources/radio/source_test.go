@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -240,4 +241,60 @@ func TestOpenWithoutReader(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, server.URL+"/live/"+strconv.Itoa(i), ref, "every station's report waits")
 	}
+}
+
+// TestOpenWaitsForAnswer covers the first connection to a station: one that never answers with
+// its headers fails with ErrNoAnswer once the wait for headers ends, one that answers but sends
+// no audio fails within the wait for its first audio, and a station that answers in time keeps
+// playing well past both waits.
+func TestOpenWaitsForAnswer(t *testing.T) {
+	t.Parallel()
+
+	release := make(chan struct{})
+	// burst is the first audio a station sends, enough to count as connected.
+	burst := bytes.Repeat([]byte("mp3!"), redialPrime/4)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/late":
+			<-release
+		case "/mute":
+			w.Header().Set("Content-Type", "audio/mpeg")
+			w.WriteHeader(http.StatusOK)
+			_ = http.NewResponseController(w).Flush()
+			<-release
+		default:
+			w.Header().Set("Content-Type", "audio/mpeg")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(burst)
+			_ = http.NewResponseController(w).Flush()
+
+			time.Sleep(300 * time.Millisecond)
+			_, _ = w.Write([]byte("more"))
+		}
+	}))
+
+	// Cleanups run last first, so the held handlers are let go before the server closes.
+	t.Cleanup(server.Close)
+	t.Cleanup(func() { close(release) })
+
+	source := NewSource(httpx.NewClient(), nil)
+	source.backoff = backoff{
+		first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: time.Second,
+		stall: 100 * time.Millisecond, headers: 100 * time.Millisecond,
+	}
+
+	_, err := source.Open(t.Context(), server.URL+"/late")
+	require.ErrorIs(t, err, ErrNoAnswer)
+
+	_, err = source.Open(t.Context(), server.URL+"/mute")
+	require.ErrorIs(t, err, errSilent)
+
+	stream, err := source.Open(t.Context(), server.URL+"/live")
+	require.NoError(t, err)
+
+	got, err := io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, string(burst)+"more", string(got), "the stream outlives the wait for its headers")
 }

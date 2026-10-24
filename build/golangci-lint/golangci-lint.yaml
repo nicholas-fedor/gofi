@@ -2593,6 +2593,8 @@ linters:
           arguments:
             - "^fmt.Printf"
             - "^fmt.Println"
+            # A strings.Builder's writes always return a nil error, as its documentation says.
+            - "^strings\\.Builder\\.Write.*$"
             # - "myFunction"
       #     # https://github.com/mgechev/revive/blob/HEAD/RULES_DESCRIPTIONS.md#unnecessary-format
       #     - name: unnecessary-format

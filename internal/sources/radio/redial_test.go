@@ -255,7 +255,7 @@ func TestStationDropsAndRecovers(t *testing.T) {
 
 	titles := NewTitles()
 	source := NewSource(httpx.NewClient(), titles)
-	source.backoff = backoff{first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: 5 * time.Second, stall: time.Second}
+	source.backoff = backoff{first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: 5 * time.Second, stall: time.Second, headers: time.Second}
 
 	registry := sources.NewRegistry()
 	registry.Register(sources.RadioKey, source)

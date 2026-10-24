@@ -153,6 +153,18 @@ func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg) (*audio.Decod
 	codec := audio.CodecForName(stream.Name)
 	body := stream.Body
 
+	// An Ogg name says only that the stream is Ogg, so its first page names the codec.
+	if codec == audio.CodecVorbis {
+		var err error
+
+		body, codec, err = oggCodec(body)
+		if err != nil {
+			_ = stream.Body.Close()
+
+			return nil, fmt.Errorf("decode: %w", err)
+		}
+	}
+
 	// The WAV decoder reads frames with one Read and drops a frame cut short, so a stream that
 	// reads ahead, and returns what it holds, is read in whole frames. A file reads whole already.
 	if _, seeks := body.(io.Seeker); codec == audio.CodecWAV && !seeks {

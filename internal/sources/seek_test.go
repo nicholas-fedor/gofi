@@ -273,3 +273,38 @@ func TestRegistryOpenLive(t *testing.T) {
 		require.NoError(t, dec.Stream.Close())
 	})
 }
+
+// TestRegistryOpenLiveRedialsUndecodable covers a redial whose new connection starts with bytes
+// no decoder takes: it is dropped for another connection, which plays, while a stream whose
+// connections never decode ends after a few tries.
+func TestRegistryOpenLiveRedialsUndecodable(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		src := &liveSource{redials: make(chan []byte, 2), first: wavFrom(0, 50)}
+		src.redials <- []byte("not audio")
+		src.redials <- wavFrom(100, 50)
+
+		reg := NewRegistry()
+		reg.Register("radio", src)
+
+		dec, err := reg.Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		require.NoError(t, err)
+
+		synctest.Wait()
+
+		out := make([][2]float64, 100)
+		n, ok := dec.Stream.Stream(out)
+		require.True(t, ok)
+		require.Equal(t, 100, n)
+		assert.InDelta(t, sample(100), out[50][0], 1e-9, "the connection after the undecodable one plays")
+		require.NoError(t, dec.Stream.Close())
+	})
+
+	broken := &redialer{redial: func(context.Context) (*Stream, error) {
+		return &Stream{Body: io.NopCloser(bytes.NewReader([]byte("not audio"))), Name: "station.wav"}, nil
+	}, ff: nil}
+
+	_, err := broken.Redial(t.Context())
+	require.Error(t, err, "a stream that never decodes ends")
+}
