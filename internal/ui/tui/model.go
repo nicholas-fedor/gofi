@@ -402,6 +402,8 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 	}
 
 	m.state = *st
+	m.followOutput(st)
+
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
 	return tea.Batch(cmd, m.view.radio.Observe(&m.state))

@@ -388,6 +388,7 @@ func (c *Controller) snapshot() State {
 	st.Queue = c.queue.ordered()
 	st.QueueVersion = c.queue.version
 	st.Shuffle = c.queue.shuffle
+	st.OutputRate = c.engine.Rate()
 	st.StreamTitle = ""
 	st.Stream = Stream{}
 
@@ -426,6 +427,7 @@ func startState() State {
 		Position:     0,
 		Duration:     0,
 		Volume:       1,
+		OutputRate:   0,
 		Status:       StatusStopped,
 		Repeat:       RepeatOff,
 		Shuffle:      false,

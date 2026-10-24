@@ -24,6 +24,45 @@ var (
 	errLost = errors.New("device lost")
 )
 
+// followingSink is a working device that plays each track at its own rate, as the output for
+// auto does.
+type followingSink struct {
+	*audiotest.Sink
+}
+
+// Follows reports that the output plays each track at its own rate.
+//
+// Returns:
+//   - bool: always true.
+func (followingSink) Follows() bool { return true }
+
+// Device names the sound system.
+//
+// Returns:
+//   - audio.Device: PipeWire at the sink's rate.
+func (f followingSink) Device() audio.Device {
+	return audio.Device{Backend: "PipeWire", Format: "float32", SampleRate: f.SampleRate()}
+}
+
+// TestCheckAudioAuto covers the audio check for auto through an output that plays each track at
+// its own rate, which the detail names with its sound system.
+func TestCheckAudioAuto(t *testing.T) {
+	t.Parallel()
+
+	var asked int
+
+	open := func(_ context.Context, opts audio.Options, src audio.FrameSource) (audio.Sink, error) {
+		asked = opts.SampleRate
+
+		return followingSink{Sink: audiotest.NewSink(src, audio.DefaultSampleRate, 10)}, nil
+	}
+
+	check := CheckAudio(t.Context(), open, 0)
+	require.NoError(t, check.Err)
+	assert.Zero(t, asked, "the opener decides the rate for auto")
+	assert.Equal(t, "PipeWire, each track at its own rate, stereo, float32", check.Detail)
+}
+
 // TestCheckAudio covers the audio check's result for a working device, one that does not open,
 // and one that fails while playing.
 func TestCheckAudio(t *testing.T) {

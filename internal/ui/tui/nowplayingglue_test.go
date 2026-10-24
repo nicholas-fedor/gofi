@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -93,4 +94,22 @@ func TestNowPlayingKey(t *testing.T) {
 			assert.Equal(t, tt.wantOpen, m.view.nowPlaying.Open, "open")
 		})
 	}
+}
+
+// TestFollowOutput covers the rate an output that follows the tracks' rates switched to reaching
+// the Output row of the Now playing view with Settings open, and a snapshot without a rate
+// leaving it as it is.
+func TestFollowOutput(t *testing.T) {
+	t.Parallel()
+
+	m, _ := newTestModel(t, "dark")
+	m.view.nowPlaying.Output.SampleRate = 44_100
+	m.openSettings()
+
+	st := playback.State{OutputRate: 192_000}
+	m.followOutput(&st)
+	assert.Equal(t, 192_000, m.view.nowPlaying.Output.SampleRate)
+
+	m.followOutput(&playback.State{})
+	assert.Equal(t, 192_000, m.view.nowPlaying.Output.SampleRate, "a snapshot without a rate changes nothing")
 }

@@ -148,6 +148,6 @@ func RadioPlayback() playback.State {
 		}, ID: RadioEntry}},
 		Stream: playback.Stream{}, Gain: playback.AppliedGain{}, Version: 1, QueueVersion: 0, Current: RadioEntry,
 		Position: 0, Duration: 0, Volume: boardVolume, Status: playback.StatusPlaying, Repeat: playback.RepeatOff,
-		Shuffle: false, Loading: false, Reconnecting: false,
+		Shuffle: false, Loading: false, Reconnecting: false, OutputRate: 0,
 	}
 }

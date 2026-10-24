@@ -281,6 +281,15 @@ func (s *State) Resize(height int) {
 	s.list.Offset = s.listOffset(s.rows)
 }
 
+// SetOutput takes what the audio output plays through now, which the Output row of the Playback
+// section names, such as the rate an output that follows the tracks' rates switched to.
+//
+// Parameters:
+//   - device: the output.
+func (s *State) SetOutput(device audio.Device) {
+	s.deps.Output = device
+}
+
 // lines returns the lines of the shown section's pane, and keeps the section's cursor on one
 // of the lines it stops on.
 //

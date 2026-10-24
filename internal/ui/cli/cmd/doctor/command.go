@@ -48,10 +48,21 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 }
 
-// openAudio opens the audio device as a [audio.Sink] for the doctor check.
+// openAudio opens the audio device as a [audio.Sink] for the doctor check, as playback opens it:
+// for auto, an output that follows each track's rate where the system has one, or else the
+// device at the default rate.
 //
 //nolint:ireturn // It satisfies [doctor.AudioOpener], which returns the [audio.Sink] interface.
 func openAudio(ctx context.Context, opts audio.Options, src audio.FrameSource) (audio.Sink, error) {
+	if opts.SampleRate <= 0 {
+		opts.SampleRate = audio.DefaultSampleRate
+
+		following, err := audio.OpenFollowing(ctx, opts, src)
+		if err == nil {
+			return following, nil
+		}
+	}
+
 	out, err := audio.Open(ctx, opts, src)
 	if err != nil {
 		return nil, fmt.Errorf("probe audio: %w", err)

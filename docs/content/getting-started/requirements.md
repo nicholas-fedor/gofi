@@ -51,7 +51,7 @@ gofi doctor
 
 ```console
 $ gofi doctor
-ok    audio output  44100 Hz, stereo, float32
+ok    audio output  PipeWire, each track at its own rate, stereo, float32
 ok    ffmpeg        /usr/bin/ffmpeg, resamples with soxr
 warn  desktop       no session bus, so no media controls or notifications
 ok    keyring       Secret Service on the session bus

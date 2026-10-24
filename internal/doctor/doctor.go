@@ -19,6 +19,15 @@ type AudioOpener func(ctx context.Context, opts audio.Options, src audio.FrameSo
 	audio.Sink, error,
 )
 
+// follower is an output that says whether it plays each track at its own rate, and what it plays
+// through, as [audio.FollowingOutput] does.
+type follower interface {
+	// Follows reports whether the output plays each track at its own rate.
+	Follows() bool
+	// Device returns what the output plays through.
+	Device() audio.Device
+}
+
 // Check is the result of one check.
 type Check struct {
 	// Err is why the check failed, or nil when it passed.
@@ -53,11 +62,13 @@ func (silence) Stream(dst [][2]float64) {
 }
 
 // CheckAudio opens the audio device, plays a moment of silence, and reports any device error.
+// For auto, the opener opens an output that follows each track's rate where the system has one,
+// which the detail names.
 //
 // Params:
 //   - ctx: bounds the check.
 //   - open: opens the device.
-//   - rate: the output sample rate to request.
+//   - rate: the output sample rate to request, or 0 for auto.
 //
 // Returns:
 //   - The check result.
@@ -93,6 +104,10 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	}
 
 	check.Detail = fmt.Sprintf("%d Hz, stereo, float32", sink.SampleRate())
+
+	if following, ok := sink.(follower); ok && following.Follows() {
+		check.Detail = following.Device().Backend + ", each track at its own rate, stereo, float32"
+	}
 
 	return check
 }

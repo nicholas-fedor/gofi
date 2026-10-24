@@ -60,6 +60,14 @@ func NewFollowingEngine(rate int) *Engine {
 	}
 }
 
+// Follows reports whether the engine plays each track at its own rate.
+//
+// Returns:
+//   - bool: true for an engine [NewFollowingEngine] returned.
+func (e *Engine) Follows() bool {
+	return e.follow
+}
+
 // Rate returns the rate the output runs at.
 //
 // Returns:

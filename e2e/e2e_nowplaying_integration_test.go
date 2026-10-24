@@ -14,7 +14,8 @@ import (
 
 // TestNowPlayingDetails covers the details of the Now playing view on a seeded album: Risingson,
 // played from Mezzanine's album detail, sits second of the album's three tracks, its source is
-// the local files, and the output is the null sink the e2e build plays to, at the default rate.
+// the local files, and the output is the null sink the e2e build plays to, at the track's own
+// 8 kHz, since the default rate of auto plays each track at its own rate.
 func TestNowPlayingDetails(t *testing.T) {
 	t.Parallel()
 
@@ -28,7 +29,7 @@ func TestNowPlayingDetails(t *testing.T) {
 	tui.Press("o")
 	tui.WaitForFunc(t, "the details", containsAll(
 		"gofi › Now playing", "Mezzanine · 1998 · track 2 of 3", "Format      WAV · 8-bit · 8 kHz",
-		"Source      Local", "Output      null · 44.1 kHz · float32",
+		"Source      Local", "Output      null · 8 kHz · float32",
 	), screenTimeout)
 }
 

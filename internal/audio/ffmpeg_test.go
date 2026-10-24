@@ -280,6 +280,47 @@ func TestFFmpegResamples(t *testing.T) {
 	}
 }
 
+// TestFFmpegOwnRate covers decoding at each file's own rate, as an output that follows the
+// tracks' rates needs: a 96 kHz ALAC file decodes at 96 kHz with its length known, and a stream
+// on stdin, whose rate ffmpeg cannot read ahead, decodes at the default rate.
+func TestFFmpegOwnRate(t *testing.T) {
+	t.Parallel()
+
+	found := ffmpegOrSkip(t)
+	ff := &FFmpeg{path: found.path, rate: 0, soxr: found.soxr}
+	path := filepath.Join(t.TempDir(), "tone.m4a")
+
+	cmd := exec.CommandContext(t.Context(), ff.path, "-hide_banner", "-loglevel", "error", "-nostdin",
+		"-f", "lavfi", "-i", "sine=frequency=440:duration=1:sample_rate=96000", "-c:a", "alac", path)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	length, rate, err := ff.probe(t.Context(), path)
+	require.NoError(t, err)
+	assert.Equal(t, 96_000, rate)
+	assert.InDelta(t, time.Second.Seconds(), length.Seconds(), 0.1)
+
+	file, err := os.Open(path)
+	require.NoError(t, err)
+
+	dec, err := ff.Decode(t.Context(), file)
+	require.NoError(t, err)
+	assert.Equal(t, 96_000, int(dec.Format.SampleRate))
+	assert.InDelta(t, 96_000, dec.Frames, 96_000/10)
+
+	frames, _ := drainPeak(dec)
+	assert.InDelta(t, 96_000, frames, 96_000/10)
+	require.NoError(t, dec.Stream.Close())
+
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+
+	piped, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)))
+	require.NoError(t, err)
+	assert.Equal(t, DefaultSampleRate, int(piped.Format.SampleRate))
+	require.NoError(t, piped.Stream.Close())
+}
+
 // TestClockLength covers parts of a duration line that do not parse.
 func TestClockLength(t *testing.T) {
 	t.Parallel()

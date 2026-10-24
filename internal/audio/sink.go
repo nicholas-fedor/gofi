@@ -38,6 +38,14 @@ type Sink interface {
 	Err() error
 }
 
+// DeviceSink is a [Sink] that says what it plays through.
+type DeviceSink interface {
+	Sink
+
+	// Device returns what the output plays through now.
+	Device() Device
+}
+
 // Options configures [Open].
 type Options struct {
 	// AppName is shown by the OS audio mixer.
@@ -74,6 +82,9 @@ const (
 // ErrDevice is wrapped by the error a sink's Err reports when the audio device fails, such as
 // when it is unplugged or another program holds it.
 var ErrDevice = errors.New("audio device failed")
+
+// The output of every build says what it plays through.
+var _ DeviceSink = (*Output)(nil)
 
 // sampleRate returns the configured output rate, or the default.
 func (o *Options) sampleRate() int {

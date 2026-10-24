@@ -115,9 +115,7 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 			return fmt.Errorf("read %s: %w", rateKey, err)
 		}
 
-		if hz > 0 {
-			current.rate = hz
-		}
+		current.rate = hz
 
 		backend, err := cfg.Get(ctx, backendKey)
 		if err != nil {

@@ -94,6 +94,9 @@ type State struct {
 	Duration time.Duration
 	// Volume is the output gain from 0 to 1.
 	Volume float64
+	// OutputRate is the rate the audio output runs at, which follows the track being heard when
+	// the output follows the tracks' rates.
+	OutputRate int
 	// Status is the transport status. While the current entry opens, it is what the entry does
 	// once it opens: [StatusPlaying] or [StatusPaused].
 	Status Status
