@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // tray is gofi serve's StatusNotifierItem and its menu, following the playback snapshots.
@@ -76,6 +78,8 @@ const (
 	// finds the channel full, and the tray hears only of its watcher's owner, which changes
 	// rarely, so a few slots are enough.
 	signalBuffer = 4
+	// zeroWidthSpace follows each < of a tooltip, so a host that reads markup finds no tag.
+	zeroWidthSpace = "\u200b"
 )
 
 // Run shows gofi serve in the desktop's system tray until ctx is canceled: its icon, a tooltip of
@@ -334,7 +338,10 @@ func (t *tray) menu() []menuItem {
 	return items
 }
 
-// toolTip returns the tooltip of a text.
+// toolTip returns the tooltip of a text. A host such as Plasma reads a tooltip that holds a tag
+// as markup, so a title such as <a href="…"> would become a link. The text keeps its lines but
+// no control characters, and a zero-width space after each < keeps it from starting a tag,
+// while it still shows.
 //
 // Parameters:
 //   - text: the tooltip's text.
@@ -342,7 +349,9 @@ func (t *tray) menu() []menuItem {
 // Returns:
 //   - toolTip: the tooltip.
 func (t *tray) toolTip(text string) toolTip {
-	return toolTip{IconName: iconName, IconPixmap: t.pixmaps, Title: appCopy, Description: text}
+	safe := strings.ReplaceAll(format.Printable(text, "\n"), "<", "<"+zeroWidthSpace)
+
+	return toolTip{IconName: iconName, IconPixmap: t.pixmaps, Title: appCopy, Description: safe}
 }
 
 // update takes a snapshot: the menu and the tooltip change when what they show changes, and the

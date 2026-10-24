@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -272,7 +273,7 @@ func (m *Model) View() tea.View {
 	}
 
 	if item, ok := m.state.NowPlaying(); ok {
-		out.WindowTitle = item.Title + style.Separator + appName
+		out.WindowTitle = format.Printable(item.Title, "") + style.Separator + appName
 	}
 
 	return out

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // AudioOpener opens an audio sink. [audio.Open] is the production implementation.
@@ -138,7 +139,9 @@ func CheckFFmpeg(ctx context.Context) Check {
 	return Check{Err: nil, Name: "ffmpeg", Detail: detail, Warn: ""}
 }
 
-// Report writes one line per check and returns [ErrChecksFailed] when any failed.
+// Report writes one line per check and returns [ErrChecksFailed] when any failed. A detail can
+// hold what another program said, such as the notification service's name, so its control
+// characters are replaced before it reaches the terminal.
 func Report(w io.Writer, checks []Check) error {
 	table := tabwriter.NewWriter(w, 0, 0, columnGap, ' ', 0)
 	failed := false
@@ -156,7 +159,7 @@ func Report(w io.Writer, checks []Check) error {
 			// A pass shows its detail.
 		}
 
-		_, err := fmt.Fprintf(table, "%s\t%s\t%s\n", status, check.Name, detail)
+		_, err := fmt.Fprintf(table, "%s\t%s\t%s\n", status, check.Name, format.Printable(detail, ""))
 		if err != nil {
 			return fmt.Errorf("write report: %w", err)
 		}

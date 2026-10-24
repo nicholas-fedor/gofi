@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // playOptions configures [playFiles].
@@ -183,9 +184,10 @@ func (p *player) handle(ctx context.Context, pressed key) {
 	}
 }
 
-// linef prints a full line above the status line.
-func (p *player) linef(format string, args ...any) {
-	_, _ = fmt.Fprintf(p.out, "\r\x1b[2K"+format+"\r\n", args...)
+// linef prints a full line above the status line, its text from tags and errors made safe to
+// show.
+func (p *player) linef(layout string, args ...any) {
+	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+format.Printable(fmt.Sprintf(layout, args...), "")+"\r\n")
 }
 
 // loop plays items and handles state changes and keys until playback ends.
@@ -288,7 +290,7 @@ func (p *player) show(state *playback.State) {
 	}
 
 	// Carriage returns keep the status on one line, and raw mode needs \r before \n.
-	_, _ = fmt.Fprintf(p.out, "\r\x1b[2K%s", statusLine(state))
+	_, _ = fmt.Fprint(p.out, "\r\x1b[2K"+format.Printable(statusLine(state), ""))
 }
 
 // start plays the queue from its first item. The controller goes on to the items after one that

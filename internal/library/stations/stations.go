@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -87,8 +88,9 @@ var (
 	ErrExists = errors.New("a station with that name already exists")
 	// ErrNoStation is returned for a name no station has.
 	ErrNoStation = errors.New("no station with that name")
-	// ErrBadName is returned for an empty or overlong name.
-	ErrBadName = errors.New("station names must be 1 to 100 characters")
+	// ErrBadName is returned for an empty or overlong name, or one that holds control
+	// characters, which would reach a terminal or a desktop as they are.
+	ErrBadName = errors.New("station names must be 1 to 100 characters, without control characters")
 	// ErrBadURL is returned for a stream URL that is not http or https.
 	ErrBadURL = errors.New("stream URL must start with http:// or https://")
 	// ErrBadGenre is returned for an overlong genre.
@@ -133,7 +135,7 @@ func Add(ctx context.Context, db *store.Store, name, rawURL string) (Station, er
 //     [ErrExists], or the write failure.
 func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, details Details) (Station, error) {
 	name = strings.TrimSpace(name)
-	if name == "" || utf8.RuneCountInString(name) > maxName {
+	if !validName(name) {
 		return Station{}, ErrBadName
 	}
 
@@ -323,4 +325,22 @@ func query(ctx context.Context, db *store.Store, clause string, args ...any) ([]
 	}
 
 	return found, nil
+}
+
+// validName reports whether a station name can be kept: 1 to 100 characters of UTF-8, none of
+// them a control character or a bidirectional control.
+//
+// Parameters:
+//   - name: the name, trimmed.
+//
+// Returns:
+//   - bool: whether the name is valid.
+func validName(name string) bool {
+	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > maxName {
+		return false
+	}
+
+	return !strings.ContainsFunc(name, func(r rune) bool {
+		return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r)
+	})
 }

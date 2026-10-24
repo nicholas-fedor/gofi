@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -47,7 +48,7 @@ func loadThemes(errOut io.Writer, themesDir string) ([]*theme.Theme, error) {
 
 	kept, err := theme.LoadDir(themesDir, builtin)
 	if err != nil {
-		_, writeErr := fmt.Fprintf(errOut, "gofi: some kept themes did not load: %v\n", err)
+		writeErr := output.Line(errOut, "gofi: some kept themes did not load: %v\n", err)
 		if writeErr != nil {
 			return nil, fmt.Errorf("report themes: %w", writeErr)
 		}

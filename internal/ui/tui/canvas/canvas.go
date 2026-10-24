@@ -5,6 +5,7 @@ package canvas
 
 import (
 	"image/color"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
@@ -226,6 +227,11 @@ func (c *Canvas) Text(col, row int, text string, style Style, maxWidth int) int 
 	}
 
 	written := 0
+
+	// A byte that is not UTF-8 shows as U+FFFD rather than reaching the terminal as it is.
+	if !utf8.ValidString(text) {
+		text = strings.ToValidUTF8(text, "\ufffd")
+	}
 
 	for text != "" && written < limit {
 		cluster, width := firstCluster(text)

@@ -6,7 +6,6 @@ package podcast
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"sync"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
@@ -246,12 +246,13 @@ func useSession(ctx context.Context, sess *session.Session, opts *options, lib *
 	}
 
 	if sealed.Left > 0 {
-		_, _ = fmt.Fprintf(opts.warn,
-			"%d private podcast feeds stay in the database: %v\n", sealed.Left, err)
+		//nolint:errcheck // A warning that cannot be written has nowhere else to go.
+		_ = output.Line(opts.warn, "%d private podcast feeds stay in the database: %v\n", sealed.Left, err)
 
 		return
 	}
 
-	_, _ = fmt.Fprintf(opts.warn,
+	//nolint:errcheck // A warning that cannot be written has nowhere else to go.
+	_ = output.Line(opts.warn,
 		"The private podcast feeds moved to the secrets store, but the database was not rewritten: %v\n", err)
 }

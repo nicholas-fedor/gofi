@@ -237,8 +237,8 @@ func TestRenderCachesStyles(t *testing.T) {
 	assert.Len(t, c.sgrs, 1)
 }
 
-// TestTextClusters covers ASCII text written a byte a cell, and an ASCII letter that a combining
-// mark follows staying one cell with its mark.
+// TestTextClusters covers ASCII text written a byte a cell, an ASCII letter that a combining
+// mark follows staying one cell with its mark, and text that is not UTF-8.
 func TestTextClusters(t *testing.T) {
 	t.Parallel()
 
@@ -248,4 +248,8 @@ func TestTextClusters(t *testing.T) {
 	assert.Equal(t, 4, Width("café"))
 	assert.Equal(t, 5, Width("plain"))
 	assert.Equal(t, 2, Width("夜"))
+
+	c = New(5, 1, Style{})
+	c.Text(0, 0, "caf\xe9", Style{}, -1)
+	assert.Equal(t, "caf\ufffd ", c.Plain(), "a byte that is not UTF-8 shows as U+FFFD")
 }

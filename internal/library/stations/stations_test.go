@@ -84,7 +84,10 @@ func TestAddRefusals(t *testing.T) {
 	_, err = Add(ctx, db, "a", "http://radio.example/b")
 	require.ErrorIs(t, err, ErrExists)
 
-	for _, name := range []string{"", "  ", strings.Repeat("x", maxName+1), strings.Repeat("é", maxName+1)} {
+	for _, name := range []string{
+		"", "  ", strings.Repeat("x", maxName+1), strings.Repeat("é", maxName+1), "Radio\x1b]52;c;x\a",
+		"FM\u202egnp", "caf\xe9",
+	} {
 		_, err = Add(ctx, db, name, "http://radio.example/c")
 		require.ErrorIs(t, err, ErrBadName)
 	}

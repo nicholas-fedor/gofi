@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -46,7 +45,7 @@ type Change struct {
 //     no station has, [ErrExists] for a new name another station has, or the write failure.
 func Update(ctx context.Context, db *store.Store, name string, change Change) (Station, error) {
 	change.Name = strings.TrimSpace(change.Name)
-	if change.Name == "" || utf8.RuneCountInString(change.Name) > maxName {
+	if !validName(change.Name) {
 		return Station{}, ErrBadName
 	}
 

@@ -238,6 +238,14 @@ func TestViewDrawsTheFrame(t *testing.T) {
 
 	m.Update(stateMsg(playback.State{}))
 	assert.Equal(t, "gofi", m.View().WindowTitle)
+
+	hostile := playback.State{
+		Queue:   []playback.Entry{{Item: playback.Item{Title: "Angel\a\x1b]52;c;cm0gLXJm\a"}, ID: 1}},
+		Current: 1, Status: playback.StatusPlaying,
+	}
+	m.Update(stateMsg(hostile))
+	assert.Equal(t, "Angel  ]52;c;cm0gLXJm  · gofi", m.View().WindowTitle,
+		"a title that would write the clipboard reaches the terminal as text")
 }
 
 // TestAppearance covers auto following the terminal background, a forced appearance ignoring

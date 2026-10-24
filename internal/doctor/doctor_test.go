@@ -144,6 +144,12 @@ func TestReport(t *testing.T) {
 	})
 	require.ErrorIs(t, err, ErrChecksFailed)
 	assert.Equal(t, "ok    audio output  44100 Hz\nFAIL  keyring       device busy\n", buf.String())
+
+	buf.Reset()
+
+	err = Report(&buf, []Check{{Name: "desktop", Detail: "notifications by dunst\x1b]52;c;x\a"}})
+	require.NoError(t, err)
+	assert.Equal(t, "ok  desktop  notifications by dunst ]52;c;x \n", buf.String(), "another program's text is made safe")
 }
 
 // TestReportWarn covers a warning showing as warn without failing the report.

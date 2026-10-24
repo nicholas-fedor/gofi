@@ -381,3 +381,15 @@ func TestWireSignatures(t *testing.T) {
 		assert.Equal(t, want, dbus.SignatureOf(value).String())
 	}
 }
+
+// TestToolTipIsPlain covers a title that would be markup in a host that reads it, such as
+// Plasma: its control characters go, and each < shows but starts no tag, while the lines stay.
+func TestToolTipIsPlain(t *testing.T) {
+	t.Parallel()
+
+	item := &tray{}
+	tip := item.toolTip("<a href=\"https://example.com\">Angel</a>\x1b\nMassive Attack")
+
+	assert.Equal(t, "<\u200ba href=\"https://example.com\">Angel<\u200b/a> \nMassive Attack", tip.Description)
+	assert.Equal(t, appCopy, tip.Title)
+}

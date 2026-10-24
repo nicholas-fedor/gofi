@@ -9,7 +9,8 @@ import (
 	"io"
 	"strings"
 	"text/tabwriter"
-	"unicode"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // Table writes rows whose columns line up, two spaces apart.
@@ -28,13 +29,13 @@ const columnGap = 2
 //
 // Parameters:
 //   - out: where the text goes.
-//   - format: the format.
+//   - layout: the format.
 //   - args: the values.
 //
 // Returns:
 //   - error: the write failure.
-func Line(out io.Writer, format string, args ...any) error {
-	_, err := io.WriteString(out, clean(fmt.Sprintf(format, args...), "\n\t"))
+func Line(out io.Writer, layout string, args ...any) error {
+	_, err := io.WriteString(out, format.Printable(fmt.Sprintf(layout, args...), "\n\t"))
 	if err != nil {
 		return fmt.Errorf("write result: %w", err)
 	}
@@ -78,28 +79,8 @@ func (t *Table) Row(cells ...string) {
 
 	safe := make([]string, 0, len(cells))
 	for _, cell := range cells {
-		safe = append(safe, clean(cell, ""))
+		safe = append(safe, format.Printable(cell, ""))
 	}
 
 	_, t.err = io.WriteString(t.writer, strings.Join(safe, "\t")+"\n")
-}
-
-// clean returns text with each control character, other than those in keep, replaced by a
-// space, and each byte that is not UTF-8 by U+FFFD. Escape sequences then reach the terminal
-// as text.
-//
-// Parameters:
-//   - text: the text.
-//   - keep: the control characters to leave as they are.
-//
-// Returns:
-//   - string: the text, safe to print.
-func clean(text, keep string) string {
-	return strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) && !strings.ContainsRune(keep, r) {
-			return ' '
-		}
-
-		return r
-	}, text)
 }
