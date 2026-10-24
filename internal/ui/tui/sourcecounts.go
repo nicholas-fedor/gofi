@@ -4,9 +4,6 @@
 package tui
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -137,48 +134,23 @@ func (vw *view) countKind() countKind {
 	}
 }
 
-// localCounts counts the albums of the local files, and their artists and tracks where their
-// browser lists them, with one row asked of each listing, which reports its size.
+// countsOf returns the counts a source's listings reported, by what they count, leaving out the
+// listings that reported no size.
 //
 // Parameters:
-//   - ctx: bounds the queries.
-//   - browser: the local files' browser.
+//   - totals: the listings' sizes.
 //
 // Returns:
-//   - map[countKind]int: how many of each kind the local files hold, for each listing that
-//     reported its size.
-//   - error: the failure to count one of them.
-func localCounts(ctx context.Context, browser sources.Browser) (map[countKind]int, error) {
+//   - map[countKind]int: how many of each kind the source holds, for each listing that reported
+//     its size.
+func countsOf(totals sources.Totals) map[countKind]int {
 	counts := make(map[countKind]int)
 
-	albums, err := browser.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sources.SortAdded})
-	if err != nil {
-		return nil, fmt.Errorf("count local albums: %w", err)
-	}
+	keepTotal(counts, kindAlbums, totals.Albums)
+	keepTotal(counts, kindArtists, totals.Artists)
+	keepTotal(counts, kindTracks, totals.Tracks)
 
-	keepTotal(counts, kindAlbums, albums.Total)
-
-	first := sources.ListQuery{Offset: 0, Limit: 1}
-
-	if lister, ok := browser.(sources.ArtistBrowser); ok {
-		artists, err := lister.Artists(ctx, first)
-		if err != nil {
-			return nil, fmt.Errorf("count local artists: %w", err)
-		}
-
-		keepTotal(counts, kindArtists, artists.Total)
-	}
-
-	if lister, ok := browser.(sources.TrackBrowser); ok {
-		tracks, err := lister.Tracks(ctx, first)
-		if err != nil {
-			return nil, fmt.Errorf("count local tracks: %w", err)
-		}
-
-		keepTotal(counts, kindTracks, tracks.Total)
-	}
-
-	return counts, nil
+	return counts
 }
 
 // keepTotal records a listing's size in counts, unless the listing did not report it.

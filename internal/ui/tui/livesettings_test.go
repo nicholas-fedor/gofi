@@ -164,35 +164,6 @@ func TestSettingsChangedReadsSources(t *testing.T) {
 	assert.True(t, ok, "the view reads its details again")
 }
 
-// TestReadInterface covers the ui settings the model starts with, as their defaults and as the
-// settings hold them after a change.
-func TestReadInterface(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, db.Close()) })
-
-	cfg := settings.New(db, settings.Builtin())
-
-	ui, err := readInterface(ctx, cfg)
-	require.NoError(t, err)
-	assert.Equal(t, interfaceSettings{theme: "gofi", appearance: theme.ModeAuto, coverArt: "auto", mouse: true}, ui)
-
-	for key, value := range map[string]string{
-		settings.ThemeKey: "nord", settings.AppearanceKey: theme.ModeLight, settings.CoverArtKey: "sixel", settings.MouseKey: "false",
-	} {
-		_, err = cfg.Set(ctx, key, []string{value})
-		require.NoError(t, err)
-	}
-
-	ui, err = readInterface(ctx, cfg)
-	require.NoError(t, err)
-	assert.Equal(t, interfaceSettings{theme: "nord", appearance: theme.ModeLight, coverArt: "sixel", mouse: false}, ui)
-}
-
 // TestRadioReload covers the Radio view listing the stations again after a gofi radio command
 // changed them, once it has listed them, and leaving the list to its first opening otherwise.
 func TestRadioReload(t *testing.T) {

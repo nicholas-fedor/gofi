@@ -4,11 +4,14 @@
 package stations
 
 import (
+	"context"
 	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // TestFindURL covers finding a station by its stream URL: the first station added with it,
@@ -57,4 +60,55 @@ func TestFindID(t *testing.T) {
 
 	_, err = FindID(ctx, nil, "1")
 	require.ErrorIs(t, err, ErrGone, "no database keeps no station")
+}
+
+// addingStations is an Adder that adds stations to a database, as the stations library does,
+// or fails with err.
+type addingStations struct {
+	// db is the database.
+	db *store.Store
+	// err is what each add fails with, or nil.
+	err error
+}
+
+// AddStation adds the station, or fails with err.
+func (a addingStations) AddStation(ctx context.Context, name, rawURL string, _ Details) error {
+	if a.err != nil {
+		return a.err
+	}
+
+	_, err := Add(ctx, a.db, name, rawURL)
+
+	return err
+}
+
+// TestKeep covers keeping a station found in a directory: one the user added already is found,
+// one they did not is added and found, nothing to add it with is ErrNoAdder, and an add that
+// fails says so.
+func TestKeep(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+
+	kept, err := Add(ctx, db, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3")
+	require.NoError(t, err)
+
+	var none Details
+	found, err := Keep(ctx, db, nil, &Entry{Name: "Groove Salad", URL: kept.URL}, none)
+	require.NoError(t, err)
+	assert.Equal(t, kept, found)
+
+	entry := Entry{Name: "Drone Zone", URL: "https://ice.somafm.com/dronezone-128-mp3"}
+
+	_, err = Keep(ctx, db, nil, &entry, none)
+	require.ErrorIs(t, err, ErrNoAdder)
+
+	_, err = Keep(ctx, db, addingStations{db: db, err: errFavorites}, &entry, none)
+	require.ErrorIs(t, err, errFavorites)
+
+	added, err := Keep(ctx, db, addingStations{db: db, err: nil}, &entry, none)
+	require.NoError(t, err)
+	assert.Equal(t, entry.URL, added.URL)
+	assert.Equal(t, entry.Name, added.Name)
 }

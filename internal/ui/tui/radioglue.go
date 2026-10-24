@@ -40,13 +40,6 @@ type StationEditor interface {
 	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
 }
 
-// stationAdder adds the stations the Radio view's Browse finds, through the Radio view's
-// editor.
-type stationAdder interface {
-	// AddStation adds a station with the details known of it.
-	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
-}
-
 // stationsChangedMsg tells the model that a gofi radio command changed the stations while the TUI
 // runs.
 type stationsChangedMsg struct{}
@@ -69,7 +62,7 @@ const (
 // stations of the Add station dialog, and the editor those of Browse and of the station dialogs.
 var (
 	_ StationEditor          = (*stations.Library)(nil)
-	_ stationAdder           = StationEditor(nil)
+	_ stations.Adder         = StationEditor(nil)
 	_ stationdialog.Adder    = StationEditor(nil)
 	_ stationdialog.Editor   = StationEditor(nil)
 	_ stationdialog.Remover  = StationEditor(nil)

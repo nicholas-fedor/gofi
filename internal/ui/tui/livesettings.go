@@ -20,18 +20,6 @@ type settingReader interface {
 	Get(ctx context.Context, key string) (settings.Value, error)
 }
 
-// interfaceSettings are the ui settings the model starts with.
-type interfaceSettings struct {
-	// theme is the ui.theme value.
-	theme string
-	// appearance is the ui.appearance value.
-	appearance string
-	// coverArt is the ui.cover_art value.
-	coverArt string
-	// mouse is the ui.mouse value.
-	mouse bool
-}
-
 // settingsChangedMsg reports that the settings changed, such as through gofi config set, which
 // the running gofi writes itself.
 type settingsChangedMsg struct {
@@ -210,41 +198,6 @@ func (m *Model) takePick(pick theme.Pick) {
 	default:
 		// The screen shows the pick already.
 	}
-}
-
-// readInterface reads the ui settings the model starts with.
-//
-// Parameters:
-//   - ctx: bounds the reads.
-//   - cfg: the settings.
-//
-// Returns:
-//   - interfaceSettings: the settings.
-//   - error: the first read that failed.
-func readInterface(ctx context.Context, cfg *settings.Settings) (interfaceSettings, error) {
-	none := interfaceSettings{theme: "", appearance: "", coverArt: "", mouse: false}
-
-	name, err := cfg.Get(ctx, settings.ThemeKey)
-	if err != nil {
-		return none, fmt.Errorf("read theme: %w", err)
-	}
-
-	appearance, err := cfg.Get(ctx, settings.AppearanceKey)
-	if err != nil {
-		return none, fmt.Errorf("read appearance: %w", err)
-	}
-
-	mouse, err := cfg.Bool(ctx, settings.MouseKey)
-	if err != nil {
-		return none, fmt.Errorf("read mouse: %w", err)
-	}
-
-	coverArt, err := cfg.Get(ctx, settings.CoverArtKey)
-	if err != nil {
-		return none, fmt.Errorf("read cover art: %w", err)
-	}
-
-	return interfaceSettings{theme: name.Text, appearance: appearance.Text, coverArt: coverArt.Text, mouse: mouse}, nil
 }
 
 // reopenTab lists the active source again in the open Artists or Tracks view, after a source

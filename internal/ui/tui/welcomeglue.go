@@ -54,35 +54,6 @@ type welcomeDismissedMsg struct {
 	err error
 }
 
-// welcomeDue reports whether the first run shows at startup: while ui.first_run is on and gofi
-// has no music folders and no servers.
-//
-// Parameters:
-//   - ctx: bounds the settings reads.
-//   - cfg: the settings.
-//   - lineup: the sources, the local files first, then the servers.
-//
-// Returns:
-//   - bool: whether the first run shows.
-//   - error: the settings failure.
-func welcomeDue(ctx context.Context, cfg *settings.Settings, lineup []Source) (bool, error) {
-	if len(lineup) > 1 {
-		return false, nil
-	}
-
-	on, err := cfg.Bool(ctx, settings.FirstRunKey)
-	if err != nil {
-		return false, fmt.Errorf("read %s: %w", settings.FirstRunKey, err)
-	}
-
-	folders, err := cfg.Paths(ctx, settings.LibraryPathsKey)
-	if err != nil {
-		return false, fmt.Errorf("read %s: %w", settings.LibraryPathsKey, err)
-	}
-
-	return on && len(folders) == 0, nil
-}
-
 // countWelcome counts the audio files of the Welcome dialog's folder, as it opens.
 //
 // Returns:

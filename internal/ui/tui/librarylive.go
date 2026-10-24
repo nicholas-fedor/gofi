@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -52,9 +53,12 @@ func (m *Model) countLocal() tea.Cmd {
 	browser := src.Browser
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		counts, err := localCounts(ctx, browser)
+		totals, err := sources.CountListings(ctx, browser)
+		if err != nil {
+			return localCountMsg{err: fmt.Errorf("count local files: %w", err), counts: nil}
+		}
 
-		return localCountMsg{err: err, counts: counts}
+		return localCountMsg{err: nil, counts: countsOf(totals)}
 	})
 }
 

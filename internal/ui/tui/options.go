@@ -247,16 +247,20 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		opts.Log.Warn().Err(err).Msg("some imported themes did not load")
 	}
 
-	ui, err := readInterface(ctx, opts.Settings)
+	ui, err := opts.Settings.Interface(ctx)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // settings errors already say what failed.
 	}
 
 	listed := opts.Connections.sources(ctx, opts.Store, opts.Settings, &opts.Log)
 
-	welcome, err := welcomeDue(ctx, opts.Settings, listed)
-	if err != nil {
-		return nil, err
+	// The first run shows only while gofi has no servers, the local files alone listed.
+	welcome := false
+	if len(listed) <= 1 {
+		welcome, err = opts.Settings.FirstRunDue(ctx)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // settings errors already say what failed.
+		}
 	}
 
 	cfg := &modelOptions{
@@ -264,9 +268,9 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		Subsonic: opts.Subsonic, Jellyfin: opts.Jellyfin, Plex: opts.Plex, YouTube: nil, SoundCloud: nil,
 		Secrets: opts.Secrets, ThemeFiles: opts.ThemeFiles, Setup: opts.Library, Covers: opts.Covers,
 		Store: opts.Store, FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,
-		Theme: ui.theme, Appearance: ui.appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.coverArt,
+		Theme: ui.Theme, Appearance: ui.Appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.CoverArt,
 		Output: opts.Output, Sources: listed, Playlists: opts.Playlists, Favorites: opts.Favorites,
-		History: opts.History, Themes: themes, Mouse: ui.mouse, Welcome: welcome, Stop: opts.Stop,
+		History: opts.History, Themes: themes, Mouse: ui.Mouse, Welcome: welcome, Stop: opts.Stop,
 	}
 
 	// A model without a manager of a kind offers none of its dialogs.

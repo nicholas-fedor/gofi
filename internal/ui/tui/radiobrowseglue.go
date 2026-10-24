@@ -6,21 +6,15 @@ package tui
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse"
 )
-
-// errNoAdder is returned for a station Browse found that the favorites cannot keep, because
-// nothing adds it to the stations first.
-var errNoAdder = errors.New("nothing adds stations")
 
 // newBrowseView returns the Radio view's Browse of a model: it asks the model's directory, notes
 // its plays with the model's picks, adds its stations through the model's station editor, and
@@ -145,14 +139,14 @@ func (m *Model) favoriteFound() tea.Cmd {
 
 	entry, details := stations.Listed(&found)
 
-	var adder stationAdder
+	var adder stations.Adder
 
 	if m.opts.Radio.Stations != nil {
 		adder = m.opts.Radio.Stations
 	}
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		station, err := keptStation(ctx, db, adder, &entry, details)
+		station, err := stations.Keep(ctx, db, adder, &entry, details)
 		fav := favorites.FromStation(&station)
 
 		switch {
@@ -164,48 +158,6 @@ func (m *Model) favoriteFound() tea.Cmd {
 			return toggled(ctx, lib, &fav)
 		}
 	})
-}
-
-// keptStation returns the station the user added with a stream address, adding it first when
-// the stations do not hold it.
-//
-// Parameters:
-//   - ctx: bounds the lookups and the add.
-//   - db: the database.
-//   - adder: adds the station, or nil.
-//   - entry: the station's name and stream address.
-//   - details: what the directory lists of the station.
-//
-// Returns:
-//   - stations.Station: the station.
-//   - error: [stations.ErrExists] for a name another station has, errNoAdder when nothing adds
-//     it, or the lookup or add failure.
-func keptStation(
-	ctx context.Context, db *store.Store, adder stationAdder, entry *stations.Entry, details stations.Details,
-) (stations.Station, error) {
-	station, err := stations.FindURL(ctx, db, entry.URL)
-
-	switch {
-	case err == nil:
-		return station, nil
-	case !errors.Is(err, stations.ErrNotAdded):
-		return stations.Station{}, fmt.Errorf("find station: %w", err)
-	case adder == nil:
-		return stations.Station{}, errNoAdder
-	default:
-	}
-
-	err = adder.AddStation(ctx, entry.Name, entry.URL, details)
-	if err != nil {
-		return stations.Station{}, fmt.Errorf("add station: %w", err)
-	}
-
-	station, err = stations.FindURL(ctx, db, entry.URL)
-	if err != nil {
-		return stations.Station{}, fmt.Errorf("find station: %w", err)
-	}
-
-	return station, nil
 }
 
 // browseClick hands a click to Browse when it hit one of Browse's zones, and gives the main panel

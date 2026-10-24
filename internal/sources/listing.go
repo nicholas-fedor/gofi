@@ -11,8 +11,6 @@ import (
 
 // ArtistBrowser is a [Browser] that also lists every artist of the source, one page at a time.
 // The TUI's Artists view asks for it, and a source that cannot list its artists leaves it out.
-//
-//nolint:iface // ArtistBrowser is a plug-in contract. Its implementers and consumers live in other packages.
 type ArtistBrowser interface {
 	// Artists returns one page of the source's album artists, sorted by name. A page shorter
 	// than q.Limit ends the listing, and an offset at or past the end returns an empty page.
@@ -30,8 +28,6 @@ type ArtistBrowser interface {
 
 // TrackBrowser is a [Browser] that also lists every track of the source, one page at a time.
 // The TUI's Tracks view asks for it, and a source that cannot list its tracks leaves it out.
-//
-//nolint:iface // TrackBrowser is a plug-in contract. Its implementers and consumers live in other packages.
 type TrackBrowser interface {
 	// Tracks returns one page of the source's playable tracks. A source that sorts them itself,
 	// as the local files do, sorts them by each track's own artist, the one a listed

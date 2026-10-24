@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"path/filepath"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -13,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
@@ -170,49 +168,6 @@ func TestWelcomeSkipKey(t *testing.T) {
 	assert.Nil(t, rig.model.view.welcome)
 	assert.Empty(t, rig.setup.kept)
 	assert.Contains(t, plainFrame(rig.model), "● Local")
-}
-
-// TestWelcomeDue covers when the first run shows at startup: with ui.first_run on, no music
-// folders and no servers, and not once a server, a folder, or the dismissal is there, nor when
-// the settings cannot be read.
-func TestWelcomeDue(t *testing.T) {
-	t.Parallel()
-
-	ctx := t.Context()
-
-	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
-	require.NoError(t, err)
-
-	cfg := settings.New(db, settings.Builtin())
-	alone := []Source{{Key: sources.LocalKey}}
-
-	due, err := welcomeDue(ctx, cfg, alone)
-	require.NoError(t, err)
-	assert.True(t, due)
-
-	due, err = welcomeDue(ctx, cfg, []Source{{Key: sources.LocalKey}, {Key: "navidrome:1"}})
-	require.NoError(t, err)
-	assert.False(t, due, "a server is there")
-
-	_, err = cfg.Set(ctx, settings.LibraryPathsKey, []string{t.TempDir()})
-	require.NoError(t, err)
-
-	due, err = welcomeDue(ctx, cfg, alone)
-	require.NoError(t, err)
-	assert.False(t, due, "a music folder is there")
-
-	require.NoError(t, cfg.Reset(ctx, settings.LibraryPathsKey))
-	_, err = cfg.Set(ctx, settings.FirstRunKey, []string{"false"})
-	require.NoError(t, err)
-
-	due, err = welcomeDue(ctx, cfg, alone)
-	require.NoError(t, err)
-	assert.False(t, due, "the first run was dismissed")
-
-	require.NoError(t, db.Close())
-
-	_, err = welcomeDue(ctx, cfg, alone)
-	require.Error(t, err)
 }
 
 // TestWelcomeDismissedLogged covers a dismissal that could not be kept being logged.

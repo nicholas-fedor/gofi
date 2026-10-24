@@ -5,7 +5,6 @@ package tui
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -27,9 +26,6 @@ type countedBrowser struct {
 	// albums, artists and tracks are the sizes the listings report.
 	albums, artists, tracks int
 }
-
-// errCount fails a count in the tests.
-var errCount = errors.New("index locked")
 
 // The counted browser lists albums, artists and tracks.
 var (
@@ -223,31 +219,15 @@ func TestForgetEveryCount(t *testing.T) {
 	}
 }
 
-// TestLocalCounts covers counting the local files: one row of each listing, each listing's size,
-// a listing that reports no size left out, a browser that lists albums alone counting those, and
-// a failure naming what it counted.
-func TestLocalCounts(t *testing.T) {
+// TestCountsOf covers the counts a source's listings reported, by what they count, with a
+// listing that reported no size left out.
+func TestCountsOf(t *testing.T) {
 	t.Parallel()
 
-	counts, err := localCounts(t.Context(), &countedBrowser{err: nil, failing: 0, albums: 1046, artists: 336, tracks: 8412})
-	require.NoError(t, err)
-	assert.Equal(t, map[countKind]int{kindAlbums: 1046, kindArtists: 336, kindTracks: 8412}, counts)
-
-	counts, err = localCounts(t.Context(), &countedBrowser{
-		err: nil, failing: 0, albums: 12, artists: 3, tracks: sources.TotalUnknown,
-	})
-	require.NoError(t, err)
-	assert.Equal(t, map[countKind]int{kindAlbums: 12, kindArtists: 3}, counts)
-
-	counts, err = localCounts(t.Context(), listingBrowser(sources.LocalKey, 2, 2))
-	require.NoError(t, err)
-	assert.Equal(t, map[countKind]int{kindAlbums: 2}, counts)
-
-	for kind, what := range map[countKind]string{kindAlbums: "albums", kindArtists: "artists", kindTracks: "tracks"} {
-		_, err = localCounts(t.Context(), &countedBrowser{err: errCount, failing: kind, albums: 1, artists: 1, tracks: 1})
-		require.ErrorIs(t, err, errCount)
-		assert.ErrorContains(t, err, "count local "+what)
-	}
+	assert.Equal(t, map[countKind]int{kindAlbums: 1046, kindArtists: 336, kindTracks: 8412},
+		countsOf(sources.Totals{Albums: 1046, Artists: 336, Tracks: 8412}))
+	assert.Equal(t, map[countKind]int{kindAlbums: 2},
+		countsOf(sources.Totals{Albums: 2, Artists: sources.TotalUnknown, Tracks: sources.TotalUnknown}))
 }
 
 // TestSidebarCountsFollowTheView covers the sidebar's counts following the open view through
