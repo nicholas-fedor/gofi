@@ -31,14 +31,22 @@ const (
 	pulseLatency = 100 * time.Millisecond
 	// pulseTimeout bounds each request to the sound server.
 	pulseTimeout = 5 * time.Second
+	// pulseStartTimeout bounds the wait for a new stream to start playing. Starting sends two
+	// requests, each bounded by pulseTimeout, before it waits on the sound server, so a start
+	// still waiting after this long waits on the server alone and its stream can be closed.
+	pulseStartTimeout = 3 * pulseTimeout
 	// pipeWire names PipeWire, which says so in its server name.
 	pipeWire = "PipeWire"
 	// pulseAudio names PulseAudio.
 	pulseAudio = "PulseAudio"
 )
 
-// errStreamLost is the failure of a device stream the sound server closed.
-var errStreamLost = errors.New("the sound server closed the stream")
+var (
+	// errStreamLost is the failure of a device stream the sound server closed.
+	errStreamLost = errors.New("the sound server closed the stream")
+	// errStartTimeout is the failure of a device stream the sound server did not start in time.
+	errStartTimeout = errors.New("the sound server did not start the stream")
+)
 
 var _ deviceStream = (*pulseStream)(nil)
 
@@ -79,7 +87,11 @@ func OpenFollowing(ctx context.Context, opts Options, src FrameSource) (*Followi
 			return nil, fmt.Errorf("open stream at %d Hz: %w", rate, openErr)
 		}
 
-		stream.Start()
+		if !within(stream.Start, pulseStartTimeout) {
+			stream.Close()
+
+			return nil, fmt.Errorf("start stream at %d Hz: %w", rate, errStartTimeout)
+		}
 
 		return &pulseStream{stream: stream, client: client}, nil
 	}
@@ -149,4 +161,36 @@ func serverName(client *pulse.Client) string {
 	}
 
 	return pulseAudio
+}
+
+// within runs start, which waits on the sound server with no timeout of its own, and waits for
+// it up to limit. A start that is still waiting then is left on its own goroutine, which the
+// library gives no way to end: it waits as long as the process runs. That is the cost of a sound
+// server that never starts a stream. The output then fails rather than trying again, so it
+// happens no more than twice: at a new rate, and again at the old one.
+//
+// Parameters:
+//   - start: the call that waits.
+//   - limit: how long to wait for it.
+//
+// Returns:
+//   - bool: whether start returned in time.
+func within(start func(), limit time.Duration) bool {
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		start()
+	}()
+
+	timer := time.NewTimer(limit)
+	defer timer.Stop()
+
+	select {
+	case <-done:
+		return true
+	case <-timer.C:
+		return false
+	}
 }
