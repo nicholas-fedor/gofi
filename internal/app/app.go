@@ -9,17 +9,20 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/nicholas-fedor/gofi/internal/process"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// Run executes the gofi command line and returns the process exit code. The root command builds
-// the player through play only when it runs without a subcommand, and gofi serve builds it
-// through serve.
+// Run hardens the process, then executes the gofi command line and returns the process exit
+// code. The root command builds the player through play only when it runs without a subcommand,
+// and gofi serve builds it through serve.
 //
 // Returns:
 //   - 0 on success, 1 when the command fails.
 func Run() int {
+	process.Harden()
+
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt, syscall.SIGTERM,
