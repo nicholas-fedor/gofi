@@ -59,13 +59,18 @@ const (
 	WarnUnknownLength
 )
 
+// maxSampleRate is the highest sample rate a stream may declare: twice DXD's 352.8 kHz and then
+// some, past any audio, so a malformed header's rate never sizes a resampler.
+const maxSampleRate = 768_000
+
 // ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
 var ErrUnsupportedCodec = errors.New("unsupported codec")
 
 // ErrNeedsFFmpeg is returned for a format only ffmpeg decodes when it is not used.
 var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run gofi doctor)")
 
-// errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate.
+// errInvalidSampleRate is returned by [Decode] when a stream declares no sample rate, or one
+// past the highest any audio uses.
 var errInvalidSampleRate = errors.New("invalid sample rate")
 
 // String returns the codec's short name.
@@ -152,7 +157,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, erro
 		return nil, err
 	}
 
-	if format.SampleRate <= 0 {
+	if !playsRate(int(format.SampleRate)) || format.NumChannels <= 0 {
 		_ = stream.Close()
 
 		return nil, fmt.Errorf("decode %s: %w", codec, errInvalidSampleRate)
@@ -200,6 +205,11 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 	case CodecVorbis:
 		stream, format, err = vorbis.Decode(src)
 	case CodecWAV:
+		src, err = checkWAV(src)
+		if err != nil {
+			return nil, beep.Format{}, err
+		}
+
 		stream, format, err = wav.Decode(src)
 	case CodecFFmpeg:
 		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrNeedsFFmpeg)
@@ -215,4 +225,15 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 	}
 
 	return stream, format, nil
+}
+
+// playsRate reports whether a stream's declared sample rate is one audio uses.
+//
+// Parameters:
+//   - rate: the rate in Hz.
+//
+// Returns:
+//   - bool: true from 1 Hz up to [maxSampleRate].
+func playsRate(rate int) bool {
+	return rate > 0 && rate <= maxSampleRate
 }
