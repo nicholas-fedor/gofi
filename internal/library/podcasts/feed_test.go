@@ -98,25 +98,29 @@ func TestParseFeedRefuses(t *testing.T) {
 }
 
 // TestCountTags covers counting the tags of a feed, with the tags inside CDATA sections and an
-// unclosed one left out.
+// unclosed one left out, and the items and entries among them.
 func TestCountTags(t *testing.T) {
 	t.Parallel()
 
-	for doc, want := range map[string]int{
-		"":                      0,
-		"<rss><channel/></rss>": 3,
-		"<d><![CDATA[<p>notes</p><b>x</b>]]></d>":   2,
-		"<d>a &lt; b</d>":                           2,
-		"<d><![CDATA[<p>never closed":               1,
-		"<a><![CDATA[]]><![CDATA[<x>]]></a><b></b>": 4,
+	for doc, want := range map[string][2]int{
+		"":                      {0, 0},
+		"<rss><channel/></rss>": {3, 0},
+		"<d><![CDATA[<p>notes</p><b>x</b>]]></d>":      {2, 0},
+		"<d>a &lt; b</d>":                              {2, 0},
+		"<d><![CDATA[<p>never closed":                  {1, 0},
+		"<a><![CDATA[]]><![CDATA[<x>]]></a><b></b>":    {4, 0},
+		"<item><title/></item><item\n a=\"1\"></item>": {5, 2},
+		"<entry/><items><itemx><![CDATA[<item>]]>":     {3, 1},
+		"<item": {1, 1},
 	} {
-		assert.Equal(t, want, countTags([]byte(doc)), doc)
+		tags, items := countTags([]byte(doc))
+		assert.Equal(t, want, [2]int{tags, items}, doc)
 	}
 }
 
 // TestFetchFeed covers fetching a feed: a first fetch sends no validators and keeps the ones the
 // server sends, a fetch with them back gets no feed when it has not changed, a feed over the
-// size or tag limit is refused, and so is a server that says a feed fetched without validators
+// size, tag or episode limit is refused, and so is a server that says a feed fetched without validators
 // did not change, since there is no feed to fall back on.
 func TestFetchFeed(t *testing.T) {
 	t.Parallel()
@@ -152,6 +156,16 @@ func TestFetchFeed(t *testing.T) {
 	_, err = fetchFeed(t.Context(), client, tags.URL, none, httpx.Redact)
 	require.ErrorIs(t, err, ErrNotFeed)
 	require.ErrorContains(t, err, "tags")
+
+	items := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`<rss><channel>`))
+		_, _ = w.Write(bytes.Repeat([]byte(`<item/>`), maxItems+1))
+	}))
+	t.Cleanup(items.Close)
+
+	_, err = fetchFeed(t.Context(), client, items.URL, none, httpx.Redact)
+	require.ErrorIs(t, err, ErrNotFeed)
+	require.ErrorContains(t, err, "episodes")
 
 	unchanged := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotModified)

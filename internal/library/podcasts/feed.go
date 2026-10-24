@@ -58,12 +58,19 @@ const (
 	// maxTags is the most tags a feed may hold. The parser keeps maps for every element it does
 	// not know, so a feed of tiny empty elements would take far more memory than its bytes. A
 	// feed of thousands of episodes holds a few hundred thousand tags.
-	maxTags = 1 << 20
+	maxTags = 512 << 10
+	// maxItems is the most episodes a feed may hold. The parser builds a whole item for each,
+	// which costs many times its tags, so a feed of tiny empty items would take hundreds of
+	// megabytes within maxTags.
+	maxItems = 25_000
 	// userAgent names gofi to feed servers.
 	userAgent = "gofi"
 	// acceptFeeds is the Accept header of a feed request.
 	acceptFeeds = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5"
 )
+
+// itemNameEnds are the bytes that can follow an element's name in its start tag.
+var itemNameEnds = []byte(">/ \t\r\n")
 
 var (
 	// ErrNotFeed is returned for an address that does not answer with a podcast feed.
@@ -163,7 +170,8 @@ func feedRequest(
 	return req, nil
 }
 
-// readFeed reads a feed's body, refusing one over [maxFeed] bytes or [maxTags] tags.
+// readFeed reads a feed's body, refusing one over [maxFeed] bytes, [maxTags] tags or
+// [maxItems] episodes.
 //
 // Parameters:
 //   - body: the response body.
@@ -182,8 +190,14 @@ func readFeed(body io.Reader, redact func(error) error) ([]byte, error) {
 		return nil, fmt.Errorf("%w: the feed is over %d bytes", ErrNotFeed, maxFeed)
 	}
 
-	if countTags(data) > maxTags {
+	tags, items := countTags(data)
+
+	switch {
+	case tags > maxTags:
 		return nil, fmt.Errorf("%w: the feed holds over %d tags", ErrNotFeed, maxTags)
+	case items > maxItems:
+		return nil, fmt.Errorf("%w: the feed holds over %d episodes", ErrNotFeed, maxItems)
+	default:
 	}
 
 	return data, nil
@@ -191,20 +205,22 @@ func readFeed(body io.Reader, redact func(error) error) ([]byte, error) {
 
 // countTags counts the tags of an XML document without parsing it: every "<" outside a CDATA
 // section, since text escapes its own. The show notes many feeds hold in CDATA sections cost the
-// parser nothing, so their tags are not counted.
+// parser nothing, so their tags are not counted. It counts the RSS items and Atom entries among
+// them too.
 //
 // Parameters:
 //   - body: the document.
 //
 // Returns:
-//   - int: the tags.
-func countTags(body []byte) int {
-	count := 0
-
+//   - tags: the tags.
+//   - items: the item and entry start tags.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func countTags(body []byte) (tags, items int) {
 	for {
 		at := bytes.IndexByte(body, '<')
 		if at < 0 {
-			return count
+			return tags, items
 		}
 
 		body = body[at:]
@@ -212,7 +228,7 @@ func countTags(body []byte) int {
 		if bytes.HasPrefix(body, []byte(cdataStart)) {
 			end := bytes.Index(body, []byte(cdataEnd))
 			if end < 0 {
-				return count
+				return tags, items
 			}
 
 			body = body[end+len(cdataEnd):]
@@ -220,10 +236,32 @@ func countTags(body []byte) int {
 			continue
 		}
 
-		count++
+		tags++
+
+		if startsItem(body) {
+			items++
+		}
 
 		body = body[1:]
 	}
+}
+
+// startsItem reports whether a tag is the start tag of an RSS item or an Atom entry.
+//
+// Parameters:
+//   - tag: the document from the tag's "<".
+//
+// Returns:
+//   - bool: whether the tag opens an item or an entry.
+func startsItem(tag []byte) bool {
+	for _, name := range []string{"<item", "<entry"} {
+		rest, ok := bytes.CutPrefix(tag, []byte(name))
+		if ok && (len(rest) == 0 || bytes.IndexByte(itemNameEnds, rest[0]) >= 0) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // parseFeed parses an RSS or Atom feed with its iTunes tags, keeping the items that have audio.

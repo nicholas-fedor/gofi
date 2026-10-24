@@ -93,15 +93,17 @@ func FuzzReadOPML(f *testing.F) {
 	})
 }
 
-// FuzzCountTags checks that the tag count of a feed never passes the count of its "<" bytes.
+// FuzzCountTags checks that the tag count of a feed never passes the count of its "<" bytes, and
+// the item count never passes the tag count.
 func FuzzCountTags(f *testing.F) {
 	for _, seed := range []string{"", "<a><![CDATA[<b>]]></a>", "<![CDATA[", "<<<", "]]><a>"} {
 		f.Add([]byte(seed))
 	}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		if tags := countTags(data); tags < 0 || tags > bytes.Count(data, []byte{'<'}) {
-			t.Fatalf("counted %d tags in %q", tags, data)
+		tags, items := countTags(data)
+		if tags < 0 || tags > bytes.Count(data, []byte{'<'}) || items < 0 || items > tags {
+			t.Fatalf("counted %d tags and %d items in %q", tags, items, data)
 		}
 	})
 }
