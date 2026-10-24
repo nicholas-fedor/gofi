@@ -11,12 +11,12 @@
 
 gofi is a terminal music player for any music source: local files, media servers, internet radio and streaming services such as YouTube, YouTube Music and Spotify. Every source plugs in through the same `sources.Source` contract, so new services are added without touching playback or the TUI. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Local files are indexed. Every other source is browsed live and searched in parallel. Credentials live only in the OS keyring (or an opt-in age file). The TUI is bubbletea v2, built to a locked Penpot design. Code lives under `internal/`, with no `pkg/` dir. `main.go` only calls `app.Run()`.
 
-| Need                   | See                                                        |
-|------------------------|------------------------------------------------------------|
-| UI design and tokens   | `design/README.md`                                         |
-| Go house style         | the Code Style section                                     |
-| Uber style guide       | `https://github.com/uber-go/guide/blob/master/style.md`    |
-| AdGuard Go rules       | `https://github.com/AdguardTeam/CodeGuidelines/blob/master/Go/Go.md` |
+| Need                 | See                                                                                              |
+|----------------------|--------------------------------------------------------------------------------------------------|
+| UI design and tokens | `design/README.md`                                                                               |
+| Go style             | [Code Style](#code-style), below                                                                 |
+| Uber style guide     | [uber-go/guide](https://github.com/uber-go/guide/blob/master/style.md)                           |
+| AdGuard Go rules     | [AdguardTeam/CodeGuidelines](https://github.com/AdguardTeam/CodeGuidelines/blob/master/Go/Go.md) |
 
 ---
 
@@ -140,7 +140,11 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 
 ## Code Style
 
-gofi follows its Go house style, which wins over the table below where they differ. gofi keeps three deliberate exceptions to it: settings live in SQLite rather than a YAML file, logging uses zerolog rather than slog, and the package layout stays as it is (`internal/ui/cli/cmd`, `internal/ui/cli/flags`, `internal/app/metadata`).
+The table below is gofi's Go style. Where it differs from the Uber and AdGuard guides, the table wins. Three choices are deliberate:
+
+- Settings live in SQLite, behind a typed registry, rather than in a YAML file.
+- Logging uses zerolog rather than slog.
+- The package layout stays as it is: `internal/ui/cli/cmd`, `internal/ui/cli/flags` and `internal/app/metadata`.
 
 | Rule                              | Detail                                                                                                                                     |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
