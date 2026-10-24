@@ -39,11 +39,11 @@ type streamOnly struct {
 func (streamOnly) Close() error { return nil }
 
 // fixture reads the named file from testdata, failing the test when it cannot.
-func fixture(t *testing.T, name string) []byte {
-	t.Helper()
+func fixture(tb testing.TB, name string) []byte {
+	tb.Helper()
 
 	data, err := os.ReadFile(filepath.Join("testdata", name))
-	require.NoError(t, err)
+	require.NoError(tb, err)
 
 	return data
 }
