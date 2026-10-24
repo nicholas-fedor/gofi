@@ -106,9 +106,10 @@ const (
 	statusOK = "ok"
 	// maxResponse bounds an API response body, which is JSON and never audio.
 	maxResponse = 64 << 20
-	// maxValues bounds the objects and arrays an API response may open. Real items take far
-	// more than 64 bytes each, while a body of empty objects would decode each 3 bytes into a
-	// whole item.
+	// maxValues bounds the objects and arrays an API response may open, since a body of empty
+	// objects would decode each 3 bytes into a whole item. Real items take far more than 64
+	// bytes each. getPlaylist and getArtists answer with the whole list, and an OpenSubsonic
+	// song opens about ten, so the bound leaves room for a playlist of 100,000 songs.
 	maxValues = maxResponse / 64
 )
 
