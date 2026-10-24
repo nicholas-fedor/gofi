@@ -25,11 +25,17 @@ const (
 	idleTimeout = 90 * time.Second
 	// keepAlive is the TCP keep-alive interval.
 	keepAlive = 30 * time.Second
+	// idlePerHost is how many idle connections are kept to each host, for the requests a
+	// source sends at once, such as a search's.
+	idlePerHost = 8
+	// maxHeaderBytes bounds a response's headers, far past what a server sends.
+	maxHeaderBytes = 64 << 10
 	// APITimeout bounds one API call, for callers to apply with their context.
 	APITimeout = 30 * time.Second
 )
 
 // NewClient returns an HTTP client for remote sources. TLS certificates are always verified.
+// The player builds one and hands it to every source, so they share its connections.
 //
 // Returns:
 //   - *[http.Client]: the client.
@@ -37,12 +43,14 @@ func NewClient() *http.Client {
 	dialer := &net.Dialer{Timeout: dialTimeout, KeepAlive: keepAlive}
 
 	transport := &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
-		DialContext:           dialer.DialContext,
-		TLSHandshakeTimeout:   tlsTimeout,
-		ResponseHeaderTimeout: headerTimeout,
-		IdleConnTimeout:       idleTimeout,
-		ForceAttemptHTTP2:     true,
+		Proxy:                  http.ProxyFromEnvironment,
+		DialContext:            dialer.DialContext,
+		TLSHandshakeTimeout:    tlsTimeout,
+		ResponseHeaderTimeout:  headerTimeout,
+		IdleConnTimeout:        idleTimeout,
+		MaxIdleConnsPerHost:    idlePerHost,
+		MaxResponseHeaderBytes: maxHeaderBytes,
+		ForceAttemptHTTP2:      true,
 	}
 
 	return &http.Client{Transport: transport, CheckRedirect: nil, Jar: nil, Timeout: 0}

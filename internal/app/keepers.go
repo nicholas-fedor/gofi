@@ -7,7 +7,6 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -62,7 +61,7 @@ func newKeepers(
 	log *zerolog.Logger,
 ) *keepers {
 	creds := secrets.NewHolder(srcs.creds, sess.SecretsWithoutPrompt, sess.KeepSecretsInFile)
-	client := httpx.NewClient()
+	client := srcs.http
 	keep := &keepers{
 		accounts: accounts.NewManager(&accounts.ManagerOptions{
 			Registry: srcs.registry, Queue: ctrl, Creds: creds, HTTP: client, DB: sess.Store, Settings: sess.Settings,

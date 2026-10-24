@@ -5,6 +5,7 @@ package app
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/rs/zerolog"
 
@@ -47,6 +48,8 @@ type playerSources struct {
 	picks *stations.Picks
 	// connector builds the music servers.
 	connector accounts.Connector
+	// http is the HTTP client the sources and the keepers share, with its connections.
+	http *http.Client
 	// conns are the music servers and the YouTube and SoundCloud sources the user added.
 	conns tui.Connections
 }
@@ -68,28 +71,30 @@ func registerSources(
 	ctx context.Context, sess *session.Session, connector accounts.Connector, log *zerolog.Logger,
 ) *playerSources {
 	titles, streams, registry := radio.NewTitles(), radio.NewStreams(), sources.NewRegistry()
+	client := httpx.NewClient()
 
 	// The radio source reads the report boxes on the controller's goroutine, so it takes them
 	// before the controller runs.
-	stationSource := radio.NewSource(httpx.NewClient(), titles)
+	stationSource := radio.NewSource(client, titles)
 	stationSource.UseStreams(streams)
 
 	registry.Register(sources.LocalKey, &local.Source{})
 	registry.Register(sources.RadioKey, stationSource)
 
-	conns, creds := connector.Start(ctx, sess.Store, sess.SecretsOnTerminal, registry, httpx.NewClient(), log)
-	client, links := httpx.NewClient(), youtube.NewLinkHolder()
+	conns, creds := connector.Start(ctx, sess.Store, sess.SecretsOnTerminal, registry, client, log)
+	links := youtube.NewLinkHolder()
 	videos := youtube.Register(ctx, sess.Store, registry, &youtube.RegisterOptions{
 		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
 	}, log)
 	tracks := soundcloud.Register(ctx, sess.Store, registry, creds, client, log)
 	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
-		Creds: creds, OpenNow: sess.SecretsOnTerminal, OpenLater: sess.SecretsWithoutPrompt, HTTP: httpx.NewClient(),
+		Creds: creds, OpenNow: sess.SecretsOnTerminal, OpenLater: sess.SecretsWithoutPrompt, HTTP: client,
 	}, log)
 
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links, titles: titles, streams: streams,
 		directory: browser.NewDefault(metadata.GetInfo().Version), picks: stations.NewPicks(),
 		conns: tui.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks}, connector: connector,
+		http: client,
 	}
 }
