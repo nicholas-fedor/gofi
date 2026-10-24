@@ -79,7 +79,7 @@ func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) erro
 
 	checks = append(checks,
 		CheckAudio(ctx, probes.Audio, current.rate),
-		CheckFFmpeg(),
+		CheckFFmpeg(ctx),
 		CheckDesktop(ctx, probes.Desktop),
 		CheckKeyring(ctx, probes.Keyring, current.backend),
 	)

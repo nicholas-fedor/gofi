@@ -20,12 +20,15 @@ import (
 )
 
 // FFmpeg decodes the formats gofi has no native decoder for by running ffmpeg, which turns
-// them into float stereo samples at a fixed rate.
+// them into float stereo samples at a fixed rate. It converts rates with the SoX resampler when
+// ffmpeg was built with it.
 type FFmpeg struct {
 	// path is the ffmpeg executable.
 	path string
 	// rate is the sample rate ffmpeg produces.
 	rate int
+	// soxr reports whether ffmpeg converts rates with the SoX resampler.
+	soxr bool
 }
 
 // FFmpeg tuning.
@@ -40,6 +43,10 @@ const (
 	pipeProtocols = "pipe"
 	// waitDelay bounds waiting for ffmpeg's pipes after it is killed.
 	waitDelay = time.Second
+	// soxrProbeTimeout bounds the run that tells whether ffmpeg has the SoX resampler.
+	soxrProbeTimeout = 5 * time.Second
+	// soxrPrecision is the SoX resampler's precision in bits, its very high quality setting.
+	soxrPrecision = 28
 )
 
 var (
@@ -51,21 +58,26 @@ var (
 	durationLine = regexp.MustCompile(`Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)`)
 )
 
-// FindFFmpeg looks for ffmpeg on the PATH.
+// FindFFmpeg looks for ffmpeg on the PATH, and whether it was built with the SoX resampler.
 //
 // Parameters:
+//   - ctx: bounds the run that looks for the SoX resampler.
 //   - rate: the sample rate ffmpeg should produce, usually the output rate.
 //
 // Returns:
 //   - *FFmpeg: the decoder.
 //   - error: [ErrNoFFmpeg] when ffmpeg is not on the PATH.
-func FindFFmpeg(rate int) (*FFmpeg, error) {
+func FindFFmpeg(ctx context.Context, rate int) (*FFmpeg, error) {
 	path, err := exec.LookPath("ffmpeg")
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNoFFmpeg, err)
 	}
 
-	return &FFmpeg{path: path, rate: rate}, nil
+	ff := &FFmpeg{path: path, rate: rate, soxr: false}
+
+	ff.soxr = ff.hasSoxr(ctx)
+
+	return ff, nil
 }
 
 // Decode starts decoding src. A file is read by path, so formats that keep their index at the
@@ -147,6 +159,44 @@ func (f *FFmpeg) Length(ctx context.Context, path string) (time.Duration, error)
 //   - string: the path.
 func (f *FFmpeg) Path() string {
 	return f.path
+}
+
+// Soxr reports whether ffmpeg converts rates with the SoX resampler.
+//
+// Returns:
+//   - bool: true when ffmpeg was built with it.
+func (f *FFmpeg) Soxr() bool {
+	return f.soxr
+}
+
+// hasSoxr tells whether ffmpeg was built with the SoX resampler, by converting a moment of
+// silence with it. Its help names the resampler either way.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//
+// Returns:
+//   - bool: whether the conversion ran.
+func (f *FFmpeg) hasSoxr(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, soxrProbeTimeout)
+	defer cancel()
+
+	//nolint:gosec // The path is ffmpeg from the PATH, and the arguments are fixed.
+	cmd := exec.CommandContext(ctx, f.path,
+		"-hide_banner", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+		"-t", "0.01", "-af", f.resampleFilter(), "-f", "null", "-")
+
+	cmd.WaitDelay = waitDelay
+
+	return cmd.Run() == nil
+}
+
+// resampleFilter returns the filter that converts to the output rate with the SoX resampler.
+//
+// Returns:
+//   - string: the filter.
+func (f *FFmpeg) resampleFilter() string {
+	return fmt.Sprintf("aresample=%d:resampler=soxr:precision=%d", f.rate, soxrPrecision)
 }
 
 // clockLength turns the parts of an ffmpeg "Duration: h:mm:ss.ss" line into a length.

@@ -33,7 +33,7 @@ func TestScanFFmpegFormats(t *testing.T) {
 	assert.Zero(t, res.Added, "without ffmpeg the file is skipped")
 	assert.Zero(t, res.Failed)
 
-	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}

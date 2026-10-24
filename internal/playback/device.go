@@ -79,7 +79,7 @@ func OpenDevice(ctx context.Context, opts *DeviceOptions) (*Controller, Devices,
 
 	engine := audio.NewEngine(rate)
 
-	ff, err := audio.FindFFmpeg(rate)
+	ff, err := audio.FindFFmpeg(ctx, rate)
 	if err == nil {
 		opts.Sources.UseFFmpeg(ff)
 	}

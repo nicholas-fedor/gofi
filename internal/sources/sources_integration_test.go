@@ -129,7 +129,7 @@ func TestRegistryOpenFFmpeg(t *testing.T) {
 	_, err := registry.Open(t.Context(), &item)
 	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)
 
-	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}

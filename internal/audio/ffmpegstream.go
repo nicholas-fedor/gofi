@@ -216,7 +216,14 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 		args = append(args, "-ss", strconv.FormatFloat(offset, 'f', 3, 64))
 	}
 
-	args = append(args, "-i", input, "-vn", "-f", "f32le", "-ac", "2", "-ar", strconv.Itoa(s.ff.rate), "pipe:1")
+	args = append(args, "-i", input, "-vn")
+
+	// The filter names the rate, or ffmpeg converts to -ar with its own resampler first.
+	if s.ff.soxr {
+		args = append(args, "-af", s.ff.resampleFilter())
+	}
+
+	args = append(args, "-f", "f32le", "-ac", "2", "-ar", strconv.Itoa(s.ff.rate), "pipe:1")
 
 	//nolint:gosec // The path is ffmpeg from the PATH, and the arguments are fixed.
 	cmd := exec.CommandContext(ctx, s.ff.path, args...)

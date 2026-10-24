@@ -167,7 +167,7 @@ func TestOpenAAC(t *testing.T) {
 		require.NoError(t, stream.Body.Close())
 	}
 
-	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}

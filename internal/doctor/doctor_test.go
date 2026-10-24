@@ -121,8 +121,8 @@ func TestReportWarn(t *testing.T) {
 // TestCheckFFmpeg covers ffmpeg found on the PATH, and a warning when it is missing. It sets the
 // environment, so it does not run in parallel.
 func TestCheckFFmpeg(t *testing.T) {
-	if _, err := audio.FindFFmpeg(audio.DefaultSampleRate); err == nil {
-		check := CheckFFmpeg()
+	if _, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate); err == nil {
+		check := CheckFFmpeg(t.Context())
 		require.NoError(t, check.Err)
 		assert.NotEmpty(t, check.Detail)
 		assert.Empty(t, check.Warn)
@@ -130,7 +130,7 @@ func TestCheckFFmpeg(t *testing.T) {
 
 	t.Setenv("PATH", t.TempDir())
 
-	check := CheckFFmpeg()
+	check := CheckFFmpeg(t.Context())
 	require.NoError(t, check.Err)
 	assert.Contains(t, check.Warn, "not installed")
 }

@@ -98,12 +98,16 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 }
 
 // CheckFFmpeg reports whether ffmpeg is installed for the formats gofi has no native decoder
-// for. Without it gofi still plays MP3, FLAC, Vorbis and WAV, so its absence is a warning.
+// for, and whether it converts rates with the SoX resampler. Without it gofi still plays MP3,
+// FLAC, Vorbis and WAV, so its absence is a warning.
+//
+// Parameters:
+//   - ctx: bounds the run that looks for the SoX resampler.
 //
 // Returns:
 //   - Check: the result.
-func CheckFFmpeg() Check {
-	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+func CheckFFmpeg(ctx context.Context) Check {
+	ff, err := audio.FindFFmpeg(ctx, audio.DefaultSampleRate)
 	if err != nil {
 		return Check{
 			Err: nil, Name: "ffmpeg", Detail: "",
@@ -111,7 +115,12 @@ func CheckFFmpeg() Check {
 		}
 	}
 
-	return Check{Err: nil, Name: "ffmpeg", Detail: ff.Path(), Warn: ""}
+	detail := ff.Path()
+	if ff.Soxr() {
+		detail += ", resamples with soxr"
+	}
+
+	return Check{Err: nil, Name: "ffmpeg", Detail: detail, Warn: ""}
 }
 
 // Report writes one line per check and returns [ErrChecksFailed] when any failed.

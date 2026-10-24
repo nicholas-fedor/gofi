@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -33,7 +34,7 @@ const testFFmpegRate = 44100
 func ffmpegOrSkip(t *testing.T) *FFmpeg {
 	t.Helper()
 
-	ff, err := FindFFmpeg(testFFmpegRate)
+	ff, err := FindFFmpeg(t.Context(), testFFmpegRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -219,8 +220,64 @@ func TestFFmpegFailures(t *testing.T) {
 func TestFindFFmpegMissing(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
-	_, err := FindFFmpeg(testFFmpegRate)
+	_, err := FindFFmpeg(t.Context(), testFFmpegRate)
 	require.ErrorIs(t, err, ErrNoFFmpeg)
+}
+
+// TestFindFFmpegSoxr covers telling whether ffmpeg has the SoX resampler from whether a
+// conversion through it runs, with stand-ins for ffmpeg that succeed and fail. It sets the
+// environment, so it does not run in parallel.
+func TestFindFFmpegSoxr(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-ins are shell scripts")
+	}
+
+	for _, tc := range []struct {
+		name string
+		exit string
+		want bool
+	}{
+		{name: "with soxr", exit: "0", want: true},
+		{name: "without soxr", exit: "1", want: false},
+	} {
+		dir := t.TempDir()
+		script := "#!/bin/sh\nexit " + tc.exit + "\n"
+
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "ffmpeg"), []byte(script), 0o700))
+		t.Setenv("PATH", dir)
+
+		ff, err := FindFFmpeg(t.Context(), testFFmpegRate)
+		require.NoError(t, err, tc.name)
+		assert.Equal(t, tc.want, ff.Soxr(), tc.name)
+	}
+}
+
+// TestFFmpegResamples covers a 44.1 kHz file decoding at 96 kHz, through the SoX resampler
+// where ffmpeg has it and through ffmpeg's own resampler otherwise.
+func TestFFmpegResamples(t *testing.T) {
+	t.Parallel()
+
+	found := ffmpegOrSkip(t)
+	path := makeAudio(t, found, "tone.m4a")
+
+	for _, soxr := range []bool{true, false} {
+		if soxr && !found.Soxr() {
+			continue
+		}
+
+		ff := &FFmpeg{path: found.path, rate: 96_000, soxr: soxr}
+
+		file, err := os.Open(path)
+		require.NoError(t, err)
+
+		dec, err := ff.Decode(t.Context(), file)
+		require.NoError(t, err)
+
+		frames, peak := drainPeak(dec)
+		assert.InDelta(t, 96_000, frames, 96_000/10, "soxr %t", soxr)
+		assert.Greater(t, peak, 0.05, "soxr %t", soxr)
+		require.NoError(t, dec.Stream.Close())
+	}
 }
 
 // TestClockLength covers parts of a duration line that do not parse.

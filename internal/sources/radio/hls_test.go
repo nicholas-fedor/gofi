@@ -287,7 +287,7 @@ func TestHLSStationReconnects(t *testing.T) {
 func TestHLSThroughFFmpeg(t *testing.T) {
 	t.Parallel()
 
-	ff, err := audio.FindFFmpeg(audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}
