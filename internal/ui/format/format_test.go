@@ -111,3 +111,15 @@ func TestLength(t *testing.T) {
 	assert.Equal(t, "2:31", Length(2*time.Minute+31*time.Second))
 	assert.Equal(t, "1:02:03", Length(time.Hour+2*time.Minute+3*time.Second))
 }
+
+// TestListLength covers the lengths the command line's lists show, under and over an hour, and
+// an unknown one as -.
+func TestListLength(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "-", ListLength(0))
+	assert.Equal(t, "-", ListLength(-time.Second))
+	assert.Equal(t, "0:09", ListLength(9*time.Second))
+	assert.Equal(t, "3:05", ListLength(3*time.Minute+5*time.Second))
+	assert.Equal(t, "1:02:03", ListLength(time.Hour+2*time.Minute+3*time.Second))
+}

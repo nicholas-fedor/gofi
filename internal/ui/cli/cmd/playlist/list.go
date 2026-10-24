@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // listPlaylists writes one line per playlist: its name, how many entries it holds, their total
@@ -36,7 +37,7 @@ func listPlaylists(ctx context.Context, out io.Writer, sess *session.Session) er
 	table := output.NewTable(out)
 
 	for i := range all {
-		table.Row(all[i].Name, tracks(all[i].Count), lengthText(all[i].Duration),
+		table.Row(all[i].Name, tracks(all[i].Count), format.ListLength(all[i].Duration),
 			"updated "+all[i].Updated.Format(time.DateOnly))
 	}
 

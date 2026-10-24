@@ -203,7 +203,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 		}
 
 		item.Ref = string(ref)
-		item.Gain = playback.NewGain(nullable(gain[0]), nullable(gain[1]), nullable(gain[2]), nullable(gain[3]))
+		item.Gain = playback.NewGain(store.GainColumns(gain))
 		item.Duration = time.Duration(durationMS) * time.Millisecond
 		saved.Items = append(saved.Items, item)
 		playPos = append(playPos, pos)
@@ -451,19 +451,4 @@ func changed(a, b *playback.State) bool {
 //   - [sql.NullFloat64]: value, or NULL when it is not known.
 func nullFloat(value float64, known bool) sql.NullFloat64 {
 	return sql.NullFloat64{Float64: value, Valid: known}
-}
-
-// nullable returns a nullable column's value.
-//
-// Parameters:
-//   - value: the column.
-//
-// Returns:
-//   - *float64: the value, or nil for NULL.
-func nullable(value sql.NullFloat64) *float64 {
-	if !value.Valid {
-		return nil
-	}
-
-	return &value.Float64
 }

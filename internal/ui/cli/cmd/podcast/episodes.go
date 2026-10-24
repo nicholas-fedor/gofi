@@ -47,7 +47,7 @@ func listEpisodes(ctx context.Context, out io.Writer, sess *session.Session, nam
 	for i := range episodes {
 		episode := &episodes[i]
 
-		table.Row(strconv.Itoa(i+1), dateText(episode.Published), lengthText(episode.Duration),
+		table.Row(strconv.Itoa(i+1), dateText(episode.Published), format.ListLength(episode.Duration),
 			progressText(episode), episode.Title)
 	}
 

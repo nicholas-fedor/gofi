@@ -41,12 +41,11 @@ func themesDir(rootFlags *root.Flags) (string, error) {
 //   - []*theme.Theme: the themes.
 //   - error: the built-in themes' failure, or the report's.
 func loadThemes(errOut io.Writer, themesDir string) ([]*theme.Theme, error) {
-	builtin, err := theme.Builtin()
-	if err != nil {
+	themes, err := theme.LoadAll(themesDir)
+	if themes == nil {
 		return nil, err //nolint:wrapcheck // theme errors already say what failed.
 	}
 
-	kept, err := theme.LoadDir(themesDir, builtin)
 	if err != nil {
 		writeErr := output.Line(errOut, "gofi: some kept themes did not load: %v\n", err)
 		if writeErr != nil {
@@ -54,5 +53,5 @@ func loadThemes(errOut io.Writer, themesDir string) ([]*theme.Theme, error) {
 		}
 	}
 
-	return append(builtin, kept...), nil
+	return themes, nil
 }

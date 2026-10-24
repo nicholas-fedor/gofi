@@ -169,7 +169,7 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 		track.Path = string(path)
 		track.ModTime = time.Unix(0, mtime)
 		track.Duration = time.Duration(duration) * time.Millisecond
-		track.Gain = playback.NewGain(nullable(gain[0]), nullable(gain[1]), nullable(gain[2]), nullable(gain[3]))
+		track.Gain = playback.NewGain(store.GainColumns(gain))
 		tracks = append(tracks, track)
 	}
 

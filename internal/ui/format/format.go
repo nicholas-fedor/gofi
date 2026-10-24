@@ -143,6 +143,21 @@ func Length(length time.Duration) string {
 	return Clock(length)
 }
 
+// ListLength formats a length as the command line's lists show it, or - when it is unknown.
+//
+// Parameters:
+//   - length: the length, or 0 or less when unknown.
+//
+// Returns:
+//   - string: the length as [Clock] shows it, such as 4:05, or -.
+func ListLength(length time.Duration) string {
+	if length <= 0 {
+		return "-"
+	}
+
+	return Clock(length)
+}
+
 // AlbumLength formats an album's length as its total minutes and seconds, however many minutes
 // there are, as the album list and the album detail show it.
 //

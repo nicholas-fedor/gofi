@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // showPlaylist writes a playlist's name, size and length, then one line per entry: its
@@ -53,8 +54,8 @@ func showPlaylist(ctx context.Context, out io.Writer, sess *session.Session, nam
 		note = fmt.Sprintf(", %d unavailable", unavailable)
 	}
 
-	err = output.Line(out, "%s: %s, %s%s\n", playlist.Name, tracks(playlist.Count), lengthText(playlist.Duration),
-		note)
+	err = output.Line(out, "%s: %s, %s%s\n", playlist.Name, tracks(playlist.Count),
+		format.ListLength(playlist.Duration), note)
 	if err != nil || len(page.Items) == 0 {
 		return err
 	}
@@ -78,7 +79,7 @@ func writeEntries(out io.Writer, entries []playlists.Entry) error {
 
 		cells := []string{
 			strconv.Itoa(entry.Position + 1), entry.Item.Title, entry.Item.Artist, entry.Item.Album,
-			lengthText(entry.Item.Duration),
+			format.ListLength(entry.Item.Duration),
 		}
 
 		// An entry that plays ends at its length, so no line ends in spaces.

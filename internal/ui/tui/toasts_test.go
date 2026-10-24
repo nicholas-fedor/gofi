@@ -6,8 +6,6 @@ package tui
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -259,27 +257,4 @@ func TestSignInToasts(t *testing.T) {
 		loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
 	})
 	assert.Nil(t, cmd, "a server that still needs signing in to is not warned of again")
-}
-
-// TestShortenHome covers a path in the home directory shown from ~/, and paths outside it, such
-// as one whose start only looks like the home directory's, shown as they are.
-func TestShortenHome(t *testing.T) {
-	t.Parallel()
-
-	home, err := os.UserHomeDir()
-	require.NoError(t, err)
-
-	tests := map[string]string{
-		filepath.Join(home, ".config", "gofi", "themes", "exported", "nord.toml"): "~/.config/gofi/themes/exported/nord.toml",
-		home + "-other/nord.toml": home + "-other/nord.toml",
-		"/elsewhere/nord.toml":    "/elsewhere/nord.toml",
-	}
-
-	for path, want := range tests {
-		t.Run(want, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, want, shortenHome(path))
-		})
-	}
 }

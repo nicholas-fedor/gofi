@@ -53,7 +53,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *sources.Play) error {
 		return struct{}{}, server.Scrobble(callCtx, key)
 	})
 
-	return unknownTrack(err)
+	return sources.UnknownTrack(err, ErrNotFound)
 }
 
 // ReportStopped clears the track from playing now on the server, through a timeline report.
@@ -91,7 +91,7 @@ func (s *server) timeline(ctx context.Context, play *sources.Play, state string)
 		return struct{}{}, server.Timeline(callCtx, key, state, play.Length)
 	})
 
-	return unknownTrack(err)
+	return sources.UnknownTrack(err, ErrNotFound)
 }
 
 // trackKey returns the rating key of the play's track. A track's Ref is its file's part key,
@@ -203,20 +203,4 @@ func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
 	default:
 		return nil, "", err
 	}
-}
-
-// unknownTrack marks a play report the server refused because it does not have the song, so the
-// report is not tried again.
-//
-// Parameters:
-//   - err: the report's failure, or nil.
-//
-// Returns:
-//   - error: err, wrapped with [sources.ErrUnknownTrack] when Plex has no such track.
-func unknownTrack(err error) error {
-	if errors.Is(err, ErrNotFound) {
-		return fmt.Errorf("%w: %w", sources.ErrUnknownTrack, err)
-	}
-
-	return err
 }

@@ -318,18 +318,3 @@ func gainArgs(gain *playback.Gain) []any {
 		sql.NullFloat64{Float64: gain.AlbumPeak, Valid: gain.AlbumPeakKnown},
 	}
 }
-
-// nullable returns a nullable column's value.
-//
-// Parameters:
-//   - value: the column.
-//
-// Returns:
-//   - *float64: the value, or nil for NULL.
-func nullable(value sql.NullFloat64) *float64 {
-	if !value.Valid {
-		return nil
-	}
-
-	return &value.Float64
-}

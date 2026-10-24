@@ -189,14 +189,10 @@ func TestEditRunning(t *testing.T) {
 	assert.Equal(t, 1, playlist.Count)
 }
 
-// TestLengthText covers the lengths the lists show, under and over an hour, and an unknown one,
-// and the counts of tracks.
-func TestLengthText(t *testing.T) {
+// TestTracks covers the counts of tracks the lists show.
+func TestTracks(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "3:05", lengthText(3*time.Minute+5*time.Second))
-	assert.Equal(t, "1:02:03", lengthText(time.Hour+2*time.Minute+3*time.Second))
-	assert.Equal(t, "-", lengthText(0))
 	assert.Equal(t, "1 track", tracks(1))
 	assert.Equal(t, "1,046 tracks", tracks(1046))
 }

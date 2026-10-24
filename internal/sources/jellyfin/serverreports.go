@@ -45,7 +45,7 @@ func (s *server) ReportPlaying(ctx context.Context, play *sources.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return unknownTrack(s.client.ReportProgress(ctx, play.Ref, play.Position))
+	return sources.UnknownTrack(s.client.ReportProgress(ctx, play.Ref, play.Position), ErrNotFound)
 }
 
 // ReportPlayed marks the item played for the user, at the time the play started, which adds
@@ -61,7 +61,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *sources.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return unknownTrack(s.client.MarkPlayed(ctx, s.userID, play.Ref, play.At))
+	return sources.UnknownTrack(s.client.MarkPlayed(ctx, s.userID, play.Ref, play.At), ErrNotFound)
 }
 
 // ReportStopped clears the item from playing now on the server, with where it stopped, which
@@ -77,7 +77,7 @@ func (s *server) ReportStopped(ctx context.Context, play *sources.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return unknownTrack(s.client.ReportStopped(ctx, play.Ref, play.Position))
+	return sources.UnknownTrack(s.client.ReportStopped(ctx, play.Ref, play.Position), ErrNotFound)
 }
 
 // cover turns a cover art download into the cover a source returns, telling an album without
@@ -100,20 +100,4 @@ func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
 	default:
 		return nil, "", err
 	}
-}
-
-// unknownTrack marks a play report the server refused because it does not have the item, so the
-// report is not tried again.
-//
-// Parameters:
-//   - err: the report's failure, or nil.
-//
-// Returns:
-//   - error: err, wrapped with [sources.ErrUnknownTrack] when the server has no such item.
-func unknownTrack(err error) error {
-	if errors.Is(err, ErrNotFound) {
-		return fmt.Errorf("%w: %w", sources.ErrUnknownTrack, err)
-	}
-
-	return err
 }

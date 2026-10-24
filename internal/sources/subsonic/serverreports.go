@@ -47,7 +47,7 @@ func (s *server) ReportPlaying(ctx context.Context, play *sources.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return unknownTrack(s.client.NowPlaying(ctx, play.Ref))
+	return sources.UnknownTrack(s.client.NowPlaying(ctx, play.Ref), ErrNotFound)
 }
 
 // ReportPlayed adds one to the song's play count, at the time the play started.
@@ -62,7 +62,7 @@ func (s *server) ReportPlayed(ctx context.Context, play *sources.Play) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
-	return unknownTrack(s.client.Scrobble(ctx, play.Ref, play.At))
+	return sources.UnknownTrack(s.client.Scrobble(ctx, play.Ref, play.At), ErrNotFound)
 }
 
 // ReportStopped sends nothing, because a Subsonic server shows a song as playing now only for a
@@ -94,20 +94,4 @@ func cover(img httpx.Image, err error) (io.ReadCloser, string, error) {
 	default:
 		return nil, "", err
 	}
-}
-
-// unknownTrack marks a play report the server refused because it does not have the song, so the
-// report is not tried again.
-//
-// Parameters:
-//   - err: the report's failure, or nil.
-//
-// Returns:
-//   - error: err, wrapped with [sources.ErrUnknownTrack] when the server has no such song.
-func unknownTrack(err error) error {
-	if errors.Is(err, ErrNotFound) {
-		return fmt.Errorf("%w: %w", sources.ErrUnknownTrack, err)
-	}
-
-	return err
 }

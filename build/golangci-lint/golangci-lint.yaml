@@ -3767,6 +3767,8 @@ linters:
         # accounts.Manager hands back the accounts and secrets errors, which say what failed, and the
         # errors of the kind's own calls it makes.
         - accounts.Manager).
+        # sources.UnknownTrack marks a server's own report failure, which already says what failed.
+        - sources.UnknownTrack(
       # An array of strings that specify regular expressions of signatures to ignore.
       # Default: []
       # ignore-sig-regexps:

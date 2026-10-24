@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -291,7 +292,7 @@ func (m *Model) landThemeExported(msg *settingsview.ExportedMsg) tea.Cmd {
 		return m.view.toasts.Push(toast.Error, toastExportFailedTitle, toast.LogBody)
 	}
 
-	body := canvas.FitTail(shortenHome(msg.Path), toast.BodyWidth)
+	body := canvas.FitTail(format.HomePath(msg.Path), toast.BodyWidth)
 
 	return m.view.toasts.Push(toast.Info, toastExportedTitle+msg.Name, body)
 }

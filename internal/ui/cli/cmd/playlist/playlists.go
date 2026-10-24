@@ -6,7 +6,6 @@ package playlist
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -41,9 +40,6 @@ type sessionPlaylists struct {
 	// db is the session's database, whose saved queue an add takes from.
 	db *store.Store
 }
-
-// unknown stands for a length that is not known.
-const unknown = "-"
 
 var (
 	// The running gofi keeps the playlists.
@@ -179,19 +175,4 @@ func withKeeper(ctx context.Context, dataDir string, fn func(ctx context.Context
 //   - string: such as 1 track or 12 tracks.
 func tracks(n int) string {
 	return format.Count(n, "track", "tracks")
-}
-
-// lengthText shows a length as the lists show it.
-//
-// Parameters:
-//   - length: the length.
-//
-// Returns:
-//   - string: the length as [format.Clock] shows it, or - when it is unknown.
-func lengthText(length time.Duration) string {
-	if length <= 0 {
-		return unknown
-	}
-
-	return format.Clock(length)
 }

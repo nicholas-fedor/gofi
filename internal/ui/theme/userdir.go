@@ -34,6 +34,27 @@ var (
 	ErrTooLarge = errors.New("theme file is too large")
 )
 
+// LoadAll returns the themes to choose from: the built-in ones, then the ones kept in dir, as
+// LoadDir reads them. A kept file that does not load is left out, and its failure returned with
+// the themes, for the caller to report.
+//
+// Parameters:
+//   - dir: the themes directory.
+//
+// Returns:
+//   - []*Theme: the themes, the built-in ones first, or nil when the built-in ones do not load.
+//   - error: the built-in themes' failure, the kept files' failures joined, or nil.
+func LoadAll(dir string) ([]*Theme, error) {
+	builtin, err := Builtin()
+	if err != nil {
+		return nil, err
+	}
+
+	kept, err := LoadDir(dir, builtin)
+
+	return append(builtin, kept...), err
+}
+
 // LoadDir reads the themes kept in dir: each gofi TOML file there, whose ID is its file name.
 // A directory that is not there holds none. A file that does not parse, or whose ID a built-in
 // theme or a family has, is left out, and its failure returned with the themes read.

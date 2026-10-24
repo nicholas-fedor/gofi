@@ -138,3 +138,25 @@ func TestReplaceDir(t *testing.T) {
 	_, err = ReplaceDir(filepath.Join(blocked, "themes"), th)
 	require.Error(t, err)
 }
+
+// TestLoadAll covers the themes to choose from: the built-in set first, then the ones the themes
+// directory keeps, a file that is no theme left out with its failure returned, and a directory
+// that is not there holding none.
+func TestLoadAll(t *testing.T) {
+	t.Parallel()
+
+	builtin, err := Builtin()
+	require.NoError(t, err)
+
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "broken.toml"), []byte("not = [a theme"), 0o600))
+
+	themes, err := LoadAll(dir)
+	require.Error(t, err)
+	assert.Len(t, themes, len(builtin))
+	assert.Equal(t, builtin[0].ID, themes[0].ID)
+
+	themes, err = LoadAll(filepath.Join(dir, "none"))
+	require.NoError(t, err)
+	assert.Len(t, themes, len(builtin))
+}

@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	themeeditordialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeeditor"
@@ -173,7 +174,7 @@ func (m *Model) landThemeSaved(msg *themeeditordialog.SavedMsg) tea.Cmd {
 	}
 
 	pushed := m.view.toasts.Push(toast.Info, toastSavedTitle+msg.Saved.Name,
-		canvas.FitTail(shortenHome(msg.Path), toast.BodyWidth))
+		canvas.FitTail(format.HomePath(msg.Path), toast.BodyWidth))
 
 	m.opts.Themes = theme.With(m.opts.Themes, msg.Saved)
 

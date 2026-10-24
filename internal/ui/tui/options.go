@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/rs/zerolog"
 
@@ -237,9 +238,13 @@ var (
 func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	changes := opts.Settings.Changes(ctx)
 
-	themes, err := loadThemes(opts.Hooks.Dirs.Themes(), &opts.Log)
+	themes, err := theme.LoadAll(opts.Hooks.Dirs.Themes())
+	if themes == nil {
+		return nil, fmt.Errorf("load themes: %w", err)
+	}
+
 	if err != nil {
-		return nil, err
+		opts.Log.Warn().Err(err).Msg("some imported themes did not load")
 	}
 
 	ui, err := readInterface(ctx, opts.Settings)
