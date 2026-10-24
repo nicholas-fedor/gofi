@@ -37,12 +37,16 @@ const (
 	dirMode = 0o700
 	// readConns bounds the read pool. Reads are short, so a few connections are enough.
 	readConns = 4
+	// hardenParams are on every connection. Defensive mode refuses the statements that can
+	// corrupt a database, such as writes to its schema, and trusted_schema(0) keeps a schema
+	// changed outside gofi from running functions with side effects in its views and triggers.
+	hardenParams = "&_defensive=1&_pragma=trusted_schema(0)"
 	// writerParams configures the writer connection. _txlock=immediate makes every transaction
 	// take the write lock up front, so concurrent writers wait instead of failing to upgrade.
 	writerParams = "_busy_timeout=5000&_journal_mode=WAL&_synchronous=NORMAL&_foreign_keys=1" +
-		"&_txlock=immediate"
+		"&_txlock=immediate" + hardenParams
 	// readerParams configures the read pool. query_only turns accidental writes into errors.
-	readerParams = "_busy_timeout=5000&_foreign_keys=1&_query_only=1"
+	readerParams = "_busy_timeout=5000&_foreign_keys=1&_query_only=1" + hardenParams
 )
 
 // embedded holds gofi's own schema migrations.

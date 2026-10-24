@@ -71,6 +71,41 @@ func TestReadPoolRejectsWrites(t *testing.T) {
 	require.Error(t, err)
 }
 
+// TestHardened covers the settings on every connection: the readers and the writer trust no
+// schema, and the writer refuses to write the schema itself, as defensive mode does, even with
+// writable_schema on.
+func TestHardened(t *testing.T) {
+	t.Parallel()
+
+	s, err := Open(t.Context(), awkwardPath(t), Options{})
+	require.NoError(t, err)
+
+	defer s.Close()
+
+	var trusted int
+
+	require.NoError(t, s.Read().QueryRowContext(t.Context(), "PRAGMA trusted_schema").Scan(&trusted))
+	assert.Zero(t, trusted, "the readers trust no schema")
+
+	err = s.Write(t.Context(), func(tx *sql.Tx) error {
+		scanErr := tx.QueryRowContext(t.Context(), "PRAGMA trusted_schema").Scan(&trusted)
+		if scanErr != nil {
+			return scanErr
+		}
+
+		_, execErr := tx.ExecContext(t.Context(), "PRAGMA writable_schema = ON")
+		if execErr != nil {
+			return execErr
+		}
+
+		_, execErr = tx.ExecContext(t.Context(), "UPDATE sqlite_schema SET sql = sql WHERE name = 'settings'")
+
+		return execErr
+	})
+	require.Error(t, err, "defensive mode refuses a write to the schema")
+	assert.Zero(t, trusted, "the writer trusts no schema")
+}
+
 // TestWrite covers Write committing a successful transaction and rolling back one
 // whose callback returns an error, which Write passes back.
 func TestWrite(t *testing.T) {
