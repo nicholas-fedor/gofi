@@ -63,12 +63,8 @@ type Engine struct {
 	mu         sync.Mutex
 }
 
-const (
-	// chunkFrames bounds how many frames are produced per lock hold on the audio goroutine.
-	chunkFrames = 1024
-	// resampleQuality is how many points each side of a frame the resampler interpolates over.
-	resampleQuality = 4
-)
+// chunkFrames bounds how many frames are produced per lock hold on the audio goroutine.
+const chunkFrames = 1024
 
 var (
 	// ErrNotSeekable is returned by [Engine.Seek] for a track that cannot seek.

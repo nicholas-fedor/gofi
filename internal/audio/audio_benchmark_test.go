@@ -179,12 +179,22 @@ func BenchmarkDecode(b *testing.B) {
 }
 
 // BenchmarkResample measures the resampler the engine puts before a track whose rate differs
-// from the output's, filling one device read of 4,096 frames at 44.1 kHz.
+// from the output's, filling one device read of 4,096 frames: down from high resolution rates,
+// and up from CD audio.
 func BenchmarkResample(b *testing.B) {
-	for _, from := range []beep.SampleRate{48_000, 96_000} {
-		b.Run(fmt.Sprintf("from=%d", from), func(b *testing.B) {
+	for _, rates := range [][2]beep.SampleRate{
+		{48_000, 44_100},
+		{96_000, 44_100},
+		{192_000, 44_100},
+		{192_000, 96_000},
+		{44_100, 96_000},
+		{44_100, 192_000},
+	} {
+		from, to := rates[0], rates[1]
+
+		b.Run(fmt.Sprintf("from=%d/to=%d", from, to), func(b *testing.B) {
 			track, _ := seqTrack(1, 1<<40, int(from))
-			resampled := newResampler(from, DefaultSampleRate, track.dec.Stream)
+			resampled := newResampler(from, to, track.dec.Stream)
 			samples := make([][2]float64, 4096)
 
 			b.SetBytes(int64(len(samples)) * bytesPerFrame)
