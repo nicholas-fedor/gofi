@@ -5,6 +5,7 @@ package oauth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -186,7 +187,10 @@ func (l *Listener) Wait(ctx context.Context, state string) (secrets.Secret, erro
 }
 
 // handler answers the browser: the redirect path once, with the outcome sent on got, and 404
-// for any other path, such as the favicon the browser asks for.
+// for any other path, such as the favicon the browser asks for. Only a request that brings the
+// sign-in's state ends the sign-in. Another program on this computer can reach the address too,
+// as can an old browser tab, so a request that brings another state or none gets the failure
+// page and the wait goes on.
 //
 // Parameters:
 //   - state: the sign-in's state.
@@ -214,8 +218,8 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 
 		result := callback{err: nil, code: secrets.Secret{}}
 
-		err := req.ParseForm()
-		if err != nil {
+		parseErr := req.ParseForm()
+		if parseErr != nil {
 			result.err = fmt.Errorf("%w: the browser's request does not parse", ErrNoCode)
 		} else {
 			result.code, result.err = Values(req.Form, state)
@@ -233,6 +237,8 @@ func (l *Listener) handler(state string, got chan<- callback) http.Handler {
 		//nolint:errcheck // The page is a courtesy to the browser, and the outcome stands without it.
 		_, _ = io.WriteString(resp, page)
 
-		once.Do(func() { got <- result })
+		if parseErr == nil && !errors.Is(result.err, ErrState) {
+			once.Do(func() { got <- result })
+		}
 	})
 }

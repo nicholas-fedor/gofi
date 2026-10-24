@@ -114,9 +114,10 @@ func TestListenerWait(t *testing.T) {
 	require.NoError(t, ln.Close(), "closing again does nothing")
 }
 
-// TestListenerRefuses covers a request on the redirect path that brings another state, which
-// ends the wait with ErrState and a page that names no reason, a posted redirect that brings
-// the code in its form, and a wait whose context ends first.
+// TestListenerRefuses covers a request on the redirect path that brings another state or none.
+// It gets a page that names no reason, and the wait goes on to the request that brings the
+// sign-in's state. It also covers a posted redirect that brings the code in its form, and a
+// wait whose context ends first.
 func TestListenerRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -128,7 +129,22 @@ func TestListenerRefuses(t *testing.T) {
 	status, page := visit(t, http.MethodGet, ln.Redirect().String()+"?code=c&state=OTHER&error_description=evil", nil)
 	assert.Equal(t, http.StatusBadRequest, status)
 	assert.NotContains(t, page, "evil")
-	require.ErrorIs(t, (<-got).err, ErrState)
+
+	status, _ = visit(t, http.MethodGet, ln.Redirect().String()+"?error=access_denied", nil)
+	assert.Equal(t, http.StatusBadRequest, status)
+
+	select {
+	case early := <-got:
+		require.FailNow(t, "a request of another sign-in ended the wait", "%v", early.err)
+	default:
+	}
+
+	status, _ = visit(t, http.MethodGet, ln.Redirect().String()+"?code=c1&state=STATE1", nil)
+	assert.Equal(t, http.StatusOK, status)
+
+	first := <-got
+	require.NoError(t, first.err)
+	assert.Equal(t, "c1", first.code.Reveal())
 
 	posted, err := Listen(t.Context(), "127.0.0.1:0")
 	require.NoError(t, err)
