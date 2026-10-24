@@ -27,6 +27,12 @@ var extensions = map[string]string{
 	"audio/x-m4a":     ".m4a",
 	"audio/opus":      ".opus",
 	"audio/webm":      ".webm",
+	"audio/aiff":      ".aiff",
+	"audio/x-aiff":    ".aiff",
+	"audio/ape":       ".ape",
+	"audio/x-ape":     ".ape",
+	"audio/wavpack":   ".wv",
+	"audio/x-wavpack": ".wv",
 }
 
 // AudioExtension returns the file extension for an audio media type, so a stream can be

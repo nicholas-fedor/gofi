@@ -43,7 +43,7 @@ How gofi opens a song partway through depends on the server and on the file:
 
 When a seek is not possible, the TUI leaves the position where it was, and `gofi seek` prints `gofi: seek: track is not seekable`.
 
-Jellyfin streams FLAC, MP3, WAV and Ogg Vorbis as they are, and transcodes every other format to MP3 at 320 kbps for playback too. Navidrome and other Subsonic servers, and Plex, send the original file.
+Jellyfin streams FLAC, MP3, WAV and Ogg Vorbis as they are. While ffmpeg is installed, it also streams ALAC, AAC, AIFF, Monkey's Audio, WavPack and other Ogg codecs as they are. It transcodes any other format to MP3 at 320 kbps for playback too. Navidrome and other Subsonic servers, and Plex, send the original file.
 
 ## Podcasts
 

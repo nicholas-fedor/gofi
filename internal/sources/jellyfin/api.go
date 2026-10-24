@@ -142,9 +142,15 @@ type systemInfo struct {
 	Version string `json:"Version"`
 }
 
-// streamContainers lists the formats gofi decodes, for the server to send as they are. The
-// server transcodes anything else to MP3.
-const streamContainers = "flac,mp3,wav,ogg|vorbis"
+// The formats the server sends as they are. It transcodes anything else to MP3.
+const (
+	// streamContainers lists the formats gofi decodes itself.
+	streamContainers = "flac,mp3,wav,ogg|vorbis"
+	// ffmpegContainers adds the formats ffmpeg decodes, while it is installed: Ogg of any codec,
+	// MP4 audio such as ALAC and AAC, AIFF, Monkey's Audio and WavPack. The server matches any of
+	// the names an item's container goes by.
+	ffmpegContainers = "flac,mp3,wav,ogg,m4a,mp4,mov,aif,aiff,ape,wv"
+)
 
 // Unit conversions of the values the server sends.
 const (
@@ -212,19 +218,20 @@ func (c *Client) Info(ctx context.Context) (Info, error) {
 	return Info{Name: info.ServerName, Version: info.Version}, nil
 }
 
-// Stream opens a song's audio. Formats gofi decodes come as they are, and the server
+// Stream opens a song's audio. Formats in containers come as they are, and the server
 // transcodes the rest to MP3.
 //
 // Parameters:
 //   - ctx: bounds the whole stream, so it must outlive the read.
 //   - userID: the user playing the song.
 //   - id: the item ID.
+//   - containers: the formats to send as they are.
 //
 // Returns:
 //   - *Stream: the stream, which the caller closes.
 //   - error: the request failure.
-func (c *Client) Stream(ctx context.Context, userID, id string) (*Stream, error) {
-	query := c.universalQuery(userID)
+func (c *Client) Stream(ctx context.Context, userID, id, containers string) (*Stream, error) {
+	query := c.universalQuery(userID, containers)
 
 	//nolint:bodyclose // The caller closes the stream.
 	resp, err := c.do(ctx, http.MethodGet, universalPath(id), query, nil)
@@ -243,30 +250,32 @@ func (c *Client) Stream(ctx context.Context, userID, id string) (*Stream, error)
 //   - ctx: bounds the whole stream, so it must outlive the read.
 //   - userID: the user playing the song.
 //   - id: the item ID.
+//   - containers: the formats to send as they are, as Stream asked.
 //   - first: the first byte.
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, whose body the caller closes.
 //   - error: the request failure.
-func (c *Client) StreamFrom(ctx context.Context, userID, id string, first int64) (*http.Response, error) {
+func (c *Client) StreamFrom(ctx context.Context, userID, id, containers string, first int64) (*http.Response, error) {
 	header := http.Header{"Accept": {anyType}, "Range": {httpx.RangeHeader(first, -1)}}
 
-	return c.send(ctx, http.MethodGet, universalPath(id), c.universalQuery(userID), nil, header)
+	return c.send(ctx, http.MethodGet, universalPath(id), c.universalQuery(userID, containers), nil, header)
 }
 
-// universalQuery returns the query of the universal audio endpoint, which sends the formats gofi
-// decodes as they are and transcodes the rest to MP3.
+// universalQuery returns the query of the universal audio endpoint, which sends the formats in
+// containers as they are and transcodes the rest to MP3.
 //
 // Parameters:
 //   - userID: the user playing the song.
+//   - containers: the formats to send as they are.
 //
 // Returns:
 //   - [url.Values]: the query.
-func (c *Client) universalQuery(userID string) url.Values {
+func (c *Client) universalQuery(userID, containers string) url.Values {
 	return url.Values{
 		"UserId":               {userID},
 		"DeviceId":             {c.deviceID},
-		"Container":            {streamContainers},
+		"Container":            {containers},
 		"TranscodingContainer": {"mp3"},
 		"TranscodingProtocol":  {"http"},
 		"AudioCodec":           {"mp3"},

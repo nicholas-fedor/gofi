@@ -16,6 +16,7 @@ func TestAudioExtension(t *testing.T) {
 
 	for contentType, want := range map[string]string{
 		"audio/flac": ".flac", "Audio/MPEG; charset=binary": ".mp3", "application/ogg": ".ogg", "audio/wave": ".wav",
+		"audio/x-aiff": ".aiff", "audio/x-ape": ".ape", "audio/x-wavpack": ".wv",
 	} {
 		ext, ok := AudioExtension(contentType)
 		assert.True(t, ok, contentType)

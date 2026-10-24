@@ -103,6 +103,45 @@ func TestSourceOpen(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
+// TestSourceOpenWithFFmpeg covers the formats the server sends as they are while ffmpeg is
+// installed, such as WavPack, and the formats gofi decodes alone once ffmpeg is gone again.
+func TestSourceOpenWithFFmpeg(t *testing.T) {
+	t.Parallel()
+
+	var (
+		mu         sync.Mutex
+		containers []string
+	)
+
+	server := fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		containers = append(containers, r.URL.Query().Get("Container"))
+		mu.Unlock()
+
+		w.Header().Set("Content-Type", "audio/x-wavpack")
+		_, _ = w.Write([]byte("wvpk"))
+	})
+	source := NewSource(newClient(t, server, testToken), testUserID)
+
+	source.UseFFmpeg(true)
+
+	stream, err := source.Open(t.Context(), "s1")
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, "s1.wv", stream.Name)
+
+	source.UseFFmpeg(false)
+
+	stream, err = source.Open(t.Context(), "s1")
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	assert.Equal(t, []string{ffmpegContainers, streamContainers}, containers)
+}
+
 // TestItemAdded covers reading when the server added an item, in the seven fractional digits
 // Jellyfin sends, and the zero time for a missing or malformed date.
 func TestItemAdded(t *testing.T) {
@@ -217,11 +256,11 @@ func TestStreamFrom(t *testing.T) {
 	client, err := New(server.URL, testDevice, secrets.New(testToken), httpx.NewClient())
 	require.NoError(t, err)
 
-	opened, err := client.Stream(t.Context(), testUserID, "s1")
+	opened, err := client.Stream(t.Context(), testUserID, "s1", streamContainers)
 	require.NoError(t, err)
 	require.NoError(t, opened.Body.Close())
 
-	resp, err := client.StreamFrom(t.Context(), testUserID, "s1", 4)
+	resp, err := client.StreamFrom(t.Context(), testUserID, "s1", streamContainers, 4)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = resp.Body.Close() })

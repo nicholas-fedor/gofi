@@ -38,6 +38,14 @@ type Source interface {
 	Open(ctx context.Context, ref string) (*Stream, error)
 }
 
+// FFmpegUser is a source whose streams depend on whether ffmpeg is installed, such as a server
+// that sends the formats only ffmpeg decodes as they are, and transcodes them otherwise. The
+// registry tells it as it registers, and again whenever ffmpeg is set.
+type FFmpegUser interface {
+	// UseFFmpeg says whether ffmpeg decodes the formats gofi has no native decoder for.
+	UseFFmpeg(found bool)
+}
+
 // Registry maps source names to sources and opens queue items for playback. It is safe for
 // concurrent use, so a server the user adds while gofi runs registers beside the controller's
 // opens.
@@ -99,12 +107,17 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 	return audio.NewLive(ctx, feed, &redialer{redial: stream.Redial, ff: ff}), nil
 }
 
-// Register adds src under name, replacing any source with the same name.
+// Register adds src under name, replacing any source with the same name. A source that is an
+// [FFmpegUser] learns whether ffmpeg is installed.
 func (r *Registry) Register(name string, src Source) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	r.sources[name] = src
+
+	if user, ok := src.(FFmpegUser); ok {
+		user.UseFFmpeg(r.ffmpeg != nil)
+	}
 }
 
 // UseFFmpeg decodes the formats gofi has no native decoder for, such as AAC and Opus, through
@@ -114,6 +127,12 @@ func (r *Registry) UseFFmpeg(ff *audio.FFmpeg) {
 	defer r.mu.Unlock()
 
 	r.ffmpeg = ff
+
+	for _, src := range r.sources {
+		if user, ok := src.(FFmpegUser); ok {
+			user.UseFFmpeg(ff != nil)
+		}
+	}
 }
 
 // lookup returns the source named name and the ffmpeg decoder.

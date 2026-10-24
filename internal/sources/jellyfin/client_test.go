@@ -76,7 +76,7 @@ func TestStatusErrors(t *testing.T) {
 	_, _, err = client.Albums(ctx, testUserID, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortAdded})
 	require.ErrorIs(t, err, ErrNotFound)
 
-	_, err = client.Stream(ctx, testUserID, "s1")
+	_, err = client.Stream(ctx, testUserID, "s1", streamContainers)
 	require.ErrorIs(t, err, ErrBadResponse)
 
 	server.Close()

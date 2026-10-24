@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -20,12 +21,17 @@ type Source struct {
 	client *Client
 	// userID is the user whose songs play.
 	userID string
+	// ffmpeg reports whether ffmpeg is installed, so the formats it decodes come as they are.
+	ffmpeg atomic.Bool
 }
 
 // ErrUnknownFormat is returned for a stream whose media type gofi cannot decode.
 var ErrUnknownFormat = errors.New("unknown audio format")
 
-var _ sources.Source = (*Source)(nil)
+var (
+	_ sources.Source     = (*Source)(nil)
+	_ sources.FFmpegUser = (*Source)(nil)
+)
 
 // NewSource returns a source that plays userID's songs from client's server.
 //
@@ -36,7 +42,7 @@ var _ sources.Source = (*Source)(nil)
 // Returns:
 //   - *Source: the source.
 func NewSource(client *Client, userID string) *Source {
-	return &Source{client: client, userID: userID}
+	return &Source{client: client, userID: userID, ffmpeg: atomic.Bool{}}
 }
 
 // Open streams a song.
@@ -49,7 +55,9 @@ func NewSource(client *Client, userID string) *Source {
 //   - *sources.Stream: the stream, read ahead, named so its extension gives the codec.
 //   - error: [ErrUnknownFormat], or the stream failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
-	stream, err := s.client.Stream(ctx, s.userID, ref)
+	containers := s.containers()
+
+	stream, err := s.client.Stream(ctx, s.userID, ref, containers)
 	if err != nil {
 		return nil, err
 	}
@@ -62,11 +70,32 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
-		return s.client.StreamFrom(ctx, s.userID, ref, first)
+		return s.client.StreamFrom(ctx, s.userID, ref, containers, first)
 	}
 	body := httpx.NewResuming(ctx, stream.Body, 0, refetch)
 
 	return &sources.Stream{
 		Body: httpx.NewReadAhead(body, httpx.ReadAheadFor(ext)), Redial: nil, Name: ref + ext, Start: 0, Length: 0,
 	}, nil
+}
+
+// UseFFmpeg says whether ffmpeg is installed. While it is, the server sends the formats ffmpeg
+// decodes as they are, such as ALAC and WavPack, rather than transcoding them to MP3.
+//
+// Parameters:
+//   - found: whether ffmpeg is installed.
+func (s *Source) UseFFmpeg(found bool) {
+	s.ffmpeg.Store(found)
+}
+
+// containers returns the formats the server is to send as they are.
+//
+// Returns:
+//   - string: the formats gofi decodes itself, and those ffmpeg decodes while it is installed.
+func (s *Source) containers() string {
+	if s.ffmpeg.Load() {
+		return ffmpegContainers
+	}
+
+	return streamContainers
 }
