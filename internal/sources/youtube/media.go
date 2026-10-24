@@ -10,6 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -106,16 +109,27 @@ var (
 	ErrFormatChanged = errors.New("the renewed stream is another file")
 	// direct lists the protocols gofi fetches itself.
 	direct = []string{"https", "http"}
+	// mediaHosts are the hosts, with their subdomains, that gofi fetches YouTube's media from
+	// itself.
+	mediaHosts = []string{"googlevideo.com", "youtube.com"}
 )
 
-// fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file. Its URL
-// is signed, so gofi asks for it without cookies even when yt-dlp holds some for its host, and a
-// URL YouTube refuses without them goes to yt-dlp's download instead.
+// fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an https
+// address on one of YouTube's media hosts. Its URL is signed, so gofi asks for it without cookies
+// even when yt-dlp holds some for its host, and a URL YouTube refuses without them goes to
+// yt-dlp's download instead. So does media anywhere else, which gofi does not fetch on yt-dlp's
+// word.
 //
 // Returns:
 //   - bool: whether the direct path plays it.
 func (m *media) fetchable() bool {
-	return m.url != "" && containsString(direct, m.protocol)
+	if m.url == "" || !containsString(direct, m.protocol) {
+		return false
+	}
+
+	target, err := url.Parse(m.url)
+
+	return err == nil && target.User == nil && trustedMedia(target)
 }
 
 // name returns the stream name whose extension makes ffmpeg decode it.
@@ -277,4 +291,19 @@ func lastLine(out []byte) []byte {
 	lines := bytes.Split(bytes.TrimSpace(out), []byte("\n"))
 
 	return lines[len(lines)-1]
+}
+
+// onMediaHost reports whether a host is one of [mediaHosts] or a subdomain of one.
+//
+// Parameters:
+//   - host: the host, without a port.
+//
+// Returns:
+//   - bool: whether it is one of YouTube's media hosts.
+func onMediaHost(host string) bool {
+	host = strings.ToLower(host)
+
+	return slices.ContainsFunc(mediaHosts, func(media string) bool {
+		return host == media || strings.HasSuffix(host, "."+media)
+	})
 }

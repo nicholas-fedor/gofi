@@ -85,16 +85,26 @@ func TestResolveFails(t *testing.T) {
 	require.ErrorIs(t, err, ytdlp.ErrUnavailable)
 }
 
-// TestFetchable covers which formats gofi fetches itself: plain HTTP and HTTPS files.
+// TestFetchable covers which formats gofi fetches itself: plain HTTP and HTTPS files at https
+// addresses on YouTube's media hosts, and none elsewhere.
 func TestFetchable(t *testing.T) {
 	t.Parallel()
 
-	file := media{url: "https://x", protocol: "https"}
-	assert.True(t, file.fetchable())
+	for _, raw := range []string{
+		"https://rr1---sn-fake.googlevideo.com/videoplayback", "https://www.youtube.com/a", "https://youtube.com/a",
+	} {
+		file := media{url: raw, protocol: "https"}
+		assert.True(t, file.fetchable(), raw)
+	}
 
 	for _, other := range []media{
-		{url: "https://x", protocol: "m3u8_native"},
+		{url: "https://rr1.googlevideo.com/v", protocol: "m3u8_native"},
 		{url: "", protocol: "https"},
+		{url: "http://rr1.googlevideo.com/v", protocol: "http"},
+		{url: "https://evilgooglevideo.com/v", protocol: "https"},
+		{url: "https://googlevideo.com.example/v", protocol: "https"},
+		{url: "https://user@rr1.googlevideo.com/v", protocol: "https"},
+		{url: "https://127.0.0.1/v", protocol: "https"},
 	} {
 		assert.False(t, other.fetchable(), "%+v", other)
 	}

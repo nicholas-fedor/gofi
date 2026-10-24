@@ -271,10 +271,10 @@ func versionPart(parts []string, i int) int {
 
 // probeArgs returns the run that prints yt-dlp's debug header, which names its version and the
 // optional libraries it loads, such as yt-dlp-ejs, and reaches nothing. It enables no
-// JavaScript runtime, so no runtime runs, and it reads no cookies.
+// JavaScript runtime, so no runtime runs, and it reads no cookies and loads no plugins.
 //
 // Returns:
 //   - []string: the arguments.
 func probeArgs() []string {
-	return []string{"--ignore-config", "--verbose", "--no-js-runtimes"}
+	return []string{"--ignore-config", "--no-plugin-dirs", "--verbose", "--no-js-runtimes"}
 }

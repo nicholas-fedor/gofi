@@ -140,9 +140,9 @@ func TestFailureKinds(t *testing.T) {
 }
 
 // TestProbeArgs covers the probe's run: it prints yt-dlp's debug header, ignores the user's
-// configuration, and enables no JavaScript runtime.
+// configuration and plugins, and enables no JavaScript runtime.
 func TestProbeArgs(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, []string{"--ignore-config", "--verbose", "--no-js-runtimes"}, probeArgs())
+	assert.Equal(t, []string{"--ignore-config", "--no-plugin-dirs", "--verbose", "--no-js-runtimes"}, probeArgs())
 }

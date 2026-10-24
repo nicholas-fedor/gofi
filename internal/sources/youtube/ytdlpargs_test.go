@@ -46,8 +46,8 @@ func argCases(a runArgs) []argCase {
 	}
 }
 
-// TestArgs covers every argument list that reaches YouTube: the user's configuration is
-// ignored, every runtime is enabled, the link or search term comes last, after "--", so a
+// TestArgs covers every argument list that reaches YouTube: the user's configuration and
+// plugins are ignored, every runtime is enabled, the link or search term comes last, after "--", so a
 // query that starts with a dash never reads as an option, and an anonymous source passes no
 // cookie option.
 func TestArgs(t *testing.T) {
@@ -61,6 +61,7 @@ func TestArgs(t *testing.T) {
 			assert.Equal(t, "--", tc.args[len(tc.args)-2])
 			assert.Equal(t, tc.last, tc.args[len(tc.args)-1])
 			assert.Equal(t, "--ignore-config", tc.args[0])
+			assert.Equal(t, "--no-plugin-dirs", tc.args[1])
 			assert.NotContains(t, tc.args, "--cookies-from-browser")
 			assert.NotContains(t, tc.args, "--cookies")
 

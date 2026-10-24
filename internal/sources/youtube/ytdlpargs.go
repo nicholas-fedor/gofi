@@ -83,13 +83,14 @@ func cookieArgs(spec string) runArgs {
 }
 
 // base returns the options every run that reaches YouTube starts with, then the cookie pair of a
-// source that reads the user's browser cookies.
+// source that reads the user's browser cookies. yt-dlp reads neither the user's configuration
+// nor the plugins in its plugin folders, which run as code inside it.
 //
 // Returns:
 //   - []string: the options, in a new slice.
 func (a runArgs) base() []string {
 	return slices.Concat([]string{
-		"--ignore-config", "--no-warnings", "--no-progress", "--encoding", "utf-8",
+		"--ignore-config", "--no-plugin-dirs", "--no-warnings", "--no-progress", "--encoding", "utf-8",
 		"--socket-timeout", socketTimeout,
 		"--js-runtimes", "deno", "--js-runtimes", "node", "--js-runtimes", "quickjs", "--js-runtimes", "bun",
 	}, a.cookies)

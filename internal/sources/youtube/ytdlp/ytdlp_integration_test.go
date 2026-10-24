@@ -272,7 +272,7 @@ func TestProbe(t *testing.T) {
 	yt := ytdlptest.New(t,
 		ytdlptest.Rule{Match: "as=yt-dlp --version", Stdout: "2026.08.19\n"},
 		ytdlptest.Rule{
-			Match: "as=yt-dlp --ignore-config --verbose", Exit: 2,
+			Match: "as=yt-dlp --ignore-config --no-plugin-dirs --verbose", Exit: 2,
 			Stderr: "[debug] yt-dlp version stable@2026.08.19\n" +
 				"[debug] Optional libraries: Cryptodome-3.23.0, certifi-2026.07.22, yt_dlp_ejs-0.8.0\n" +
 				"yt-dlp: error: You must provide at least one URL.\n",
