@@ -12,7 +12,7 @@ package settings
 func radioDefs() []Def {
 	return []Def{
 		{
-			Key:     "radio.report_clicks",
+			Key:     ReportClicksKey,
 			Doc:     "Whether playing a station from radio-browser.info tells radio-browser.info it started",
 			Kind:    KindBool,
 			Default: textOn,

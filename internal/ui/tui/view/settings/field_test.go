@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -80,8 +81,8 @@ func TestFieldEdit(t *testing.T) {
 
 	rig.typeKeys(t, keymap.Home, keymap.Right, keymap.Delete, "O", keymap.Enter)
 	assert.False(t, rig.state.Typing())
-	assert.Equal(t, "kOnsole -e", rig.state.values.text(terminalKey))
-	assert.Equal(t, []string{terminalKey + "=kOnsole -e"}, rig.store.Writes())
+	assert.Equal(t, "kOnsole -e", rig.state.values.text(settings.TerminalKey))
+	assert.Equal(t, []string{settings.TerminalKey + "=kOnsole -e"}, rig.store.Writes())
 }
 
 // TestFieldEditUnchanged covers the ways out of the command field that write nothing: esc puts
@@ -95,7 +96,7 @@ func TestFieldEditUnchanged(t *testing.T) {
 		rig.typeKeys(t, keys...)
 
 		assert.False(t, rig.state.Typing())
-		assert.Empty(t, rig.state.values.text(terminalKey))
+		assert.Empty(t, rig.state.values.text(settings.TerminalKey))
 		assert.Empty(t, rig.store.Writes())
 		assert.False(t, rig.state.Paste("x"), "a paste with nothing edited goes elsewhere")
 	}

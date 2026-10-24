@@ -194,15 +194,15 @@ func TestWelcomeDue(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, due, "a server is there")
 
-	_, err = cfg.Set(ctx, libraryPathsKey, []string{t.TempDir()})
+	_, err = cfg.Set(ctx, settings.LibraryPathsKey, []string{t.TempDir()})
 	require.NoError(t, err)
 
 	due, err = welcomeDue(ctx, cfg, alone)
 	require.NoError(t, err)
 	assert.False(t, due, "a music folder is there")
 
-	require.NoError(t, cfg.Reset(ctx, libraryPathsKey))
-	_, err = cfg.Set(ctx, firstRunSetting, []string{"false"})
+	require.NoError(t, cfg.Reset(ctx, settings.LibraryPathsKey))
+	_, err = cfg.Set(ctx, settings.FirstRunKey, []string{"false"})
 	require.NoError(t, err)
 
 	due, err = welcomeDue(ctx, cfg, alone)
@@ -256,13 +256,13 @@ func TestWelcomeKeeps(t *testing.T) {
 
 	assert.Equal(t, welcomeDismissedMsg{err: nil}, rig.model.dismissWelcome()())
 
-	on, err := cfg.Bool(t.Context(), firstRunSetting)
+	on, err := cfg.Bool(t.Context(), settings.FirstRunKey)
 	require.NoError(t, err)
 	assert.False(t, on)
 
 	assert.Equal(t, settingsSavedMsg{err: nil},
 		rig.model.keepWelcomeTheme(theme.Pick{Name: theme.FallbackFamily, Mode: theme.ModeLight})())
-	appearance, err := cfg.Get(t.Context(), appearanceSetting)
+	appearance, err := cfg.Get(t.Context(), settings.AppearanceKey)
 	require.NoError(t, err)
 	assert.Equal(t, theme.ModeLight, appearance.Text)
 

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -73,13 +74,13 @@ func TestPaneToggle(t *testing.T) {
 
 	values := defaultValues()
 	pane := newPaneRows("Title", "", nil)
-	pane.toggle("Clip", "", clipKey, values)
+	pane.toggle("Clip", "", settings.ReplayGainClipKey, values)
 
-	off := values[clipKey]
+	off := values[settings.ReplayGainClipKey]
 	off.Text = textFalse
-	values[clipKey] = off
+	values[settings.ReplayGainClipKey] = off
 
-	pane.toggle("Clip", "", clipKey, values)
+	pane.toggle("Clip", "", settings.ReplayGainClipKey, values)
 
 	assert.Equal(t, []string{onCopy, offCopy}, pane.lines[2].value.pills)
 	assert.Equal(t, 0, pane.lines[2].value.chosen)
@@ -104,5 +105,5 @@ func TestPaneValues(t *testing.T) {
 	assert.Equal(t, valueStepper, stepperValue("0.0 dB").kind)
 	assert.Equal(t, valueCursorButton, cursorButtonValue(dialog.RemoveCopy).kind)
 	assert.Equal(t, actFlip, flipAct(nil).kind)
-	assert.Equal(t, actStepper, stepAct(preampKey, gainStep, -1, 1).kind)
+	assert.Equal(t, actStepper, stepAct(settings.ReplayGainPreampKey, gainStep, -1, 1).kind)
 }

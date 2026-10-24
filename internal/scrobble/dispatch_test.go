@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // fakes starts both fake services. Tests that run in a synctest bubble start them outside it,
@@ -107,7 +108,7 @@ func TestRetryBackoff(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		r := newRig(t, lb, fm)
-		r.set(t, keyLastfm, "false")
+		r.set(t, settings.LastfmKey, "false")
 		lb.Fail(http.StatusServiceUnavailable, http.StatusServiceUnavailable, http.StatusServiceUnavailable)
 
 		box := startDispatcher(t, r)
@@ -137,7 +138,7 @@ func TestBatches(t *testing.T) {
 
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
-	r.set(t, keyListenBrainz, "false")
+	r.set(t, settings.ListenBrainzKey, "false")
 
 	d := newDispatcher(r.deps)
 
@@ -204,7 +205,7 @@ func TestSettingsOff(t *testing.T) {
 	before := counted(angel, time.Now().Add(-time.Hour))
 
 	mustAdd(t, d.queue, ListenBrainz, &before, time.Now())
-	r.set(t, keyListenBrainz, "false")
+	r.set(t, settings.ListenBrainzKey, "false")
 
 	started := counted(angel, time.Now())
 	started.kind = eventStarted
@@ -216,7 +217,7 @@ func TestSettingsOff(t *testing.T) {
 	assert.Len(t, fm.Playing(), 1)
 	assert.Len(t, fm.Scrobbles(), 1)
 
-	r.set(t, keyListenBrainz, "true")
+	r.set(t, settings.ListenBrainzKey, "true")
 	d.flush(t.Context())
 
 	require.Len(t, lb.Submissions(), 1)
@@ -334,7 +335,7 @@ func TestOffServiceWaits(t *testing.T) {
 
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
-	r.set(t, keyListenBrainz, "false")
+	r.set(t, settings.ListenBrainzKey, "false")
 
 	reads := &countingSettings{next: r.deps.Settings, reads: atomic.Int64{}}
 	r.deps.Settings = reads

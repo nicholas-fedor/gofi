@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // dispatcher does the scrobbler's I/O: it reports plays that start and stop, queues the plays
@@ -52,13 +54,13 @@ func newDispatcher(deps *Deps) *dispatcher {
 // Returns:
 //   - bool: whether the service is on.
 func (d *dispatcher) enabled(ctx context.Context, service string) bool {
-	key := keyServers
+	key := settings.ScrobbleServersKey
 
 	switch service {
 	case ListenBrainz:
-		key = keyListenBrainz
+		key = settings.ListenBrainzKey
 	case Lastfm:
-		key = keyLastfm
+		key = settings.LastfmKey
 	default:
 	}
 

@@ -49,8 +49,6 @@ type refresher struct {
 
 // Refreshing feeds.
 const (
-	// RefreshKey holds the hours between refreshes of the feeds.
-	RefreshKey = "podcasts.refresh_hours"
 	// defaultRefreshHours is the interval when the setting does not read.
 	defaultRefreshHours = 6
 	// fetchLimit is how many feeds are fetched at once.
@@ -332,7 +330,7 @@ func (r *refresher) untilDue(ctx context.Context, interval time.Duration) (time.
 // Returns:
 //   - [time.Duration]: the interval.
 func refreshInterval(ctx context.Context, cfg SettingReader, log *zerolog.Logger) time.Duration {
-	hours, err := cfg.Int(ctx, RefreshKey)
+	hours, err := cfg.Int(ctx, settings.PodcastRefreshKey)
 	if err != nil || hours < 1 {
 		if ctx.Err() == nil {
 			log.Warn().Err(err).Msg("could not read podcasts.refresh_hours, so the default applies")

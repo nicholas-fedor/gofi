@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -164,9 +165,9 @@ func (s *State) menuOf(key string) *pickerMenu {
 //   - key: the setting, which names the picker.
 func (s *State) openMenu(key string) {
 	switch key {
-	case terminalKey:
+	case settings.TerminalKey:
 		s.menu = s.terminalMenu()
-	case sampleRateKey:
+	case settings.SampleRateKey:
 		s.menu = s.rateMenu()
 	default:
 		s.menu = nil

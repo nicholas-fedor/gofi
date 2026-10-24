@@ -14,6 +14,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // sender shows a notification.
@@ -47,8 +48,6 @@ type watcher struct {
 }
 
 const (
-	// enabledKey is the setting that turns notifications on and off.
-	enabledKey = "notifications.enabled"
 	// minGap is the least time between two notifications.
 	minGap = 2 * time.Second
 	// separator joins the parts of a line, as the TUI does.
@@ -98,7 +97,7 @@ func (w *watcher) offer(ctx context.Context, st *playback.State) <-chan time.Tim
 func (w *watcher) show(ctx context.Context, st *playback.State) {
 	w.shown = trackOf(st)
 
-	on, err := w.cfg.Bool(ctx, enabledKey)
+	on, err := w.cfg.Bool(ctx, settings.NotificationsKey)
 	if err != nil {
 		w.log.Debug().Err(err).Msg("could not read whether notifications are on")
 

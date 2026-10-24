@@ -60,7 +60,7 @@ func TestForwardSettings(t *testing.T) {
 		forwardSettings(ctx, cfg, changes, func(msg tea.Msg) { sent <- msg }, &log)
 	}()
 
-	_, err = cfg.Set(ctx, themeSetting, []string{"nord"})
+	_, err = cfg.Set(ctx, settings.ThemeKey, []string{"nord"})
 	require.NoError(t, err)
 
 	changes <- struct{}{}
@@ -69,13 +69,13 @@ func TestForwardSettings(t *testing.T) {
 	assert.Equal(t, localSearchMsg{on: true}, <-sent, "the default")
 	assert.Equal(t, coverArtMsg{mode: "auto"}, <-sent, "the default")
 
-	_, err = cfg.Set(ctx, appearanceSetting, []string{theme.ModeLight})
+	_, err = cfg.Set(ctx, settings.AppearanceKey, []string{theme.ModeLight})
 	require.NoError(t, err)
 
 	_, err = cfg.Set(ctx, settings.SearchLocalKey, []string{"false"})
 	require.NoError(t, err)
 
-	_, err = cfg.Set(ctx, coverArtKey, []string{"sixel"})
+	_, err = cfg.Set(ctx, settings.CoverArtKey, []string{"sixel"})
 	require.NoError(t, err)
 
 	changes <- struct{}{}
@@ -182,7 +182,7 @@ func TestReadInterface(t *testing.T) {
 	assert.Equal(t, interfaceSettings{theme: "gofi", appearance: theme.ModeAuto, coverArt: "auto", mouse: true}, ui)
 
 	for key, value := range map[string]string{
-		themeSetting: "nord", appearanceSetting: theme.ModeLight, coverArtKey: "sixel", mouseKey: "false",
+		settings.ThemeKey: "nord", settings.AppearanceKey: theme.ModeLight, settings.CoverArtKey: "sixel", settings.MouseKey: "false",
 	} {
 		_, err = cfg.Set(ctx, key, []string{value})
 		require.NoError(t, err)

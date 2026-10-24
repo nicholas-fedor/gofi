@@ -54,14 +54,6 @@ type welcomeDismissedMsg struct {
 	err error
 }
 
-// Settings the first run reads.
-const (
-	// firstRunSetting records whether the first run shows, until Skip or Start turns it off.
-	firstRunSetting = "ui.first_run"
-	// libraryPathsKey lists the music folders.
-	libraryPathsKey = "library.paths"
-)
-
 // welcomeDue reports whether the first run shows at startup: while ui.first_run is on and gofi
 // has no music folders and no servers.
 //
@@ -78,14 +70,14 @@ func welcomeDue(ctx context.Context, cfg *settings.Settings, lineup []Source) (b
 		return false, nil
 	}
 
-	on, err := cfg.Bool(ctx, firstRunSetting)
+	on, err := cfg.Bool(ctx, settings.FirstRunKey)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", firstRunSetting, err)
+		return false, fmt.Errorf("read %s: %w", settings.FirstRunKey, err)
 	}
 
-	folders, err := cfg.Paths(ctx, libraryPathsKey)
+	folders, err := cfg.Paths(ctx, settings.LibraryPathsKey)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", libraryPathsKey, err)
+		return false, fmt.Errorf("read %s: %w", settings.LibraryPathsKey, err)
 	}
 
 	return on && len(folders) == 0, nil
@@ -176,9 +168,9 @@ func (m *Model) dismissWelcome() tea.Cmd {
 	var store settingsview.Setter = m.opts.Settings
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		_, err := store.Set(ctx, firstRunSetting, []string{"false"})
+		_, err := store.Set(ctx, settings.FirstRunKey, []string{"false"})
 		if err != nil {
-			err = fmt.Errorf("set %s: %w", firstRunSetting, err)
+			err = fmt.Errorf("set %s: %w", settings.FirstRunKey, err)
 		}
 
 		return welcomeDismissedMsg{err: err}

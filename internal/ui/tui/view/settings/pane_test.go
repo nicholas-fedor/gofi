@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -25,22 +26,22 @@ func TestPaneChoiceKeys(t *testing.T) {
 	require.Equal(t, 1, rig.state.stop(), "the board's cursor is on ReplayGain")
 
 	rig.press(t, "right")
-	assert.Equal(t, "auto", rig.state.values.text(replayGainKey))
+	assert.Equal(t, "auto", rig.state.values.text(settings.ReplayGainKey))
 
 	rig.press(t, "right")
 	rig.press(t, "l")
-	assert.Equal(t, []string{replayGainKey + "=auto"}, rig.store.Writes(), "the last pill writes nothing more")
+	assert.Equal(t, []string{settings.ReplayGainKey + "=auto"}, rig.store.Writes(), "the last pill writes nothing more")
 
 	rig.press(t, "enter")
-	assert.Equal(t, "off", rig.state.values.text(replayGainKey), "enter goes round to the first pill")
+	assert.Equal(t, "off", rig.state.values.text(settings.ReplayGainKey), "enter goes round to the first pill")
 
 	rig.press(t, "left")
-	assert.Equal(t, "off", rig.state.values.text(replayGainKey))
+	assert.Equal(t, "off", rig.state.values.text(settings.ReplayGainKey))
 
 	rig.press(t, "h", "enter", "enter")
-	assert.Equal(t, "album", rig.state.values.text(replayGainKey))
+	assert.Equal(t, "album", rig.state.values.text(settings.ReplayGainKey))
 	assert.Equal(t, []string{
-		replayGainKey + "=auto", replayGainKey + "=off", replayGainKey + "=track", replayGainKey + "=album",
+		settings.ReplayGainKey + "=auto", settings.ReplayGainKey + "=off", settings.ReplayGainKey + "=track", settings.ReplayGainKey + "=album",
 	}, rig.store.Writes())
 }
 
@@ -54,10 +55,10 @@ func TestPaneStepperKeys(t *testing.T) {
 	require.Equal(t, 2, rig.state.stop(), "the cursor is on the preamp")
 
 	rig.press(t, "right", "right", "left")
-	assert.InDelta(t, 0.5, rig.state.values.number(preampKey), 1e-9)
+	assert.InDelta(t, 0.5, rig.state.values.number(settings.ReplayGainPreampKey), 1e-9)
 
 	rig.press(t, "enter")
-	assert.Equal(t, []string{preampKey + "=0.5", preampKey + "=1", preampKey + "=0.5"}, rig.store.Writes())
+	assert.Equal(t, []string{settings.ReplayGainPreampKey + "=0.5", settings.ReplayGainPreampKey + "=1", settings.ReplayGainPreampKey + "=0.5"}, rig.store.Writes())
 
 	rig.press(t, "down", "down")
 	require.Equal(t, 4, rig.state.stop(), "the cursor is on the fallback gain")
@@ -66,7 +67,7 @@ func TestPaneStepperKeys(t *testing.T) {
 		rig.press(t, "left")
 	}
 
-	assert.InDelta(t, -15.0, rig.state.values.number(fallbackGainKey), 1e-9, "the gain stops at its range")
+	assert.InDelta(t, -15.0, rig.state.values.number(settings.ReplayGainFallbackKey), 1e-9, "the gain stops at its range")
 	assert.Len(t, rig.store.Writes(), 3+18, "the steps past the end write nothing")
 }
 
@@ -81,7 +82,7 @@ func TestPaneRateMenu(t *testing.T) {
 	require.Equal(t, 0, rig.state.stop(), "the cursor is on the sample rate")
 
 	rig.press(t, "enter")
-	require.NotNil(t, rig.state.menuOf(sampleRateKey))
+	require.NotNil(t, rig.state.menuOf(settings.SampleRateKey))
 	assert.Equal(t, 0, rig.state.menu.cursor, "the cursor starts on Auto")
 	assert.Equal(t, []string{"Auto", "44.1 kHz", "48 kHz", "88.2 kHz", "96 kHz", "176.4 kHz", "192 kHz"},
 		menuNames(rig.state.menu))
@@ -89,7 +90,7 @@ func TestPaneRateMenu(t *testing.T) {
 
 	rig.typeKeys(t, "down", "down", "down", "down", "enter")
 	assert.Nil(t, rig.state.menu)
-	assert.Equal(t, "96000", rig.state.values.text(sampleRateKey))
+	assert.Equal(t, "96000", rig.state.values.text(settings.SampleRateKey))
 
 	picker := rig.state.playbackLines()[2].value
 	assert.Equal(t, "96 kHz", picker.text)
@@ -98,7 +99,7 @@ func TestPaneRateMenu(t *testing.T) {
 	rig.press(t, "enter")
 	rig.typeKeys(t, "down", "esc")
 	assert.Nil(t, rig.state.menu)
-	assert.Equal(t, []string{sampleRateKey + "=96000"}, rig.store.Writes(), "esc chooses nothing")
+	assert.Equal(t, []string{settings.SampleRateKey + "=96000"}, rig.store.Writes(), "esc chooses nothing")
 
 	assert.Equal(t, autoRateCopy, rateLabel("auto"))
 }

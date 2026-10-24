@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -45,7 +46,7 @@ func TestQuitFilter(t *testing.T) {
 			sess, opts := sessionOptions(t, zerolog.Nop())
 
 			if tt.closeSet != "" {
-				_, err := sess.Settings.Set(t.Context(), closeSetting, []string{tt.closeSet})
+				_, err := sess.Settings.Set(t.Context(), settings.QActionKey, []string{tt.closeSet})
 				require.NoError(t, err)
 			}
 

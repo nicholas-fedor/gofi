@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // showStatus reports where credentials are stored and whether that store can be used. It does
@@ -28,7 +29,7 @@ import (
 //   - error: [secrets.ErrUnavailable] or [secrets.ErrNoFile] when the store cannot be used, or
 //     the read or write failure.
 func showStatus(ctx context.Context, out io.Writer, sess *session.Session, keyring secrets.Store) error {
-	value, err := sess.Settings.Get(ctx, backendKey)
+	value, err := sess.Settings.Get(ctx, settings.SecretsBackendKey)
 	if err != nil {
 		return fmt.Errorf("read backend: %w", err)
 	}

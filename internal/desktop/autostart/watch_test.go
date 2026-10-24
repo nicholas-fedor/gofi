@@ -138,7 +138,7 @@ func TestWatch(t *testing.T) {
 	unit := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
 	log := zerolog.Nop()
 
-	_, err := cfg.Set(t.Context(), settingKey, []string{"true"})
+	_, err := cfg.Set(t.Context(), settings.AutostartKey, []string{"true"})
 	require.NoError(t, err)
 
 	watchUnit(t, cfg, unit, &log)
@@ -148,7 +148,7 @@ func TestWatch(t *testing.T) {
 	unit.changeErr = errBus
 	unit.mu.Unlock()
 
-	_, err = cfg.Set(t.Context(), settingKey, []string{"false"})
+	_, err = cfg.Set(t.Context(), settings.AutostartKey, []string{"false"})
 	require.NoError(t, err)
 	waitUnit(t, unit, "a disable is tried", func(u *fakeUnit) bool { return slices.Contains(u.calls, "disable") })
 
@@ -175,11 +175,11 @@ func TestWatchUnset(t *testing.T) {
 	w.apply(t.Context())
 	assert.Empty(t, unit.made())
 
-	_, err := cfg.Set(t.Context(), settingKey, []string{"true"})
+	_, err := cfg.Set(t.Context(), settings.AutostartKey, []string{"true"})
 	require.NoError(t, err)
 	w.apply(t.Context())
 
-	_, err = cfg.Set(t.Context(), settingKey, []string{"false"})
+	_, err = cfg.Set(t.Context(), settings.AutostartKey, []string{"false"})
 	require.NoError(t, err)
 	w.apply(t.Context())
 
@@ -198,7 +198,7 @@ func TestWatchLeavesAlone(t *testing.T) {
 	on := func() *settings.Settings {
 		cfg := newSettings(t)
 
-		_, err := cfg.Set(t.Context(), settingKey, []string{"true"})
+		_, err := cfg.Set(t.Context(), settings.AutostartKey, []string{"true"})
 		require.NoError(t, err)
 
 		return cfg

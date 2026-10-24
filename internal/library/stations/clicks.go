@@ -37,14 +37,9 @@ type SettingReader interface {
 	Bool(ctx context.Context, key string) (bool, error)
 }
 
-// Clicks.
-const (
-	// clickTimeout bounds telling the directory of one start, so a slow directory does not hold
-	// up the next.
-	clickTimeout = 10 * time.Second
-	// ReportClicksKey holds whether the starts are told to the directory.
-	ReportClicksKey = "radio.report_clicks"
-)
+// clickTimeout bounds telling the directory of one start, so a slow directory does not hold up
+// the next.
+const clickTimeout = 10 * time.Second
 
 // The radio-browser.info client counts the starts, the playback controller shows them, and the
 // settings say whether they are counted.
@@ -150,9 +145,9 @@ func click(
 		return nil
 	}
 
-	on, err := cfg.Bool(ctx, ReportClicksKey)
+	on, err := cfg.Bool(ctx, settings.ReportClicksKey)
 	if err != nil {
-		return fmt.Errorf("read %s: %w", ReportClicksKey, err)
+		return fmt.Errorf("read %s: %w", settings.ReportClicksKey, err)
 	}
 
 	if !on {

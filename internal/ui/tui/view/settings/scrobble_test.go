@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -35,11 +35,11 @@ func TestScrobbleLines(t *testing.T) {
 	at := slices.IndexFunc(lines, func(line paneLine) bool { return line.label == clicksCopy })
 	require.GreaterOrEqual(t, at, 0)
 	require.NotNil(t, lines[at].act)
-	assert.Equal(t, stations.ReportClicksKey, lines[at].act.key)
+	assert.Equal(t, settings.ReportClicksKey, lines[at].act.key)
 	assert.Equal(t, 0, lines[at].value.chosen, "On is chosen by default")
 	assert.Equal(t, ActionMsg{Arg: scrobble.ListenBrainz, Act: ActionUnlink}, lines[2].act.press(0)())
 	assert.Equal(t, ActionMsg{Arg: scrobble.Lastfm, Act: ActionLink}, lines[9].act.press(0)())
-	assert.Equal(t, listenBrainzSendKey, lines[5].act.key)
+	assert.Equal(t, settings.ListenBrainzKey, lines[5].act.key)
 }
 
 // TestLinkValue covers how a service's row shows its link: linked as its account with the plays
@@ -105,11 +105,11 @@ func TestScrobbleReportClicks(t *testing.T) {
 	require.Equal(t, 5, rig.state.stop(), "the cursor is on radio-browser.info")
 
 	rig.press(t, "right")
-	assert.False(t, rig.state.values.on(stations.ReportClicksKey))
+	assert.False(t, rig.state.values.on(settings.ReportClicksKey))
 
 	rig.press(t, "enter")
-	assert.True(t, rig.state.values.on(stations.ReportClicksKey))
+	assert.True(t, rig.state.values.on(settings.ReportClicksKey))
 	assert.Equal(t, []string{
-		stations.ReportClicksKey + "=" + textFalse, stations.ReportClicksKey + "=" + textTrue,
+		settings.ReportClicksKey + "=" + textFalse, settings.ReportClicksKey + "=" + textTrue,
 	}, rig.store.Writes())
 }

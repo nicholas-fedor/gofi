@@ -57,7 +57,7 @@ func TestRead(t *testing.T) {
 	assert.Equal(t, playback.GainSettings{Mode: playback.GainOff, Preamp: 0, Fallback: 0, Clip: true}, gain)
 
 	for key, value := range map[string]string{
-		modeKey: "auto", preampKey: "-2.5", clipKey: "false", fallbackKey: "-6",
+		settings.ReplayGainKey: "auto", settings.ReplayGainPreampKey: "-2.5", settings.ReplayGainClipKey: "false", settings.ReplayGainFallbackKey: "-6",
 	} {
 		_, err = cfg.Set(ctx, key, []string{value})
 		require.NoError(t, err, key)
@@ -86,43 +86,43 @@ func TestReadFailures(t *testing.T) {
 		{
 			name: "mode",
 			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, modeKey).Return(settings.Value{}, errBroken)
+				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{}, errBroken)
 			},
-			want: modeKey,
+			want: settings.ReplayGainKey,
 		},
 		{
 			name: "unknown mode",
 			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, modeKey).Return(settings.Value{Text: "loud"}, nil)
+				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{Text: "loud"}, nil)
 			},
-			want: modeKey,
+			want: settings.ReplayGainKey,
 		},
 		{
 			name: "preamp",
 			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, modeKey).Return(mode, nil)
-				cfg.EXPECT().Float(mock.Anything, preampKey).Return(0, errBroken)
+				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(mode, nil)
+				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainPreampKey).Return(0, errBroken)
 			},
-			want: preampKey,
+			want: settings.ReplayGainPreampKey,
 		},
 		{
 			name: "clip",
 			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, modeKey).Return(mode, nil)
-				cfg.EXPECT().Float(mock.Anything, preampKey).Return(0, nil)
-				cfg.EXPECT().Bool(mock.Anything, clipKey).Return(false, errBroken)
+				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(mode, nil)
+				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainPreampKey).Return(0, nil)
+				cfg.EXPECT().Bool(mock.Anything, settings.ReplayGainClipKey).Return(false, errBroken)
 			},
-			want: clipKey,
+			want: settings.ReplayGainClipKey,
 		},
 		{
 			name: "fallback",
 			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, modeKey).Return(mode, nil)
-				cfg.EXPECT().Float(mock.Anything, preampKey).Return(0, nil)
-				cfg.EXPECT().Bool(mock.Anything, clipKey).Return(true, nil)
-				cfg.EXPECT().Float(mock.Anything, fallbackKey).Return(0, errBroken)
+				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(mode, nil)
+				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainPreampKey).Return(0, nil)
+				cfg.EXPECT().Bool(mock.Anything, settings.ReplayGainClipKey).Return(true, nil)
+				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainFallbackKey).Return(0, errBroken)
 			},
-			want: fallbackKey,
+			want: settings.ReplayGainFallbackKey,
 		},
 	}
 
@@ -172,10 +172,10 @@ func TestWatchAppliesLive(t *testing.T) {
 			synctest.Wait()
 		}
 
-		set(modeKey, "album")
+		set(settings.ReplayGainKey, "album")
 		set("ui.theme", "nord")
-		set(modeKey, "album")
-		set(preampKey, "3")
+		set(settings.ReplayGainKey, "album")
+		set(settings.ReplayGainPreampKey, "3")
 
 		stop()
 		wg.Wait()
@@ -198,10 +198,10 @@ func TestWatchFailures(t *testing.T) {
 		track := playback.GainSettings{Mode: playback.GainTrack, Preamp: 0, Fallback: 0, Clip: true}
 
 		cfg.EXPECT().Changes(mock.Anything).Return(changes)
-		cfg.EXPECT().Get(mock.Anything, modeKey).Return(settings.Value{}, errBroken).Once()
-		cfg.EXPECT().Get(mock.Anything, modeKey).Return(settings.Value{Text: "track"}, nil).Times(2)
+		cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{}, errBroken).Once()
+		cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{Text: "track"}, nil).Times(2)
 		cfg.EXPECT().Float(mock.Anything, mock.Anything).Return(0, nil)
-		cfg.EXPECT().Bool(mock.Anything, clipKey).Return(true, nil)
+		cfg.EXPECT().Bool(mock.Anything, settings.ReplayGainClipKey).Return(true, nil)
 		player.EXPECT().SetReplayGain(mock.Anything, track).Return(errBroken).Once()
 		player.EXPECT().SetReplayGain(mock.Anything, track).Return(nil).Once()
 

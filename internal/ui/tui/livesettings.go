@@ -46,14 +46,6 @@ type coverArtMsg struct {
 	mode string
 }
 
-// Settings of the ui the model starts with and follows.
-const (
-	// coverArtKey is the setting of how covers draw.
-	coverArtKey = "ui.cover_art"
-	// mouseKey is whether gofi takes the mouse.
-	mouseKey = "ui.mouse"
-)
-
 // The settings are what the TUI follows.
 var _ settingReader = (*settings.Settings)(nil)
 
@@ -98,7 +90,7 @@ func forwardSettings(
 			send(localSearchMsg{on: on})
 		}
 
-		mode, err := cfg.Get(ctx, coverArtKey)
+		mode, err := cfg.Get(ctx, settings.CoverArtKey)
 		if err != nil {
 			log.Warn().Err(err).Msg("could not read how covers draw")
 		} else {
@@ -117,14 +109,14 @@ func forwardSettings(
 //   - theme.Pick: the ui.theme and ui.appearance values.
 //   - error: the read failure.
 func readPick(ctx context.Context, cfg settingReader) (theme.Pick, error) {
-	name, err := cfg.Get(ctx, themeSetting)
+	name, err := cfg.Get(ctx, settings.ThemeKey)
 	if err != nil {
-		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", themeSetting, err)
+		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", settings.ThemeKey, err)
 	}
 
-	mode, err := cfg.Get(ctx, appearanceSetting)
+	mode, err := cfg.Get(ctx, settings.AppearanceKey)
 	if err != nil {
-		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", appearanceSetting, err)
+		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", settings.AppearanceKey, err)
 	}
 
 	return theme.Pick{Name: name.Text, Mode: mode.Text}, nil
@@ -232,22 +224,22 @@ func (m *Model) takePick(pick theme.Pick) {
 func readInterface(ctx context.Context, cfg *settings.Settings) (interfaceSettings, error) {
 	none := interfaceSettings{theme: "", appearance: "", coverArt: "", mouse: false}
 
-	name, err := cfg.Get(ctx, themeSetting)
+	name, err := cfg.Get(ctx, settings.ThemeKey)
 	if err != nil {
 		return none, fmt.Errorf("read theme: %w", err)
 	}
 
-	appearance, err := cfg.Get(ctx, appearanceSetting)
+	appearance, err := cfg.Get(ctx, settings.AppearanceKey)
 	if err != nil {
 		return none, fmt.Errorf("read appearance: %w", err)
 	}
 
-	mouse, err := cfg.Bool(ctx, mouseKey)
+	mouse, err := cfg.Bool(ctx, settings.MouseKey)
 	if err != nil {
 		return none, fmt.Errorf("read mouse: %w", err)
 	}
 
-	coverArt, err := cfg.Get(ctx, coverArtKey)
+	coverArt, err := cfg.Get(ctx, settings.CoverArtKey)
 	if err != nil {
 		return none, fmt.Errorf("read cover art: %w", err)
 	}

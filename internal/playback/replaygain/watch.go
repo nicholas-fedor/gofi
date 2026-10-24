@@ -46,18 +46,6 @@ type watcher struct {
 	have bool
 }
 
-// The ReplayGain settings.
-const (
-	// modeKey is the ReplayGain mode.
-	modeKey = "audio.replaygain"
-	// preampKey is the gain added to each track's ReplayGain, in dB.
-	preampKey = "audio.replaygain_preamp"
-	// clipKey is whether the clip limit is on.
-	clipKey = "audio.replaygain_clip"
-	// fallbackKey is the gain of tracks without ReplayGain data, in dB.
-	fallbackKey = "audio.replaygain_fallback"
-)
-
 // The playback controller applies the settings, and gofi's settings are what the watch reads.
 var (
 	_ Player        = (*playback.Controller)(nil)
@@ -74,31 +62,31 @@ var (
 //   - playback.GainSettings: the settings.
 //   - error: a read failure, or a mode that is not one.
 func Read(ctx context.Context, cfg SettingReader) (playback.GainSettings, error) {
-	mode, err := cfg.Get(ctx, modeKey)
+	mode, err := cfg.Get(ctx, settings.ReplayGainKey)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", modeKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainKey, err)
 	}
 
 	gain := playback.GainSettings{Mode: playback.GainOff, Preamp: 0, Fallback: 0, Clip: false}
 
 	gain.Mode, err = playback.ParseGainMode(mode.Text)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", modeKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainKey, err)
 	}
 
-	gain.Preamp, err = cfg.Float(ctx, preampKey)
+	gain.Preamp, err = cfg.Float(ctx, settings.ReplayGainPreampKey)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", preampKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainPreampKey, err)
 	}
 
-	gain.Clip, err = cfg.Bool(ctx, clipKey)
+	gain.Clip, err = cfg.Bool(ctx, settings.ReplayGainClipKey)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", clipKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainClipKey, err)
 	}
 
-	gain.Fallback, err = cfg.Float(ctx, fallbackKey)
+	gain.Fallback, err = cfg.Float(ctx, settings.ReplayGainFallbackKey)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", fallbackKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainFallbackKey, err)
 	}
 
 	return gain, nil

@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -115,10 +116,10 @@ func TestSendClicksOff(t *testing.T) {
 
 	tests := map[string]func(cfg *mocks.MockSettingReader){
 		"off": func(cfg *mocks.MockSettingReader) {
-			cfg.EXPECT().Bool(mock.Anything, ReportClicksKey).Return(false, nil)
+			cfg.EXPECT().Bool(mock.Anything, settings.ReportClicksKey).Return(false, nil)
 		},
 		"unreadable": func(cfg *mocks.MockSettingReader) {
-			cfg.EXPECT().Bool(mock.Anything, ReportClicksKey).Return(false, errClick)
+			cfg.EXPECT().Bool(mock.Anything, settings.ReportClicksKey).Return(false, errClick)
 		},
 	}
 
@@ -178,7 +179,7 @@ func clicksOn(t *testing.T) *mocks.MockSettingReader {
 	t.Helper()
 
 	cfg := mocks.NewMockSettingReader(t)
-	cfg.EXPECT().Bool(mock.Anything, ReportClicksKey).Return(true, nil)
+	cfg.EXPECT().Bool(mock.Anything, settings.ReportClicksKey).Return(true, nil)
 
 	return cfg
 }

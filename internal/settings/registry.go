@@ -46,13 +46,6 @@ type Registry struct {
 	defs  []Def
 }
 
-// SearchLocalKey is the setting that keeps the music folders in a search of every source.
-const SearchLocalKey = "search.local"
-
-// TerminalKey is the terminal the tray icon and the widget open gofi in: empty, a terminal's
-// desktop entry, or a command.
-const TerminalKey = "desktop.terminal"
-
 // textOn is the canonical text of a boolean setting that is on.
 const textOn = "true"
 
@@ -107,7 +100,7 @@ func Builtin() *Registry {
 func libraryDefs() []Def {
 	return []Def{
 		{
-			Key:     "library.paths",
+			Key:     LibraryPathsKey,
 			Doc:     "Folders scanned for music",
 			Kind:    KindPaths,
 			Default: "[]",
@@ -116,7 +109,7 @@ func libraryDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "library.watch",
+			Key:     LibraryWatchKey,
 			Doc:     "Whether the running gofi watches the music folders for changes",
 			Kind:    KindBool,
 			Default: textOn,
@@ -125,7 +118,7 @@ func libraryDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "library.poll_minutes",
+			Key:     LibraryPollKey,
 			Doc:     "Minutes between checks of a music folder gofi cannot watch, such as on a share, from 1 to 1440",
 			Kind:    KindInt,
 			Default: "15",
@@ -152,7 +145,7 @@ func libraryDefs() []Def {
 func interfaceDefs() []Def {
 	return []Def{
 		{
-			Key:     "ui.theme",
+			Key:     ThemeKey,
 			Doc:     "Theme family, such as gofi or catppuccin, or a single theme",
 			Kind:    KindString,
 			Default: "gofi",
@@ -161,7 +154,7 @@ func interfaceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "ui.appearance",
+			Key:     AppearanceKey,
 			Doc:     "Dark or light variant, or auto to follow the terminal",
 			Kind:    KindString,
 			Default: textAuto,
@@ -170,7 +163,7 @@ func interfaceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "ui.mouse",
+			Key:     MouseKey,
 			Doc:     "Whether gofi takes the mouse, or leaves it to the terminal's own selection",
 			Kind:    KindBool,
 			Default: textOn,
@@ -179,7 +172,7 @@ func interfaceDefs() []Def {
 			Restart: true,
 		},
 		{
-			Key:     "ui.cover_art",
+			Key:     CoverArtKey,
 			Doc:     "How covers draw: auto picks kitty graphics or sixel where the terminal has them, else blocks",
 			Kind:    KindString,
 			Default: textAuto,
@@ -188,7 +181,7 @@ func interfaceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "ui.first_run",
+			Key:     FirstRunKey,
 			Doc:     "Whether the first run shows while gofi has no music folders and no servers",
 			Kind:    KindBool,
 			Default: textOn,
@@ -206,7 +199,7 @@ func interfaceDefs() []Def {
 func desktopDefs() []Def {
 	return slices.Concat([]Def{
 		{
-			Key:     "notifications.enabled",
+			Key:     NotificationsKey,
 			Doc:     "Whether a desktop notification shows when the track changes",
 			Kind:    KindBool,
 			Default: textOn,
@@ -216,7 +209,7 @@ func desktopDefs() []Def {
 		},
 	}, serviceDefs(), []Def{
 		{
-			Key:     "secrets.backend",
+			Key:     SecretsBackendKey,
 			Doc:     "Where credentials live: the OS keyring, or an encrypted file (set with gofi auth init)",
 			Kind:    KindString,
 			Default: "keyring",
@@ -235,7 +228,7 @@ func desktopDefs() []Def {
 func serviceDefs() []Def {
 	return []Def{
 		{
-			Key:     "desktop.tray",
+			Key:     TrayKey,
 			Doc:     "Whether gofi shows an icon with the player's controls in the system tray",
 			Kind:    KindBool,
 			Default: textOn,
@@ -244,7 +237,7 @@ func serviceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "desktop.autostart",
+			Key:     AutostartKey,
 			Doc:     "Whether gofi starts in the background when you log in, as its systemd user service",
 			Kind:    KindBool,
 			Default: textOff,
@@ -253,7 +246,7 @@ func serviceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "ui.q",
+			Key:     QActionKey,
 			Doc:     "What q does in the TUI: close it and keep gofi playing, or quit gofi",
 			Kind:    KindString,
 			Default: "close",
@@ -262,7 +255,7 @@ func serviceDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "ui.resume",
+			Key:     ResumeKey,
 			Doc:     "Whether the TUI of gofi serve opens as it was left, rather than afresh",
 			Kind:    KindBool,
 			Default: textOn,
@@ -292,7 +285,7 @@ func serviceDefs() []Def {
 func scrobbleDefs() []Def {
 	return []Def{
 		{
-			Key:     "scrobble.listenbrainz",
+			Key:     ListenBrainzKey,
 			Doc:     "Whether plays go to ListenBrainz once linked (with gofi scrobble listenbrainz login)",
 			Kind:    KindBool,
 			Default: textOn,
@@ -301,7 +294,7 @@ func scrobbleDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "scrobble.lastfm",
+			Key:     LastfmKey,
 			Doc:     "Whether plays go to Last.fm once linked (with gofi scrobble lastfm login)",
 			Kind:    KindBool,
 			Default: textOn,
@@ -310,7 +303,7 @@ func scrobbleDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "scrobble.servers",
+			Key:     ScrobbleServersKey,
 			Doc:     "Whether music servers hear of the plays of their own tracks",
 			Kind:    KindBool,
 			Default: textOn,

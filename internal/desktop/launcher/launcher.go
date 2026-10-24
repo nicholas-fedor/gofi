@@ -60,9 +60,6 @@ type Launcher struct {
 
 // The terminal setting, the units of the terminals and their windows.
 const (
-	// terminalKey is the terminal the TUI opens in: "" for the user's default, a desktop entry
-	// ID, or a command.
-	terminalKey = "desktop.terminal"
 	// entrySuffix ends a desktop entry ID.
 	entrySuffix = ".desktop"
 	// description is what a terminal's unit runs, as systemctl shows it.
@@ -122,9 +119,9 @@ func Self() string {
 // Returns:
 //   - error: [terminal.ErrNotFound], or the read or start failure.
 func (l *Launcher) OpenTUI(ctx context.Context) error {
-	value, err := l.cfg.Get(ctx, terminalKey)
+	value, err := l.cfg.Get(ctx, settings.TerminalKey)
 	if err != nil {
-		return fmt.Errorf("read %s: %w", terminalKey, err)
+		return fmt.Errorf("read %s: %w", settings.TerminalKey, err)
 	}
 
 	argv, err := l.command(strings.TrimSpace(value.Text))

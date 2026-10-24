@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -45,7 +46,7 @@ func TestRun(t *testing.T) {
 	})
 
 	cfg := mocks.NewMockSettingReader(t)
-	cfg.EXPECT().Bool(mock.Anything, enabledKey).Return(true, nil)
+	cfg.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(true, nil)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)

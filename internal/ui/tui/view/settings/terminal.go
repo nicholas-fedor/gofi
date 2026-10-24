@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -95,7 +96,7 @@ func (s *State) loadTerminals() tea.Cmd {
 // Returns:
 //   - string: the text.
 func (s *State) pickerText() string {
-	choice := s.values.text(terminalKey)
+	choice := s.values.text(settings.TerminalKey)
 
 	switch {
 	case choice == "" && s.terminals.preferred != "":
@@ -119,13 +120,14 @@ func (s *State) pickerText() string {
 // Returns:
 //   - paneValue: the value.
 func (s *State) pickerValue() paneValue {
-	if s.edit != nil && s.edit.key == terminalKey {
-		return s.fieldValue(terminalKey)
+	if s.edit != nil && s.edit.key == settings.TerminalKey {
+		return s.fieldValue(settings.TerminalKey)
 	}
 
 	value := noValue()
 
-	value.text, value.kind, value.menu, value.width = s.pickerText(), valuePicker, s.menuOf(terminalKey), pickerWidth
+	value.text, value.kind = s.pickerText(), valuePicker
+	value.menu, value.width = s.menuOf(settings.TerminalKey), pickerWidth
 
 	return value
 }
@@ -136,7 +138,7 @@ func (s *State) pickerValue() paneValue {
 // Returns:
 //   - *pickerMenu: the menu.
 func (s *State) terminalMenu() *pickerMenu {
-	choice := s.values.text(terminalKey)
+	choice := s.values.text(settings.TerminalKey)
 	rows := make([]pickerRow, 0, len(s.terminals.found)+menuExtras)
 
 	rows = append(rows, pickerRow{name: systemDefaultCopy, value: "", custom: false})
@@ -162,18 +164,20 @@ func (s *State) terminalMenu() *pickerMenu {
 		}
 	}
 
-	return &pickerMenu{rows: rows, key: terminalKey, width: pickerWidth, cursor: chosen, chosen: chosen, ruled: true}
+	return &pickerMenu{
+		rows: rows, key: settings.TerminalKey, width: pickerWidth, cursor: chosen, chosen: chosen, ruled: true,
+	}
 }
 
 // editCommand edits the custom command in the Terminal row's field, from the one held, as Custom
 // command in the menu does.
 func (s *State) editCommand() {
-	held := s.values.text(terminalKey)
+	held := s.values.text(settings.TerminalKey)
 	if held == "" || strings.HasSuffix(held, ".desktop") {
 		held = ""
 	}
 
-	s.startEdit(terminalKey)
+	s.startEdit(settings.TerminalKey)
 	s.edit.input.Wipe()
 	s.edit.input.Insert(held)
 }

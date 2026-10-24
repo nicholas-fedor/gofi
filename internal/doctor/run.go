@@ -46,14 +46,6 @@ type prefs struct {
 	rate int
 }
 
-// The settings the checks follow.
-const (
-	// rateKey is the output sample rate, which the audio check opens the device at.
-	rateKey = "audio.sample_rate"
-	// backendKey names where credentials live, which decides whether the keyring is checked.
-	backendKey = "secrets.backend"
-)
-
 // Run reads the settings the checks follow, runs every check and writes the report. A setting
 // that cannot be read keeps its default, and the failure shows as a warning, so the other
 // checks still run.
@@ -105,21 +97,21 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 	current := prefs{backend: secrets.BackendKeyring, rate: audio.DefaultSampleRate}
 
 	err := read(ctx, func(ctx context.Context, cfg SettingReader) error {
-		rate, err := cfg.Get(ctx, rateKey)
+		rate, err := cfg.Get(ctx, settings.SampleRateKey)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", rateKey, err)
+			return fmt.Errorf("read %s: %w", settings.SampleRateKey, err)
 		}
 
 		hz, err := settings.ParseSampleRate(rate.Text)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", rateKey, err)
+			return fmt.Errorf("read %s: %w", settings.SampleRateKey, err)
 		}
 
 		current.rate = hz
 
-		backend, err := cfg.Get(ctx, backendKey)
+		backend, err := cfg.Get(ctx, settings.SecretsBackendKey)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", backendKey, err)
+			return fmt.Errorf("read %s: %w", settings.SecretsBackendKey, err)
 		}
 
 		current.backend = backend.Text

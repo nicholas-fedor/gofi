@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -19,11 +20,9 @@ type detachMsg struct{}
 
 // Settings the quit keys read.
 const (
-	// closeSetting is what q does: close the TUI, or quit gofi.
-	closeSetting = "ui.q"
-	// closeQuits is the closeSetting value that makes q quit gofi.
+	// closeQuits is the settings.QActionKey value that makes q quit gofi.
 	closeQuits = "quit"
-	// closeReadTimeout bounds the read of closeSetting as the TUI quits.
+	// closeReadTimeout bounds the read of settings.QActionKey as the TUI quits.
 	closeReadTimeout = time.Second
 	// detachGrace is how long a TUI has to quit on a detachMsg before its program is killed.
 	detachGrace = 2 * time.Second
@@ -139,7 +138,7 @@ func (m *Model) closeQuitsGofi() bool {
 	ctx, cancel := context.WithTimeout(m.ctx, closeReadTimeout)
 	defer cancel()
 
-	value, err := m.opts.Settings.Get(ctx, closeSetting)
+	value, err := m.opts.Settings.Get(ctx, settings.QActionKey)
 	if err != nil {
 		m.log.Warn().Err(err).Msg("could not read what q does")
 

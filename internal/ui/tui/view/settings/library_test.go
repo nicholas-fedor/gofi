@@ -11,6 +11,7 @@ import (
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
@@ -43,7 +44,7 @@ func TestLibraryNoFolders(t *testing.T) {
 	t.Parallel()
 
 	state := settingsBoardState(t, "settings-library-120x36")
-	state.Write(libraryPathsKey)
+	state.Write(settings.LibraryPathsKey)
 
 	lines := state.libraryLines()
 	assert.Equal(t, noFoldersCopy, lines[6].label)
@@ -79,7 +80,7 @@ func TestFolderStatus(t *testing.T) {
 	rewatch(watch.FolderPolled, 0)
 	assert.Equal(t, "checking every 1 min", state.folderStatus(designtest.BoardNASFolder), "at least a minute")
 
-	state.Write(libraryWatchKey, textFalse)
+	state.Write(settings.LibraryWatchKey, textFalse)
 	assert.Empty(t, state.folderStatus(music), "watching is off")
 
 	state.deps.Sources = nil

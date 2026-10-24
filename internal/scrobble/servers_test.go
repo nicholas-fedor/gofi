@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
 )
@@ -128,8 +129,8 @@ func TestServerReports(t *testing.T) {
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
 	r.deps.HTTP = httpx.NewClient()
-	r.set(t, keyListenBrainz, "false")
-	r.set(t, keyLastfm, "false")
+	r.set(t, settings.ListenBrainzKey, "false")
+	r.set(t, settings.LastfmKey, "false")
 
 	fake := newNavidrome(t)
 	_, key := addNavidrome(t, r, fake)
@@ -162,8 +163,8 @@ func TestServerGone(t *testing.T) {
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
 	r.deps.HTTP = httpx.NewClient()
-	r.set(t, keyListenBrainz, "false")
-	r.set(t, keyLastfm, "false")
+	r.set(t, settings.ListenBrainzKey, "false")
+	r.set(t, settings.LastfmKey, "false")
 
 	fake := newNavidrome(t)
 	acct, key := addNavidrome(t, r, fake)
@@ -181,7 +182,7 @@ func TestServerGone(t *testing.T) {
 	assert.Zero(t, r.queued(t, key), "a removed server's plays are dropped")
 	assert.Equal(t, 2, strings.Count(r.log.String(), "dropped scrobbles the service refused"))
 
-	r.set(t, keyServers, "false")
+	r.set(t, settings.ScrobbleServersKey, "false")
 	d.handle(t.Context(), []event{counted(missing, time.Now())})
 	assert.Zero(t, r.queued(t, key))
 }
@@ -193,8 +194,8 @@ func TestServerSignIn(t *testing.T) {
 	lb, fm := fakes(t)
 	r := newRig(t, lb, fm)
 	r.deps.HTTP = httpx.NewClient()
-	r.set(t, keyListenBrainz, "false")
-	r.set(t, keyLastfm, "false")
+	r.set(t, settings.ListenBrainzKey, "false")
+	r.set(t, settings.LastfmKey, "false")
 
 	fake := newNavidrome(t)
 	acct, key := addNavidrome(t, r, fake)

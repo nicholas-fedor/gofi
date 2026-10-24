@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // Waits for a hosted TUI, which asks the terminal what it can draw before its first frame. No
@@ -148,7 +149,7 @@ func TestHostResume(t *testing.T) {
 	assert.Same(t, first, again, "the TUI opens as it was left")
 	assert.Empty(t, again.model.lastKey, "the model is ready for the new terminal")
 
-	_, err = sess.Settings.Set(t.Context(), resumeSetting, []string{"false"})
+	_, err = sess.Settings.Set(t.Context(), settings.ResumeKey, []string{"false"})
 	require.NoError(t, err)
 
 	fresh, err := host.model(t.Context())

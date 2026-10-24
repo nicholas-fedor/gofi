@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // Host runs the TUI of gofi serve on each terminal that attaches, one at a time. While
@@ -53,9 +54,6 @@ type hosted struct {
 	// replaced reports whether another terminal took the TUI over.
 	replaced atomic.Bool
 }
-
-// resumeSetting is whether the TUI of gofi serve opens as it was left.
-const resumeSetting = "ui.resume"
 
 // The host runs the TUI on the terminals the socket's server takes.
 var _ ipc.Attacher = (*Host)(nil)
@@ -181,7 +179,7 @@ func (h *Host) resumes(ctx context.Context) bool {
 		return true
 	}
 
-	on, err := h.opts.Settings.Bool(ctx, resumeSetting)
+	on, err := h.opts.Settings.Bool(ctx, settings.ResumeKey)
 	if err != nil {
 		h.opts.Log.Warn().Err(err).Msg("could not read whether the TUI reopens as it was left")
 

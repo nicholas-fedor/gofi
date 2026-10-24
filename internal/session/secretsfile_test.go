@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // cheapFile is the encryption the tests use, cheap to unlock.
@@ -92,7 +93,7 @@ func TestCreateSecretsFile(t *testing.T) {
 	_, err = sess.CreateSecretsFile(ctx, ask, cheapFile)
 	require.ErrorIs(t, err, secrets.ErrFileExists)
 
-	backend, err := sess.Settings.Get(ctx, backendKey)
+	backend, err := sess.Settings.Get(ctx, settings.SecretsBackendKey)
 	require.NoError(t, err)
 	assert.Equal(t, secrets.BackendKeyring, backend.Text)
 
@@ -133,7 +134,7 @@ func TestUseSecretsFile(t *testing.T) {
 	assert.Equal(t, []string{newPassphraseLabel, repeatPassphraseLabel}, *asked)
 	require.NoError(t, store.Check(ctx))
 
-	backend, err := created.Settings.Get(ctx, backendKey)
+	backend, err := created.Settings.Get(ctx, settings.SecretsBackendKey)
 	require.NoError(t, err)
 	assert.Equal(t, secrets.BackendFile, backend.Text)
 
@@ -144,7 +145,7 @@ func TestUseSecretsFile(t *testing.T) {
 	_, err = unlocked.UseSecretsFile(ctx, ask, cheapFile)
 	require.ErrorIs(t, err, secrets.ErrWrongPassphrase)
 
-	backend, err = unlocked.Settings.Get(ctx, backendKey)
+	backend, err = unlocked.Settings.Get(ctx, settings.SecretsBackendKey)
 	require.NoError(t, err)
 	assert.Equal(t, secrets.BackendKeyring, backend.Text)
 
@@ -153,7 +154,7 @@ func TestUseSecretsFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{passphraseLabel}, *asked)
 
-	backend, err = unlocked.Settings.Get(ctx, backendKey)
+	backend, err = unlocked.Settings.Get(ctx, settings.SecretsBackendKey)
 	require.NoError(t, err)
 	assert.Equal(t, secrets.BackendFile, backend.Text)
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
@@ -219,7 +220,7 @@ func TestPlaybackLines(t *testing.T) {
 	assert.Equal(t, "Auto", lines[2].value.text)
 	assert.Equal(t, valuePicker, lines[2].value.kind)
 	assert.Equal(t, len("Auto")+pickerPad, lines[2].value.width)
-	assert.Equal(t, menuAct(sampleRateKey), lines[2].act)
+	assert.Equal(t, menuAct(settings.SampleRateKey), lines[2].act)
 	assert.Equal(t, "44.1 kHz · float32", lines[5].value.text)
 
 	state.SetOutput(audio.Device{Backend: "PipeWire", Format: "float32", SampleRate: 192_000})
@@ -311,16 +312,16 @@ func TestAdvancedLines(t *testing.T) {
 
 	assert.Equal(t, []string{mouseCopy, coverArtCopy, welcomedialog.Crumb}, labels(lines))
 	assert.Equal(t, []string{"Auto", "Kitty", "Sixel", "Blocks"}, lines[5].value.pills)
-	assert.Equal(t, coverArtKey, lines[5].act.key)
+	assert.Equal(t, settings.CoverArtKey, lines[5].act.key)
 	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].act.choices)
 	assert.Equal(t, sourcesview.BackendName(secrets.BackendKeyring), lines[8].value.text)
 	assert.Equal(t, "~/.config/gofi", lines[17].value.text)
 	assert.Equal(t, "info", lines[21].value.text)
 	assert.Equal(t, ActionMsg{Arg: "", Act: ActionWelcome}, lines[11].act.press(0)())
 
-	file := state.values[secretsBackendKey]
+	file := state.values[settings.SecretsBackendKey]
 	file.Text = secrets.BackendFile
-	state.values[secretsBackendKey] = file
+	state.values[settings.SecretsBackendKey] = file
 	assert.Equal(t, sourcesview.BackendName(secrets.BackendFile), state.advancedLines()[8].value.text)
 }
 

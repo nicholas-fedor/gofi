@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -40,7 +41,7 @@ func TestOpenFolderDialog(t *testing.T) {
 	update(m, tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Nil(t, m.view.dialog)
 
-	folders, err := cfg.Paths(t.Context(), libraryPathsKey)
+	folders, err := cfg.Paths(t.Context(), settings.LibraryPathsKey)
 	require.NoError(t, err)
 	assert.Contains(t, folders, folder)
 }
@@ -54,7 +55,7 @@ func TestSettingsRemoveFolder(t *testing.T) {
 	m, cfg := settingsModel(t, nil)
 	music := filepath.Join(xdg.Home, "Music")
 
-	_, err := cfg.Set(t.Context(), libraryPathsKey, []string{music, designtest.BoardNASFolder})
+	_, err := cfg.Set(t.Context(), settings.LibraryPathsKey, []string{music, designtest.BoardNASFolder})
 	require.NoError(t, err)
 	update(m, settingsChangedMsg{pick: theme.Pick{Name: m.opts.Theme, Mode: m.opts.Appearance}})
 	require.Equal(t, []string{music, designtest.BoardNASFolder}, m.view.settings.Folders())
@@ -73,7 +74,7 @@ func TestSettingsRemoveFolder(t *testing.T) {
 	update(m, keyRune('y'))
 	assert.Nil(t, m.view.dialog)
 
-	folders, err := cfg.Paths(t.Context(), libraryPathsKey)
+	folders, err := cfg.Paths(t.Context(), settings.LibraryPathsKey)
 	require.NoError(t, err)
 	assert.Equal(t, []string{music}, folders)
 

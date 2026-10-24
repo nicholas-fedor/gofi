@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // failingSettings fails the read of one key.
@@ -59,7 +61,7 @@ func TestReadPlan(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, plan{roots: []string{"/a"}, poll: time.Minute, watch: true}, got, "at least a minute")
 
-	for _, key := range []string{pathsKey, watchKey, pollKey} {
+	for _, key := range []string{settings.LibraryPathsKey, settings.LibraryWatchKey, settings.LibraryPollKey} {
 		_, err = readPlan(t.Context(), failingSettings{fakeSettings: cfg, key: key})
 		require.ErrorIs(t, err, errFake)
 		assert.Contains(t, err.Error(), key)

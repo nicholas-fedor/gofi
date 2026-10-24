@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -47,7 +48,7 @@ func TestSettingsZoneClicks(t *testing.T) {
 	assert.Equal(t, 3, rig.state.stop())
 
 	rig.click(t, PillZone{Stop: 1, Pill: 3})
-	assert.Equal(t, "auto", rig.state.values.text(replayGainKey))
+	assert.Equal(t, "auto", rig.state.values.text(settings.ReplayGainKey))
 	assert.Equal(t, 1, rig.state.stop())
 
 	for name, tag := range map[string]any{
@@ -63,11 +64,11 @@ func TestSettingsZoneClicks(t *testing.T) {
 	}
 
 	rig.click(t, StepZone{Stop: 2, By: 1})
-	assert.InDelta(t, 0.5, rig.state.values.number(preampKey), 1e-9)
+	assert.InDelta(t, 0.5, rig.state.values.number(settings.ReplayGainPreampKey), 1e-9)
 
 	rig.click(t, PickerZone{Stop: 0})
 	rig.click(t, PickerItemZone{Index: 2})
-	assert.Equal(t, "48000", rig.state.values.text(sampleRateKey), "the sample rate's menu chooses a rate")
+	assert.Equal(t, "48000", rig.state.values.text(settings.SampleRateKey), "the sample rate's menu chooses a rate")
 
 	rig.state.listFocus = true
 	rig.click(t, SectionZone{Section: SectionLibrary})

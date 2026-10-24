@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -33,7 +34,7 @@ func TestDrawPickerMenu(t *testing.T) {
 			{name: "kitty", value: "k", custom: false},
 			{name: customCopy, value: "", custom: true},
 		},
-		key: terminalKey, width: pickerWidth, cursor: 3, chosen: 0, ruled: true,
+		key: settings.TerminalKey, width: pickerWidth, cursor: 3, chosen: 0, ruled: true,
 	}
 
 	drawPickerMenu(cv, &pane, &line, open, pal)

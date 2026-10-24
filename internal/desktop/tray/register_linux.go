@@ -8,6 +8,8 @@ import (
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // watchOwners asks the bus for the changes of the tray's owner.
@@ -43,7 +45,7 @@ func watchOwners(ctx context.Context, conn *dbus.Conn) (chan *dbus.Signal, error
 // Returns:
 //   - bool: whether the tray shows, as it does when the setting cannot be read.
 func (t *tray) wanted(ctx context.Context, cfg SettingReader) bool {
-	on, err := cfg.Bool(ctx, settingKey)
+	on, err := cfg.Bool(ctx, settings.TrayKey)
 	if err != nil {
 		t.log.Warn().Err(err).Msg("could not read whether the tray icon shows")
 

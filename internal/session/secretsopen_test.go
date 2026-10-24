@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // fileSession opens a session whose settings keep credentials in the secrets file.
@@ -27,7 +28,7 @@ func fileSession(t *testing.T) *Session {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 
-	_, err = sess.Settings.Set(t.Context(), backendKey, []string{secrets.BackendFile})
+	_, err = sess.Settings.Set(t.Context(), settings.SecretsBackendKey, []string{secrets.BackendFile})
 	require.NoError(t, err)
 
 	return sess

@@ -10,8 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -19,12 +19,6 @@ import (
 
 // Settings and copy of the Scrobbling section, from its board.
 const (
-	// listenBrainzSendKey is whether plays go to ListenBrainz.
-	listenBrainzSendKey = "scrobble.listenbrainz"
-	// lastfmSendKey is whether plays go to Last.fm.
-	lastfmSendKey = "scrobble.lastfm"
-	// serversSendKey is whether the music servers hear of their plays.
-	serversSendKey = "scrobble.servers"
 	// listenBrainzHintCopy follows ListenBrainz's link.
 	listenBrainzHintCopy = "Takes your ListenBrainz user token."
 	// lastfmHintCopy follows Last.fm's link.
@@ -107,8 +101,11 @@ func (s *State) scrobbleLines() []paneLine {
 	pane := newPaneRows(sectionNames()[SectionScrobbling], "", nil)
 
 	for i, service := range []struct{ service, name, hint, send string }{
-		{scrobble.ListenBrainz, s.deps.ServiceName(scrobble.ListenBrainz), listenBrainzHintCopy, listenBrainzSendKey},
-		{scrobble.Lastfm, s.deps.ServiceName(scrobble.Lastfm), lastfmHintCopy, lastfmSendKey},
+		{
+			scrobble.ListenBrainz, s.deps.ServiceName(scrobble.ListenBrainz), listenBrainzHintCopy,
+			settings.ListenBrainzKey,
+		},
+		{scrobble.Lastfm, s.deps.ServiceName(scrobble.Lastfm), lastfmHintCopy, settings.LastfmKey},
 	} {
 		if i > 0 {
 			pane.group()
@@ -125,9 +122,9 @@ func (s *State) scrobbleLines() []paneLine {
 	}
 
 	pane.group()
-	pane.toggle(serversCopy, serversHintCopy, serversSendKey, s.values)
+	pane.toggle(serversCopy, serversHintCopy, settings.ScrobbleServersKey, s.values)
 	pane.group()
-	pane.toggle(clicksCopy, clicksHintCopy, stations.ReportClicksKey, s.values)
+	pane.toggle(clicksCopy, clicksHintCopy, settings.ReportClicksKey, s.values)
 
 	return pane.lines
 }

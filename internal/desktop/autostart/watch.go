@@ -47,13 +47,8 @@ type watcher struct {
 	have bool
 }
 
-// The setting the watch applies.
-const (
-	// settingKey is whether gofi starts in the background at login.
-	settingKey = "desktop.autostart"
-	// textOn is the setting's text when it is on.
-	textOn = "true"
-)
+// textOn is the autostart setting's text when it is on.
+const textOn = "true"
 
 // gofi's systemd user service is the unit, and gofi's settings are what the watch reads.
 var (
@@ -134,7 +129,7 @@ func (w *watcher) apply(ctx context.Context) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (w *watcher) due(ctx context.Context) (on, due bool) {
-	value, err := w.cfg.Get(ctx, settingKey)
+	value, err := w.cfg.Get(ctx, settings.AutostartKey)
 	if err != nil {
 		w.log.Warn().Err(err).Msg("could not read whether gofi starts at login")
 

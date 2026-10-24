@@ -6,6 +6,7 @@ package settings
 import (
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
@@ -15,9 +16,9 @@ import (
 // Returns:
 //   - *pickerMenu: the menu.
 func (s *State) rateMenu() *pickerMenu {
-	choices := s.values[sampleRateKey].Def.Choices
+	choices := s.values[settings.SampleRateKey].Def.Choices
 	rows := make([]pickerRow, 0, len(choices))
-	held, chosen, longest := s.values.text(sampleRateKey), 0, 0
+	held, chosen, longest := s.values.text(settings.SampleRateKey), 0, 0
 
 	for i, choice := range choices {
 		name := rateLabel(choice)
@@ -33,7 +34,9 @@ func (s *State) rateMenu() *pickerMenu {
 	// The names start after the mark, and a space follows the longest.
 	width := menuInset - 1 + longest + 1
 
-	return &pickerMenu{rows: rows, key: sampleRateKey, width: width, cursor: chosen, chosen: chosen, ruled: false}
+	return &pickerMenu{
+		rows: rows, key: settings.SampleRateKey, width: width, cursor: chosen, chosen: chosen, ruled: false,
+	}
 }
 
 // ratePickerValue returns the Sample rate row's picker, as wide as the rate it shows, with its
@@ -43,9 +46,9 @@ func (s *State) rateMenu() *pickerMenu {
 //   - paneValue: the value.
 func (s *State) ratePickerValue() paneValue {
 	value := noValue()
-	text := rateLabel(s.values.text(sampleRateKey))
+	text := rateLabel(s.values.text(settings.SampleRateKey))
 
-	value.text, value.kind, value.menu = text, valuePicker, s.menuOf(sampleRateKey)
+	value.text, value.kind, value.menu = text, valuePicker, s.menuOf(settings.SampleRateKey)
 	value.width = len([]rune(text)) + pickerPad
 
 	return value

@@ -20,10 +20,6 @@ import (
 
 // Settings, copy and layout of the Library section, from its board.
 const (
-	// libraryWatchKey is whether the running gofi watches the music folders.
-	libraryWatchKey = "library.watch"
-	// pollMinutesKey is the minutes between checks of a folder gofi cannot watch.
-	pollMinutesKey = "library.poll_minutes"
 	// musicFoldersHintCopy follows the music folders.
 	musicFoldersHintCopy = "Folders gofi scans for music."
 	// addFolderButtonCopy is the button that opens the Add folder dialog.
@@ -66,7 +62,7 @@ const (
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
 func (s *State) AddFolder(root string) tea.Cmd {
-	return s.Write(libraryPathsKey, append(s.values.folders(), root)...)
+	return s.Write(settings.LibraryPathsKey, append(s.values.folders(), root)...)
 }
 
 // RemoveFolder removes a folder from the music folders, as the dialog that asks before it does.
@@ -77,7 +73,7 @@ func (s *State) AddFolder(root string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the write, or nil while one is in flight or there is no store.
 func (s *State) RemoveFolder(folder string) tea.Cmd {
-	return s.Write(libraryPathsKey, withoutFolder(s.values.folders(), folder)...)
+	return s.Write(settings.LibraryPathsKey, withoutFolder(s.values.folders(), folder)...)
 }
 
 // folderStatus says how a music folder is kept current, as the watch last reported it:
@@ -91,7 +87,7 @@ func (s *State) RemoveFolder(folder string) tea.Cmd {
 //   - string: the status, or "".
 func (s *State) folderStatus(folder string) string {
 	view := s.deps.Sources
-	if view == nil || !s.values.on(libraryWatchKey) {
+	if view == nil || !s.values.on(settings.LibraryWatchKey) {
 		return ""
 	}
 
@@ -151,13 +147,13 @@ func (s *State) libraryLines() []paneLine {
 
 	pane.rule()
 	pane.blank()
-	pane.toggle(watchCopy, watchHintCopy, libraryWatchKey, s.values)
+	pane.toggle(watchCopy, watchHintCopy, settings.LibraryWatchKey, s.values)
 
-	lo, hi := s.values.bounds(pollMinutesKey)
+	lo, hi := s.values.bounds(settings.LibraryPollKey)
 	pane.add(pollCopy, pollHintCopy+rangeFromCopy+strconv.Itoa(int(lo))+rangeToCopy+strconv.Itoa(int(hi))+
 		sourcesview.MinutesUnit+rangeEndCopy,
-		stepperValue(strconv.Itoa(int(s.values.number(pollMinutesKey)))+sourcesview.MinutesUnit),
-		stepAct(pollMinutesKey, pollStep, lo, hi))
+		stepperValue(strconv.Itoa(int(s.values.number(settings.LibraryPollKey)))+sourcesview.MinutesUnit),
+		stepAct(settings.LibraryPollKey, pollStep, lo, hi))
 	pane.group()
 	pane.toggle(includeCopy, includeHintCopy, settings.SearchLocalKey, s.values)
 

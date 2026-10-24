@@ -9,14 +9,9 @@ import (
 	"strconv"
 )
 
-// The output sample rate.
-const (
-	// SampleRateKey is the output sample rate: auto, or a rate in Hz.
-	SampleRateKey = "audio.sample_rate"
-	// SampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at
-	// its own rate.
-	SampleRateAuto = 0
-)
+// SampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at
+// its own rate.
+const SampleRateAuto = 0
 
 // gainRange is the range of the ReplayGain preamp and fallback gain, in dB.
 const gainRange = 15
@@ -84,7 +79,7 @@ func audioDefs() []Def {
 			Restart: true,
 		},
 		{
-			Key:     "audio.replaygain",
+			Key:     ReplayGainKey,
 			Doc:     "ReplayGain: off, track, album, or auto for album gain next to a same-album track in play order",
 			Kind:    KindString,
 			Default: "off",
@@ -93,7 +88,7 @@ func audioDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "audio.replaygain_preamp",
+			Key:     ReplayGainPreampKey,
 			Doc:     "Gain in dB added to each track's ReplayGain, from -15 to 15",
 			Kind:    KindFloat,
 			Default: "0",
@@ -102,7 +97,7 @@ func audioDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "audio.replaygain_clip",
+			Key:     ReplayGainClipKey,
 			Doc:     "Whether ReplayGain is lowered where it would make a track's peak clip",
 			Kind:    KindBool,
 			Default: textOn,
@@ -111,7 +106,7 @@ func audioDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     "audio.replaygain_fallback",
+			Key:     ReplayGainFallbackKey,
 			Doc:     "Gain in dB of tracks without ReplayGain data, from -15 to 15",
 			Kind:    KindFloat,
 			Default: "0",

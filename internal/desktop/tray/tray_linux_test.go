@@ -350,11 +350,11 @@ func TestTrayFollows(t *testing.T) {
 		return has
 	}
 
-	_, err := r.cfg.Set(t.Context(), settingKey, []string{"false"})
+	_, err := r.cfg.Set(t.Context(), settings.TrayKey, []string{"false"})
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return !owned() }, waitTimeout, 5*time.Millisecond, "the item hides")
 
-	_, err = r.cfg.Set(t.Context(), settingKey, []string{"true"})
+	_, err = r.cfg.Set(t.Context(), settings.TrayKey, []string{"true"})
 	require.NoError(t, err)
 	r.waitRegistered(t, 2)
 	assert.True(t, owned())

@@ -15,7 +15,7 @@ const refreshHoursMax = 7 * 24
 func podcastDefs() []Def {
 	return []Def{
 		{
-			Key:     "podcasts.refresh_hours",
+			Key:     PodcastRefreshKey,
 			Doc:     "Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168",
 			Kind:    KindInt,
 			Default: "6",

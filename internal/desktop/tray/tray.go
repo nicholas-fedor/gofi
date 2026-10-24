@@ -48,13 +48,8 @@ type SettingReader interface {
 	Changes(ctx context.Context) <-chan struct{}
 }
 
-// The tray in the log and the setting that shows it.
-const (
-	// integration names the tray in the log.
-	integration = "tray icon"
-	// settingKey is whether the tray shows.
-	settingKey = "desktop.tray"
-)
+// integration names the tray in the log.
+const integration = "tray icon"
 
 // The playback controller is what the tray drives, and gofi's settings show it.
 var (

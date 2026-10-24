@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -58,7 +59,7 @@ func chooseBackend(ctx context.Context, out io.Writer, sess *session.Session, ba
 		return fmt.Errorf("%w: %q", secrets.ErrUnknownBackend, backend)
 	}
 
-	_, err := sess.Settings.Set(ctx, backendKey, []string{backend})
+	_, err := sess.Settings.Set(ctx, settings.SecretsBackendKey, []string{backend})
 	if err != nil {
 		return fmt.Errorf("save backend: %w", err)
 	}

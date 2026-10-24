@@ -21,6 +21,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // watching runs a watcher in the test's bubble, with notifications on unless cfg says otherwise.
@@ -41,7 +42,7 @@ func watching(
 
 	if cfg == nil {
 		on := mocks.NewMockSettingReader(t)
-		on.EXPECT().Bool(mock.Anything, enabledKey).Return(true, nil).Maybe()
+		on.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(true, nil).Maybe()
 		cfg = on
 	}
 
@@ -208,9 +209,9 @@ func TestWatchSetting(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		cfg := mocks.NewMockSettingReader(t)
-		cfg.EXPECT().Bool(mock.Anything, enabledKey).Return(false, nil).Once()
-		cfg.EXPECT().Bool(mock.Anything, enabledKey).Return(false, errors.New("database is locked")).Once()
-		cfg.EXPECT().Bool(mock.Anything, enabledKey).Return(true, nil).Once()
+		cfg.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(false, nil).Once()
+		cfg.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(false, errors.New("database is locked")).Once()
+		cfg.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(true, nil).Once()
 
 		out := &fakeSender{err: nil, list: nil}
 		states, done := watching(t, out, cfg, nopLog())

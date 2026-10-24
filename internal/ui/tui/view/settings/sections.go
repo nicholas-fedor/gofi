@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
@@ -19,35 +20,8 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// Settings the Playback, Desktop and Advanced sections show.
-const (
-	// sampleRateKey is the output sample rate.
-	sampleRateKey = "audio.sample_rate"
-	// replayGainKey is the ReplayGain mode.
-	replayGainKey = "audio.replaygain"
-	// preampKey is the ReplayGain preamp.
-	preampKey = "audio.replaygain_preamp"
-	// clipKey is whether ReplayGain is kept from clipping.
-	clipKey = "audio.replaygain_clip"
-	// fallbackGainKey is the gain of tracks without ReplayGain data.
-	fallbackGainKey = "audio.replaygain_fallback"
-	// notificationsKey is whether a desktop notification shows when the track changes.
-	notificationsKey = "notifications.enabled"
-	// trayKey is whether gofi shows its icon in the system tray.
-	trayKey = "desktop.tray"
-	// autostartKey is whether gofi starts in the background at login.
-	autostartKey = "desktop.autostart"
-	// quitKeyKey is what q does in the TUI.
-	quitKeyKey = "ui.q"
-	// resumeKey is whether the TUI of gofi serve opens as it was left.
-	resumeKey = "ui.resume"
-	// terminalKey is the terminal the tray icon and the widget open gofi in.
-	terminalKey = "desktop.terminal"
-	// mouseKey is whether gofi takes the mouse.
-	mouseKey = "ui.mouse"
-	// gainStep is how far one press of a gain stepper moves it, in dB.
-	gainStep = 0.5
-)
+// gainStep is how far one press of a gain stepper moves it, in dB.
+const gainStep = 0.5
 
 // Copy of the Playback, Desktop and Advanced sections, from their boards.
 const (
@@ -146,12 +120,13 @@ const (
 func (s *State) advancedLines() []paneLine {
 	pane := newPaneRows(sectionNames()[SectionAdvanced], "", nil)
 
-	pane.toggle(mouseCopy, mouseHintCopy, mouseKey, s.values)
+	pane.toggle(mouseCopy, mouseHintCopy, settings.MouseKey, s.values)
 
-	covers := choiceAct(coverArtKey, s.values[coverArtKey].Def.Choices...)
+	covers := choiceAct(settings.CoverArtKey, s.values[settings.CoverArtKey].Def.Choices...)
 	pane.add(coverArtCopy, coverArtHintCopy, pillsValue(s.chosenOf(covers), "Auto", "Kitty", "Sixel", "Blocks"), covers)
 	pane.add(secretsCopy, secretsHintCopy,
-		textValue("", theme.Text, sourcesview.BackendName(s.values.text(secretsBackendKey)), theme.TextMuted), nil)
+		textValue("", theme.Text, sourcesview.BackendName(s.values.text(settings.SecretsBackendKey)),
+			theme.TextMuted), nil)
 	pane.add(welcomedialog.Crumb, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
 		return action(ActionWelcome, "")
 	}))
@@ -241,19 +216,19 @@ func (s *State) desktopLines() []paneLine {
 	can := s.deps.Platform
 
 	if can.Integrations {
-		pane.toggle(trackChangesCopy, trackChangesHintCopy, notificationsKey, s.values)
-		pane.toggle(trayCopy, trayHintCopy, trayKey, s.values)
-		pane.toggle(autostartCopy, autostartHintCopy, autostartKey, s.values)
+		pane.toggle(trackChangesCopy, trackChangesHintCopy, settings.NotificationsKey, s.values)
+		pane.toggle(trayCopy, trayHintCopy, settings.TrayKey, s.values)
+		pane.toggle(autostartCopy, autostartHintCopy, settings.AutostartKey, s.values)
 	}
 
 	if can.Attach {
-		quit := choiceAct(quitKeyKey, s.values[quitKeyKey].Def.Choices...)
+		quit := choiceAct(settings.QActionKey, s.values[settings.QActionKey].Def.Choices...)
 		pane.add(closeWithQCopy, closeWithQHintCopy, pillsValue(s.chosenOf(quit), keepPlayingCopy, quitGofiCopy), quit)
-		pane.toggle(resumeCopy, resumeHintCopy, resumeKey, s.values)
+		pane.toggle(resumeCopy, resumeHintCopy, settings.ResumeKey, s.values)
 	}
 
 	if can.Integrations {
-		pane.add(terminalCopy, terminalHintCopy, s.pickerValue(), menuAct(terminalKey))
+		pane.add(terminalCopy, terminalHintCopy, s.pickerValue(), menuAct(settings.TerminalKey))
 		pane.group()
 		pane.add(statusCopy, desktopHintCopy, s.desktopValue(), nil)
 	}
@@ -273,7 +248,7 @@ func (s *State) desktopLines() []paneLine {
 func (s *State) playbackLines() []paneLine {
 	pane := newPaneRows(sectionNames()[SectionPlayback], "", nil)
 
-	pane.add(sampleRateCopy, sampleRateHintCopy, s.ratePickerValue(), menuAct(sampleRateKey))
+	pane.add(sampleRateCopy, sampleRateHintCopy, s.ratePickerValue(), menuAct(settings.SampleRateKey))
 
 	output := noValue()
 	if text := format.Output(s.deps.Output); text != "" {
@@ -283,13 +258,13 @@ func (s *State) playbackLines() []paneLine {
 	pane.add(nowplaying.OutputLabel, outputHintCopy, output, nil)
 	pane.group()
 
-	mode := choiceAct(replayGainKey, s.values[replayGainKey].Def.Choices...)
+	mode := choiceAct(settings.ReplayGainKey, s.values[settings.ReplayGainKey].Def.Choices...)
 	pane.add(
 		nowplaying.GainLabel, replayGainHintCopy, pillsValue(s.chosenOf(mode), "Off", "Track", "Album", "Auto"), mode,
 	)
-	s.gainRow(pane, preampCopy, preampHintCopy, preampKey)
-	pane.toggle(clipCopy, clipHintCopy, clipKey, s.values)
-	s.gainRow(pane, fallbackGainCopy, fallbackHintCopy, fallbackGainKey)
+	s.gainRow(pane, preampCopy, preampHintCopy, settings.ReplayGainPreampKey)
+	pane.toggle(clipCopy, clipHintCopy, settings.ReplayGainClipKey, s.values)
+	s.gainRow(pane, fallbackGainCopy, fallbackHintCopy, settings.ReplayGainFallbackKey)
 
 	return pane.lines
 }

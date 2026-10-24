@@ -85,16 +85,6 @@ const (
 	Servers = "servers"
 )
 
-// The settings that turn each kind of service on and off.
-const (
-	// keyListenBrainz turns ListenBrainz on and off.
-	keyListenBrainz = "scrobble.listenbrainz"
-	// keyLastfm turns Last.fm on and off.
-	keyLastfm = "scrobble.lastfm"
-	// keyServers turns the music servers on and off.
-	keyServers = "scrobble.servers"
-)
-
 // Log keys.
 const (
 	// logService names the service a log line is about.

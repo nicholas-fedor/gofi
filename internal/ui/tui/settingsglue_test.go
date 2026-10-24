@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -50,14 +51,14 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 
 	m, cfg := settingsModel(t, func(opts *modelOptions) { opts.Setup = newFakeSetup() })
 
-	_, err := cfg.Set(t.Context(), firstRunSetting, []string{"false"})
+	_, err := cfg.Set(t.Context(), settings.FirstRunKey, []string{"false"})
 	require.NoError(t, err)
 
 	update(m, settingsview.ActionMsg{Arg: "", Act: settingsview.ActionWelcome})
 	assert.Nil(t, m.view.settings)
 	require.NotNil(t, m.view.welcome)
 
-	on, err := cfg.Bool(t.Context(), firstRunSetting)
+	on, err := cfg.Bool(t.Context(), settings.FirstRunKey)
 	require.NoError(t, err)
 	assert.True(t, on)
 	assert.Equal(t, []string{welcomedialog.Crumb}, crumbsOf(&m.view))
@@ -150,11 +151,11 @@ func TestSettingsKeepsPicks(t *testing.T) {
 	press(t, m, keyCode(tea.KeyDown))
 	update(m, tea.KeyPressMsg{Code: tea.KeyEnter})
 
-	name, err := cfg.Get(t.Context(), themeSetting)
+	name, err := cfg.Get(t.Context(), settings.ThemeKey)
 	require.NoError(t, err)
 	assert.Equal(t, "gofi", name.Text)
 
-	mode, err := cfg.Get(t.Context(), appearanceSetting)
+	mode, err := cfg.Get(t.Context(), settings.AppearanceKey)
 	require.NoError(t, err)
 	assert.Equal(t, theme.ModeLight, mode.Text)
 

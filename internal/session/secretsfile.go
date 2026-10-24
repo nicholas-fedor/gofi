@@ -11,6 +11,7 @@ import (
 	"os"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // The secrets file's prompts, and the setting that names where credentials are kept.
@@ -21,8 +22,6 @@ const (
 	newPassphraseLabel = "New passphrase: "
 	// repeatPassphraseLabel asks for the new passphrase again.
 	repeatPassphraseLabel = "Repeat passphrase: "
-	// backendKey names where credentials are kept.
-	backendKey = "secrets.backend"
 )
 
 // ErrPassphraseMismatch is returned when the new passphrase and its repeat differ.
@@ -103,7 +102,7 @@ func (s *Session) UseSecretsFile(ctx context.Context, ask secrets.Asker, opts se
 		return nil, fmt.Errorf("use secrets file: %w", err)
 	}
 
-	_, err = s.Settings.Set(ctx, backendKey, []string{secrets.BackendFile})
+	_, err = s.Settings.Set(ctx, settings.SecretsBackendKey, []string{secrets.BackendFile})
 	if err != nil {
 		return nil, fmt.Errorf("save secrets backend: %w", err)
 	}

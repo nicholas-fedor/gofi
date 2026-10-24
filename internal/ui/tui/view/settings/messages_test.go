@@ -24,18 +24,18 @@ func TestUpdate(t *testing.T) {
 	rig := newSectionRig(t, "settings-playback-120x36")
 	state := rig.state
 
-	def, err := settings.Builtin().Lookup(replayGainKey)
+	def, err := settings.Builtin().Lookup(settings.ReplayGainKey)
 	require.NoError(t, err)
 
 	cmd, ok := state.Update(ReadMsg{Err: nil, values: []settings.Value{{Text: "track", Def: def, Default: false}}})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, "track", state.values.text(replayGainKey))
+	assert.Equal(t, "track", state.values.text(settings.ReplayGainKey))
 
-	cmd, ok = state.Update(WrittenMsg{Err: nil, key: replayGainKey, value: settings.Value{Text: "off", Def: def, Default: false}})
+	cmd, ok = state.Update(WrittenMsg{Err: nil, key: settings.ReplayGainKey, value: settings.Value{Text: "off", Def: def, Default: false}})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, "off", state.values.text(replayGainKey))
+	assert.Equal(t, "off", state.values.text(settings.ReplayGainKey))
 
 	linked := []scrobble.Status{{Service: scrobble.Lastfm, User: "fm", Queued: 0, Linked: true}}
 

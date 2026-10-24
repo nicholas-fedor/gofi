@@ -34,16 +34,6 @@ const (
 	textFalse = "false"
 )
 
-// Settings the sections show that the rest of gofi reads too.
-const (
-	// libraryPathsKey is the music folders.
-	libraryPathsKey = "library.paths"
-	// coverArtKey is how covers draw.
-	coverArtKey = "ui.cover_art"
-	// secretsBackendKey is where credentials are kept.
-	secretsBackendKey = "secrets.backend"
-)
-
 // defaultValues returns every built-in setting at its default, which the sections show until
 // the settings are read.
 //
@@ -140,7 +130,7 @@ func (v settingValues) bounds(key string) (lo, hi float64) {
 // Returns:
 //   - []string: the folders, or nil when the setting holds none.
 func (v settingValues) folders() []string {
-	value := v[libraryPathsKey]
+	value := v[settings.LibraryPathsKey]
 
 	decoded, err := value.Def.Decode(value.Text)
 	if err != nil {

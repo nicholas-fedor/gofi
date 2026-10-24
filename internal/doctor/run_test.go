@@ -126,8 +126,8 @@ func reading(rate, backend string) func(t *testing.T) Settings {
 		t.Helper()
 
 		cfg := mocks.NewMockSettingReader(t)
-		cfg.EXPECT().Get(mock.Anything, rateKey).Return(settings.Value{Text: rate}, nil).Once()
-		cfg.EXPECT().Get(mock.Anything, backendKey).Return(settings.Value{Text: backend}, nil).Maybe()
+		cfg.EXPECT().Get(mock.Anything, settings.SampleRateKey).Return(settings.Value{Text: rate}, nil).Once()
+		cfg.EXPECT().Get(mock.Anything, settings.SecretsBackendKey).Return(settings.Value{Text: backend}, nil).Maybe()
 
 		return func(ctx context.Context, fn func(ctx context.Context, cfg SettingReader) error) error {
 			return fn(ctx, cfg)

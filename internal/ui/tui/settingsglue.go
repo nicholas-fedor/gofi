@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -34,14 +35,6 @@ type settingsSavedMsg struct {
 	// err is the failed write, or nil.
 	err error
 }
-
-// Settings a pick holds.
-const (
-	// themeSetting is the key of the theme setting.
-	themeSetting = "ui.theme"
-	// appearanceSetting is the key of the appearance setting.
-	appearanceSetting = "ui.appearance"
-)
 
 // Theme export toast copy. No board shows it, so it follows the toasts the boards show: an info
 // toast names the theme and the file, and a failure points at the log.
@@ -271,7 +264,7 @@ func (m *Model) welcomeAgain() tea.Cmd {
 	var write tea.Cmd
 
 	if m.view.settings != nil {
-		write = m.view.settings.Write(firstRunSetting, "true")
+		write = m.view.settings.Write(settings.FirstRunKey, "true")
 	}
 
 	m.closeSettings()
@@ -365,8 +358,8 @@ func (m *Model) settingsScroll(tag any, key string) (tea.Cmd, bool) {
 // Returns:
 //   - error: the failed writes, or nil.
 func savePick(ctx context.Context, store settingsview.Setter, pick theme.Pick) error {
-	_, themeErr := store.Set(ctx, themeSetting, []string{pick.Name})
-	_, modeErr := store.Set(ctx, appearanceSetting, []string{pick.Mode})
+	_, themeErr := store.Set(ctx, settings.ThemeKey, []string{pick.Name})
+	_, modeErr := store.Set(ctx, settings.AppearanceKey, []string{pick.Mode})
 
 	err := errors.Join(themeErr, modeErr)
 	if err != nil {

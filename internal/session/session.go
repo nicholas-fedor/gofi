@@ -74,7 +74,7 @@ func Open(ctx context.Context, dataOverride string) (*Session, error) {
 //   - string: the backend.
 //   - error: the settings failure.
 func (s *Session) Backend(ctx context.Context) (string, error) {
-	backend, err := s.Settings.Get(ctx, backendKey)
+	backend, err := s.Settings.Get(ctx, settings.SecretsBackendKey)
 	if err != nil {
 		return "", fmt.Errorf("read secrets backend: %w", err)
 	}

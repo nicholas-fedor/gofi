@@ -63,9 +63,6 @@ type IndexerOptions struct {
 	Scanned func(changed bool)
 }
 
-// pathsKey is the setting that lists the music folders.
-const pathsKey = "library.paths"
-
 // NewIndexer returns the indexer of the music folders, with no scan running.
 //
 // Parameters:
@@ -107,7 +104,7 @@ func NewIndexer(opts *IndexerOptions) *Indexer {
 //   - []string: the folders.
 //   - error: [ErrNoFolders], or the settings failure.
 func MusicRoots(ctx context.Context, cfg *settings.Settings) ([]string, error) {
-	folders, err := cfg.Paths(ctx, pathsKey)
+	folders, err := cfg.Paths(ctx, settings.LibraryPathsKey)
 	if err != nil {
 		return nil, fmt.Errorf("read library folders: %w", err)
 	}
@@ -159,9 +156,9 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (FileCount,
 //   - []string: the folders.
 //   - error: the settings failure.
 func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
-	folders, err := ix.cfg.Paths(ctx, pathsKey)
+	folders, err := ix.cfg.Paths(ctx, settings.LibraryPathsKey)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", pathsKey, err)
+		return nil, fmt.Errorf("read %s: %w", settings.LibraryPathsKey, err)
 	}
 
 	return folders, nil
@@ -176,9 +173,9 @@ func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
 // Returns:
 //   - error: the settings failure.
 func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
-	_, err := ix.cfg.Set(ctx, pathsKey, folders)
+	_, err := ix.cfg.Set(ctx, settings.LibraryPathsKey, folders)
 	if err != nil {
-		return fmt.Errorf("set %s: %w", pathsKey, err)
+		return fmt.Errorf("set %s: %w", settings.LibraryPathsKey, err)
 	}
 
 	return nil
@@ -194,9 +191,9 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 //   - Result: what the scan found.
 //   - error: [ErrScanning], or the settings or scan failure.
 func (ix *Indexer) Scan(ctx context.Context) (Result, error) {
-	roots, err := ix.cfg.Paths(ctx, pathsKey)
+	roots, err := ix.cfg.Paths(ctx, settings.LibraryPathsKey)
 	if err != nil {
-		return Result{}, fmt.Errorf("read %s: %w", pathsKey, err)
+		return Result{}, fmt.Errorf("read %s: %w", settings.LibraryPathsKey, err)
 	}
 
 	return ix.scanOnce(ctx, roots, nil)

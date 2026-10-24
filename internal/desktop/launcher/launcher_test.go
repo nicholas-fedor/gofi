@@ -99,7 +99,7 @@ func newSettings(t *testing.T, choice string) *settings.Settings {
 	cfg := settings.New(st, settings.Builtin())
 
 	if choice != "" {
-		_, err = cfg.Set(t.Context(), terminalKey, []string{choice})
+		_, err = cfg.Set(t.Context(), settings.TerminalKey, []string{choice})
 		require.NoError(t, err)
 	}
 
