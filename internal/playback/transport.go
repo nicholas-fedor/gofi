@@ -214,6 +214,8 @@ func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 // SetStreamTitle records what a live stream says is on air. The title shows in the state while
 // the stream's entry is current. It is keyed by the stream rather than the entry, because a
 // stream opened ahead of time for gapless playback reports titles before its entry is current.
+// Each stream keeps its own title, so the next entry's stream does not hide the current one's.
+// Titles of streams no queue entry plays are dropped.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -225,7 +227,8 @@ func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 //   - error: the controller has stopped or ctx ended.
 func (c *Controller) SetStreamTitle(ctx context.Context, source, ref, title string) error {
 	return c.do(ctx, func(context.Context) error {
-		c.liveKey, c.liveTitle = streamKey(source, ref), title
+		c.titles[streamKey(source, ref)] = title
+		c.dropUnqueued()
 
 		return nil
 	})

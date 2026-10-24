@@ -77,6 +77,9 @@ type Controller struct {
 	// streams holds what each live stream said about itself when it opened, by streamKey, for
 	// the streams queue entries still play.
 	streams map[string]Stream
+	// titles holds the latest title each live stream reported, by streamKey, for the streams
+	// queue entries still play.
+	titles map[string]string
 	// cancels ends the context each loaded track's stream was opened under, once the track
 	// closes.
 	cancels map[*audio.Track]context.CancelFunc
@@ -90,10 +93,6 @@ type Controller struct {
 	ahead *opening
 	// opened receives what each open's goroutine opened.
 	opened chan openResult
-	// liveKey names the stream liveTitle came from, as streamKey builds it.
-	liveKey string
-	// liveTitle is the latest title a live stream reported.
-	liveTitle string
 	// ended holds the failures of streams that failed while they played, since the current
 	// entry changed last.
 	ended []error
@@ -179,9 +178,8 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		failures:  make(map[uint64]error),
 		ended:     nil,
 		subs:      nil,
-		liveKey:   "",
-		liveTitle: "",
 		streams:   make(map[string]Stream),
+		titles:    make(map[string]string),
 		cancels:   make(map[*audio.Track]context.CancelFunc),
 		state:     startState(),
 		tick:      tick,
@@ -397,10 +395,8 @@ func (c *Controller) snapshot() State {
 
 	if entry, ok := c.queue.entry(st.Current); ok {
 		key := streamKey(entry.Item.Source, entry.Item.Ref)
-		if key == c.liveKey {
-			st.StreamTitle = c.liveTitle
-		}
 
+		st.StreamTitle = c.titles[key]
 		st.Stream = c.streams[key]
 	}
 

@@ -17,16 +17,17 @@ type TitleSetter interface {
 }
 
 // Titles passes station titles from stream readers to whoever shows them. Set never blocks, so
-// readers on read-ahead goroutines can call it. Next waits for the latest title, so a slow
-// receiver only misses titles that were already out of date.
+// readers on read-ahead goroutines can call it. Each station keeps its latest title until Next
+// takes it, so a slow receiver only misses titles that were already out of date, and a station
+// opened ahead of time for gapless playback cannot push out the title of the one on air.
 type Titles struct {
 	// signal wakes Next. It holds at most one wake-up.
 	signal chan struct{}
-	// ref is the station whose title is waiting.
-	ref string
-	// title is the waiting title.
-	title string
-	// mu guards ref and title.
+	// pending holds each station's latest title that Next has not taken, by its reference.
+	pending map[string]string
+	// order lists the stations with a title in pending, the longest waiting first.
+	order []string
+	// mu guards pending and order.
 	mu sync.Mutex
 }
 
@@ -35,7 +36,7 @@ type Titles struct {
 // Returns:
 //   - *Titles: the box.
 func NewTitles() *Titles {
-	return &Titles{signal: make(chan struct{}, 1), ref: "", title: "", mu: sync.Mutex{}}
+	return &Titles{signal: make(chan struct{}, 1), pending: map[string]string{}, order: nil, mu: sync.Mutex{}}
 }
 
 // Forward hands each title to ctrl until ctx ends or ctrl takes no more titles, as a stopped
@@ -58,7 +59,7 @@ func (t *Titles) Forward(ctx context.Context, ctrl TitleSetter) {
 	}
 }
 
-// Next waits for the latest title.
+// Next waits for a station's latest title, taking the station that has waited longest first.
 //
 // Parameters:
 //   - ctx: ends the wait.
@@ -70,16 +71,18 @@ func (t *Titles) Forward(ctx context.Context, ctrl TitleSetter) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (t *Titles) Next(ctx context.Context) (ref, title string, ok bool) {
-	select {
-	case <-ctx.Done():
-		return "", "", false
-	case <-t.signal:
+	for {
+		ref, title, ok = t.take()
+		if ok {
+			return ref, title, true
+		}
+
+		select {
+		case <-ctx.Done():
+			return "", "", false
+		case <-t.signal:
+		}
 	}
-
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	return t.ref, t.title, true
 }
 
 // Set records a station's title and wakes Next, without blocking.
@@ -90,12 +93,39 @@ func (t *Titles) Next(ctx context.Context) (ref, title string, ok bool) {
 func (t *Titles) Set(ref, title string) {
 	t.mu.Lock()
 
-	t.ref, t.title = ref, title
+	if _, waiting := t.pending[ref]; !waiting {
+		t.order = append(t.order, ref)
+	}
+
+	t.pending[ref] = title
 	t.mu.Unlock()
 
 	select {
 	case t.signal <- struct{}{}:
 	default:
-		// A wake-up is already waiting, and Next will read this title.
+		// A wake-up is already waiting, and Next will take this title.
 	}
+}
+
+// take takes the title of the station that has waited longest.
+//
+// Returns:
+//   - string: the station's reference.
+//   - string: the title.
+//   - bool: false when no title waits.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (t *Titles) take() (ref, title string, ok bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	if len(t.order) == 0 {
+		return "", "", false
+	}
+
+	ref, t.order = t.order[0], t.order[1:]
+	title = t.pending[ref]
+	delete(t.pending, ref)
+
+	return ref, title, true
 }

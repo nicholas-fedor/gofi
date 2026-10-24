@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -40,25 +41,28 @@ func (s *titleShower) SetStreamTitle(_ context.Context, source, ref, title strin
 	return s.err
 }
 
-// TestTitles covers Set never blocking, Next getting the latest of several titles, and Next
-// ending with its context.
+// TestTitles covers Set never blocking, and Next taking each station's latest title, the
+// station that waited longest first, so a station opened ahead of time keeps the title of the one
+// on air. It also covers Next ending with its context.
 func TestTitles(t *testing.T) {
 	t.Parallel()
 
 	titles := NewTitles()
 	titles.Set("a", "first")
-	titles.Set("b", "second")
+	titles.Set("b", "ahead")
+	titles.Set("a", "second")
 
-	ref, title, ok := titles.Next(t.Context())
-	assert.True(t, ok)
-	assert.Equal(t, "b", ref)
-	assert.Equal(t, "second", title)
+	for _, want := range [][2]string{{"a", "second"}, {"b", "ahead"}} {
+		ref, title, ok := titles.Next(t.Context())
+		require.True(t, ok)
+		assert.Equal(t, want, [2]string{ref, title})
+	}
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, _, ok = titles.Next(ctx)
-	assert.False(t, ok)
+	_, _, ok := titles.Next(ctx)
+	assert.False(t, ok, "nothing waits, so the context ends the wait")
 }
 
 // TestTitlesForward covers forwarding titles as the radio source's, ending with the context,

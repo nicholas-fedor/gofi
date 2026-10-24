@@ -44,14 +44,19 @@ type Stream struct {
 func (c *Controller) SetStream(ctx context.Context, source, ref string, stream Stream) error {
 	return c.do(ctx, func(context.Context) error {
 		c.streams[streamKey(source, ref)] = stream
-
-		queued := make(map[string]bool, len(c.queue.entries))
-		for i := range c.queue.entries {
-			queued[streamKey(c.queue.entries[i].Item.Source, c.queue.entries[i].Item.Ref)] = true
-		}
-
-		maps.DeleteFunc(c.streams, func(key string, _ Stream) bool { return !queued[key] })
+		c.dropUnqueued()
 
 		return nil
 	})
+}
+
+// dropUnqueued drops the details and titles of the streams no queue entry plays.
+func (c *Controller) dropUnqueued() {
+	queued := make(map[string]bool, len(c.queue.entries))
+	for i := range c.queue.entries {
+		queued[streamKey(c.queue.entries[i].Item.Source, c.queue.entries[i].Item.Ref)] = true
+	}
+
+	maps.DeleteFunc(c.streams, func(key string, _ Stream) bool { return !queued[key] })
+	maps.DeleteFunc(c.titles, func(key, _ string) bool { return !queued[key] })
 }
