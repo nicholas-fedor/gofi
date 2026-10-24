@@ -351,7 +351,9 @@ func (it *Item) Kbps() int {
 		return 0
 	}
 
-	return (bps + bitsPerKilobit/halfRound) / bitsPerKilobit
+	// The remainder rounds up from half a kilobit, without adding to bps, which can be the
+	// largest int a server sends.
+	return bps/bitsPerKilobit + bps%bitsPerKilobit/(bitsPerKilobit/halfRound)
 }
 
 // Length returns the item's length. An album's covers all its tracks.

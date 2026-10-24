@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"Items\":[{\"Id\":\"s1\",\"MediaStreams\":[{\"Type\":\"Audio\",\"BitRate\":9223372036854775807}]}]}")
