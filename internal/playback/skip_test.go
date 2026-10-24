@@ -5,6 +5,7 @@ package playback
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -323,4 +324,24 @@ func TestFailed(t *testing.T) {
 			assert.Equal(t, tc.want, Failed(tc.err))
 		})
 	}
+}
+
+// TestOpenPanicFailsEntry covers an entry whose open panics, as a decoder of a malformed file
+// may: the entry fails as any open does, named in the state's error, and the entry after it
+// plays.
+func TestOpenPanicFailsEntry(t *testing.T) {
+	t.Parallel()
+
+	opener := &fakeOpener{frames: map[string]int{"a": 100}, panics: map[string]bool{"boom": true}}
+	h := newHarnessFor(t, opener, opener)
+
+	require.NoError(t, h.c.Play(t.Context(), items("boom", "a"), 0))
+
+	st := h.settle(t)
+	assert.Equal(t, "a", current(&st))
+	require.ErrorIs(t, st.Err, ErrOpenPanic)
+
+	failure, ok := errors.AsType[*PlayError](st.Err)
+	require.True(t, ok)
+	assert.Equal(t, "boom", failure.Title)
 }

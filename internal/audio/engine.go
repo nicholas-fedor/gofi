@@ -214,7 +214,7 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 
 	frame := min(max(track.dec.Format.SampleRate.N(pos), 0), track.dec.Frames)
 
-	err := track.dec.Stream.Seek(frame)
+	err := seekGuarded(track.dec.Stream, frame)
 	if err != nil {
 		return fmt.Errorf("seek: %w", err)
 	}
@@ -275,7 +275,7 @@ func (e *Engine) Tracks() (cur, next *Track) {
 
 // advanceLocked retires the current track and starts the next one at output frame at.
 func (e *Engine) advanceLocked(at int64) {
-	e.finished = append(e.finished, Finished{Track: e.cur, Err: e.cur.dec.Stream.Err()})
+	e.finished = append(e.finished, Finished{Track: e.cur, Err: e.cur.streamer.Err()})
 	e.segments = append(e.segments, segment{track: e.next, start: at, offset: e.nextOffset, rate: rateOf(e.next)})
 	e.cur, e.next, e.nextOffset = e.next, nil, 0
 	e.wantLocked()
@@ -335,17 +335,20 @@ func (e *Engine) prepare(track *Track) {
 }
 
 // resampleTrack builds the streamer of a track at the rate it plays at, resampling its decoder
-// when the decoder's rate differs.
+// when the decoder's rate differs. The decoder streams guarded, so a decoder that panics ends
+// its track.
 //
 // Parameters:
 //   - track: the track, whose rate is set.
 func resampleTrack(track *Track) {
 	from := track.dec.Format.SampleRate
+	decoder := &guarded{src: track.dec.Stream, err: nil}
+
 	if int(from) == track.rate {
-		track.streamer = track.dec.Stream
+		track.streamer = decoder
 
 		return
 	}
 
-	track.streamer = newResampler(from, beep.SampleRate(track.rate), track.dec.Stream)
+	track.streamer = newResampler(from, beep.SampleRate(track.rate), decoder)
 }

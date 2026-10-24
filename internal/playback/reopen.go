@@ -194,7 +194,7 @@ func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos ti
 	c.state.Position = pos
 
 	c.workers.Go(func() {
-		dec, start, err := c.reopener.OpenAt(openCtx, &item, pos)
+		dec, start, err := reopenGuarded(openCtx, c.reopener, &item, pos)
 
 		select {
 		case c.reopened <- reopenResult{dec: dec, err: err, seq: seq, start: start}:
@@ -229,4 +229,32 @@ func closeDecoded(dec *audio.Decoded) {
 		// Nothing played from the decoder, so a failed close leaves nothing to recover.
 		_ = dec.Stream.Close()
 	}
+}
+
+// reopenGuarded opens an item partway through, turning a panic of its source or its decoder into
+// the open's failure, so a malformed file fails the seek rather than gofi.
+//
+// Parameters:
+//   - ctx: bounds the open, and the stream for as long as it plays.
+//   - reopener: opens the item.
+//   - item: the item.
+//   - pos: where to start.
+//
+// Returns:
+//   - *audio.Decoded: the decoder, or nil on failure.
+//   - [time.Duration]: where the decoder starts.
+//   - error: an error wrapping [ErrOpenPanic], or the open's failure.
+//
+//nolint:nonamedreturns // The deferred recover sets them.
+func reopenGuarded(
+	ctx context.Context, reopener Reopener, item *Item, pos time.Duration,
+) (dec *audio.Decoded, start time.Duration, err error) {
+	defer func() {
+		failure := openPanic(recover())
+		if failure != nil {
+			dec, start, err = nil, 0, failure
+		}
+	}()
+
+	return reopener.OpenAt(ctx, item, pos) //nolint:wrapcheck // The reopener's failure says what failed.
 }

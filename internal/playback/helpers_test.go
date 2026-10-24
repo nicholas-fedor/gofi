@@ -50,6 +50,8 @@ type fakeOpener struct {
 	held map[string]chan struct{}
 	// starts, when set, receives the ref of each open as it starts.
 	starts chan string
+	// panics names refs whose opens panic, as a decoder of a malformed file may.
+	panics map[string]bool
 	opened int
 	closed int
 	// late counts the held opens whose context had ended by the time they were let go.
@@ -135,6 +137,10 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, erro
 	}
 
 	f.asked[item.Ref]++
+
+	if f.panics[item.Ref] {
+		panic("malformed header")
+	}
 
 	frames, ok := f.frames[item.Ref]
 	if !ok {

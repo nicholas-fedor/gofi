@@ -6,6 +6,7 @@ package playback
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -192,7 +193,8 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*audio.Deco
 // run opens the job's entry at its offset, or where its item resumes. It runs on the open's
 // goroutine. An entry that cannot start there, such as a station, a stream that cannot seek, or
 // a song its server cannot open partway through, plays from its start: only the offset failed,
-// not the entry. A stream its server starts short of the offset is decoded up to it.
+// not the entry. A stream its server starts short of the offset is decoded up to it. A source or
+// a decoder that panics, such as on a malformed file, fails the entry rather than gofi.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the open, and the stream for as long as it plays.
@@ -203,7 +205,16 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*audio.Deco
 //     that lies too far from the offset to decode up to it, or 0 when the entry cannot start
 //     there.
 //   - error: the open failure as a [*PlayError].
-func (j *openJob) run(ctx context.Context) (*audio.Decoded, time.Duration, error) {
+//
+//nolint:nonamedreturns // The deferred recover sets them.
+func (j *openJob) run(ctx context.Context) (dec *audio.Decoded, start time.Duration, err error) {
+	defer func() {
+		failure := openPanic(recover())
+		if failure != nil {
+			dec, start, err = nil, 0, openError(&j.entry, failure)
+		}
+	}()
+
 	offset := j.resumeOffset(ctx)
 
 	// An open abandoned while its item's resume point was looked up opens nothing.
@@ -215,7 +226,7 @@ func (j *openJob) run(ctx context.Context) (*audio.Decoded, time.Duration, error
 		return j.openAt(ctx, offset)
 	}
 
-	dec, start, err := j.reopener.OpenAt(ctx, &j.entry.Item, offset)
+	dec, start, err = j.reopener.OpenAt(ctx, &j.entry.Item, offset)
 
 	switch {
 	case err == nil:
@@ -225,4 +236,19 @@ func (j *openJob) run(ctx context.Context) (*audio.Decoded, time.Duration, error
 	default:
 		return nil, 0, openError(&j.entry, err)
 	}
+}
+
+// openPanic turns what a recover returned during an open into its failure.
+//
+// Parameters:
+//   - cause: what recover returned, or nil.
+//
+// Returns:
+//   - error: an error wrapping [ErrOpenPanic], or nil when nothing panicked.
+func openPanic(cause any) error {
+	if cause == nil {
+		return nil
+	}
+
+	return fmt.Errorf("%w: %v", ErrOpenPanic, cause)
 }

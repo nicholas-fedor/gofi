@@ -129,6 +129,9 @@ var (
 	ErrNothingPlaying = errors.New("nothing is playing")
 	// ErrNotFound is returned for a queue entry that does not exist.
 	ErrNotFound = errors.New("queue entry not found")
+	// ErrOpenPanic is wrapped by the failure of an entry whose source or decoder panicked while
+	// it opened, such as on a malformed file.
+	ErrOpenPanic = errors.New("opening the entry panicked")
 )
 
 // New returns a controller. Call [Controller.Run] to start it.
