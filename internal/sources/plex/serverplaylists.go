@@ -12,9 +12,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
-// plexEntries is the most entries of a playlist one request asks for. A longer playlist takes
-// several requests.
-const plexEntries = 500
+// Limits of reading a playlist's entries.
+const (
+	// plexEntries is the most entries of a playlist one request asks for. A longer playlist takes
+	// several requests.
+	plexEntries = 500
+	// plexPlaylistPages is the most requests one playlist's entries take, 100,000 entries, which
+	// is as many as a playlist of gofi's own holds. It stops a server that keeps sending full
+	// pages.
+	plexPlaylistPages = 200
+)
 
 // Playlists returns one page of the server's audio playlists, the account's own, through one
 // request with the listing's total, renewing the token once when the server refuses it. Each
@@ -59,10 +66,10 @@ func (s *server) Playlists(
 }
 
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its
-// length takes, each renewing the token once when the server refuses it. The entries carry no
-// streams, so their own metadata is looked up as an album's tracks' is, which gives each track
-// its bit depth, sample rate and gain data. Each track's Ref is its file's part key, and entries
-// without a file are left out.
+// length takes, up to [plexPlaylistPages]. Each request renews the token once when the server
+// refuses it. The entries carry no streams, so their own metadata is looked up as an album's
+// tracks' is, which gives each track its bit depth, sample rate and gain data. Each track's Ref
+// is its file's part key, and entries without a file are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within the API timeout.
@@ -75,7 +82,7 @@ func (s *server) Playlists(
 func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
 	var entries []Metadata
 
-	for {
+	for range plexPlaylistPages {
 		page, err := s.playlistEntries(ctx, playlist, len(entries))
 		if err != nil {
 			return nil, err

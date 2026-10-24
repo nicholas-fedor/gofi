@@ -4,7 +4,12 @@
 package plex
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -97,6 +102,70 @@ func TestServerPlaylistTracksPaged(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, tracks, 502)
 	assert.Equal(t, [][2]string{{"0", "500"}, {"500", "500"}}, pageAt(t, count, "/playlists/"+full+"/items"))
+}
+
+// endlessPages is a transport that answers every page of a playlist's entries full, claiming
+// more entries than it ever sends, and every lookup of the entries with no files. It passes
+// every other request on to the fake server.
+type endlessPages struct {
+	// next carries the other requests.
+	next http.RoundTripper
+	// page is the body of each page.
+	page string
+	// pages counts the pages asked for.
+	pages atomic.Int64
+}
+
+// RoundTrip answers a page of entries or a lookup, or passes the request on.
+//
+// Parameters:
+//   - req: the request.
+//
+// Returns:
+//   - *[http.Response]: the response.
+//   - error: the failure of a request passed on.
+func (e *endlessPages) RoundTrip(req *http.Request) (*http.Response, error) {
+	body := `{"MediaContainer":{"size":0}}`
+
+	switch {
+	case strings.HasSuffix(req.URL.Path, "/items"):
+		e.pages.Add(1)
+
+		body = e.page
+	case strings.HasPrefix(req.URL.Path, "/library/metadata/"):
+	default:
+		return e.next.RoundTrip(req)
+	}
+
+	recorder := httptest.NewRecorder()
+	recorder.Header().Set("Content-Type", "application/json")
+	_, _ = recorder.WriteString(body)
+
+	return recorder.Result(), nil
+}
+
+// TestServerPlaylistTracksEndless covers a server that answers every page of a playlist full and
+// claims more entries than it ever sends: the read stops after [plexPlaylistPages] requests
+// rather than asking forever.
+func TestServerPlaylistTracksEndless(t *testing.T) {
+	t.Parallel()
+
+	server, count := countedServer(t, [2]int{2, 0})
+	full, _ := plextest.Playlist("3")
+
+	entry := `{"ratingKey":"7","type":"track","title":"t"}`
+	endless := &endlessPages{
+		next: count.next,
+		page: fmt.Sprintf(`{"MediaContainer":{"size":%d,"totalSize":1000000000,"Metadata":[%s]}}`,
+			plexEntries, strings.TrimSuffix(strings.Repeat(entry+",", plexEntries), ",")),
+		pages: atomic.Int64{},
+	}
+	count.next = endless
+
+	tracks, err := server.PlaylistTracks(t.Context(), full)
+	require.NoError(t, err)
+	assert.Empty(t, tracks, "entries without a file are left out")
+	assert.Equal(t, int64(plexPlaylistPages), endless.pages.Load())
 }
 
 // TestServerPlaylistArt covers a playlist's image: asked for as the playlist's own thumbnail
