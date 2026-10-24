@@ -25,6 +25,8 @@ const (
 	errNotSupported = "org.freedesktop.DBus.Error.NotSupported"
 	// errInvalidArgs is the error of a method called with a value it does not take.
 	errInvalidArgs = "org.freedesktop.DBus.Error.InvalidArgs"
+	// maxPositionMs is the longest position SetPosition takes, in milliseconds.
+	maxPositionMs = float64(math.MaxInt64 / int64(time.Millisecond))
 )
 
 // Next plays the following entry.
@@ -73,13 +75,13 @@ func (m methods) Quit() *dbus.Error {
 // sends a number.
 //
 // Parameters:
-//   - positionMs: the position in milliseconds, with a negative one or NaN taken as 0.
+//   - positionMs: the position in milliseconds, as positionOf reads it.
 //
 // Returns:
 //   - *dbus.Error: the command's failure.
 func (m methods) SetPosition(positionMs float64) *dbus.Error {
 	return m.run(func(ctx context.Context) error {
-		return m.w.ctrl.Seek(ctx, time.Duration(max(numberOr0(positionMs), 0)*float64(time.Millisecond)))
+		return m.w.ctrl.Seek(ctx, positionOf(positionMs))
 	})
 }
 
@@ -161,6 +163,24 @@ func (m methods) run(command func(ctx context.Context) error) *dbus.Error {
 //   - *dbus.Error: NotSupported.
 func notServing() *dbus.Error {
 	return dbus.NewError(errNotSupported, []any{"gofi runs its own TUI, which it opens and quits itself"})
+}
+
+// positionOf returns a position a caller sent in milliseconds. A negative one or NaN is taken
+// as 0. One past the longest duration is taken as that duration, since converting it to an
+// integer would overflow.
+//
+// Parameters:
+//   - positionMs: the position in milliseconds.
+//
+// Returns:
+//   - [time.Duration]: the position.
+func positionOf(positionMs float64) time.Duration {
+	positionMs = max(numberOr0(positionMs), 0)
+	if positionMs >= maxPositionMs {
+		return math.MaxInt64
+	}
+
+	return time.Duration(positionMs * float64(time.Millisecond))
 }
 
 // numberOr0 returns a number a caller sent, or 0 for NaN, which min and max pass on.

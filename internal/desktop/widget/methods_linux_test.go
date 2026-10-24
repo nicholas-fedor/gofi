@@ -16,8 +16,8 @@ import (
 )
 
 // TestWidgetMethods covers each method of gofi serve's object reaching the controller or gofi
-// serve, with a position before the start and a volume past the end taken as the nearest end, and a
-// repeat mode it does not take refused.
+// serve. A position or a volume past either end is taken as the nearest end, infinity included,
+// and a repeat mode it does not take is refused.
 func TestWidgetMethods(t *testing.T) {
 	t.Parallel()
 
@@ -33,6 +33,7 @@ func TestWidgetMethods(t *testing.T) {
 		{method: "Previous", args: nil},
 		{method: "SetPosition", args: []any{90_500.0}},
 		{method: "SetPosition", args: []any{-5.0}},
+		{method: "SetPosition", args: []any{math.Inf(1)}},
 		{method: "SetVolume", args: []any{0.55}},
 		{method: "SetVolume", args: []any{1.5}},
 		{method: "SetVolume", args: []any{math.NaN()}},
@@ -48,6 +49,7 @@ func TestWidgetMethods(t *testing.T) {
 
 	assert.Equal(t, []string{
 		"Toggle", "Next", "Prev", "Seek " + (90*time.Second + 500*time.Millisecond).String(), "Seek 0s",
+		"Seek " + time.Duration(math.MaxInt64).String(),
 		"SetVolume 0.55", "SetVolume 1.00", "SetVolume 0.00", "SetShuffle true", "SetRepeat one",
 	}, r.ctrl.made())
 	assert.Equal(t, []string{"Raise", "Quit"}, r.app.made())

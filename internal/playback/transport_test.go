@@ -4,6 +4,7 @@
 package playback
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -248,8 +249,9 @@ func TestSeek(t *testing.T) {
 	assert.False(t, h.sink.Playing())
 }
 
-// TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop and SetVolume, including that
-// Stop keeps the current entry and that the volume is clamped to [0, 1].
+// TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop and SetVolume. Stop keeps the
+// current entry. The volume is clamped to [0, 1], infinities included, and NaN leaves it as it
+// is.
 func TestTransportAndVolume(t *testing.T) {
 	t.Parallel()
 
@@ -283,6 +285,13 @@ func TestTransportAndVolume(t *testing.T) {
 	assert.InDelta(t, 0.0, h.settle(t).Volume, 0)
 	require.NoError(t, h.c.SetVolume(ctx, 0.4))
 	assert.InDelta(t, 0.4, h.sink.Volume(), 0)
+	require.NoError(t, h.c.SetVolume(ctx, math.NaN()))
+	assert.InDelta(t, 0.4, h.settle(t).Volume, 0)
+	assert.InDelta(t, 0.4, h.sink.Volume(), 0)
+	require.NoError(t, h.c.SetVolume(ctx, math.Inf(1)))
+	assert.InDelta(t, 1.0, h.sink.Volume(), 0)
+	require.NoError(t, h.c.SetVolume(ctx, math.Inf(-1)))
+	assert.InDelta(t, 0.0, h.sink.Volume(), 0)
 }
 
 // TestStreamTitle covers a live stream's title showing while its entry is current, a title for
@@ -342,5 +351,35 @@ func TestRestoredQueueKeepsItsOffset(t *testing.T) {
 				assert.Equal(t, tt.asks, resumer.lookups("b"))
 			})
 		}
+	}
+}
+
+// TestRestoreVolume covers a saved volume out of range or not a number: restore clamps it, and
+// NaN gives full volume rather than reaching the output.
+func TestRestoreVolume(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		// name names the case.
+		name string
+		// saved is the saved volume.
+		saved float64
+		// want is the volume restored.
+		want float64
+	}{
+		{name: "in range", saved: 0.3, want: 0.3},
+		{name: "too loud", saved: 2, want: 1},
+		{name: "not a number", saved: math.NaN(), want: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newHarness(t, map[string]int{"a": 1000})
+			saved := &Saved{Items: items("a"), Order: []int{0}, Current: 0, Position: 0, Volume: tt.saved}
+
+			require.NoError(t, h.c.Restore(t.Context(), saved))
+			assert.InDelta(t, tt.want, h.settle(t).Volume, 0)
+			assert.InDelta(t, tt.want, h.sink.Volume(), 0)
+		})
 	}
 }

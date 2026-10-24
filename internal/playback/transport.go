@@ -5,6 +5,7 @@ package playback
 
 import (
 	"context"
+	"math"
 	"time"
 )
 
@@ -149,7 +150,7 @@ func (c *Controller) Restore(ctx context.Context, saved *Saved) error {
 			c.resumeAt = c.state.Position
 		}
 
-		c.state.Volume = min(max(saved.Volume, 0), 1)
+		c.state.Volume = volumeOr(saved.Volume, 1)
 		c.sink.SetVolume(c.state.Volume)
 
 		c.state.Repeat = saved.Repeat
@@ -199,10 +200,11 @@ func (c *Controller) SetShuffle(ctx context.Context, on bool) error {
 	})
 }
 
-// SetVolume sets the output gain, clamped to the range 0 to 1.
+// SetVolume sets the output gain, clamped to the range 0 to 1. A volume that is not a number,
+// such as one sent over D-Bus, leaves the gain as it is.
 func (c *Controller) SetVolume(ctx context.Context, volume float64) error {
 	return c.do(ctx, func(context.Context) error {
-		c.state.Volume = min(max(volume, 0), 1)
+		c.state.Volume = volumeOr(volume, c.state.Volume)
 		c.sink.SetVolume(c.state.Volume)
 
 		return nil
@@ -256,4 +258,21 @@ func (c *Controller) Toggle(ctx context.Context) error {
 // streamKey names a stream by its item's source and reference.
 func streamKey(source, ref string) string {
 	return source + "\x00" + ref
+}
+
+// volumeOr clamps a volume to the range 0 to 1. The built-in min and max pass NaN through, so
+// NaN gives fallback instead.
+//
+// Parameters:
+//   - volume: the volume asked for.
+//   - fallback: the volume NaN gives.
+//
+// Returns:
+//   - float64: the volume, from 0 to 1.
+func volumeOr(volume, fallback float64) float64 {
+	if math.IsNaN(volume) {
+		return fallback
+	}
+
+	return min(max(volume, 0), 1)
 }
