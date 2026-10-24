@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -20,7 +21,8 @@ type Result struct {
 	Errors []error
 	// Missing lists folders that could not be opened, and folders that hold nothing at all while
 	// the index holds tracks under them, as the empty mount point of a share that is not mounted
-	// does. Their tracks are kept, so an unmounted drive does not empty the library.
+	// does, and folders where a file's read stalled, as on a share that stopped answering. Their
+	// tracks are kept, so an unmounted drive does not empty the library.
 	Missing   []string
 	Added     int
 	Updated   int
@@ -36,7 +38,12 @@ type Scanner struct {
 	ffmpeg *audio.FFmpeg
 	// progress receives how many audio files a scan has come to, or is nil.
 	progress func(found int)
-	workers  int
+	// reader reads one queued file, [Scanner.read] outside tests.
+	reader func(ctx context.Context, dir *os.Root, queued job) (Track, error)
+	// fileDeadline is how long a scan waits for one file before it takes the file's share for
+	// stuck.
+	fileDeadline time.Duration
+	workers      int
 }
 
 // stamp identifies a file version without reading it.
@@ -103,7 +110,14 @@ var errPanic = errors.New("reading the file panicked")
 
 // NewScanner returns a scanner writing to db.
 func NewScanner(db *store.Store) *Scanner {
-	return &Scanner{db: db, ffmpeg: nil, progress: nil, workers: min(runtime.NumCPU(), maxWorkers)}
+	scanner := &Scanner{
+		db: db, ffmpeg: nil, progress: nil, reader: nil, fileDeadline: defaultFileDeadline,
+		workers: min(runtime.NumCPU(), maxWorkers),
+	}
+
+	scanner.reader = scanner.read
+
+	return scanner
 }
 
 // Scan indexes every folder in roots. Unchanged files are skipped, apart from reading the stream
@@ -257,7 +271,7 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result, found 
 }
 
 // work reads queued files: whole, or only what an unchanged file needs, its header or its
-// loudness tags.
+// loudness tags. A read that stalls goes to stalled, and the worker stops.
 //
 // Parameters:
 //   - ctx: bounds the reads, and stops the worker when it is done.
@@ -265,9 +279,21 @@ func (s *Scanner) scanRoot(ctx context.Context, root string, res *Result, found 
 //   - root: the folder's path, which each read track records.
 //   - jobs: the queued files, until the channel closes.
 //   - outcomes: where each read is sent.
-func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-chan job, outcomes chan<- outcome) {
+//   - stalled: takes the failure of a read that stalled.
+func (s *Scanner) work(
+	ctx context.Context, dir *os.Root, root string, jobs <-chan job, outcomes chan<- outcome, stalled func(error),
+) {
 	for queued := range jobs {
-		track, err := s.read(ctx, dir, queued)
+		track, err := s.readWithin(ctx, dir, queued)
+		if errors.Is(err, ErrStalled) {
+			stalled(err)
+
+			return
+		}
+
+		if ctx.Err() != nil {
+			return
+		}
 
 		track.Root = root
 

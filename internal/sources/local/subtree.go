@@ -117,7 +117,9 @@ func (s *Scanner) knownUnder(ctx context.Context, root, start string) (map[strin
 
 // scanTree walks one tree and indexes the files that changed: workers read them while one
 // writer saves what they read. Once the walk has seen every file, the known tracks it did not
-// see are removed.
+// see are removed. A file whose read stalls stops the walk and the reads, as a share that
+// stopped answering would stall each of them. The tree is then listed as missing, and its
+// tracks are kept.
 //
 // Parameters:
 //   - ctx: stops the walk, the reads and the writes.
@@ -132,10 +134,14 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *Result, found fun
 	// A batch of room lets the workers keep reading while the writer commits the last batch.
 	outcomes := make(chan outcome, batchSize)
 
+	// A stall ends the walk and the reads, while the writer saves what was read before it.
+	stuck, readCtx := newStall(ctx)
+	defer stuck.stop()
+
 	var workers, writer sync.WaitGroup
 
 	for range s.workers {
-		workers.Go(func() { s.work(ctx, at.dir, at.root, jobs, outcomes) })
+		workers.Go(func() { s.work(readCtx, at.dir, at.root, jobs, outcomes, stuck.record) })
 	}
 
 	var writeErr error
@@ -147,7 +153,7 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *Result, found fun
 	walk.start = at.start
 
 	walkErr := fs.WalkDir(at.dir.FS(), at.start, func(rel string, entry fs.DirEntry, err error) error {
-		return walk.visit(ctx, at.dir, rel, entry, err)
+		return walk.visit(readCtx, at.dir, rel, entry, err)
 	})
 
 	close(jobs)
@@ -161,9 +167,16 @@ func (s *Scanner) scanTree(ctx context.Context, at *tree, res *Result, found fun
 
 	res.Failed += len(walk.errors)
 
+	folder := filepath.Join(at.root, filepath.FromSlash(at.start))
+
+	stallErr := stuck.failed()
+	if stallErr != nil && ctx.Err() == nil {
+		return stalledTree(res, folder, stallErr, writeErr)
+	}
+
 	err := errors.Join(walkErr, writeErr)
 	if err != nil {
-		return fmt.Errorf("scan %s: %w", filepath.Join(at.root, filepath.FromSlash(at.start)), err)
+		return fmt.Errorf("scan %s: %w", folder, err)
 	}
 
 	if walk.incomplete {
@@ -277,4 +290,28 @@ func hiddenPath(rel string) bool {
 	return slices.ContainsFunc(strings.Split(rel, "/"), func(part string) bool {
 		return part != "." && strings.HasPrefix(part, ".")
 	})
+}
+
+// stalledTree reports a tree whose scan stopped at a file that stalled: the file failed, and the
+// tree is missing, so its tracks are kept.
+//
+// Parameters:
+//   - res: the result the failure is added to.
+//   - folder: the tree's folder.
+//   - stallErr: the stalled read's failure.
+//   - writeErr: the write failure, or nil.
+//
+// Returns:
+//   - error: the write failure, or nil.
+func stalledTree(res *Result, folder string, stallErr, writeErr error) error {
+	res.Failed++
+
+	res.Errors = appendCapped(res.Errors, stallErr)
+	res.Missing = append(res.Missing, folder)
+
+	if writeErr != nil {
+		return fmt.Errorf("scan %s: %w", folder, writeErr)
+	}
+
+	return nil
 }
