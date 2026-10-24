@@ -48,7 +48,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 	library := stations.NewLibrary(sess.Store, nil)
 
 	return sess, &Options{
-		Log: log, Connections: roster.Connections{Servers: nil, YouTube: nil, SoundCloud: nil},
+		Log: log, Connections: roster.Connections{Servers: nil, YouTube: nil, SoundCloud: nil, DB: sess.Store},
 		Radio:    RadioOptions{Stations: library, Listing: library, Directory: nil, Picks: nil},
 		Hooks:    SettingsHooks{Scanner: nil, Scrobble: nil, Desktop: nil, Dirs: sess.Dirs},
 		Accounts: nil, Backend: sess,
@@ -56,7 +56,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
 		Subsonic: nil, Jellyfin: nil, Plex: nil, YouTube: nil, SoundCloud: nil, Secrets: nil, ThemeFiles: nil,
-		Covers: nil, Store: sess.Store, FFmpeg: nil, Settings: sess.Settings, Output: testOutput,
+		Covers: nil, FFmpeg: nil, Settings: sess.Settings, Output: testOutput,
 		Playlists: nil, Favorites: nil, History: nil,
 	}
 }

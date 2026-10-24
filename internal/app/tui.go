@@ -52,7 +52,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		}),
 		SoundCloud: soundcloud.NewManager(keep.accounts, soundcloud.ListenAddress),
 		Secrets:    keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
-		Store: sess.Store, FFmpeg: devices.FFmpeg, Settings: sess.Settings, Output: devices.Output,
+		FFmpeg: devices.FFmpeg, Settings: sess.Settings, Output: devices.Output,
 		Playlists: keep.playlists.Library, Favorites: keep.favorites.Library, History: keep.history.Log,
 		Stop: stop,
 	}

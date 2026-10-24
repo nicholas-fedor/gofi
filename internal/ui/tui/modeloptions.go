@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
@@ -92,9 +91,6 @@ type modelOptions struct {
 	Setup LibrarySetup
 	// Covers loads the album covers the art tiles draw. A model without it draws placeholders.
 	Covers artwork.CoverLoader
-	// Store is the open database, which the stations played and marked as favorites are looked
-	// up in. A model without one marks no station Browse finds.
-	Store *store.Store
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *audio.FFmpeg

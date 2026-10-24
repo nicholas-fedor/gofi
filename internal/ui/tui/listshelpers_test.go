@@ -151,14 +151,15 @@ func newListsRig(t *testing.T) *listsRig {
 
 	ctrl := mocks.NewMockControls(t)
 	plays := history.NewLog(db)
+	kept := stations.NewLibrary(db, favs)
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Sources: []roster.Source{{
 			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
 			Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		}},
-		Playlists: own, Favorites: favs, History: plays, Store: db, Themes: themes, Theme: "gofi",
+		Playlists: own, Favorites: favs, History: plays, Themes: themes, Theme: "gofi",
 		Appearance: "dark", Log: zerolog.Nop(),
-		Radio: RadioOptions{Stations: nil, Listing: stations.NewLibrary(db, favs), Directory: nil, Picks: nil},
+		Radio: RadioOptions{Stations: kept, Listing: kept, Directory: nil, Picks: nil},
 	})
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 

@@ -98,6 +98,15 @@ func (f *Stations) AddStation(_ context.Context, name, rawURL string, details st
 	return f.AddErr
 }
 
+// Find finds no station, since the fake keeps none.
+//
+// Returns:
+//   - stations.Station: the zero station.
+//   - error: always [stations.ErrGone].
+func (*Stations) Find(context.Context, string) (stations.Station, error) {
+	return stations.Station{}, stations.ErrGone
+}
+
 // ImportStations records the entries and counts them all added, or returns ImportErr.
 //
 // Parameters:
@@ -117,6 +126,31 @@ func (f *Stations) ImportStations(_ context.Context, entries []stations.Entry) (
 	}
 
 	return stations.Tally{Added: len(entries), Skipped: 0}, nil
+}
+
+// Keep adds the station as AddStation does, and returns it as kept.
+//
+// Parameters:
+//   - ctx: bounds the add.
+//   - entry: the station's name and stream address.
+//   - details: what a directory lists of the station.
+//
+// Returns:
+//   - stations.Station: the station, with its name and stream address.
+//   - error: AddErr.
+func (f *Stations) Keep(
+	ctx context.Context, entry *stations.Entry, details stations.Details,
+) (stations.Station, error) {
+	err := f.AddStation(ctx, entry.Name, entry.URL, details)
+	if err != nil {
+		return stations.Station{}, err
+	}
+
+	var station stations.Station
+
+	station.Name, station.URL = entry.Name, entry.URL
+
+	return station, nil
 }
 
 // ReadPlaylist records the path and returns Playlist, or ReadErr.

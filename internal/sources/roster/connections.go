@@ -26,6 +26,8 @@ import (
 // Connections are the sources startup connected from the user's accounts, which the TUI lists
 // after the local files.
 type Connections struct {
+	// DB is the index of the local files.
+	DB *store.Store
 	// Servers are the music servers, as [accounts.Connector.Start] returns them.
 	Servers []accounts.Connection
 	// YouTube are the YouTube sources, as [youtube.Register] returns them.
@@ -102,18 +104,15 @@ func (u Unreachable) Search(context.Context, string, int) (sources.Results, erro
 //
 // Parameters:
 //   - ctx: bounds the settings read.
-//   - db: the index of the local files.
 //   - cfg: the settings.
 //   - log: the logger for a setting that cannot be read.
 //
 // Returns:
 //   - []Source: the sources, in display order.
-func (c *Connections) Sources(
-	ctx context.Context, db *store.Store, cfg *settings.Settings, log *zerolog.Logger,
-) []Source {
+func (c *Connections) Sources(ctx context.Context, cfg *settings.Settings, log *zerolog.Logger) []Source {
 	services := append(youtubeSources(c.YouTube), soundcloudSources(c.SoundCloud)...)
 
-	return withServices(connectSources(db, c.Servers, localInSearch(ctx, cfg, log)), services)
+	return withServices(connectSources(c.DB, c.Servers, localInSearch(ctx, cfg, log)), services)
 }
 
 // connectSources returns the local files first, then every server alphabetically by name,

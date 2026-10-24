@@ -27,7 +27,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -174,9 +173,6 @@ type Options struct {
 	ThemeFiles ThemeKeeper
 	// Covers loads the album covers the art tiles draw.
 	Covers artwork.CoverLoader
-	// Store is the open database: the index of the local files, and the stations played and
-	// marked as favorites.
-	Store *store.Store
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
 	FFmpeg *audio.FFmpeg
@@ -253,7 +249,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		return nil, err //nolint:wrapcheck // settings errors already say what failed.
 	}
 
-	listed := opts.Connections.Sources(ctx, opts.Store, opts.Settings, &opts.Log)
+	listed := opts.Connections.Sources(ctx, opts.Settings, &opts.Log)
 
 	// The first run shows only while gofi has no servers, the local files alone listed.
 	welcome := false
@@ -268,7 +264,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		Log: opts.Log, Radio: opts.Radio, Admin: newSourcesAdmin(opts),
 		Subsonic: opts.Subsonic, Jellyfin: opts.Jellyfin, Plex: opts.Plex, YouTube: nil, SoundCloud: nil,
 		Secrets: opts.Secrets, ThemeFiles: opts.ThemeFiles, Setup: opts.Library, Covers: opts.Covers,
-		Store: opts.Store, FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,
+		FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,
 		Theme: ui.Theme, Appearance: ui.Appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.CoverArt,
 		Output: opts.Output, Sources: listed, Playlists: opts.Playlists, Favorites: opts.Favorites,
 		History: opts.History, Themes: themes, Mouse: ui.Mouse, Welcome: welcome, Stop: opts.Stop,

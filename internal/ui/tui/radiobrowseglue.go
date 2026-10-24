@@ -130,23 +130,21 @@ func (m *Model) landBrowseAdd(msg *radiobrowse.AddedMsg) tea.Cmd {
 //     has, a [radiobrowse.AddedMsg], or nil while gofi keeps no favorites or no station is under
 //     the cursor.
 func (m *Model) favoriteFound() tea.Cmd {
-	lib, db := m.opts.Favorites, m.opts.Store
+	lib, kept := m.opts.Favorites, m.opts.Radio.Stations
 
 	found, ok := m.view.browse.Station()
-	if lib == nil || db == nil || !ok {
+	if lib == nil || !ok {
 		return nil
 	}
 
 	entry, details := stations.Listed(&found)
 
-	var add func(ctx context.Context, name, rawURL string, details stations.Details) error
-
-	if m.opts.Radio.Stations != nil {
-		add = m.opts.Radio.Stations.AddStation
-	}
-
 	return m.run(func(ctx context.Context) tea.Msg {
-		station, err := stations.Keep(ctx, db, add, &entry, details)
+		station, err := stations.Station{}, stations.ErrNoAdder
+		if kept != nil {
+			station, err = kept.Keep(ctx, &entry, details)
+		}
+
 		fav := favorites.FromStation(&station)
 
 		switch {

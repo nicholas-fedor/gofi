@@ -38,6 +38,11 @@ type StationEditor interface {
 	ReadPlaylist(ctx context.Context, path string) ([]stations.Entry, error)
 	// ImportStations adds the stations of a playlist, leaving out each whose name a station has.
 	ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error)
+	// Find returns the station the user keeps with an ID, as a play or a favorite names it.
+	Find(ctx context.Context, ref string) (stations.Station, error)
+	// Keep returns the station the user added with a stream address, adding it first when the
+	// stations do not hold it.
+	Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)
 }
 
 // stationsChangedMsg tells the model that a gofi radio command changed the stations while the TUI

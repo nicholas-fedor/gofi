@@ -105,7 +105,7 @@ func radioModel(t *testing.T) (*Model, *mocks.MockControls, *store.Store) {
 
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: nil, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Store: db,
+		Sources: nil, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 		Radio: RadioOptions{Stations: nil, Listing: stations.NewLibrary(db, nil), Directory: nil, Picks: nil},
 	})
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})

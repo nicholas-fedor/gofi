@@ -5,6 +5,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
@@ -14,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -49,6 +49,9 @@ const (
 	toastFavoriteFailedTitle = "Could not change favorites"
 )
 
+// errNoStations is the failure of a station favorite in a TUI that keeps no stations.
+var errNoStations = errors.New("gofi keeps no stations here")
+
 // toggleFavorite marks the row under the cursor as a favorite, or unmarks it when it is one: a
 // track, an album, an artist or a station, a row of Favorites or Recently played, a queue entry,
 // or what plays while the Now playing view shows. The favorites say what the row is now, so the press never
@@ -65,13 +68,13 @@ func (m *Model) toggleFavorite() tea.Cmd {
 		return nil
 	}
 
-	db, stream := m.opts.Store, ""
+	kept, stream := m.opts.Radio.Stations, ""
 	if row.item != nil && row.item.Source == sources.RadioKey {
 		stream = row.item.Ref
 	}
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		fav, err := favoriteOf(ctx, lib, db, &row)
+		fav, err := favoriteOf(ctx, lib, kept, &row)
 		if err != nil {
 			return favoriteToggledMsg{err: err, fav: fav, stream: stream, added: false}
 		}
@@ -146,14 +149,14 @@ func (m *Model) favoritesChanged() tea.Cmd {
 // Parameters:
 //   - ctx: bounds the lookups a station or the current item needs.
 //   - lib: the favorites.
-//   - db: the database, which finds a played station by its ID, or nil.
+//   - kept: the stations the user keeps, which find a played station by its ID, or nil.
 //   - row: the row.
 //
 // Returns:
 //   - favorites.Favorite: the favorite.
 //   - error: why the row is no favorite gofi keeps.
 func favoriteOf(
-	ctx context.Context, lib *favorites.Library, db *store.Store, row *actionRow,
+	ctx context.Context, lib *favorites.Library, kept StationEditor, row *actionRow,
 ) (favorites.Favorite, error) {
 	switch {
 	case row.favorite != nil:
@@ -166,7 +169,11 @@ func favoriteOf(
 
 		return fav, nil
 	case row.play != nil && row.kind == favorites.KindStation:
-		station, err := stations.FindID(ctx, db, row.play.Ref)
+		if kept == nil {
+			return favorites.Favorite{}, errNoStations
+		}
+
+		station, err := kept.Find(ctx, row.play.Ref)
 		if err != nil {
 			return favorites.Favorite{}, fmt.Errorf("find station: %w", err)
 		}
@@ -270,10 +277,13 @@ func (m *Model) removeFavorite(fav favorites.Favorite) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the play, which delivers an errMsg when it fails.
 func (m *Model) playStation(ref string) tea.Cmd {
-	db, player := m.opts.Store, m.ctrl
+	kept, player := m.opts.Radio.Stations, m.ctrl
+	if kept == nil {
+		return nil
+	}
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		station, err := stations.FindID(ctx, db, ref)
+		station, err := kept.Find(ctx, ref)
 		if err != nil {
 			return errMsg{err: err}
 		}

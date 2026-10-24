@@ -149,19 +149,19 @@ func TestFavoriteOf(t *testing.T) {
 	row := rowOf(favorites.KindTrack)
 	row.play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
 
-	fav, err := favoriteOf(ctx, r.favs, r.db, &row)
+	fav, err := favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
 	require.NoError(t, err)
 	assert.Equal(t, favorites.Key{Source: sources.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
 
 	row = rowOf(favorites.KindStation)
 	row.play = &history.Play{Source: sources.RadioKey, Ref: "1", Title: station.Name}
 
-	fav, err = favoriteOf(ctx, r.favs, r.db, &row)
+	fav, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
 	require.NoError(t, err)
 	assert.Equal(t, favorites.StationKey(station.ID), fav.Key())
 
 	row.play.Ref = "99"
-	_, err = favoriteOf(ctx, r.favs, r.db, &row)
+	_, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
 	require.ErrorIs(t, err, stations.ErrGone)
 
 	listed := rowOf(favorites.KindStation)

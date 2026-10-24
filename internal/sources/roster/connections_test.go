@@ -224,10 +224,11 @@ func TestConnectionsSources(t *testing.T) {
 			Source: nil, Err: errFake,
 			Acct: accounts.Account{ID: 4, Name: "Mix", Kind: accounts.KindSoundCloud, InSearch: false},
 		}},
+		DB: db,
 	}
 
 	log := zerolog.Nop()
-	list := conns.Sources(ctx, db, cfg, &log)
+	list := conns.Sources(ctx, cfg, &log)
 
 	names := make([]string, 0, len(list))
 	for i := range list {

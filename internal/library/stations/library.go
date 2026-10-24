@@ -71,6 +71,20 @@ func (l *Library) AddStation(ctx context.Context, name, rawURL string, details D
 	return err
 }
 
+// Find returns the station the user keeps with an ID, as a play or a favorite names it, through
+// [FindID].
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - ref: the station's ID.
+//
+// Returns:
+//   - Station: the station.
+//   - error: [ErrGone], or another [FindID] failure.
+func (l *Library) Find(ctx context.Context, ref string) (Station, error) {
+	return FindID(ctx, l.db, ref)
+}
+
 // ImportStations adds the stations of a playlist through [AddAll].
 //
 // Parameters:
@@ -82,6 +96,21 @@ func (l *Library) AddStation(ctx context.Context, name, rawURL string, details D
 //   - error: [ErrBadURL] or another refusal, or the write failure.
 func (l *Library) ImportStations(ctx context.Context, entries []Entry) (Tally, error) {
 	return AddAll(ctx, l.db, entries)
+}
+
+// Keep returns the station the user added with a stream address, adding it first when the
+// stations do not hold it, through [Keep].
+//
+// Parameters:
+//   - ctx: bounds the lookups and the add.
+//   - entry: the station's name and stream address.
+//   - details: what a directory lists of the station.
+//
+// Returns:
+//   - Station: the station.
+//   - error: [ErrExists] for a name another station has, or the lookup or add failure.
+func (l *Library) Keep(ctx context.Context, entry *Entry, details Details) (Station, error) {
+	return Keep(ctx, l.db, l.AddStation, entry, details)
 }
 
 // ReadPlaylist reads the stations of a playlist file, as gofi radio import does. A path that

@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -193,4 +194,26 @@ func TestLibraryImport(t *testing.T) {
 
 	_, err = lib.ReadPlaylist(done, "~/"+name)
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+// TestLibraryFindAndKeep covers finding a kept station by its ID, and keeping a station found
+// elsewhere, which the library adds once and finds after.
+func TestLibraryFindAndKeep(t *testing.T) {
+	t.Parallel()
+
+	lib := NewLibrary(openStore(t), nil)
+	ctx := t.Context()
+	entry := Entry{Name: "Drone Zone", URL: "https://ice.somafm.com/dronezone-128-mp3"}
+
+	kept, err := lib.Keep(ctx, &entry, Details{})
+	require.NoError(t, err)
+	assert.Equal(t, entry.URL, kept.URL)
+
+	again, err := lib.Keep(ctx, &entry, Details{})
+	require.NoError(t, err)
+	assert.Equal(t, kept, again, "a kept station is found, not added again")
+
+	found, err := lib.Find(ctx, strconv.FormatInt(kept.ID, 10))
+	require.NoError(t, err)
+	assert.Equal(t, kept, found)
 }

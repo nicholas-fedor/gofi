@@ -94,7 +94,7 @@ func registerSources(
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links, titles: titles, streams: streams,
 		directory: browser.NewDefault(metadata.GetInfo().Version), picks: stations.NewPicks(),
-		conns: roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks}, connector: connector,
-		http: client,
+		conns:     roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks, DB: sess.Store},
+		connector: connector, http: client,
 	}
 }
