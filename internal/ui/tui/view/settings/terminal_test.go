@@ -4,7 +4,6 @@
 package settings
 
 import (
-	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -13,10 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
 // noTerminals finds no terminal.
@@ -88,7 +84,7 @@ func TestTerminalMenu(t *testing.T) {
 	assert.Nil(t, rig.state.menu)
 
 	rig.press(t, keymap.Enter)
-	rig.land(t, mustClick(t, rig, TerminalItemZone{Index: 0}))
+	rig.land(t, mustClick(t, rig, PickerItemZone{Index: 0}))
 	assert.Empty(t, rig.state.values.text(terminalKey))
 
 	rig.press(t, keymap.Enter)
@@ -144,63 +140,4 @@ func TestLoadTerminals(t *testing.T) {
 	rig.state.moveTo(terminalStop)
 	rig.press(t, keymap.Enter)
 	assert.Len(t, rig.state.menu.rows, 2, "System default and Custom command")
-}
-
-// TestDrawPickerMenu covers the menu on a short pane: below the picker when there is no room
-// above it, and scrolled to the cursor when the pane is too short for every entry.
-func TestDrawPickerMenu(t *testing.T) {
-	t.Parallel()
-
-	pal := designtest.Palette(t)
-	cv := canvas.New(40, 6, pal.Base)
-	pane := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 6}
-	line := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 1}
-
-	open := &pickerMenu{
-		rows: []pickerRow{
-			{name: "System default", value: "", custom: false},
-			{name: "Alacritty", value: "a", custom: false},
-			{name: "Ghostty", value: "g", custom: false},
-			{name: "kitty", value: "k", custom: false},
-			{name: customCopy, value: "", custom: true},
-		},
-		cursor: 3, chosen: 0,
-	}
-
-	drawPickerMenu(cv, &pane, &line, open, pal)
-
-	plain := cv.Plain()
-	assert.Contains(t, plain, "kitty")
-	assert.NotContains(t, plain, "System default", "the entries scroll to the cursor")
-	assert.True(t, strings.HasPrefix(strings.Split(plain, "\n")[0], strings.Repeat(" ", 10)), "the menu ends at the picker")
-}
-
-// TestClickPicker covers the mouse on the Terminal picker: the Desktop board marks the picker,
-// a click on it moves the cursor there and opens the menu, a click inside the menu's box between
-// entries keeps it open, and a second click on the picker closes it.
-func TestClickPicker(t *testing.T) {
-	t.Parallel()
-
-	rig := newSectionRig(t, "settings-desktop-120x36")
-
-	var picker any
-
-	for _, zone := range drawnSettingsBoard(t, rig.state).Zones() {
-		if _, ok := zone.Tag.(PickerZone); ok {
-			picker = zone.Tag
-		}
-	}
-
-	require.Equal(t, PickerZone{Stop: terminalStop}, picker)
-
-	rig.click(t, picker)
-	require.NotNil(t, rig.state.menu, "a click opens the menu")
-	assert.Equal(t, terminalStop, rig.state.stop())
-
-	rig.click(t, PickerMenuZone{})
-	assert.NotNil(t, rig.state.menu, "a click inside the menu keeps it open")
-
-	rig.click(t, picker)
-	assert.Nil(t, rig.state.menu, "a second click closes the menu")
-	assert.Empty(t, rig.store.Writes())
 }

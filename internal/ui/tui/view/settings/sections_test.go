@@ -217,8 +217,9 @@ func TestPlaybackLines(t *testing.T) {
 
 	assert.Equal(t, []string{sampleRateCopy, nowplaying.GainLabel, preampCopy, clipCopy, fallbackGainCopy}, labels(lines))
 	assert.Equal(t, "Auto", lines[2].value.text)
-	assert.Equal(t, valueStepper, lines[2].value.kind)
-	assert.Equal(t, []string{"auto", "44100", "48000", "88200", "96000", "176400", "192000"}, lines[2].act.choices)
+	assert.Equal(t, valuePicker, lines[2].value.kind)
+	assert.Equal(t, len("Auto")+pickerPad, lines[2].value.width)
+	assert.Equal(t, menuAct(sampleRateKey), lines[2].act)
 	assert.Equal(t, "44.1 kHz · float32", lines[5].value.text)
 
 	state.SetOutput(audio.Device{Backend: "PipeWire", Format: "float32", SampleRate: 192_000})

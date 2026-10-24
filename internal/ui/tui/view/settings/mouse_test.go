@@ -54,7 +54,7 @@ func TestSettingsZoneClicks(t *testing.T) {
 		"the chosen pill writes nothing": PillZone{Stop: 1, Pill: 3},
 		"no such pill":                   PillZone{Stop: 1, Pill: 9},
 		"a stepper has no pill":          PillZone{Stop: 2, Pill: 0},
-		"a choice at its end":            StepZone{Stop: 1, By: 1},
+		"a choice has no arrow":          StepZone{Stop: 1, By: 1},
 		"no such line":                   ButtonZone{Stop: 9, Button: 0},
 	} {
 		cmd, ok := rig.state.Click(tag)
@@ -65,8 +65,9 @@ func TestSettingsZoneClicks(t *testing.T) {
 	rig.click(t, StepZone{Stop: 2, By: 1})
 	assert.InDelta(t, 0.5, rig.state.values.number(preampKey), 1e-9)
 
-	rig.click(t, StepZone{Stop: 0, By: 1})
-	assert.Equal(t, "44100", rig.state.values.text(sampleRateKey), "an arrow steps the sample rate's choices")
+	rig.click(t, PickerZone{Stop: 0})
+	rig.click(t, PickerItemZone{Index: 2})
+	assert.Equal(t, "48000", rig.state.values.text(sampleRateKey), "the sample rate's menu chooses a rate")
 
 	rig.state.listFocus = true
 	rig.click(t, SectionZone{Section: SectionLibrary})

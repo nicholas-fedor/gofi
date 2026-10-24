@@ -173,8 +173,7 @@ func (s *State) clickPill(zone PillZone) tea.Cmd {
 	return s.Write(act.key, act.choices[zone.Pill])
 }
 
-// clickStep moves the cursor to the stepper and steps it, as the arrow keys do: a number by its
-// step, or a choice to the value beside.
+// clickStep moves the cursor to the stepper and steps it, as the arrow keys do.
 //
 // Parameters:
 //   - zone: the arrow.
@@ -183,17 +182,11 @@ func (s *State) clickPill(zone PillZone) tea.Cmd {
 //   - tea.Cmd: the write, or nil at the end of the stepper's range.
 func (s *State) clickStep(zone StepZone) tea.Cmd {
 	act, ok := s.pointLine(zone.Stop)
-
-	switch {
-	case !ok:
-		return nil
-	case act.kind == actStepper:
-		return s.stepBy(act, zone.By)
-	case act.kind == actChoice:
-		return s.stepChoice(act, zone.By)
-	default:
+	if !ok || act.kind != actStepper {
 		return nil
 	}
+
+	return s.stepBy(act, zone.By)
 }
 
 // pointLine moves the focus to the shown section's controls and the cursor to a line a click hit.

@@ -2,7 +2,7 @@
 ╭─ Library ────────────╮╭─ Settings ───────────────────────────────────────────────────────────────────────────────────╮
 │  ♫ Artists         1 ││                  │ Playback                                                                  │
 │  ◉ Albums          2 ││▎ Playback        │                                                                           │
-│  ♪ Tracks          3 ││  Library         │ Sample rate                                                     ‹ Auto ›  │
+│  ♪ Tracks          3 ││  Library         │ Sample rate                                                       Auto ▾  │
 │  ◇ Playlists       4 ││  Appearance      │ Auto plays each track at its own rate. Applies after a restart.           │
 │  ≡ Queue 18        5 ││  Sources         │                                                                           │
 │  ◎ Radio           6 ││  Scrobbling      │ Output                                                 44.1 kHz · float32 │

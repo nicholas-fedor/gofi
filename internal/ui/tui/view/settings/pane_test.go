@@ -70,26 +70,53 @@ func TestPaneStepperKeys(t *testing.T) {
 	assert.Len(t, rig.store.Writes(), 3+18, "the steps past the end write nothing")
 }
 
-// TestPaneRateStepper covers the sample rate's stepper: right steps from Auto through the rates
-// and stops at the last, left steps back, and the label names the rate.
-func TestPaneRateStepper(t *testing.T) {
+// TestPaneRateMenu covers the Sample rate picker: enter opens its menu with the cursor on the
+// rate the setting holds, the list keys move the cursor, enter chooses and writes the rate, which
+// the picker then names at its width, and esc closes the menu without choosing.
+func TestPaneRateMenu(t *testing.T) {
 	t.Parallel()
 
 	rig := newSectionRig(t, "settings-playback-120x36")
 	rig.press(t, "up", "up")
 	require.Equal(t, 0, rig.state.stop(), "the cursor is on the sample rate")
 
-	for range 10 {
-		rig.press(t, "right")
-	}
+	rig.press(t, "enter")
+	require.NotNil(t, rig.state.menuOf(sampleRateKey))
+	assert.Equal(t, 0, rig.state.menu.cursor, "the cursor starts on Auto")
+	assert.Equal(t, []string{"Auto", "44.1 kHz", "48 kHz", "88.2 kHz", "96 kHz", "176.4 kHz", "192 kHz"},
+		menuNames(rig.state.menu))
+	assert.Equal(t, menuInset+len("176.4 kHz"), rig.state.menu.width, "the menu fits its longest rate")
 
-	rig.press(t, "left")
-	assert.Equal(t, "176400", rig.state.values.text(sampleRateKey))
-	assert.Equal(t, "176.4 kHz", rig.state.playbackLines()[2].value.text)
-	assert.Len(t, rig.store.Writes(), 6+1, "the steps past the last rate write nothing")
+	rig.typeKeys(t, "down", "down", "down", "down", "enter")
+	assert.Nil(t, rig.state.menu)
+	assert.Equal(t, "96000", rig.state.values.text(sampleRateKey))
+
+	picker := rig.state.playbackLines()[2].value
+	assert.Equal(t, "96 kHz", picker.text)
+	assert.Equal(t, len("96 kHz")+pickerPad, picker.width)
+
+	rig.press(t, "enter")
+	rig.typeKeys(t, "down", "esc")
+	assert.Nil(t, rig.state.menu)
+	assert.Equal(t, []string{sampleRateKey + "=96000"}, rig.store.Writes(), "esc chooses nothing")
 
 	assert.Equal(t, autoRateCopy, rateLabel("auto"))
-	assert.Equal(t, "48 kHz", rateLabel("48000"))
+}
+
+// menuNames returns the names of a picker menu's entries.
+//
+// Parameters:
+//   - open: the menu.
+//
+// Returns:
+//   - []string: the names, in order.
+func menuNames(open *pickerMenu) []string {
+	names := make([]string, 0, len(open.rows))
+	for _, row := range open.rows {
+		names = append(names, row.name)
+	}
+
+	return names
 }
 
 // TestPaneMoves covers the list keys moving the cursor between the lines it stops on, from the

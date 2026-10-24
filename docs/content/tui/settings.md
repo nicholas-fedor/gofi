@@ -41,14 +41,14 @@ With the mouse, a click on a section opens it, a click on a pill chooses it, a c
 
 ## Playback
 
-| Row              | Setting                     | Takes                                                                                         |
-|------------------|-----------------------------|-----------------------------------------------------------------------------------------------|
-| Sample rate      | `audio.sample_rate`         | **Auto**, then **44.1 kHz** to **192 kHz**, stepped with `‹` and `›`. Applies after a restart |
-| Output           |                             | The audio output in use, such as its backend, rate and format                                 |
-| ReplayGain       | `audio.replaygain`          | **Off**, **Track**, **Album** or **Auto**                                                     |
-| Preamp           | `audio.replaygain_preamp`   | Steps of 0.5 dB, from −15 to +15 dB                                                           |
-| Prevent clipping | `audio.replaygain_clip`     | **On** or **Off**                                                                             |
-| Fallback gain    | `audio.replaygain_fallback` | Steps of 0.5 dB, from −15 to +15 dB                                                           |
+| Row              | Setting                     | Takes                                                                       |
+|------------------|-----------------------------|-----------------------------------------------------------------------------|
+| Sample rate      | `audio.sample_rate`         | A menu of **Auto** and **44.1 kHz** to **192 kHz**. Applies after a restart |
+| Output           |                             | The audio output in use, such as its backend, rate and format               |
+| ReplayGain       | `audio.replaygain`          | **Off**, **Track**, **Album** or **Auto**                                   |
+| Preamp           | `audio.replaygain_preamp`   | Steps of 0.5 dB, from −15 to +15 dB                                         |
+| Prevent clipping | `audio.replaygain_clip`     | **On** or **Off**                                                           |
+| Fallback gain    | `audio.replaygain_fallback` | Steps of 0.5 dB, from −15 to +15 dB                                         |
 
 [ReplayGain](/playback/replaygain/) explains the modes, and [Sample rate](/playback/output/#sample-rate) the rate.
 

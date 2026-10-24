@@ -160,7 +160,7 @@ func choiceAct(key string, choices ...string) *paneAct {
 func noValue() paneValue {
 	return paneValue{
 		mark: "", text: "", input: nil, menu: nil, pills: nil, buttons: nil, markTone: theme.Text,
-		tone: theme.Text, chosen: 0, kind: valueNone,
+		tone: theme.Text, chosen: 0, width: 0, kind: valueNone,
 	}
 }
 

@@ -59,6 +59,8 @@ type paneValue struct {
 	buttons []string
 	// chosen is the pill that is chosen.
 	chosen int
+	// width is a picker's fill width.
+	width int
 	// kind is how the value shows.
 	kind valueKind
 }
@@ -297,7 +299,7 @@ func (s *State) press(lines []paneLine, stops []int) tea.Cmd {
 
 		return nil
 	case actMenu:
-		s.openMenu()
+		s.openMenu(act.key)
 
 		return nil
 	case actStepper:
@@ -307,8 +309,7 @@ func (s *State) press(lines []paneLine, stops []int) tea.Cmd {
 	}
 }
 
-// stepChoice moves a choice to the value beside the chosen one, as the pills and a stepper of
-// the choices do.
+// stepChoice moves a choice to the pill beside the chosen one.
 //
 // Parameters:
 //   - act: the choice.

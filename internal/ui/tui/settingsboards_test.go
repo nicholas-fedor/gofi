@@ -114,6 +114,7 @@ func settingsBoardState(t *testing.T, board string) (*settingsview.State, *sourc
 	require.True(t, ok)
 
 	terminalBoard(t, state, board)
+	rateBoard(t, state, board)
 
 	return state, sources
 }
@@ -174,6 +175,29 @@ func terminalBoard(t *testing.T, state *settingsview.State, board string) {
 
 	if board == "settings-desktop-120x36-terminal-custom" {
 		require.True(t, state.Paste("foot --app-id gofi"))
+	}
+}
+
+// rateBoard drives the Sample rate picker as its board shows it: a click opens its menu, and the
+// cursor moves to 96 kHz.
+//
+// Parameters:
+//   - t: the test.
+//   - state: the Settings view on the Playback section.
+//   - board: the board's name.
+func rateBoard(t *testing.T, state *settingsview.State, board string) {
+	t.Helper()
+
+	if board != "settings-playback-120x36-rate-menu" {
+		return
+	}
+
+	_, ok := state.Click(settingsview.PickerZone{Stop: 0})
+	require.True(t, ok)
+
+	for range 4 {
+		_, ok = state.Type(keymap.Down, "")
+		require.True(t, ok)
 	}
 }
 

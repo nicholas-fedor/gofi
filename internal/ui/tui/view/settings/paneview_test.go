@@ -53,8 +53,8 @@ func TestSettingsSectionStyles(t *testing.T) {
 		row               int
 	}{
 		{"settings-playback-120x36", "title", "Playback", pal.Title, 1},
-		{"settings-playback-120x36", "rate arrow", style.GlyphStepDown, pill, 3},
-		{"settings-playback-120x36", "rate", "Auto", button, 3},
+		{"settings-playback-120x36", "rate picker", "Auto", field, 3},
+		{"settings-playback-120x36", "rate picker arrow", "▾", arrow, 3},
 		{"settings-playback-120x36", "hint", "Auto plays", pal.Dim, 4},
 		{"settings-playback-120x36", "read-only value", "44.1 kHz ·", bg(theme.TextMuted), 6},
 		{"settings-playback-120x36", "cursor label", "ReplayGain", pal.CursorBold, 11},
@@ -124,7 +124,7 @@ func TestSettingsSectionZones(t *testing.T) {
 	for _, tag := range []any{
 		LineZone{Stop: 0},
 		LineZone{Stop: 4},
-		StepZone{Stop: 0, By: 1},
+		PickerZone{Stop: 0},
 		PillZone{Stop: 1, Pill: 3},
 		StepZone{Stop: 2, By: -1},
 		StepZone{Stop: 4, By: 1},
