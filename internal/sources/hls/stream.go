@@ -107,6 +107,9 @@ const (
 	// segmentTargets is how many target durations a segment may take to arrive, when that is
 	// longer than segmentFloor.
 	segmentTargets = 4
+	// segmentCeiling is the most time a segment may take to arrive, whatever target duration the
+	// playlist claims. Real streams' segments last seconds, and a playlist may claim a day.
+	segmentCeiling = 2 * time.Minute
 	// edgeTargets is how many target durations from the end of a live playlist reading starts,
 	// as RFC 8216 section 6.3.3 asks.
 	edgeTargets = 3

@@ -12,6 +12,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 )
 
 // container is the format of a stream's segments.
@@ -123,7 +124,7 @@ func (s *Stream) openNext() (*segmentBody, error) {
 //   - error: [ErrRefused], [ErrFragmentedMP4], [ErrUnknownSegment], or the redacted request
 //     failure.
 func (s *Stream) openSegment(next segment) (*segmentBody, error) {
-	ctx, cancel := context.WithTimeout(s.ctx, max(segmentFloor, segmentTargets*s.target))
+	ctx, cancel := context.WithTimeout(s.ctx, segmentDeadline(s.target))
 
 	resp, err := get(ctx, s.client, next.uri, s.opts.UserAgent, next) //nolint:bodyclose // The segment body closes it.
 	if err != nil {
@@ -326,4 +327,16 @@ func firstOf(first, second string) string {
 	}
 
 	return second
+}
+
+// segmentDeadline returns how long a segment may take to arrive: [segmentTargets] target
+// durations, within [segmentFloor] and [segmentCeiling].
+//
+// Parameters:
+//   - target: the playlist's target duration.
+//
+// Returns:
+//   - [time.Duration]: the time the segment's request and body may take.
+func segmentDeadline(target time.Duration) time.Duration {
+	return min(max(segmentFloor, segmentTargets*target), segmentCeiling)
 }

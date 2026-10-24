@@ -10,6 +10,7 @@ import (
 	"io"
 	"testing"
 	"testing/iotest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -121,4 +122,19 @@ func TestExtinfTitle(t *testing.T) {
 	assert.Empty(t, extinfTitle(""))
 	assert.Equal(t, "first", firstOf("first", "second"))
 	assert.Equal(t, "second", firstOf("", "second"))
+}
+
+// TestSegmentDeadline covers how long a segment may take to arrive: at least the floor for short
+// segments, four target durations for longer ones, and never past the ceiling, whatever target
+// a playlist claims.
+func TestSegmentDeadline(t *testing.T) {
+	t.Parallel()
+
+	for target, want := range map[time.Duration]time.Duration{
+		2 * time.Second:                 segmentFloor,
+		20 * time.Second:                80 * time.Second,
+		maxSegmentSeconds * time.Second: segmentCeiling,
+	} {
+		assert.Equal(t, want, segmentDeadline(target), "target %s", target)
+	}
 }
