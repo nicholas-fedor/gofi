@@ -40,6 +40,13 @@ To start it with your desktop session, turn on **Start at login** in Settings â€
 
 gofi still writes its own [log](/files/#logs). The service runs with the environment of your systemd user session, which KDE Plasma and GNOME fill from the desktop session, so ffmpeg and yt-dlp must be on that `PATH`.
 
+The unit runs gofi in a sandbox. It sees your home folder and the rest of the system read-only, and writes only its own folders, the yt-dlp and Deno caches, and `/tmp`. Its own folders are the default ones under `~/.local/share`, `~/.config`, `~/.cache` and `~/.local/state`. If you moved gofi's data or state folder with `XDG_DATA_HOME` or `XDG_STATE_HOME`, add it in a drop-in, which `systemctl --user edit gofi` opens:
+
+```ini
+[Service]
+ReadWritePaths=/path/to/data/gofi /path/to/state/gofi
+```
+
 ### Opening the TUI
 
 On Linux and macOS, `gofi` opens the TUI on the service when the service runs, and on Linux it starts the service first when it is installed and stopped. The TUI then runs inside the service, on your terminal, as if gofi had started there. `q` closes it and the music plays on, and `Q` or `ctrl+c` quit gofi and stop the service, as [Closing and quitting](/tui/keys/#closing-and-quitting) explains.

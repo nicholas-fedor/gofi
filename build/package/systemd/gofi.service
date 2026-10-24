@@ -14,6 +14,7 @@ After=graphical-session.target
 
 [Service]
 Type=exec
+ExecStartPre=+mkdir -p -m 0700 %h/.local/share/gofi %E/gofi %C/gofi %h/.local/state/gofi %t/gofi
 ExecStart=/usr/bin/gofi serve
 Restart=on-failure
 RestartSec=5s
@@ -23,7 +24,16 @@ Slice=app.slice
 # settings, cache and state, runs ffmpeg and yt-dlp, and talks to the session bus, the sound
 # server and the music servers. The sandbox keeps to what that leaves out.
 NoNewPrivileges=yes
-ProtectSystem=full
+ProtectSystem=strict
+ProtectHome=read-only
+
+# The files gofi writes: its own folders, which ExecStartPre makes first, the folder of its
+# socket, the caches of yt-dlp and Deno where they exist, and /tmp, where the socket goes when
+# its usual path is too long. A data folder moved with XDG_DATA_HOME or XDG_STATE_HOME needs a
+# drop-in that adds it here.
+ReadWritePaths=%h/.local/share/gofi %E/gofi %C/gofi %h/.local/state/gofi %t/gofi
+ReadWritePaths=-%C/yt-dlp -%C/deno -/tmp
+
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes
