@@ -283,7 +283,7 @@ func (s *Scanner) work(ctx context.Context, dir *os.Root, root string, jobs <-ch
 
 // readFile opens and reads one queued file.
 func readFile(ctx context.Context, dir *os.Root, queued job, ff *audio.FFmpeg) (Track, error) {
-	file, err := dir.Open(queued.rel)
+	file, err := openRegularIn(dir, queued.rel)
 	if err != nil {
 		return Track{}, readError(queued.path, err)
 	}
@@ -314,7 +314,7 @@ func readFile(ctx context.Context, dir *os.Root, queued job, ff *audio.FFmpeg) (
 //     is not an error, so the file is recorded as probed with no format, and neither are tags
 //     that do not parse, so the file is recorded with no gain data.
 func refreshFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
-	file, err := dir.Open(queued.rel)
+	file, err := openRegularIn(dir, queued.rel)
 	if err != nil {
 		return Track{}, readError(queued.path, err)
 	}

@@ -1,0 +1,72 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package local
+
+import (
+	"fmt"
+	"os"
+)
+
+// openRegular opens a file for reading only when it is a regular file. It opens without
+// waiting, so a named pipe or a device in a music folder, or one put in a file's place since the
+// scan, is refused rather than holding up the open until something writes to it.
+//
+// Parameters:
+//   - path: the file.
+//
+// Returns:
+//   - *[os.File]: the file, which the caller closes.
+//   - error: [ErrNotRegular], or the open failure.
+func openRegular(path string) (*os.File, error) {
+	file, err := os.OpenFile(path, os.O_RDONLY|openNoWait, 0)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The caller says what it opened.
+	}
+
+	return regularOnly(file, path)
+}
+
+// openRegularIn opens a file in a folder as openRegular does, confined to the folder.
+//
+// Parameters:
+//   - dir: the folder.
+//   - rel: the file, relative to the folder.
+//
+// Returns:
+//   - *[os.File]: the file, which the caller closes.
+//   - error: [ErrNotRegular], or the open failure.
+func openRegularIn(dir *os.Root, rel string) (*os.File, error) {
+	file, err := dir.OpenFile(rel, os.O_RDONLY|openNoWait, 0)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The caller says what it opened.
+	}
+
+	return regularOnly(file, rel)
+}
+
+// regularOnly returns an open file when it is a regular file, and closes it otherwise.
+//
+// Parameters:
+//   - file: the file.
+//   - name: its name, for the failure.
+//
+// Returns:
+//   - *[os.File]: the file.
+//   - error: [ErrNotRegular], or the stat failure.
+func regularOnly(file *os.File, name string) (*os.File, error) {
+	info, err := file.Stat()
+	if err != nil {
+		_ = file.Close()
+
+		return nil, err //nolint:wrapcheck // The caller says what it opened.
+	}
+
+	if !info.Mode().IsRegular() {
+		_ = file.Close()
+
+		return nil, fmt.Errorf("open %q: %w", name, ErrNotRegular)
+	}
+
+	return file, nil
+}

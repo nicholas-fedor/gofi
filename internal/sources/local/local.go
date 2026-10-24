@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -57,22 +56,9 @@ func (*Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 		return nil, fmt.Errorf("open %q: %w", ref, ErrRelativePath)
 	}
 
-	file, err := os.Open(ref)
+	file, err := openRegular(ref)
 	if err != nil {
 		return nil, fmt.Errorf("open file: %w", err)
-	}
-
-	info, err := file.Stat()
-	if err != nil {
-		_ = file.Close()
-
-		return nil, fmt.Errorf("open file: %w", err)
-	}
-
-	if !info.Mode().IsRegular() {
-		_ = file.Close()
-
-		return nil, fmt.Errorf("open %q: %w", ref, ErrNotRegular)
 	}
 
 	return &sources.Stream{Body: file, Redial: nil, Name: ref, Start: 0, Length: 0}, nil

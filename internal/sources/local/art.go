@@ -56,7 +56,7 @@ func (c *Catalog) Art(ctx context.Context, album string) (io.ReadCloser, string,
 		return nil, "", fmt.Errorf("album cover: %w", sources.ErrNoArt)
 	}
 
-	file, err := os.Open(path)
+	file, err := openRegular(path)
 	if err != nil {
 		return nil, "", fmt.Errorf("album cover: %w", err)
 	}
@@ -98,7 +98,7 @@ func imageTypes() map[string]string {
 //   - string: its media type, from the tag or its extension, or "" when the tag names neither.
 //   - bool: whether the tags hold a picture.
 func embeddedCover(path string) ([]byte, string, bool) {
-	file, err := os.Open(path)
+	file, err := openRegular(path)
 	if err != nil {
 		return nil, "", false
 	}
