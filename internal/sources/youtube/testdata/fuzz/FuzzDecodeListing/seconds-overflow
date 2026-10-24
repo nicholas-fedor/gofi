@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"entries\":[{\"id\":\"Xb1-3_zQ0aA\",\"duration\":1e300}]}")

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -78,6 +79,8 @@ const (
 	topicSuffix = " - Topic"
 	// liveUpcoming marks a live video that has not started.
 	liveUpcoming = "is_upcoming"
+	// maxSeconds is the longest length in seconds a [time.Duration] holds.
+	maxSeconds = float64(math.MaxInt64) / float64(time.Second)
 )
 
 var (
@@ -225,13 +228,17 @@ func owner(channel string) string {
 //   - secs: the length, or 0.
 //
 // Returns:
-//   - [time.Duration]: the length, or 0 for none or a negative one.
+//   - [time.Duration]: the length, or 0 for none or a negative one, and the longest duration for
+//     one past it.
 func seconds(secs float64) time.Duration {
-	if secs <= 0 {
+	switch {
+	case !(secs > 0):
 		return 0
+	case secs >= maxSeconds:
+		return math.MaxInt64
+	default:
+		return time.Duration(secs * float64(time.Second))
 	}
-
-	return time.Duration(secs * float64(time.Second))
 }
 
 // containsString reports whether a list holds a text.
