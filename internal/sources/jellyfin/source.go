@@ -67,6 +67,6 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 	body := httpx.NewResuming(ctx, stream.Body, 0, refetch)
 
 	return &sources.Stream{
-		Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: ref + ext, Start: 0, Length: 0,
+		Body: httpx.NewReadAhead(body, httpx.ReadAheadFor(ext)), Redial: nil, Name: ref + ext, Start: 0, Length: 0,
 	}, nil
 }

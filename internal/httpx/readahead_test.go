@@ -177,3 +177,17 @@ func TestReadAheadPrime(t *testing.T) {
 		require.ErrorIs(t, reader.Prime(ctx, 10), context.Canceled)
 	})
 }
+
+// TestReadAheadFor covers the buffer a stream gets by its name: more for lossless audio in any
+// case of extension, and the default for lossy audio and names without an extension.
+func TestReadAheadFor(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]int{
+		"song.flac": LosslessReadAhead, "track.WAV": LosslessReadAhead, "a.aiff": LosslessReadAhead,
+		"b.wv": LosslessReadAhead, "c.ape": LosslessReadAhead, "d.m4a": LosslessReadAhead,
+		"e.mp3": DefaultReadAhead, "f.ogg": DefaultReadAhead, "g.opus": DefaultReadAhead, "12345": DefaultReadAhead,
+	} {
+		assert.Equal(t, want, ReadAheadFor(name), name)
+	}
+}

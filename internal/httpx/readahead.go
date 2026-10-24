@@ -9,6 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
+	"slices"
+	"strings"
 	"sync"
 )
 
@@ -35,15 +38,23 @@ type ReadAhead struct {
 
 // Read-ahead tuning.
 const (
-	// DefaultReadAhead is how much of a stream is buffered: about 25 seconds of 320 kbit/s MP3,
-	// or a few seconds of FLAC.
+	// DefaultReadAhead is how much of a lossy stream is buffered: about 25 seconds of
+	// 320 kbit/s MP3.
 	DefaultReadAhead = 1 << 20
+	// LosslessReadAhead is how much of a lossless stream is buffered: about 7 seconds of 24-bit
+	// 192 kHz WAV, the densest audio gofi plays, 11 seconds or more of FLAC at that rate, and over
+	// a minute of CD quality FLAC.
+	LosslessReadAhead = 8 << 20
 	// chunk is how much the filler reads at a time.
 	chunk = 32 << 10
 )
 
 // errReadAheadClosed is returned by Read after Close.
 var errReadAheadClosed = errors.New("read-ahead closed")
+
+// losslessExtensions are the file extensions of lossless audio, which streams several times the
+// bytes a second of lossy audio. An M4A file may hold ALAC.
+var losslessExtensions = []string{".flac", ".wav", ".aif", ".aiff", ".ape", ".wv", ".m4a"}
 
 var _ io.ReadCloser = (*ReadAhead)(nil)
 
@@ -71,6 +82,22 @@ func NewReadAhead(body io.ReadCloser, limit int) *ReadAhead {
 	ahead.wg.Go(ahead.fill)
 
 	return ahead
+}
+
+// ReadAheadFor returns how much of a stream to buffer, by the name that gives its codec: more of
+// a lossless stream, so a server or a network that stalls for a few seconds does not stop it.
+//
+// Parameters:
+//   - name: the stream's name, whose extension gives its codec, such as track.flac.
+//
+// Returns:
+//   - int: [LosslessReadAhead] for lossless audio, or [DefaultReadAhead].
+func ReadAheadFor(name string) int {
+	if slices.Contains(losslessExtensions, strings.ToLower(path.Ext(name))) {
+		return LosslessReadAhead
+	}
+
+	return DefaultReadAhead
 }
 
 // Buffered returns how many bytes are read ahead and not yet read.

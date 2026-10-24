@@ -217,7 +217,8 @@ func (f *file) open(ctx context.Context, cut *plan) (*sources.Stream, error) {
 	spliced := readCloser{Reader: io.MultiReader(bytes.NewReader(cut.prefix), body), Closer: resuming}
 
 	return &sources.Stream{
-		Body: httpx.NewReadAhead(spliced, 0), Redial: nil, Name: cut.name, Start: cut.start, Length: cut.length,
+		Body: httpx.NewReadAhead(spliced, httpx.ReadAheadFor(cut.name)), Redial: nil, Name: cut.name,
+		Start: cut.start, Length: cut.length,
 	}, nil
 }
 

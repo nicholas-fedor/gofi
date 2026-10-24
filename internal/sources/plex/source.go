@@ -82,7 +82,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 	}
 
 	return &sources.Stream{
-		Body:   httpx.NewReadAhead(httpx.NewResuming(ctx, body, 0, refetch), 0),
+		Body:   httpx.NewReadAhead(httpx.NewResuming(ctx, body, 0, refetch), httpx.ReadAheadFor(ref)),
 		Redial: nil, Name: "track" + path.Ext(ref), Start: 0, Length: 0,
 	}, nil
 }
