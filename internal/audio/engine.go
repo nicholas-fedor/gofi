@@ -19,6 +19,9 @@ type Track struct {
 	// level is the gain stage the track's frames pass through. The engine lock guards it once
 	// the track is handed to the engine.
 	level level
+	// rate is the rate the track plays at, its own or the output's. The engine lock guards it
+	// once the track is handed to the engine.
+	rate int
 }
 
 // Finished reports a track that the engine stopped decoding.
@@ -37,14 +40,18 @@ type Position struct {
 	Elapsed time.Duration
 }
 
-// segment marks the output frame at which a track starts being heard.
+// segment marks the output frame at which a track starts being heard, and the rate its frames
+// play at.
 type segment struct {
 	track  *Track
 	start  int64
 	offset time.Duration
+	rate   int
 }
 
 // Engine is the [FrameSource] that plays a current track and an optional next track gaplessly.
+// An engine that follows the tracks' rates plays each track at its own rate, and asks the sink to
+// switch the output's rate between tracks, as [RateFollower] describes.
 //
 // Stream runs on the sink's read goroutine. Every other method is called by the playback
 // controller. Load and Seek must run inside [Sink.Flush] so that discarded audio and the
@@ -59,8 +66,13 @@ type Engine struct {
 	pending  int64
 	// nextOffset is where next starts within the entry it plays.
 	nextOffset time.Duration
-	rate       int
-	mu         sync.Mutex
+	// rate is the output's rate.
+	rate int
+	// want is the rate the output must switch to before the current track plays, or 0.
+	want int
+	mu   sync.Mutex
+	// follow reports whether each track plays at its own rate.
+	follow bool
 }
 
 // chunkFrames bounds how many frames are produced per lock hold on the audio goroutine.
@@ -86,7 +98,7 @@ var _ FrameSource = (*Engine)(nil)
 // Returns:
 //   - *Track: the track, which plays at gain from its first frame.
 func NewTrack(dec *Decoded, gain float64) *Track {
-	return &Track{dec: dec, streamer: nil, level: level{gain: gain, target: gain, step: 0, left: 0}}
+	return &Track{dec: dec, streamer: nil, level: level{gain: gain, target: gain, step: 0, left: 0}, rate: 0}
 }
 
 // Close closes the track's decoder and its source.
@@ -116,7 +128,9 @@ func NewEngine(rate int) *Engine {
 		pending:    0,
 		nextOffset: 0,
 		rate:       rate,
+		want:       0,
 		mu:         sync.Mutex{},
+		follow:     false,
 	}
 }
 
@@ -145,7 +159,8 @@ func (e *Engine) Load(track *Track, offset time.Duration) {
 	}
 
 	e.cur, e.next, e.nextOffset = track, nil, 0
-	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset}}
+	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: rateOf(track)}}
+	e.wantLocked()
 }
 
 // Position returns what is being heard, given the frames still buffered in the sink.
@@ -179,7 +194,7 @@ func (e *Engine) Position(buffered int) Position {
 	// The sink can briefly report more buffered frames than were played since the segment
 	// started, so elapsed never goes below the segment offset.
 	heard := max(played-seg.start, 0)
-	elapsed := seg.offset + time.Duration(heard)*time.Second/time.Duration(e.rate)
+	elapsed := seg.offset + frameTime(heard, seg.rate)
 
 	return Position{Track: seg.track, Elapsed: elapsed}
 }
@@ -207,7 +222,7 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	e.prepare(track)
 
 	e.segments = []segment{
-		{track: track, start: e.cursorLocked(), offset: track.dec.Format.SampleRate.D(frame)},
+		{track: track, start: e.cursorLocked(), offset: track.dec.Format.SampleRate.D(frame), rate: track.rate},
 	}
 
 	return nil
@@ -261,8 +276,9 @@ func (e *Engine) Tracks() (cur, next *Track) {
 // advanceLocked retires the current track and starts the next one at output frame at.
 func (e *Engine) advanceLocked(at int64) {
 	e.finished = append(e.finished, Finished{Track: e.cur, Err: e.cur.dec.Stream.Err()})
-	e.segments = append(e.segments, segment{track: e.next, start: at, offset: e.nextOffset})
+	e.segments = append(e.segments, segment{track: e.next, start: at, offset: e.nextOffset, rate: rateOf(e.next)})
 	e.cur, e.next, e.nextOffset = e.next, nil, 0
+	e.wantLocked()
 
 	select {
 	case e.events <- struct{}{}:
@@ -276,11 +292,12 @@ func (e *Engine) cursorLocked() int64 {
 }
 
 // fillLocked fills chunk and advances the write cursor. Each track's frames get that track's
-// gain, so a gapless change of track changes the gain on the exact frame.
+// gain, so a gapless change of track changes the gain on the exact frame. While the output must
+// switch rates first, the rest of the chunk is silence.
 func (e *Engine) fillLocked(chunk [][2]float64) {
 	filled := 0
 
-	for filled < len(chunk) && e.cur != nil {
+	for filled < len(chunk) && e.cur != nil && e.want == 0 {
 		streamed, ok := e.cur.streamer.Stream(chunk[filled:])
 
 		e.cur.level.apply(chunk[filled : filled+streamed])
@@ -299,14 +316,36 @@ func (e *Engine) fillLocked(chunk [][2]float64) {
 	e.pending += int64(len(chunk))
 }
 
-// prepare builds the streamer for t, resampling when its rate differs from the output.
+// prepare builds the streamer for t: at its own rate when the engine follows the tracks' rates
+// and the output can play it, or else resampled to the output's rate. An engine that follows the
+// rates never reads its own rate here, which changes on the sink's goroutine.
 func (e *Engine) prepare(track *Track) {
+	native := int(track.dec.Format.SampleRate)
+
+	switch {
+	case !e.follow:
+		track.rate = e.rate
+	case playableRate(native):
+		track.rate = native
+	default:
+		track.rate = DefaultSampleRate
+	}
+
+	resampleTrack(track)
+}
+
+// resampleTrack builds the streamer of a track at the rate it plays at, resampling its decoder
+// when the decoder's rate differs.
+//
+// Parameters:
+//   - track: the track, whose rate is set.
+func resampleTrack(track *Track) {
 	from := track.dec.Format.SampleRate
-	if int(from) == e.rate {
+	if int(from) == track.rate {
 		track.streamer = track.dec.Stream
 
 		return
 	}
 
-	track.streamer = newResampler(from, beep.SampleRate(e.rate), track.dec.Stream)
+	track.streamer = newResampler(from, beep.SampleRate(track.rate), track.dec.Stream)
 }

@@ -16,14 +16,17 @@ import (
 // Output is the [Sink] of binaries built with the e2e tag, which end-to-end tests run on machines
 // without an audio device. It opens no device: a clock goroutine pulls frames from the source in
 // real time through the same byte stream a device reads, and drops them, so playback advances as
-// it would on a device.
+// it would on a device. A source that follows its tracks' rates switches the null output's rate
+// at once whenever it asks.
 type Output struct {
 	// reader turns the frame source into the device byte stream.
 	reader *pcmReader
+	// follower is the source when it follows its tracks' rates, or nil.
+	follower RateFollower
 	// chunk is the read buffer of one pull.
 	chunk []byte
 	// rate is the output sample rate.
-	rate int
+	rate atomic.Int64
 	// mu is held across each pull and each flush, so a flush never runs during a Stream call.
 	mu sync.Mutex
 	// playing reports whether the clock pulls frames.
@@ -56,13 +59,22 @@ var _ Sink = (*Output)(nil)
 //   - *Output: the sink.
 //   - error: always nil, because there is no device to fail.
 func Open(ctx context.Context, opts Options, src FrameSource) (*Output, error) {
-	out := &Output{
-		reader:  newPCMReader(src),
-		chunk:   make([]byte, nullChunk*bytesPerFrame),
-		rate:    opts.sampleRate(),
-		mu:      sync.Mutex{},
-		playing: atomic.Bool{},
+	var follower RateFollower
+
+	if rates, ok := src.(RateFollower); ok {
+		follower = rates
 	}
+
+	out := &Output{
+		reader:   newPCMReader(src),
+		follower: follower,
+		chunk:    make([]byte, nullChunk*bytesPerFrame),
+		rate:     atomic.Int64{},
+		mu:       sync.Mutex{},
+		playing:  atomic.Bool{},
+	}
+
+	out.rate.Store(int64(opts.sampleRate()))
 
 	// The clock stops with ctx, which outlives the player as a device would.
 	go out.run(ctx)
@@ -80,7 +92,7 @@ func (*Output) Buffered() int {
 // Returns:
 //   - Device: the device, named null.
 func (s *Output) Device() Device {
-	return Device{Backend: nullBackend, Format: sampleFormat, SampleRate: s.rate}
+	return Device{Backend: nullBackend, Format: sampleFormat, SampleRate: s.SampleRate()}
 }
 
 // Err returns nil, because there is no device to fail.
@@ -113,13 +125,14 @@ func (s *Output) Play() {
 
 // SampleRate returns the output sample rate.
 func (s *Output) SampleRate() int {
-	return s.rate
+	return int(s.rate.Load())
 }
 
 // SetVolume does nothing, because no sound is made.
 func (*Output) SetVolume(float64) {}
 
-// pull reads frames from the source in chunks, holding the lock for one chunk at a time.
+// pull reads frames from the source in chunks, holding the lock for one chunk at a time. The
+// output switches to the rate the source asks for after the chunk that asked.
 //
 // Parameters:
 //   - frames: how many frames to read.
@@ -132,6 +145,14 @@ func (s *Output) pull(frames int) {
 		s.mu.Lock()
 
 		_, _ = s.reader.Read(s.chunk[:count*bytesPerFrame]) //nolint:errcheck // pcmReader.Read never fails.
+
+		if s.follower != nil {
+			if want := s.follower.WantRate(); want != 0 {
+				s.rate.Store(int64(want))
+				s.follower.SetRate(want)
+			}
+		}
+
 		s.mu.Unlock()
 	}
 }
@@ -156,7 +177,7 @@ func (s *Output) run(ctx context.Context) {
 			last = now
 
 			if s.playing.Load() {
-				s.pull(int(int64(s.rate) * int64(elapsed) / int64(time.Second)))
+				s.pull(int(s.rate.Load() * int64(elapsed) / int64(time.Second)))
 			}
 		}
 	}

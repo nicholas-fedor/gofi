@@ -38,7 +38,10 @@ func (e *Engine) EnqueueAt(track *Track, offset time.Duration) {
 	case track == nil:
 	case e.cur == nil:
 		e.cur = track
-		e.segments = append(e.segments, segment{track: track, start: e.cursorLocked(), offset: offset})
+		e.segments = append(e.segments, segment{
+			track: track, start: e.cursorLocked(), offset: offset, rate: track.rate,
+		})
+		e.wantLocked()
 	default:
 		e.next, e.nextOffset = track, offset
 	}

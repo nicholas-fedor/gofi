@@ -89,3 +89,35 @@ func TestNullOutputDevice(t *testing.T) {
 	assert.Equal(t, Device{Backend: "null", Format: "float32", SampleRate: DefaultSampleRate}, out.Device())
 	assert.NoError(t, out.Err())
 }
+
+// TestNullOutputFollowsRates covers a source that follows its tracks' rates: the null sink
+// switches to the rate a track asks for, the track then plays, and the clock pulls at that rate.
+func TestNullOutputFollowsRates(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+
+		engine := NewFollowingEngine(DefaultSampleRate)
+		track, _ := seqTrack(1, 192_000*2, 192_000)
+
+		out, err := Open(ctx, Options{AppName: "", SampleRate: DefaultSampleRate, DeviceBuffer: 0, StreamBuffer: 0},
+			engine)
+		require.NoError(t, err)
+
+		out.Flush(func() { engine.Load(track, 0) })
+		out.Play()
+
+		time.Sleep(time.Second)
+		synctest.Wait()
+
+		assert.Equal(t, 192_000, out.SampleRate())
+		assert.Equal(t, 192_000, out.Device().SampleRate)
+		assert.Zero(t, engine.WantRate())
+
+		pos := engine.Position(0)
+		assert.Same(t, track, pos.Track)
+		assert.InDelta(t, time.Second.Seconds(), pos.Elapsed.Seconds(), 0.05, "a second of the track at its rate")
+	})
+}

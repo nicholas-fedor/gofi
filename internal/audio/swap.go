@@ -29,7 +29,8 @@ func (e *Engine) Swap(old, track *Track, offset time.Duration) error {
 
 	e.finished = append(e.finished, Finished{Track: old, Err: nil})
 	e.cur = track
-	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset}}
+	e.segments = []segment{{track: track, start: e.cursorLocked(), offset: offset, rate: track.rate}}
+	e.wantLocked()
 
 	return nil
 }
