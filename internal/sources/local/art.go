@@ -13,8 +13,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/dhowden/tag"
-
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -105,7 +103,7 @@ func embeddedCover(path string) ([]byte, string, bool) {
 
 	defer func() { _ = file.Close() }()
 
-	meta, err := tag.ReadFrom(file)
+	meta, err := readTags(file)
 	if err != nil {
 		return nil, "", false
 	}

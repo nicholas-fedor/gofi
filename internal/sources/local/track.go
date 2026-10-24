@@ -162,7 +162,7 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.
-	meta, err := tag.ReadFrom(file)
+	meta, err := readTags(file)
 	if err == nil {
 		applyTags(&track, meta)
 	}

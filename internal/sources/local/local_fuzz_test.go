@@ -170,7 +170,8 @@ func flacWithComments(comments ...string) []byte {
 	return append(file, body.Bytes()...)
 }
 
-// readTagsRecovered reads a file's tags, turning a panic of the tag reader into its failure.
+// readTagsRecovered reads a file's tags as gofi does, after the picture check, turning a panic of
+// the tag reader into its failure.
 //
 // Parameters:
 //   - data: the file.
@@ -185,7 +186,7 @@ func readTagsRecovered(data []byte) (meta tag.Metadata, err error) {
 		}
 	}()
 
-	return tag.ReadFrom(bytes.NewReader(data))
+	return readTags(bytes.NewReader(data))
 }
 
 // checkTagged fails the run for a track whose tags were applied unsafely.

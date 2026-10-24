@@ -10,8 +10,6 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/dhowden/tag"
-
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -337,8 +335,7 @@ func refreshFile(ctx context.Context, dir *os.Root, queued job) (Track, error) {
 	}
 
 	if queued.refresh.gain {
-		// The probe reads at offsets, so the tag reader still starts at the beginning.
-		meta, tagErr := tag.ReadFrom(file)
+		meta, tagErr := readTags(file)
 		if tagErr == nil {
 			track.Gain = readGain(meta)
 		}
