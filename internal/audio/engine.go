@@ -75,7 +75,8 @@ type Engine struct {
 	follow bool
 }
 
-// chunkFrames bounds how many frames are produced per lock hold on the audio goroutine.
+// chunkFrames bounds how many frames the audio goroutine decodes between its updates of the
+// engine's position bookkeeping.
 const chunkFrames = 1024
 
 var (
@@ -236,9 +237,7 @@ func (e *Engine) Stream(dst [][2]float64) {
 	for len(dst) > 0 {
 		chunk := dst[:min(len(dst), chunkFrames)]
 
-		e.mu.Lock()
-		e.fillLocked(chunk)
-		e.mu.Unlock()
+		e.fill(chunk)
 
 		dst = dst[len(chunk):]
 	}
@@ -291,16 +290,33 @@ func (e *Engine) cursorLocked() int64 {
 	return e.written + e.pending
 }
 
-// fillLocked fills chunk and advances the write cursor. Each track's frames get that track's
-// gain, so a gapless change of track changes the gain on the exact frame. While the output must
-// switch rates first, the rest of the chunk is silence.
-func (e *Engine) fillLocked(chunk [][2]float64) {
+// fill fills chunk and advances the write cursor. Each track's frames get that track's gain, so
+// a gapless change of track changes the gain on the exact frame. While the output must switch
+// rates first, the rest of the chunk is silence.
+//
+// The decoder streams outside the engine lock, so a remote track whose decoder waits on the
+// network holds up only the audio, never the controller's calls into the engine. Load and Seek,
+// which change the current track and its decoder, run inside [Sink.Flush], which never runs
+// while the sink streams, so the track cannot change while it decodes.
+func (e *Engine) fill(chunk [][2]float64) {
 	filled := 0
 
-	for filled < len(chunk) && e.cur != nil && e.want == 0 {
-		streamed, ok := e.cur.streamer.Stream(chunk[filled:])
+	for filled < len(chunk) {
+		e.mu.Lock()
 
-		e.cur.level.apply(chunk[filled : filled+streamed])
+		cur := e.cur
+		ready := cur != nil && e.want == 0
+		e.mu.Unlock()
+
+		if !ready {
+			break
+		}
+
+		streamed, ok := cur.streamer.Stream(chunk[filled:])
+
+		e.mu.Lock()
+
+		cur.level.apply(chunk[filled : filled+streamed])
 
 		filled += streamed
 
@@ -309,11 +325,16 @@ func (e *Engine) fillLocked(chunk [][2]float64) {
 		if !ok || streamed == 0 {
 			e.advanceLocked(e.cursorLocked() + int64(filled))
 		}
+
+		e.mu.Unlock()
 	}
 
 	clear(chunk[filled:])
 
+	e.mu.Lock()
+
 	e.pending += int64(len(chunk))
+	e.mu.Unlock()
 }
 
 // prepare builds the streamer for t: at its own rate when the engine follows the tracks' rates

@@ -4,6 +4,7 @@
 package audio
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -287,4 +288,72 @@ func TestTrackClose(t *testing.T) {
 	require.NoError(t, track.Close())
 	assert.True(t, stream.closed)
 	assert.Same(t, stream, track.Decoded().Stream)
+}
+
+// blockingStream is a stream whose first read waits until release closes, as a remote track's
+// decoder waits on a read-ahead the network has not filled.
+type blockingStream struct {
+	*seqStream
+
+	// entered is closed once the first read waits.
+	entered chan struct{}
+	// release ends the wait.
+	release chan struct{}
+	// once closes entered once.
+	once sync.Once
+}
+
+// Stream waits for release on its first call, then streams as seqStream does.
+func (b *blockingStream) Stream(samples [][2]float64) (int, bool) {
+	b.once.Do(func() { close(b.entered) })
+	<-b.release
+
+	return b.seqStream.Stream(samples)
+}
+
+// TestEngineStreamHoldsNoLockWhileDecoding covers a decoder that waits on the network: the
+// controller's calls into the engine still answer while the audio goroutine waits on it, so a
+// stalled remote track holds up only its own audio.
+func TestEngineStreamHoldsNoLockWhileDecoding(t *testing.T) {
+	t.Parallel()
+
+	e := NewEngine(testRate)
+	track, seq := seqTrack(1, 1000, testRate)
+	stream := &blockingStream{seqStream: seq, entered: make(chan struct{}), release: make(chan struct{}), once: sync.Once{}}
+	track.dec.Stream = stream
+
+	e.Load(track, 0)
+
+	streamed := make(chan struct{})
+
+	go func() {
+		defer close(streamed)
+
+		e.Stream(make([][2]float64, 512))
+	}()
+
+	<-stream.entered
+
+	answered := make(chan struct{})
+
+	go func() {
+		defer close(answered)
+
+		e.Position(0)
+		e.Tracks()
+		e.TakeFinished()
+		e.SetGain(track, 0.5)
+	}()
+
+	select {
+	case <-answered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the engine's calls waited on a decoder")
+	}
+
+	close(stream.release)
+	<-streamed
+
+	cur, _ := e.Tracks()
+	assert.Same(t, track, cur)
 }
