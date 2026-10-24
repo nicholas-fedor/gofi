@@ -133,7 +133,7 @@ func (s *Server) attach(ctx context.Context, conn *net.UnixConn, lines *bufio.Sc
 	})
 
 	err = s.attacher.Attach(ctx, &tty.Terminal{
-		In: in, Out: screen, Resized: resized, Env: params.Env, Size: params.Size,
+		In: in, Out: screen, Resized: resized, Env: tty.TerminalEnv(params.Env), Size: params.Size,
 	})
 
 	switch {

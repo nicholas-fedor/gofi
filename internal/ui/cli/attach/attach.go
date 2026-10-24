@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"slices"
-	"strings"
 	"time"
 
 	"golang.org/x/term"
@@ -38,17 +36,6 @@ const (
 
 // ErrNoStart is returned when the service started but gofi serve never answered.
 var ErrNoStart = errors.New("the gofi service did not start, see journalctl --user -u gofi")
-
-// envNames are the environment variables an attach passes on, which tell what the terminal
-// can draw. No other variable leaves this process.
-var envNames = []string{
-	"TERM", "COLORTERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "TMUX", "STY", "ZELLIJ", "NO_COLOR",
-	"CLICOLOR", "CLICOLOR_FORCE", "LANG", "LC_ALL", "LC_CTYPE", "WT_SESSION",
-}
-
-// envPrefixes start the names of the variables terminals set to name themselves, which an
-// attach passes on too.
-var envPrefixes = []string{"KITTY_", "GHOSTTY_", "WEZTERM_", "KONSOLE_", "VTE_"}
 
 // Open opens the TUI of gofi serve on the terminal of in and out, and returns once the TUI
 // closes. When gofi serve does not run on the default data directory but service is installed,
@@ -125,7 +112,7 @@ func attach(ctx context.Context, client *ipc.Client, in, out *os.File) error {
 
 	size := tty.Size{Width: width, Height: height}
 
-	err = client.Attach(ctx, in, out, terminalEnv(os.Environ()), size, watchResizes(ctx, out))
+	err = client.Attach(ctx, in, out, tty.TerminalEnv(os.Environ()), size, watchResizes(ctx, out))
 	if err != nil {
 		return fmt.Errorf("open gofi: %w", err)
 	}
@@ -219,29 +206,4 @@ func timedOut(err error) bool {
 	var netErr net.Error
 
 	return errors.As(err, &netErr) && netErr.Timeout()
-}
-
-// terminalEnv returns the variables of env that tell what the terminal can draw.
-//
-// Parameters:
-//   - env: the environment, as [os.Environ] gives it.
-//
-// Returns:
-//   - []string: the variables envNames and envPrefixes name, in env's order.
-func terminalEnv(env []string) []string {
-	kept := make([]string, 0, len(envNames))
-
-	for _, entry := range env {
-		name, _, _ := strings.Cut(entry, "=")
-		named := slices.Contains(envNames, name)
-		prefixed := slices.ContainsFunc(envPrefixes, func(prefix string) bool {
-			return strings.HasPrefix(name, prefix)
-		})
-
-		if named || prefixed {
-			kept = append(kept, entry)
-		}
-	}
-
-	return kept
 }

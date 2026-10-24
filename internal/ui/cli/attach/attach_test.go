@@ -138,22 +138,6 @@ func ptyFiles(t *testing.T) *os.File {
 	return side
 }
 
-// TestTerminalEnv covers the variables an attach passes on: those that tell what the terminal
-// draws, and none else.
-func TestTerminalEnv(t *testing.T) {
-	t.Parallel()
-
-	got := terminalEnv([]string{
-		"TERM=xterm-kitty", "HOME=/home/user", "KITTY_WINDOW_ID=3", "GITHUB_TOKEN=secret", "COLORTERM=truecolor",
-		"TMUX=/tmp/tmux", "LANG=C.UTF-8", "PATH=/usr/bin", "KONSOLE_VERSION=240802",
-	})
-
-	assert.Equal(t, []string{
-		"TERM=xterm-kitty", "KITTY_WINDOW_ID=3", "COLORTERM=truecolor", "TMUX=/tmp/tmux", "LANG=C.UTF-8",
-		"KONSOLE_VERSION=240802",
-	}, got)
-}
-
 // TestOpenWithoutTerminal covers gofi started without a terminal, which runs its own TUI.
 func TestOpenWithoutTerminal(t *testing.T) {
 	t.Parallel()

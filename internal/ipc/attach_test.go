@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/creack/pty"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -82,36 +83,39 @@ func serveAttach(t *testing.T, attacher Attacher) *Client {
 	return client
 }
 
-// ttyPipes returns two pipes that stand in for a terminal: the read end of the input and the
-// write end of the output to pass, and the ends the test keeps.
+// ptyTerminal returns a new pseudo-terminal, closed when the test ends: the terminal side to
+// pass, and the controlling side the test keeps, which reads what is drawn.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - side: the terminal side.
+//   - control: the controlling side.
 //
 
-func ttyPipes(t *testing.T) (in, out, keys, screen *os.File) {
+func ptyTerminal(t *testing.T) (side, control *os.File) {
 	t.Helper()
 
-	in, keys, err := os.Pipe()
-	require.NoError(t, err)
-
-	screen, out, err = os.Pipe()
+	control, side, err := pty.Open()
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
-		for _, f := range []*os.File{in, out, keys, screen} {
-			_ = f.Close()
-		}
+		_ = side.Close()
+		_ = control.Close()
 	})
 
-	return in, out, keys, screen
+	return side, control
 }
 
 // TestAttach covers a terminal attaching: the server's attacher gets the terminal's descriptors,
-// its environment and its size, draws on the terminal, hears of a resize, and the client's
-// Attach returns once the TUI closes.
+// the variables of its environment that tell what it draws, and its size. It draws on the
+// terminal and hears of a resize, and the client's Attach returns once the TUI closes.
 func TestAttach(t *testing.T) {
 	t.Parallel()
 
 	attacher := &fakeAttacher{run: func(_ context.Context, term *tty.Terminal) error {
-		_, err := term.Out.WriteString("drawn\n")
+		_, err := term.Out.WriteString("drawn")
 		if err != nil {
 			return err
 		}
@@ -123,22 +127,24 @@ func TestAttach(t *testing.T) {
 		return nil
 	}}
 	client := serveAttach(t, attacher)
-	in, out, _, screen := ttyPipes(t)
+	side, screen := ptyTerminal(t)
 
 	resized := make(chan tty.Size, 1)
 	resized <- tty.Size{Width: 100, Height: 30}
 
-	err := client.Attach(t.Context(), in, out, []string{"TERM=xterm-kitty"}, tty.Size{Width: 80, Height: 24}, resized)
+	env := []string{"TERM=xterm-kitty", "GITHUB_TOKEN=secret"}
+
+	err := client.Attach(t.Context(), side, side, env, tty.Size{Width: 80, Height: 24}, resized)
 	require.NoError(t, err)
 
 	got := attacher.terminal()
-	assert.Equal(t, []string{"TERM=xterm-kitty"}, got.Env)
+	assert.Equal(t, []string{"TERM=xterm-kitty"}, got.Env, "the server keeps only what tells what the terminal draws")
 	assert.Equal(t, tty.Size{Width: 80, Height: 24}, got.Size)
 
-	drawn := make([]byte, len("drawn\n"))
+	drawn := make([]byte, len("drawn"))
 	_, err = io.ReadFull(screen, drawn)
 	require.NoError(t, err)
-	assert.Equal(t, "drawn\n", string(drawn))
+	assert.Equal(t, "drawn", string(drawn))
 }
 
 // TestAttachReplaced covers another terminal taking the TUI over, which the client hears of.
@@ -146,9 +152,9 @@ func TestAttachReplaced(t *testing.T) {
 	t.Parallel()
 
 	client := serveAttach(t, &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return ErrReplaced }})
-	in, out, _, _ := ttyPipes(t)
+	side, _ := ptyTerminal(t)
 
-	err := client.Attach(t.Context(), in, out, nil, tty.Size{Width: 80, Height: 24}, nil)
+	err := client.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil)
 	require.ErrorIs(t, err, ErrReplaced)
 }
 
@@ -165,7 +171,7 @@ func TestAttachHangup(t *testing.T) {
 
 		return nil
 	}})
-	in, out, _, _ := ttyPipes(t)
+	side, _ := ptyTerminal(t)
 
 	ctx, cancel := context.WithCancel(t.Context())
 
@@ -174,7 +180,7 @@ func TestAttachHangup(t *testing.T) {
 		cancel()
 	}()
 
-	require.NoError(t, client.Attach(ctx, in, out, nil, tty.Size{Width: 80, Height: 24}, nil))
+	require.NoError(t, client.Attach(ctx, side, side, nil, tty.Size{Width: 80, Height: 24}, nil))
 	<-ended
 }
 
@@ -183,16 +189,16 @@ func TestAttachHangup(t *testing.T) {
 func TestAttachRefused(t *testing.T) {
 	t.Parallel()
 
-	in, out, _, _ := ttyPipes(t)
+	side, _ := ptyTerminal(t)
 
-	err := serveAttach(t, nil).Attach(t.Context(), in, out, nil, tty.Size{Width: 80, Height: 24}, nil)
+	err := serveAttach(t, nil).Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil)
 	require.ErrorContains(t, err, "unknown method attach")
 
 	never := &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return nil }}
-	err = serveAttach(t, never).Attach(t.Context(), in, out, nil, tty.Size{Width: 0, Height: 24}, nil)
+	err = serveAttach(t, never).Attach(t.Context(), side, side, nil, tty.Size{Width: 0, Height: 24}, nil)
 	require.ErrorContains(t, err, "attach needs a terminal size")
 
-	err = serveAttach(t, never).Attach(t.Context(), in, out, nil, tty.Size{Width: 50_000, Height: 50_000}, nil)
+	err = serveAttach(t, never).Attach(t.Context(), side, side, nil, tty.Size{Width: 50_000, Height: 50_000}, nil)
 	require.ErrorContains(t, err, "attach needs a terminal size")
 
 	server, conn := net.Pipe()
@@ -219,7 +225,7 @@ func TestAttachRefused(t *testing.T) {
 	assert.Contains(t, replies[1], "attach needs a unix socket")
 
 	pipeClient, _, _ := newPipeClient(t)
-	require.ErrorIs(t, pipeClient.Attach(t.Context(), in, out, nil, tty.Size{Width: 80, Height: 24}, nil), errNotUnix)
+	require.ErrorIs(t, pipeClient.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil), errNotUnix)
 }
 
 // TestFollowResizes covers resize notifications: the latest size the TUI can draw is kept, and
@@ -276,4 +282,44 @@ func TestReceiveTerminalWithout(t *testing.T) {
 	_, _, err = receiveTerminal(unix)
 	require.ErrorIs(t, err, errNoTerminal)
 	assert.NotContains(t, err.Error(), "take the terminal")
+}
+
+// TestReceiveTerminalNotTerminal covers an attach that passes descriptors of pipes rather than a
+// terminal, which the server refuses and closes.
+func TestReceiveTerminalNotTerminal(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "s")
+	var listener net.ListenConfig
+
+	ln, err := listener.Listen(t.Context(), "unix", path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+
+	var dialer net.Dialer
+
+	dialed, err := dialer.DialContext(t.Context(), "unix", path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = dialed.Close() })
+
+	accepted, err := ln.Accept()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = accepted.Close() })
+
+	in, out, err := os.Pipe()
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_ = in.Close()
+		_ = out.Close()
+	})
+
+	client, ok := dialed.(*net.UnixConn)
+	require.True(t, ok)
+	require.NoError(t, sendTerminal(client, in, out))
+
+	server, ok := accepted.(*net.UnixConn)
+	require.True(t, ok)
+
+	_, _, err = receiveTerminal(server)
+	require.ErrorIs(t, err, errNoTerminal)
 }

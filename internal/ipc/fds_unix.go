@@ -10,6 +10,8 @@ import (
 	"net"
 	"os"
 	"syscall"
+
+	"golang.org/x/term"
 )
 
 // Descriptors an attach passes.
@@ -51,7 +53,7 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 }
 
 // receiveTerminal takes the terminal's input and output descriptors a client passed with
-// sendTerminal.
+// sendTerminal, which must both be terminals.
 //
 // Parameters:
 //   - conn: the socket.
@@ -59,7 +61,8 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: the receive failure, or [errNoTerminal] when the message held no terminal.
+//   - error: the receive failure, or [errNoTerminal] when the message held no terminal or
+//     descriptors of something else.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
@@ -100,5 +103,31 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 		return nil, nil, errNoTerminal
 	}
 
-	return os.NewFile(uintptr(fds[0]), "tty-in"), os.NewFile(uintptr(fds[1]), "tty-out"), nil
+	return terminalFiles(fds[0], fds[1])
+}
+
+// terminalFiles opens the descriptors an attach passed as files, when both are terminals. The
+// TUI sets the terminal's modes, so descriptors of anything else are closed and refused.
+//
+// Parameters:
+//   - inFD: the terminal's input.
+//   - outFD: the terminal's output.
+//
+// Returns:
+//   - in: the terminal's input, which the caller closes.
+//   - out: the terminal's output, which the caller closes.
+//   - error: [errNoTerminal] when either is not a terminal.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func terminalFiles(inFD, outFD int) (in, out *os.File, err error) {
+	in, out = os.NewFile(uintptr(inFD), "tty-in"), os.NewFile(uintptr(outFD), "tty-out")
+
+	if !term.IsTerminal(inFD) || !term.IsTerminal(outFD) {
+		_ = in.Close()
+		_ = out.Close()
+
+		return nil, nil, errNoTerminal
+	}
+
+	return in, out, nil
 }
