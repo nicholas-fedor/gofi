@@ -11,30 +11,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
-// render draws one frame of the given size, with the help overlay over it while it shows. The
-// frame's zones say what a click on each part does, and the help overlay covers them all, so a
-// click anywhere closes it. Only the full layout draws album covers, so the compact layout's
-// views keep their art placeholders, as its board shows them.
-//
-// Parameters:
-//   - width: the window width in cells.
-//   - height: the window height in cells.
-//   - st: the playback state to show.
-//   - vw: the TUI state.
-//   - pal: the styles to draw with.
-//
-// Returns:
-//   - *canvas.Canvas: the frame.
-func render(width, height int, st *playback.State, vw *view, pal *style.Palette) *canvas.Canvas {
-	cv := canvas.New(width, height, pal.Base)
-
-	renderOn(cv, st, vw, pal)
-
-	return cv
-}
-
-// renderOn draws the frame [render] draws on a canvas of the frame's size, which it clears
-// first.
+// renderOn draws one frame on a canvas of the frame's size, which it clears first, with the help
+// overlay over it while it shows. The frame's zones say what a click on each part does, and the
+// help overlay covers them all, so a click anywhere closes it. Only the full layout draws album
+// covers, so the compact layout's views keep their art placeholders, as its board shows them.
 //
 // Parameters:
 //   - cv: the canvas, whose size is the window's.

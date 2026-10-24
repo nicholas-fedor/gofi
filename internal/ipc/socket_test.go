@@ -5,6 +5,7 @@ package ipc
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -84,4 +85,21 @@ func TestSocketServe(t *testing.T) {
 
 	(&Socket{ln: closed, log: &failing}).Serve(t.Context(), srv)
 	assert.Contains(t, out.String(), "remote control stopped")
+}
+
+// Close closes a socket that stops before it serves.
+//
+// Returns:
+//   - error: the close failure, or nil.
+func (s *Socket) Close() error {
+	if s.ln == nil {
+		return nil
+	}
+
+	err := s.ln.Close()
+	if err != nil {
+		return fmt.Errorf("close the socket: %w", err)
+	}
+
+	return nil
 }

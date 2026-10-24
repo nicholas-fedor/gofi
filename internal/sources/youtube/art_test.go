@@ -241,3 +241,16 @@ func TestThumbsBound(t *testing.T) {
 	_, known = memory.lookup("")
 	assert.False(t, known)
 }
+
+// get returns the thumbnail remembered for a ref.
+//
+// Parameters:
+//   - ref: the video or playlist ID.
+//
+// Returns:
+//   - string: the image URL, or "" when none is remembered.
+func (t *thumbs) get(ref string) string {
+	target, _ := t.lookup(ref)
+
+	return target
+}

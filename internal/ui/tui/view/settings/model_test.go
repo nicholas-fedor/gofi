@@ -61,7 +61,7 @@ func newSettingsRig(t *testing.T, themes []*theme.Theme, kept theme.Pick) *setti
 
 	rig := &settingsRig{state: nil, kept: nil, applied: nil}
 	rig.state = New(&Deps{
-		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Platform: platform.All(),
+		Store: nil, Lister: nil, Links: nil, Sources: nil, Scrobble: nil, Probe: nil, Platform: platform.Features{Integrations: true, Attach: true},
 		Exporter: nil, KeepPick: func(pick theme.Pick) tea.Cmd {
 			rig.kept = append(rig.kept, pick)
 

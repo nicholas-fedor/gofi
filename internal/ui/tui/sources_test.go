@@ -397,3 +397,11 @@ func TestSourceSetByKey(t *testing.T) {
 	_, after := set.generation()
 	assert.Equal(t, gen+2, after)
 }
+
+// position returns where the active source sits in display order.
+//
+// Returns:
+//   - int: the position, or 0 when the set holds no source.
+func (s *sourceSet) position() int {
+	return s.index
+}

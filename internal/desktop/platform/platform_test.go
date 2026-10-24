@@ -19,10 +19,3 @@ func TestHere(t *testing.T) {
 
 	assert.Equal(t, Features{Integrations: runtime.GOOS == "linux", Attach: ipc.CanAttach()}, Here())
 }
-
-// TestAll covers every feature, as Linux has them.
-func TestAll(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, Features{Integrations: true, Attach: true}, All())
-}

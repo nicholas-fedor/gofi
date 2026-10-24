@@ -215,19 +215,6 @@ func newThumbs() *thumbs {
 	return &thumbs{urls: make(map[string]string), order: nil, mu: sync.Mutex{}}
 }
 
-// get returns the thumbnail remembered for a ref.
-//
-// Parameters:
-//   - ref: the video or playlist ID.
-//
-// Returns:
-//   - string: the image URL, or "" when none is remembered.
-func (t *thumbs) get(ref string) string {
-	target, _ := t.lookup(ref)
-
-	return target
-}
-
 // keep remembers the thumbnail to show for a ref, out of those yt-dlp listed for it.
 //
 // Parameters:

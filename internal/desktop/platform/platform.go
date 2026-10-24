@@ -23,11 +23,3 @@ type Features struct {
 func Here() Features {
 	return Features{Integrations: integrations, Attach: ipc.CanAttach()}
 }
-
-// All returns every feature, as Linux has them.
-//
-// Returns:
-//   - Features: every feature.
-func All() Features {
-	return Features{Integrations: true, Attach: true}
-}

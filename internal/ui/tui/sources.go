@@ -228,14 +228,6 @@ func (s *sourceSet) participants() []search.Participant {
 	return all
 }
 
-// position returns where the active source sits in display order.
-//
-// Returns:
-//   - int: the position, or 0 when the set holds no source.
-func (s *sourceSet) position() int {
-	return s.index
-}
-
 // previous makes the source before the active one active, wrapping around to the last and
 // passing over the sources that keep playlists alone. It starts a new generation when the active
 // source changes.

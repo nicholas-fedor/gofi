@@ -130,3 +130,11 @@ func TestTileMemoDrain(t *testing.T) {
 	memo.trim()
 	assert.Equal(t, []graphics.ID{8}, memo.drain(), "the image dropped for room")
 }
+
+// count returns how many tiles the memo holds.
+//
+// Returns:
+//   - int: the count.
+func (m *tileMemo) count() int {
+	return len(m.entries)
+}

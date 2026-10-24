@@ -5,7 +5,6 @@ package ipc
 
 import (
 	"context"
-	"fmt"
 	"net"
 
 	"github.com/rs/zerolog"
@@ -40,23 +39,6 @@ func Bind(ctx context.Context, path string, log *zerolog.Logger) *Socket {
 	}
 
 	return &Socket{ln: ln, log: log}
-}
-
-// Close closes a socket that stops before it serves.
-//
-// Returns:
-//   - error: the close failure, or nil.
-func (s *Socket) Close() error {
-	if s.ln == nil {
-		return nil
-	}
-
-	err := s.ln.Close()
-	if err != nil {
-		return fmt.Errorf("close the socket: %w", err)
-	}
-
-	return nil
 }
 
 // Serve answers the gofi commands on the socket through srv until ctx is canceled, and logs why

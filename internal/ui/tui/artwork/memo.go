@@ -97,14 +97,6 @@ func (m *tileMemo) bound(shown int) {
 	m.trim()
 }
 
-// count returns how many tiles the memo holds.
-//
-// Returns:
-//   - int: the count.
-func (m *tileMemo) count() int {
-	return len(m.entries)
-}
-
 // drain returns the images of the tiles the memo dropped since the last drain, which the
 // terminal can delete.
 //

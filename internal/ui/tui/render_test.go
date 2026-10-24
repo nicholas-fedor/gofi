@@ -11,7 +11,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestRenderMatchesDesign covers render reproducing each plain-text design board under
@@ -38,4 +41,23 @@ func TestRenderMatchesDesign(t *testing.T) {
 			assert.Equal(t, want, got)
 		})
 	}
+}
+
+// render draws one frame of the given size on a new canvas, as renderOn draws it.
+//
+// Parameters:
+//   - width: the window width in cells.
+//   - height: the window height in cells.
+//   - st: the playback state to show.
+//   - vw: the TUI state.
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - *canvas.Canvas: the frame.
+func render(width, height int, st *playback.State, vw *view, pal *style.Palette) *canvas.Canvas {
+	cv := canvas.New(width, height, pal.Base)
+
+	renderOn(cv, st, vw, pal)
+
+	return cv
 }

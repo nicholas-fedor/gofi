@@ -69,7 +69,7 @@ func settingsModel(t *testing.T, opts func(*modelOptions)) (*Model, *settings.Se
 		Sources: nil, Themes: themes, Theme: "gofi", Appearance: theme.ModeDark, Log: zerolog.Nop(),
 		Settings: cfg, Mouse: true, Admin: admin,
 	}
-	options.Hooks.Platform = platform.All()
+	options.Hooks.Platform = platform.Features{Integrations: true, Attach: true}
 
 	if opts != nil {
 		opts(options)

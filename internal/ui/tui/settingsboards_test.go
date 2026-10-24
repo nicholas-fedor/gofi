@@ -135,7 +135,7 @@ func boardPlatform(board string) platform.Features {
 	case strings.HasSuffix(board, "-windows"):
 		return platform.Features{Integrations: false, Attach: false}
 	default:
-		return platform.All()
+		return platform.Features{Integrations: true, Attach: true}
 	}
 }
 
