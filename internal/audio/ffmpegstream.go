@@ -210,7 +210,9 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 		args, input, protocols = append(args, "-nostdin"), s.path, fileProtocols
 	}
 
-	args = append(args, "-protocol_whitelist", protocols)
+	// Only the formats gofi hands ffmpeg may be read, which keeps the rest of its demuxers, such
+	// as HLS's, out of reach of a file that claims to be one.
+	args = append(args, "-protocol_whitelist", protocols, "-format_whitelist", ffmpegFormats)
 
 	if frame > 0 {
 		offset := beep.SampleRate(s.rate).D(frame).Seconds()
@@ -227,10 +229,7 @@ func (s *ffmpegStream) start(ctx context.Context, frame int) error {
 
 	args = append(args, "-f", "f32le", "-ac", "2", "-ar", strconv.Itoa(s.rate), "pipe:1")
 
-	//nolint:gosec // The path is ffmpeg from the PATH, and the arguments are fixed.
-	cmd := exec.CommandContext(ctx, s.ff.path, args...)
-
-	cmd.WaitDelay = waitDelay
+	cmd := s.ff.command(ctx, args...)
 
 	if s.src != nil {
 		cmd.Stdin = s.src

@@ -350,6 +350,20 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 	}
 }
 
+// TestFFmpegEnv covers the environment ffmpeg runs with: where it finds its libraries and the
+// folders Windows programs read, in any case, while variables such as FFREPORT, which would make
+// it write a report, and the rest of the user's environment stay behind.
+func TestFFmpegEnv(t *testing.T) {
+	t.Parallel()
+
+	env := []string{
+		"PATH=/usr/bin", "LD_LIBRARY_PATH=/opt/lib", "FFREPORT=file=/tmp/x.log", "HOME=/home/user",
+		"SystemRoot=C:\\Windows", "AV_LOG_FORCE_COLOR=1", "LASTFM_TOKEN=secret",
+	}
+
+	assert.Equal(t, []string{"PATH=/usr/bin", "LD_LIBRARY_PATH=/opt/lib", "SystemRoot=C:\\Windows"}, ffmpegEnv(env))
+}
+
 // TestClockLength covers parts of a duration line that do not parse.
 func TestClockLength(t *testing.T) {
 	t.Parallel()

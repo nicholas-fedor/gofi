@@ -12,7 +12,9 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -45,6 +47,12 @@ const (
 	waitDelay = time.Second
 	// soxrProbeTimeout bounds the run that tells whether ffmpeg has the SoX resampler.
 	soxrProbeTimeout = 5 * time.Second
+	// probeTimeout bounds the run that reads a file's length and rate.
+	probeTimeout = 10 * time.Second
+	// ffmpegFormats are the demuxers ffmpeg may read: those of the formats gofi hands it, MP4
+	// and its kin, ADTS AAC, Ogg, Matroska and WebM, ASF, AIFF, Monkey's Audio, WavPack and the
+	// MPEG transport stream of HLS segments, and the formats gofi decodes itself.
+	ffmpegFormats = "mov,mp4,m4a,3gp,3g2,mj2,aac,ogg,matroska,webm,asf,aiff,ape,wv,mpegts,flac,mp3,wav"
 	// soxrPrecision is the SoX resampler's precision in bits, its very high quality setting.
 	soxrPrecision = 28
 )
@@ -54,6 +62,11 @@ var (
 	ErrNoFFmpeg = errors.New("ffmpeg is not installed")
 	// errFFmpegClosed is reported by a stream used after Close.
 	errFFmpegClosed = errors.New("ffmpeg stream closed")
+	// ffmpegEnvKeys are the environment variables ffmpeg keeps.
+	ffmpegEnvKeys = []string{
+		"PATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH", "SYSTEMROOT", "WINDIR",
+		"TEMP", "TMP", "TMPDIR",
+	}
 	// durationLine finds the length ffmpeg prints for its input.
 	durationLine = regexp.MustCompile(`Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?)`)
 	// rateLine finds the sample rate ffmpeg prints for its input's first audio stream.
@@ -174,6 +187,26 @@ func (f *FFmpeg) Soxr() bool {
 	return f.soxr
 }
 
+// command returns a run of ffmpeg bound to ctx, with only the environment it needs to start, so
+// a variable such as FFREPORT cannot make it write files, and a wait for its pipes once it is
+// killed.
+//
+// Parameters:
+//   - ctx: bounds the run.
+//   - args: the arguments.
+//
+// Returns:
+//   - *[exec.Cmd]: the command.
+func (f *FFmpeg) command(ctx context.Context, args ...string) *exec.Cmd {
+	//nolint:gosec // The path is ffmpeg from the PATH, and the arguments are gofi's own.
+	cmd := exec.CommandContext(ctx, f.path, args...)
+
+	cmd.Env = ffmpegEnv(os.Environ())
+	cmd.WaitDelay = waitDelay
+
+	return cmd
+}
+
 // hasSoxr tells whether ffmpeg was built with the SoX resampler, by converting a moment of
 // silence with it. Its help names the resampler either way.
 //
@@ -186,12 +219,9 @@ func (f *FFmpeg) hasSoxr(ctx context.Context) bool {
 	ctx, cancel := context.WithTimeout(ctx, soxrProbeTimeout)
 	defer cancel()
 
-	//nolint:gosec // The path is ffmpeg from the PATH, and the arguments are fixed.
-	cmd := exec.CommandContext(ctx, f.path,
+	cmd := f.command(ctx,
 		"-hide_banner", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
 		"-t", "0.01", "-af", resampleFilter(DefaultSampleRate), "-f", "null", "-")
-
-	cmd.WaitDelay = waitDelay
 
 	return cmd.Run() == nil
 }
@@ -210,13 +240,16 @@ func (f *FFmpeg) hasSoxr(ctx context.Context) bool {
 func (f *FFmpeg) probe(ctx context.Context, path string) (time.Duration, int, error) {
 	var stderr bytes.Buffer
 
+	// A file that keeps ffmpeg reading, such as a library scan's malformed one, holds up only
+	// its own probe.
+	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+
 	// With no output named, ffmpeg prints the input's details and exits with an error.
-	//nolint:gosec // The path is ffmpeg from the PATH, reading the file to probe.
-	cmd := exec.CommandContext(ctx, f.path,
-		"-hide_banner", "-nostdin", "-protocol_whitelist", fileProtocols, "-i", path)
+	cmd := f.command(ctx, "-hide_banner", "-nostdin", "-protocol_whitelist", fileProtocols,
+		"-format_whitelist", ffmpegFormats, "-i", path)
 
 	cmd.Stderr = &limitedWriter{w: &stderr, mu: sync.Mutex{}, left: outputBuffer}
-	cmd.WaitDelay = waitDelay
 
 	_ = cmd.Run() //nolint:errcheck // ffmpeg exits with an error when no output is named.
 
@@ -268,4 +301,26 @@ func clockLength(hours, minutes, seconds []byte) (time.Duration, error) {
 
 	return time.Duration(wholeHours)*time.Hour + time.Duration(wholeMinutes)*time.Minute +
 		time.Duration(fracSeconds*float64(time.Second)), nil
+}
+
+// ffmpegEnv returns the variables of an environment that ffmpeg needs to start: where it finds
+// its libraries, and the system and temporary folders Windows programs read.
+//
+// Parameters:
+//   - env: the environment, as KEY=value.
+//
+// Returns:
+//   - []string: the variables ffmpeg keeps.
+func ffmpegEnv(env []string) []string {
+	kept := make([]string, 0, len(ffmpegEnvKeys))
+
+	for _, entry := range env {
+		key, _, _ := strings.Cut(entry, "=")
+
+		if slices.ContainsFunc(ffmpegEnvKeys, func(name string) bool { return strings.EqualFold(name, key) }) {
+			kept = append(kept, entry)
+		}
+	}
+
+	return kept
 }
