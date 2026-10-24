@@ -13,8 +13,8 @@ import (
 
 // RateReader reads the sample rate setting the audio device opens at, as the settings do.
 type RateReader interface {
-	// Int returns the value of a whole number setting.
-	Int(ctx context.Context, key string) (int, error)
+	// SampleRate returns the output sample rate setting in Hz, or 0 for auto.
+	SampleRate(ctx context.Context) (int, error)
 }
 
 // DecodingOpener opens the queue's items, decoding through ffmpeg once it is given, as the
@@ -50,12 +50,8 @@ type Devices struct {
 	Output audio.Device
 }
 
-const (
-	// sampleRateKey is the setting of the rate the audio device opens at.
-	sampleRateKey = "audio.sample_rate"
-	// streamBuffer is how far the audio output reads ahead of the device.
-	streamBuffer = 150 * time.Millisecond
-)
+// streamBuffer is how far the audio output reads ahead of the device.
+const streamBuffer = 150 * time.Millisecond
 
 // OpenDevice opens the audio device at the configured sample rate and builds the controller on
 // it, playing from the options' sources with their ReplayGain. ffmpeg decodes straight to the
@@ -72,9 +68,13 @@ const (
 //     plays through.
 //   - error: the settings or audio device failure.
 func OpenDevice(ctx context.Context, opts *DeviceOptions) (*Controller, Devices, error) {
-	rate, err := opts.Settings.Int(ctx, sampleRateKey)
+	rate, err := opts.Settings.SampleRate(ctx)
 	if err != nil {
 		return nil, Devices{}, fmt.Errorf("read sample rate: %w", err)
+	}
+
+	if rate <= 0 {
+		rate = audio.DefaultSampleRate
 	}
 
 	engine := audio.NewEngine(rate)

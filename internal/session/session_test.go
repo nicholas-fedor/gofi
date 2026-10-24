@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -40,9 +41,9 @@ func TestOpen(t *testing.T) {
 	_, err = Open(t.Context(), data)
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning, "one session per data directory")
 
-	rate, err := sess.Settings.Int(t.Context(), "audio.sample_rate")
+	rate, err := sess.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, 44100, rate)
+	assert.Equal(t, settings.SampleRateAuto, rate)
 
 	require.NoError(t, sess.Close())
 

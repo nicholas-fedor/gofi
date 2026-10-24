@@ -124,3 +124,39 @@ func TestExportImportFloat(t *testing.T) {
 	require.NoError(t, err)
 	assert.InDelta(t, -6, fallback, 0)
 }
+
+// TestSampleRate covers the output sample rate: auto by default, a rate in Hz from the choices,
+// a rate gofi does not offer refused, and a whole number from an export made while the setting
+// held numbers alone, such as a stored 96000.
+func TestSampleRate(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	s := newBuiltinSettings(t)
+
+	rate, err := s.SampleRate(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, SampleRateAuto, rate)
+
+	_, err = s.Set(ctx, SampleRateKey, []string{"192000"})
+	require.NoError(t, err)
+
+	rate, err = s.SampleRate(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 192_000, rate)
+
+	_, err = s.Set(ctx, SampleRateKey, []string{"12345"})
+	require.ErrorIs(t, err, ErrInvalidValue)
+
+	_, err = s.Import(ctx, strings.NewReader("[audio]\nsample_rate = 96000\n"))
+	require.NoError(t, err)
+
+	rate, err = s.SampleRate(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 96_000, rate)
+
+	for _, text := range []string{"", "fast", "-48000", "0"} {
+		_, err = ParseSampleRate(text)
+		require.ErrorIs(t, err, ErrInvalidValue, text)
+	}
+}

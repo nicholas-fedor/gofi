@@ -186,14 +186,7 @@ func (s *State) change(lines []paneLine, stops []int, by int) tea.Cmd {
 
 	switch act.kind {
 	case actChoice:
-		at := s.chosenOf(act)
-		next := max(min(at+by, len(act.choices)-1), 0)
-
-		if next == at {
-			return nil
-		}
-
-		return s.Write(act.key, act.choices[next])
+		return s.stepChoice(act, by)
 	case actStepper:
 		return s.stepBy(act, by)
 	case actPress:
@@ -312,6 +305,26 @@ func (s *State) press(lines []paneLine, stops []int) tea.Cmd {
 	default:
 		return nil
 	}
+}
+
+// stepChoice moves a choice to the value beside the chosen one, as the pills and a stepper of
+// the choices do.
+//
+// Parameters:
+//   - act: the choice.
+//   - by: -1 for the value before, or 1 for the one after.
+//
+// Returns:
+//   - tea.Cmd: the write, or nil when the choice is at the end of its values already.
+func (s *State) stepChoice(act *paneAct, by int) tea.Cmd {
+	at := s.chosenOf(act)
+	next := max(min(at+by, len(act.choices)-1), 0)
+
+	if next == at {
+		return nil
+	}
+
+	return s.Write(act.key, act.choices[next])
 }
 
 // stepBy steps a stepper's setting by one step, within its range.

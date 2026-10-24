@@ -8,11 +8,21 @@ weight: 4
 
 gofi plays consecutive tracks without a gap, from every source and in every format. While a track plays, gofi already opens the next one in the queue, and the next track starts on the very next output sample. A server song is opened ahead with a read-ahead buffer, so the join does not wait for the network either. Repeat one loops a track the same way.
 
-Tracks with different sample rates join without a gap too, because each track is resampled to the output rate on its own. Skipping with `n`, `p` or a jump is not a gapless join: gofi stops the current track and starts the new one.
+At a fixed sample rate, tracks with different rates join without a gap too, because each track is resampled to the output rate on its own. With the rate on Auto, tracks at the same rate join without a gap, and a change of rate leaves a short gap while gofi reopens its audio stream. Skipping with `n`, `p` or a jump is not a gapless join: gofi stops the current track and starts the new one.
 
 ## Sample rate
 
-gofi opens the audio device once, in stereo, at the rate `audio.sample_rate` sets: 44100 Hz by default, or 48000 or 96000. Tracks at another rate are resampled to it. The setting takes effect when gofi next starts:
+gofi plays in stereo at the rate `audio.sample_rate` sets. It is `auto` by default, which plays each track at its own rate, as most Linux players do. PipeWire or PulseAudio then switch the device to that rate, or resample where the device cannot switch, such as a Bluetooth headset. Auto needs PipeWire or PulseAudio. Elsewhere it plays at 44.1 kHz.
+
+PipeWire switches the device only to the rates `default.clock.allowed-rates` lists, and only while no other program plays. To let it take every rate gofi plays, list them in a file such as `~/.config/pipewire/pipewire.conf.d/rates.conf`, then restart PipeWire:
+
+```text
+context.properties = {
+    default.clock.allowed-rates = [ 44100 48000 88200 96000 176400 192000 ]
+}
+```
+
+A rate in Hz plays every track at that rate instead: 44100, 48000, 88200, 96000, 176400 or 192000. Tracks at another rate are resampled to it through a band-limited filter, or through soxr when ffmpeg decodes them and has it. The setting takes effect when gofi next starts:
 
 ```console
 $ gofi config set audio.sample_rate 48000

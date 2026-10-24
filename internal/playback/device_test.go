@@ -12,22 +12,21 @@ import (
 )
 
 // rateFunc reads the sample rate as the function it is.
-type rateFunc func(ctx context.Context, key string) (int, error)
+type rateFunc func(ctx context.Context) (int, error)
 
 // errUnreadable is the failure the unreadable settings return.
 var errUnreadable = errors.New("settings unreadable")
 
-// Int calls the function.
+// SampleRate calls the function.
 //
 // Parameters:
 //   - ctx: passed to the function.
-//   - key: passed to the function.
 //
 // Returns:
 //   - int: the rate.
 //   - error: the read failure.
-func (f rateFunc) Int(ctx context.Context, key string) (int, error) {
-	return f(ctx, key)
+func (f rateFunc) SampleRate(ctx context.Context) (int, error) {
+	return f(ctx)
 }
 
 // TestOpenDeviceRateFailure covers a sample rate setting that cannot be read, which opens no
@@ -35,10 +34,10 @@ func (f rateFunc) Int(ctx context.Context, key string) (int, error) {
 func TestOpenDeviceRateFailure(t *testing.T) {
 	t.Parallel()
 
-	var asked string
+	asked := false
 
-	settings := rateFunc(func(_ context.Context, key string) (int, error) {
-		asked = key
+	settings := rateFunc(func(context.Context) (int, error) {
+		asked = true
 
 		return 0, errUnreadable
 	})
@@ -50,5 +49,5 @@ func TestOpenDeviceRateFailure(t *testing.T) {
 	require.ErrorIs(t, err, errUnreadable)
 	require.Nil(t, ctrl)
 	require.Nil(t, devices.FFmpeg)
-	require.Equal(t, sampleRateKey, asked)
+	require.True(t, asked)
 }

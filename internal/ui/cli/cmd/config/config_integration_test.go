@@ -76,7 +76,7 @@ func TestConfigFlow(t *testing.T) {
 
 	data := t.TempDir()
 
-	assert.Contains(t, mustRun(t, data, "list"), "audio.sample_rate          44100    default")
+	assert.Contains(t, mustRun(t, data, "list"), "audio.sample_rate          auto     default")
 
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n",
 		mustRun(t, data, "set", "audio.sample_rate", "48000"))
@@ -84,9 +84,9 @@ func TestConfigFlow(t *testing.T) {
 	assert.Equal(t, "48000\n", mustRun(t, data, "get", "audio.sample_rate"))
 	assert.Contains(t, mustRun(t, data, "list"), "48000")
 
-	assert.Equal(t, "audio.sample_rate = 44100 (takes effect after a restart)\n",
+	assert.Equal(t, "audio.sample_rate = auto (takes effect after a restart)\n",
 		mustRun(t, data, "reset", "audio.sample_rate"))
-	assert.Equal(t, "44100\n", mustRun(t, data, "get", "audio.sample_rate"))
+	assert.Equal(t, "auto\n", mustRun(t, data, "get", "audio.sample_rate"))
 	assert.Equal(t, "/a\n/b\n", mustRun(t, data, "get", "library.paths"))
 
 	assert.Equal(t, "library.paths = (none)\n", mustRun(t, data, "reset"))
@@ -283,12 +283,12 @@ func TestConfigWithInstance(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(exported), "replaygain = 'track'")
 
-	assert.Equal(t, "audio.sample_rate = 44100 (takes effect after a restart)\n",
+	assert.Equal(t, "audio.sample_rate = auto (takes effect after a restart)\n",
 		mustRun(t, data, "reset", "audio.sample_rate"))
 	assert.Regexp(t, `^imported \d+ settings\naudio\.sample_rate = 48000 \(takes effect after a restart\)\n$`,
 		mustRun(t, data, "import", file))
 
-	rate, err := live.Int(t.Context(), "audio.sample_rate")
+	rate, err := live.SampleRate(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, 48000, rate, "the import went through the instance")
 

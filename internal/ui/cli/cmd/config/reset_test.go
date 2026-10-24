@@ -29,7 +29,7 @@ func TestReset(t *testing.T) {
 
 	out.Reset()
 	require.NoError(t, resetSettings(ctx, &out, s, "audio.sample_rate"))
-	assert.Equal(t, "audio.sample_rate = 44100 (takes effect after a restart)\n", out.String())
+	assert.Equal(t, "audio.sample_rate = auto (takes effect after a restart)\n", out.String())
 
 	out.Reset()
 	require.NoError(t, resetSettings(ctx, &out, s, "audio.sample_rate"))

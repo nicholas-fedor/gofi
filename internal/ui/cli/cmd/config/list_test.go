@@ -24,7 +24,7 @@ func TestListGetSet(t *testing.T) {
 
 	var out bytes.Buffer
 	require.NoError(t, listSettings(ctx, &out, s))
-	assert.Equal(t, "audio.sample_rate          44100    default\n"+
+	assert.Equal(t, "audio.sample_rate          auto     default\n"+
 		"audio.replaygain           off      default\n"+
 		"audio.replaygain_preamp    0        default\n"+
 		"audio.replaygain_clip      true     default\n"+

@@ -206,9 +206,9 @@ func labels(lines []paneLine) []string {
 	return out
 }
 
-// TestPlaybackLines covers the Playback section: the sample rates the setting offers, the
-// output the Now playing view names, left out for a device not known, and ReplayGain's mode,
-// steppers and clip limit, with the gains' ranges from their settings.
+// TestPlaybackLines covers the Playback section: the sample rate's stepper over the rates the
+// setting offers, the output the Now playing view names, left out for a device not known, and
+// ReplayGain's mode, steppers and clip limit, with the gains' ranges from their settings.
 func TestPlaybackLines(t *testing.T) {
 	t.Parallel()
 
@@ -216,8 +216,9 @@ func TestPlaybackLines(t *testing.T) {
 	lines := state.playbackLines()
 
 	assert.Equal(t, []string{sampleRateCopy, nowplaying.GainLabel, preampCopy, clipCopy, fallbackGainCopy}, labels(lines))
-	assert.Equal(t, []string{"44.1 kHz", "48 kHz", "96 kHz"}, lines[2].value.pills)
-	assert.Equal(t, []string{"44100", "48000", "96000"}, lines[2].act.choices)
+	assert.Equal(t, "Auto", lines[2].value.text)
+	assert.Equal(t, valueStepper, lines[2].value.kind)
+	assert.Equal(t, []string{"auto", "44100", "48000", "88200", "96000", "176400", "192000"}, lines[2].act.choices)
 	assert.Equal(t, "44.1 kHz · float32", lines[5].value.text)
 	assert.Equal(t, 2, lines[10].value.chosen, "album")
 	assert.Equal(t, "−6.0 dB", lines[19].value.text)

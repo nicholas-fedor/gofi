@@ -23,7 +23,7 @@ func TestDefaultValues(t *testing.T) {
 	values := defaultValues()
 
 	assert.Len(t, values, len(settings.Builtin().Defs()))
-	assert.Equal(t, "44100", values.text(sampleRateKey))
+	assert.Equal(t, "auto", values.text(sampleRateKey))
 	assert.True(t, values[sampleRateKey].Default)
 	assert.Equal(t, []string{"off", "track", "album", "auto"}, values[replayGainKey].Def.Choices)
 	assert.True(t, values.on(clipKey))

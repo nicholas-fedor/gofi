@@ -38,7 +38,7 @@ func TestExportImportFiles(t *testing.T) {
 	for _, stdout := range []string{"", stdoutPath} {
 		out.Reset()
 		require.NoError(t, exportSettings(ctx, &out, src, stdout))
-		assert.Contains(t, out.String(), "sample_rate = 96000")
+		assert.Contains(t, out.String(), "sample_rate = '96000'")
 		assert.Contains(t, out.String(), "replaygain_fallback = -6.5")
 	}
 
@@ -53,7 +53,7 @@ func TestExportImportFiles(t *testing.T) {
 		"audio.sample_rate = 96000 (takes effect after a restart)\n", out.String(),
 		"every setting is imported, and the changed one that needs a restart says so")
 
-	rate, err := dst.Int(ctx, "audio.sample_rate")
+	rate, err := dst.SampleRate(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 96000, rate)
 

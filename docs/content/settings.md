@@ -8,34 +8,34 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 
 ## Every setting
 
-| Setting                                                               | Default   | Takes                                                                                                   | Takes effect      |
-|-----------------------------------------------------------------------|-----------|---------------------------------------------------------------------------------------------------------|-------------------|
-| [`audio.sample_rate`](/playback/output/#sample-rate)                  | `44100`   | `44100`, `48000` or `96000`: the output sample rate in Hz                                               | After a restart   |
-| [`audio.replaygain`](/playback/replaygain/)                           | `off`     | `off`, `track`, `album`, or `auto` for album gain while the neighbouring tracks are from the same album | At once           |
-| [`audio.replaygain_preamp`](/playback/replaygain/#fine-tuning)        | `0`       | Gain in dB, from -15 to 15, added to each track's ReplayGain                                            | At once           |
-| [`audio.replaygain_clip`](/playback/replaygain/#fine-tuning)          | `true`    | Whether ReplayGain is lowered where it would make a track's peak clip                                   | At once           |
-| [`audio.replaygain_fallback`](/playback/replaygain/#fine-tuning)      | `0`       | Gain in dB, from -15 to 15, of tracks without ReplayGain data                                           | At once           |
-| [`library.paths`](/sources/local/#choosing-the-folders)               | none      | The folders scanned for music                                                                           | At once           |
-| [`library.watch`](/sources/local/#turning-the-watcher-off)            | `true`    | Whether the running gofi watches the music folders for changes                                          | At once           |
-| [`library.poll_minutes`](/sources/local/#keeping-the-library-current) | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                | At once           |
-| [`search.local`](/sources/search/#which-sources-take-part)            | `true`    | Whether a search of every source includes the music folders                                             | At once           |
-| [`ui.theme`](/themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or a single theme                                       | At once           |
-| [`ui.appearance`](/themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                        | At once           |
-| [`ui.mouse`](/tui/mouse/#turning-the-mouse-off)                       | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                              | After a restart   |
-| [`ui.cover_art`](/tui/#cover-art)                                     | `auto`    | How covers draw: `auto`, `kitty`, `sixel` or `blocks`                                                   | At once           |
-| [`ui.first_run`](/getting-started/first-run/)                         | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers                         | At the next start |
-| [`notifications.enabled`](/desktop/#notifications)                    | `true`    | Whether a desktop notification shows when the track changes                                             | At once           |
-| [`desktop.tray`](/desktop/#tray-icon)                                 | `true`    | Whether gofi shows an icon with the player's controls in the system tray                                | At once           |
-| [`desktop.autostart`](/desktop/#background-service)                   | `false`   | Whether gofi starts in the background when you log in, as its systemd user service                      | At once           |
-| [`ui.q`](/tui/keys/)                                                  | `close`   | What `q` does: `close` closes the TUI and gofi keeps playing, `quit` quits gofi                         | At once           |
-| [`ui.resume`](/desktop/#opening-the-tui)                              | `true`    | Whether the TUI of the background service opens as you left it, rather than afresh                      | At once           |
+| Setting                                                               | Default   | Takes                                                                                                                                                                | Takes effect      |
+|-----------------------------------------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| [`audio.sample_rate`](/playback/output/#sample-rate)                  | `auto`    | `auto`, or a rate in Hz: `44100`, `48000`, `88200`, `96000`, `176400` or `192000`. Auto plays each track at its own rate                                             | After a restart   |
+| [`audio.replaygain`](/playback/replaygain/)                           | `off`     | `off`, `track`, `album`, or `auto` for album gain while the neighbouring tracks are from the same album                                                              | At once           |
+| [`audio.replaygain_preamp`](/playback/replaygain/#fine-tuning)        | `0`       | Gain in dB, from -15 to 15, added to each track's ReplayGain                                                                                                         | At once           |
+| [`audio.replaygain_clip`](/playback/replaygain/#fine-tuning)          | `true`    | Whether ReplayGain is lowered where it would make a track's peak clip                                                                                                | At once           |
+| [`audio.replaygain_fallback`](/playback/replaygain/#fine-tuning)      | `0`       | Gain in dB, from -15 to 15, of tracks without ReplayGain data                                                                                                        | At once           |
+| [`library.paths`](/sources/local/#choosing-the-folders)               | none      | The folders scanned for music                                                                                                                                        | At once           |
+| [`library.watch`](/sources/local/#turning-the-watcher-off)            | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
+| [`library.poll_minutes`](/sources/local/#keeping-the-library-current) | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
+| [`search.local`](/sources/search/#which-sources-take-part)            | `true`    | Whether a search of every source includes the music folders                                                                                                          | At once           |
+| [`ui.theme`](/themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or a single theme                                                                                                    | At once           |
+| [`ui.appearance`](/themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                                                                                     | At once           |
+| [`ui.mouse`](/tui/mouse/#turning-the-mouse-off)                       | `true`    | Whether gofi takes the mouse, or leaves it to the terminal's own selection                                                                                           | After a restart   |
+| [`ui.cover_art`](/tui/#cover-art)                                     | `auto`    | How covers draw: `auto`, `kitty`, `sixel` or `blocks`                                                                                                                | At once           |
+| [`ui.first_run`](/getting-started/first-run/)                         | `true`    | Whether the Welcome screen shows while gofi has no music folders and no servers                                                                                      | At the next start |
+| [`notifications.enabled`](/desktop/#notifications)                    | `true`    | Whether a desktop notification shows when the track changes                                                                                                          | At once           |
+| [`desktop.tray`](/desktop/#tray-icon)                                 | `true`    | Whether gofi shows an icon with the player's controls in the system tray                                                                                             | At once           |
+| [`desktop.autostart`](/desktop/#background-service)                   | `false`   | Whether gofi starts in the background when you log in, as its systemd user service                                                                                   | At once           |
+| [`ui.q`](/tui/keys/)                                                  | `close`   | What `q` does: `close` closes the TUI and gofi keeps playing, `quit` quits gofi                                                                                      | At once           |
+| [`ui.resume`](/desktop/#opening-the-tui)                              | `true`    | Whether the TUI of the background service opens as you left it, rather than afresh                                                                                   | At once           |
 | [`desktop.terminal`](/desktop/#opening-the-tui)                       | none      | The terminal the tray icon and the widget open gofi in: none for your default, a terminal's desktop entry such as `kitty.desktop`, or a command such as `konsole -e` | At once           |
-| [`secrets.backend`](/security/#using-the-encrypted-file)              | `keyring` | `keyring` or `file`: where credentials live. Set it with `gofi auth init`                               | After a restart   |
-| [`scrobble.listenbrainz`](/scrobbling/#turning-services-off)          | `true`    | Whether plays go to ListenBrainz once it is linked                                                      | At once           |
-| [`scrobble.lastfm`](/scrobbling/#turning-services-off)                | `true`    | Whether plays go to Last.fm once it is linked                                                           | At once           |
-| [`scrobble.servers`](/scrobbling/#your-music-servers)                 | `true`    | Whether music servers hear of the plays of their own tracks                                             | At once           |
-| [`radio.report_clicks`](/sources/radio/#what-radio-browserinfo-sees)  | `true`    | Whether playing a station from radio-browser.info tells radio-browser.info it started                   | At once           |
-| [`podcasts.refresh_hours`](/sources/podcasts/#refreshing)             | `6`       | Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168                           | At once           |
+| [`secrets.backend`](/security/#using-the-encrypted-file)              | `keyring` | `keyring` or `file`: where credentials live. Set it with `gofi auth init`                                                                                            | After a restart   |
+| [`scrobble.listenbrainz`](/scrobbling/#turning-services-off)          | `true`    | Whether plays go to ListenBrainz once it is linked                                                                                                                   | At once           |
+| [`scrobble.lastfm`](/scrobbling/#turning-services-off)                | `true`    | Whether plays go to Last.fm once it is linked                                                                                                                        | At once           |
+| [`scrobble.servers`](/scrobbling/#your-music-servers)                 | `true`    | Whether music servers hear of the plays of their own tracks                                                                                                          | At once           |
+| [`radio.report_clicks`](/sources/radio/#what-radio-browserinfo-sees)  | `true`    | Whether playing a station from radio-browser.info tells radio-browser.info it started                                                                                | At once           |
+| [`podcasts.refresh_hours`](/sources/podcasts/#refreshing)             | `6`       | Hours between refreshes of the podcasts' feeds while gofi runs, from 1 to 168                                                                                        | At once           |
 
 "At once" means a running gofi applies the change as soon as you make it, from `gofi config` in another terminal too.
 
@@ -53,7 +53,7 @@ gofi config reset
 
 ```console
 $ gofi config list
-audio.sample_rate          44100    default
+audio.sample_rate          auto     default
 audio.replaygain           off      default
 audio.replaygain_preamp    0        default
 audio.replaygain_clip      true     default
@@ -92,7 +92,7 @@ An invalid value changes nothing and exits with status 1:
 
 ```console
 $ gofi config set audio.sample_rate 12345
-gofi: config set: set setting: invalid value: audio.sample_rate must be one of 44100, 48000, 96000
+gofi: config set: set setting: invalid value: audio.sample_rate must be one of auto, 44100, 48000, 88200, 96000, 176400, 192000
 ```
 
 `gofi config reset KEY` restores one setting to its default, and `gofi config reset` with no key restores them all, printing each value it changed.
@@ -112,7 +112,7 @@ replaygain = 'off'
 replaygain_clip = true
 replaygain_fallback = 0.0
 replaygain_preamp = 0.0
-sample_rate = 44100
+sample_rate = 'auto'
 
 [library]
 paths = []

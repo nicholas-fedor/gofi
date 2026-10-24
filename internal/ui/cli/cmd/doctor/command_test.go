@@ -64,6 +64,6 @@ func TestReadSettings(t *testing.T) {
 		return nil
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "44100", rate)
+	assert.Equal(t, "auto", rate)
 	assert.Equal(t, "keyring", backend)
 }

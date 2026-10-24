@@ -55,6 +55,10 @@ const (
 	restartCopy = "Applies after a restart."
 	// sampleRateCopy labels the sample rate.
 	sampleRateCopy = "Sample rate"
+	// sampleRateHintCopy follows the sample rate.
+	sampleRateHintCopy = "Auto plays each track at its own rate. " + restartCopy
+	// autoRateCopy names the sample rate that follows each track.
+	autoRateCopy = "Auto"
 	// outputHintCopy follows the audio output.
 	outputHintCopy = "In use now."
 	// replayGainHintCopy follows the ReplayGain mode.
@@ -269,20 +273,8 @@ func (s *State) desktopLines() []paneLine {
 func (s *State) playbackLines() []paneLine {
 	pane := newPaneRows(sectionNames()[SectionPlayback], "", nil)
 
-	rates := s.values[sampleRateKey].Def.Choices
-	labels := make([]string, 0, len(rates))
-
-	for _, rate := range rates {
-		hz, err := strconv.Atoi(rate)
-		if err != nil {
-			hz = 0
-		}
-
-		labels = append(labels, format.Rate(hz))
-	}
-
-	rate := choiceAct(sampleRateKey, rates...)
-	pane.add(sampleRateCopy, restartCopy, pillsValue(s.chosenOf(rate), labels...), rate)
+	rate := choiceAct(sampleRateKey, s.values[sampleRateKey].Def.Choices...)
+	pane.add(sampleRateCopy, sampleRateHintCopy, stepperValue(rateLabel(s.values.text(sampleRateKey))), rate)
 
 	output := noValue()
 	if text := format.Output(s.deps.Output); text != "" {
@@ -301,6 +293,22 @@ func (s *State) playbackLines() []paneLine {
 	s.gainRow(pane, fallbackGainCopy, fallbackHintCopy, fallbackGainKey)
 
 	return pane.lines
+}
+
+// rateLabel returns how the sample rate stepper names a rate.
+//
+// Parameters:
+//   - choice: the setting's text, auto or a rate in Hz.
+//
+// Returns:
+//   - string: Auto, or the rate, such as 44.1 kHz.
+func rateLabel(choice string) string {
+	hz, err := strconv.Atoi(choice)
+	if err != nil {
+		return autoRateCopy
+	}
+
+	return format.Rate(hz)
 }
 
 // signed formats a whole number with its sign, as the ranges of the gains read: −15 with the

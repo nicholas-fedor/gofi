@@ -71,7 +71,7 @@ func TestClientSettings(t *testing.T) {
 	listed, err := client.Settings(ctx)
 	require.NoError(t, err)
 	require.Len(t, listed, len(settings.Builtin().Defs()))
-	assert.Equal(t, Setting{Key: "audio.sample_rate", Value: "44100", Default: true}, listed[0])
+	assert.Equal(t, Setting{Key: "audio.sample_rate", Value: "auto", Default: true}, listed[0])
 
 	value, err := client.SetSetting(ctx, "audio.replaygain", []string{"track"})
 	require.NoError(t, err)

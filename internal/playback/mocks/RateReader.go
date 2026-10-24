@@ -49,68 +49,62 @@ func (_m *MockRateReader) EXPECT() *MockRateReader_Expecter {
 	return &MockRateReader_Expecter{mock: &_m.Mock}
 }
 
-// Int provides a mock function for the type MockRateReader
-func (_mock *MockRateReader) Int(ctx context.Context, key string) (int, error) {
-	ret := _mock.Called(ctx, key)
+// SampleRate provides a mock function for the type MockRateReader
+func (_mock *MockRateReader) SampleRate(ctx context.Context) (int, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
-		panic("no return value specified for Int")
+		panic("no return value specified for SampleRate")
 	}
 
 	var r0 int
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (int, error)); ok {
-		return returnFunc(ctx, key)
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (int, error)); ok {
+		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) int); ok {
-		r0 = returnFunc(ctx, key)
+	if returnFunc, ok := ret.Get(0).(func(context.Context) int); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Get(0).(int)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, key)
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockRateReader_Int_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Int'
-type MockRateReader_Int_Call struct {
+// MockRateReader_SampleRate_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SampleRate'
+type MockRateReader_SampleRate_Call struct {
 	*mock.Call
 }
 
-// Int is a helper method to define mock.On call
+// SampleRate is a helper method to define mock.On call
 //   - ctx context.Context
-//   - key string
-func (_e *MockRateReader_Expecter) Int(ctx any, key any) *MockRateReader_Int_Call {
-	return &MockRateReader_Int_Call{Call: _e.mock.On("Int", ctx, key)}
+func (_e *MockRateReader_Expecter) SampleRate(ctx any) *MockRateReader_SampleRate_Call {
+	return &MockRateReader_SampleRate_Call{Call: _e.mock.On("SampleRate", ctx)}
 }
 
-func (_c *MockRateReader_Int_Call) Run(run func(ctx context.Context, key string)) *MockRateReader_Int_Call {
+func (_c *MockRateReader_SampleRate_Call) Run(run func(ctx context.Context)) *MockRateReader_SampleRate_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
 		run(
 			arg0,
-			arg1,
 		)
 	})
 	return _c
 }
 
-func (_c *MockRateReader_Int_Call) Return(n int, err error) *MockRateReader_Int_Call {
+func (_c *MockRateReader_SampleRate_Call) Return(n int, err error) *MockRateReader_SampleRate_Call {
 	_c.Call.Return(n, err)
 	return _c
 }
 
-func (_c *MockRateReader_Int_Call) RunAndReturn(run func(ctx context.Context, key string) (int, error)) *MockRateReader_Int_Call {
+func (_c *MockRateReader_SampleRate_Call) RunAndReturn(run func(ctx context.Context) (int, error)) *MockRateReader_SampleRate_Call {
 	_c.Call.Return(run)
 	return _c
 }

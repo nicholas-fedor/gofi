@@ -3,8 +3,62 @@
 
 package settings
 
+import (
+	"context"
+	"fmt"
+	"strconv"
+)
+
+// The output sample rate.
+const (
+	// SampleRateKey is the output sample rate: auto, or a rate in Hz.
+	SampleRateKey = "audio.sample_rate"
+	// SampleRateAuto is the rate [Settings.SampleRate] returns for auto, which plays each track at
+	// its own rate.
+	SampleRateAuto = 0
+)
+
 // gainRange is the range of the ReplayGain preamp and fallback gain, in dB.
 const gainRange = 15
+
+// SampleRate returns the output sample rate setting.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//
+// Returns:
+//   - int: the rate in Hz, or [SampleRateAuto].
+//   - error: the read failure.
+func (s *Settings) SampleRate(ctx context.Context) (int, error) {
+	value, err := s.Get(ctx, SampleRateKey)
+	if err != nil {
+		return 0, err
+	}
+
+	return ParseSampleRate(value.Text)
+}
+
+// ParseSampleRate reads the text of the output sample rate setting, for a caller that holds its
+// value rather than the settings.
+//
+// Parameters:
+//   - text: the setting's text, such as auto or 96000.
+//
+// Returns:
+//   - int: the rate in Hz, or [SampleRateAuto].
+//   - error: [ErrInvalidValue] for text that is neither.
+func ParseSampleRate(text string) (int, error) {
+	if text == textAuto {
+		return SampleRateAuto, nil
+	}
+
+	rate, err := strconv.Atoi(text)
+	if err != nil || rate <= 0 {
+		return 0, fmt.Errorf("%w: %s is %q", ErrInvalidValue, SampleRateKey, text)
+	}
+
+	return rate, nil
+}
 
 // audioDefs returns the settings of the audio output and ReplayGain.
 //
@@ -21,11 +75,11 @@ func audioDefs() []Def {
 
 	return []Def{
 		{
-			Key:     "audio.sample_rate",
-			Doc:     "Output sample rate in Hz",
-			Kind:    KindInt,
-			Default: "44100",
-			Choices: []string{"44100", "48000", "96000"},
+			Key:     SampleRateKey,
+			Doc:     "Output sample rate: auto plays each track at its own rate, or a rate in Hz",
+			Kind:    KindString,
+			Default: textAuto,
+			Choices: []string{textAuto, "44100", "48000", "88200", "96000", "176400", "192000"},
 			Bounds:  nil,
 			Restart: true,
 		},

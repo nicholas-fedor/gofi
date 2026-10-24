@@ -77,10 +77,14 @@ func playFiles(ctx context.Context, opts playOptions) error {
 
 	rate := opts.SampleRate
 	if rate <= 0 {
-		rate, err = opts.Settings.Int(ctx, "audio.sample_rate")
+		rate, err = opts.Settings.SampleRate(ctx)
 		if err != nil {
 			return fmt.Errorf("debug play: %w", err)
 		}
+	}
+
+	if rate <= 0 {
+		rate = audio.DefaultSampleRate
 	}
 
 	engine := audio.NewEngine(rate)

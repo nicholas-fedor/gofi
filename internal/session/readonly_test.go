@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/instance"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
@@ -30,9 +31,9 @@ func TestOpenReadOnlyNoDatabase(t *testing.T) {
 
 	assert.Equal(t, data, reader.Dirs.Data)
 
-	rate, err := reader.Settings.Int(t.Context(), "audio.sample_rate")
+	rate, err := reader.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, 44100, rate, "the default")
+	assert.Equal(t, settings.SampleRateAuto, rate, "the default")
 
 	_, err = reader.Settings.Set(t.Context(), "audio.sample_rate", []string{"48000"})
 	require.ErrorIs(t, err, store.ErrReadOnly)
@@ -63,7 +64,7 @@ func TestOpenReadOnlyAlongsideInstance(t *testing.T) {
 
 	assert.Equal(t, data, reader.Dirs.Data)
 
-	rate, err := reader.Settings.Int(t.Context(), "audio.sample_rate")
+	rate, err := reader.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, 48000, rate)
 
@@ -93,9 +94,9 @@ func TestOpenReadOnlyAfterInstance(t *testing.T) {
 	reader, err := OpenReadOnly(t.Context(), data)
 	require.NoError(t, err)
 
-	rate, err := reader.Settings.Int(t.Context(), "audio.sample_rate")
+	rate, err := reader.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, 44100, rate, "the default")
+	assert.Equal(t, settings.SampleRateAuto, rate, "the default")
 
 	next, err := Open(t.Context(), data)
 	require.NoError(t, err, "a read holds no lock")
@@ -156,9 +157,9 @@ func TestOpenReadOnlyOutdated(t *testing.T) {
 
 	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
 
-	rate, err := reader.Settings.Int(t.Context(), "audio.sample_rate")
+	rate, err := reader.Settings.SampleRate(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, 44100, rate)
+	assert.Equal(t, settings.SampleRateAuto, rate)
 
 	_, err = Open(t.Context(), data)
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning, "the migrating session holds the lock")

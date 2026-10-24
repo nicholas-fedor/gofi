@@ -233,7 +233,7 @@ gofi config import settings.toml
 
 | Setting                     | Default   | Meaning                                                                                                    |
 |-----------------------------|-----------|------------------------------------------------------------------------------------------------------------|
-| `audio.sample_rate`         | `44100`   | Output sample rate in Hz: 44100, 48000 or 96000                                                            |
+| `audio.sample_rate`         | `auto`    | Output sample rate: auto plays each track at its own rate, or a rate from 44100 to 192000 Hz               |
 | `audio.replaygain`          | `off`     | ReplayGain: off, track, album, or auto for album gain while a neighbour in play order is on the same album |
 | `audio.replaygain_preamp`   | `0`       | Gain in dB added to each track's ReplayGain, from -15 to 15                                                |
 | `audio.replaygain_clip`     | `true`    | Lowers ReplayGain where it would make a track's peak clip                                                  |

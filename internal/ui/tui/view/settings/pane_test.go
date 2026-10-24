@@ -70,6 +70,28 @@ func TestPaneStepperKeys(t *testing.T) {
 	assert.Len(t, rig.store.Writes(), 3+18, "the steps past the end write nothing")
 }
 
+// TestPaneRateStepper covers the sample rate's stepper: right steps from Auto through the rates
+// and stops at the last, left steps back, and the label names the rate.
+func TestPaneRateStepper(t *testing.T) {
+	t.Parallel()
+
+	rig := newSectionRig(t, "settings-playback-120x36")
+	rig.press(t, "up", "up")
+	require.Equal(t, 0, rig.state.stop(), "the cursor is on the sample rate")
+
+	for range 10 {
+		rig.press(t, "right")
+	}
+
+	rig.press(t, "left")
+	assert.Equal(t, "176400", rig.state.values.text(sampleRateKey))
+	assert.Equal(t, "176.4 kHz", rig.state.playbackLines()[2].value.text)
+	assert.Len(t, rig.store.Writes(), 6+1, "the steps past the last rate write nothing")
+
+	assert.Equal(t, autoRateCopy, rateLabel("auto"))
+	assert.Equal(t, "48 kHz", rateLabel("48000"))
+}
+
 // TestPaneMoves covers the list keys moving the cursor between the lines it stops on, from the
 // first to the last, and esc going back to the section list. Keys the pane has no use for are
 // left to the parent.

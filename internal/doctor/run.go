@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -111,12 +110,14 @@ func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 			return fmt.Errorf("read %s: %w", rateKey, err)
 		}
 
-		hz, err := strconv.Atoi(rate.Text)
+		hz, err := settings.ParseSampleRate(rate.Text)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", rateKey, err)
 		}
 
-		current.rate = hz
+		if hz > 0 {
+			current.rate = hz
+		}
 
 		backend, err := cfg.Get(ctx, backendKey)
 		if err != nil {
