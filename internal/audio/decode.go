@@ -148,7 +148,14 @@ func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, erro
 		return nil, fmt.Errorf("decode %s: %w", codec, err)
 	}
 
-	stream, format, err := decodeWith(src, codec)
+	checked, err := checkHeaders(src, codec)
+	if err != nil {
+		_ = src.Close()
+
+		return nil, err
+	}
+
+	stream, format, err := decodeWith(checked, codec)
 	if err != nil {
 		// Some decoders close src on error and some do not, so close it again here. A second
 		// Close only reports an error that does not matter.
@@ -205,11 +212,6 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 	case CodecVorbis:
 		stream, format, err = vorbis.Decode(src)
 	case CodecWAV:
-		src, err = checkWAV(src)
-		if err != nil {
-			return nil, beep.Format{}, err
-		}
-
 		stream, format, err = wav.Decode(src)
 	case CodecFFmpeg:
 		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrNeedsFFmpeg)
@@ -236,4 +238,27 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 //   - bool: true from 1 Hz up to [maxSampleRate].
 func playsRate(rate int) bool {
 	return rate > 0 && rate <= maxSampleRate
+}
+
+// checkHeaders checks the headers that a decoder sizes its reads and tables by, before it reads
+// them: a WAV file's chunks and an Ogg stream's Vorbis setup headers.
+//
+// Parameters:
+//   - src: the encoded audio.
+//   - codec: its codec.
+//
+// Returns:
+//   - [io.ReadCloser]: the audio from its start, whose Close closes src.
+//   - error: the failure of a header a decoder would read unsafely.
+func checkHeaders(src io.ReadCloser, codec Codec) (io.ReadCloser, error) {
+	switch codec {
+	case CodecWAV:
+		return checkWAV(src)
+	case CodecVorbis:
+		return checkOgg(src)
+	case CodecMP3, CodecFLAC, CodecFFmpeg, CodecUnknown:
+		return src, nil
+	default:
+		return src, nil
+	}
 }
