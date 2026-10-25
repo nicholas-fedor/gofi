@@ -127,7 +127,9 @@ func TestServeLostBus(t *testing.T) {
 
 	go func() { done <- controls.serve(ctx, conn, f.states) }()
 
-	f.waitOwner(t, busName)
+	// A change the player signals shows it follows the snapshots, past claiming its name.
+	f.push(song(playback.StatusPaused, 0))
+	f.signal(t)
 	require.NoError(t, conn.Close())
 
 	select {
