@@ -105,12 +105,9 @@ func (s *Session) Close() error {
 //   - backend: [secrets.BackendKeyring] or [secrets.BackendFile].
 //
 // Returns:
-//   - error: the settings failure.
+//   - error: the settings failure, naming the setting.
 func (s *Session) SetBackend(ctx context.Context, backend string) error {
 	_, err := s.Settings.Set(ctx, settings.SecretsBackendKey, []string{backend})
-	if err != nil {
-		return fmt.Errorf("save secrets backend: %w", err)
-	}
 
-	return nil
+	return err //nolint:wrapcheck // Settings errors name the setting, and callers say what they saved.
 }
