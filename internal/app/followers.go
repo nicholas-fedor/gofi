@@ -9,9 +9,15 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/autostart"
+	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
+	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
+	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
+	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
+	"github.com/nicholas-fedor/gofi/internal/desktop/widget"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -21,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // follow starts what follows the controller on wg until ctx is canceled: the queue's saver, the
@@ -48,10 +55,42 @@ func follow(
 	wg.Go(func() { srcs.titles.Forward(ctx, ctrl) })
 	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, srcs.streams, ctrl, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
-	wg.Go(func() { followers.Supervise(ctx, ctrl, notify.New(sess.Settings, log), log) })
+	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, notify.New(sess.Settings, log), log) })
 	wg.Go(func() { autostart.Watch(ctx, sess.Settings, systemd.User{}, log) })
 	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.connector, ends, feed, log))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
 	wg.Go(func() { podcasts.FollowProgress(ctx, ctrl, sess.Store, log) })
+}
+
+// followDesktop starts the desktop integrations on wg until ctx is canceled: the media controls,
+// the Plasma widget's object, and for gofi serve the tray icon while desktop.tray is on. Under gofi
+// serve, the desktop's controls raise and quit it.
+//
+// Parameters:
+//   - ctx: cancellation for every integration.
+//   - wg: tracks the integrations.
+//   - sess: the session with the settings.
+//   - ctrl: the controller they follow and drive.
+//   - art: the art cache, whose covers the media controls and the widget show.
+//   - stop: stops gofi serve, or nil when gofi runs its own TUI.
+//   - log: receives their failures.
+func followDesktop(
+	ctx context.Context, wg *sync.WaitGroup, sess *session.Session, ctrl *playback.Controller, art *covers.Cache,
+	stop func(), log *zerolog.Logger,
+) {
+	var app mpris.App
+
+	if stop != nil {
+		finder := terminal.NewFinder(terminal.SystemDirs())
+		opener := launcher.New(sess.Settings, systemd.User{}, finder, launcher.Self(), stop)
+		shown := settings.NewBoolGate(sess.Settings, settings.Tray)
+
+		app = opener
+
+		wg.Go(func() { followers.Supervise(ctx, ctrl, shown, tray.New(ctrl, opener, log), log) })
+	}
+
+	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, mpris.New(ctrl, art.Path, app, log), log) })
+	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, widget.New(ctrl, art.Path, app, log), log) })
 }

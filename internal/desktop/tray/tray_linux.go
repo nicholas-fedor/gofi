@@ -56,16 +56,6 @@ type tray struct {
 	mu sync.Mutex
 }
 
-// feeds are what the tray's loop follows.
-type feeds struct {
-	// states are the snapshots.
-	states <-chan playback.State
-	// changes are the settings' changes.
-	changes <-chan struct{}
-	// owners are the changes of the tray's owner.
-	owners <-chan *dbus.Signal
-}
-
 // The host the item registers with, and the waits.
 const (
 	// watcherName is the bus name of the desktop's tray.
@@ -82,21 +72,17 @@ const (
 	zeroWidthSpace = "\u200b"
 )
 
-// Run shows gofi serve in the desktop's system tray until ctx is canceled: its icon, a tooltip of
-// what plays, and a menu of the playback controls, shuffle and repeat, Open gofi and Quit gofi.
-// desktop.tray shows or hides it as it changes, and the item registers again with a tray that
-// starts after it.
+// Run shows gofi serve in the desktop's system tray until states closes or ctx is canceled: its
+// icon, a tooltip of what plays, and a menu of the playback controls, shuffle and repeat, Open
+// gofi and Quit gofi. The item registers again with a tray that starts after it.
 //
 // Parameters:
 //   - ctx: cancellation for the tray.
-//   - ctrl: the controller to watch and drive.
-//   - app: opens the TUI and quits gofi serve.
-//   - cfg: the settings, with desktop.tray.
-//   - log: receives the failures.
+//   - states: the snapshots, the current one first.
 //
 // Returns:
 //   - error: the bus or export failure.
-func Run(ctx context.Context, ctrl Controller, app App, cfg SettingReader, log *zerolog.Logger) error {
+func (i *Icon) Run(ctx context.Context, states <-chan playback.State) error {
 	conn, err := sessionbus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("tray icon: %w", err)
@@ -104,7 +90,7 @@ func Run(ctx context.Context, ctrl Controller, app App, cfg SettingReader, log *
 
 	defer func() { _ = conn.Close() }()
 
-	return serve(ctx, conn, ctrl, app, cfg, log)
+	return i.serve(ctx, conn, states)
 }
 
 // serve runs the tray on conn, as Run does.
@@ -112,30 +98,17 @@ func Run(ctx context.Context, ctrl Controller, app App, cfg SettingReader, log *
 // Parameters:
 //   - ctx: cancellation for the tray.
 //   - conn: the session bus.
-//   - ctrl: the controller.
-//   - app: opens the TUI and quits gofi serve.
-//   - cfg: the settings.
-//   - log: receives the failures.
+//   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the subscription, bus or export failure.
-func serve(
-	ctx context.Context, conn *dbus.Conn, ctrl Controller, app App, cfg SettingReader, log *zerolog.Logger,
-) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	states, err := ctrl.Subscribe(ctx)
-	if err != nil {
-		return fmt.Errorf("tray icon: %w", err)
-	}
-
+//   - error: the bus or export failure.
+func (i *Icon) serve(ctx context.Context, conn *dbus.Conn, states <-chan playback.State) error {
 	first, ok := <-states
 	if !ok {
 		return nil
 	}
 
-	icon, err := newTray(ctx, conn, ctrl, app, log, &first)
+	icon, err := newTray(ctx, conn, i.ctrl, i.app, i.log, &first)
 	if err != nil {
 		return fmt.Errorf("tray icon: %w", err)
 	}
@@ -148,7 +121,8 @@ func serve(
 	defer conn.RemoveSignal(owners)
 	defer icon.hide()
 
-	icon.loop(ctx, &feeds{states: states, changes: cfg.Changes(ctx), owners: owners}, cfg)
+	icon.show(ctx)
+	icon.loop(ctx, states, owners)
 
 	return nil
 }
@@ -293,36 +267,25 @@ func (t *tray) layout() (uint32, []menuItem) {
 	return t.revision, t.items
 }
 
-// loop follows the snapshots, desktop.tray and the tray's owner until the subscription ends or
-// ctx is canceled.
+// loop follows the snapshots and the tray's owner until the subscription ends or ctx is
+// canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the loop.
-//   - in: what the loop follows.
-//   - cfg: the settings.
-func (t *tray) loop(ctx context.Context, in *feeds, cfg SettingReader) {
-	on := t.wanted(ctx, cfg)
-	if on {
-		t.show(ctx)
-	}
-
+//   - states: the snapshots.
+//   - owners: the changes of the tray's owner.
+func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-chan *dbus.Signal) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case st, ok := <-in.states:
+		case st, ok := <-states:
 			if !ok {
 				return
 			}
 
 			t.update(&st)
-		case _, ok := <-in.changes:
-			if !ok {
-				return
-			}
-
-			on = t.follow(ctx, cfg, on)
-		case signal := <-in.owners:
+		case signal := <-owners:
 			t.rejoin(ctx, signal)
 		}
 	}

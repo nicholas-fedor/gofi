@@ -55,6 +55,8 @@ var (
 	Autostart = Key[bool]{name: AutostartKey}
 	// Notifications is whether gofi shows a desktop notification for each new track.
 	Notifications = Key[bool]{name: NotificationsKey}
+	// Tray is whether gofi shows its tray icon.
+	Tray = Key[bool]{name: TrayKey}
 )
 
 // Name returns the setting's key.

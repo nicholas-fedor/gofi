@@ -8,8 +8,6 @@ import (
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
-
-	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // watchOwners asks the bus for the changes of the tray's owner.
@@ -34,25 +32,6 @@ func watchOwners(ctx context.Context, conn *dbus.Conn) (chan *dbus.Signal, error
 	conn.Signal(owners)
 
 	return owners, nil
-}
-
-// wanted reads desktop.tray.
-//
-// Parameters:
-//   - ctx: bounds the read.
-//   - cfg: the settings.
-//
-// Returns:
-//   - bool: whether the tray shows, as it does when the setting cannot be read.
-func (t *tray) wanted(ctx context.Context, cfg SettingReader) bool {
-	on, err := cfg.Bool(ctx, settings.TrayKey)
-	if err != nil {
-		t.log.Warn().Err(err).Msg("could not read whether the tray icon shows")
-
-		return true
-	}
-
-	return on
 }
 
 // rejoin registers the item again with a tray that started anew, while it shows.
@@ -98,30 +77,6 @@ func (t *tray) register(ctx context.Context) {
 	if err != nil {
 		t.log.Debug().Err(err).Msg("no system tray to show the icon in yet")
 	}
-}
-
-// follow reads desktop.tray after a change of the settings, and shows or hides the item when it
-// changed.
-//
-// Parameters:
-//   - ctx: bounds the read and the registration.
-//   - cfg: the settings.
-//   - was: whether the item showed.
-//
-// Returns:
-//   - bool: whether it shows now.
-func (t *tray) follow(ctx context.Context, cfg SettingReader, was bool) bool {
-	now := t.wanted(ctx, cfg)
-
-	switch {
-	case now == was:
-	case now:
-		t.show(ctx)
-	default:
-		t.hide()
-	}
-
-	return now
 }
 
 // hide gives the item's bus name back, which takes it out of the tray.

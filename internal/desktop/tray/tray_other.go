@@ -8,20 +8,17 @@ package tray
 import (
 	"context"
 
-	"github.com/rs/zerolog"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Run returns at once, because the StatusNotifierItem tray is a Linux desktop interface.
 //
 // Parameters:
 //   - _: the context, unused.
-//   - _: the controller, unused.
-//   - _: the app, unused.
-//   - _: the settings, unused.
-//   - _: the logger, unused.
+//   - _: the snapshots, unused.
 //
 // Returns:
 //   - error: always nil.
-func Run(context.Context, Controller, App, SettingReader, *zerolog.Logger) error {
+func (i *Icon) Run(context.Context, <-chan playback.State) error {
 	return nil
 }

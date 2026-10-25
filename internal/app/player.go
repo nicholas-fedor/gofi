@@ -16,17 +16,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/covers"
-	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
-	"github.com/nicholas-fedor/gofi/internal/desktop/mpris"
-	"github.com/nicholas-fedor/gofi/internal/desktop/systemd"
-	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
-	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
-	"github.com/nicholas-fedor/gofi/internal/desktop/widget"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
@@ -130,21 +123,8 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	// answered rather than finding no gofi.
 	sock := ipc.Bind(ctx, sess.Dirs.Socket(), log)
 
-	// gofi serve has the desktop's controls raise and quit it, and shows in the system tray.
-	var app mpris.App
-
-	if run.stop != nil {
-		finder := terminal.NewFinder(terminal.SystemDirs())
-		opener := launcher.New(sess.Settings, systemd.User{}, finder, launcher.Self(), run.stop)
-
-		app = opener
-
-		wg.Go(func() { tray.Follow(ctx, ctrl, opener, sess.Settings, log) })
-	}
-
+	followDesktop(ctx, &wg, sess, ctrl, art, run.stop, log)
 	follow(ctx, &wg, sess, ctrl, srcs, feed, log)
-	wg.Go(func() { followers.Supervise(ctx, ctrl, mpris.New(ctrl, art.Path, app, log), log) })
-	wg.Go(func() { followers.Supervise(ctx, ctrl, widget.New(ctrl, art.Path, app, log), log) })
 
 	started := &player{
 		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.ffmpeg, run.events, log),

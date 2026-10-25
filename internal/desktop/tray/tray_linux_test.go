@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -36,14 +37,16 @@ type fakeWatcher struct {
 	mu sync.Mutex
 }
 
-// fakeCtrl plays the playback controller: it streams the snapshots the test sends and records
-// the commands.
+// fakeCtrl plays the playback controller: each subscription starts with the latest snapshot the
+// test published and receives the ones after it, and the commands are recorded.
 type fakeCtrl struct {
-	// states are the snapshots.
-	states chan playback.State
+	// latest is the latest snapshot.
+	latest playback.State
+	// subs are the open subscriptions.
+	subs map[chan playback.State]struct{}
 	// calls are the commands, such as Next or SetVolume 0.55.
 	calls []string
-	// mu guards calls.
+	// mu guards latest, subs and calls.
 	mu sync.Mutex
 }
 
@@ -75,6 +78,29 @@ type rig struct {
 	address string
 }
 
+// onBus runs an icon on the test's private bus, as [Icon.Run] does on the session bus.
+type onBus struct {
+	// icon is the icon.
+	icon *Icon
+	// address is the private bus's address.
+	address string
+}
+
+// Name names the icon.
+func (b onBus) Name() string { return b.icon.Name() }
+
+// Run connects to the private bus and runs the icon on it until states closes or ctx ends.
+func (b onBus) Run(ctx context.Context, states <-chan playback.State) error {
+	conn, err := dbus.Connect(b.address)
+	if err != nil {
+		return fmt.Errorf("connect: %w", err)
+	}
+
+	defer func() { _ = conn.Close() }()
+
+	return b.icon.serve(ctx, conn, states)
+}
+
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
@@ -98,8 +124,42 @@ func (w *fakeWatcher) registered() []string {
 	return slices.Clone(w.items)
 }
 
-// Subscribe streams the snapshots the test sends.
-func (c *fakeCtrl) Subscribe(context.Context) (<-chan playback.State, error) { return c.states, nil }
+// Subscribe returns a subscription that holds the latest snapshot, closed once ctx ends.
+func (c *fakeCtrl) Subscribe(ctx context.Context) (<-chan playback.State, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	states := make(chan playback.State, 1)
+	states <- c.latest
+	c.subs[states] = struct{}{}
+
+	context.AfterFunc(ctx, func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+
+		delete(c.subs, states)
+		close(states)
+	})
+
+	return states, nil
+}
+
+// publish hands a snapshot to every subscription, in place of one it has not taken yet.
+func (c *fakeCtrl) publish(st *playback.State) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.latest = *st
+
+	for states := range c.subs {
+		select {
+		case <-states:
+		default:
+		}
+
+		states <- *st
+	}
+}
 
 // Toggle records the call.
 func (c *fakeCtrl) Toggle(context.Context) error { return c.record("Toggle") }
@@ -169,8 +229,8 @@ func (a *fakeApp) made() []string {
 	return slices.Clone(a.calls)
 }
 
-// startRig serves a tray whose first snapshot is first on a private bus with a tray watcher,
-// and waits until the item registers.
+// startRig runs a tray as gofi does, behind desktop.tray, whose first snapshot is first, on a
+// private bus with a tray watcher, and waits until the item registers.
 func startRig(t *testing.T, first *playback.State) *rig {
 	t.Helper()
 
@@ -181,7 +241,7 @@ func startRig(t *testing.T, first *playback.State) *rig {
 	address := sessionbustest.Start(t)
 	r := &rig{
 		cfg: settings.New(st, settings.Builtin()), watcher: &fakeWatcher{items: nil, mu: sync.Mutex{}},
-		ctrl: &fakeCtrl{states: make(chan playback.State, 1), calls: nil, mu: sync.Mutex{}},
+		ctrl: &fakeCtrl{latest: *first, subs: map[chan playback.State]struct{}{}, calls: nil, mu: sync.Mutex{}},
 		app:  &fakeApp{calls: nil, mu: sync.Mutex{}}, client: sessionbustest.Dial(t, address),
 		watcherConn: nil, signals: make(chan *dbus.Signal, 16), address: address,
 	}
@@ -193,16 +253,18 @@ func startRig(t *testing.T, first *playback.State) *rig {
 	r.client.Signal(r.signals)
 
 	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan error, 1)
+	done := make(chan struct{})
 	log := zerolog.Nop()
+	shown := settings.NewBoolGate(r.cfg, settings.Tray)
 
-	r.ctrl.states <- *first
-
-	go func() { done <- serve(ctx, sessionbustest.Dial(t, address), r.ctrl, r.app, r.cfg, &log) }()
+	go func() {
+		followers.Supervise(ctx, r.ctrl, shown, onBus{icon: New(r.ctrl, r.app, &log), address: address}, &log)
+		close(done)
+	}()
 
 	t.Cleanup(func() {
 		cancel()
-		assert.NoError(t, <-done)
+		<-done
 	})
 
 	r.waitRegistered(t, 1)
@@ -336,7 +398,7 @@ func TestTrayFollows(t *testing.T) {
 	r := startRig(t, &first)
 
 	paused := playingState(playback.StatusPaused)
-	r.ctrl.states <- paused
+	r.ctrl.publish(&paused)
 
 	r.waitSignal(t, menuInterface+".LayoutUpdated")
 	r.waitSignal(t, itemInterface+".NewToolTip")

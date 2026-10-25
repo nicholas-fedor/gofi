@@ -56,6 +56,8 @@ func TestKeysMatchDefs(t *testing.T) {
 		ReplayGainClip.Name():     func(ctx context.Context) error { return getErr(ctx, s, ReplayGainClip) },
 		ReplayGainFallback.Name(): func(ctx context.Context) error { return getErr(ctx, s, ReplayGainFallback) },
 		Autostart.Name():          func(ctx context.Context) error { return getErr(ctx, s, Autostart) },
+		Notifications.Name():      func(ctx context.Context) error { return getErr(ctx, s, Notifications) },
+		Tray.Name():               func(ctx context.Context) error { return getErr(ctx, s, Tray) },
 	}
 
 	for name, get := range reads {

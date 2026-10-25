@@ -8,15 +8,12 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// Controller is the part of the playback controller the tray watches and drives.
+// Controller is the part of the playback controller the tray drives.
 type Controller interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
 	// Toggle pauses when playing and resumes otherwise.
 	Toggle(ctx context.Context) error
 	// Next plays the following entry.
@@ -39,34 +36,39 @@ type App interface {
 	Quit()
 }
 
-// SettingReader reads whether the tray shows and signals when settings change.
-type SettingReader interface {
-	// Bool returns a boolean setting's value.
-	Bool(ctx context.Context, key string) (bool, error)
-	// Changes returns a channel that receives a value after any of keys changes, or after any
-	// setting changes when there are no keys. It is closed once ctx ends.
-	Changes(ctx context.Context, keys ...string) <-chan struct{}
+// Icon shows gofi serve in the desktop's system tray.
+type Icon struct {
+	// ctrl receives the commands.
+	ctrl Controller
+	// app opens the TUI and quits gofi serve.
+	app App
+	// log receives the failures.
+	log *zerolog.Logger
 }
 
-// integration names the tray in the log.
-const integration = "tray icon"
-
-// The playback controller is what the tray drives, and gofi's settings show it.
+// The tray follows playback and drives the controller.
 var (
-	_ Controller    = (*playback.Controller)(nil)
-	_ SettingReader = (*settings.Settings)(nil)
+	_ followers.Follower = (*Icon)(nil)
+	_ Controller         = (*playback.Controller)(nil)
 )
 
-// Follow shows gofi serve in the system tray until ctx is canceled, as [Run] does, and logs
-// why it stopped if it failed. A session without a bus is logged at Info, because gofi runs on
-// without the tray.
+// New returns the tray icon.
 //
 // Parameters:
-//   - ctx: cancellation for the tray.
-//   - ctrl: the controller to watch and drive.
+//   - ctrl: the controller to drive.
 //   - app: opens the TUI and quits gofi serve.
-//   - cfg: the settings, with desktop.tray.
 //   - log: receives the failures.
-func Follow(ctx context.Context, ctrl Controller, app App, cfg SettingReader, log *zerolog.Logger) {
-	sessionbus.LogStopped(log, integration, Run(ctx, ctrl, app, cfg, log))
+//
+// Returns:
+//   - *Icon: the icon, which [followers.Supervise] runs while desktop.tray is on.
+func New(ctrl Controller, app App, log *zerolog.Logger) *Icon {
+	return &Icon{ctrl: ctrl, app: app, log: log}
+}
+
+// Name names the tray in the log.
+//
+// Returns:
+//   - string: tray icon.
+func (i *Icon) Name() string {
+	return "tray icon"
 }

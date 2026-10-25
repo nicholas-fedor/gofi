@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -21,6 +22,16 @@ import (
 
 // errLost stands in for a follower whose bus connection closed.
 var errLost = errors.New("connection closed")
+
+// gate is a gate the test opens and closes.
+type gate struct {
+	// err fails every read when set.
+	err error
+	// changes tells the supervisor of each change.
+	changes chan struct{}
+	// on reports whether the gate is open.
+	on atomic.Bool
+}
 
 // subscriber hands out subscriptions that hold the current snapshot, and remembers them.
 type subscriber struct {
@@ -46,6 +57,34 @@ type step struct {
 	err error
 	// lasts is how long the run follows before it returns.
 	lasts time.Duration
+}
+
+// Enabled reports whether the gate is open.
+//
+// Returns:
+//   - bool: whether it is open.
+//   - error: g.err.
+func (g *gate) Enabled(context.Context) (bool, error) {
+	return g.on.Load(), g.err
+}
+
+// Changes returns the gate's changes.
+//
+// Returns:
+//   - <-chan struct{}: the changes.
+func (g *gate) Changes(context.Context) <-chan struct{} {
+	return g.changes
+}
+
+// set opens or closes the gate, and waits for the supervisor to take it in.
+//
+// Parameters:
+//   - on: whether the gate opens.
+func (g *gate) set(on bool) {
+	g.on.Store(on)
+	g.changes <- struct{}{}
+
+	synctest.Wait()
 }
 
 // Subscribe returns a channel with the current snapshot.
@@ -190,7 +229,7 @@ func TestSupervise(t *testing.T) {
 					lasted = append(lasted, s.lasts)
 				}
 
-				Supervise(t.Context(), sub, f, &log)
+				Supervise(t.Context(), sub, AlwaysOn, f, &log)
 
 				assert.Equal(t, tc.pauses, f.pauses(lasted...))
 				assert.Contains(t, buf.String(), tc.logged)
@@ -219,7 +258,7 @@ func TestSuperviseStops(t *testing.T) {
 			log := zerolog.Nop()
 
 			go func() {
-				Supervise(ctx, &subscriber{err: nil, ctxs: nil}, f, &log)
+				Supervise(ctx, &subscriber{err: nil, ctxs: nil}, AlwaysOn, f, &log)
 				close(done)
 			}()
 
@@ -237,8 +276,80 @@ func TestSuperviseStops(t *testing.T) {
 		f := &follower{script: nil, began: nil, firsts: nil}
 		log := zerolog.Nop()
 
-		Supervise(t.Context(), &subscriber{err: errors.New("the controller stopped"), ctxs: nil}, f, &log)
+		Supervise(t.Context(), &subscriber{err: errors.New("the controller stopped"), ctxs: nil}, AlwaysOn, f, &log)
 
 		assert.Empty(t, f.began)
 	})
+}
+
+// TestSuperviseGate covers a follower behind a gate: nothing runs while it is closed, a run
+// starts as it opens, ends as it closes with nothing logged, and starts again at once as it
+// opens again. A gate that cannot be read counts as open.
+func TestSuperviseGate(t *testing.T) {
+	t.Parallel()
+
+	t.Run("open and close", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			var buf bytes.Buffer
+
+			log := zerolog.New(&buf)
+			ctx, cancel := context.WithCancel(t.Context())
+			g := &gate{err: nil, changes: make(chan struct{}), on: atomic.Bool{}}
+			f := &follower{script: []step{{err: nil, lasts: time.Hour}, {err: nil, lasts: time.Hour}}, began: nil, firsts: nil}
+			done := make(chan struct{})
+
+			go func() {
+				Supervise(ctx, &subscriber{err: nil, ctxs: nil}, g, f, &log)
+				close(done)
+			}()
+
+			synctest.Wait()
+			assert.Empty(t, f.began, "a closed gate runs nothing")
+
+			g.set(true)
+			assert.Len(t, f.began, 1)
+
+			opened := time.Now()
+
+			time.Sleep(time.Minute)
+			g.set(false)
+			g.set(true)
+			require.Len(t, f.began, 2)
+			assert.Equal(t, time.Minute, f.began[1].Sub(opened), "the gate opening again starts a run at once")
+
+			cancel()
+			<-done
+
+			assert.Empty(t, buf.String(), "a closed gate is no failure")
+		})
+	})
+
+	t.Run("unreadable", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			var buf bytes.Buffer
+
+			log := zerolog.New(&buf)
+			g := &gate{err: errors.New("database is locked"), changes: nil, on: atomic.Bool{}}
+			f := &follower{script: nil, began: nil, firsts: nil}
+
+			Supervise(t.Context(), &subscriber{err: nil, ctxs: nil}, g, f, &log)
+
+			assert.Len(t, f.began, 1, "a gate that cannot be read counts as open")
+			assert.Contains(t, buf.String(), "could not read whether the integration runs")
+		})
+	})
+}
+
+// TestAlwaysOn covers the gate of a follower that always runs.
+func TestAlwaysOn(t *testing.T) {
+	t.Parallel()
+
+	on, err := AlwaysOn.Enabled(t.Context())
+	require.NoError(t, err)
+	assert.True(t, on)
+	assert.Nil(t, AlwaysOn.Changes(t.Context()))
 }
