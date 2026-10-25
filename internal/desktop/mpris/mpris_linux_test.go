@@ -114,6 +114,30 @@ func TestServeInstanceName(t *testing.T) {
 	require.NoError(t, <-done)
 }
 
+// TestServeLostBus covers a connection that closes under the player, as when the bus daemon
+// stops: serve returns an error, so that its supervisor connects again.
+func TestServeLostBus(t *testing.T) {
+	t.Parallel()
+
+	address := sessionbustest.Start(t)
+	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
+	conn := sessionbustest.Dial(t, address)
+	controls := New(f.ctrl, nil, nil, nopLog())
+	done := make(chan error, 1)
+
+	go func() { done <- controls.serve(ctx, conn, f.states) }()
+
+	f.waitOwner(t, busName)
+	require.NoError(t, conn.Close())
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, sessionbus.ErrLost)
+	case <-time.After(waitTimeout):
+		require.FailNow(t, "the player went on without its bus")
+	}
+}
+
 // TestServeFailures covers a player that cannot start or has nothing to follow: a subscription
 // that closed at once, and a closed connection.
 func TestServeFailures(t *testing.T) {

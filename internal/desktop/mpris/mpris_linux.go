@@ -119,7 +119,10 @@ func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-cha
 
 	defer srv.release(ctx, name)
 
-	srv.follow(states, &first)
+	err = srv.follow(states, &first)
+	if err != nil {
+		return fmt.Errorf("media controls: %w", err)
+	}
 
 	return nil
 }
@@ -195,17 +198,34 @@ func (s *server) export(ctx context.Context) error {
 	return nil
 }
 
-// follow tells clients of every snapshot until the channel closes: PropertiesChanged for the
-// properties that changed, and Seeked when the position jumped. A cover the art cache keeps
-// only after the entry started shows with the next snapshot.
+// follow tells clients of every snapshot until the channel or the connection closes:
+// PropertiesChanged for the properties that changed, and Seeked when the position jumped. A
+// cover the art cache keeps only after the entry started shows with the next snapshot.
 //
 // Parameters:
 //   - states: the subscription.
 //   - first: the snapshot the properties start from.
-func (s *server) follow(states <-chan playback.State, first *playback.State) {
+//
+// Returns:
+//   - error: [sessionbus.ErrLost] when the connection closed first.
+func (s *server) follow(states <-chan playback.State, first *playback.State) error {
 	before, beforeAt, props := first, s.now(), s.player(first)
+	lost := s.conn.Context().Done()
 
-	for st := range states {
+	for {
+		var st playback.State
+
+		select {
+		case <-lost:
+			return sessionbus.ErrLost
+		case got, ok := <-states:
+			if !ok {
+				return nil
+			}
+
+			st = got
+		}
+
 		s.latest.Store(&st)
 
 		now, next := s.now(), s.player(&st)
