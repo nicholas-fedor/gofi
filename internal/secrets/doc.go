@@ -7,4 +7,8 @@
 //
 // Each credential field is its own item, named like "source/3/token", which keeps every item
 // under the OS size limits. Values travel as [Secret], which never prints or encodes its value.
+//
+// Which store to open is the user's [Choice], which the caller hands in. [Terminal] opens it
+// before the TUI takes the terminal, [Locked] while the TUI holds it, and [SwitchToFile] moves
+// credentials to the encrypted file when the user picks it.
 package secrets

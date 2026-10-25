@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
@@ -96,7 +95,7 @@ const (
 // takes the terminal the TUI hands over.
 var (
 	_ SecretsKeeper   = (*secrets.Holder)(nil)
-	_ tea.ExecCommand = (*session.PassphrasePrompt)(nil)
+	_ tea.ExecCommand = (*passphrasePrompt)(nil)
 )
 
 // keepSecretsFile hands the terminal to the passphrase prompt of the secrets file, then takes it
@@ -109,7 +108,7 @@ var (
 // Returns:
 //   - tea.Cmd: the prompt, which delivers a secretsKeptMsg.
 func (m *Model) keepSecretsFile(flow serverFlow, picked bool) tea.Cmd {
-	prompt := session.NewPassphrasePrompt(m.ctx, m.opts.Secrets.KeepSecretsFile)
+	prompt := newPassphrasePrompt(m.ctx, m.opts.Secrets.KeepSecretsFile)
 
 	return tea.Exec(prompt, func(err error) tea.Msg {
 		return secretsKeptMsg{err: err, flow: flow, picked: picked}

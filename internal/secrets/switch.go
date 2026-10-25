@@ -70,11 +70,9 @@ func CreateFileAsking(ctx context.Context, path string, ask Asker, opts FileOpti
 //   - opts: the encryption of a new file.
 //
 // Returns:
-//   - Store: the file's store.
+//   - *File: the file's store.
 //   - error: [ErrPassphraseMismatch], [ErrWrongPassphrase], [ErrEmptyPassphrase], or the
 //     prompt, file or choice failure.
-//
-
 func SwitchToFile(ctx context.Context, choice Choice, path string, ask Asker, opts FileOptions) (*File, error) {
 	_, err := os.Lstat(path)
 

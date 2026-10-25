@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package session
+package tui
 
 import (
 	"bytes"
@@ -79,7 +79,7 @@ func TestPassphrasePromptRun(t *testing.T) {
 				answers  []string
 			)
 
-			prompt := NewPassphrasePrompt(t.Context(), func(ctx context.Context, ask secrets.Asker) error {
+			prompt := newPassphrasePrompt(t.Context(), func(ctx context.Context, ask secrets.Asker) error {
 				answer, err := ask("Secrets passphrase: ")(ctx)
 				require.NoError(t, err)
 
@@ -120,7 +120,7 @@ func TestPassphrasePromptEnds(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	attempts := 0
 
-	prompt := NewPassphrasePrompt(ctx, func(context.Context, secrets.Asker) error {
+	prompt := newPassphrasePrompt(ctx, func(context.Context, secrets.Asker) error {
 		attempts++
 		cancel()
 
@@ -137,7 +137,7 @@ func TestPassphrasePromptEnds(t *testing.T) {
 func TestPassphrasePromptInput(t *testing.T) {
 	t.Parallel()
 
-	prompt := NewPassphrasePrompt(t.Context(), func(context.Context, secrets.Asker) error { return errStoreDown })
+	prompt := newPassphrasePrompt(t.Context(), func(context.Context, secrets.Asker) error { return errStoreDown })
 	prompt.SetStdin(strings.NewReader("ignored"))
 
 	require.ErrorIs(t, prompt.Run(), errStoreDown)
