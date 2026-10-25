@@ -6,7 +6,7 @@ package app
 import (
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -58,7 +58,7 @@ type keepers struct {
 // Returns:
 //   - *keepers: the keepers.
 func newKeepers(
-	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *audio.FFmpeg, events *changes.Hub,
+	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *ffmpeg.Decoder, events *changes.Hub,
 	log *zerolog.Logger,
 ) *keepers {
 	path := sess.Dirs.SecretsFile()

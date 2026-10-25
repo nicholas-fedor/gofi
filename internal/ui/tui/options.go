@@ -9,7 +9,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
@@ -176,7 +176,7 @@ type Options struct {
 	Covers artwork.CoverLoader
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
-	FFmpeg *audio.FFmpeg
+	FFmpeg *ffmpeg.Decoder
 	// Settings hold the ui settings the TUI starts with and follows, and keep what the Settings
 	// view and the first run change.
 	Settings *settings.Settings

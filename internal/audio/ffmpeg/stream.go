@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package ffmpeg
 
 import (
 	"bufio"
@@ -32,7 +32,7 @@ type ffmpegStream struct {
 	// proc is the running ffmpeg, or nil after Close.
 	proc *ffmpegProcess
 	// ff is the decoder that started the stream.
-	ff *FFmpeg
+	ff *Decoder
 	// path is the input file, or "" for a stream fed through stdin.
 	path string
 	// rate is the sample rate ffmpeg produces for the stream.

@@ -11,9 +11,9 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -38,7 +38,7 @@ type Result struct {
 type Scanner struct {
 	db *store.Store
 	// ffmpeg reads the formats only it decodes, or nil to skip those files.
-	ffmpeg *audio.FFmpeg
+	ffmpeg *ffmpeg.Decoder
 	// progress receives how many audio files a scan has come to, or is nil.
 	progress func(found int)
 	// reader reads one queued file, [Scanner.read] outside tests.
@@ -152,7 +152,7 @@ func (s *Scanner) Scan(ctx context.Context, roots []string) (Result, error) {
 
 // UseFFmpeg lets the scanner index the formats only ffmpeg decodes, such as M4A and Opus.
 // Without it, those files are skipped.
-func (s *Scanner) UseFFmpeg(ff *audio.FFmpeg) {
+func (s *Scanner) UseFFmpeg(ff *ffmpeg.Decoder) {
 	s.ffmpeg = ff
 }
 
@@ -311,7 +311,7 @@ func (s *Scanner) work(
 }
 
 // readFile opens and reads one queued file.
-func readFile(ctx context.Context, dir *os.Root, queued job, ff *audio.FFmpeg) (Track, error) {
+func readFile(ctx context.Context, dir *os.Root, queued job, ff *ffmpeg.Decoder) (Track, error) {
 	file, err := openRegularIn(dir, queued.rel)
 	if err != nil {
 		return Track{}, readError(queued.path, err)

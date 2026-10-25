@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
@@ -167,7 +167,7 @@ func TestReportWarn(t *testing.T) {
 // TestCheckFFmpeg covers ffmpeg found on the PATH, and a warning when it is missing. It sets the
 // environment, so it does not run in parallel.
 func TestCheckFFmpeg(t *testing.T) {
-	if _, err := audio.FindFFmpeg(t.Context(), output.DefaultSampleRate); err == nil {
+	if _, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate); err == nil {
 		check := CheckFFmpeg(t.Context())
 		require.NoError(t, check.Err)
 		assert.NotEmpty(t, check.Detail)

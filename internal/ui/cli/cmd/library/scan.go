@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -51,7 +51,7 @@ var (
 //   - error: [local.ErrNoFolders], or the settings or scan failure.
 func (s sessionScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error) {
 	// ffmpeg only reads lengths for the scan, so it keeps each file's own rate.
-	ff, err := audio.FindFFmpeg(ctx, 0)
+	ff, err := ffmpeg.Find(ctx, 0)
 	if err != nil {
 		ff = nil
 	}

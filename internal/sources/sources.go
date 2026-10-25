@@ -10,8 +10,8 @@ import (
 	"io"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -37,7 +37,7 @@ type Registry struct {
 	// sources holds the sources by name.
 	sources map[string]Source
 	// ffmpeg decodes the formats gofi has no native decoder for, or nil.
-	ffmpeg *audio.FFmpeg
+	ffmpeg *ffmpeg.Decoder
 	// mu guards sources and ffmpeg.
 	mu sync.RWMutex
 }
@@ -106,7 +106,7 @@ func (r *Registry) Register(name string, src Source) {
 
 // UseFFmpeg decodes the formats gofi has no native decoder for, such as AAC and Opus, through
 // ffmpeg. Without it, those items fail with [decode.ErrNeedsFFmpeg].
-func (r *Registry) UseFFmpeg(ff *audio.FFmpeg) {
+func (r *Registry) UseFFmpeg(ff *ffmpeg.Decoder) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -126,11 +126,11 @@ func (r *Registry) UseFFmpeg(ff *audio.FFmpeg) {
 //
 // Returns:
 //   - Source: the source.
-//   - *audio.FFmpeg: the ffmpeg decoder, or nil.
+//   - *ffmpeg.Decoder: the ffmpeg decoder, or nil.
 //   - error: [ErrUnknownSource].
 //
 //nolint:ireturn // Sources register as the interface.
-func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
+func (r *Registry) lookup(name string) (Source, *ffmpeg.Decoder, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -154,7 +154,7 @@ func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
 // Returns:
 //   - *decode.Decoded: the decoder.
 //   - error: the decodeStream failure.
-func decodeStream(ctx context.Context, stream *media.Stream, ff *audio.FFmpeg, rate int) (*decode.Decoded, error) {
+func decodeStream(ctx context.Context, stream *media.Stream, ff *ffmpeg.Decoder, rate int) (*decode.Decoded, error) {
 	codec := stream.Codec
 	body := stream.Body
 

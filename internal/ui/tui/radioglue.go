@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -114,7 +114,7 @@ func radioRows(opts *modelOptions) func(ctx context.Context) ([]radio.Station, e
 		rows := make([]radio.Station, 0, len(listed))
 
 		for i := range listed {
-			row := radio.Listed(&listed[i].Station, audio.DecoderFor(listed[i].Codec, ff))
+			row := radio.Listed(&listed[i].Station, ffmpeg.SupportFor(listed[i].Codec, ff))
 
 			row.Favorite = listed[i].Favorite
 

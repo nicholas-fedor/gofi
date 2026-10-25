@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -117,7 +117,7 @@ func TestRegistryTellsFFmpegUsers(t *testing.T) {
 	early, late := &ffmpegUser{told: nil}, &ffmpegUser{told: nil}
 
 	registry.Register("early", early)
-	registry.UseFFmpeg(new(audio.FFmpeg))
+	registry.UseFFmpeg(new(ffmpeg.Decoder))
 	registry.Register("late", late)
 	registry.UseFFmpeg(nil)
 

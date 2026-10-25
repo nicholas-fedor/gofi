@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/cues"
@@ -226,7 +226,7 @@ func TestOpenAtRefusedCut(t *testing.T) {
 func TestOpenAtDecodes(t *testing.T) {
 	t.Parallel()
 
-	ff, err := audio.FindFFmpeg(t.Context(), output.DefaultSampleRate)
+	ff, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}

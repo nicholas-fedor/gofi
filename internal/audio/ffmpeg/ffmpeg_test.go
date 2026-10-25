@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package ffmpeg
 
 import (
 	"bytes"
@@ -35,11 +35,11 @@ const testFFmpegRate = 44100
 //   - t: the test.
 //
 // Returns:
-//   - *FFmpeg: the decoder.
-func ffmpegOrSkip(t *testing.T) *FFmpeg {
+//   - *Decoder: the decoder.
+func ffmpegOrSkip(t *testing.T) *Decoder {
 	t.Helper()
 
-	ff, err := FindFFmpeg(t.Context(), testFFmpegRate)
+	ff, err := Find(t.Context(), testFFmpegRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -56,7 +56,7 @@ func ffmpegOrSkip(t *testing.T) *FFmpeg {
 //
 // Returns:
 //   - string: the file path.
-func makeAudio(t *testing.T, ff *FFmpeg, name string) string {
+func makeAudio(t *testing.T, ff *Decoder, name string) string {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), name)
@@ -256,8 +256,8 @@ func TestFFmpegFailures(t *testing.T) {
 func TestFindFFmpegMissing(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
-	_, err := FindFFmpeg(t.Context(), testFFmpegRate)
-	require.ErrorIs(t, err, ErrNoFFmpeg)
+	_, err := Find(t.Context(), testFFmpegRate)
+	require.ErrorIs(t, err, ErrNotInstalled)
 }
 
 // TestFindFFmpegSoxr covers telling whether ffmpeg has the SoX resampler from whether a
@@ -282,7 +282,7 @@ func TestFindFFmpegSoxr(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "ffmpeg"), []byte(script), 0o700))
 		t.Setenv("PATH", dir)
 
-		ff, err := FindFFmpeg(t.Context(), testFFmpegRate)
+		ff, err := Find(t.Context(), testFFmpegRate)
 		require.NoError(t, err, tc.name)
 		assert.Equal(t, tc.want, ff.Soxr(), tc.name)
 	}
@@ -301,7 +301,7 @@ func TestFFmpegResamples(t *testing.T) {
 			continue
 		}
 
-		ff := &FFmpeg{path: found.path, rate: 96_000, soxr: soxr}
+		ff := &Decoder{path: found.path, rate: 96_000, soxr: soxr}
 
 		file, err := os.Open(path)
 		require.NoError(t, err)
@@ -323,7 +323,7 @@ func TestFFmpegOwnRate(t *testing.T) {
 	t.Parallel()
 
 	found := ffmpegOrSkip(t)
-	ff := &FFmpeg{path: found.path, rate: 0, soxr: found.soxr}
+	ff := &Decoder{path: found.path, rate: 0, soxr: found.soxr}
 	path := filepath.Join(t.TempDir(), "tone.m4a")
 
 	cmd := exec.CommandContext(t.Context(), ff.path, "-hide_banner", "-loglevel", "error", "-nostdin",
@@ -364,7 +364,7 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 	t.Parallel()
 
 	found := ffmpegOrSkip(t)
-	ff := &FFmpeg{path: found.path, rate: 0, soxr: found.soxr}
+	ff := &Decoder{path: found.path, rate: 0, soxr: found.soxr}
 	path := filepath.Join(t.TempDir(), "tone.aiff")
 
 	cmd := exec.CommandContext(t.Context(), ff.path, "-hide_banner", "-loglevel", "error", "-nostdin",

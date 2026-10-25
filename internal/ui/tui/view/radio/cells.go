@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -134,13 +134,13 @@ func kbpsText(station *Station) string {
 //
 // Returns:
 //   - string: the label with its glyph, or "" when the codec is not known.
-func decoderText(decoder audio.Decoder) string {
+func decoderText(decoder ffmpeg.Support) string {
 	switch decoder {
-	case audio.DecoderNative:
+	case ffmpeg.SupportNative:
 		return "✓ native"
-	case audio.DecoderFFmpeg:
+	case ffmpeg.SupportFFmpeg:
 		return "▸ ffmpeg"
-	case audio.DecoderNeedsFFmpeg:
+	case ffmpeg.SupportNeedsFFmpeg:
 		return "× needs ffmpeg"
 	default:
 		return ""
@@ -252,13 +252,13 @@ func rowLook(
 // Returns:
 //   - theme.Token: success when gofi decodes the stream, warning when ffmpeg does, error when
 //     ffmpeg is needed and missing, and muted text otherwise.
-func decoderToken(decoder audio.Decoder) theme.Token {
+func decoderToken(decoder ffmpeg.Support) theme.Token {
 	switch decoder {
-	case audio.DecoderNative:
+	case ffmpeg.SupportNative:
 		return theme.Success
-	case audio.DecoderFFmpeg:
+	case ffmpeg.SupportFFmpeg:
 		return theme.Warning
-	case audio.DecoderNeedsFFmpeg:
+	case ffmpeg.SupportNeedsFFmpeg:
 		return theme.Error
 	default:
 		return theme.TextMuted

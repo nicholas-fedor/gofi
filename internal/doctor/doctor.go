@@ -11,7 +11,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
@@ -124,7 +124,7 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 // Returns:
 //   - Check: the result.
 func CheckFFmpeg(ctx context.Context) Check {
-	ff, err := audio.FindFFmpeg(ctx, output.DefaultSampleRate)
+	ff, err := ffmpeg.Find(ctx, output.DefaultSampleRate)
 	if err != nil {
 		return Check{
 			Err: nil, Name: "ffmpeg", Detail: "",

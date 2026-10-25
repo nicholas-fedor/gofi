@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
@@ -24,7 +25,7 @@ type DecodingOpener interface {
 	Opener
 
 	// UseFFmpeg decodes the formats with no native decoder through ff.
-	UseFFmpeg(ff *audio.FFmpeg)
+	UseFFmpeg(ff *ffmpeg.Decoder)
 }
 
 // DeviceOptions configure [OpenDevice].
@@ -48,7 +49,7 @@ type DeviceOptions struct {
 // Devices are what the controller plays through: the ffmpeg decoder and the audio output.
 type Devices struct {
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed.
-	FFmpeg *audio.FFmpeg
+	FFmpeg *ffmpeg.Decoder
 	// Output is what the audio output plays through.
 	Output output.Device
 }
@@ -106,7 +107,7 @@ func OpenDevice(ctx context.Context, opts *DeviceOptions) (*Controller, Devices,
 		ffRate = 0
 	}
 
-	ff, err := audio.FindFFmpeg(ctx, ffRate)
+	ff, err := ffmpeg.Find(ctx, ffRate)
 	if err == nil {
 		opts.Sources.UseFFmpeg(ff)
 	}

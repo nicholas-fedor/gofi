@@ -10,8 +10,8 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -121,7 +121,7 @@ func (_c *MockDecodingOpener_Open_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // UseFFmpeg provides a mock function for the type MockDecodingOpener
-func (_mock *MockDecodingOpener) UseFFmpeg(ff *audio.FFmpeg) {
+func (_mock *MockDecodingOpener) UseFFmpeg(ff *ffmpeg.Decoder) {
 	_mock.Called(ff)
 	return
 }
@@ -132,16 +132,16 @@ type MockDecodingOpener_UseFFmpeg_Call struct {
 }
 
 // UseFFmpeg is a helper method to define mock.On call
-//   - ff *audio.FFmpeg
+//   - ff *ffmpeg.Decoder
 func (_e *MockDecodingOpener_Expecter) UseFFmpeg(ff any) *MockDecodingOpener_UseFFmpeg_Call {
 	return &MockDecodingOpener_UseFFmpeg_Call{Call: _e.mock.On("UseFFmpeg", ff)}
 }
 
-func (_c *MockDecodingOpener_UseFFmpeg_Call) Run(run func(ff *audio.FFmpeg)) *MockDecodingOpener_UseFFmpeg_Call {
+func (_c *MockDecodingOpener_UseFFmpeg_Call) Run(run func(ff *ffmpeg.Decoder)) *MockDecodingOpener_UseFFmpeg_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *audio.FFmpeg
+		var arg0 *ffmpeg.Decoder
 		if args[0] != nil {
-			arg0 = args[0].(*audio.FFmpeg)
+			arg0 = args[0].(*ffmpeg.Decoder)
 		}
 		run(
 			arg0,
@@ -155,7 +155,7 @@ func (_c *MockDecodingOpener_UseFFmpeg_Call) Return() *MockDecodingOpener_UseFFm
 	return _c
 }
 
-func (_c *MockDecodingOpener_UseFFmpeg_Call) RunAndReturn(run func(ff *audio.FFmpeg)) *MockDecodingOpener_UseFFmpeg_Call {
+func (_c *MockDecodingOpener_UseFFmpeg_Call) RunAndReturn(run func(ff *ffmpeg.Decoder)) *MockDecodingOpener_UseFFmpeg_Call {
 	_c.Run(run)
 	return _c
 }

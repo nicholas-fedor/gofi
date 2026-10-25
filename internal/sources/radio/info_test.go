@@ -11,8 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -63,7 +63,7 @@ func TestStreamInfoCodecs(t *testing.T) {
 	for contentType, want := range tests {
 		codec := streamInfo(http.Header{}, codecs.ForMIME(contentType), 0).Format.Codec
 		assert.Equal(t, want, codec, contentType)
-		assert.NotEqual(t, audio.DecoderUnknown, audio.DecoderFor(codec, nil), contentType)
+		assert.NotEqual(t, ffmpeg.SupportUnknown, ffmpeg.SupportFor(codec, nil), contentType)
 	}
 }
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -120,17 +120,17 @@ func RadioStations() []stations.Station {
 //   - codec: the codec, as [RadioStations] labels it.
 //
 // Returns:
-//   - audio.Decoder: the decoder.
-func RadioDecoder(codec string) audio.Decoder {
+//   - ffmpeg.Support: the decoder.
+func RadioDecoder(codec string) ffmpeg.Support {
 	switch codec {
 	case codecAAC:
-		return audio.DecoderFFmpeg
+		return ffmpeg.SupportFFmpeg
 	case "HLS/AAC":
-		return audio.DecoderNeedsFFmpeg
+		return ffmpeg.SupportNeedsFFmpeg
 	case "":
-		return audio.DecoderUnknown
+		return ffmpeg.SupportUnknown
 	default:
-		return audio.DecoderNative
+		return ffmpeg.SupportNative
 	}
 }
 

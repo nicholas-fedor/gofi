@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package ffmpeg
 
 import (
 	"bytes"
@@ -24,10 +24,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
-// FFmpeg decodes the formats gofi has no native decoder for by running ffmpeg, which turns
+// Decoder decodes the formats gofi has no native decoder for by running ffmpeg, which turns
 // them into float stereo samples at a fixed rate, or a file at its own rate. It converts rates
 // with the SoX resampler when ffmpeg was built with it.
-type FFmpeg struct {
+type Decoder struct {
 	// path is the ffmpeg executable.
 	path string
 	// rate is the sample rate ffmpeg produces, or 0 for a file's own rate.
@@ -36,7 +36,7 @@ type FFmpeg struct {
 	soxr bool
 }
 
-// FFmpeg tuning.
+// The ffmpeg runs.
 const (
 	// frameBytes is one interleaved stereo frame of float32 samples.
 	frameBytes = 8
@@ -61,8 +61,8 @@ const (
 )
 
 var (
-	// ErrNoFFmpeg is returned by [FindFFmpeg] when ffmpeg is not installed.
-	ErrNoFFmpeg = errors.New("ffmpeg is not installed")
+	// ErrNotInstalled is returned by [Find] when ffmpeg is not installed.
+	ErrNotInstalled = errors.New("ffmpeg is not installed")
 	// errFFmpegClosed is reported by a stream used after Close.
 	errFFmpegClosed = errors.New("ffmpeg stream closed")
 	// ffmpegEnvKeys are the environment variables ffmpeg keeps.
@@ -76,24 +76,24 @@ var (
 	rateLine = regexp.MustCompile(`Stream #\d+:\d+.*: Audio: [^\n]*?, (\d+) Hz`)
 )
 
-// FindFFmpeg looks for ffmpeg on the PATH, and whether it was built with the SoX resampler.
+// Find looks for ffmpeg on the PATH, and whether it was built with the SoX resampler.
 //
 // Parameters:
 //   - ctx: bounds the run that looks for the SoX resampler.
 //   - rate: the sample rate ffmpeg should produce, usually the output rate, or 0 for a file's own
-//     rate and [DefaultSampleRate] for a stream, as an output that follows the tracks' rates
+//     rate and [output.DefaultSampleRate] for a stream, as an output that follows the tracks' rates
 //     plays them.
 //
 // Returns:
-//   - *FFmpeg: the decoder.
-//   - error: [ErrNoFFmpeg] when ffmpeg is not on the PATH.
-func FindFFmpeg(ctx context.Context, rate int) (*FFmpeg, error) {
+//   - *Decoder: the decoder.
+//   - error: [ErrNotInstalled] when ffmpeg is not on the PATH.
+func Find(ctx context.Context, rate int) (*Decoder, error) {
 	path, err := exec.LookPath("ffmpeg")
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrNoFFmpeg, err)
+		return nil, fmt.Errorf("%w: %w", ErrNotInstalled, err)
 	}
 
-	ff := &FFmpeg{path: path, rate: rate, soxr: false}
+	ff := &Decoder{path: path, rate: rate, soxr: false}
 
 	ff.soxr = ff.hasSoxr(ctx)
 
@@ -110,12 +110,12 @@ func FindFFmpeg(ctx context.Context, rate int) (*FFmpeg, error) {
 //   - path: the local file src reads, which ffmpeg reads in its place, or "" for a stream.
 //   - rate: the input's sample rate when the caller knows it, such as a server track's, or 0. A
 //     decoder of each file's own rate decodes a stream on stdin at it, since ffmpeg cannot read
-//     a stream's rate ahead, or at [DefaultSampleRate] without it.
+//     a stream's rate ahead, or at [output.DefaultSampleRate] without it.
 //
 // Returns:
 //   - *Decoded: the decoded stream, with its length when ffmpeg reports one for a file.
 //   - error: the failure starting ffmpeg.
-func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rate int) (*decode.Decoded, error) {
+func (f *Decoder) Decode(ctx context.Context, src io.ReadCloser, path string, rate int) (*decode.Decoded, error) {
 	stream := &ffmpegStream{
 		ctx: ctx, err: nil, src: src, proc: nil, ff: f, path: "", rate: f.rate, pos: 0, frames: 0, ended: false,
 	}
@@ -169,7 +169,7 @@ func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rat
 // Returns:
 //   - [time.Duration]: the length.
 //   - error: the run failure, or when ffmpeg reports no length.
-func (f *FFmpeg) Length(ctx context.Context, path string) (time.Duration, error) {
+func (f *Decoder) Length(ctx context.Context, path string) (time.Duration, error) {
 	length, _, err := f.probe(ctx, path)
 
 	return length, err
@@ -179,7 +179,7 @@ func (f *FFmpeg) Length(ctx context.Context, path string) (time.Duration, error)
 //
 // Returns:
 //   - string: the path.
-func (f *FFmpeg) Path() string {
+func (f *Decoder) Path() string {
 	return f.path
 }
 
@@ -187,7 +187,7 @@ func (f *FFmpeg) Path() string {
 //
 // Returns:
 //   - bool: true when ffmpeg was built with it.
-func (f *FFmpeg) Soxr() bool {
+func (f *Decoder) Soxr() bool {
 	return f.soxr
 }
 
@@ -201,7 +201,7 @@ func (f *FFmpeg) Soxr() bool {
 //
 // Returns:
 //   - *[exec.Cmd]: the command.
-func (f *FFmpeg) command(ctx context.Context, args ...string) *exec.Cmd {
+func (f *Decoder) command(ctx context.Context, args ...string) *exec.Cmd {
 	//nolint:gosec // The path is ffmpeg from the PATH, and the arguments are gofi's own.
 	cmd := exec.CommandContext(ctx, f.path, args...)
 
@@ -219,7 +219,7 @@ func (f *FFmpeg) command(ctx context.Context, args ...string) *exec.Cmd {
 //
 // Returns:
 //   - bool: whether the conversion ran.
-func (f *FFmpeg) hasSoxr(ctx context.Context) bool {
+func (f *Decoder) hasSoxr(ctx context.Context) bool {
 	ctx, cancel := context.WithTimeout(ctx, soxrProbeTimeout)
 	defer cancel()
 
@@ -241,7 +241,7 @@ func (f *FFmpeg) hasSoxr(ctx context.Context) bool {
 //   - [time.Duration]: the length.
 //   - int: the sample rate, or 0 when ffmpeg reports none.
 //   - error: the run failure, or when ffmpeg reports no length.
-func (f *FFmpeg) probe(ctx context.Context, path string) (time.Duration, int, error) {
+func (f *Decoder) probe(ctx context.Context, path string) (time.Duration, int, error) {
 	var stderr bytes.Buffer
 
 	// A file that keeps ffmpeg reading, such as a library scan's malformed one, holds up only

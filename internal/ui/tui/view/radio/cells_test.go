@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -24,7 +24,7 @@ func TestRadioCells(t *testing.T) {
 	// station builds a station with a codec and a bitrate.
 	station := func(codec string, kbps int, variable bool) *Station {
 		return &Station{
-			Name: "", URL: "", Genre: "", Codec: codec, Country: "", Kbps: kbps, Decoder: audio.DecoderUnknown,
+			Name: "", URL: "", Genre: "", Codec: codec, Country: "", Kbps: kbps, Decoder: ffmpeg.SupportUnknown,
 			Variable: variable,
 		}
 	}
@@ -52,12 +52,12 @@ func TestRadioCells(t *testing.T) {
 	// tests lists each decoder and its label.
 	tests := []struct {
 		want    string
-		decoder audio.Decoder
+		decoder ffmpeg.Support
 	}{
-		{"", audio.DecoderUnknown},
-		{"✓ native", audio.DecoderNative},
-		{"▸ ffmpeg", audio.DecoderFFmpeg},
-		{"× needs ffmpeg", audio.DecoderNeedsFFmpeg},
+		{"", ffmpeg.SupportUnknown},
+		{"✓ native", ffmpeg.SupportNative},
+		{"▸ ffmpeg", ffmpeg.SupportFFmpeg},
+		{"× needs ffmpeg", ffmpeg.SupportNeedsFFmpeg},
 	}
 
 	for _, tt := range tests {
@@ -102,12 +102,12 @@ func TestRadioDecoderToken(t *testing.T) {
 	// tests lists each decoder and the color of its label.
 	tests := []struct {
 		want    theme.Token
-		decoder audio.Decoder
+		decoder ffmpeg.Support
 	}{
-		{theme.TextMuted, audio.DecoderUnknown},
-		{theme.Success, audio.DecoderNative},
-		{theme.Warning, audio.DecoderFFmpeg},
-		{theme.Error, audio.DecoderNeedsFFmpeg},
+		{theme.TextMuted, ffmpeg.SupportUnknown},
+		{theme.Success, ffmpeg.SupportNative},
+		{theme.Warning, ffmpeg.SupportFFmpeg},
+		{theme.Error, ffmpeg.SupportNeedsFFmpeg},
 	}
 
 	for _, tt := range tests {
@@ -129,7 +129,7 @@ func TestRadioPlays(t *testing.T) {
 	assert.False(t, plays(&playing, &listed[1]))
 
 	unnamed := Station{
-		Name: "", URL: "", Genre: "", Codec: "", Country: "", Kbps: 0, Decoder: audio.DecoderUnknown, Variable: false,
+		Name: "", URL: "", Genre: "", Codec: "", Country: "", Kbps: 0, Decoder: ffmpeg.SupportUnknown, Variable: false,
 	}
 	assert.False(t, plays(&playback.Item{}, &unnamed), "nothing playing marks no station")
 }

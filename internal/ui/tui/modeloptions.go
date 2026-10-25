@@ -6,7 +6,7 @@ package tui
 import (
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
@@ -94,7 +94,7 @@ type modelOptions struct {
 	Covers artwork.CoverLoader
 	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
 	// shows for the stations only ffmpeg decodes.
-	FFmpeg *audio.FFmpeg
+	FFmpeg *ffmpeg.Decoder
 	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
 	// session only.
 	Settings *settings.Settings

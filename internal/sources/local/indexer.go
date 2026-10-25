@@ -10,7 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -26,7 +26,7 @@ type Indexer struct {
 	// cfg is the settings, which hold the music folders.
 	cfg *settings.Settings
 	// ff is the ffmpeg decoder, which the scans read lengths with, or nil.
-	ff *audio.FFmpeg
+	ff *ffmpeg.Decoder
 	// log receives what the rescans of a watch found.
 	log *zerolog.Logger
 	// progress hears how far a whole scan has come.
@@ -50,7 +50,7 @@ type IndexerOptions struct {
 	// Settings hold the music folders.
 	Settings *settings.Settings
 	// FFmpeg is the ffmpeg decoder, which the scans read lengths with, or nil.
-	FFmpeg *audio.FFmpeg
+	FFmpeg *ffmpeg.Decoder
 	// Log receives what the rescans of a watch found, or is nil to log nothing.
 	Log *zerolog.Logger
 	// Progress hears how far a whole scan of [Indexer.ScanLibrary] or [Indexer.ScanAll] has

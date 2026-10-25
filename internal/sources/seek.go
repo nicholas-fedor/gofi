@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -34,7 +34,7 @@ type redialer struct {
 	// redial connects to the stream again.
 	redial func(ctx context.Context) (*media.Stream, error)
 	// ff is the ffmpeg decoder, or nil.
-	ff *audio.FFmpeg
+	ff *ffmpeg.Decoder
 }
 
 // Reopening a stream partway through.

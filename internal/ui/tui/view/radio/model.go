@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -37,8 +37,8 @@ type Station struct {
 	Country string
 	// Kbps is the stream's bitrate in kilobits per second, or 0 when unknown.
 	Kbps int
-	// Decoder is what decodes the stream, or [audio.DecoderUnknown] while the codec is unknown.
-	Decoder audio.Decoder
+	// Decoder is what decodes the stream, or [ffmpeg.SupportUnknown] while the codec is unknown.
+	Decoder ffmpeg.Support
 	// ID identifies the station the user added.
 	ID int64
 	// Variable marks a bitrate that varies, such as lossless audio's, which shows as approximate.
@@ -150,7 +150,7 @@ func New(deps Deps) *State {
 //
 // Returns:
 //   - Station: the row.
-func Listed(station *stations.Station, decoder audio.Decoder) Station {
+func Listed(station *stations.Station, decoder ffmpeg.Support) Station {
 	return Station{
 		Added: station.Added, Name: station.Name, URL: station.URL, Genre: station.Genre, Codec: station.Codec,
 		Country: station.Country, Kbps: station.Kbps, Decoder: decoder, ID: station.ID, Variable: station.Variable,

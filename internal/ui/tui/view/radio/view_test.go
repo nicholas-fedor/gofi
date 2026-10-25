@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -137,7 +137,7 @@ func TestDrawRadioStates(t *testing.T) {
 	unknown := newView()
 	unknown.land(&stationsMsg{err: nil, stations: []Station{{
 		Name: "Groove Salad", URL: designtest.RadioStream, Genre: "", Codec: "", Country: "", Kbps: 0,
-		Decoder: audio.DecoderUnknown, Variable: false,
+		Decoder: ffmpeg.SupportUnknown, Variable: false,
 	}}})
 
 	st := designtest.RadioPlayback()

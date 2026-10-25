@@ -87,7 +87,7 @@ linters:
           list-mode: lax
           files:
             - $all
-            - "!**/internal/audio/ffmpeg*.go"
+            - "!**/internal/audio/ffmpeg/*.go"
             # yt-dlp resolves and downloads YouTube's audio, and only its runner and the runner's fake run it.
             - "!**/internal/sources/youtube/ytdlp/*.go"
             - "!**/internal/sources/youtube/ytdlp/ytdlptest/*.go"
@@ -95,7 +95,7 @@ linters:
             - "!**/internal/desktop/sessionbus/sessionbustest/*.go"
           deny:
             - pkg: os/exec$
-              desc: external tools only in internal/audio/ffmpeg*.go and internal/sources/youtube/ytdlp
+              desc: external tools only in internal/audio/ffmpeg and internal/sources/youtube/ytdlp
         # The layering of internal/, one rule per boundary.
         media-leaf:
           list-mode: lax

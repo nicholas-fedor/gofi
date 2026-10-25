@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -36,12 +36,12 @@ func TestRadioDecoder(t *testing.T) {
 	// tests lists each codec and its decoder.
 	tests := []struct {
 		codec string
-		want  audio.Decoder
+		want  ffmpeg.Support
 	}{
-		{"MP3", audio.DecoderNative},
-		{"AAC", audio.DecoderFFmpeg},
-		{"HLS/AAC", audio.DecoderNeedsFFmpeg},
-		{"", audio.DecoderUnknown},
+		{"MP3", ffmpeg.SupportNative},
+		{"AAC", ffmpeg.SupportFFmpeg},
+		{"HLS/AAC", ffmpeg.SupportNeedsFFmpeg},
+		{"", ffmpeg.SupportUnknown},
 	}
 
 	for _, tt := range tests {

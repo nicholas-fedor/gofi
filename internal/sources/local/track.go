@@ -17,9 +17,9 @@ import (
 
 	"github.com/dhowden/tag"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -140,7 +140,7 @@ func (t *Track) Item() playback.Item {
 // Returns:
 //   - Track: the track, with no root yet.
 //   - error: the read or decode failure.
-func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo, ff *audio.FFmpeg) (Track, error) {
+func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo, ff *ffmpeg.Decoder) (Track, error) {
 	// The probe reads at offsets, so the tag reader below still starts at the beginning.
 	format, err := probe(ctx, file)
 	if err != nil {
@@ -194,7 +194,9 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 // Returns:
 //   - Track: the track with its length.
 //   - error: the read or decode failure.
-func readLength(ctx context.Context, file *os.File, track *Track, format header.Info, ff *audio.FFmpeg) (Track, error) {
+func readLength(
+	ctx context.Context, file *os.File, track *Track, format header.Info, ff *ffmpeg.Decoder,
+) (Track, error) {
 	codec, path := codecs.ForName(track.Path), track.Path
 
 	// ffmpeg reports the length from the file's header, so nothing is decoded.
@@ -275,7 +277,7 @@ func headerLength(codec media.Codec, format header.Info) (time.Duration, bool) {
 // Returns:
 //   - Track: the track with its length.
 //   - error: [decode.ErrNeedsFFmpeg], or the length failure.
-func ffmpegLength(ctx context.Context, file *os.File, track *Track, ff *audio.FFmpeg) (Track, error) {
+func ffmpegLength(ctx context.Context, file *os.File, track *Track, ff *ffmpeg.Decoder) (Track, error) {
 	err := file.Close()
 	if err != nil {
 		return Track{}, readError(track.Path, err)

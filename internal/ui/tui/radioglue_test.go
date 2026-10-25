@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -391,24 +391,24 @@ func TestRadioRows(t *testing.T) {
 	assert.Equal(t, []radio.Station{
 		{
 			Name: "FIP", URL: "https://fip.example/stream.mp3", Genre: "", Codec: "", Country: "", Kbps: 0,
-			Decoder: audio.DecoderUnknown, Variable: false,
+			Decoder: ffmpeg.SupportUnknown, Variable: false,
 		},
 		{
 			Name: "KEXP 90.3", URL: "https://kexp.example/stream", Genre: "Indie / alternative", Codec: "AAC",
-			Country: "US", Kbps: 160, Decoder: audio.DecoderNeedsFFmpeg, Variable: false,
+			Country: "US", Kbps: 160, Decoder: ffmpeg.SupportNeedsFFmpeg, Variable: false,
 		},
 		{
 			Name: "Radio Paradise", URL: "https://rp.example/flac", Genre: "", Codec: "FLAC", Country: "", Kbps: 900,
-			Decoder: audio.DecoderNative, Variable: true,
+			Decoder: ffmpeg.SupportNative, Variable: true,
 		},
 	}, rows, "the user's genre stays over the stream's, and AAC needs ffmpeg without it")
 
 	withFFmpeg, err := radioRows(&modelOptions{
-		Radio: RadioOptions{Listing: stations.NewLibrary(db, nil)}, FFmpeg: &audio.FFmpeg{},
+		Radio: RadioOptions{Listing: stations.NewLibrary(db, nil)}, FFmpeg: &ffmpeg.Decoder{},
 	})(t.Context())
 	require.NoError(t, err)
 	require.Len(t, withFFmpeg, len(rows))
-	assert.Equal(t, audio.DecoderFFmpeg, withFFmpeg[1].Decoder, "ffmpeg decodes AAC once it is installed")
+	assert.Equal(t, ffmpeg.SupportFFmpeg, withFFmpeg[1].Decoder, "ffmpeg decodes AAC once it is installed")
 
 	favs := favorites.NewLibrary(db)
 	fav := favorites.FromStation(&paradise)
