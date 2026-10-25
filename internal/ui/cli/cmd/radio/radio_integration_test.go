@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
@@ -152,9 +153,8 @@ func TestRadioListReads(t *testing.T) {
 	assert.Contains(t, out, "Groove Salad")
 }
 
-// TestRadioListOutdated covers radio list on a database an older gofi wrote, with no gofi
-// running: the list migrates the database under the instance lock, backing the old schema up,
-// and reads it.
+// TestRadioListOutdated covers radio list on a database an older gofi wrote: the list refuses,
+// saying how to upgrade the database, and migrates nothing.
 func TestRadioListOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -162,8 +162,7 @@ func TestRadioListOutdated(t *testing.T) {
 	path := filepath.Join(data, "gofi.db")
 	version := storetest.Outdated(t, path)
 
-	out, err := gofi(t, data, "radio", "list")
-	require.NoError(t, err)
-	assert.Equal(t, "No stations yet. Add one with gofi radio add.\n", out)
-	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+	_, err := gofi(t, data, "radio", "list")
+	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }

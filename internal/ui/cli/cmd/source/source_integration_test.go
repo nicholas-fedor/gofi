@@ -209,10 +209,9 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	}
 }
 
-// TestSourceReadsOutdated covers source list and source test on a database an older gofi wrote,
-// as after an upgrade before gofi has started once, with no gofi running: the first read migrates
-// the database under the instance lock, backing the old schema up, and both read it. While
-// something else holds the lock, a read of such a database refuses with the lock's error.
+// TestSourceReadsOutdated covers source list on a database an older gofi wrote, with no gofi
+// running and while the older gofi still holds the instance lock after an upgrade: the list
+// refuses, saying how to upgrade the database rather than that gofi runs, and migrates nothing.
 func TestSourceReadsOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -220,13 +219,9 @@ func TestSourceReadsOutdated(t *testing.T) {
 	path := filepath.Join(data, "gofi.db")
 	version := storetest.Outdated(t, path)
 
-	out, err := gofi(t, data, "source", "list")
-	require.NoError(t, err)
-	assert.Contains(t, out, "No sources yet")
-	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
-
-	_, err = gofi(t, data, "source", "test", "home")
-	require.ErrorIs(t, err, accounts.ErrNoAccount, "the test reads the migrated database")
+	_, err := gofi(t, data, "source", "list")
+	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 
 	locked := t.TempDir()
 	storetest.Outdated(t, filepath.Join(locked, "gofi.db"))
@@ -239,8 +234,8 @@ func TestSourceReadsOutdated(t *testing.T) {
 	t.Cleanup(func() { assert.NoError(t, lock.Release()) })
 
 	_, err = gofi(t, locked, "source", "list")
-	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
-	assert.Contains(t, err.Error(), "source: already running")
+	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 }
 
 // TestSourceAddYouTubeWithoutYtdlp covers turning YouTube on where yt-dlp is not installed: the

@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // ErrNeedsYes is returned for a delete with no terminal to ask on and no --yes.
@@ -68,16 +69,17 @@ func deletePlaylist(ctx context.Context, out io.Writer, dataDir, name string, as
 //   - playlists.Playlist: the playlist.
 //   - error: [playlists.ErrNoPlaylist], or the open or query failure.
 func find(ctx context.Context, dataDir, name string) (playlists.Playlist, error) {
-	sess, err := session.OpenReadOnly(ctx, dataDir)
-	if err != nil {
-		return playlists.Playlist{}, fmt.Errorf("open session: %w", err)
-	}
+	var playlist playlists.Playlist
 
-	playlist, err := playlists.NewLibrary(sess.Store).Find(ctx, name)
+	err := owner.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
+		found, findErr := playlists.NewLibrary(sess.Store).Find(ctx, name)
 
-	err = errors.Join(err, sess.Close())
+		playlist = found
+
+		return findErr //nolint:wrapcheck // The playlists errors say what failed.
+	})
 	if err != nil {
-		return playlists.Playlist{}, err
+		return playlists.Playlist{}, err //nolint:wrapcheck // The lookup's errors say what failed.
 	}
 
 	return playlist, nil

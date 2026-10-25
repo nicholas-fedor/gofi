@@ -13,6 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
+// ErrNotUpgraded is joined to [store.ErrSchemaOutdated] when a read finds a database an older
+// gofi wrote, which only gofi itself upgrades, saying how.
+var ErrNotUpgraded = errors.New("start gofi to upgrade the database, or restart it if it runs")
+
 // OpenReadOnly resolves gofi's directories and opens the database for reading only, for the
 // commands that only read. It takes no instance lock, so it reads alongside a running gofi, which
 // keeps the lock and the database writer, and reads the same way when none runs. It creates no
@@ -21,11 +25,8 @@ import (
 // memory with gofi's schema, so nothing is created on disk. Writes through the session's store
 // and settings fail with [store.ErrReadOnly].
 //
-// A database an older gofi wrote, as after an upgrade before gofi has started once, cannot be read
-// until it is migrated. A running gofi has migrated its database already, so then none runs, and
-// the session opens as [Open] opens it: it takes the instance lock and migrates the database,
-// backing it up first, and holds the lock until it closes. A gofi that took the lock meanwhile
-// refuses it with [instance.ErrAlreadyRunning].
+// A database an older gofi wrote cannot be read until gofi upgrades it, as after an upgrade
+// before gofi has started, or while the older gofi still runs. The open refuses it.
 //
 // Parameters:
 //   - ctx: bounds opening the database.
@@ -33,8 +34,8 @@ import (
 //
 // Returns:
 //   - *Session: the session, which the caller closes.
-//   - error: [instance.ErrAlreadyRunning] when the database needs migrating while a gofi holds
-//     the lock, [store.ErrNewerSchema] when a newer gofi wrote the database, or the open failure.
+//   - error: [store.ErrSchemaOutdated] joined with [ErrNotUpgraded] for a database an older gofi
+//     wrote, [store.ErrNewerSchema] when a newer gofi wrote it, or the open failure.
 func OpenReadOnly(ctx context.Context, dataOverride string) (*Session, error) {
 	resolved, err := dirs.Resolve(dataOverride)
 	if err != nil {
@@ -45,7 +46,7 @@ func OpenReadOnly(ctx context.Context, dataOverride string) (*Session, error) {
 
 	switch {
 	case errors.Is(err, store.ErrSchemaOutdated):
-		return Open(ctx, dataOverride)
+		return nil, fmt.Errorf("open session: %w (%w)", err, ErrNotUpgraded)
 	case errors.Is(err, store.ErrNoDatabase):
 		db, err = store.OpenEmpty(ctx)
 	default:

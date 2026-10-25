@@ -16,6 +16,7 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
@@ -100,9 +101,8 @@ func TestScrobbleStatusWhileRunning(t *testing.T) {
 		"servers       each server's own sign-in  on   0 queued\n", out)
 }
 
-// TestScrobbleStatusOutdated covers scrobble status on a database an older gofi wrote, with no
-// gofi running: the status migrates the database under the instance lock, backing the old schema
-// up, and reads it.
+// TestScrobbleStatusOutdated covers scrobble status on a database an older gofi wrote: the
+// status refuses, saying how to upgrade the database, and migrates nothing.
 func TestScrobbleStatusOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -110,10 +110,7 @@ func TestScrobbleStatusOutdated(t *testing.T) {
 	path := filepath.Join(data, "gofi.db")
 	version := storetest.Outdated(t, path)
 
-	out, err := gofi(t, data, "scrobble", "status")
-	require.NoError(t, err)
-	assert.Equal(t, "listenbrainz  not linked                 on  0 queued\n"+
-		"lastfm        not linked                 on  0 queued\n"+
-		"servers       each server's own sign-in  on  0 queued\n", out)
-	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+	_, err := gofi(t, data, "scrobble", "status")
+	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }

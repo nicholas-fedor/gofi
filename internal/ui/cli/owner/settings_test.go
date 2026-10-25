@@ -199,34 +199,36 @@ func TestOpenFailures(t *testing.T) {
 	require.ErrorIs(t, ReadSettings(t.Context(), data, none), store.ErrNewerSchema)
 }
 
-// TestReadOutdated covers a read of a database an older gofi wrote with no gofi running: the
-// read migrates the database under the instance lock, backing the old schema up, and reads it.
-// While something else holds the lock, the read refuses with the lock's error and migrates
-// nothing.
+// TestReadOutdated covers a read of a database an older gofi wrote, with no gofi running and
+// while something holds the instance lock: the read refuses with [store.ErrSchemaOutdated] and
+// migrates nothing.
 func TestReadOutdated(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
-	path := filepath.Join(data, "gofi.db")
-	version := storetest.Outdated(t, path)
+	for _, locked := range []bool{false, true} {
+		t.Run(map[bool]string{false: "no gofi", true: "lock held"}[locked], func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, "gofi", readTheme(t, data))
-	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+			data := t.TempDir()
+			path := filepath.Join(data, "gofi.db")
+			version := storetest.Outdated(t, path)
 
-	locked := t.TempDir()
-	lockedPath := filepath.Join(locked, "gofi.db")
-	lockedVersion := storetest.Outdated(t, lockedPath)
+			resolved, err := dirs.Resolve(data)
+			require.NoError(t, err)
 
-	resolved, err := dirs.Resolve(locked)
-	require.NoError(t, err)
+			if locked {
+				lock, lockErr := instance.Acquire(t.Context(), resolved.Lock())
+				require.NoError(t, lockErr)
+				t.Cleanup(func() { assert.NoError(t, lock.Release()) })
+			}
 
-	lock, err := instance.Acquire(t.Context(), resolved.Lock())
-	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, lock.Release()) })
-
-	err = ReadSettings(t.Context(), locked, func(context.Context, SettingsReader) error { return nil })
-	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
-	assert.Empty(t, storetest.Backups(t, lockedPath, lockedVersion), "nothing was migrated")
+			err = ReadSettings(t.Context(), data, func(context.Context, SettingsReader) error { return nil })
+			require.ErrorIs(t, err, store.ErrSchemaOutdated)
+			require.ErrorIs(t, err, session.ErrNotUpgraded)
+			require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
+			assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
+		})
+	}
 }
 
 // newSettings returns settings with the builtin registry, backed by a store in a temporary

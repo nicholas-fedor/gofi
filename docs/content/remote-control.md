@@ -120,7 +120,7 @@ These commands only read the database, so they work alongside a running gofi, or
 - [`gofi library search`](/cli-reference/library/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi podcast list`](/cli-reference/podcast/list/), [`episodes`](/cli-reference/podcast/episodes/) and [`export`](/cli-reference/podcast/export/), [`gofi playlist list`](/cli-reference/playlist/list/) and [`show`](/cli-reference/playlist/show/), [`gofi favorite list`](/cli-reference/favorite/list/), [`gofi history`](/cli-reference/history/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
 - [`gofi source test`](/cli-reference/source/test/), which also reads the source's credentials, asking for the secrets file's passphrase when they live there, and keeps nothing it reads
 
-After an upgrade, the first of them to run before gofi starts migrates the database, backing it up first, as gofi itself would.
+After an upgrade, these commands refuse to read the database until gofi upgrades it. Start gofi, or restart it if it still runs, and they read it again.
 
 ## Commands that need gofi closed
 

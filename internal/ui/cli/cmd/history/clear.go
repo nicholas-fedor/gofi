@@ -89,17 +89,18 @@ func cleared(out io.Writer) func(int, error) error {
 //   - int: how many plays there are.
 //   - error: the open or query failure.
 func countPlays(ctx context.Context, dataDir string) (int, error) {
-	sess, err := session.OpenReadOnly(ctx, dataDir)
+	var total int
+
+	err := owner.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
+		page, listErr := history.NewLog(sess.Store).List(ctx, sources.ListQuery{Offset: 0, Limit: 1})
+
+		total = page.Total
+
+		return listErr //nolint:wrapcheck // The history errors say what failed.
+	})
 	if err != nil {
-		return 0, fmt.Errorf("open session: %w", err)
+		return 0, err //nolint:wrapcheck // The lookup's errors say what failed.
 	}
 
-	page, err := history.NewLog(sess.Store).List(ctx, sources.ListQuery{Offset: 0, Limit: 1})
-
-	err = errors.Join(err, sess.Close())
-	if err != nil {
-		return 0, err
-	}
-
-	return page.Total, nil
+	return total, nil
 }

@@ -54,8 +54,7 @@ var (
 // fn reads the running gofi's settings over its socket. Otherwise fn reads the database, opened
 // read-only without the instance lock, so the read never stands in the way of a gofi that starts
 // meanwhile, or reads the defaults when there is no database yet. A database an older gofi
-// wrote, as after an upgrade before gofi has started once, is migrated first under the instance
-// lock, as [session.Open] migrates it, and fn reads it there.
+// wrote is refused, since only gofi itself upgrades it.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.
@@ -63,9 +62,8 @@ var (
 //   - fn: the command to run.
 //
 // Returns:
-//   - error: the failures of fn and of closing what it read, joined, or the connect or open
-//     failure, such as [instance.ErrAlreadyRunning] for a database to migrate while a gofi that
-//     does not answer on its socket holds the lock.
+//   - error: the failures of fn and of closing what it read, joined, [store.ErrSchemaOutdated]
+//     joined with [session.ErrNotUpgraded], or the connect or open failure.
 func ReadSettings(ctx context.Context, dataDir string, fn func(ctx context.Context, cfg SettingsReader) error) error {
 	client, err := Dial(ctx, dataDir)
 
@@ -89,12 +87,7 @@ func ReadSettings(ctx context.Context, dataDir string, fn func(ctx context.Conte
 	case errors.Is(err, store.ErrNoDatabase):
 		return fn(ctx, defaultSettings{registry: settings.Builtin()})
 	case errors.Is(err, store.ErrSchemaOutdated):
-		sess, openErr := session.Open(ctx, dataDir)
-		if openErr != nil {
-			return fmt.Errorf("open settings: %w", openErr)
-		}
-
-		return errors.Join(fn(ctx, sess.Settings), sess.Close())
+		return fmt.Errorf("open settings: %w (%w)", err, session.ErrNotUpgraded)
 	case err != nil:
 		return fmt.Errorf("open settings: %w", err)
 	default:

@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
@@ -108,9 +109,8 @@ func TestLibrarySearchReads(t *testing.T) {
 		"the search reads alongside the running gofi")
 }
 
-// TestLibrarySearchOutdated covers library search on a database an older gofi wrote, with no
-// gofi running: the search migrates the database under the instance lock, backing the old schema
-// up, and reads it.
+// TestLibrarySearchOutdated covers library search on a database an older gofi wrote: the search
+// refuses, saying how to upgrade the database, and migrates nothing.
 func TestLibrarySearchOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +118,9 @@ func TestLibrarySearchOutdated(t *testing.T) {
 	path := filepath.Join(data, "gofi.db")
 	version := storetest.Outdated(t, path)
 
-	assert.Empty(t, mustRun(t, data, "library", "search", "angel"))
-	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+	err := runTo(t, data, io.Discard, "library", "search", "angel")
+	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }
 
 // TestLibraryErrors covers argument validation, a scan without folders, an unopenable data

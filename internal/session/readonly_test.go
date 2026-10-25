@@ -142,63 +142,46 @@ func TestOpenReadOnlyBadDatabase(t *testing.T) {
 	assert.Contains(t, err.Error(), "open session")
 }
 
-// TestOpenReadOnlyOutdated covers a database an older gofi wrote, with no gofi running: the
-// session takes the instance lock and migrates the database, backing the old schema up, reads
-// it, and releases the lock once it closes.
+// TestOpenReadOnlyOutdated covers a database an older gofi wrote, with no gofi running and
+// while a gofi holds the instance lock, as the older gofi does after an upgrade: the read refuses
+// with [store.ErrSchemaOutdated], writes no backup, leaves the database at its old schema and
+// leaves the lock as it found it.
 func TestOpenReadOnlyOutdated(t *testing.T) {
 	t.Parallel()
 
-	data := t.TempDir()
-	path := filepath.Join(data, "gofi.db")
-	version := storetest.Outdated(t, path)
+	for _, locked := range []bool{false, true} {
+		t.Run(map[bool]string{false: "no gofi", true: "gofi running"}[locked], func(t *testing.T) {
+			t.Parallel()
 
-	reader, err := OpenReadOnly(t.Context(), data)
-	require.NoError(t, err)
+			data := t.TempDir()
+			path := filepath.Join(data, "gofi.db")
+			version := storetest.Outdated(t, path)
 
-	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+			resolved, err := dirs.Resolve(data)
+			require.NoError(t, err)
+			require.NoError(t, resolved.Ensure())
 
-	rate, err := reader.Settings.SampleRate(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, settings.SampleRateAuto, rate)
+			if locked {
+				lock, lockErr := instance.Acquire(t.Context(), resolved.Lock())
+				require.NoError(t, lockErr)
+				t.Cleanup(func() { assert.NoError(t, lock.Release()) })
+			}
 
-	_, err = Open(t.Context(), data)
-	require.ErrorIs(t, err, instance.ErrAlreadyRunning, "the migrating session holds the lock")
+			_, err = OpenReadOnly(t.Context(), data)
+			require.ErrorIs(t, err, store.ErrSchemaOutdated)
+			require.ErrorIs(t, err, ErrNotUpgraded)
+			require.NotErrorIs(t, err, instance.ErrAlreadyRunning)
 
-	require.NoError(t, reader.Close())
+			assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 
-	migrated, err := store.OpenReadOnly(t.Context(), path)
-	require.NoError(t, err, "the database is at the latest schema")
-	require.NoError(t, migrated.Close())
+			_, err = store.OpenReadOnly(t.Context(), path)
+			require.ErrorIs(t, err, store.ErrSchemaOutdated, "the database stays at its old schema")
 
-	next, err := Open(t.Context(), data)
-	require.NoError(t, err, "closing released the lock")
-	require.NoError(t, next.Close())
-}
-
-// TestOpenReadOnlyOutdatedLocked covers a database an older gofi wrote while another process
-// holds the instance lock, as a gofi starting meanwhile does: the session refuses with the lock's
-// error and leaves the database as it was.
-func TestOpenReadOnlyOutdatedLocked(t *testing.T) {
-	t.Parallel()
-
-	data := t.TempDir()
-	path := filepath.Join(data, "gofi.db")
-	version := storetest.Outdated(t, path)
-
-	resolved, err := dirs.Resolve(data)
-	require.NoError(t, err)
-	require.NoError(t, resolved.Ensure())
-
-	lock, err := instance.Acquire(t.Context(), resolved.Lock())
-	require.NoError(t, err)
-
-	t.Cleanup(func() { assert.NoError(t, lock.Release()) })
-
-	_, err = OpenReadOnly(t.Context(), data)
-	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
-
-	assert.Empty(t, storetest.Backups(t, path, version), "nothing was migrated")
-
-	_, err = store.OpenReadOnly(t.Context(), path)
-	require.ErrorIs(t, err, store.ErrSchemaOutdated, "the database stays at its old schema")
+			if !locked {
+				lock, lockErr := instance.Acquire(t.Context(), resolved.Lock())
+				require.NoError(t, lockErr, "the read leaves the lock free")
+				require.NoError(t, lock.Release())
+			}
+		})
+	}
 }

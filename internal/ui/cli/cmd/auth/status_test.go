@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
@@ -51,9 +52,8 @@ func TestStatusReadOnly(t *testing.T) {
 	assert.NoDirExists(t, data, "the status creates nothing")
 }
 
-// TestStatusOutdated covers the status on the session auth status opens for a database an older gofi
-// wrote, with no gofi running: opening it migrates the database under the instance lock, backing
-// the old schema up, and the status reads the backend from it.
+// TestStatusOutdated covers the session auth status opens for a database an older gofi wrote:
+// the open refuses, saying how to upgrade the database, and migrates nothing.
 func TestStatusOutdated(t *testing.T) {
 	t.Parallel()
 
@@ -61,13 +61,8 @@ func TestStatusOutdated(t *testing.T) {
 	path := filepath.Join(data, "gofi.db")
 	version := storetest.Outdated(t, path)
 
-	sess, err := session.OpenReadOnly(t.Context(), data)
-	require.NoError(t, err)
-
-	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
-
-	var out bytes.Buffer
-	require.NoError(t, showStatus(t.Context(), &out, sess, secretstest.NewMemory()))
-	assert.Equal(t, "backend  keyring\nstore    OS keyring\n", out.String())
-	assert.Len(t, storetest.Backups(t, path, version), 1, "the migration backs the old schema up")
+	_, err := session.OpenReadOnly(t.Context(), data)
+	require.ErrorIs(t, err, store.ErrSchemaOutdated)
+	require.ErrorIs(t, err, session.ErrNotUpgraded)
+	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }
