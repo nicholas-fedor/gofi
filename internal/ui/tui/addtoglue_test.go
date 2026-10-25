@@ -187,7 +187,7 @@ func TestAddToFails(t *testing.T) {
 	}
 	settled(t, r.m, r.m.view.addTo.Add("Late Night", failing))
 
-	settled(t, r.m, r.m.view.addTo.Add("Nowhere", itemRequest(playback.ItemOf(localTrack("Angel")))))
+	settled(t, r.m, r.m.view.addTo.Add("Nowhere", itemRequest(new(playback.ItemOf(localTrack("Angel"))))))
 	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
 
 	_, err := r.own.Find(t.Context(), "Nowhere")

@@ -20,19 +20,19 @@ func TestRadioActions(t *testing.T) {
 	player := &fakePlayer{}
 	item := itemOf(&boardStations()[0])
 
-	require.NoError(t, play(t.Context(), player, item))
-	require.NoError(t, enqueue(t.Context(), player, item))
+	require.NoError(t, play(t.Context(), player, &item))
+	require.NoError(t, enqueue(t.Context(), player, &item))
 	assert.Equal(t, [][]playback.Item{{item}}, player.played)
 	assert.Equal(t, []int{0}, player.starts)
 	assert.Equal(t, [][]playback.Item{{item}}, player.added)
 
 	player.err = errRadio
 
-	err := play(t.Context(), player, item)
+	err := play(t.Context(), player, &item)
 	require.ErrorIs(t, err, errRadio)
 	assert.Contains(t, err.Error(), "play station")
 
-	err = enqueue(t.Context(), player, item)
+	err = enqueue(t.Context(), player, &item)
 	require.ErrorIs(t, err, errRadio)
 	assert.Contains(t, err.Error(), "add station")
 }

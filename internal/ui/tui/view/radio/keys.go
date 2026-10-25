@@ -105,7 +105,7 @@ func (s *State) withStation(fn action) tea.Cmd {
 
 	item, ctrl := itemOf(&s.stations[s.pos.Cursor]), s.deps.Ctrl
 
-	return s.deps.Call(func(ctx context.Context) error { return fn(ctx, ctrl, item) })
+	return s.deps.Call(func(ctx context.Context) error { return fn(ctx, ctrl, &item) })
 }
 
 // ask returns the command that hands the caller a message asking it to open something.

@@ -95,7 +95,7 @@ func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
 		vw.addTo = playlistsview.NewAddTo(nil, nil)
 		vw.addTo.Show(&playlistsview.ListedMsg{
-			Err: nil, Request: itemRequest(playback.ItemOf(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()])),
+			Err: nil, Request: itemRequest(new(playback.ItemOf(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()]))),
 			Names: []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
 		})
 

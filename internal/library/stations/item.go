@@ -22,7 +22,7 @@ import (
 //   - playback.Item: the item, with the codec and bitrate known of its stream.
 func Item(name, rawURL, codec string, kbps int) playback.Item {
 	return playback.Item{
-		Source: sources.RadioKey, Ref: rawURL, Title: name, Artist: "", Album: "", AlbumRef: "",
+		Source: sources.RadioKey, Ref: rawURL, Title: name, Artist: "", Album: "", AlbumRef: "", Genre: "",
 		From:   media.Origin{Source: "", Ref: ""},
 		Format: media.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: kbps}, Gain: media.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,

@@ -10,7 +10,7 @@ import "github.com/nicholas-fedor/gofi/internal/media"
 // data the player applies, and the display metadata the player shows: the title, artist, album,
 // format, year, track number and length. A disc past the first says the album has several, so
 // the item keeps it, while disc 1 and an unknown disc leave it at 0. The disc's track count needs
-// the whole album, so it stays unknown.
+// the whole album, so it stays unknown. The queue keeps no genre, so the item leaves it out.
 //
 // Parameters:
 //   - track: the track.
@@ -18,25 +18,11 @@ import "github.com/nicholas-fedor/gofi/internal/media"
 // Returns:
 //   - Item: the item.
 func ItemOf(track media.Track) Item {
-	disc := 0
-	if track.Disc > 1 {
-		disc = track.Disc
+	if track.Disc <= 1 {
+		track.Disc = 0
 	}
 
-	return Item{
-		Source:     track.Source,
-		Ref:        track.Ref,
-		Title:      track.Title,
-		Artist:     track.Artist,
-		Album:      track.Album,
-		AlbumRef:   track.AlbumRef,
-		From:       media.Origin{Source: "", Ref: ""},
-		Format:     track.Format,
-		Gain:       track.Gain,
-		Year:       track.Year,
-		Disc:       disc,
-		Number:     track.Number,
-		TrackCount: 0,
-		Duration:   track.Duration,
-	}
+	track.Genre = ""
+
+	return Item{Track: track, From: media.Origin{Source: "", Ref: ""}, TrackCount: 0}
 }

@@ -16,42 +16,19 @@ type Status int
 // Repeat is the repeat mode.
 type Repeat int
 
-// Item is something that can be played. Source and Ref are opaque to playback and interpreted
-// by the [Opener]. The rest is display metadata.
-type Item struct {
-	// Source names the source that can open the item.
-	Source string
-	// Ref identifies the item within its source.
-	Ref string
-	// Title is a display name.
-	Title string
-	// Artist is the track artist, or "" when unknown.
-	Artist string
-	// Album is the album name, or "" when unknown.
-	Album string
-	// AlbumRef identifies the item's album within its source, as the source's album listing
-	// names it, so its cover art can be fetched, or "" when unknown. It is opaque and never
-	// carries credentials.
-	AlbumRef string
+// Item is a track as the queue holds it. Its Source and Ref are opaque to playback and
+// interpreted by the [Opener]. The rest is display metadata, with the list it was queued from and
+// its place on its disc.
+type Item struct { // betteralign:ignore // The embedded track comes first, as embeddedstructfieldcheck asks.
+	media.Track
+
 	// From names the list the item was queued from, such as a playlist, so that list's views can
 	// mark the item while it plays. It is the zero Origin for an item queued from anything else.
 	From media.Origin
-	// Format is how the track's file is encoded, with unknown fields at their zero values.
-	Format media.Format
-	// Gain is the track's ReplayGain data, with unknown values flagged as such.
-	Gain media.Gain
-	// Year is the release year, or 0 when unknown.
-	Year int
-	// Disc is the item's disc on an album of several discs, or 0 on an album of one disc and
-	// when unknown.
-	Disc int
-	// Number is the item's track number on its disc, or 0 when unknown.
-	Number int
 	// TrackCount is how many tracks the item's disc holds, which on an album of one disc is the
-	// album's track count, or 0 when unknown.
+	// album's track count, or 0 when unknown. The queue works it out from the album the item was
+	// queued with, so the track itself does not carry it.
 	TrackCount int
-	// Duration is the track length, or 0 when unknown.
-	Duration time.Duration
 }
 
 // Entry is an item in the queue. Its ID is unique for the controller's lifetime, so it stays

@@ -59,7 +59,7 @@ func (l *Lists) Recent(ctx context.Context) (Plays, error) {
 func PlayItem(play *history.Play) playback.Item {
 	return playback.Item{
 		Source: play.Source, Ref: play.Ref, Title: play.Title, Artist: play.Artist, Album: play.Album,
-		AlbumRef: play.AlbumRef, From: media.Origin{Source: "", Ref: ""}, Format: media.Format{},
+		AlbumRef: play.AlbumRef, Genre: "", From: media.Origin{Source: "", Ref: ""}, Format: media.Format{},
 		Gain: media.Gain{}, Year: play.Year, Disc: 0, Number: 0, TrackCount: 0, Duration: play.Duration,
 	}
 }

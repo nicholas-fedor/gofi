@@ -110,7 +110,7 @@ func LateNightEntries() []playlists.Entry {
 		each := shown[i%len(shown)]
 		item := playback.Item{
 			Source: each.source, Ref: fmt.Sprintf("late-%02d", i), Title: each.title, Artist: each.artist, Album: "",
-			AlbumRef: "", From: playlists.Origin(LateNightID), Format: media.Format{}, Gain: media.Gain{},
+			AlbumRef: "", Genre: "", From: playlists.Origin(LateNightID), Format: media.Format{}, Gain: media.Gain{},
 			Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: each.length,
 		}
 

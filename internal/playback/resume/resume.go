@@ -118,7 +118,9 @@ func writeQueue(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
 		playPos[i] = pos
 	}
 
-	for i, item := range saved.Items {
+	for i := range saved.Items {
+		item := &saved.Items[i]
+
 		_, err = insert.ExecContext(ctx,
 			i+1, playPos[i], item.Source, []byte(item.Ref), item.Title, item.Artist,
 			item.Album, item.Year, item.Duration.Milliseconds(), item.Format.Codec,

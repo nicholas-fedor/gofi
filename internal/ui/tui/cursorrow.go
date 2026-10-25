@@ -116,7 +116,7 @@ func playingRow(st *playback.State) (actionRow, bool) {
 		return actionRow{}, false
 	}
 
-	return itemRow(item), true
+	return itemRow(&item), true
 }
 
 // queueRow returns the entry under the Queue view's cursor as the row the keys act on.
@@ -133,7 +133,7 @@ func queueRow(st *playback.State, cursor *queue.State) (actionRow, bool) {
 		return actionRow{}, false
 	}
 
-	return itemRow(st.Queue[cursor.Position(st)].Item), true
+	return itemRow(&st.Queue[cursor.Position(st)].Item), true
 }
 
 // itemRow returns a queue item as the row the keys act on: its station for a radio stream, or
@@ -144,7 +144,7 @@ func queueRow(st *playback.State, cursor *queue.State) (actionRow, bool) {
 //
 // Returns:
 //   - actionRow: the row.
-func itemRow(item playback.Item) actionRow {
+func itemRow(item *playback.Item) actionRow {
 	kind := favorites.KindTrack
 	if item.Source == sources.RadioKey {
 		kind = favorites.KindStation
@@ -152,7 +152,7 @@ func itemRow(item playback.Item) actionRow {
 
 	row := rowOf(kind)
 
-	row.item = &item
+	row.item = new(*item)
 
 	return row
 }

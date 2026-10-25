@@ -38,10 +38,10 @@ func (q *queue) add(items []Item) []uint64 {
 
 	ids := make([]uint64, 0, len(items))
 
-	for _, item := range items {
+	for i := range items {
 		q.nextID++
 
-		q.entries = append(q.entries, Entry{ID: q.nextID, Item: item})
+		q.entries = append(q.entries, Entry{ID: q.nextID, Item: items[i]})
 		ids = append(ids, q.nextID)
 	}
 

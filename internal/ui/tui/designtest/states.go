@@ -132,7 +132,7 @@ func ServerState() playback.State {
 func localItem(track *boardTrack) playback.Item {
 	return playback.Item{
 		Source: sources.LocalKey, Ref: "", Title: track.title, Artist: boardArtist, Album: boardAlbum, AlbumRef: "",
-		From: media.Origin{}, Format: media.Format{}, Gain: media.Gain{}, Year: boardYear, Disc: 0,
+		Genre: "", From: media.Origin{}, Format: media.Format{}, Gain: media.Gain{}, Year: boardYear, Disc: 0,
 		Number: 0, TrackCount: 0, Duration: track.length,
 	}
 }
