@@ -71,7 +71,7 @@ func newGoogleSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *So
 
 	acct := googleAccount()
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client())
+	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client(), Endpoints{})
 	require.NoError(t, err)
 
 	return src

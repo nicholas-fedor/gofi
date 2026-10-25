@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
@@ -62,12 +63,13 @@ func findYtdlp() (Ytdlp, error) {
 //
 // Parameters:
 //   - client: the HTTP client a Google account's library is read over.
+//   - ends: where the source reaches Google and the media.
 //
 // Returns:
 //   - func(context.Context, secrets.Store, *accounts.Account) (YouTube, error): builds the
 //     source, failing with [ytdlp.ErrNoYtdlp] when yt-dlp is not installed.
 func connectYouTube(
-	client *http.Client,
+	client *http.Client, ends youtube.Endpoints,
 ) func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error) {
 	return func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error) {
 		runner, err := ytdlp.FindRunner()
@@ -75,7 +77,7 @@ func connectYouTube(
 			return nil, fmt.Errorf("%w (install yt-dlp, then try again)", err)
 		}
 
-		return youtube.Connect(ctx, creds, acct, runner, client)
+		return youtube.Connect(ctx, creds, acct, runner, client, ends)
 	}
 }
 
@@ -100,4 +102,16 @@ func ytdlpVersion(ctx context.Context, opts *options) (string, error) {
 	}
 
 	return version, nil
+}
+
+// youtubeEndpoints returns where the YouTube sources the commands build reach Google and the
+// media: the fakes of a gofi built for the end-to-end tests, or the services' own.
+//
+// Parameters:
+//   - over: the end-to-end overrides.
+//
+// Returns:
+//   - youtube.Endpoints: the endpoints.
+func youtubeEndpoints(over e2eenv.Overrides) youtube.Endpoints {
+	return youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia}
 }

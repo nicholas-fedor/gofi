@@ -88,7 +88,7 @@ func startGoogle(ctx context.Context, opts *options) (*youtube.GoogleLink, error
 		return nil, err
 	}
 
-	link, err := youtube.StartGoogle(ctx, opts.HTTP, id, secret)
+	link, err := youtube.StartGoogle(ctx, opts.HTTP, opts.Overrides.Google, id, secret)
 	if err != nil {
 		return nil, fmt.Errorf("sign in to Google: %w", err)
 	}
@@ -116,7 +116,7 @@ func startGoogleAgain(
 		return startGoogle(ctx, opts)
 	}
 
-	link, err := youtube.StartGoogleAgain(ctx, opts.HTTP, creds, acct)
+	link, err := youtube.StartGoogleAgain(ctx, opts.HTTP, opts.Overrides.Google, creds, acct)
 
 	switch {
 	case err == nil:

@@ -17,5 +17,8 @@ func Read() Overrides {
 		Lastfm:       os.Getenv(LastfmEnv),
 		PlexTV:       os.Getenv(PlexTVEnv),
 		RadioBrowser: os.Getenv(RadioBrowserEnv),
+		Google:       os.Getenv(GoogleEnv),
+		// The tests' fake media server listens on the loopback address over plain http.
+		LoopbackMedia: true,
 	}
 }

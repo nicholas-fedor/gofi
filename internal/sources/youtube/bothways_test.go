@@ -46,7 +46,7 @@ func newBothSource(t *testing.T, yt *ytdlptest.Fake, api *googletest.Fake) *Sour
 
 	acct := bothAccount()
 
-	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client())
+	src, err := Connect(t.Context(), googleStore(t, &acct), &acct, yt.Runner(), api.Client(), Endpoints{})
 	require.NoError(t, err)
 	require.NotNil(t, src.session)
 

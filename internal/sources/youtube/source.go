@@ -49,6 +49,9 @@ type Source struct {
 	key string
 	// login is how the source reaches the account.
 	login Login
+	// ends are where the source reaches Google and the media, which only the end-to-end tests
+	// change.
+	ends Endpoints
 }
 
 var (
@@ -74,7 +77,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 	return &Source{
 		runner: runner, http: client, thumbs: newThumbs(), session: nil, library: newLibrary(), key: key,
 		login: Login{Cookies: nil, Channel: "", Google: false}, where: browsers.System(),
-		cache: newResolveCache(time.Now),
+		cache: newResolveCache(time.Now), ends: Endpoints{Google: "", LoopbackMedia: false},
 		// The buffer is the cap on the warms that resolve at once.
 		slots: make(chan struct{}, warmSlots),
 	}
@@ -92,6 +95,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 //   - acct: the YouTube account.
 //   - runner: runs yt-dlp, from [ytdlp.FindRunner].
 //   - client: the HTTP client, usually [httpx.NewClient].
+//   - ends: where the source reaches Google and the media, the zero Endpoints for their own.
 //
 // Returns:
 //   - *Source: the source.
@@ -100,6 +104,7 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 //     fixes it, such as a missing credential or an unavailable store.
 func Connect(
 	ctx context.Context, creds secrets.Store, acct *accounts.Account, runner *ytdlp.Runner, client *http.Client,
+	ends Endpoints,
 ) (*Source, error) {
 	login, err := LoginOf(acct)
 	if err != nil {
@@ -108,10 +113,10 @@ func Connect(
 
 	src := New(runner, client, acct.Key())
 
-	src.login = login
+	src.login, src.ends = login, ends
 
 	if login.Google {
-		src.session, err = googleSession(ctx, creds, acct, client)
+		src.session, err = googleSession(ctx, creds, acct, client, ends.Google)
 		if err != nil {
 			return nil, fmt.Errorf("connect %s: %w", acct.Name, err)
 		}
@@ -282,13 +287,14 @@ func (s *Source) locked() []string {
 //   - creds: the secrets store, or nil when none could be opened.
 //   - acct: the account.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with Google's paths, or "" for Google.
 //
 // Returns:
 //   - *google.Session: the session, which renews its access token on its first call.
 //   - error: the read's failure, matching [sources.ErrSignIn], or [secrets.ErrUnavailable] for a
 //     nil store.
 func googleSession(
-	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client,
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client, base string,
 ) (*google.Session, error) {
 	if creds == nil {
 		return nil, fmt.Errorf("read the Google sign-in: %w", secrets.ErrUnavailable)
@@ -307,7 +313,7 @@ func googleSession(
 
 	token := google.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
 
-	return google.NewClient(client, values[FieldClientID], values[FieldClientSecret]).Session(&token), nil
+	return google.NewClient(client, base, values[FieldClientID], values[FieldClientSecret]).Session(&token), nil
 }
 
 // signedOut marks a failure that signing in again fixes with [sources.ErrSignIn], so the Sources

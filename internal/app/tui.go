@@ -38,6 +38,7 @@ import (
 func tuiOptions(started *player, stop func()) *tui.Options {
 	sess, srcs, keep, devices, art, log := started.sess, started.srcs, started.keep, started.devices, started.art,
 		started.log
+	over := e2eenv.Read()
 	radio := stations.NewLibrary(sess.Store, keep.favorites.Library)
 
 	return &tui.Options{
@@ -49,9 +50,10 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		Subsonic: subsonic.NewManager(keep.accounts), Jellyfin: jellyfin.NewManager(keep.accounts),
-		Plex: plex.NewManager(keep.accounts, cmp.Or(e2eenv.Read().PlexTV, plex.DefaultTV)),
+		Plex: plex.NewManager(keep.accounts, cmp.Or(over.PlexTV, plex.DefaultTV)),
 		YouTube: youtube.NewManager(keep.accounts, &youtube.ManagerOptions{
 			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.links, Poll: 0,
+			Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 		}),
 		SoundCloud: soundcloud.NewManager(keep.accounts, soundcloud.ListenAddress),
 		Secrets:    keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,

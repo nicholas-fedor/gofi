@@ -71,6 +71,7 @@ type playerSources struct {
 func registerSources(
 	ctx context.Context, sess *session.Session, connector accounts.Connector, log *zerolog.Logger,
 ) *playerSources {
+	over := e2eenv.Read()
 	titles, streams, registry := radio.NewTitles(), radio.NewStreams(), sources.NewRegistry()
 	client := httpx.NewClient()
 
@@ -86,6 +87,7 @@ func registerSources(
 	links := youtube.NewLinkHolder()
 	videos := youtube.Register(ctx, sess.Store, registry, &youtube.RegisterOptions{
 		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
+		Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 	}, log)
 	tracks := soundcloud.Register(ctx, sess.Store, registry, creds, client, log)
 	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
@@ -94,7 +96,7 @@ func registerSources(
 
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links, titles: titles, streams: streams,
-		directory: browser.NewDefault(build.UserAgent(), e2eenv.Read().RadioBrowser), picks: stations.NewPicks(),
+		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
 		conns:     roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks, DB: sess.Store},
 		connector: connector, http: client,
 	}

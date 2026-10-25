@@ -34,7 +34,7 @@ func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 func TestRequestFailuresRedacted(t *testing.T) {
 	t.Parallel()
 
-	client := NewClient(&http.Client{Transport: failingTransport{}}, secrets.New(googletest.ClientID),
+	client := NewClient(&http.Client{Transport: failingTransport{}}, "", secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))
 	ctx := t.Context()
 
@@ -75,7 +75,7 @@ func TestBadAnswers(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	client := NewClient(server.Client(), secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	client := NewClient(server.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 	client.device, client.token, client.api = server.URL+"/device/code", server.URL+"/token", server.URL
 
 	_, err := client.StartDevice(t.Context())

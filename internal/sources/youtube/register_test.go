@@ -105,7 +105,7 @@ func TestRegisterModes(t *testing.T) {
 	_, err = AddCookies(ctx, db, "Browser", browsers.Cookies{Browser: "firefox", Profile: ""})
 	require.NoError(t, err)
 
-	link, err := StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	link, err := StartGoogle(ctx, api.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 	require.NoError(t, err)
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 
@@ -149,7 +149,7 @@ func TestRegisterGoogleSignIn(t *testing.T) {
 	api := googletest.New(t, &googletest.Options{Channel: "nick"})
 	kept := secretstest.NewMemory()
 
-	link, err := StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	link, err := StartGoogle(ctx, api.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 	require.NoError(t, err)
 	require.NoError(t, link.Wait(ctx, time.Millisecond))
 

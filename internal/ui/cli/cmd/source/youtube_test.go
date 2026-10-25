@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source/mocks"
 )
@@ -113,7 +114,7 @@ func TestFindYtdlpMissing(t *testing.T) {
 
 	acct := accounts.Account{ID: 1, Kind: accounts.KindYouTube, Name: "yt"}
 
-	_, err = connectYouTube(nil)(t.Context(), nil, &acct)
+	_, err = connectYouTube(nil, youtube.Endpoints{})(t.Context(), nil, &acct)
 	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 	assert.Contains(t, err.Error(), "install yt-dlp")
 }

@@ -11,7 +11,6 @@ import (
 	"io"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -109,7 +108,7 @@ func addPlex(
 func signInPlex(
 	ctx context.Context, out io.Writer, clientID string, login *plexLogin, opts *options,
 ) (*plex.Link, error) {
-	link, err := plex.StartAuth(ctx, opts.HTTP, cmp.Or(login.TV, e2eenv.Read().PlexTV, plex.DefaultTV), clientID)
+	link, err := plex.StartAuth(ctx, opts.HTTP, cmp.Or(login.TV, opts.Overrides.PlexTV, plex.DefaultTV), clientID)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // plex errors already say what failed.
 	}

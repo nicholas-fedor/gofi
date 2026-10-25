@@ -201,7 +201,7 @@ func (f *Fake) Issued() int {
 }
 
 // URL returns the fake's own address, for a process that reaches it by address, such as a gofi
-// built for the end-to-end tests, which reads it from [google.BaseEnv].
+// built for the end-to-end tests, which reads it from GOFI_E2E_GOOGLE.
 //
 // Returns:
 //   - string: the address, such as http://127.0.0.1:41234.

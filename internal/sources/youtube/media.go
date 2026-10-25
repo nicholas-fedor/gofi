@@ -38,6 +38,8 @@ type media struct {
 	// download that skips extracting the video again, or nil when yt-dlp printed too little to
 	// build it. It holds the signed URL, so it lives in memory as the URL does.
 	info []byte
+	// ends say which media addresses gofi trusts, beside YouTube's own hosts.
+	ends Endpoints
 	// size is the file's size in bytes, or -1 when yt-dlp does not give it.
 	size int64
 	// chunk is the most bytes one request asks for.
@@ -129,7 +131,7 @@ func (m *media) fetchable() bool {
 
 	target, err := url.Parse(m.url)
 
-	return err == nil && target.User == nil && trustedMedia(target)
+	return err == nil && target.User == nil && m.ends.trusts(target)
 }
 
 // name returns the stream name whose extension makes ffmpeg decode it.
@@ -208,6 +210,7 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 	return &media{
 		header: header, url: chosen.URL, formatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,
 		size: size, chunk: chunk, duration: seconds(chosen.Duration), info: downloadInfo(&found, header),
+		ends: s.ends,
 	}, nil
 }
 

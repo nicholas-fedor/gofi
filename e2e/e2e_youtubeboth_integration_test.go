@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
 )
 
@@ -50,7 +50,7 @@ func TestYouTubeBoth(t *testing.T) {
 			return e2e.AddYouTubeGoogle(ctx, sb, passphrase, googletest.ClientID, googletest.ClientSecret,
 				"--cookies-from-browser", "firefox")
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: append(yt.Env(), google.BaseEnv+"="+fake.URL()),
+		Binary: binary, Passphrase: passphrase, Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
 		Width: fullWidth, Height: fullHeight, Keep: false,
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
@@ -137,7 +137,7 @@ func TestEditYouTubeGoogleOn(t *testing.T) {
 
 			return e2e.AddYouTube(ctx, sb, "--cookies-from-browser", "firefox")
 		},
-		Binary: binary, Passphrase: "", Args: nil, Env: append(yt.Env(), google.BaseEnv+"="+fake.URL()),
+		Binary: binary, Passphrase: "", Args: nil, Env: append(yt.Env(), e2eenv.GoogleEnv+"="+fake.URL()),
 		Width: fullWidth, Height: fullHeight, Keep: false,
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)

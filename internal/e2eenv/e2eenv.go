@@ -14,6 +14,12 @@ type Overrides struct {
 	PlexTV string
 	// RadioBrowser is the base URL of a fake radio-browser.info server.
 	RadioBrowser string
+	// Google is the base URL of a fake Google, which serves the sign-in and the YouTube Data API
+	// on Google's paths.
+	Google string
+	// LoopbackMedia lets YouTube fetch media over plain http from the loopback address, where
+	// the tests' fake media server listens. Only the e2e build sets it, always.
+	LoopbackMedia bool
 }
 
 // The variables a gofi built for the end-to-end tests reads.
@@ -26,4 +32,6 @@ const (
 	PlexTVEnv = "GOFI_E2E_PLEX_TV"
 	// RadioBrowserEnv names the base URL of a fake radio-browser.info server.
 	RadioBrowserEnv = "GOFI_E2E_RADIO_BROWSER"
+	// GoogleEnv names the base URL of a fake Google.
+	GoogleEnv = "GOFI_E2E_GOOGLE"
 )

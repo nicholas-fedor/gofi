@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -31,6 +32,9 @@ type options struct {
 	// YouTube builds the source of a YouTube account, such as connectYouTube does, with the
 	// secrets store for a Google account, or nil.
 	YouTube func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error)
+	// Overrides are the fake services a gofi built for the end-to-end tests reaches, and none in
+	// any other build.
+	Overrides e2eenv.Overrides
 }
 
 // newOptions returns the outside world the source commands use: the terminal for questions,
@@ -47,10 +51,11 @@ type options struct {
 func newOptions(cmd *cobra.Command, sess *session.Session) *options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 	client := httpx.NewClient()
+	over := e2eenv.Read()
 
 	return &options{
 		Secrets: openSecrets(sess, ask), Ask: ask, HTTP: client, Ytdlp: findYtdlp,
-		YouTube: connectYouTube(client), Connector: accounts.Connector{},
+		YouTube: connectYouTube(client, youtubeEndpoints(over)), Connector: accounts.Connector{}, Overrides: over,
 	}
 }
 

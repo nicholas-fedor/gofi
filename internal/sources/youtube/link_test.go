@@ -54,7 +54,7 @@ func openDB(t *testing.T) *store.Store {
 func startTestLink(t *testing.T, api *googletest.Fake) *GoogleLink {
 	t.Helper()
 
-	link, err := StartGoogle(t.Context(), api.Client(), secrets.New(" "+googletest.ClientID+" "),
+	link, err := StartGoogle(t.Context(), api.Client(), "", secrets.New(" "+googletest.ClientID+" "),
 		secrets.New(googletest.ClientSecret))
 	require.NoError(t, err)
 
@@ -106,7 +106,7 @@ func TestGoogleLinkAdd(t *testing.T) {
 	found, err := accounts.Find(ctx, db, "yt")
 	require.NoError(t, err)
 
-	src, err := Connect(ctx, creds, &found, ytdlptest.New(t).Runner(), api.Client())
+	src, err := Connect(ctx, creds, &found, ytdlptest.New(t).Runner(), api.Client(), Endpoints{})
 	require.NoError(t, err)
 
 	login := src.Login()
@@ -134,7 +134,7 @@ func TestGoogleLinkAgain(t *testing.T) {
 
 	api.Change(func(opts *googletest.Options) { opts.Channel = "nick's music" })
 
-	again, err := StartGoogleAgain(ctx, api.Client(), creds, &added)
+	again, err := StartGoogleAgain(ctx, api.Client(), "", creds, &added)
 	require.NoError(t, err)
 
 	_, err = again.Relink(ctx, db, creds, &added)
@@ -154,7 +154,7 @@ func TestGoogleLinkAgain(t *testing.T) {
 	cookies := cookieAccount()
 	cookies.ID = 99
 
-	_, err = StartGoogleAgain(ctx, api.Client(), creds, &cookies)
+	_, err = StartGoogleAgain(ctx, api.Client(), "", creds, &cookies)
 	require.ErrorIs(t, err, secrets.ErrNotFound, "an account without a client cannot sign in again")
 }
 
@@ -207,15 +207,15 @@ func TestGoogleLinkFails(t *testing.T) {
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick"})
 
-	_, err := StartGoogle(t.Context(), api.Client(), secrets.New(" "), secrets.New("x"))
+	_, err := StartGoogle(t.Context(), api.Client(), "", secrets.New(" "), secrets.New("x"))
 	require.ErrorIs(t, err, ErrNoClient)
 
-	_, err = StartGoogle(t.Context(), api.Client(), secrets.New("x"), secrets.Secret{})
+	_, err = StartGoogle(t.Context(), api.Client(), "", secrets.New("x"), secrets.Secret{})
 	require.ErrorIs(t, err, ErrNoClient)
 
 	desktop := googletest.New(t, &googletest.Options{Desktop: true})
 
-	_, err = StartGoogle(t.Context(), desktop.Client(), secrets.New(googletest.ClientID),
+	_, err = StartGoogle(t.Context(), desktop.Client(), "", secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))
 	require.ErrorIs(t, err, google.ErrInvalidClient)
 
@@ -281,7 +281,7 @@ func TestNoSecretLeaks(t *testing.T) {
 	} {
 		api := googletest.New(t, &opts)
 
-		link, err := StartGoogle(ctx, api.Client(), secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+		link, err := StartGoogle(ctx, api.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 		if err != nil {
 			failures = append(failures, err)
 

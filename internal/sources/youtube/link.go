@@ -55,20 +55,23 @@ var (
 // Parameters:
 //   - ctx: bounds the call.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with Google's paths, or "" for Google.
 //   - id: the OAuth client ID.
 //   - secret: the OAuth client secret.
 //
 // Returns:
 //   - *GoogleLink: the sign-in, whose code the user enters at [GoogleLink.Page].
 //   - error: [ErrNoClient], [google.ErrInvalidClient], or the call failure.
-func StartGoogle(ctx context.Context, client *http.Client, id, secret secrets.Secret) (*GoogleLink, error) {
+func StartGoogle(
+	ctx context.Context, client *http.Client, base string, id, secret secrets.Secret,
+) (*GoogleLink, error) {
 	if strings.TrimSpace(id.Reveal()) == "" || strings.TrimSpace(secret.Reveal()) == "" {
 		return nil, ErrNoClient
 	}
 
 	id, secret = secrets.New(strings.TrimSpace(id.Reveal())), secrets.New(strings.TrimSpace(secret.Reveal()))
 
-	oauth := google.NewClient(client, id, secret)
+	oauth := google.NewClient(client, base, id, secret)
 
 	device, err := oauth.StartDevice(ctx)
 	if err != nil {
@@ -87,6 +90,7 @@ func StartGoogle(ctx context.Context, client *http.Client, id, secret secrets.Se
 // Parameters:
 //   - ctx: bounds the reads and the call.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with Google's paths, or "" for Google.
 //   - creds: the secrets store with the account's client.
 //   - acct: the account.
 //
@@ -95,7 +99,7 @@ func StartGoogle(ctx context.Context, client *http.Client, id, secret secrets.Se
 //   - error: [secrets.ErrNotFound] for a client the store does not hold, or as [StartGoogle]
 //     returns.
 func StartGoogleAgain(
-	ctx context.Context, client *http.Client, creds secrets.Store, acct *accounts.Account,
+	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
 ) (*GoogleLink, error) {
 	id, err := creds.Get(ctx, secrets.Item(acct.ID, FieldClientID))
 	if err != nil {
@@ -107,7 +111,7 @@ func StartGoogleAgain(
 		return nil, fmt.Errorf("read the OAuth client of %s: %w", acct.Name, err)
 	}
 
-	return StartGoogle(ctx, client, id, secret)
+	return StartGoogle(ctx, client, base, id, secret)
 }
 
 // AddAnonymous records a YouTube source that reads YouTube as an anonymous viewer, and keeps no

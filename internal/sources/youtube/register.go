@@ -41,6 +41,9 @@ type RegisterOptions struct {
 	HTTP *http.Client
 	// Links takes the first source that plays, which plays the links remote commands name.
 	Links *LinkHolder
+	// Endpoints are where the sources reach Google and the media, the zero Endpoints for their
+	// own.
+	Endpoints Endpoints
 }
 
 // kit is what one YouTube source is built with.
@@ -53,6 +56,8 @@ type kit struct {
 	missing error
 	// http is the HTTP client.
 	http *http.Client
+	// ends are where the source reaches Google and the media.
+	ends Endpoints
 }
 
 // Name is what gofi calls a YouTube source named after its kind, and the name a YouTube source
@@ -95,7 +100,7 @@ func Register(
 		log.Warn().Err(missing).Msg("YouTube is off")
 	}
 
-	tools := kit{creds: opts.Creds, runner: runner, missing: missing, http: opts.HTTP}
+	tools := kit{creds: opts.Creds, runner: runner, missing: missing, http: opts.HTTP, ends: opts.Endpoints}
 	conns := make([]Connection, 0, len(all))
 
 	for i := range all {
@@ -124,7 +129,7 @@ func enlist(
 		return Connection{Source: nil, Err: tools.missing, Acct: *acct}
 	}
 
-	src, err := Connect(ctx, tools.creds, acct, tools.runner, tools.http)
+	src, err := Connect(ctx, tools.creds, acct, tools.runner, tools.http, tools.ends)
 	if err != nil {
 		return Connection{Source: nil, Err: err, Acct: *acct}
 	}

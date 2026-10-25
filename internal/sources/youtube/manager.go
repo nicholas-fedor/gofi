@@ -25,6 +25,8 @@ type Manager struct {
 	probe func(ctx context.Context) ytdlp.Toolchain
 	// links takes the first source added while none plays links.
 	links *LinkHolder
+	// ends are where the sources and their sign-ins reach Google and the media.
+	ends Endpoints
 	// poll is how often a Google sign-in checks for approval, or 0 for as often as Google asks.
 	poll time.Duration
 }
@@ -37,6 +39,9 @@ type ManagerOptions struct {
 	Probe func(ctx context.Context) ytdlp.Toolchain
 	// Links takes the first source added while none plays links.
 	Links *LinkHolder
+	// Endpoints are where the sources and their sign-ins reach Google and the media, the zero
+	// Endpoints for their own.
+	Endpoints Endpoints
 	// Poll is how often a Google sign-in checks for approval, or 0 for as often as Google asks.
 	Poll time.Duration
 }
@@ -51,7 +56,9 @@ type ManagerOptions struct {
 // Returns:
 //   - *Manager: the manager.
 func NewManager(accts *accounts.Manager, opts *ManagerOptions) *Manager {
-	return &Manager{accounts: accts, find: opts.Find, probe: opts.Probe, links: opts.Links, poll: opts.Poll}
+	return &Manager{
+		accounts: accts, find: opts.Find, probe: opts.Probe, links: opts.Links, poll: opts.Poll, ends: opts.Endpoints,
+	}
 }
 
 // AddYouTube adds a YouTube source that reads YouTube as an anonymous viewer, named YouTube or
@@ -216,7 +223,7 @@ func (m *Manager) StartYouTube(ctx context.Context, id, secret secrets.Secret) (
 		return nil, err
 	}
 
-	return StartGoogle(ctx, m.accounts.Client(), id, secret)
+	return StartGoogle(ctx, m.accounts.Client(), m.ends.Google, id, secret)
 }
 
 // StartYouTubeAgain starts a new Google sign-in for the source with key, with the OAuth client
@@ -241,7 +248,7 @@ func (m *Manager) StartYouTubeAgain(ctx context.Context, key string) (*GoogleLin
 		return nil, err
 	}
 
-	return StartGoogleAgain(ctx, m.accounts.Client(), creds, &acct)
+	return StartGoogleAgain(ctx, m.accounts.Client(), m.ends.Google, creds, &acct)
 }
 
 // enlist builds the source of a YouTube account as startup does, registers it under the
@@ -257,7 +264,7 @@ func (m *Manager) StartYouTubeAgain(ctx context.Context, key string) (*GoogleLin
 //   - Connection: the account's connection.
 func (m *Manager) enlist(ctx context.Context, acct *accounts.Account, creds secrets.Store) Connection {
 	runner, missing := m.find()
-	tools := kit{creds: creds, runner: runner, missing: missing, http: m.accounts.Client()}
+	tools := kit{creds: creds, runner: runner, missing: missing, http: m.accounts.Client(), ends: m.ends}
 
 	return enlist(ctx, acct, &tools, m.accounts, m.links)
 }

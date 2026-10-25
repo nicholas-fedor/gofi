@@ -47,7 +47,7 @@ func newCookieSource(t *testing.T, yt *ytdlptest.Fake, server *mediaServer) *Sou
 
 	acct := cookieAccount()
 
-	src, err := Connect(t.Context(), nil, &acct, yt.Runner(), newTestSource(t, yt, server).http)
+	src, err := Connect(t.Context(), nil, &acct, yt.Runner(), newTestSource(t, yt, server).http, Endpoints{})
 	require.NoError(t, err)
 
 	return src

@@ -27,7 +27,7 @@ const testPoll = time.Millisecond
 // Returns:
 //   - *Client: the client.
 func newTestClient(fake *googletest.Fake) *Client {
-	return NewClient(fake.Client(), secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+	return NewClient(fake.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 }
 
 // TestDeviceFlow covers the device sign-in: the code shows as Google gives it, a pending check
@@ -62,7 +62,7 @@ func TestDeviceFlow(t *testing.T) {
 
 			client := newTestClient(fake)
 			if tc.secret != "" {
-				client = NewClient(fake.Client(), secrets.New(googletest.ClientID), secrets.New(tc.secret))
+				client = NewClient(fake.Client(), "", secrets.New(googletest.ClientID), secrets.New(tc.secret))
 			}
 
 			device, err := client.StartDevice(t.Context())
@@ -106,7 +106,7 @@ func TestDeviceUnknownClient(t *testing.T) {
 	t.Parallel()
 
 	fake := googletest.New(t, &googletest.Options{})
-	client := NewClient(fake.Client(), secrets.New("typo"), secrets.New(googletest.ClientSecret))
+	client := NewClient(fake.Client(), "", secrets.New("typo"), secrets.New(googletest.ClientSecret))
 
 	_, err := client.StartDevice(t.Context())
 	require.ErrorIs(t, err, ErrInvalidClient)

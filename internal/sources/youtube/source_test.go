@@ -164,14 +164,14 @@ func TestConnect(t *testing.T) {
 
 	anonymous := accounts.Account{ID: 3, Kind: accounts.KindYouTube, Name: "yt", URL: Home}
 
-	src, err := Connect(ctx, nil, &anonymous, runner, http.DefaultClient)
+	src, err := Connect(ctx, nil, &anonymous, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
 	assert.Equal(t, ModeNone, src.Login().Mode())
 	assert.Equal(t, "youtube:3", src.key)
 
 	cookies := cookieAccount()
 
-	src, err = Connect(ctx, nil, &cookies, runner, http.DefaultClient)
+	src, err = Connect(ctx, nil, &cookies, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
 	args, err := src.args()
 	require.NoError(t, err)
@@ -180,22 +180,22 @@ func TestConnect(t *testing.T) {
 	googled := googleAccount()
 	creds := googleStore(t, &googled)
 
-	src, err = Connect(ctx, creds, &googled, runner, http.DefaultClient)
+	src, err = Connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
 	require.NoError(t, err)
 	assert.NotNil(t, src.session)
 
-	_, err = Connect(ctx, nil, &googled, runner, http.DefaultClient)
+	_, err = Connect(ctx, nil, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(googled.ID, FieldRefreshToken)))
 
-	_, err = Connect(ctx, creds, &googled, runner, http.DefaultClient)
+	_, err = Connect(ctx, creds, &googled, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, sources.ErrSignIn)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 
 	unknown := accounts.Account{ID: 4, Kind: accounts.KindYouTube, Name: "yt", Extra: map[string]string{"mode": "x"}}
 
-	_, err = Connect(ctx, nil, &unknown, runner, http.DefaultClient)
+	_, err = Connect(ctx, nil, &unknown, runner, http.DefaultClient, Endpoints{})
 	require.ErrorIs(t, err, ErrBadLogin)
 
 	assert.Equal(t, "1 playlist", playlistCount(1))

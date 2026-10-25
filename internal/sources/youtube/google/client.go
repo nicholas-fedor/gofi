@@ -51,13 +51,15 @@ const (
 // Parameters:
 //   - client: the HTTP client. The client keeps a copy from [httpx.Guard], because its requests
 //     carry the client secret and the tokens.
+//   - base: the base URL of a server with Google's paths, such as the end-to-end tests' fake, or
+//     "" for Google.
 //   - id: the OAuth client ID.
 //   - secret: the OAuth client secret.
 //
 // Returns:
 //   - *Client: the client.
-func NewClient(client *http.Client, id, secret secrets.Secret) *Client {
-	device, token, api := addresses()
+func NewClient(client *http.Client, base string, id, secret secrets.Secret) *Client {
+	device, token, api := addresses(base)
 
 	return &Client{http: httpx.Guard(client), id: id, secret: secret, device: device, token: token, api: api}
 }
