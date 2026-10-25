@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -47,8 +48,8 @@ type player struct {
 func newPlayer(t *testing.T) *player {
 	t.Helper()
 
-	engine := audio.NewEngine(audio.DefaultSampleRate)
-	sink := audiotest.NewSink(engine, audio.DefaultSampleRate, 4096)
+	engine := audio.NewEngine(output.DefaultSampleRate)
+	sink := audiotest.NewSink(engine, output.DefaultSampleRate, 4096)
 
 	registry := sources.NewRegistry()
 	registry.Register(sources.LocalKey, &local.Source{})

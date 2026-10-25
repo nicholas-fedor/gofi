@@ -13,7 +13,7 @@ import (
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -180,9 +180,9 @@ func BoardDirs() dirs.Dirs {
 // BoardOutput returns the output the Playback board shows: a device that names no backend.
 //
 // Returns:
-//   - audio.Device: the output.
-func BoardOutput() audio.Device {
-	return audio.Device{Backend: "", Format: "float32", SampleRate: boardSampleRate}
+//   - output.Device: the output.
+func BoardOutput() output.Device {
+	return output.Device{Backend: "", Format: "float32", SampleRate: boardSampleRate}
 }
 
 // BoardProbe checks the desktop as the Notifications board shows it: the session bus answers,

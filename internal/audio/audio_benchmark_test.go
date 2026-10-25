@@ -11,8 +11,14 @@ import (
 	"github.com/gopxl/beep/v2"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
+
+// bytesPerFrame is the size of one interleaved float32 stereo frame, as a device takes it, which
+// the benchmarks report their throughput in.
+const bytesPerFrame = decode.Channels * 4
 
 // BenchmarkGain measures the gain stage on one chunk of 1,024 frames, the most the engine fills
 // per lock hold on the audio goroutine: unity, which skips the multiply, a steady gain, and a
@@ -63,10 +69,10 @@ func BenchmarkEngineStreamGain(b *testing.B) {
 		gain float64
 	}{{name: "unity", gain: 1}, {name: "steady", gain: 0.44}} {
 		b.Run(tc.name, func(b *testing.B) {
-			track, _ := seqTrack(1, 1<<30, DefaultSampleRate)
+			track, _ := seqTrack(1, 1<<30, output.DefaultSampleRate)
 			track.level.set(tc.gain)
 
-			e := NewEngine(DefaultSampleRate)
+			e := NewEngine(output.DefaultSampleRate)
 			e.Enqueue(track)
 
 			dst := make([][2]float64, 4*chunkFrames)

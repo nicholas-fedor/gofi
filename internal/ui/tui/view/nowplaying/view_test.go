@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -25,8 +25,8 @@ import (
 type beside struct {
 	// report is the scrobbler's latest report.
 	report *scrobble.Report
-	// output is what the audio output plays through.
-	output audio.Device
+	// device is what the audio device plays through.
+	device output.Device
 }
 
 // upNextZone stands in for the caller's zone of an up next entry.
@@ -80,12 +80,12 @@ func boardSource(key string) string {
 
 // nowViewFrom returns what the view reads beside the current track: the audio output, and the
 // scrobbler's report, or a report of nothing linked for nil.
-func nowViewFrom(output audio.Device, report *scrobble.Report) *beside {
+func nowViewFrom(device output.Device, report *scrobble.Report) *beside {
 	if report == nil {
 		report = &scrobble.Report{Stream: "", Services: nil, Entry: 0}
 	}
 
-	return &beside{report: report, output: output}
+	return &beside{report: report, device: device}
 }
 
 // nowViewCanvasFrom draws the view alone on a canvas the size of its panel, with the panel at
@@ -97,7 +97,7 @@ func nowViewCanvasFrom(t *testing.T, width, height int, st *playback.State, from
 	pal := designtest.Palette(t)
 	cv := canvas.New(width, height, pal.Base)
 	item, _ := st.NowPlaying()
-	view := State{Output: from.output, Open: true}
+	view := State{Output: from.device, Open: true}
 	look := Look{
 		Cover: nil, Scrobble: from.report, ServiceName: serviceName, Source: boardSource(item.Source),
 		Zones: &Zones{UpNext: func(id uint64) any { return upNextZone{id: id} }},
@@ -119,10 +119,10 @@ func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.
 
 // nowViewCanvasOn draws the view as nowViewCanvas does, with output in place of the board's
 // audio output and no scrobbling service linked.
-func nowViewCanvasOn(t *testing.T, width, height int, st *playback.State, output audio.Device) *canvas.Canvas {
+func nowViewCanvasOn(t *testing.T, width, height int, st *playback.State, device output.Device) *canvas.Canvas {
 	t.Helper()
 
-	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(output, nil))
+	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(device, nil))
 }
 
 // nowViewRows draws the view as nowViewCanvas does and returns its plain rows.
@@ -247,67 +247,67 @@ func TestNowPlayingViewStates(t *testing.T) {
 	long.Queue[6].Item.Title = strings.Repeat("Man Next Door ", 6)
 
 	st := designtest.NowPlayingState()
-	rateOnly := audio.Device{Backend: "", Format: "float32", SampleRate: 48000}
-	none := audio.Device{Backend: "", Format: "", SampleRate: 0}
+	rateOnly := output.Device{Backend: "", Format: "float32", SampleRate: 48000}
+	none := output.Device{Backend: "", Format: "", SampleRate: 0}
 
 	// tests lists a state and the audio output with the words the view should draw from the info
 	// column, keyed by row.
 	tests := []struct {
 		st     *playback.State
 		wants  map[int]string
-		output audio.Device
+		device output.Device
 		name   string
 	}{
 		{
-			name: "idle", st: &playback.State{Volume: 1}, output: designtest.NowPlayingOutput,
+			name: "idle", st: &playback.State{Volume: 1}, device: designtest.NowPlayingOutput,
 			wants: map[int]string{
 				3: "Nothing playing", 4: "", 5: "Pick something from your library", 7: "", 14: "", 15: "",
 			},
 		},
 		{
-			name: "a queue not started", st: &queued, output: designtest.NowPlayingOutput,
+			name: "a queue not started", st: &queued, device: designtest.NowPlayingOutput,
 			wants: map[int]string{3: "Nothing playing", 7: "", 14: "UP NEXT", 15: "1 Dissolved Girl 6:05", 20: "6 (Exchange) 4:12"},
 		},
 		{
-			name: "a radio station", st: &radio, output: designtest.NowPlayingOutput,
+			name: "a radio station", st: &radio, device: designtest.NowPlayingOutput,
 			wants: map[int]string{
 				3: "Boards of Canada - Roygbiv", 4: "Groove Salad", 5: "", 7: "Source Internet radio",
 				8: "Output ALSA default · 44.1 kHz · float32", 9: "", 14: "",
 			},
 		},
 		{
-			name: "a source the sidebar does not list", st: &unknown, output: designtest.NowPlayingOutput,
+			name: "a source the sidebar does not list", st: &unknown, device: designtest.NowPlayingOutput,
 			wants: map[int]string{7: "Format MP3", 9: "Source Jellyfin"},
 		},
 		{
-			name: "a track without a format", st: &bare, output: designtest.NowPlayingOutput,
+			name: "a track without a format", st: &bare, device: designtest.NowPlayingOutput,
 			wants: map[int]string{
 				7: "ReplayGain album −7.1 dB (peak 0.98)", 8: "Source Navidrome · music.home.lan",
 				9: "Output ALSA default · 44.1 kHz · float32", 10: "",
 			},
 		},
 		{
-			name: "an album of several discs", st: &discs, output: designtest.NowPlayingOutput,
+			name: "an album of several discs", st: &discs, device: designtest.NowPlayingOutput,
 			wants: map[int]string{5: "Mezzanine · 1998 · disc 2 · track 3 of 9"},
 		},
 		{
-			name: "an output that cannot tell its backend", st: &st, output: rateOnly,
+			name: "an output that cannot tell its backend", st: &st, device: rateOnly,
 			wants: map[int]string{10: "Output 48 kHz · float32"},
 		},
 		{
-			name: "no output", st: &st, output: none,
+			name: "no output", st: &st, device: none,
 			wants: map[int]string{9: "Source Navidrome · music.home.lan", 10: ""},
 		},
 		{
-			name: "the last entry", st: &last, output: designtest.NowPlayingOutput,
+			name: "the last entry", st: &last, device: designtest.NowPlayingOutput,
 			wants: map[int]string{3: "All I Need", 14: "", 15: ""},
 		},
 		{
-			name: "a short up next list", st: &short, output: designtest.NowPlayingOutput,
+			name: "a short up next list", st: &short, device: designtest.NowPlayingOutput,
 			wants: map[int]string{15: "1 Sexy Boy 4:58", 17: "3 All I Need 4:28", 18: ""},
 		},
 		{
-			name: "long titles", st: &long, output: designtest.NowPlayingOutput,
+			name: "long titles", st: &long, device: designtest.NowPlayingOutput,
 			wants: map[int]string{
 				3:  "Dissolved Girl Dissolved Girl Dissolved Girl Dissolved…",
 				15: "1 Man Next Door Man Next Door Man Next Door Man… 5:55",
@@ -319,7 +319,7 @@ func TestNowPlayingViewStates(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cv := nowViewCanvasOn(t, nowViewBoardWidth, nowViewBoardHeight, tt.st, tt.output)
+			cv := nowViewCanvasOn(t, nowViewBoardWidth, nowViewBoardHeight, tt.st, tt.device)
 			rows := strings.Split(cv.Plain(), "\n")
 
 			for row, want := range tt.wants {

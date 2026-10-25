@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
@@ -94,7 +94,7 @@ func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) erro
 //   - prefs: the settings, with the default of any not read.
 //   - error: the failure to read them.
 func readPrefs(ctx context.Context, read Settings) (prefs, error) {
-	current := prefs{backend: secrets.BackendKeyring, rate: audio.DefaultSampleRate}
+	current := prefs{backend: secrets.BackendKeyring, rate: output.DefaultSampleRate}
 
 	err := read(ctx, func(ctx context.Context, cfg SettingReader) error {
 		rate, err := cfg.Get(ctx, settings.SampleRateKey)

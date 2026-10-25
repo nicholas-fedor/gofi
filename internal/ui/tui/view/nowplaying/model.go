@@ -3,16 +3,14 @@
 
 package nowplaying
 
-import (
-	"github.com/nicholas-fedor/gofi/internal/audio"
-)
+import "github.com/nicholas-fedor/gofi/internal/audio/output"
 
 // State is the state of the Now playing view, which shows the current track large in the main
 // panel's place.
 type State struct {
 	// Output is what the audio output plays through, which the view's Output row names, or the
 	// zero device when it is not known.
-	Output audio.Device
+	Output output.Device
 	// Open reports whether the view shows in place of the open tab.
 	Open bool
 }

@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -123,24 +123,24 @@ func TestOutput(t *testing.T) {
 	tests := []struct {
 		name   string
 		want   string
-		device audio.Device
+		device output.Device
 	}{
 		{
 			name:   "the now playing board",
-			device: audio.Device{Backend: "ALSA default", Format: "float32", SampleRate: 44100},
+			device: output.Device{Backend: "ALSA default", Format: "float32", SampleRate: 44100},
 			want:   "ALSA default · 44.1 kHz · float32",
 		},
 		{
 			name:   "no backend",
-			device: audio.Device{Backend: "", Format: "float32", SampleRate: 48000},
+			device: output.Device{Backend: "", Format: "float32", SampleRate: 48000},
 			want:   "48 kHz · float32",
 		},
 		{
 			name:   "the null output",
-			device: audio.Device{Backend: "null", Format: "float32", SampleRate: 44100},
+			device: output.Device{Backend: "null", Format: "float32", SampleRate: 44100},
 			want:   "null · 44.1 kHz · float32",
 		},
-		{name: "the zero device", device: audio.Device{Backend: "", Format: "", SampleRate: 0}, want: ""},
+		{name: "the zero device", device: output.Device{Backend: "", Format: "", SampleRate: 0}, want: ""},
 	}
 
 	for _, tt := range tests {

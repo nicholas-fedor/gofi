@@ -1,13 +1,13 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package output
 
 import (
 	"sync"
 )
 
-// frameRing holds the frames a [FollowingOutput] pulled from its source and the device has not
+// frameRing holds the frames a [Following] pulled from its source and the device has not
 // taken yet, as interleaved float32 samples. The pump writes to it and the device's goroutine
 // reads from it, each under the ring's own lock, which neither holds for long.
 type frameRing struct {

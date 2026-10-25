@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package output
 
 import (
 	"errors"
@@ -71,6 +71,20 @@ type Device struct {
 	SampleRate int
 }
 
+// RateFollower is a [FrameSource] whose output rate follows what it plays, such as an [Engine]
+// that plays each track at its own rate. A sink that can change its rate asks after each Stream
+// call whether the source wants another rate. When it does, the sink plays out what it holds,
+// opens the output at that rate, or at the nearest one it can, and says so with SetRate. The
+// source streams silence until then.
+type RateFollower interface {
+	FrameSource
+
+	// WantRate returns the rate the output must switch to before the source streams on, or 0.
+	WantRate() int
+	// SetRate tells the source the rate the output runs at now.
+	SetRate(rate int)
+}
+
 const (
 	// DefaultSampleRate is the output sample rate used when none is configured. Most music is
 	// mastered at 44.1 kHz, so this avoids resampling in the common case.
@@ -79,12 +93,21 @@ const (
 	sampleFormat = "float32"
 )
 
+// The rates an output can follow.
+const (
+	// minFollowRate is the lowest rate a track plays at on its own.
+	minFollowRate = 8000
+	// maxFollowRate is the highest rate a track plays at on its own, the highest PulseAudio
+	// takes.
+	maxFollowRate = 384_000
+)
+
 // ErrDevice is wrapped by the error a sink's Err reports when the audio device fails, such as
 // when it is unplugged or another program holds it.
 var ErrDevice = errors.New("audio device failed")
 
 // The output of every build says what it plays through.
-var _ DeviceSink = (*Output)(nil)
+var _ DeviceSink = (*Fixed)(nil)
 
 // sampleRate returns the configured output rate, or the default.
 func (o *Options) sampleRate() int {
@@ -93,4 +116,27 @@ func (o *Options) sampleRate() int {
 	}
 
 	return DefaultSampleRate
+}
+
+// Playable reports whether a track at a rate plays at it on its own.
+//
+// Parameters:
+//   - rate: the track's rate.
+//
+// Returns:
+//   - bool: true from 8 kHz to 384 kHz.
+func Playable(rate int) bool {
+	return rate >= minFollowRate && rate <= maxFollowRate
+}
+
+// FrameTime returns how long frames last at a rate.
+//
+// Parameters:
+//   - frames: how many frames.
+//   - rate: the rate.
+//
+// Returns:
+//   - [time.Duration]: the time.
+func FrameTime(frames int64, rate int) time.Duration {
+	return time.Duration(frames) * time.Second / time.Duration(rate)
 }

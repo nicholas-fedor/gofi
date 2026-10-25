@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -73,7 +73,7 @@ func StreamEncoding(stream *media.Live) string {
 //
 // Returns:
 //   - string: the known parts joined by [Separator], or "" for the zero device.
-func Output(device audio.Device) string {
+func Output(device output.Device) string {
 	return Join(device.Backend, Rate(device.SampleRate), device.Format)
 }
 

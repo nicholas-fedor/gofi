@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -120,7 +121,7 @@ type modelOptions struct {
 	CoverArt string
 	// Output is what the audio output plays through, which the Now playing view and the
 	// Settings view name. The zero device leaves their rows out.
-	Output audio.Device
+	Output output.Device
 	// Sources are the sources the TUI browses, in display order: the local files first, then
 	// the servers by name. The first one is active at startup.
 	Sources []roster.Source

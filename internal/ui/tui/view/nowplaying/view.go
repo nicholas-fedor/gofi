@@ -6,7 +6,7 @@ package nowplaying
 import (
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -146,7 +146,7 @@ func drawArt(
 //   - look: the source's name and the scrobbler's report the details name.
 //   - pal: the styles to draw with.
 func drawInfo(
-	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, output audio.Device, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, inside *layout.Rect, st *playback.State, device output.Device, look *Look, pal *style.Palette,
 ) {
 	row := inside.Row + infoRow
 
@@ -169,7 +169,7 @@ func drawInfo(
 		infoText(cv, inside, row+i, line.Text, line.Style)
 	}
 
-	details := detailsOf(&item, st.Gain, look.Source, output)
+	details := detailsOf(&item, st.Gain, look.Source, device)
 
 	drawDetails(cv, inside, details, pal)
 	drawScrobble(cv, inside, inside.Row+detailRow+len(details), scrobbleMarks(look.Scrobble, st, look.ServiceName), pal)

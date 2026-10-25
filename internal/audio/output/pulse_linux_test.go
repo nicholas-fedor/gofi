@@ -3,7 +3,7 @@
 
 //go:build linux
 
-package audio
+package output
 
 import (
 	"testing"

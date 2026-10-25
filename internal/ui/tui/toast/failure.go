@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
@@ -109,7 +110,7 @@ func Failure(err error, title string) (head, body string, ok bool) {
 		errors.Is(err, audio.ErrNotCurrent), errors.Is(err, playback.ErrNotFound), errors.Is(err, playback.ErrClosed),
 		errors.Is(err, context.Canceled):
 		return "", "", false
-	case errors.Is(err, audio.ErrDevice):
+	case errors.Is(err, output.ErrDevice):
 		return DeviceTitle, DeviceBody, true
 	case errors.Is(err, decode.ErrNeedsFFmpeg):
 		return FFmpegTitle, FFmpegBody, true

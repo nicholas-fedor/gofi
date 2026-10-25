@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
@@ -104,7 +104,7 @@ type Deps struct {
 	// LogLevel is the level gofi logs at, such as info.
 	LogLevel string
 	// Output is what the audio output plays through.
-	Output audio.Device
+	Output output.Device
 	// Themes are the themes to choose from, in display order.
 	Themes []*theme.Theme
 	// Detected is the terminal's appearance, which auto follows.
@@ -286,7 +286,7 @@ func (s *State) Resize(height int) {
 //
 // Parameters:
 //   - device: the output.
-func (s *State) SetOutput(device audio.Device) {
+func (s *State) SetOutput(device output.Device) {
 	s.deps.Output = device
 }
 

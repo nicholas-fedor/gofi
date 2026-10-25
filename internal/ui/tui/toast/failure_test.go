@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
@@ -47,7 +48,7 @@ func TestFailure(t *testing.T) {
 		{name: "closed", err: fmt.Errorf("play: %w", playback.ErrClosed)},
 		{name: "canceled", err: fmt.Errorf("play: %w", context.Canceled)},
 		{
-			name: "device", err: fmt.Errorf("audio output: %w: busy", audio.ErrDevice),
+			name: "device", err: fmt.Errorf("audio output: %w: busy", output.ErrDevice),
 			title: DeviceTitle, body: DeviceBody,
 		},
 		{
@@ -88,7 +89,7 @@ func TestFail(t *testing.T) {
 	assert.Nil(t, stack.Fail(fmt.Errorf("seek: %w", playback.ErrNothingPlaying), PlayTitle))
 	assert.Empty(t, stack.Shown())
 
-	assert.Nil(t, stack.Fail(fmt.Errorf("audio output: %w: busy", audio.ErrDevice), PlayTitle))
+	assert.Nil(t, stack.Fail(fmt.Errorf("audio output: %w: busy", output.ErrDevice), PlayTitle))
 	assert.Equal(t, []Item{{Title: DeviceTitle, Body: DeviceBody, Kind: Error}}, stack.Shown())
 }
 

@@ -22,6 +22,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -289,7 +290,7 @@ func TestHLSStationReconnects(t *testing.T) {
 func TestHLSThroughFFmpeg(t *testing.T) {
 	t.Parallel()
 
-	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(t.Context(), output.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}
@@ -318,7 +319,7 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 
 			live, ok := dec.Stream.(*decode.Live)
 			require.True(t, ok)
-			assert.Equal(t, audio.DefaultSampleRate, int(dec.Format.SampleRate))
+			assert.Equal(t, output.DefaultSampleRate, int(dec.Format.SampleRate))
 
 			out := make([][2]float64, 4096)
 			heard := false

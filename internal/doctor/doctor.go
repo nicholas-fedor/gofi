@@ -12,21 +12,22 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
-// AudioOpener opens an audio sink. [audio.Open] is the production implementation.
-type AudioOpener func(ctx context.Context, opts audio.Options, src audio.FrameSource) (
-	audio.Sink, error,
+// AudioOpener opens an audio sink. [output.Open] is the production implementation.
+type AudioOpener func(ctx context.Context, opts output.Options, src output.FrameSource) (
+	output.Sink, error,
 )
 
 // follower is an output that says whether it plays each track at its own rate, and what it plays
-// through, as [audio.FollowingOutput] does.
+// through, as [output.Following] does.
 type follower interface {
 	// Follows reports whether the output plays each track at its own rate.
 	Follows() bool
 	// Device returns what the output plays through.
-	Device() audio.Device
+	Device() output.Device
 }
 
 // Check is the result of one check.
@@ -79,7 +80,7 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 	ctx, cancel := context.WithTimeout(ctx, audioTimeout)
 	defer cancel()
 
-	opts := audio.Options{AppName: "gofi", SampleRate: rate, DeviceBuffer: 0, StreamBuffer: 0}
+	opts := output.Options{AppName: "gofi", SampleRate: rate, DeviceBuffer: 0, StreamBuffer: 0}
 
 	sink, err := open(ctx, opts, silence{})
 	if err != nil {
@@ -123,7 +124,7 @@ func CheckAudio(ctx context.Context, open AudioOpener, rate int) Check {
 // Returns:
 //   - Check: the result.
 func CheckFFmpeg(ctx context.Context) Check {
-	ff, err := audio.FindFFmpeg(ctx, audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(ctx, output.DefaultSampleRate)
 	if err != nil {
 		return Check{
 			Err: nil, Name: "ffmpeg", Detail: "",

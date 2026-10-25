@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
 // rateFunc reads the sample rate as the function it is.
@@ -68,7 +68,7 @@ func TestOpenOutputNull(t *testing.T) {
 		follows bool
 		want    int
 	}{
-		{name: "auto", rate: 0, follows: true, want: audio.DefaultSampleRate},
+		{name: "auto", rate: 0, follows: true, want: output.DefaultSampleRate},
 		{name: "fixed", rate: 96000, follows: false, want: 96000},
 	}
 
@@ -79,7 +79,7 @@ func TestOpenOutputNull(t *testing.T) {
 			engine, sink, err := openOutput(t.Context(), "gofi", tt.rate, nullOutputs())
 			require.NoError(t, err)
 
-			assert.IsType(t, &audio.NullOutput{}, sink)
+			assert.IsType(t, &output.Null{}, sink)
 			assert.Equal(t, tt.follows, engine.Follows())
 			assert.Equal(t, tt.want, sink.SampleRate())
 		})

@@ -12,6 +12,7 @@ import (
 	"github.com/gopxl/beep/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
@@ -86,7 +87,7 @@ const chunkFrames = 1024
 // decoded, because it finished while the seek was in flight.
 var ErrNotCurrent = errors.New("track is not current")
 
-var _ FrameSource = (*Engine)(nil)
+var _ output.FrameSource = (*Engine)(nil)
 
 // NewTrack wraps an open decoder for the engine.
 //
@@ -194,7 +195,7 @@ func (e *Engine) Position(buffered int) Position {
 	// The sink can briefly report more buffered frames than were played since the segment
 	// started, so elapsed never goes below the segment offset.
 	heard := max(played-seg.start, 0)
-	elapsed := seg.offset + frameTime(heard, seg.rate)
+	elapsed := seg.offset + output.FrameTime(heard, seg.rate)
 
 	return Position{Track: seg.track, Elapsed: elapsed}
 }
@@ -345,10 +346,10 @@ func (e *Engine) prepare(track *Track) {
 	switch {
 	case !e.follow:
 		track.rate = e.rate
-	case playableRate(native):
+	case output.Playable(native):
 		track.rate = native
 	default:
-		track.rate = DefaultSampleRate
+		track.rate = output.DefaultSampleRate
 	}
 
 	resampleTrack(track)

@@ -8,7 +8,7 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -93,18 +93,18 @@ func (_c *MockDeviceSink_Buffered_Call) RunAndReturn(run func() int) *MockDevice
 }
 
 // Device provides a mock function for the type MockDeviceSink
-func (_mock *MockDeviceSink) Device() audio.Device {
+func (_mock *MockDeviceSink) Device() output.Device {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Device")
 	}
 
-	var r0 audio.Device
-	if returnFunc, ok := ret.Get(0).(func() audio.Device); ok {
+	var r0 output.Device
+	if returnFunc, ok := ret.Get(0).(func() output.Device); ok {
 		r0 = returnFunc()
 	} else {
-		r0 = ret.Get(0).(audio.Device)
+		r0 = ret.Get(0).(output.Device)
 	}
 	return r0
 }
@@ -126,12 +126,12 @@ func (_c *MockDeviceSink_Device_Call) Run(run func()) *MockDeviceSink_Device_Cal
 	return _c
 }
 
-func (_c *MockDeviceSink_Device_Call) Return(device audio.Device) *MockDeviceSink_Device_Call {
+func (_c *MockDeviceSink_Device_Call) Return(device output.Device) *MockDeviceSink_Device_Call {
 	_c.Call.Return(device)
 	return _c
 }
 
-func (_c *MockDeviceSink_Device_Call) RunAndReturn(run func() audio.Device) *MockDeviceSink_Device_Call {
+func (_c *MockDeviceSink_Device_Call) RunAndReturn(run func() output.Device) *MockDeviceSink_Device_Call {
 	_c.Call.Return(run)
 	return _c
 }

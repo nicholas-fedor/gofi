@@ -10,6 +10,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
@@ -194,7 +195,7 @@ type Options struct {
 	Connections roster.Connections
 	// Output is what the audio output plays through, which the Now playing view and the
 	// Settings view name.
-	Output audio.Device
+	Output output.Device
 }
 
 // The art cache loads the covers, the radio-browser.info client finds the stations, the picks

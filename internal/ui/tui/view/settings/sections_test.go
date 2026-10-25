@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -223,13 +223,13 @@ func TestPlaybackLines(t *testing.T) {
 	assert.Equal(t, menuAct(settings.SampleRateKey), lines[2].act)
 	assert.Equal(t, "44.1 kHz · float32", lines[5].value.text)
 
-	state.SetOutput(audio.Device{Backend: "PipeWire", Format: "float32", SampleRate: 192_000})
+	state.SetOutput(output.Device{Backend: "PipeWire", Format: "float32", SampleRate: 192_000})
 	assert.Equal(t, "PipeWire · 192 kHz · float32", state.playbackLines()[5].value.text, "the rate in use now")
 	assert.Equal(t, 2, lines[10].value.chosen, "album")
 	assert.Equal(t, "−6.0 dB", lines[19].value.text)
 	assert.Equal(t, "For tracks without ReplayGain data, from −15 to +15 dB.", lines[20].label)
 
-	state.deps.Output = audio.Device{Backend: "", Format: "", SampleRate: 0}
+	state.deps.Output = output.Device{Backend: "", Format: "", SampleRate: 0}
 	assert.Equal(t, valueNone, state.playbackLines()[5].value.kind, "no device names no output")
 }
 

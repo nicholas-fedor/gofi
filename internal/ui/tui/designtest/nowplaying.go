@@ -4,7 +4,7 @@
 package designtest
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -33,7 +33,7 @@ const (
 
 // NowPlayingOutput is the audio output of the Now playing board: ALSA's default device at
 // 44.1 kHz, sent float32 samples.
-var NowPlayingOutput = audio.Device{Backend: "ALSA default", Format: "float32", SampleRate: nowPlayingRate}
+var NowPlayingOutput = output.Device{Backend: "ALSA default", Format: "float32", SampleRate: nowPlayingRate}
 
 // NowPlayingState returns the playback state of the Now playing board: the server state with
 // Dissolved Girl, track 6 of the 11 on Mezzanine, as a 16-bit FLAC at 44.1 kHz and 1,011 kbps,

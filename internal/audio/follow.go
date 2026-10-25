@@ -5,33 +5,11 @@ package audio
 
 import (
 	"sync"
-	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
-// RateFollower is a [FrameSource] whose output rate follows what it plays, such as an [Engine]
-// that plays each track at its own rate. A sink that can change its rate asks after each Stream
-// call whether the source wants another rate. When it does, the sink plays out what it holds,
-// opens the output at that rate, or at the nearest one it can, and says so with SetRate. The
-// source streams silence until then.
-type RateFollower interface {
-	FrameSource
-
-	// WantRate returns the rate the output must switch to before the source streams on, or 0.
-	WantRate() int
-	// SetRate tells the source the rate the output runs at now.
-	SetRate(rate int)
-}
-
-// The rates an output can follow.
-const (
-	// minFollowRate is the lowest rate a track plays at on its own.
-	minFollowRate = 8000
-	// maxFollowRate is the highest rate a track plays at on its own, the highest PulseAudio
-	// takes.
-	maxFollowRate = 384_000
-)
-
-var _ RateFollower = (*Engine)(nil)
+var _ output.RateFollower = (*Engine)(nil)
 
 // NewFollowingEngine returns an idle engine that plays each track at its own rate, for a sink
 // that switches the output's rate between tracks. A track at a rate outside 8 kHz to 384 kHz
@@ -133,17 +111,6 @@ func (e *Engine) wantLocked() {
 	}
 }
 
-// playableRate reports whether a track at a rate plays at it on its own.
-//
-// Parameters:
-//   - rate: the track's rate.
-//
-// Returns:
-//   - bool: true from 8 kHz to 384 kHz.
-func playableRate(rate int) bool {
-	return rate >= minFollowRate && rate <= maxFollowRate
-}
-
 // rateOf returns the rate a track plays at.
 //
 // Parameters:
@@ -157,16 +124,4 @@ func rateOf(track *Track) int {
 	}
 
 	return track.rate
-}
-
-// frameTime returns how long frames last at a rate.
-//
-// Parameters:
-//   - frames: how many frames.
-//   - rate: the rate.
-//
-// Returns:
-//   - [time.Duration]: the time.
-func frameTime(frames int64, rate int) time.Duration {
-	return time.Duration(frames) * time.Second / time.Duration(rate)
 }

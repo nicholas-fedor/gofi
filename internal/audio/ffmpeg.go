@@ -21,6 +21,7 @@ import (
 	"github.com/gopxl/beep/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
 // FFmpeg decodes the formats gofi has no native decoder for by running ffmpeg, which turns
@@ -120,8 +121,8 @@ func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rat
 	}
 
 	if stream.rate == 0 {
-		stream.rate = DefaultSampleRate
-		if playableRate(rate) {
+		stream.rate = output.DefaultSampleRate
+		if output.Playable(rate) {
 			stream.rate = rate
 		}
 	}
@@ -151,7 +152,8 @@ func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rat
 		Stream:   stream,
 		Warnings: nil,
 		Format: beep.Format{
-			SampleRate: beep.SampleRate(stream.rate), NumChannels: channels, Precision: frameBytes / channels,
+			SampleRate: beep.SampleRate(stream.rate), NumChannels: decode.Channels,
+			Precision: frameBytes / decode.Channels,
 		},
 		Frames:   stream.frames,
 		Seekable: stream.path != "" && stream.frames > 0,
@@ -223,7 +225,7 @@ func (f *FFmpeg) hasSoxr(ctx context.Context) bool {
 
 	cmd := f.command(ctx,
 		"-hide_banner", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-		"-t", "0.01", "-af", resampleFilter(DefaultSampleRate), "-f", "null", "-")
+		"-t", "0.01", "-af", resampleFilter(output.DefaultSampleRate), "-f", "null", "-")
 
 	return cmd.Run() == nil
 }

@@ -16,6 +16,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -85,12 +86,12 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	}
 
 	if rate <= 0 {
-		rate = audio.DefaultSampleRate
+		rate = output.DefaultSampleRate
 	}
 
 	engine := audio.NewEngine(rate)
 
-	sink, err := audio.Open(ctx, audio.Options{
+	sink, err := output.Open(ctx, output.Options{
 		AppName:      "gofi",
 		SampleRate:   rate,
 		DeviceBuffer: 0,

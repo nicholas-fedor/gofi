@@ -1,10 +1,8 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package audio turns decoded tracks into sound.
-//
-// The output stage is a [Sink]: a single float32 stereo device stream that is opened once per
-// process and pulls frames from a [FrameSource]. The sink is driven only by the playback
-// controller, and the frame source runs on the sink's read goroutine, so frame sources follow the
-// audio thread rules in AGENTS.md.
+// Package audio turns decoded tracks into the frames an output plays. Its [Engine] streams the
+// current track, enqueues the next one for gapless playback, applies ReplayGain with a short ramp,
+// and plays each track at its own rate for an output that follows the rates, or resampled to the
+// one rate an output keeps.
 package audio

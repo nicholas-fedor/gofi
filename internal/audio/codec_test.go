@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -38,7 +39,7 @@ func TestNative(t *testing.T) {
 func TestDecoderFor(t *testing.T) {
 	t.Parallel()
 
-	ff := &FFmpeg{path: "/usr/bin/ffmpeg", rate: DefaultSampleRate}
+	ff := &FFmpeg{path: "/usr/bin/ffmpeg", rate: output.DefaultSampleRate}
 
 	tests := []struct {
 		// label is the codec label.

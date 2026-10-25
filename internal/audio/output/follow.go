@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package output
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// deviceStream is one stream of the output device at one rate, which a [FollowingOutput] plays
+// deviceStream is one stream of the output device at one rate, which a [Following] plays
 // through and replaces to change rates.
 type deviceStream interface {
 	// Rate returns the rate the stream runs at, which the device may have chosen.
@@ -32,11 +32,11 @@ type deviceStream interface {
 // interleaved float32 samples, from the device's own goroutine.
 type deviceOpener func(rate int, fill func(samples []float32)) (deviceStream, error)
 
-// FollowingOutput is the [Sink] that follows its source's rate, such as an engine that plays
+// Following is the [Sink] that follows its source's rate, such as an engine that plays
 // each track at its own rate. A pump goroutine pulls frames from the source into a ring that the
 // device stream drains, as a device player does. When the source asks for another rate, the pump
 // lets the device play what it holds, then opens a stream at that rate.
-type FollowingOutput struct {
+type Following struct {
 	// stream is the device stream, which only the pump touches once it runs.
 	stream deviceStream
 	// src is the frame source.
@@ -87,7 +87,7 @@ const (
 // such as a system without PulseAudio or PipeWire.
 var ErrNoFollowing = errors.New("no output that follows the tracks' rates")
 
-var _ DeviceSink = (*FollowingOutput)(nil)
+var _ DeviceSink = (*Following)(nil)
 
 // newFollowingOutput opens the first device stream at the options' rate and starts the pump,
 // paused, until ctx ends.
@@ -101,11 +101,11 @@ var _ DeviceSink = (*FollowingOutput)(nil)
 //   - release: closes the device connection once the pump stops.
 //
 // Returns:
-//   - *FollowingOutput: the sink.
+//   - *Following: the sink.
 //   - error: the failure opening the first stream.
 func newFollowingOutput(
 	ctx context.Context, opts *Options, src FrameSource, open deviceOpener, backend string, release func(),
-) (*FollowingOutput, error) {
+) (*Following, error) {
 	buffer := opts.StreamBuffer
 	if buffer <= 0 {
 		buffer = followBuffer
@@ -117,7 +117,7 @@ func newFollowingOutput(
 		follower = rates
 	}
 
-	out := &FollowingOutput{
+	out := &Following{
 		stream: nil, src: src, follower: follower, failure: nil, open: open, release: release,
 		ring:    newFrameRing(framesIn(buffer, maxFollowRate)),
 		wake:    make(chan struct{}, 1),
@@ -144,7 +144,7 @@ func newFollowingOutput(
 //
 // Returns:
 //   - int: the frames.
-func (s *FollowingOutput) Buffered() int {
+func (s *Following) Buffered() int {
 	return s.ring.len()
 }
 
@@ -153,7 +153,7 @@ func (s *FollowingOutput) Buffered() int {
 //
 // Returns:
 //   - Device: the device.
-func (s *FollowingOutput) Device() Device {
+func (s *Following) Device() Device {
 	return Device{Backend: s.backend, Format: sampleFormat, SampleRate: s.SampleRate()}
 }
 
@@ -161,7 +161,7 @@ func (s *FollowingOutput) Device() Device {
 //
 // Returns:
 //   - error: the failure, or nil.
-func (s *FollowingOutput) Err() error {
+func (s *Following) Err() error {
 	s.errMu.Lock()
 	defer s.errMu.Unlock()
 
@@ -178,7 +178,7 @@ func (s *FollowingOutput) Err() error {
 //
 // Parameters:
 //   - fn: runs between the discard and the next pull.
-func (s *FollowingOutput) Flush(fn func()) {
+func (s *Following) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -191,17 +191,17 @@ func (s *FollowingOutput) Flush(fn func()) {
 //
 // Returns:
 //   - bool: always true.
-func (*FollowingOutput) Follows() bool {
+func (*Following) Follows() bool {
 	return true
 }
 
 // Pause stops the device playing the ring's frames, which stay for the next Play.
-func (s *FollowingOutput) Pause() {
+func (s *Following) Pause() {
 	s.playing.Store(false)
 }
 
 // Play starts or resumes the device playing the ring's frames.
-func (s *FollowingOutput) Play() {
+func (s *Following) Play() {
 	s.playing.Store(true)
 	s.poke()
 }
@@ -210,7 +210,7 @@ func (s *FollowingOutput) Play() {
 //
 // Returns:
 //   - int: the rate in frames per second.
-func (s *FollowingOutput) SampleRate() int {
+func (s *Following) SampleRate() int {
 	return int(s.rate.Load())
 }
 
@@ -219,7 +219,7 @@ func (s *FollowingOutput) SampleRate() int {
 //
 // Parameters:
 //   - volume: the gain, where 1 is unity.
-func (s *FollowingOutput) SetVolume(volume float64) {
+func (s *Following) SetVolume(volume float64) {
 	if !(volume > 0) || math.IsInf(volume, 1) {
 		volume = 0
 	}
@@ -231,7 +231,7 @@ func (s *FollowingOutput) SetVolume(volume float64) {
 //
 // Parameters:
 //   - err: the failure.
-func (s *FollowingOutput) fail(err error) {
+func (s *Following) fail(err error) {
 	s.errMu.Lock()
 	defer s.errMu.Unlock()
 
@@ -245,7 +245,7 @@ func (s *FollowingOutput) fail(err error) {
 //
 // Returns:
 //   - int: the rate the source asks the output to switch to, or 0.
-func (s *FollowingOutput) fill() int {
+func (s *Following) fill() int {
 	for s.playing.Load() {
 		count := min(s.ring.room(), followChunk)
 		if count == 0 {
@@ -279,7 +279,7 @@ func (s *FollowingOutput) fill() int {
 //
 // Returns:
 //   - func([]float32): the callback.
-func (s *FollowingOutput) newFill() func(samples []float32) {
+func (s *Following) newFill() func(samples []float32) {
 	gain := math.Float64frombits(s.volume.Load())
 
 	return func(samples []float32) {
@@ -299,7 +299,7 @@ func (s *FollowingOutput) newFill() func(samples []float32) {
 }
 
 // poke wakes the pump without waiting.
-func (s *FollowingOutput) poke() {
+func (s *Following) poke() {
 	select {
 	case s.wake <- struct{}{}:
 	default:
@@ -310,7 +310,7 @@ func (s *FollowingOutput) poke() {
 //
 // Parameters:
 //   - ctx: the lifetime of the pump.
-func (s *FollowingOutput) run(ctx context.Context) {
+func (s *Following) run(ctx context.Context) {
 	ticker := time.NewTicker(followTick)
 
 	defer ticker.Stop()
@@ -338,7 +338,7 @@ func (s *FollowingOutput) run(ctx context.Context) {
 }
 
 // shutdown closes the device stream and the connection.
-func (s *FollowingOutput) shutdown() {
+func (s *Following) shutdown() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -355,7 +355,7 @@ func (s *FollowingOutput) shutdown() {
 // Parameters:
 //   - ctx: ends the wait for the ring to drain.
 //   - tick: wakes the wait while nothing else does.
-func (s *FollowingOutput) switchRate(ctx context.Context, tick <-chan time.Time) {
+func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
 	for s.ring.len() > 0 {
 		select {
 		case <-ctx.Done():
@@ -406,7 +406,7 @@ func (s *FollowingOutput) switchRate(ctx context.Context, tick <-chan time.Time)
 //
 // Parameters:
 //   - stream: the new stream.
-func (s *FollowingOutput) use(stream deviceStream) {
+func (s *Following) use(stream deviceStream) {
 	s.stream = stream
 	s.rate.Store(int64(stream.Rate()))
 	s.ring.reset(framesIn(s.buffer, stream.Rate()))
@@ -420,7 +420,7 @@ func (s *FollowingOutput) use(stream deviceStream) {
 //
 // Returns:
 //   - int: the rate, or 0 when the source asks for none or follows no rate.
-func (s *FollowingOutput) wantRate() int {
+func (s *Following) wantRate() int {
 	if s.follower == nil {
 		return 0
 	}

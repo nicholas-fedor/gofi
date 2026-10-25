@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -26,7 +26,7 @@ import (
 )
 
 // testOutput is the audio output the tests of New hand the model.
-var testOutput = audio.Device{Backend: "null", Format: "float32", SampleRate: 48000}
+var testOutput = output.Device{Backend: "null", Format: "float32", SampleRate: 48000}
 
 // sessionOptions returns the options of a TUI over a session: its settings, its store, its
 // directories, an indexer and a stations library over it, and no accounts.

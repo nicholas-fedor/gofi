@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 )
@@ -19,12 +19,12 @@ import (
 func TestNewView(t *testing.T) {
 	t.Parallel()
 
-	output := audio.Device{Backend: "null", Format: "float32", SampleRate: 44100}
-	vw := newView(&modelOptions{Output: output})
+	device := output.Device{Backend: "null", Format: "float32", SampleRate: 44100}
+	vw := newView(&modelOptions{Output: device})
 
 	assert.Equal(t, tabAlbums, vw.tab)
 	assert.Equal(t, newSortMenu(), vw.sort)
-	assert.Equal(t, nowplaying.State{Output: output, Open: false}, vw.nowPlaying)
+	assert.Equal(t, nowplaying.State{Output: device, Open: false}, vw.nowPlaying)
 	assert.Equal(t, player.UpNextScroll{}, vw.upNext)
 	assert.Nil(t, vw.queue)
 	assert.Nil(t, vw.artists)

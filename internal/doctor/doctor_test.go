@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
 // Device errors the fake audio openers return.
@@ -39,9 +40,9 @@ func (followingSink) Follows() bool { return true }
 // Device names the sound system.
 //
 // Returns:
-//   - audio.Device: PipeWire at the sink's rate.
-func (f followingSink) Device() audio.Device {
-	return audio.Device{Backend: "PipeWire", Format: "float32", SampleRate: f.SampleRate()}
+//   - output.Device: PipeWire at the sink's rate.
+func (f followingSink) Device() output.Device {
+	return output.Device{Backend: "PipeWire", Format: "float32", SampleRate: f.SampleRate()}
 }
 
 // TestCheckAudioAuto covers the audio check for auto through an output that plays each track at
@@ -51,10 +52,10 @@ func TestCheckAudioAuto(t *testing.T) {
 
 	var asked int
 
-	open := func(_ context.Context, opts audio.Options, src audio.FrameSource) (audio.Sink, error) {
+	open := func(_ context.Context, opts output.Options, src output.FrameSource) (output.Sink, error) {
 		asked = opts.SampleRate
 
-		return followingSink{Sink: audiotest.NewSink(src, audio.DefaultSampleRate, 10)}, nil
+		return followingSink{Sink: audiotest.NewSink(src, output.DefaultSampleRate, 10)}, nil
 	}
 
 	check := CheckAudio(t.Context(), open, 0)
@@ -78,8 +79,8 @@ func TestCheckAudio(t *testing.T) {
 	}{
 		{
 			name: "device works",
-			open: func(_ context.Context, opts audio.Options, src audio.FrameSource) (
-				audio.Sink, error,
+			open: func(_ context.Context, opts output.Options, src output.FrameSource) (
+				output.Sink, error,
 			) {
 				return audiotest.NewSink(src, opts.SampleRate, 10), nil
 			},
@@ -87,15 +88,15 @@ func TestCheckAudio(t *testing.T) {
 		},
 		{
 			name: "device does not open",
-			open: func(context.Context, audio.Options, audio.FrameSource) (audio.Sink, error) {
+			open: func(context.Context, output.Options, output.FrameSource) (output.Sink, error) {
 				return nil, errBusy
 			},
 			wantErr: errBusy,
 		},
 		{
 			name: "device fails while playing",
-			open: func(_ context.Context, opts audio.Options, src audio.FrameSource) (
-				audio.Sink, error,
+			open: func(_ context.Context, opts output.Options, src output.FrameSource) (
+				output.Sink, error,
 			) {
 				sink := audiotest.NewSink(src, opts.SampleRate, 10)
 				sink.SetErr(errLost)
@@ -166,7 +167,7 @@ func TestReportWarn(t *testing.T) {
 // TestCheckFFmpeg covers ffmpeg found on the PATH, and a warning when it is missing. It sets the
 // environment, so it does not run in parallel.
 func TestCheckFFmpeg(t *testing.T) {
-	if _, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate); err == nil {
+	if _, err := audio.FindFFmpeg(t.Context(), output.DefaultSampleRate); err == nil {
 		check := CheckFFmpeg(t.Context())
 		require.NoError(t, check.Err)
 		assert.NotEmpty(t, check.Detail)

@@ -81,7 +81,7 @@ Code called from the sink's read goroutine (the `audio.Engine` and everything be
 - Signal outward only with a non-blocking send on a 1-slot channel.
 - Never return a non-EOF error to oto or a device stream, because it closes the player for good. On failure, emit silence and report through the signal path.
 
-The output opens once per process. With `audio.sample_rate` on `auto`, Linux plays through `audio.FollowingOutput`, which speaks the PulseAudio protocol (PulseAudio or PipeWire) through `jfreymuth/pulse`. Each track plays at its own rate, and the output reopens its device stream between tracks at different rates, inside the audio package, so the controller never sees the switch. Elsewhere, and with a fixed rate, the oto context opens once at that rate, and tracks at another rate are resampled through a band-limited filter.
+The output opens once per process. With `audio.sample_rate` on `auto`, Linux plays through `output.Following`, which speaks the PulseAudio protocol (PulseAudio or PipeWire) through `jfreymuth/pulse`. Each track plays at its own rate, and the output reopens its device stream between tracks at different rates, inside the audio package, so the controller never sees the switch. Elsewhere, and with a fixed rate, the oto context opens once at that rate, and tracks at another rate are resampled through a band-limited filter.
 
 ### 8. No cgo, and `os/exec` Only for ffmpeg and yt-dlp
 

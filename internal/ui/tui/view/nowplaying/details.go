@@ -4,7 +4,7 @@
 package nowplaying
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -48,7 +48,7 @@ const (
 //
 // Returns:
 //   - []detail: the details, in display order.
-func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, device audio.Device) []detail {
+func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, device output.Device) []detail {
 	var details []detail
 
 	if encoding := format.Encoding(item.Format); encoding != "" {
@@ -63,8 +63,8 @@ func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, de
 
 	details = append(details, detail{label: SourceLabel, value: source, note: ""})
 
-	if output := format.Output(device); output != "" {
-		details = append(details, detail{label: OutputLabel, value: output, note: ""})
+	if label := format.Output(device); label != "" {
+		details = append(details, detail{label: OutputLabel, value: label, note: ""})
 	}
 
 	return details

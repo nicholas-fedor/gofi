@@ -22,6 +22,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -352,7 +353,7 @@ func TestFFmpegOwnRate(t *testing.T) {
 
 	piped, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), "", 0)
 	require.NoError(t, err)
-	assert.Equal(t, DefaultSampleRate, int(piped.Format.SampleRate))
+	assert.Equal(t, output.DefaultSampleRate, int(piped.Format.SampleRate))
 	require.NoError(t, piped.Stream.Close())
 }
 
@@ -374,7 +375,7 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	for hint, want := range map[int]int{96_000: 96_000, 0: DefaultSampleRate} {
+	for hint, want := range map[int]int{96_000: 96_000, 0: output.DefaultSampleRate} {
 		dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), "", hint)
 		require.NoError(t, err)
 		assert.Equal(t, want, int(dec.Format.SampleRate), "hint %d", hint)

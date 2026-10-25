@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -131,7 +132,7 @@ func TestRegistryOpenFFmpeg(t *testing.T) {
 	_, err := registry.Open(t.Context(), &item)
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 
-	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(t.Context(), output.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}

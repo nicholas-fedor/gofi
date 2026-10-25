@@ -6,16 +6,16 @@ package audiotest
 import (
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
-// Sink is a fake [audio.Sink] driven by the test instead of a device clock.
+// Sink is a fake [output.Sink] driven by the test instead of a device clock.
 //
 // Like a real device stream it reads ahead of playback: every Advance first tops up a read-ahead
 // buffer of a fixed number of frames from the source, then plays frames out of that buffer.
 // Buffered therefore reports realistic values for position math.
 type Sink struct {
-	src     audio.FrameSource
+	src     output.FrameSource
 	err     error
 	buf     [][2]float64
 	scratch [][2]float64
@@ -27,7 +27,7 @@ type Sink struct {
 	playing bool
 }
 
-var _ audio.Sink = (*Sink)(nil)
+var _ output.Sink = (*Sink)(nil)
 
 // NewSink returns a paused fake sink.
 //
@@ -38,7 +38,7 @@ var _ audio.Sink = (*Sink)(nil)
 //
 // Returns:
 //   - The fake sink.
-func NewSink(src audio.FrameSource, rate, ahead int) *Sink {
+func NewSink(src output.FrameSource, rate, ahead int) *Sink {
 	return &Sink{
 		src:     src,
 		err:     nil,

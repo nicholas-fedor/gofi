@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/doctor/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -63,11 +63,11 @@ func TestRun(t *testing.T) {
 			keyring: secrets.ErrUnavailable, wantProbed: false, wantLines: []string{"not used"},
 		},
 		{
-			name: "settings not read", read: failing, wantRate: audio.DefaultSampleRate, wantProbed: true,
+			name: "settings not read", read: failing, wantRate: output.DefaultSampleRate, wantProbed: true,
 			wantLines: []string{"warn  settings", errNoDatabase.Error()},
 		},
 		{
-			name: "rate not a number", read: reading("fast", secrets.BackendFile), wantRate: audio.DefaultSampleRate,
+			name: "rate not a number", read: reading("fast", secrets.BackendFile), wantRate: output.DefaultSampleRate,
 			wantProbed: true, wantLines: []string{"warn  settings", "audio.sample_rate"},
 		},
 	}
@@ -83,7 +83,7 @@ func TestRun(t *testing.T) {
 			)
 
 			probes := &Probes{
-				Audio: func(_ context.Context, opts audio.Options, src audio.FrameSource) (audio.Sink, error) {
+				Audio: func(_ context.Context, opts output.Options, src output.FrameSource) (output.Sink, error) {
 					rate.Store(int64(opts.SampleRate))
 
 					return audiotest.NewSink(src, opts.SampleRate, 10), nil

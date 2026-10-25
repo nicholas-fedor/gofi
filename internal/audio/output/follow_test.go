@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package output
 
 import (
 	"context"
@@ -15,6 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+// cdRate is the rate the outputs open at.
+const cdRate = 44_100
 
 // fakeStream is a device stream that the test drives as the device would.
 type fakeStream struct {
@@ -164,8 +167,8 @@ func (d *fakeDevice) release() {
 //   - rate: the first rate.
 //
 // Returns:
-//   - *FollowingOutput: the output.
-func openFake(ctx context.Context, t *testing.T, device *fakeDevice, src FrameSource, rate int) *FollowingOutput {
+//   - *Following: the output.
+func openFake(ctx context.Context, t *testing.T, device *fakeDevice, src FrameSource, rate int) *Following {
 	t.Helper()
 
 	opts := Options{AppName: "gofi", SampleRate: rate, DeviceBuffer: 0, StreamBuffer: 10 * time.Millisecond}
@@ -189,158 +192,6 @@ func take(device *fakeDevice, frames int) []float32 {
 	device.last().fill(samples)
 
 	return samples
-}
-
-// TestFollowingOutputPlays covers the frames reaching the device in order while the output
-// plays, silence while it is paused with the frames kept, and the ring's frames counted as
-// buffered.
-func TestFollowingOutputPlays(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		ctx, cancel := context.WithCancel(t.Context())
-		defer cancel()
-
-		device := &fakeDevice{refuse: nil, streams: nil, mu: sync.Mutex{}, released: false}
-		engine := NewFollowingEngine(cdRate)
-		track, _ := seqTrack(1, cdRate, cdRate)
-		out := openFake(ctx, t, device, engine, cdRate)
-
-		out.Flush(func() { engine.Load(track, 0) })
-
-		assert.Equal(t, make([]float32, 8), take(device, 4), "a paused output plays silence")
-
-		out.Play()
-		synctest.Wait()
-
-		assert.Equal(t, framesIn(10*time.Millisecond, cdRate), out.Buffered(), "the ring fills")
-
-		samples := take(device, 3)
-		assert.Equal(t, []float32{0, 1, 1, 1, 2, 1}, samples)
-
-		out.Pause()
-		assert.Equal(t, make([]float32, 4), take(device, 2))
-
-		out.Play()
-		assert.Equal(t, []float32{3, 1}, take(device, 1), "the frames kept play on")
-
-		assert.Equal(t, Device{Backend: "fake", Format: sampleFormat, SampleRate: cdRate}, out.Device())
-	})
-}
-
-// TestFollowingOutputSwitchesRate covers a track at another rate after the current one: the
-// device plays the first track out, the old stream stops and closes, and the next track plays
-// through a stream at its own rate.
-func TestFollowingOutputSwitchesRate(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		ctx, cancel := context.WithCancel(t.Context())
-		defer cancel()
-
-		device := &fakeDevice{refuse: nil, streams: nil, mu: sync.Mutex{}, released: false}
-		engine := NewFollowingEngine(cdRate)
-		first, _ := seqTrack(1, 100, cdRate)
-		second, _ := seqTrack(2, hiRate, hiRate)
-		out := openFake(ctx, t, device, engine, cdRate)
-
-		out.Flush(func() { engine.Load(first, 0) })
-		engine.Enqueue(second)
-		out.Play()
-
-		old := device.last()
-
-		for range 20 {
-			take(device, 100)
-			synctest.Wait()
-		}
-
-		time.Sleep(time.Second)
-		synctest.Wait()
-
-		require.Len(t, device.streams, 2)
-
-		stopped, closed := old.state()
-		assert.True(t, stopped)
-		assert.True(t, closed)
-		assert.Equal(t, hiRate, out.SampleRate())
-		assert.Equal(t, hiRate, engine.Rate())
-
-		samples := take(device, 2)
-		assert.Equal(t, []float32{0, 2, 1, 2}, samples, "the second track plays from its start")
-	})
-}
-
-// TestFollowingOutputRefusedRate covers a device that refuses the rate a track asks for: the
-// output reopens at the old rate, and the track plays resampled to it.
-func TestFollowingOutputRefusedRate(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		ctx, cancel := context.WithCancel(t.Context())
-		defer cancel()
-
-		device := &fakeDevice{refuse: map[int]bool{hiRate: true}, streams: nil, mu: sync.Mutex{}, released: false}
-		engine := NewFollowingEngine(cdRate)
-		track, _ := seqTrack(1, hiRate, hiRate)
-		out := openFake(ctx, t, device, engine, cdRate)
-
-		out.Flush(func() { engine.Load(track, 0) })
-		out.Play()
-
-		time.Sleep(time.Second)
-		synctest.Wait()
-
-		require.Len(t, device.streams, 2)
-		assert.Equal(t, cdRate, device.last().rate)
-		assert.Equal(t, cdRate, out.SampleRate())
-		assert.Zero(t, engine.WantRate())
-		require.NoError(t, out.Err())
-	})
-}
-
-// TestFollowingOutputFlushAndFailure covers a flush, which empties the ring, a device that fails, which the output reports as a device failure, and the end
-// of the output's lifetime, which closes the stream and the connection.
-func TestFollowingOutputFlushAndFailure(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		ctx, cancel := context.WithCancel(t.Context())
-
-		device := &fakeDevice{refuse: nil, streams: nil, mu: sync.Mutex{}, released: false}
-		engine := NewFollowingEngine(cdRate)
-		track, _ := seqTrack(1, cdRate, cdRate)
-		out := openFake(ctx, t, device, engine, cdRate)
-
-		out.Flush(func() { engine.Load(track, 0) })
-		out.Play()
-		synctest.Wait()
-		require.Positive(t, out.Buffered())
-
-		ran := false
-
-		out.Pause()
-		out.Flush(func() { ran = true })
-		assert.True(t, ran)
-		assert.Zero(t, out.Buffered())
-
-		device.last().fail(errLost)
-		time.Sleep(time.Second)
-		synctest.Wait()
-		require.ErrorIs(t, out.Err(), ErrDevice)
-		require.ErrorIs(t, out.Err(), errLost)
-
-		cancel()
-		synctest.Wait()
-
-		_, closed := device.last().state()
-		assert.True(t, closed)
-
-		device.mu.Lock()
-		defer device.mu.Unlock()
-
-		assert.True(t, device.released)
-	})
 }
 
 // TestFollowingOutputVolume covers the gain the device ramps to: a change of volume moves a

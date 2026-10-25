@@ -3,7 +3,7 @@
 
 //go:build !linux
 
-package audio
+package output
 
 import "context"
 
@@ -11,8 +11,8 @@ import "context"
 // PipeWire offer.
 //
 // Returns:
-//   - *FollowingOutput: nil.
+//   - *Following: nil.
 //   - error: always [ErrNoFollowing].
-func OpenFollowing(context.Context, Options, FrameSource) (*FollowingOutput, error) {
+func OpenFollowing(context.Context, Options, FrameSource) (*Following, error) {
 	return nil, ErrNoFollowing
 }

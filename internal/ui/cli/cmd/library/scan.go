@@ -50,8 +50,8 @@ var (
 //   - local.Result: what the scan found.
 //   - error: [local.ErrNoFolders], or the settings or scan failure.
 func (s sessionScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error) {
-	// ffmpeg only reads lengths for the scan, so its output rate does not matter here.
-	ff, err := audio.FindFFmpeg(ctx, audio.DefaultSampleRate)
+	// ffmpeg only reads lengths for the scan, so it keeps each file's own rate.
+	ff, err := audio.FindFFmpeg(ctx, 0)
 	if err != nil {
 		ff = nil
 	}

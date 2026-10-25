@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -44,7 +44,7 @@ func TestKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			view := State{Output: audio.Device{}, Open: tt.open}
+			view := State{Output: output.Device{}, Open: tt.open}
 
 			assert.Equal(t, tt.taken, view.Key(tt.key), "taken")
 			assert.Equal(t, tt.wantOpen, view.Open, "open")

@@ -3,7 +3,7 @@
 
 //go:build linux
 
-package audio
+package output
 
 import (
 	"context"
@@ -60,10 +60,10 @@ var _ deviceStream = (*pulseStream)(nil)
 //   - src: the frame source, called from the output's pump.
 //
 // Returns:
-//   - *FollowingOutput: the output.
+//   - *Following: the output.
 //   - error: an error wrapping [ErrNoFollowing] where no sound server answers, or the failure
 //     opening the first stream.
-func OpenFollowing(ctx context.Context, opts Options, src FrameSource) (*FollowingOutput, error) {
+func OpenFollowing(ctx context.Context, opts Options, src FrameSource) (*Following, error) {
 	client, err := pulse.NewClient(pulse.ClientApplicationName(opts.AppName), pulse.ClientTimeout(pulseTimeout))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNoFollowing, err)
@@ -128,7 +128,7 @@ func (p *pulseStream) Err() error {
 // Returns:
 //   - [time.Duration]: the time.
 func (p *pulseStream) Latency() time.Duration {
-	return frameTime(int64(p.stream.BufferSize()), p.stream.SampleRate())
+	return FrameTime(int64(p.stream.BufferSize()), p.stream.SampleRate())
 }
 
 // Rate returns the rate the stream runs at.

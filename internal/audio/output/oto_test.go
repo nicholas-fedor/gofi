@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package output
 
 import (
 	"sync"
@@ -16,7 +16,7 @@ import (
 func TestOutputDevice(t *testing.T) {
 	t.Parallel()
 
-	out := &Output{ctx: nil, player: nil, reader: nil, rate: 48000, mu: sync.Mutex{}}
+	out := &Fixed{ctx: nil, player: nil, reader: nil, rate: 48000, mu: sync.Mutex{}}
 
 	assert.Equal(t, Device{Backend: "", Format: "float32", SampleRate: 48000}, out.Device())
 }

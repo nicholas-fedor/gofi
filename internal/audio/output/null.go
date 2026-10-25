@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package output
 
 import (
 	"context"
@@ -11,11 +11,11 @@ import (
 	"time"
 )
 
-// NullOutput is the [Sink] the end-to-end tests play into, on machines without an audio device. It
+// Null is the [Sink] the end-to-end tests play into, on machines without an audio device. It
 // opens no device: a clock goroutine pulls frames from the source in real time through the same
 // byte stream a device reads, and drops them, so playback advances as it would on a device. A
 // source that follows its tracks' rates switches the null output's rate at once whenever it asks.
-type NullOutput struct {
+type Null struct {
 	// reader turns the frame source into the device byte stream.
 	reader *pcmReader
 	// follower is the source when it follows its tracks' rates, or nil.
@@ -43,7 +43,7 @@ const (
 	nullBackend = "null"
 )
 
-var _ Sink = (*NullOutput)(nil)
+var _ Sink = (*Null)(nil)
 
 // OpenNull returns a paused null sink that pulls frames from src until ctx ends.
 //
@@ -53,16 +53,16 @@ var _ Sink = (*NullOutput)(nil)
 //   - src: the frame source, called from the clock goroutine.
 //
 // Returns:
-//   - *NullOutput: the sink.
+//   - *Null: the sink.
 //   - error: always nil, because there is no device to fail.
-func OpenNull(ctx context.Context, opts Options, src FrameSource) (*NullOutput, error) {
+func OpenNull(ctx context.Context, opts Options, src FrameSource) (*Null, error) {
 	var follower RateFollower
 
 	if rates, ok := src.(RateFollower); ok {
 		follower = rates
 	}
 
-	out := &NullOutput{
+	out := &Null{
 		reader:   newPCMReader(src),
 		follower: follower,
 		chunk:    make([]byte, nullChunk*bytesPerFrame),
@@ -80,7 +80,7 @@ func OpenNull(ctx context.Context, opts Options, src FrameSource) (*NullOutput, 
 }
 
 // Buffered returns 0, because frames count as played when they are pulled.
-func (*NullOutput) Buffered() int {
+func (*Null) Buffered() int {
 	return 0
 }
 
@@ -88,17 +88,17 @@ func (*NullOutput) Buffered() int {
 //
 // Returns:
 //   - Device: the device, named null.
-func (s *NullOutput) Device() Device {
+func (s *Null) Device() Device {
 	return Device{Backend: nullBackend, Format: sampleFormat, SampleRate: s.SampleRate()}
 }
 
 // Err returns nil, because there is no device to fail.
-func (*NullOutput) Err() error {
+func (*Null) Err() error {
 	return nil
 }
 
 // Flush runs fn while no pull is in flight. Nothing is buffered, so there is nothing to discard.
-func (s *NullOutput) Flush(fn func()) {
+func (s *Null) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -111,29 +111,29 @@ func (s *NullOutput) Flush(fn func()) {
 }
 
 // Pause stops the clock pulling frames.
-func (s *NullOutput) Pause() {
+func (s *Null) Pause() {
 	s.playing.Store(false)
 }
 
 // Play starts or resumes the clock pulling frames.
-func (s *NullOutput) Play() {
+func (s *Null) Play() {
 	s.playing.Store(true)
 }
 
 // SampleRate returns the output sample rate.
-func (s *NullOutput) SampleRate() int {
+func (s *Null) SampleRate() int {
 	return int(s.rate.Load())
 }
 
 // SetVolume does nothing, because no sound is made.
-func (*NullOutput) SetVolume(float64) {}
+func (*Null) SetVolume(float64) {}
 
 // pull reads frames from the source in chunks, holding the lock for one chunk at a time. The
 // output switches to the rate the source asks for after the chunk that asked.
 //
 // Parameters:
 //   - frames: how many frames to read.
-func (s *NullOutput) pull(frames int) {
+func (s *Null) pull(frames int) {
 	for frames > 0 {
 		count := min(frames, nullChunk)
 
@@ -158,7 +158,7 @@ func (s *NullOutput) pull(frames int) {
 //
 // Parameters:
 //   - ctx: the lifetime of the clock.
-func (s *NullOutput) run(ctx context.Context) {
+func (s *Null) run(ctx context.Context) {
 	ticker := time.NewTicker(nullTick)
 	defer ticker.Stop()
 

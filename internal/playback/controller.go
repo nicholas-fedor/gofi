@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -56,7 +57,7 @@ type subscriber struct {
 // All state lives on the goroutine running [Controller.Run]. Other goroutines call the
 // controller's methods, which run on that goroutine and wait for the result.
 type Controller struct {
-	sink   audio.Sink
+	sink   output.Sink
 	opener Opener
 	// reopener opens tracks partway through for seeks they cannot make in place, or is nil.
 	reopener Reopener
@@ -145,7 +146,7 @@ var (
 //
 // Returns:
 //   - The controller.
-func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Controller {
+func New(sink output.Sink, engine *audio.Engine, opener Opener, opts Options) *Controller {
 	rng := opts.Rand
 	if rng == nil {
 		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) //nolint:gosec // Shuffle only.

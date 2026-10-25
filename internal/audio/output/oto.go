@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package output
 
 import (
 	"context"
@@ -14,8 +14,8 @@ import (
 	"github.com/ebitengine/oto/v3"
 )
 
-// Output is the [Sink] for the audio device, backed by an oto context and one oto player.
-type Output struct {
+// Fixed is the [Sink] for the audio device, backed by an oto context and one oto player.
+type Fixed struct {
 	ctx    *oto.Context
 	player *oto.Player
 	reader *pcmReader
@@ -23,7 +23,7 @@ type Output struct {
 	mu     sync.Mutex
 }
 
-var _ Sink = (*Output)(nil)
+var _ Sink = (*Fixed)(nil)
 
 // Open opens the audio device and returns a paused sink that pulls frames from src.
 //
@@ -37,7 +37,7 @@ var _ Sink = (*Output)(nil)
 //
 // Returns:
 //   - The opened sink, or an error if the device is unavailable.
-func Open(ctx context.Context, opts Options, src FrameSource) (*Output, error) {
+func Open(ctx context.Context, opts Options, src FrameSource) (*Fixed, error) {
 	rate := opts.sampleRate()
 
 	otoCtx, ready, err := oto.NewContext(&oto.NewContextOptions{
@@ -70,11 +70,11 @@ func Open(ctx context.Context, opts Options, src FrameSource) (*Output, error) {
 		player.SetBufferSize(frames * bytesPerFrame)
 	}
 
-	return &Output{ctx: otoCtx, player: player, reader: reader, rate: rate, mu: sync.Mutex{}}, nil
+	return &Fixed{ctx: otoCtx, player: player, reader: reader, rate: rate, mu: sync.Mutex{}}, nil
 }
 
 // Buffered returns the frames read from the source but not yet sent to the device.
-func (s *Output) Buffered() int {
+func (s *Fixed) Buffered() int {
 	return s.player.BufferedSize() / bytesPerFrame
 }
 
@@ -84,12 +84,12 @@ func (s *Output) Buffered() int {
 //
 // Returns:
 //   - Device: the device, with no backend.
-func (s *Output) Device() Device {
+func (s *Fixed) Device() Device {
 	return Device{Backend: "", Format: sampleFormat, SampleRate: s.rate}
 }
 
 // Err returns a fatal device or stream error, if any, which wraps [ErrDevice].
-func (s *Output) Err() error {
+func (s *Fixed) Err() error {
 	err := errors.Join(s.ctx.Err(), s.player.Err())
 	if err != nil {
 		return fmt.Errorf("audio output: %w: %w", ErrDevice, err)
@@ -99,7 +99,7 @@ func (s *Output) Err() error {
 }
 
 // Flush discards buffered frames and runs fn while no read is in flight.
-func (s *Output) Flush(fn func()) {
+func (s *Fixed) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -113,21 +113,21 @@ func (s *Output) Flush(fn func()) {
 }
 
 // Pause stops output immediately.
-func (s *Output) Pause() {
+func (s *Fixed) Pause() {
 	s.player.Pause()
 }
 
 // Play starts or resumes output.
-func (s *Output) Play() {
+func (s *Fixed) Play() {
 	s.player.Play()
 }
 
 // SampleRate returns the output sample rate.
-func (s *Output) SampleRate() int {
+func (s *Fixed) SampleRate() int {
 	return s.rate
 }
 
 // SetVolume sets the output gain.
-func (s *Output) SetVolume(volume float64) {
+func (s *Fixed) SetVolume(volume float64) {
 	s.player.SetVolume(volume)
 }

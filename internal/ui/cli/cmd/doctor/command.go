@@ -9,7 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -48,22 +48,22 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 }
 
-// openAudio opens the audio device as a [audio.Sink] for the doctor check, as playback opens it:
+// openAudio opens the audio device as a [output.Sink] for the doctor check, as playback opens it:
 // for auto, an output that follows each track's rate where the system has one, or else the
 // device at the default rate.
 //
-//nolint:ireturn // It satisfies [doctor.AudioOpener], which returns the [audio.Sink] interface.
-func openAudio(ctx context.Context, opts audio.Options, src audio.FrameSource) (audio.Sink, error) {
+//nolint:ireturn // It satisfies [doctor.AudioOpener], which returns the [output.Sink] interface.
+func openAudio(ctx context.Context, opts output.Options, src output.FrameSource) (output.Sink, error) {
 	if opts.SampleRate <= 0 {
-		opts.SampleRate = audio.DefaultSampleRate
+		opts.SampleRate = output.DefaultSampleRate
 
-		following, err := audio.OpenFollowing(ctx, opts, src)
+		following, err := output.OpenFollowing(ctx, opts, src)
 		if err == nil {
 			return following, nil
 		}
 	}
 
-	out, err := audio.Open(ctx, opts, src)
+	out, err := output.Open(ctx, opts, src)
 	if err != nil {
 		return nil, fmt.Errorf("probe audio: %w", err)
 	}

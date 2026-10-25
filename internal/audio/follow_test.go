@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
 // The rates the following engine's tests play at, each one a rate a track plays at on its own.
@@ -55,7 +57,7 @@ func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 		require.Equal(t, [2]float64{float64(i), 2}, frame, "frame %d plays at the track's own rate", i)
 	}
 
-	assert.Equal(t, Position{Track: trackB, Elapsed: frameTime(350, hiRate)}, e.Position(350),
+	assert.Equal(t, Position{Track: trackB, Elapsed: output.FrameTime(350, hiRate)}, e.Position(350),
 		"the silence before the switch is not part of the track, and its frames are at its rate")
 }
 
@@ -95,7 +97,7 @@ func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 	assert.Equal(t, Position{Track: track, Elapsed: 0}, e.Position(0), "the track has not been heard yet")
 
 	pull(e, 960)
-	assert.Equal(t, Position{Track: track, Elapsed: frameTime(960, hiRate)}, e.Position(0))
+	assert.Equal(t, Position{Track: track, Elapsed: output.FrameTime(960, hiRate)}, e.Position(0))
 }
 
 // TestFollowingEngineResamplesToTheOpenedRate covers an output that opened at another rate than
@@ -133,7 +135,7 @@ func TestFollowingEngineUnplayableRate(t *testing.T) {
 	track, _ := seqTrack(1, 100, 4000)
 
 	e.Load(track, 0)
-	assert.Equal(t, DefaultSampleRate, track.rate)
+	assert.Equal(t, output.DefaultSampleRate, track.rate)
 	assert.Zero(t, e.WantRate(), "the output runs at the default rate already")
 }
 

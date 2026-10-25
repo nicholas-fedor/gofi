@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -34,7 +35,7 @@ func TestScanFFmpegFormats(t *testing.T) {
 	assert.Zero(t, res.Added, "without ffmpeg the file is skipped")
 	assert.Zero(t, res.Failed)
 
-	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
+	ff, err := audio.FindFFmpeg(t.Context(), output.DefaultSampleRate)
 	if err != nil {
 		t.Skip("ffmpeg is not installed")
 	}
