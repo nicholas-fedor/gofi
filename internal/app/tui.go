@@ -57,7 +57,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		}),
 		SoundCloud: soundcloud.NewManager(keep.accounts, soundcloud.ListenAddress, over.SoundCloud),
 		Secrets:    keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
-		FFmpeg: devices.FFmpeg, Settings: sess.Settings, Output: devices.Output,
+		FFmpeg: devices.ffmpeg, Settings: sess.Settings, Output: devices.output,
 		Playlists: keep.playlists.Library, Favorites: keep.favorites.Library, History: keep.history.Log,
 		Stop: stop,
 	}

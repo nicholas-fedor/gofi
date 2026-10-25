@@ -10,6 +10,9 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/covers"
@@ -41,7 +44,7 @@ type player struct {
 	// keep are the keepers.
 	keep *keepers
 	// devices are the ffmpeg decoder and the audio output.
-	devices *playback.Devices
+	devices *playerDevices
 	// art is the art cache.
 	art *covers.Cache
 	// log is the logger for background failures.
@@ -52,6 +55,14 @@ type player struct {
 	feed *scrobble.Feed
 	// events tell the frontend of the changes made outside it.
 	events *changes.Hub
+}
+
+// playerDevices are what the controller plays through.
+type playerDevices struct {
+	// ffmpeg decodes the formats with no native decoder, or is nil when it is not installed.
+	ffmpeg *ffmpeg.Decoder
+	// output is the audio output the controller plays through.
+	output output.Device
 }
 
 // frontend runs in front of the started player until the user quits or ctx is canceled.
@@ -134,7 +145,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	wg.Go(func() { widget.Follow(ctx, ctrl, art.Path, app, log) })
 
 	started := &player{
-		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.FFmpeg, run.events, log),
+		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.ffmpeg, run.events, log),
 		devices: &devices, art: art, log: log, ctrl: ctrl, feed: feed, events: run.events,
 	}
 
@@ -213,9 +224,10 @@ func waitForStop(ctx context.Context, _ *player) error {
 	return nil
 }
 
-// openController opens the audio device and builds the playback controller on it, playing from
-// the registered sources at the configured ReplayGain, with the podcasts' episodes resuming
-// where they were left.
+// openController opens the audio device at the configured sample rate and builds the playback
+// controller on it, playing from the registered sources at the configured ReplayGain, with the
+// podcasts' episodes resuming where they were left. ffmpeg decodes straight to the rate a track
+// plays at. Without it, the formats only ffmpeg reads fail to open, and gofi doctor says why.
 //
 // Parameters:
 //   - ctx: cancellation for the settings reads and the device open.
@@ -224,20 +236,39 @@ func waitForStop(ctx context.Context, _ *player) error {
 //
 // Returns:
 //   - *playback.Controller: the controller, not yet running.
-//   - playback.Devices: the ffmpeg decoder and the audio output.
+//   - playerDevices: the ffmpeg decoder and the audio output.
 //   - error: the settings or audio device failure.
 func openController(
 	ctx context.Context, sess *session.Session, srcs *playerSources,
-) (*playback.Controller, playback.Devices, error) {
+) (*playback.Controller, playerDevices, error) {
 	// The first track plays at its gain from its first frame, before the watch starts.
 	gain, err := replaygain.Read(ctx, sess.Settings)
 	if err != nil {
-		return nil, playback.Devices{}, fmt.Errorf("read ReplayGain: %w", err)
+		return nil, playerDevices{}, fmt.Errorf("read ReplayGain: %w", err)
 	}
 
-	//nolint:wrapcheck // The device's failure says what failed and points at gofi doctor.
-	return playback.OpenDevice(ctx, &playback.DeviceOptions{
-		Settings: sess.Settings, Sources: srcs.registry, Resumer: srcs.pods, AppName: build.Name, Gain: gain,
-		Null: e2eenv.Read().NullAudio,
+	rate, err := sess.Settings.SampleRate(ctx)
+	if err != nil {
+		return nil, playerDevices{}, fmt.Errorf("read sample rate: %w", err)
+	}
+
+	engine, sink, err := audio.Open(ctx, audio.OpenOptions{
+		AppName: build.Name, SampleRate: rate, Null: e2eenv.Read().NullAudio,
 	})
+	if err != nil {
+		return nil, playerDevices{}, fmt.Errorf("%w (run gofi doctor)", err)
+	}
+
+	ff, err := ffmpeg.Find(ctx, engine.DecodeRate())
+	if err != nil {
+		ff = nil
+	} else {
+		srcs.registry.UseFFmpeg(ff)
+	}
+
+	ctrl := playback.New(sink, engine, srcs.registry, playback.Options{
+		Rand: nil, Tick: 0, Gain: gain, Resumer: srcs.pods,
+	})
+
+	return ctrl, playerDevices{ffmpeg: ff, output: sink.Device()}, nil
 }
