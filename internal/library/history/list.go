@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // playColumns lists the columns scanPlay reads, in order.
@@ -42,26 +43,8 @@ func (l *Log) List(ctx context.Context, query sources.ListQuery) (sources.Page[P
 		limit = math.MaxInt32
 	}
 
-	rows, err := l.db.Read().QueryContext(ctx, `SELECT `+playColumns+` FROM plays ORDER BY id DESC LIMIT ? OFFSET ?`,
-		limit, max(query.Offset, 0))
-	if err != nil {
-		return sources.Page[Play]{}, fmt.Errorf("list plays: %w", err)
-	}
-
-	defer rows.Close()
-
-	var plays []Play
-
-	for rows.Next() {
-		play, scanErr := scanPlay(rows)
-		if scanErr != nil {
-			return sources.Page[Play]{}, scanErr
-		}
-
-		plays = append(plays, play)
-	}
-
-	err = rows.Err()
+	plays, err := store.Rows(ctx, l.db.Read(), scanPlay,
+		`SELECT `+playColumns+` FROM plays ORDER BY id DESC LIMIT ? OFFSET ?`, limit, max(query.Offset, 0))
 	if err != nil {
 		return sources.Page[Play]{}, fmt.Errorf("list plays: %w", err)
 	}

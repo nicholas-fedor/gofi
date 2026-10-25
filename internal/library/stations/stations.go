@@ -256,14 +256,11 @@ func Remove(ctx context.Context, db *store.Store, name string) error {
 	var removed int64
 
 	err := db.Write(ctx, func(tx *sql.Tx) error {
-		result, execErr := tx.ExecContext(ctx, `DELETE FROM radio_stations WHERE name = ?`, strings.TrimSpace(name))
+		var execErr error
+
+		removed, execErr = store.Affected(ctx, tx, `DELETE FROM radio_stations WHERE name = ?`, strings.TrimSpace(name))
 		if execErr != nil {
 			return fmt.Errorf("delete: %w", execErr)
-		}
-
-		removed, execErr = result.RowsAffected()
-		if execErr != nil {
-			return fmt.Errorf("count: %w", execErr)
 		}
 
 		return nil
@@ -292,7 +289,7 @@ func Remove(ctx context.Context, db *store.Store, name string) error {
 //   - []Station: the stations.
 //   - error: the query failure.
 func query(ctx context.Context, db *store.Store, clause string, args ...any) ([]Station, error) {
-	rows, err := db.Read().QueryContext(ctx, `
+	found, err := store.Rows(ctx, db.Read(), scanStation, `
 		SELECT id, name, url, added, coalesce(genre, ''), coalesce(codec, ''), coalesce(kbps, 0),
 			coalesce(variable, 0), coalesce(country, ''), coalesce(description, ''), coalesce(homepage, ''),
 			coalesce(uuid, '')
@@ -301,33 +298,33 @@ func query(ctx context.Context, db *store.Store, clause string, args ...any) ([]
 		return nil, fmt.Errorf("list stations: %w", err)
 	}
 
-	defer func() { _ = rows.Close() }()
-
-	var found []Station
-
-	for rows.Next() {
-		var (
-			station Station
-			added   int64
-		)
-
-		err = rows.Scan(&station.ID, &station.Name, &station.URL, &added, &station.Genre, &station.Codec,
-			&station.Kbps, &station.Variable, &station.Country, &station.Description, &station.Homepage,
-			&station.UUID)
-		if err != nil {
-			return nil, fmt.Errorf("read station: %w", err)
-		}
-
-		station.Added = time.Unix(added, 0)
-		found = append(found, station)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("read stations: %w", err)
-	}
-
 	return found, nil
+}
+
+// scanStation reads one row of a [query].
+//
+// Parameters:
+//   - rows: the rows, at the row to read.
+//
+// Returns:
+//   - Station: the station.
+//   - error: the scan failure.
+func scanStation(rows *sql.Rows) (Station, error) {
+	var (
+		station Station
+		added   int64
+	)
+
+	err := rows.Scan(&station.ID, &station.Name, &station.URL, &added, &station.Genre, &station.Codec,
+		&station.Kbps, &station.Variable, &station.Country, &station.Description, &station.Homepage,
+		&station.UUID)
+	if err != nil {
+		return Station{}, fmt.Errorf("read station: %w", err)
+	}
+
+	station.Added = time.Unix(added, 0)
+
+	return station, nil
 }
 
 // validName reports whether a station name can be kept: 1 to 100 characters of UTF-8, none of

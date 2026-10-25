@@ -239,37 +239,37 @@ func pick[T any](items []T, name string, text func(item *T) string, none error) 
 //   - []Podcast: the podcasts.
 //   - error: the query failure.
 func queryPodcasts(ctx context.Context, db *store.Store, clause string, args ...any) ([]Podcast, error) {
-	rows, err := db.Read().QueryContext(ctx, `SELECT `+podcastColumns+` FROM podcasts p `+clause, args...)
+	found, err := store.Rows(ctx, db.Read(), scanPodcast, `SELECT `+podcastColumns+` FROM podcasts p `+clause, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list podcasts: %w", err)
 	}
 
-	defer func() { _ = rows.Close() }()
-
-	var found []Podcast
-
-	for rows.Next() {
-		var (
-			podcast          Podcast
-			added, refreshed int64
-		)
-
-		err = rows.Scan(&podcast.ID, &podcast.FeedURL, &podcast.Title, &podcast.Author, &podcast.ImageURL,
-			&added, &refreshed, &podcast.ETag, &podcast.LastModified, &podcast.Private, &podcast.Episodes)
-		if err != nil {
-			return nil, fmt.Errorf("read podcast: %w", err)
-		}
-
-		podcast.Added, podcast.Refreshed = time.Unix(added, 0), unixTime(refreshed)
-		found = append(found, podcast)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("read podcasts: %w", err)
-	}
-
 	return found, nil
+}
+
+// scanPodcast reads one row of [podcastColumns].
+//
+// Parameters:
+//   - rows: the rows, at the row to read.
+//
+// Returns:
+//   - Podcast: the podcast.
+//   - error: the scan failure.
+func scanPodcast(rows *sql.Rows) (Podcast, error) {
+	var (
+		podcast          Podcast
+		added, refreshed int64
+	)
+
+	err := rows.Scan(&podcast.ID, &podcast.FeedURL, &podcast.Title, &podcast.Author, &podcast.ImageURL,
+		&added, &refreshed, &podcast.ETag, &podcast.LastModified, &podcast.Private, &podcast.Episodes)
+	if err != nil {
+		return Podcast{}, fmt.Errorf("read podcast: %w", err)
+	}
+
+	podcast.Added, podcast.Refreshed = time.Unix(added, 0), unixTime(refreshed)
+
+	return podcast, nil
 }
 
 // unixTime turns Unix seconds into a time, with 0 for the zero time.

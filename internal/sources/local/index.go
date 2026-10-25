@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // upsert inserts or updates tracks in one transaction. Every track was read whole, header and
@@ -228,16 +229,13 @@ func (s *Scanner) dropOtherRoots(ctx context.Context, roots []string) (int, erro
 	var removed int64
 
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
-		result, execErr := tx.ExecContext(ctx,
+		var execErr error
+
+		removed, execErr = store.Affected(ctx, tx,
 			"DELETE FROM tracks WHERE root NOT IN (SELECT value FROM json_each(?))",
 			string(list))
 		if execErr != nil {
 			return fmt.Errorf("delete: %w", execErr)
-		}
-
-		removed, execErr = result.RowsAffected()
-		if execErr != nil {
-			return fmt.Errorf("count: %w", execErr)
 		}
 
 		return nil

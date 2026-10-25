@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Sealed counts what [Library.Seal] did.
@@ -218,27 +219,16 @@ func sealPodcast(ctx context.Context, tx *sql.Tx, podcast *Podcast) error {
 //   - []guidRow: the episodes.
 //   - error: the query failure.
 func episodeGUIDs(ctx context.Context, tx *sql.Tx, podcastID int64) ([]guidRow, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, guid FROM episodes WHERE podcast_id = ? ORDER BY id`, podcastID)
-	if err != nil {
-		return nil, fmt.Errorf("read episodes: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var found []guidRow
-
-	for rows.Next() {
+	found, err := store.Rows(ctx, tx, func(rows *sql.Rows) (guidRow, error) {
 		var row guidRow
 
-		err = rows.Scan(&row.id, &row.guid)
-		if err != nil {
-			return nil, fmt.Errorf("read episode: %w", err)
+		scanErr := rows.Scan(&row.id, &row.guid)
+		if scanErr != nil {
+			return guidRow{}, fmt.Errorf("read episode: %w", scanErr)
 		}
 
-		found = append(found, row)
-	}
-
-	err = rows.Err()
+		return row, nil
+	}, `SELECT id, guid FROM episodes WHERE podcast_id = ? ORDER BY id`, podcastID)
 	if err != nil {
 		return nil, fmt.Errorf("read episodes: %w", err)
 	}

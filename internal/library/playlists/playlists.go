@@ -56,12 +56,6 @@ type Library struct {
 	most int
 }
 
-// querier runs queries, as the read pool and a write transaction do.
-type querier interface {
-	// QueryContext runs a query, as [sql.DB.QueryContext] does.
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-}
-
 // Limits of a playlist.
 const (
 	// maxName is the longest playlist name, in characters.
@@ -212,8 +206,8 @@ func (l *Library) query(ctx context.Context, where string, args ...any) ([]Playl
 // Returns:
 //   - []Playlist: the playlists.
 //   - error: the query failure.
-func summaries(ctx context.Context, db querier, where string, args ...any) ([]Playlist, error) {
-	rows, err := db.QueryContext(ctx, `
+func summaries(ctx context.Context, db store.Querier, where string, args ...any) ([]Playlist, error) {
+	found, err := store.Rows(ctx, db, scanPlaylist, `
 		SELECT p.id, p.name, p.created, p.updated, count(e.id), coalesce(sum(e.duration_ms), 0)
 		FROM playlists p LEFT JOIN playlist_entries e ON e.playlist_id = p.id `+where+`
 		GROUP BY p.id ORDER BY p.name_key, p.id`, args...)
@@ -221,48 +215,31 @@ func summaries(ctx context.Context, db querier, where string, args ...any) ([]Pl
 		return nil, fmt.Errorf("list playlists: %w", err)
 	}
 
-	defer rows.Close()
-
-	found, err := scanPlaylists(rows)
-	if err != nil {
-		return nil, fmt.Errorf("list playlists: %w", err)
-	}
-
 	return found, nil
 }
 
-// scanPlaylists reads the rows of a playlists query.
+// scanPlaylist reads one row of a playlists query.
 //
 // Parameters:
-//   - rows: the rows, with the columns query selects.
+//   - rows: the rows, at the row to read, with the columns [summaries] selects.
 //
 // Returns:
-//   - []Playlist: the playlists.
+//   - Playlist: the playlist.
 //   - error: the scan failure.
-func scanPlaylists(rows *sql.Rows) ([]Playlist, error) {
-	var found []Playlist
+func scanPlaylist(rows *sql.Rows) (Playlist, error) {
+	var (
+		playlist          Playlist
+		created, updated  int64
+		durationMS, count int64
+	)
 
-	for rows.Next() {
-		var (
-			playlist          Playlist
-			created, updated  int64
-			durationMS, count int64
-		)
-
-		err := rows.Scan(&playlist.ID, &playlist.Name, &created, &updated, &count, &durationMS)
-		if err != nil {
-			return nil, fmt.Errorf("read playlist: %w", err)
-		}
-
-		playlist.Created, playlist.Updated = time.Unix(created, 0), time.Unix(updated, 0)
-		playlist.Count, playlist.Duration = int(count), time.Duration(durationMS)*time.Millisecond
-		found = append(found, playlist)
-	}
-
-	err := rows.Err()
+	err := rows.Scan(&playlist.ID, &playlist.Name, &created, &updated, &count, &durationMS)
 	if err != nil {
-		return nil, fmt.Errorf("read playlists: %w", err)
+		return Playlist{}, fmt.Errorf("read playlist: %w", err)
 	}
 
-	return found, nil
+	playlist.Created, playlist.Updated = time.Unix(created, 0), time.Unix(updated, 0)
+	playlist.Count, playlist.Duration = int(count), time.Duration(durationMS)*time.Millisecond
+
+	return playlist, nil
 }

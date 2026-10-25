@@ -200,40 +200,40 @@ func nextEpisode(all []Episode) Episode {
 //   - []Episode: the episodes.
 //   - error: the query failure.
 func queryEpisodes(ctx context.Context, db *store.Store, clause string, args ...any) ([]Episode, error) {
-	rows, err := db.Read().QueryContext(ctx, `SELECT `+episodeColumns+` FROM episodes e `+clause, args...)
+	found, err := store.Rows(ctx, db.Read(), scanEpisode, `SELECT `+episodeColumns+` FROM episodes e `+clause, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list episodes: %w", err)
 	}
 
-	defer func() { _ = rows.Close() }()
-
-	var found []Episode
-
-	for rows.Next() {
-		var (
-			episode                       Episode
-			published, duration, position int64
-		)
-
-		err = rows.Scan(&episode.ID, &episode.PodcastID, &episode.GUID, &episode.Title, &published, &duration,
-			&episode.EnclosureURL, &episode.EnclosureType, &episode.Size, &episode.Description, &position,
-			&episode.Finished)
-		if err != nil {
-			return nil, fmt.Errorf("read episode: %w", err)
-		}
-
-		episode.Published = unixTime(published)
-		episode.Duration = time.Duration(duration) * time.Millisecond
-		episode.Position = time.Duration(position) * time.Millisecond
-		found = append(found, episode)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("read episodes: %w", err)
-	}
-
 	return found, nil
+}
+
+// scanEpisode reads one row of [episodeColumns].
+//
+// Parameters:
+//   - rows: the rows, at the row to read.
+//
+// Returns:
+//   - Episode: the episode.
+//   - error: the scan failure.
+func scanEpisode(rows *sql.Rows) (Episode, error) {
+	var (
+		episode                       Episode
+		published, duration, position int64
+	)
+
+	err := rows.Scan(&episode.ID, &episode.PodcastID, &episode.GUID, &episode.Title, &published, &duration,
+		&episode.EnclosureURL, &episode.EnclosureType, &episode.Size, &episode.Description, &position,
+		&episode.Finished)
+	if err != nil {
+		return Episode{}, fmt.Errorf("read episode: %w", err)
+	}
+
+	episode.Published = unixTime(published)
+	episode.Duration = time.Duration(duration) * time.Millisecond
+	episode.Position = time.Duration(position) * time.Millisecond
+
+	return episode, nil
 }
 
 // updateEpisode runs one UPDATE of an episode's playback columns.

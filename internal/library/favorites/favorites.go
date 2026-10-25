@@ -114,18 +114,15 @@ func (l *Library) Add(ctx context.Context, fav *Favorite) (bool, error) {
 	var added int64
 
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `INSERT INTO favorites (kind, source, ref, title, artist, album,
+		var execErr error
+
+		added, execErr = store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, album,
 			album_ref, year, duration_ms, station_added, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT (kind, source, ref) DO UPDATE SET title = excluded.title,
 				station_added = excluded.station_added, added = excluded.added
 			WHERE favorites.kind = 'station' AND favorites.station_added != excluded.station_added`,
 			fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, fav.Album, cleanRef(fav.AlbumRef),
 			fav.Year, fav.Duration.Milliseconds(), unixOrZero(fav.StationAdded), l.now().Unix())
-		if execErr != nil {
-			return fmt.Errorf("insert favorite: %w", execErr)
-		}
-
-		added, execErr = res.RowsAffected()
 		if execErr != nil {
 			return fmt.Errorf("insert favorite: %w", execErr)
 		}
@@ -152,13 +149,10 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	var removed int64
 
 	err := l.db.Write(ctx, func(tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `DELETE FROM favorites WHERE kind = ? AND source = ? AND ref = ?`,
-			key.Kind.String(), key.Source, []byte(key.Ref))
-		if execErr != nil {
-			return fmt.Errorf("delete favorite: %w", execErr)
-		}
+		var execErr error
 
-		removed, execErr = res.RowsAffected()
+		removed, execErr = store.Affected(ctx, tx, `DELETE FROM favorites WHERE kind = ? AND source = ? AND ref = ?`,
+			key.Kind.String(), key.Source, []byte(key.Ref))
 		if execErr != nil {
 			return fmt.Errorf("delete favorite: %w", execErr)
 		}

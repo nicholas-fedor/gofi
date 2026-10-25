@@ -64,7 +64,7 @@ const (
 	KindSoundCloud = "soundcloud"
 )
 
-// columns lists the account columns scanAccounts reads, in order.
+// columns lists the account columns scanAccount reads, in order.
 const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
 
 var (
@@ -188,15 +188,10 @@ func Credentials(ctx context.Context, creds secrets.Store, acct *Account) (map[s
 //   - Account: the source.
 //   - error: [ErrNoAccount], or the query failure.
 func Find(ctx context.Context, db *store.Store, name string) (Account, error) {
-	rows, err := db.Read().QueryContext(ctx, `SELECT `+columns+` FROM sources WHERE name = ? COLLATE NOCASE
-		ORDER BY name = ? DESC, id`, name, name)
+	found, err := store.Rows(ctx, db.Read(), scanAccount, `SELECT `+columns+` FROM sources
+		WHERE name = ? COLLATE NOCASE ORDER BY name = ? DESC, id`, name, name)
 	if err != nil {
 		return Account{}, fmt.Errorf("find source: %w", err)
-	}
-
-	found, err := scanAccounts(rows)
-	if err != nil {
-		return Account{}, err
 	}
 
 	if len(found) == 0 {
@@ -216,12 +211,13 @@ func Find(ctx context.Context, db *store.Store, name string) (Account, error) {
 //   - []Account: the sources.
 //   - error: the query failure.
 func List(ctx context.Context, db *store.Store) ([]Account, error) {
-	rows, err := db.Read().QueryContext(ctx, `SELECT `+columns+` FROM sources ORDER BY name COLLATE NOCASE`)
+	found, err := store.Rows(ctx, db.Read(), scanAccount,
+		`SELECT `+columns+` FROM sources ORDER BY name COLLATE NOCASE`)
 	if err != nil {
 		return nil, fmt.Errorf("list sources: %w", err)
 	}
 
-	return scanAccounts(rows)
+	return found, nil
 }
 
 // Remove deletes a source's credentials, then the source. A credential that cannot be deleted
@@ -270,12 +266,7 @@ func Remove(ctx context.Context, db *store.Store, creds secrets.Store, acct *Acc
 //   - error: [ErrNoAccount] when no source has id, or the database failure.
 func SetInSearch(ctx context.Context, db *store.Store, id int64, on bool) error {
 	err := db.Write(ctx, func(tx *sql.Tx) error {
-		result, execErr := tx.ExecContext(ctx, `UPDATE sources SET in_search = ? WHERE id = ?`, on, id)
-		if execErr != nil {
-			return fmt.Errorf("update source: %w", execErr)
-		}
-
-		changed, execErr := result.RowsAffected()
+		changed, execErr := store.Affected(ctx, tx, `UPDATE sources SET in_search = ? WHERE id = ?`, on, id)
 		if execErr != nil {
 			return fmt.Errorf("update source: %w", execErr)
 		}
@@ -359,52 +350,39 @@ func extraJSON(extra map[string]string) string {
 	return string(raw)
 }
 
-// scanAccounts reads account rows and closes them.
+// scanAccount reads one account row.
 //
 // Parameters:
 //   - rows: the rows, selected with columns.
 //
 // Returns:
-//   - []Account: the accounts.
+//   - Account: the account.
 //   - error: the scan failure.
-func scanAccounts(rows *sql.Rows) ([]Account, error) {
-	defer func() { _ = rows.Close() }()
+func scanAccount(rows *sql.Rows) (Account, error) {
+	var (
+		acct   Account
+		fields string
+		extra  string
+		added  int64
+	)
 
-	var found []Account
-
-	for rows.Next() {
-		var (
-			acct   Account
-			fields string
-			extra  string
-			added  int64
-		)
-
-		err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
-			&extra, &acct.InSearch)
-		if err != nil {
-			return nil, fmt.Errorf("read source: %w", err)
-		}
-
-		acct.Added = time.Unix(added, 0)
-		acct.Extra = map[string]string{}
-
-		err = json.Unmarshal([]byte(extra), &acct.Extra)
-		if err != nil {
-			return nil, fmt.Errorf("read source %s details: %w", acct.Name, err)
-		}
-
-		if fields != "" {
-			acct.Fields = strings.Split(fields, ",")
-		}
-
-		found = append(found, acct)
-	}
-
-	err := rows.Err()
+	err := rows.Scan(&acct.ID, &acct.Kind, &acct.Name, &acct.URL, &acct.User, &fields, &added, &acct.Server,
+		&extra, &acct.InSearch)
 	if err != nil {
-		return nil, fmt.Errorf("read sources: %w", err)
+		return Account{}, fmt.Errorf("read source: %w", err)
 	}
 
-	return found, nil
+	acct.Added = time.Unix(added, 0)
+	acct.Extra = map[string]string{}
+
+	err = json.Unmarshal([]byte(extra), &acct.Extra)
+	if err != nil {
+		return Account{}, fmt.Errorf("read source %s details: %w", acct.Name, err)
+	}
+
+	if fields != "" {
+		acct.Fields = strings.Split(fields, ",")
+	}
+
+	return acct, nil
 }

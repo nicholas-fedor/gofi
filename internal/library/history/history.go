@@ -106,12 +106,9 @@ func (l *Log) Clear(ctx context.Context) (int, error) {
 	var cleared int64
 
 	err := l.db.Write(ctx, func(tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `DELETE FROM plays`)
-		if execErr != nil {
-			return fmt.Errorf("delete plays: %w", execErr)
-		}
+		var execErr error
 
-		cleared, execErr = res.RowsAffected()
+		cleared, execErr = store.Affected(ctx, tx, `DELETE FROM plays`)
 		if execErr != nil {
 			return fmt.Errorf("delete plays: %w", execErr)
 		}

@@ -187,12 +187,7 @@ func checkTaken(ctx context.Context, db rowQuerier, id int64, name string) error
 // Returns:
 //   - error: [ErrNoAccount] when no source has the ID, or the database failure.
 func updateRow(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
-	result, err := tx.ExecContext(ctx, query, args...)
-	if err != nil {
-		return fmt.Errorf("update source: %w", err)
-	}
-
-	changed, err := result.RowsAffected()
+	changed, err := store.Affected(ctx, tx, query, args...)
 	if err != nil {
 		return fmt.Errorf("update source: %w", err)
 	}

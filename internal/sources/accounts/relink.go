@@ -46,14 +46,9 @@ func Relink(
 	}
 
 	err := db.Write(ctx, func(tx *sql.Tx) error {
-		result, execErr := tx.ExecContext(ctx, `UPDATE sources SET url = ?, username = ?, fields = ?, extra = ?
+		changed, execErr := store.Affected(ctx, tx, `UPDATE sources SET url = ?, username = ?, fields = ?, extra = ?
 			WHERE id = ?`, relinked.URL, relinked.User, strings.Join(relinked.Fields, ","), extraJSON(relinked.Extra),
 			relinked.ID)
-		if execErr != nil {
-			return fmt.Errorf("update source: %w", execErr)
-		}
-
-		changed, execErr := result.RowsAffected()
 		if execErr != nil {
 			return fmt.Errorf("update source: %w", execErr)
 		}

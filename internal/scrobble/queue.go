@@ -86,34 +86,26 @@ func (q *queue) add(ctx context.Context, service string, ev *event, now time.Tim
 //   - []row: up to [batchSize] plays.
 //   - error: the query failure.
 func (q *queue) due(ctx context.Context, service string, now time.Time) ([]row, error) {
-	rows, err := q.db.Read().QueryContext(ctx, `
-		SELECT id, played_at, artist, title, album, length, ref, attempts FROM scrobble_queue
-		WHERE service = ? AND next_try <= ? ORDER BY played_at, id LIMIT ?`, service, now.Unix(), batchSize)
-	if err != nil {
-		return nil, fmt.Errorf("read scrobble queue: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var plays []row
-
-	for rows.Next() {
+	scan := func(rows *sql.Rows) (row, error) {
 		var (
 			at, length int64
 			play       = row{at: time.Time{}, track: Track{}, service: service, id: 0, attempts: 0}
 		)
 
-		err = rows.Scan(&play.id, &at, &play.track.Artist, &play.track.Title, &play.track.Album, &length,
+		err := rows.Scan(&play.id, &at, &play.track.Artist, &play.track.Title, &play.track.Album, &length,
 			&play.track.Ref, &play.attempts)
 		if err != nil {
-			return nil, fmt.Errorf("read scrobble queue: %w", err)
+			return row{}, fmt.Errorf("read queued play: %w", err)
 		}
 
 		play.at, play.track.Length = time.Unix(at, 0), time.Duration(length)*time.Millisecond
-		plays = append(plays, play)
+
+		return play, nil
 	}
 
-	err = rows.Err()
+	plays, err := store.Rows(ctx, q.db.Read(), scan, `
+		SELECT id, played_at, artist, title, album, length, ref, attempts FROM scrobble_queue
+		WHERE service = ? AND next_try <= ? ORDER BY played_at, id LIMIT ?`, service, now.Unix(), batchSize)
 	if err != nil {
 		return nil, fmt.Errorf("read scrobble queue: %w", err)
 	}
@@ -131,33 +123,32 @@ func (q *queue) due(ctx context.Context, service string, now time.Time) ([]row, 
 //   - []string: the services, by name.
 //   - error: the query failure.
 func (q *queue) dueServices(ctx context.Context, now time.Time) ([]string, error) {
-	rows, err := q.db.Read().QueryContext(ctx,
+	services, err := store.Rows(ctx, q.db.Read(), scanService,
 		`SELECT DISTINCT service FROM scrobble_queue WHERE next_try <= ? ORDER BY service`, now.Unix())
 	if err != nil {
 		return nil, fmt.Errorf("read scrobble queue: %w", err)
 	}
 
-	defer func() { _ = rows.Close() }()
-
-	var services []string
-
-	for rows.Next() {
-		var service string
-
-		err = rows.Scan(&service)
-		if err != nil {
-			return nil, fmt.Errorf("read scrobble queue: %w", err)
-		}
-
-		services = append(services, service)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("read scrobble queue: %w", err)
-	}
-
 	return services, nil
+}
+
+// scanService reads one service name.
+//
+// Parameters:
+//   - rows: the rows, selected with the service column alone.
+//
+// Returns:
+//   - string: the service name.
+//   - error: the scan failure.
+func scanService(rows *sql.Rows) (string, error) {
+	var service string
+
+	err := rows.Scan(&service)
+	if err != nil {
+		return "", fmt.Errorf("read queued service: %w", err)
+	}
+
+	return service, nil
 }
 
 // each runs a statement once for each play, in one transaction, with the play's arguments
@@ -206,13 +197,10 @@ func (q *queue) expire(ctx context.Context, now time.Time) (int64, error) {
 	var dropped int64
 
 	err := q.db.Write(ctx, func(tx *sql.Tx) error {
-		result, err := tx.ExecContext(ctx, `DELETE FROM scrobble_queue WHERE played_at < ?`,
-			now.Add(-maxAge).Unix())
-		if err != nil {
-			return fmt.Errorf("expire scrobbles: %w", err)
-		}
+		var err error
 
-		dropped, err = result.RowsAffected()
+		dropped, err = store.Affected(ctx, tx, `DELETE FROM scrobble_queue WHERE played_at < ?`,
+			now.Add(-maxAge).Unix())
 		if err != nil {
 			return fmt.Errorf("expire scrobbles: %w", err)
 		}

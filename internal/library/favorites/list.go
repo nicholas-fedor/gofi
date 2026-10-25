@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // favoriteColumns lists the columns scanFavorite reads, in order.
@@ -250,25 +251,8 @@ func (l *Library) mark(ctx context.Context, found []Favorite) error {
 //   - []Favorite: the favorites, each marked available.
 //   - error: the query failure.
 func (l *Library) read(ctx context.Context, where string, args ...any) ([]Favorite, error) {
-	rows, err := l.db.Read().QueryContext(ctx, `SELECT `+favoriteColumns+` FROM favorites `+where, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list favorites: %w", err)
-	}
-
-	defer rows.Close()
-
-	var found []Favorite
-
-	for rows.Next() {
-		fav, scanErr := scanFavorite(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		found = append(found, fav)
-	}
-
-	err = rows.Err()
+	found, err := store.Rows(ctx, l.db.Read(), scanFavorite,
+		`SELECT `+favoriteColumns+` FROM favorites `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list favorites: %w", err)
 	}

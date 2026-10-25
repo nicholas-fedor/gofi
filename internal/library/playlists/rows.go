@@ -150,25 +150,8 @@ func (l *Library) mark(ctx context.Context, entries []Entry) error {
 //   - []Entry: the entries, each marked available.
 //   - error: the query failure.
 func (l *Library) read(ctx context.Context, where string, args ...any) ([]Entry, error) {
-	rows, err := l.db.Read().QueryContext(ctx, `SELECT `+entryColumns+` FROM playlist_entries `+where, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list entries: %w", err)
-	}
-
-	defer rows.Close()
-
-	var entries []Entry
-
-	for rows.Next() {
-		entry, scanErr := scanEntry(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		entries = append(entries, entry)
-	}
-
-	err = rows.Err()
+	entries, err := store.Rows(ctx, l.db.Read(), scanEntry,
+		`SELECT `+entryColumns+` FROM playlist_entries `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list entries: %w", err)
 	}
