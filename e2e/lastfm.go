@@ -8,11 +8,9 @@ package e2e
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 )
-
-// lastfmVariable names the Last.fm API root of a gofi built with the e2e tag.
-const lastfmVariable = "GOFI_E2E_LASTFM_URL"
 
 // The API account and the user a fake Last.fm knows, distinctive so the leak checks can look
 // for them.
@@ -45,7 +43,7 @@ func LastfmAccount() lastfmtest.Account {
 // Returns:
 //   - string: the KEY=value entry.
 func LastfmEnv(url string) string {
-	return lastfmVariable + "=" + url
+	return e2eenv.LastfmEnv + "=" + url
 }
 
 // LinkLastfm links Last.fm in the sandbox through gofi scrobble lastfm login, with the API

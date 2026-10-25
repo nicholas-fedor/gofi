@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/changes"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -62,13 +63,15 @@ func newKeepers(
 ) *keepers {
 	creds := secrets.NewHolder(srcs.creds, sess.SecretsWithoutPrompt, sess.KeepSecretsInFile)
 	client := srcs.http
+	over := e2eenv.Read()
+	ends := scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)
 	keep := &keepers{
 		accounts: accounts.NewManager(&accounts.ManagerOptions{
 			Registry: srcs.registry, Queue: ctrl, Creds: creds, HTTP: client, DB: sess.Store, Settings: sess.Settings,
 			Connector: srcs.connector,
 		}),
 		secrets:  creds,
-		scrobble: scrobble.NewLinker(sess.Store, creds, scrobble.DefaultEndpoints(), client),
+		scrobble: scrobble.NewLinker(sess.Store, creds, ends, client),
 		library: local.NewIndexer(&local.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: log, Progress: events.ScanProgress,
 			Scanned: events.Scanned,

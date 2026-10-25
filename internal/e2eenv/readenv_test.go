@@ -1,0 +1,27 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build e2e
+
+package e2eenv
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+// TestReadEnvironment reads every address from its variable, and none when the variables are
+// empty.
+func TestReadEnvironment(t *testing.T) {
+	for _, name := range variables() {
+		t.Setenv(name, "")
+	}
+
+	assert.Equal(t, Overrides{}, Read())
+
+	t.Setenv(ListenBrainzEnv, "http://127.0.0.1:1")
+	t.Setenv(LastfmEnv, "http://127.0.0.1:2")
+
+	assert.Equal(t, Overrides{ListenBrainz: "http://127.0.0.1:1", Lastfm: "http://127.0.0.1:2"}, Read())
+}

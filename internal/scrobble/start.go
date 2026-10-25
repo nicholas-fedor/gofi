@@ -34,6 +34,7 @@ var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter it
 //   - sess: the session with the database, the settings and the secrets settings.
 //   - creds: the secrets store startup opened, or nil.
 //   - connector: builds the music servers that hear of plays.
+//   - ends: the services' API roots.
 //   - feed: receives the scrobbler's reports.
 //   - log: receives the failures.
 //
@@ -41,11 +42,11 @@ var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter it
 //   - func(): runs the scrobbler until ctx is canceled, and logs why it stopped if it failed.
 func Start(
 	ctx context.Context, ctrl Subscriber, sess *session.Session, creds secrets.Store, connector accounts.Connector,
-	feed *Feed, log *zerolog.Logger,
+	ends Endpoints, feed *Feed, log *zerolog.Logger,
 ) func() {
 	deps := &Deps{
 		Store: sess.Store, Settings: sess.Settings, Secrets: sessionSecrets(ctx, sess, creds, log),
-		HTTP: httpx.NewClient(), Connector: connector, Log: log, Feed: feed, Endpoints: DefaultEndpoints(),
+		HTTP: httpx.NewClient(), Connector: connector, Log: log, Feed: feed, Endpoints: ends,
 	}
 
 	return func() {

@@ -59,7 +59,7 @@ func TestStart(t *testing.T) {
 	ctrl := &controller{states: make(chan playback.State), err: nil}
 	feed := NewFeed()
 
-	run := Start(t.Context(), ctrl, sess, creds, accounts.Connector{}, feed, log)
+	run := Start(t.Context(), ctrl, sess, creds, accounts.Connector{}, DefaultEndpoints(), feed, log)
 	close(ctrl.states)
 	run()
 
@@ -75,7 +75,7 @@ func TestStart(t *testing.T) {
 	require.NoError(t, err)
 	assert.Same(t, creds, opened)
 
-	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, accounts.Connector{}, nil, log)()
+	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, accounts.Connector{}, DefaultEndpoints(), nil, log)()
 	assert.Contains(t, out.String(), "scrobbling stopped")
 }
 

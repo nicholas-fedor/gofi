@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -39,6 +40,7 @@ type options struct {
 //   - *options: the options.
 func newOptions(cmd *cobra.Command, sess *session.Session) *options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
+	over := e2eenv.Read()
 
 	return &options{
 		secrets: func(ctx context.Context) (secrets.Store, error) {
@@ -46,6 +48,6 @@ func newOptions(cmd *cobra.Command, sess *session.Session) *options {
 		},
 		ask:       ask,
 		http:      httpx.NewClient(),
-		endpoints: scrobble.DefaultEndpoints(),
+		endpoints: scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm),
 	}
 }

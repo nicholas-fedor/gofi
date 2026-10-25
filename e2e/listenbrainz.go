@@ -7,10 +7,9 @@ package e2e
 
 import (
 	"context"
-)
 
-// listenBrainzVariable names the ListenBrainz API root of a gofi built with the e2e tag.
-const listenBrainzVariable = "GOFI_E2E_LISTENBRAINZ_URL"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
+)
 
 // ListenBrainzEnv returns the variable that points a gofi built with the e2e tag at a fake
 // ListenBrainz, for [Options.Env]. Other builds never read it.
@@ -21,7 +20,7 @@ const listenBrainzVariable = "GOFI_E2E_LISTENBRAINZ_URL"
 // Returns:
 //   - string: the KEY=value entry.
 func ListenBrainzEnv(url string) string {
-	return listenBrainzVariable + "=" + url
+	return e2eenv.ListenBrainzEnv + "=" + url
 }
 
 // LinkListenBrainz links ListenBrainz in the sandbox with token, through gofi scrobble
