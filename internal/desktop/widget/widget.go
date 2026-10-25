@@ -10,14 +10,12 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// Controller is the part of the playback controller the widget watches and drives.
+// Controller is the part of the playback controller the widget drives.
 type Controller interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
 	// Toggle pauses when playing and resumes otherwise.
 	Toggle(ctx context.Context) error
 	// Next plays the following entry.
@@ -54,31 +52,49 @@ type App interface {
 //   - bool: whether a file holds the cover now.
 type ArtFinder func(source, album string) (string, bool)
 
-// The widget's bus name, which the plasmoid, the D-Bus activation file and the systemd unit name
-// too, and the widget in the log.
-const (
-	// BusName is gofi's well-known name on the session bus.
-	BusName = "com.nickfedor.Gofi1"
-	// integration names the widget in the log.
-	integration = "Plasma widget"
-)
+// Object is gofi's object on the session bus for its Plasma widget.
+type Object struct {
+	// ctrl receives the commands.
+	ctrl Controller
+	// art finds the covers' files, or is nil.
+	art ArtFinder
+	// app opens the TUI and quits gofi serve, or is nil.
+	app App
+	// log receives the failures.
+	log *zerolog.Logger
+}
+
+// BusName is gofi's well-known name on the session bus, which the plasmoid, the D-Bus activation
+// file and the systemd unit name too.
+const BusName = "com.nickfedor.Gofi1"
 
 // ErrNameTaken is returned when another process owns [BusName].
 var ErrNameTaken = errors.New("another process owns " + BusName)
 
-// The playback controller is what the widget drives.
-var _ Controller = (*playback.Controller)(nil)
+// The widget's object follows playback and drives the controller.
+var (
+	_ followers.Follower = (*Object)(nil)
+	_ Controller         = (*playback.Controller)(nil)
+)
 
-// Follow puts gofi on the session bus for its widget until ctx is canceled, as [Run] does, and
-// logs why it stopped if it failed. A session without a bus is logged at Info, because gofi runs
-// on without the widget.
+// New returns the widget's object.
 //
 // Parameters:
-//   - ctx: cancellation for the widget's bus object.
-//   - ctrl: the controller to watch and drive.
+//   - ctrl: the controller to drive.
 //   - art: finds the file of the current entry's cover, or nil to show none.
 //   - app: opens the TUI and quits gofi serve, or nil for a gofi that runs its own TUI.
 //   - log: receives the failures.
-func Follow(ctx context.Context, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) {
-	sessionbus.LogStopped(log, integration, Run(ctx, ctrl, art, app, log))
+//
+// Returns:
+//   - *Object: the object, which [followers.Supervise] runs.
+func New(ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) *Object {
+	return &Object{ctrl: ctrl, art: art, app: app, log: log}
+}
+
+// Name names the widget in the log.
+//
+// Returns:
+//   - string: Plasma widget.
+func (o *Object) Name() string {
+	return "Plasma widget"
 }

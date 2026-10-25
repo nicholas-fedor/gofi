@@ -36,7 +36,7 @@ var errBoom = errors.New("boom")
 // fakeCtrl plays the playback controller: it streams the snapshots the test sends and records
 // the commands.
 type fakeCtrl struct {
-	// err fails Subscribe and every command when set.
+	// err fails every command when set.
 	err error
 	// states are the snapshots.
 	states chan playback.State
@@ -71,15 +71,6 @@ type rig struct {
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
 func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
-}
-
-// Subscribe streams the snapshots the test sends.
-func (c *fakeCtrl) Subscribe(context.Context) (<-chan playback.State, error) {
-	if c.err != nil {
-		return nil, c.err
-	}
-
-	return c.states, nil
 }
 
 // Toggle records the call.
@@ -185,7 +176,7 @@ func startRig(t *testing.T, first *playback.State, serving bool) *rig {
 
 	r.ctrl.states <- *first
 
-	go func() { r.done <- w.serve(ctx, sessionbustest.Dial(t, address)) }()
+	go func() { r.done <- w.serve(sessionbustest.Dial(t, address), r.ctrl.states) }()
 
 	t.Cleanup(func() {
 		cancel()
@@ -328,7 +319,7 @@ func TestNameTaken(t *testing.T) {
 		now: time.Now, log: &log, props: nil, sent: publisher{last: snapshot{}, still: "", published: false},
 	}
 
-	require.ErrorIs(t, w.serve(t.Context(), sessionbustest.Dial(t, address)), ErrNameTaken)
+	require.ErrorIs(t, w.serve(sessionbustest.Dial(t, address), states), ErrNameTaken)
 }
 
 // newWidget returns an object for ctrl that logs to buf, not on any bus yet.
@@ -343,8 +334,8 @@ func newWidget(t *testing.T, ctrl Controller, buf *bytes.Buffer) *widget {
 	}
 }
 
-// TestServeEnds covers a subscription that fails, and one that closes before its first
-// snapshot, which ends the object with nothing to serve.
+// TestServeEnds covers a subscription that closes before its first snapshot, which ends the
+// object with nothing to serve.
 func TestServeEnds(t *testing.T) {
 	t.Parallel()
 
@@ -352,12 +343,9 @@ func TestServeEnds(t *testing.T) {
 
 	var buf bytes.Buffer
 
-	failing := &fakeCtrl{err: errBoom, states: nil, calls: nil, mu: sync.Mutex{}}
-	require.ErrorIs(t, newWidget(t, failing, &buf).serve(t.Context(), conn), errBoom)
-
 	closed := &fakeCtrl{err: nil, states: make(chan playback.State), calls: nil, mu: sync.Mutex{}}
 	close(closed.states)
-	require.NoError(t, newWidget(t, closed, &buf).serve(t.Context(), conn))
+	require.NoError(t, newWidget(t, closed, &buf).serve(conn, closed.states))
 }
 
 // TestPublishMissed covers snapshots that do not go out: one whose volume JSON cannot hold, and

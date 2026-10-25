@@ -4,32 +4,34 @@
 package widget
 
 import (
-	"bytes"
 	"runtime"
 	"testing"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/widget/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
-// TestFollow covers a session without a bus, which the log names at Info on Linux, and the other
-// systems, where the widget's object ends at once with nothing to log.
-func TestFollow(t *testing.T) {
+// TestObject covers the widget's name in the log, and a session without a bus, which marks the
+// widget unavailable on Linux and ends it at once with nothing to report on the other systems.
+func TestObject(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
-	var buf bytes.Buffer
+	log := zerolog.Nop()
+	obj := New(mocks.NewMockController(t), nil, nil, &log)
 
-	log := zerolog.New(&buf)
-	Follow(t.Context(), mocks.NewMockController(t), nil, nil, &log)
+	assert.Equal(t, "Plasma widget", obj.Name())
 
+	err := obj.Run(t.Context(), make(chan playback.State))
 	if runtime.GOOS != "linux" {
-		assert.Empty(t, buf.String())
+		require.NoError(t, err)
 
 		return
 	}
 
-	assert.Contains(t, buf.String(), `"level":"info"`)
-	assert.Contains(t, buf.String(), `"integration":"Plasma widget"`)
+	require.ErrorIs(t, err, followers.ErrUnavailable)
 }

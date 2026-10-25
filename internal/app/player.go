@@ -144,7 +144,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 
 	follow(ctx, &wg, sess, ctrl, srcs, feed, log)
 	wg.Go(func() { followers.Supervise(ctx, ctrl, mpris.New(ctrl, art.Path, app, log), log) })
-	wg.Go(func() { widget.Follow(ctx, ctrl, art.Path, app, log) })
+	wg.Go(func() { followers.Supervise(ctx, ctrl, widget.New(ctrl, art.Path, app, log), log) })
 
 	started := &player{
 		sess: sess, srcs: srcs, keep: newKeepers(sess, srcs, ctrl, devices.ffmpeg, run.events, log),

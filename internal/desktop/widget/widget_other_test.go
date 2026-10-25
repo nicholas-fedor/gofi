@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/widget/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestRunOther covers the systems without the widget, where Run returns at once and never
@@ -21,5 +22,5 @@ func TestRunOther(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	require.NoError(t, Run(t.Context(), mocks.NewMockController(t), nil, nil, &log))
+	require.NoError(t, New(mocks.NewMockController(t), nil, nil, &log).Run(t.Context(), make(chan playback.State)))
 }

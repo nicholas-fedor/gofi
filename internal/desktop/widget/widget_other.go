@@ -8,13 +8,17 @@ package widget
 import (
 	"context"
 
-	"github.com/rs/zerolog"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Run does nothing: the Plasma widget runs only on Linux desktops.
 //
+// Parameters:
+//   - _: the context, unused.
+//   - _: the snapshots, unused.
+//
 // Returns:
 //   - error: nil.
-func Run(context.Context, Controller, ArtFinder, App, *zerolog.Logger) error {
+func (o *Object) Run(context.Context, <-chan playback.State) error {
 	return nil
 }

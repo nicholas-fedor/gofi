@@ -61,21 +61,18 @@ var parents = []struct{ path, child string }{
 	{path: "/com/nickfedor", child: "Gofi1"},
 }
 
-// Run puts gofi on the session bus as [BusName] until ctx is canceled: a Snapshot property that
-// holds what plays in JSON, changed as playback changes, and the methods the widget's controls
-// call. It claims the name once the object is exported, so a widget that sees the name finds
-// the object.
+// Run puts gofi on the session bus as [BusName] until states closes or ctx is canceled: a
+// Snapshot property that holds what plays in JSON, changed as playback changes, and the methods
+// the widget's controls call. It claims the name once the object is exported, so a widget that
+// sees the name finds the object.
 //
 // Parameters:
 //   - ctx: cancellation for the object.
-//   - ctrl: the controller to watch and drive.
-//   - art: finds the file of the current entry's cover, or nil to show none.
-//   - app: opens the TUI and quits gofi serve, or nil for a gofi that runs its own TUI.
-//   - log: receives the failures.
+//   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the bus, export or subscription failure, or [ErrNameTaken].
-func Run(ctx context.Context, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) error {
+//   - error: the bus or export failure, or [ErrNameTaken].
+func (o *Object) Run(ctx context.Context, states <-chan playback.State) error {
 	conn, err := sessionbus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("widget: %w", err)
@@ -84,11 +81,11 @@ func Run(ctx context.Context, ctrl Controller, art ArtFinder, app App, log *zero
 	defer func() { _ = conn.Close() }()
 
 	w := &widget{
-		ctx: ctx, ctrl: ctrl, app: app, art: art, now: time.Now, log: log, props: nil,
+		ctx: ctx, ctrl: o.ctrl, app: o.app, art: o.art, now: time.Now, log: o.log, props: nil,
 		sent: publisher{last: snapshot{}, still: "", published: false},
 	}
 
-	return w.serve(ctx, conn)
+	return w.serve(conn, states)
 }
 
 // export puts the object, its Snapshot property and their introspection on the bus.
@@ -157,20 +154,12 @@ func (w *widget) publish(st *playback.State) {
 // serve runs the object on conn, as Run does.
 //
 // Parameters:
-//   - ctx: cancellation for the object.
 //   - conn: the session bus.
+//   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the subscription, export or name failure.
-func (w *widget) serve(ctx context.Context, conn *dbus.Conn) error {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	states, err := w.ctrl.Subscribe(ctx)
-	if err != nil {
-		return fmt.Errorf("widget: %w", err)
-	}
-
+//   - error: the export or name failure.
+func (w *widget) serve(conn *dbus.Conn, states <-chan playback.State) error {
 	first, ok := <-states
 	if !ok {
 		return nil
@@ -178,7 +167,7 @@ func (w *widget) serve(ctx context.Context, conn *dbus.Conn) error {
 
 	snap := snapshotOf(&first, w.art, w.now(), w.app != nil)
 
-	_, err = w.sent.due(&snap)
+	_, err := w.sent.due(&snap)
 	if err != nil {
 		return err
 	}
