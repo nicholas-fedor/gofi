@@ -5,21 +5,21 @@ package stations
 
 import (
 	"bytes"
-	"context"
 	"strings"
 	"testing"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/stations/mocks"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
+
+// The recorder is what the open path records live streams through.
+var _ open.Recorder = (*Recorder)(nil)
 
 // grooveURL is the stream URL of the stations the tests add.
 const grooveURL = "https://ice.somafm.com/groovesalad-128-mp3"
@@ -131,56 +131,35 @@ func TestFillCuts(t *testing.T) {
 	require.Error(t, Fill(ctx, db, grooveURL, grooveReport))
 }
 
-// TestForwardStreams covers each report reaching the player under the radio source after the
-// station's details are filled, so a list read on the snapshot that follows shows them, and the
-// forwarding ending with its context.
-func TestForwardStreams(t *testing.T) {
+// TestRecorderRecord covers a station's details filled from what its stream said, a stream of
+// another source left alone, and a failed fill being logged.
+func TestRecorderRecord(t *testing.T) {
 	t.Parallel()
 
 	db := openStore(t)
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx := t.Context()
 
 	_, err := Add(ctx, db, "Groove Salad", grooveURL)
 	require.NoError(t, err)
 
-	streams := radio.NewStreams()
-	streams.Set(grooveURL, grooveReport)
-
-	player := mocks.NewMockPlayer(t)
-	player.EXPECT().SetStream(mock.Anything, sources.RadioKey, grooveURL, grooveReport).
-		RunAndReturn(func(ctx context.Context, _, _ string, _ media.Live) error {
-			// ForwardStreams calls the player on the test's own goroutine, so require may stop it.
-			station, findErr := Find(ctx, db, "Groove Salad")
-			require.NoError(t, findErr)
-			assert.Equal(t, "MP3", station.Codec, "the details are filled before the player hears")
-
-			cancel()
-
-			return nil
-		}).Once()
-
-	log := zerolog.Nop()
-	ForwardStreams(ctx, db, streams, player, &log)
-}
-
-// TestForwardStreamsFailures covers a failed fill being logged while the player still hears
-// the report, and the forwarding ending when the player stops.
-func TestForwardStreamsFailures(t *testing.T) {
-	t.Parallel()
-
-	db := openStore(t)
-	require.NoError(t, db.Close())
-
-	streams := radio.NewStreams()
-	streams.Set(grooveURL, grooveReport)
-
-	player := mocks.NewMockPlayer(t)
-	player.EXPECT().SetStream(mock.Anything, sources.RadioKey, grooveURL, grooveReport).Return(playback.ErrClosed).Once()
-
 	var logged bytes.Buffer
 
 	log := zerolog.New(&logged)
-	ForwardStreams(t.Context(), db, streams, player, &log)
+	recorder := NewRecorder(db, &log)
 
+	recorder.Record(ctx, &playback.Item{Source: "local", Ref: grooveURL}, grooveReport)
+
+	station, err := Find(ctx, db, "Groove Salad")
+	require.NoError(t, err)
+	assert.Empty(t, station.Codec, "a stream of another source fills no station")
+
+	recorder.Record(ctx, &playback.Item{Source: sources.RadioKey, Ref: grooveURL}, grooveReport)
+
+	station, err = Find(ctx, db, "Groove Salad")
+	require.NoError(t, err)
+	assert.Equal(t, "MP3", station.Codec)
+
+	require.NoError(t, db.Close())
+	recorder.Record(ctx, &playback.Item{Source: sources.RadioKey, Ref: grooveURL}, grooveReport)
 	assert.Contains(t, logged.String(), "could not record what the station's stream reported")
 }

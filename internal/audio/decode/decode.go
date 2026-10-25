@@ -25,6 +25,9 @@ type Warning int
 type Decoded struct {
 	// Stream yields stereo frames at Format.SampleRate. Closing it closes the source.
 	Stream beep.StreamSeekCloser
+	// Live carries what a live stream says about itself and has on air, for the player to show,
+	// or is nil.
+	Live *media.LiveFeed
 	// Warnings lists format quirks found while opening.
 	Warnings []Warning
 	// Format is the stream's native format.
@@ -132,7 +135,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec media.Codec) (*Decoded
 		Warnings: nil,
 		Format:   format,
 		Frames:   max(stream.Len(), 0),
-		Seekable: false,
+		Seekable: false, Live: nil,
 	}
 
 	_, isSeeker := src.(io.Seeker)

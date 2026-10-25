@@ -21,6 +21,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -130,7 +131,7 @@ func audioResponse(body io.ReadCloser) *http.Response {
 
 // scripted returns a source whose requests transport answers.
 func scripted(transport *scriptedTransport) *Source {
-	return NewSource(&http.Client{Transport: transport}, nil)
+	return NewSource(&http.Client{Transport: transport})
 }
 
 // TestRedialBackoff covers the waits between redials of a station that stays down: 1, 2, 4, 8
@@ -144,7 +145,7 @@ func TestRedialBackoff(t *testing.T) {
 			return nil, errRefused
 		}}
 
-		_, err := scripted(transport).redial(t.Context(), testStation)
+		_, err := scripted(transport).redial(t.Context(), testStation, new(media.LiveFeed))
 		require.ErrorIs(t, err, ErrDropped)
 		require.ErrorIs(t, err, errRefused)
 
@@ -174,7 +175,7 @@ func TestRedialRecovers(t *testing.T) {
 			return audioResponse(io.NopCloser(bytes.NewReader(audio))), nil
 		}}
 
-		stream, err := scripted(transport).redial(t.Context(), testStation)
+		stream, err := scripted(transport).redial(t.Context(), testStation, new(media.LiveFeed))
 		require.NoError(t, err)
 
 		got, err := io.ReadAll(stream.Body)
@@ -215,7 +216,7 @@ func TestRedialNeedsAudio(t *testing.T) {
 					return audioResponse(tt.body()), nil
 				}}
 
-				_, err := scripted(transport).redial(t.Context(), testStation)
+				_, err := scripted(transport).redial(t.Context(), testStation, new(media.LiveFeed))
 				require.ErrorIs(t, err, ErrDropped)
 				require.ErrorIs(t, err, errSilent)
 			})
@@ -236,7 +237,7 @@ func TestRedialCanceled(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 		defer cancel()
 
-		_, err := scripted(transport).redial(ctx, testStation)
+		_, err := scripted(transport).redial(ctx, testStation, new(media.LiveFeed))
 		require.ErrorIs(t, err, context.DeadlineExceeded)
 		require.NotErrorIs(t, err, ErrDropped)
 		assert.Len(t, transport.times(), 1)
@@ -254,14 +255,13 @@ func TestStationDropsAndRecovers(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(flaky.serve))
 	t.Cleanup(server.Close)
 
-	titles := NewTitles()
-	source := NewSource(httpx.NewClient(), titles)
+	source := NewSource(httpx.NewClient())
 	source.backoff = backoff{first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: 5 * time.Second, stall: time.Second, headers: time.Second}
 
 	registry := sources.NewRegistry()
 	registry.Register(sources.RadioKey, source)
 
-	dec, err := open.New(registry, nil).Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
+	dec, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -269,9 +269,7 @@ func TestStationDropsAndRecovers(t *testing.T) {
 	live, ok := dec.Stream.(*decode.Live)
 	require.True(t, ok)
 
-	_, title, ok := titles.Next(t.Context())
-	require.True(t, ok)
-	assert.Equal(t, "First", title)
+	waitTitle(t, dec.Live, "First")
 
 	out := make([][2]float64, 4096)
 	reconnected := false
@@ -290,11 +288,7 @@ func TestStationDropsAndRecovers(t *testing.T) {
 		require.True(t, time.Now().Before(deadline), "the station never came back")
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	defer cancel()
-
-	_, title, ok = titles.Next(ctx)
-	require.True(t, ok)
-	assert.Equal(t, "Second", title, "the new connection's metadata parses from its own first interval")
+	// The new connection's metadata parses from its own first interval, into the same feed.
+	waitTitle(t, dec.Live, "Second")
 	assert.Equal(t, 3, flaky.connections())
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
@@ -99,7 +100,7 @@ type mode struct {
 func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, log *zerolog.Logger, run *mode) error {
 	srcs, feed := registerSources(ctx, sess, servers(), log), scrobble.NewFeed()
 
-	ctrl, devices, err := openController(ctx, sess, srcs)
+	ctrl, devices, err := openController(ctx, sess, srcs, log)
 	if err != nil {
 		return err
 	}
@@ -215,13 +216,14 @@ func waitForStop(ctx context.Context, _ *player) error {
 //   - ctx: cancellation for the settings reads and the device open.
 //   - sess: the session with the settings.
 //   - srcs: the registered sources and the podcasts.
+//   - log: receives the station details that fail to fill.
 //
 // Returns:
 //   - *playback.Controller: the controller, not yet running.
 //   - playerDevices: the ffmpeg decoder and the audio output.
 //   - error: the settings or audio device failure.
 func openController(
-	ctx context.Context, sess *session.Session, srcs *playerSources,
+	ctx context.Context, sess *session.Session, srcs *playerSources, log *zerolog.Logger,
 ) (*playback.Controller, playerDevices, error) {
 	// The first track plays at its gain from its first frame, before the watch starts.
 	gain, err := replaygain.Read(ctx, sess.Settings)
@@ -248,7 +250,8 @@ func openController(
 
 	srcs.registry.UseFFmpeg(ff != nil)
 
-	ctrl := playback.New(sink, engine, open.New(srcs.registry, ff), playback.Options{
+	recorder := stations.NewRecorder(sess.Store, log)
+	ctrl := playback.New(sink, engine, open.New(srcs.registry, ff, recorder), playback.Options{
 		Rand: nil, Tick: 0, Gain: gain, Resumer: srcs.pods,
 	})
 

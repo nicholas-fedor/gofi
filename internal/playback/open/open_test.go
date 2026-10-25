@@ -6,9 +6,12 @@ package open
 import (
 	"context"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -70,7 +73,54 @@ func TestOpenerUnavailable(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tc.want, New(reg, nil).Unavailable(&tc.item))
+			assert.Equal(t, tc.want, New(reg, nil, nil).Unavailable(&tc.item))
 		})
 	}
+}
+
+// recorder keeps what the opener records of live streams.
+type recorder struct {
+	// refs are the refs of the items recorded, in order.
+	refs []string
+	// lives are what their streams said, in order.
+	lives []media.Live
+}
+
+// Record keeps the record.
+func (r *recorder) Record(_ context.Context, item *playback.Item, live media.Live) {
+	r.refs = append(r.refs, item.Ref)
+	r.lives = append(r.lives, live)
+}
+
+// TestOpenerRecordsLive covers a live stream's info recorded as it opens, with its feed carried
+// on the decoder, and a stream that says nothing recorded nowhere and carrying no feed.
+func TestOpenerRecordsLive(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		feed := &media.LiveFeed{Info: media.Live{Name: "SomaFM: Groove Salad"}}
+		reg := sources.NewRegistry()
+		reg.Register("radio", &liveSource{redials: make(chan []byte), first: wavFrom(0, 50), feed: feed})
+		reg.Register("plain", plainSource{})
+
+		rec := &recorder{refs: nil, lives: nil}
+		opener := New(reg, nil, rec)
+
+		dec, err := opener.Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		require.NoError(t, err)
+
+		defer func() { _ = dec.Stream.Close() }()
+
+		assert.Same(t, feed, dec.Live)
+		assert.Equal(t, []string{"station"}, rec.refs)
+		assert.Equal(t, []media.Live{feed.Info}, rec.lives)
+
+		plain, err := opener.Open(t.Context(), &playback.Item{Source: "plain", Ref: "song"})
+		require.NoError(t, err)
+
+		defer func() { _ = plain.Stream.Close() }()
+
+		assert.Nil(t, plain.Live)
+		assert.Len(t, rec.refs, 1, "a stream that says nothing is not recorded")
+	})
 }

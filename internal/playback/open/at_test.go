@@ -57,6 +57,8 @@ type liveSource struct {
 	redials chan []byte
 	// first is the first connection's body.
 	first []byte
+	// feed is the stream's feed, or nil.
+	feed *media.LiveFeed
 }
 
 // wavFrom returns an 8-bit mono WAV file at [seekRate] of frames frames whose samples count up
@@ -119,7 +121,9 @@ func (b *primedBody) Prime(context.Context, int) error {
 
 // Open serves the first connection, which redials when it ends.
 func (l *liveSource) Open(context.Context, string) (*media.Stream, error) {
-	return &media.Stream{Body: io.NopCloser(bytes.NewReader(l.first)), Codec: media.CodecWAV, Redial: l.redial}, nil
+	return &media.Stream{
+		Body: io.NopCloser(bytes.NewReader(l.first)), Codec: media.CodecWAV, Redial: l.redial, Live: l.feed,
+	}, nil
 }
 
 // redial hands out the next queued connection.
@@ -142,9 +146,9 @@ func TestOpenerOpenAt(t *testing.T) {
 	reg.Register("server", &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second})
 
 	item := &playback.Item{Source: "server", Ref: "song"}
-	require.True(t, New(reg, nil).CanOpenAt(item))
+	require.True(t, New(reg, nil, nil).CanOpenAt(item))
 
-	dec, start, err := New(reg, nil).OpenAt(t.Context(), item, 1500*time.Millisecond)
+	dec, start, err := New(reg, nil, nil).OpenAt(t.Context(), item, 1500*time.Millisecond)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -158,7 +162,7 @@ func TestOpenerOpenAt(t *testing.T) {
 	require.Equal(t, 1, n)
 	assert.InDelta(t, sample(1500), out[0][0], 1e-9)
 
-	whole, start, err := New(reg, nil).OpenAt(t.Context(), item, 0)
+	whole, start, err := New(reg, nil, nil).OpenAt(t.Context(), item, 0)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = whole.Stream.Close() })
@@ -180,7 +184,7 @@ func TestOpenerOpenAtBetweenFrames(t *testing.T) {
 
 	offset := 1500*time.Millisecond + 400*time.Microsecond
 
-	dec, start, err := New(reg, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, offset)
+	dec, start, err := New(reg, nil, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, offset)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -197,7 +201,7 @@ func TestOpenerOpenAtPrimes(t *testing.T) {
 	reg := sources.NewRegistry()
 	reg.Register("server", primingSource{primed: primed})
 
-	dec, _, err := New(reg, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
+	dec, _, err := New(reg, nil, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -232,15 +236,15 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	reg.Register("plain", plainSource{})
 
 	plain := &playback.Item{Source: "plain", Ref: "x"}
-	assert.False(t, New(reg, nil).CanOpenAt(plain))
+	assert.False(t, New(reg, nil, nil).CanOpenAt(plain))
 
-	_, _, err := New(reg, nil).OpenAt(t.Context(), plain, time.Second)
+	_, _, err := New(reg, nil, nil).OpenAt(t.Context(), plain, time.Second)
 	require.ErrorIs(t, err, decode.ErrNotSeekable)
 
 	unknown := &playback.Item{Source: "nowhere", Ref: "x"}
-	assert.False(t, New(reg, nil).CanOpenAt(unknown))
+	assert.False(t, New(reg, nil, nil).CanOpenAt(unknown))
 
-	_, _, err = New(reg, nil).OpenAt(t.Context(), unknown, time.Second)
+	_, _, err = New(reg, nil, nil).OpenAt(t.Context(), unknown, time.Second)
 	require.ErrorIs(t, err, sources.ErrUnknownSource)
 }
 
@@ -256,7 +260,7 @@ func TestOpenerOpenLive(t *testing.T) {
 		reg := sources.NewRegistry()
 		reg.Register("radio", src)
 
-		dec, err := New(reg, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
 
 		synctest.Wait()
@@ -290,7 +294,7 @@ func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 		reg := sources.NewRegistry()
 		reg.Register("radio", src)
 
-		dec, err := New(reg, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
 
 		synctest.Wait()

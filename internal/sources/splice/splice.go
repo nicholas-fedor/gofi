@@ -206,7 +206,7 @@ func (f *file) open(ctx context.Context, cut *plan) (*media.Stream, error) {
 	}
 
 	return &media.Stream{
-		Body: body, Redial: nil, Codec: cut.codec, Path: "", Start: cut.start, Length: cut.length,
+		Body: body, Redial: nil, Live: nil, Codec: cut.codec, Path: "", Start: cut.start, Length: cut.length,
 	}, nil
 }
 

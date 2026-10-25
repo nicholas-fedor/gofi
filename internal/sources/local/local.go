@@ -63,5 +63,7 @@ func (*Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 		return nil, fmt.Errorf("open file: %w", err)
 	}
 
-	return &media.Stream{Body: file, Redial: nil, Codec: codecs.ForName(ref), Path: ref, Start: 0, Length: 0}, nil
+	return &media.Stream{
+		Body: file, Redial: nil, Live: nil, Codec: codecs.ForName(ref), Path: ref, Start: 0, Length: 0,
+	}, nil
 }

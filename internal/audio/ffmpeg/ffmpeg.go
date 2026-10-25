@@ -158,7 +158,7 @@ func (f *Decoder) Decode(ctx context.Context, in decode.Input) (*decode.Decoded,
 			Precision: frameBytes / decode.Channels,
 		},
 		Frames:   stream.frames,
-		Seekable: stream.path != "" && stream.frames > 0,
+		Seekable: stream.path != "" && stream.frames > 0, Live: nil,
 	}, nil
 }
 

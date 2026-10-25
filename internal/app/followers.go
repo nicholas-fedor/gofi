@@ -31,17 +31,16 @@ import (
 )
 
 // follow starts what follows the controller on wg until ctx is canceled: the queue's saver, the
-// stations' titles, the fill of their details and the clicks that tell radio-browser.info of
-// their starts, the notifications, the start at login of gofi's systemd
-// service, the scrobbler, the ReplayGain watch, and the podcasts' refresher and progress.
+// clicks that tell radio-browser.info of the stations' starts, the notifications, the start at
+// login of gofi's systemd service, the scrobbler, the ReplayGain watch, and the podcasts'
+// refresher and progress.
 //
 // Parameters:
 //   - ctx: cancellation for every follower.
 //   - wg: tracks the followers.
 //   - sess: the session with the settings and the store.
 //   - ctrl: the controller they follow.
-//   - srcs: the radio's reports and directory, the secrets store, the connector and the
-//     podcasts.
+//   - srcs: the radio directory, the secrets store, the connector and the podcasts.
 //   - feed: carries the scrobbler's reports to the TUI.
 //   - log: receives their failures.
 func follow(
@@ -52,8 +51,6 @@ func follow(
 	ends := scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)
 
 	wg.Go(func() { resume.Follow(ctx, ctrl, sess.Store, log) })
-	wg.Go(func() { srcs.titles.Forward(ctx, ctrl) })
-	wg.Go(func() { stations.ForwardStreams(ctx, sess.Store, srcs.streams, ctrl, log) })
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
 	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, notify.New(sess.Settings, log), log) })
 	wg.Go(func() { autostart.Watch(ctx, sess.Settings, systemd.User{}, log) })

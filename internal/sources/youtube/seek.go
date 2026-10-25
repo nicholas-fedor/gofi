@@ -87,7 +87,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		}
 
 		return &media.Stream{
-			Body: readahead.New(stream, 0), Redial: nil, Codec: file.codec(), Path: "", Start: found.start,
+			Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: file.codec(), Path: "", Start: found.start,
 			Length: file.duration,
 		}, nil
 	})

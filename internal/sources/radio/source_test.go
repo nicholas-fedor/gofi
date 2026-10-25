@@ -106,15 +106,13 @@ func station(t *testing.T, audio []byte) *httptest.Server {
 }
 
 // TestOpen covers a station's audio arriving without its metadata and its title reaching the
-// title box under the station's URL.
+// stream's feed.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
 	audio := bytes.Repeat([]byte("mp3!"), 100)
 	server := station(t, audio)
-	titles := NewTitles()
-
-	stream, err := NewSource(httpx.NewClient(), titles).Open(t.Context(), server.URL+"/live")
+	stream, err := NewSource(httpx.NewClient()).Open(t.Context(), server.URL+"/live")
 	require.NoError(t, err)
 
 	got, err := io.ReadAll(stream.Body)
@@ -123,19 +121,33 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, audio, got)
 	assert.Equal(t, media.CodecMP3, stream.Codec)
 
-	ref, title, ok := titles.Next(t.Context())
-	require.True(t, ok)
-	assert.Equal(t, server.URL+"/live", ref)
-	assert.Equal(t, "Air - La femme d'argent", title)
+	waitTitle(t, stream.Live, "Air - La femme d'argent")
+}
+
+// waitTitle waits until a stream's feed has want on air.
+//
+// Parameters:
+//   - t: the test.
+//   - feed: the stream's feed.
+//   - want: the title.
+func waitTitle(t *testing.T, feed *media.LiveFeed, want string) {
+	t.Helper()
+
+	require.NotNil(t, feed, "a station's stream has a feed")
+	require.Eventually(t, func() bool {
+		title, _ := feed.Title()
+
+		return title == want
+	}, 5*time.Second, 5*time.Millisecond, "the title %q comes", want)
 }
 
 // TestOpenRefusals covers a bad URL, a station that refuses, a format gofi cannot decode yet,
-// and a station that is gone, with titles dropped when there is no box.
+// and a station that is gone.
 func TestOpenRefusals(t *testing.T) {
 	t.Parallel()
 
 	server := station(t, []byte("abcd"))
-	source := NewSource(httpx.NewClient(), nil)
+	source := NewSource(httpx.NewClient())
 	ctx := t.Context()
 
 	_, err := source.Open(ctx, "ftp://station.example/live")
@@ -161,8 +173,8 @@ func TestOpenRefusals(t *testing.T) {
 }
 
 // TestOpenReportsStream covers what a station's response says about its stream reaching the
-// report box under the station's URL as the stream opens, both from a station that sends every
-// header and from one that sends only its media type, with the audio arriving intact either way.
+// stream's feed as it opens, both from a station that sends every header and from one that sends
+// only its media type, with the audio arriving intact either way.
 func TestOpenReportsStream(t *testing.T) {
 	t.Parallel()
 
@@ -200,11 +212,7 @@ func TestOpenReportsStream(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			streams := NewStreams()
-			source := NewSource(httpx.NewClient(), nil)
-			source.UseStreams(streams)
-
-			stream, err := source.Open(t.Context(), tt.server.URL+"/live")
+			stream, err := NewSource(httpx.NewClient()).Open(t.Context(), tt.server.URL+"/live")
 			require.NoError(t, err)
 
 			got, err := io.ReadAll(stream.Body)
@@ -212,34 +220,9 @@ func TestOpenReportsStream(t *testing.T) {
 			require.NoError(t, stream.Body.Close())
 			assert.Equal(t, audio, got)
 
-			ref, report, ok := streams.Next(t.Context())
-			require.True(t, ok)
-			assert.Equal(t, tt.server.URL+"/live", ref)
-			assert.Equal(t, tt.want, report)
+			require.NotNil(t, stream.Live)
+			assert.Equal(t, tt.want, stream.Live.Info)
 		})
-	}
-}
-
-// TestOpenWithoutReader covers opening stream after stream while nothing reads the reports, as
-// the controller does when the next entry is a station too, without Open ever waiting.
-func TestOpenWithoutReader(t *testing.T) {
-	t.Parallel()
-
-	server := describedStation(t, []byte("abcd"))
-	streams := NewStreams()
-	source := NewSource(httpx.NewClient(), nil)
-	source.UseStreams(streams)
-
-	for i := range 5 {
-		stream, err := source.Open(t.Context(), server.URL+"/live/"+strconv.Itoa(i))
-		require.NoError(t, err)
-		require.NoError(t, stream.Body.Close())
-	}
-
-	for i := range 5 {
-		ref, _, ok := streams.Next(t.Context())
-		require.True(t, ok)
-		assert.Equal(t, server.URL+"/live/"+strconv.Itoa(i), ref, "every station's report waits")
 	}
 }
 
@@ -278,7 +261,7 @@ func TestOpenWaitsForAnswer(t *testing.T) {
 	t.Cleanup(server.Close)
 	t.Cleanup(func() { close(release) })
 
-	source := NewSource(httpx.NewClient(), nil)
+	source := NewSource(httpx.NewClient())
 	source.backoff = backoff{
 		first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: time.Second,
 		stall: 100 * time.Millisecond, headers: 100 * time.Millisecond,

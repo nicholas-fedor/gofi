@@ -67,7 +67,7 @@ func TestRegisterWithoutYtdlp(t *testing.T) {
 	assert.Equal(t, accounts.StatusOffline, accounts.StatusOf(conns[0].Err))
 	assert.Contains(t, logged.String(), "YouTube is off")
 
-	_, err := open.New(registry, nil).Open(t.Context(), &playback.Item{Source: conns[0].Acct.Key(), Ref: "dQw4w9WgXcQ"})
+	_, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: conns[0].Acct.Key(), Ref: "dQw4w9WgXcQ"})
 	require.ErrorIs(t, err, sources.ErrUnknownSource)
 }
 

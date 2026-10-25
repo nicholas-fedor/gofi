@@ -40,10 +40,6 @@ type playerSources struct {
 	pods *podcasts.Library
 	// links holds the YouTube source that plays the links the commands name.
 	links *youtube.LinkHolder
-	// titles carries what the stations say is on air.
-	titles *radio.Titles
-	// streams carries what the stations say about their streams.
-	streams *radio.Streams
 	// directory is the radio-browser.info client, which finds its servers at its first request.
 	directory *browser.Client
 	// picks are the stations played from Browse without being added.
@@ -73,16 +69,10 @@ func registerSources(
 	ctx context.Context, sess *session.Session, connector accounts.Connector, log *zerolog.Logger,
 ) *playerSources {
 	over := e2eenv.Read()
-	titles, streams, registry := radio.NewTitles(), radio.NewStreams(), sources.NewRegistry()
-	client := httpx.NewClient()
-
-	// The radio source reads the report boxes on the controller's goroutine, so it takes them
-	// before the controller runs.
-	stationSource := radio.NewSource(client, titles)
-	stationSource.UseStreams(streams)
+	registry, client := sources.NewRegistry(), httpx.NewClient()
 
 	registry.Register(sources.LocalKey, &local.Source{})
-	registry.Register(sources.RadioKey, stationSource)
+	registry.Register(sources.RadioKey, radio.NewSource(client))
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
 	conns, creds := connector.Start(ctx, sess.Store, onTerminal, registry, client, log)
@@ -97,7 +87,7 @@ func registerSources(
 	}, log)
 
 	return &playerSources{
-		creds: creds, registry: registry, pods: pods, links: links, titles: titles, streams: streams,
+		creds: creds, registry: registry, pods: pods, links: links,
 		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
 		conns:     roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks, DB: sess.Store},
 		connector: connector, http: client,

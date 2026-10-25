@@ -180,9 +180,9 @@ func TestRegistryResume(t *testing.T) {
 	registry.Register(sources.PodcastKey, source)
 
 	item := playback.Item{Source: sources.PodcastKey, Ref: podcasts.Ref(episodes["Ranged"].ID), Title: "Ranged"}
-	require.True(t, open.New(registry, nil).CanOpenAt(&item))
+	require.True(t, open.New(registry, nil, nil).CanOpenAt(&item))
 
-	dec, start, err := open.New(registry, nil).OpenAt(t.Context(), &item, 12*time.Second)
+	dec, start, err := open.New(registry, nil, nil).OpenAt(t.Context(), &item, 12*time.Second)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })

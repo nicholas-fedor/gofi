@@ -101,8 +101,8 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 	}
 
 	return &media.Stream{
-		Body: readahead.New(stream, 0), Redial: nil, Codec: stream.Encoding(), Path: "", Start: stream.Start(),
-		Length: stream.Length(),
+		Body: readahead.New(stream, 0), Redial: nil, Live: nil, Codec: stream.Encoding(), Path: "",
+		Start: stream.Start(), Length: stream.Length(),
 	}, nil
 }
 
@@ -158,7 +158,7 @@ func (s *Source) openProgressive(
 	}
 
 	return &media.Stream{
-		Body: readahead.New(resp.Body, 0), Redial: nil, Codec: media.CodecMP3, Path: "",
+		Body: readahead.New(resp.Body, 0), Redial: nil, Live: nil, Codec: media.CodecMP3, Path: "",
 		Start: time.Duration(first) * time.Second / progressiveRate, Length: length,
 	}, nil
 }

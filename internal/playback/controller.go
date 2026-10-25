@@ -235,9 +235,7 @@ func (c *Controller) Run(ctx context.Context) error {
 			c.syncNext(ctx)
 			c.changed()
 		case <-ticker.C:
-			if c.refresh() {
-				c.publish()
-			}
+			c.onTick()
 		}
 	}
 }
@@ -299,6 +297,16 @@ func (c *Controller) interval() time.Duration {
 	}
 
 	return c.tick * idleTicks
+}
+
+// onTick takes the titles the live streams set and refreshes the position, and publishes a
+// snapshot when either changed.
+func (c *Controller) onTick() {
+	titled := c.takeTitles()
+
+	if c.refresh() || titled {
+		c.publish()
+	}
 }
 
 // publish sends a new snapshot to every subscriber.

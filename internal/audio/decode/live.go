@@ -106,7 +106,7 @@ func NewLive(ctx context.Context, feed Feed, redialer Redialer) *Decoded {
 
 	return &Decoded{
 		Stream: live, Warnings: feed.Decoded.Warnings, Format: format, Frames: 0,
-		Seekable: false,
+		Seekable: false, Live: nil,
 	}
 }
 

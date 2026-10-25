@@ -62,15 +62,16 @@ var (
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
 //   - ref: the station's stream URL.
+//   - feed: receives the titles, the station's feed across its redials.
 //
 // Returns:
 //   - *connection: the connection, with its first audio read ahead.
 //   - error: errSilent for a connection that sends no audio, or the connect failure.
-func (s *Source) answer(ctx context.Context, ref string) (*connection, error) {
+func (s *Source) answer(ctx context.Context, ref string, feed *media.LiveFeed) (*connection, error) {
 	log := zerolog.Ctx(ctx)
 	start := time.Now()
 
-	conn, err := s.connect(ctx, ref)
+	conn, err := s.connect(ctx, ref, feed)
 	if err != nil {
 		log.Debug().Err(err).Dur("after", time.Since(start)).Msg("a station did not answer")
 
@@ -105,11 +106,12 @@ func (s *Source) answer(ctx context.Context, ref string) (*connection, error) {
 // Parameters:
 //   - ctx: ends the redials, and bounds the new stream for as long as it plays.
 //   - ref: the station's stream URL.
+//   - feed: receives the titles, the station's feed across its redials.
 //
 // Returns:
 //   - *media.Stream: the new connection's audio, read ahead.
 //   - error: [ErrDropped] wrapping the last failure, or ctx's error.
-func (s *Source) redial(ctx context.Context, ref string) (*media.Stream, error) {
+func (s *Source) redial(ctx context.Context, ref string, feed *media.LiveFeed) (*media.Stream, error) {
 	dropped := time.Now()
 	wait := s.backoff.first
 
@@ -124,7 +126,7 @@ func (s *Source) redial(ctx context.Context, ref string) (*media.Stream, error) 
 		case <-timer.C:
 		}
 
-		opened, err := s.answer(ctx, ref)
+		opened, err := s.answer(ctx, ref, feed)
 		if err == nil {
 			return opened.stream, nil
 		}

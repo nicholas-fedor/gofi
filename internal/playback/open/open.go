@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -19,6 +20,14 @@ type Sources interface {
 	Lookup(key string) (sources.Source, error)
 }
 
+// Recorder keeps what a live stream said about itself as it opened, such as the details of the
+// station that streams it.
+type Recorder interface {
+	// Record keeps what the stream of item said about itself. It logs its own failures, since the
+	// stream plays whether they are kept or not.
+	Record(ctx context.Context, item *playback.Item, live media.Live)
+}
+
 // Opener opens the controller's items through their sources and decodes them, as the
 // controller's [playback.Opener].
 type Opener struct {
@@ -26,6 +35,8 @@ type Opener struct {
 	sources Sources
 	// external decodes the formats gofi has no native decoder for, or is nil.
 	external decode.Decoder
+	// recorder keeps what live streams say about themselves, or is nil.
+	recorder Recorder
 }
 
 var _ playback.Opener = (*Opener)(nil)
@@ -36,11 +47,12 @@ var _ playback.Opener = (*Opener)(nil)
 // Parameters:
 //   - srcs: the registered sources.
 //   - ff: ffmpeg, or nil when it is not installed.
+//   - rec: keeps what each live stream says about itself as it opens, or nil.
 //
 // Returns:
 //   - *Opener: the opener.
-func New(srcs Sources, ff *ffmpeg.Decoder) *Opener {
-	o := &Opener{sources: srcs, external: nil}
+func New(srcs Sources, ff *ffmpeg.Decoder, rec Recorder) *Opener {
+	o := &Opener{sources: srcs, external: nil, recorder: rec}
 	if ff != nil {
 		o.external = ff
 	}
@@ -67,7 +79,9 @@ func (o *Opener) CanOpenAt(item *playback.Item) bool {
 }
 
 // Open opens item through its source and decodes it. A live stream, such as an internet radio
-// station's, redials when its connection ends and plays silence meanwhile.
+// station's, redials when its connection ends and plays silence meanwhile. What a live stream
+// says about itself is recorded before the decoder is returned, so the snapshot that shows it
+// comes after the record, and the decoder carries the stream's feed.
 func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
 	src, err := o.sources.Lookup(item.Source)
 	if err != nil {
@@ -79,6 +93,10 @@ func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
+	if stream.Live != nil && o.recorder != nil {
+		o.recorder.Record(ctx, item, stream.Live.Info)
+	}
+
 	in := decode.Input{Body: stream.Body, Path: stream.Path, Codec: stream.Codec, Rate: item.Format.SampleRate}
 
 	decoded, err := decode.Open(ctx, in, o.external)
@@ -86,14 +104,16 @@ func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded
 		return nil, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
 	}
 
-	if stream.Redial == nil {
-		return decoded, nil
+	if stream.Redial != nil {
+		// A live stream outlasts its connections: it redials when one ends.
+		feed := decode.Feed{Decoded: decoded, Stop: stream.Body}
+
+		decoded = decode.NewLive(ctx, feed, &redialer{redial: stream.Redial, external: o.external})
 	}
 
-	// A live stream outlasts its connections: it redials when one ends.
-	feed := decode.Feed{Decoded: decoded, Stop: stream.Body}
+	decoded.Live = stream.Live
 
-	return decode.NewLive(ctx, feed, &redialer{redial: stream.Redial, external: o.external}), nil
+	return decoded, nil
 }
 
 // Unavailable reports whether item's source found it cannot play, as a [sources.Warmer] reports it, so

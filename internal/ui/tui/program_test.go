@@ -40,7 +40,7 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 
 	engine := audio.NewEngine(forwardRate)
 	sink := audiotest.NewSink(engine, forwardRate, 0)
-	ctrl := playback.New(sink, engine, open.New(sources.NewRegistry(), nil), playback.Options{Rand: nil, Tick: time.Hour})
+	ctrl := playback.New(sink, engine, open.New(sources.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
 
 	ctx, cancel := context.WithCancel(t.Context())
 

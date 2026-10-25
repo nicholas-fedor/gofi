@@ -294,37 +294,6 @@ func TestTransportAndVolume(t *testing.T) {
 	assert.InDelta(t, 0.0, h.sink.Volume(), 0)
 }
 
-// TestStreamTitle covers a live stream's title showing while its entry is current, a title for
-// the next stream, opened ahead of time, being kept until that stream plays without hiding the
-// current one's, and each title going with its entry.
-func TestStreamTitle(t *testing.T) {
-	t.Parallel()
-
-	h := newHarness(t, map[string]int{"station": testRate * 4, "next": testRate * 4})
-	ctx := t.Context()
-
-	require.NoError(t, h.c.Play(ctx, items("station", "next"), 0))
-	require.NoError(t, h.c.SetStreamTitle(ctx, "test", "station", "Massive Attack - Teardrop"))
-
-	st := h.settle(t)
-	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle)
-
-	require.NoError(t, h.c.SetStreamTitle(ctx, "test", "next", "Up next"))
-
-	st = h.settle(t)
-	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle, "the next stream's title waits for its entry")
-
-	require.NoError(t, h.c.Next(ctx))
-
-	st = h.settle(t)
-	assert.Equal(t, "Up next", st.StreamTitle)
-
-	require.NoError(t, h.c.Prev(ctx))
-
-	st = h.settle(t)
-	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle, "each stream keeps its own title")
-}
-
 // TestRestoredQueueKeepsItsOffset covers resuming a restored queue: a saved position is where
 // the entry starts, whatever its item says, and a queue saved at the entry's start, as a stop
 // leaves it, starts the entry where its item resumes.

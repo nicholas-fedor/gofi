@@ -140,6 +140,8 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 	c.applied[track] = trackGain{gain: gain, settings: c.gain}
 	c.cancels[track] = cancel
 
+	c.recordLive(id, dec)
+
 	return track
 }
 

@@ -7,10 +7,13 @@ import (
 	"context"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -22,6 +25,12 @@ var grooveSalad = media.Live{
 	Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	Variable:    false,
 	ICY:         true,
+}
+
+// lossless is what a lossless station's stream says about itself.
+var lossless = media.Live{
+	Name: "", Genre: "", Description: "", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+	Variable: true, ICY: false,
 }
 
 // streamKeys returns the keys of the streams the controller keeps, sorted.
@@ -51,97 +60,150 @@ func streamKeys(t *testing.T, h *harness) []string {
 	return keys
 }
 
-// TestSetStream covers a stream's details showing while its entry is current, with a new
-// snapshot version, and the next entry's stream, opened ahead for gapless playback, keeping its
-// own details without hiding the current one's.
-func TestSetStream(t *testing.T) {
+// liveHarness starts a harness whose refs play for four seconds, the ones in feeds as live
+// streams.
+//
+// Parameters:
+//   - t: the test.
+//   - feeds: the live streams' feeds by ref.
+//   - refs: every ref the harness plays.
+//
+// Returns:
+//   - *harness: the harness.
+func liveHarness(t *testing.T, feeds map[string]*media.LiveFeed, refs ...string) *harness {
+	t.Helper()
+
+	opener := &fakeOpener{frames: uniform(testRate*4, refs...), feeds: feeds}
+
+	return newHarnessFor(t, opener, opener)
+}
+
+// TestRecordLive covers a stream's details showing once its track loads, while its entry is
+// current, and the next entry's stream, opened ahead for gapless playback, keeping its own
+// details without hiding the current one's.
+func TestRecordLive(t *testing.T) {
 	t.Parallel()
 
-	h := newHarness(t, map[string]int{"station": testRate * 4, "next": testRate * 4})
+	feeds := map[string]*media.LiveFeed{"station": {Info: grooveSalad}, "next": {Info: lossless}}
+	h := liveHarness(t, feeds, "station", "next")
 	ctx := t.Context()
 
 	require.NoError(t, h.c.Play(ctx, items("station", "next"), 0))
 
-	before := h.settle(t)
-	assert.Equal(t, media.Live{}, before.Stream, "nothing is known before the stream says")
-
-	require.NoError(t, h.c.SetStream(ctx, "test", "station", grooveSalad))
-
 	st := h.settle(t)
 	assert.Equal(t, grooveSalad, st.Stream)
-	assert.Greater(t, st.Version, before.Version, "taking the details publishes a snapshot")
-
-	lossless := media.Live{
-		Name: "", Genre: "", Description: "", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
-		Variable: true, ICY: false,
-	}
-	require.NoError(t, h.c.SetStream(ctx, "test", "next", lossless))
-
-	st = h.settle(t)
-	assert.Equal(t, grooveSalad, st.Stream, "the next stream's details wait for its entry")
 
 	require.NoError(t, h.c.Next(ctx))
 
 	st = h.settle(t)
 	assert.Equal(t, lossless, st.Stream)
+
+	require.NoError(t, h.c.Prev(ctx))
+
+	st = h.settle(t)
+	assert.Equal(t, grooveSalad, st.Stream, "each stream keeps its own details")
 }
 
-// TestSetStreamSubscribers covers subscribers receiving the stream's details in the snapshot
-// that follows them.
-func TestSetStreamSubscribers(t *testing.T) {
+// TestTakeTitles covers a live stream's title showing while its entry is current, a title of
+// the next stream being kept until that stream plays without hiding the current one's, and each
+// title going with its entry.
+func TestTakeTitles(t *testing.T) {
 	t.Parallel()
 
-	h := newHarness(t, map[string]int{"station": testRate * 4})
+	station, next := new(media.LiveFeed), new(media.LiveFeed)
+	h := liveHarness(t, map[string]*media.LiveFeed{"station": station, "next": next}, "station", "next")
 	ctx := t.Context()
 
-	require.NoError(t, h.c.Play(ctx, items("station"), 0))
-	// The open's result publishes too, so let it come before the subscription is read.
+	require.NoError(t, h.c.Play(ctx, items("station", "next"), 0))
+
+	station.SetTitle("Massive Attack - Teardrop")
+
+	st := h.titles(t)
+	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle)
+
+	next.SetTitle("Up next")
+
+	st = h.titles(t)
+	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle, "the next stream's title waits for its entry")
+
+	require.NoError(t, h.c.Next(ctx))
+
+	st = h.titles(t)
+	assert.Equal(t, "Up next", st.StreamTitle)
+
+	require.NoError(t, h.c.Prev(ctx))
+
+	st = h.titles(t)
+	assert.Equal(t, "Massive Attack - Teardrop", st.StreamTitle, "each stream keeps its own title")
+}
+
+// TestLivePrunes covers dropping the details and titles of streams no queue entry plays, so a
+// long session of stations does not hold every stream it ever opened, and an entry that is not
+// a live stream showing none.
+func TestLivePrunes(t *testing.T) {
+	t.Parallel()
+
+	other := &media.LiveFeed{Info: lossless}
+	feeds := map[string]*media.LiveFeed{"station": {Info: grooveSalad}, "other": other}
+	h := liveHarness(t, feeds, "station", "song", "other")
+	ctx := t.Context()
+
+	require.NoError(t, h.c.Play(ctx, items("station", "song", "other"), 0))
 	h.settle(t)
-
-	states, err := h.c.Subscribe(ctx)
-	require.NoError(t, err)
-
-	<-states
-
-	require.NoError(t, h.c.SetStream(ctx, "test", "station", grooveSalad))
-
-	st := <-states
-	assert.Equal(t, grooveSalad, st.Stream)
-}
-
-// TestSetStreamPrunes covers dropping the details of streams no queue entry plays, so a long
-// session of stations does not hold every stream it ever opened, and an entry that is not a
-// live stream showing none.
-func TestSetStreamPrunes(t *testing.T) {
-	t.Parallel()
-
-	h := newHarness(t, map[string]int{"station": testRate * 4, "song": testRate * 4})
-	ctx := t.Context()
-
-	require.NoError(t, h.c.Play(ctx, items("station", "song"), 0))
-	require.NoError(t, h.c.SetStream(ctx, "test", "station", grooveSalad))
-	require.NoError(t, h.c.SetStream(ctx, "test", "gone", grooveSalad))
-	assert.Equal(t, []string{streamKey("test", "station")}, streamKeys(t, h),
-		"a stream no entry plays is dropped")
 
 	require.NoError(t, h.c.Next(ctx))
 
 	st := h.settle(t)
 	assert.Equal(t, media.Live{}, st.Stream, "an entry that is not a live stream shows none")
 
-	station := st.Queue[0].ID
-	require.NoError(t, h.c.Remove(ctx, station))
-	require.NoError(t, h.c.SetStream(ctx, "test", "song", grooveSalad))
-	assert.Equal(t, []string{streamKey("test", "song")}, streamKeys(t, h),
-		"a removed entry's stream is dropped with the next report")
+	require.NoError(t, h.c.Remove(ctx, st.Queue[0].ID))
+	require.NoError(t, h.c.Next(ctx))
+
+	other.SetTitle("Air - Alone in Kyoto")
+	h.titles(t)
+
+	assert.Equal(t, []string{streamKey("test", "other")}, streamKeys(t, h), "a removed entry's stream is dropped")
 }
 
-// TestSetStreamClosed covers the call failing once the controller has stopped.
-func TestSetStreamClosed(t *testing.T) {
+// TestTickTakesTitles covers the controller's tick taking a title and publishing it to its
+// subscribers.
+func TestTickTakesTitles(t *testing.T) {
 	t.Parallel()
 
-	h := newHarness(t, map[string]int{})
-	h.stop()
+	feed := new(media.LiveFeed)
+	opener := &fakeOpener{frames: uniform(testRate*4, "station"), feeds: map[string]*media.LiveFeed{"station": feed}}
+	engine := audio.NewEngine(testRate)
+	ctrl := New(audiotest.NewSink(engine, testRate, testAhead), engine, opener, Options{Rand: nil, Tick: time.Millisecond})
 
-	require.ErrorIs(t, h.c.SetStream(t.Context(), "test", "station", grooveSalad), ErrClosed)
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+
+	go func() {
+		assert.NoError(t, ctrl.Run(ctx))
+		close(done)
+	}()
+
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+
+	states, err := ctrl.Subscribe(ctx)
+	require.NoError(t, err)
+	require.NoError(t, ctrl.Play(ctx, items("station"), 0))
+
+	feed.SetTitle("Boards of Canada - Roygbiv")
+
+	deadline := time.After(eventually)
+
+	for {
+		select {
+		case st := <-states:
+			if st.StreamTitle == "Boards of Canada - Roygbiv" {
+				return
+			}
+		case <-deadline:
+			require.FailNow(t, "the tick never took the title")
+		}
+	}
 }

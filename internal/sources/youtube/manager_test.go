@@ -114,7 +114,7 @@ func anyYtdlp() (*ytdlp.Runner, error) {
 func holds(t *testing.T, registry *sources.Registry, key string) bool {
 	t.Helper()
 
-	_, err := open.New(registry, nil).Open(t.Context(), &playback.Item{Source: key, Ref: ""})
+	_, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: key, Ref: ""})
 
 	return !errors.Is(err, sources.ErrUnknownSource)
 }

@@ -62,7 +62,7 @@ func TestRegister(t *testing.T) {
 	assert.Empty(t, logged.String())
 
 	item := playback.Item{Source: sources.PodcastKey, Ref: "1"}
-	assert.True(t, open.New(registry, nil).CanOpenAt(&item), "the podcast source is registered")
+	assert.True(t, open.New(registry, nil, nil).CanOpenAt(&item), "the podcast source is registered")
 
 	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
 		_, execErr := tx.ExecContext(ctx, `INSERT INTO podcasts (feed_url, title, added) VALUES (?, 'Legacy', 1)`,

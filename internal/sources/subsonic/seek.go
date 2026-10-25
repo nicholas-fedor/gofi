@@ -263,7 +263,7 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 	}
 
 	return &media.Stream{
-		Body: readahead.New(stream.Body, 0), Redial: nil, Codec: codec, Path: "",
+		Body: readahead.New(stream.Body, 0), Redial: nil, Live: nil, Codec: codec, Path: "",
 		Start: time.Duration(seconds) * time.Second, Length: 0,
 	}, nil
 }

@@ -55,7 +55,7 @@ func TestOpenerOpen(t *testing.T) {
 	t.Run("decodes a local file", func(t *testing.T) {
 		t.Parallel()
 
-		dec, err := open.New(reg, nil).Open(t.Context(), new(local.Item(fixture(t, "s16-44k-stereo.flac"))))
+		dec, err := open.New(reg, nil, nil).Open(t.Context(), new(local.Item(fixture(t, "s16-44k-stereo.flac"))))
 		require.NoError(t, err)
 
 		defer dec.Stream.Close()
@@ -67,28 +67,28 @@ func TestOpenerOpen(t *testing.T) {
 	t.Run("unknown source", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "nowhere", Ref: "x"})
+		_, err := open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "nowhere", Ref: "x"})
 		require.ErrorIs(t, err, sources.ErrUnknownSource)
 	})
 
 	t.Run("source error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+		_, err := open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
 		require.ErrorIs(t, err, errOffline)
 	})
 
 	t.Run("decode error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil).Open(t.Context(), new(local.Item(fixture(t, "not-audio.mp3"))))
+		_, err := open.New(reg, nil, nil).Open(t.Context(), new(local.Item(fixture(t, "not-audio.mp3"))))
 		require.Error(t, err)
 	})
 
 	t.Run("unsupported codec", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := open.New(reg, nil).Open(t.Context(), new(local.Item(fixture(t, "generate.sh"))))
+		_, err := open.New(reg, nil, nil).Open(t.Context(), new(local.Item(fixture(t, "generate.sh"))))
 		require.ErrorIs(t, err, decode.ErrUnsupportedCodec)
 	})
 }
@@ -106,7 +106,7 @@ func TestOpenerRegisterWhileOpening(t *testing.T) {
 		defer close(done)
 
 		for range 100 {
-			_, _ = open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+			_, _ = open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
 		}
 	}()
 
@@ -116,7 +116,7 @@ func TestOpenerRegisterWhileOpening(t *testing.T) {
 
 	<-done
 
-	_, err := open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+	_, err := open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
 	require.ErrorIs(t, err, errOffline)
 }
 
@@ -130,7 +130,7 @@ func TestOpenerOpenFFmpeg(t *testing.T) {
 	registry := sources.NewRegistry()
 	registry.Register(sources.LocalKey, &local.Source{})
 
-	_, err := open.New(registry, nil).Open(t.Context(), &item)
+	_, err := open.New(registry, nil, nil).Open(t.Context(), &item)
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 
 	ff, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate)
@@ -138,7 +138,7 @@ func TestOpenerOpenFFmpeg(t *testing.T) {
 		t.Skip("ffmpeg is not installed")
 	}
 
-	decoded, err := open.New(registry, ff).Open(t.Context(), &item)
+	decoded, err := open.New(registry, ff, nil).Open(t.Context(), &item)
 	require.NoError(t, err)
 	assert.True(t, decoded.Seekable)
 	require.NoError(t, decoded.Stream.Close())

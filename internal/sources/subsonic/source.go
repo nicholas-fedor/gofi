@@ -70,5 +70,5 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	resume := readahead.Resume{Refetch: refetch, Start: 0}
 	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codec))
 
-	return &media.Stream{Body: body, Redial: nil, Codec: codec, Path: "", Start: 0, Length: 0}, nil
+	return &media.Stream{Body: body, Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: 0}, nil
 }

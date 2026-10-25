@@ -50,16 +50,19 @@ var (
 //   - ctx: bounds the stream for as long as it plays.
 //   - ref: the station's stream URL.
 //   - resp: the station's answer, holding the playlist.
+//   - feed: receives the titles, the station's feed across its redials.
 //
 // Returns:
 //   - *connection: the connection, whose stream is named for the decoder its segments need.
 //   - error: [ErrUnknownFormat] for a playlist that is not HLS, or the HLS reader's refusal,
 //     such as [hls.ErrEncrypted].
-func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response) (*connection, error) {
+func (s *Source) connectHLS(
+	ctx context.Context, ref string, resp *http.Response, feed *media.LiveFeed,
+) (*connection, error) {
 	opts := hls.Options{
 		Title: func(title string) {
-			if title = CleanText(title); title != "" && s.titles != nil {
-				s.titles.Set(ref, title)
+			if title = CleanText(title); title != "" {
+				feed.SetTitle(title)
 			}
 		},
 		UserAgent:  userAgent,
@@ -86,8 +89,8 @@ func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response
 				return nil, ErrEnded
 			}
 
-			return s.redial(ctx, ref)
-		},
+			return s.redial(ctx, ref, feed)
+		}, Live: feed,
 	}
 
 	info := media.Live{

@@ -64,7 +64,7 @@ func TestRegister(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 5, page.Total)
 
-	_, err = open.New(registry, nil).Open(ctx, &playback.Item{Source: added.Key(), Ref: ""})
+	_, err = open.New(registry, nil, nil).Open(ctx, &playback.Item{Source: added.Key(), Ref: ""})
 	require.NotErrorIs(t, err, sources.ErrUnknownSource)
 
 	down := Register(ctx, db, sources.NewRegistry(), nil, fake.Client(), "", &log)

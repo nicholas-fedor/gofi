@@ -16,6 +16,9 @@ type Stream struct {
 	// Redial connects to a live stream again after its connection ends, retrying until it gives
 	// up, such as an internet radio station's. Nil for a stream that ends with its connection.
 	Redial func(ctx context.Context) (*Stream, error)
+	// Live carries what a live stream says about itself and has on air, the same feed across its
+	// redials, or nil for a stream that says nothing.
+	Live *LiveFeed
 	// Path is the local file Body reads, for a decoder that reads a file by its path, or "" for
 	// a stream from anywhere else.
 	Path string

@@ -22,18 +22,14 @@ import (
 )
 
 // Source plays stations by their stream URL. Each stream is read ahead on its own goroutine,
-// which also strips the ICY metadata and reports titles. A station that answers with an HLS
-// playlist plays its segments in order, read ahead the same way. What a station says about its
-// stream in its response headers, or its playlist, is reported as the stream opens. A station
-// whose connection drops is redialed with backoff while it plays silence, and the title and
-// details it reported stay.
+// which also strips the ICY metadata and sets the stream's titles in its [media.LiveFeed]. A
+// station that answers with an HLS playlist plays its segments in order, read ahead the same
+// way. What a station says about its stream in its response headers, or its playlist, is the
+// feed's Info. A station whose connection drops is redialed with backoff while it plays
+// silence, and its titles go on into the same feed.
 type Source struct {
 	// http sends the requests.
 	http *http.Client
-	// titles receives what each station says is on air.
-	titles *Titles
-	// streams receives what each station says about its stream, or nil to drop it.
-	streams *Streams
 	// backoff paces the redials of a dropped station.
 	backoff backoff
 }
@@ -76,19 +72,17 @@ var (
 
 var _ sources.Source = (*Source)(nil)
 
-// NewSource returns a source that plays stations and reports their titles to titles. Its
-// requests send no Referer when a station redirects, since a station's address can carry a
-// listener key.
+// NewSource returns a source that plays stations. Its requests send no Referer when a station
+// redirects, since a station's address can carry a listener key.
 //
 // Parameters:
 //   - client: the HTTP client, usually [httpx.NewClient].
-//   - titles: receives titles, or nil to drop them.
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(client *http.Client, titles *Titles) *Source {
+func NewSource(client *http.Client) *Source {
 	return &Source{
-		http: httpx.NoReferer(client), titles: titles, streams: nil,
+		http: httpx.NoReferer(client),
 		backoff: backoff{
 			first: redialFirst, limit: redialLimit, giveUp: redialGiveUp, stall: redialStall, headers: answerHeaders,
 		},
@@ -96,40 +90,30 @@ func NewSource(client *http.Client, titles *Titles) *Source {
 }
 
 // Open starts a station's stream, asking for ICY metadata, or follows its HLS playlist, and waits
-// for its first audio. The stream redials when its connection drops.
+// for its first audio. The stream redials when its connection drops. Its feed holds what the
+// station said about its stream, and the titles the station sends as it plays.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
 //   - ref: the station's stream URL.
 //
 // Returns:
-//   - *media.Stream: the audio, read ahead, named so its extension gives the codec.
+//   - *media.Stream: the audio, read ahead, with its codec and its live feed.
 //   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], [ErrNoAnswer], errSilent for a
 //     station that sends no audio, the HLS reader's refusal, such as [hls.ErrEncrypted], or the
 //     redacted request failure.
 func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
-	conn, err := s.answer(ctx, ref)
+	feed := new(media.LiveFeed)
+
+	conn, err := s.answer(ctx, ref, feed)
 	if err != nil {
 		return nil, err
 	}
 
-	// Open runs on the playback controller's goroutine, so the report must not wait.
-	if s.streams != nil {
-		s.streams.Set(ref, conn.info)
-	}
+	// The readers set only the feed's titles, so the info is set here, before the stream goes out.
+	feed.Info = conn.info
 
 	return conn.stream, nil
-}
-
-// UseStreams reports what each station says about its stream to streams as the stream opens:
-// its name, genre, description, codec and bitrate, and whether it sends ICY metadata. Call it
-// before playback starts, because Open reads the box on the controller's goroutine without a
-// lock.
-//
-// Parameters:
-//   - streams: receives the reports.
-func (s *Source) UseStreams(streams *Streams) {
-	s.streams = streams
 }
 
 // connect asks a station for its stream and starts reading it ahead, with its ICY metadata
@@ -138,18 +122,19 @@ func (s *Source) UseStreams(streams *Streams) {
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
 //   - ref: the station's stream URL.
+//   - feed: receives the titles, the station's feed across its redials.
 //
 // Returns:
 //   - *connection: the connection, whose audio redials when the connection drops.
 //   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], or the redacted request failure.
-func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
+func (s *Source) connect(ctx context.Context, ref string, feed *media.LiveFeed) (*connection, error) {
 	resp, err := s.request(ctx, ref)
 	if err != nil {
 		return nil, err
 	}
 
 	if playlistResponse(resp) {
-		return s.connectHLS(ctx, ref, resp)
+		return s.connectHLS(ctx, ref, resp, feed)
 	}
 
 	codec := codecs.ForMIME(resp.Header.Get("Content-Type"))
@@ -168,16 +153,12 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 	// A station that keeps the connection open but stops sending is ended, so it redials.
 	guarded := readahead.NewStallGuard(resp.Body, readahead.StreamIdle)
 
-	audio := newICYReader(guarded, metaint, func(title string) {
-		if s.titles != nil {
-			s.titles.Set(ref, title)
-		}
-	})
+	audio := newICYReader(guarded, metaint, feed.SetTitle)
 
 	ahead := readahead.New(stream{Reader: audio, Closer: guarded}, 0)
 	opened := &media.Stream{
 		Body: ahead, Codec: codec, Path: "", Start: 0, Length: 0,
-		Redial: func(ctx context.Context) (*media.Stream, error) { return s.redial(ctx, ref) },
+		Redial: func(ctx context.Context) (*media.Stream, error) { return s.redial(ctx, ref, feed) }, Live: feed,
 	}
 
 	return &connection{stream: opened, ahead: ahead, info: streamInfo(resp.Header, codec, metaint)}, nil

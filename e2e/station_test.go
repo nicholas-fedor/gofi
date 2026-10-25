@@ -107,25 +107,19 @@ func TestStationThroughRadioSource(t *testing.T) {
 	station := NewStation()
 	t.Cleanup(station.Close)
 
-	titles, streams := radio.NewTitles(), radio.NewStreams()
-	source := radio.NewSource(httpx.NewClient(), titles)
-	source.UseStreams(streams)
-
-	opened, err := source.Open(t.Context(), station.URL())
+	opened, err := radio.NewSource(httpx.NewClient()).Open(t.Context(), station.URL())
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = opened.Body.Close() })
 
 	assert.Equal(t, media.CodecMP3, opened.Codec)
 
-	ref, stream, ok := streams.Next(t.Context())
-	require.True(t, ok)
-	assert.Equal(t, station.URL(), ref)
+	require.NotNil(t, opened.Live)
 	assert.Equal(t, media.Live{
 		Name: "Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
 		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
-	}, stream)
+	}, opened.Live.Info)
 
 	decoded, err := decode.Decode(t.Context(), opened.Body, media.CodecMP3)
 	require.NoError(t, err)
@@ -138,8 +132,8 @@ func TestStationThroughRadioSource(t *testing.T) {
 		require.Zero(t, sample, "the stripped audio is silent")
 	}
 
-	_, title, ok := titles.Next(t.Context())
-	require.True(t, ok)
+	title, fresh := opened.Live.Title()
+	assert.True(t, fresh)
 	assert.Equal(t, "Bonobo - Kerala", title)
 }
 

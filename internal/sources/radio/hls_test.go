@@ -136,8 +136,8 @@ func id3Title(title string) []byte {
 
 // TestOpenHLS covers a station whose address answers with an HLS master playlist: its variant
 // plays as one stream named for the native MP3 decoder, without the segments' ID3 tags, the
-// tags' titles reach the title box cleaned of control characters, and the report says the
-// variant's codec and bitrate and that the station sends no ICY metadata.
+// tags' titles reach the stream's feed cleaned of control characters, and the feed's info says
+// the variant's codec and bitrate and that the station sends no ICY metadata.
 func TestOpenHLS(t *testing.T) {
 	t.Parallel()
 
@@ -156,11 +156,7 @@ func TestOpenHLS(t *testing.T) {
 	front := httptest.NewServer(mux)
 	t.Cleanup(front.Close)
 
-	titles, streams := NewTitles(), NewStreams()
-	source := NewSource(httpx.NewClient(), titles)
-	source.UseStreams(streams)
-
-	stream, err := source.Open(t.Context(), front.URL+"/master")
+	stream, err := NewSource(httpx.NewClient()).Open(t.Context(), front.URL+"/master")
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = stream.Body.Close() })
@@ -172,15 +168,10 @@ func TestOpenHLS(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, silentFrames(2*hlsFrames), got)
 
-	_, title, ok := titles.Next(t.Context())
-	require.True(t, ok)
-	assert.Equal(t, "Song 1", title)
-
-	_, info, ok := streams.Next(t.Context())
-	require.True(t, ok)
+	waitTitle(t, stream.Live, "Song 1")
 	assert.Equal(t, media.Live{
 		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, ICY: false,
-	}, info)
+	}, stream.Live.Info)
 
 	_, err = stream.Redial(t.Context())
 	require.ErrorIs(t, err, ErrEnded, "a playlist that ended is not opened again")
@@ -194,7 +185,7 @@ func TestOpenHLSByPath(t *testing.T) {
 	station := &hlsStation{failOnce: nil, playlist: growingPlaylist, contentType: "text/plain"}
 	server := newHLSStation(t, station)
 
-	stream, err := NewSource(httpx.NewClient(), nil).Open(t.Context(), server.URL+"/radio/live.m3u8")
+	stream, err := NewSource(httpx.NewClient()).Open(t.Context(), server.URL+"/radio/live.m3u8")
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = stream.Body.Close() })
@@ -235,7 +226,7 @@ func TestOpenHLSRefuses(t *testing.T) {
 			station := &hlsStation{failOnce: nil, playlist: func(int) string { return tt.playlist }}
 			server := newHLSStation(t, station)
 
-			_, err := NewSource(httpx.NewClient(), nil).Open(t.Context(), server.URL+"/live")
+			_, err := NewSource(httpx.NewClient()).Open(t.Context(), server.URL+"/live")
 			require.ErrorIs(t, err, tt.err)
 		})
 	}
@@ -250,14 +241,13 @@ func TestHLSStationReconnects(t *testing.T) {
 	station := &hlsStation{failOnce: map[string]bool{"/seg2.mp3": true}, playlist: growingPlaylist}
 	server := newHLSStation(t, station)
 
-	titles := NewTitles()
-	source := NewSource(httpx.NewClient(), titles)
+	source := NewSource(httpx.NewClient())
 	source.backoff = backoff{first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: 5 * time.Second, stall: time.Second, headers: time.Second}
 
 	registry := sources.NewRegistry()
 	registry.Register(sources.RadioKey, source)
 
-	dec, err := open.New(registry, nil).Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
+	dec, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -311,9 +301,9 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 
 			registry := sources.NewRegistry()
 			registry.UseFFmpeg(ff != nil)
-			registry.Register(sources.RadioKey, NewSource(httpx.NewClient(), nil))
+			registry.Register(sources.RadioKey, NewSource(httpx.NewClient()))
 
-			dec, err := open.New(registry, ff).Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
+			dec, err := open.New(registry, ff, nil).Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
 			require.NoError(t, err)
 
 			t.Cleanup(func() { _ = dec.Stream.Close() })

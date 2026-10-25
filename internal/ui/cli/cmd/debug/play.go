@@ -108,7 +108,7 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	ctrl := playback.New(sink, engine, open.New(registry, nil), playback.Options{})
+	ctrl := playback.New(sink, engine, open.New(registry, nil, nil), playback.Options{})
 
 	var (
 		wg     sync.WaitGroup

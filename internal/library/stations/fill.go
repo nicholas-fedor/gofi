@@ -13,18 +13,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Player takes what a station's stream says about itself into the playback state.
-type Player interface {
-	// SetStream records what the stream of source's item ref said about itself.
-	SetStream(ctx context.Context, source, ref string, stream media.Live) error
+// Recorder fills the unknown details of stations from what their streams say as they open.
+type Recorder struct {
+	// db holds the stations.
+	db *store.Store
+	// log receives the fills that fail.
+	log *zerolog.Logger
 }
-
-// The playback controller shows what each stream says.
-var _ Player = (*playback.Controller)(nil)
 
 // Fill records what a station's stream said about itself in the details that are still unknown
 // for every station with that stream URL. Details the user gave, or an earlier report filled,
@@ -70,36 +68,35 @@ func Fill(ctx context.Context, db *store.Store, rawURL string, stream media.Live
 	return nil
 }
 
-// ForwardStreams hands what each station's stream says about itself as it opens to player, and
-// fills the station's unknown details with it, until ctx ends or player stops. The details are
-// filled first, so a station list read again on the snapshot that follows shows them.
+// NewRecorder returns what fills the details of the stations in db.
 //
 // Parameters:
-//   - ctx: ends the forwarding.
 //   - db: the database whose stations are filled.
-//   - streams: the report box the radio source fills.
-//   - player: takes each report into the playback state.
-//   - log: the logger for fills that fail.
-func ForwardStreams(
-	ctx context.Context, db *store.Store, streams *radio.Streams, player Player, log *zerolog.Logger,
-) {
-	for {
-		ref, stream, ok := streams.Next(ctx)
-		if !ok {
-			return
-		}
+//   - log: receives the fills that fail.
+//
+// Returns:
+//   - *Recorder: the recorder, which the open path hands each live stream's report.
+func NewRecorder(db *store.Store, log *zerolog.Logger) *Recorder {
+	return &Recorder{db: db, log: log}
+}
 
-		// A failed fill leaves the details unknown, and the stream still plays.
-		err := Fill(ctx, db, ref, stream)
-		if err != nil && ctx.Err() == nil {
-			log.Warn().Err(err).Msg("could not record what the station's stream reported")
-		}
+// Record fills the unknown details of the stations whose stream item plays, when item is a
+// station, from what its stream said as it opened. It runs before the stream's details reach
+// the playback state, so a station list read again on the snapshot that shows them shows them
+// too. A failed fill is logged and leaves the details unknown, and the stream plays either way.
+//
+// Parameters:
+//   - ctx: bounds the fill.
+//   - item: the item whose stream opened.
+//   - live: what the stream said about itself.
+func (r *Recorder) Record(ctx context.Context, item *playback.Item, live media.Live) {
+	if item.Source != sources.RadioKey {
+		return
+	}
 
-		// A player that takes no more commands has stopped, and the run is ending.
-		err = player.SetStream(ctx, sources.RadioKey, ref, stream)
-		if err != nil {
-			return
-		}
+	err := Fill(ctx, r.db, item.Ref, live)
+	if err != nil && ctx.Err() == nil {
+		r.log.Warn().Err(err).Msg("could not record what the station's stream reported")
 	}
 }
 

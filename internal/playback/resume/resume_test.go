@@ -55,7 +55,7 @@ func newPlayer(t *testing.T) *player {
 	registry := sources.NewRegistry()
 	registry.Register(sources.LocalKey, &local.Source{})
 
-	ctrl := playback.New(sink, engine, open.New(registry, nil), playback.Options{
+	ctrl := playback.New(sink, engine, open.New(registry, nil, nil), playback.Options{
 		Rand: rand.New(rand.NewPCG(3, 4)),
 		Tick: time.Hour,
 	})
