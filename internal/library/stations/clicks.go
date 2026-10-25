@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/rs/zerolog"
@@ -56,9 +57,10 @@ var (
 // it anew, does. A stream opened ahead of time for gapless playback is not a start, since nobody
 // hears it yet, and neither is a station still opening, which may never open. The
 // radio.report_clicks setting, read at each start of a station, turns the clicks off, and a
-// start whose setting does not read sends nothing. The clicks are sent one at a time on the
-// caller's goroutine, off the audio path and the controller's, and a click that fails is
-// logged at debug level and dropped.
+// start whose setting does not read sends nothing. Each click goes on a goroutine of its own, off
+// the audio path and the controller's, so a slow directory never hides the snapshots that come
+// meanwhile, and SendClicks returns once the clicks in flight end. A click that fails is logged
+// at debug level and dropped.
 //
 // Parameters:
 //   - ctx: ends the clicks.
@@ -80,6 +82,10 @@ func SendClicks(
 	// started is the entry whose start was handled last, or 0 while nothing plays.
 	var started uint64
 
+	var clicks sync.WaitGroup
+
+	defer clicks.Wait()
+
 	for state := range states {
 		switch {
 		case state.Status == playback.StatusStopped:
@@ -90,10 +96,12 @@ func SendClicks(
 		default:
 			started = state.Current
 
-			err = click(ctx, db, clicker, picks, cfg, &state)
-			if err != nil && ctx.Err() == nil {
-				log.Debug().Err(err).Msg("could not tell radio-browser the station started")
-			}
+			clicks.Go(func() {
+				err := click(ctx, db, clicker, picks, cfg, &state)
+				if err != nil && ctx.Err() == nil {
+					log.Debug().Err(err).Msg("could not tell radio-browser the station started")
+				}
+			})
 		}
 	}
 }

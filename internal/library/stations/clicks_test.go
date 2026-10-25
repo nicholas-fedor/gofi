@@ -5,8 +5,10 @@ package stations
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
@@ -106,6 +108,60 @@ func TestSendClicks(t *testing.T) {
 
 	assert.Contains(t, logged.String(), "could not tell radio-browser the station started")
 	assert.Contains(t, logged.String(), errClick.Error())
+}
+
+// TestSendClicksWhileClicking covers a slow directory: a station stopped and played again while
+// its first click still waits is a second start, though the subscription keeps only the latest
+// snapshot.
+func TestSendClicksWhileClicking(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		db := openStore(t)
+
+		_, err := AddDetailed(t.Context(), db, "FIP", fipURL, Details{UUID: fipUUID})
+		require.NoError(t, err)
+
+		// states holds the latest snapshot only, as the controller's subscriptions do.
+		states := make(chan playback.State, 1)
+		publish := func(state playback.State) {
+			select {
+			case <-states:
+			default:
+			}
+
+			states <- state
+
+			synctest.Wait()
+		}
+
+		player := mocks.NewMockSubscriber(t)
+		player.EXPECT().Subscribe(mock.Anything).Return((<-chan playback.State)(states), nil).Once()
+
+		release := make(chan struct{})
+		clicker := mocks.NewMockClicker(t)
+		clicker.EXPECT().Click(mock.Anything, fipUUID).RunAndReturn(func(context.Context, string) error {
+			<-release
+
+			return nil
+		}).Times(2)
+
+		log := zerolog.Nop()
+		done := make(chan struct{})
+
+		go func() {
+			SendClicks(t.Context(), db, player, clicker, nil, clicksOn(t), &log)
+			close(done)
+		}()
+
+		publish(playing(2, playback.StatusPlaying))
+		publish(playing(2, playback.StatusStopped))
+		publish(playing(2, playback.StatusPlaying))
+
+		close(release)
+		close(states)
+		<-done
+	})
 }
 
 // TestSendClicksOff covers the radio.report_clicks setting turned off, and one that does not
