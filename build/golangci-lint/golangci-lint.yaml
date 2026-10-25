@@ -104,6 +104,26 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: internal/media is the shared vocabulary and imports nothing of gofi's own
+        codecs-leaf:
+          list-mode: lax
+          files:
+            - "**/internal/audio/codecs/*.go"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/media$
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: internal/audio/codecs is the codec table and imports nothing of gofi's own but internal/media
+        stream-readers:
+          list-mode: lax
+          files:
+            - "**/internal/stream/**/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/playback
+              desc: the stream readers sit below playback and the sources and know neither
+            - pkg: github.com/nicholas-fedor/gofi/internal/sources
+              desc: the stream readers sit below playback and the sources and know neither
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio
+              desc: the stream readers hand bytes to a decoder and never decode
         tui-transport:
           list-mode: lax
           files:
