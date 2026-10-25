@@ -11,7 +11,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -47,11 +46,8 @@ const (
 
 // queueInsert writes one queue row.
 const queueInsert = `
-	INSERT INTO queue (seq, play_pos, source, ref, title, artist, album, year,
-		duration_ms, codec, bit_depth, sample_rate, bitrate, album_ref, disc,
-		track_number, track_count, track_gain, track_peak, album_gain, album_peak, from_source,
-		from_ref)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	INSERT INTO queue (seq, play_pos, ` + store.TrackColumns + `, track_count, from_source, from_ref)
+	VALUES (?, ?, ` + store.TrackValues + `, ?, ?, ?)`
 
 // Save writes saved to the store, replacing what was there.
 func Save(ctx context.Context, db *store.Store, saved *playback.Saved) error {
@@ -121,15 +117,10 @@ func writeQueue(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
 	for i := range saved.Items {
 		item := &saved.Items[i]
 
-		_, err = insert.ExecContext(ctx,
-			i+1, playPos[i], item.Source, []byte(item.Ref), item.Title, item.Artist,
-			item.Album, item.Year, item.Duration.Milliseconds(), item.Format.Codec,
-			item.Format.BitDepth, item.Format.SampleRate, item.Format.Bitrate, item.AlbumRef,
-			item.Disc, item.Number, item.TrackCount,
-			nullFloat(item.Gain.TrackGain, item.Gain.TrackGainKnown),
-			nullFloat(item.Gain.TrackPeak, item.Gain.TrackPeakKnown),
-			nullFloat(item.Gain.AlbumGain, item.Gain.AlbumGainKnown),
-			nullFloat(item.Gain.AlbumPeak, item.Gain.AlbumPeakKnown), item.From.Source, item.From.Ref)
+		args := append(append([]any{i + 1, playPos[i]}, store.TrackArgs(&item.Track)...),
+			item.TrackCount, item.From.Source, item.From.Ref)
+
+		_, err = insert.ExecContext(ctx, args...)
 		if err != nil {
 			return fmt.Errorf("save queue: %w", err)
 		}
@@ -176,9 +167,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 	}
 
 	rows, err := db.Read().QueryContext(ctx,
-		`SELECT play_pos, source, ref, title, artist, album, year, duration_ms, codec,
-			bit_depth, sample_rate, bitrate, album_ref, disc, track_number, track_count, track_gain,
-			track_peak, album_gain, album_peak, from_source, from_ref
+		`SELECT play_pos, `+store.TrackColumns+`, track_count, from_source, from_ref
 		 FROM queue ORDER BY seq`)
 	if err != nil {
 		return playback.Saved{}, fmt.Errorf("load queue: %w", err)
@@ -190,24 +179,20 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 
 	for rows.Next() {
 		var (
-			item       playback.Item
-			ref        []byte
-			pos        int
-			durationMS int64
-			gain       [4]sql.NullFloat64
+			item playback.Item
+			pos  int
 		)
 
-		err = rows.Scan(&pos, &item.Source, &ref, &item.Title, &item.Artist, &item.Album,
-			&item.Year, &durationMS, &item.Format.Codec, &item.Format.BitDepth,
-			&item.Format.SampleRate, &item.Format.Bitrate, &item.AlbumRef, &item.Disc, &item.Number,
-			&item.TrackCount, &gain[0], &gain[1], &gain[2], &gain[3], &item.From.Source, &item.From.Ref)
+		track := store.ScanTrack(&item.Track)
+
+		err = rows.Scan(append(append([]any{&pos}, track.Dest()...),
+			&item.TrackCount, &item.From.Source, &item.From.Ref)...)
 		if err != nil {
 			return playback.Saved{}, fmt.Errorf("load queue: %w", err)
 		}
 
-		item.Ref = string(ref)
-		item.Gain = media.NewGain(store.GainColumns(gain))
-		item.Duration = time.Duration(durationMS) * time.Millisecond
+		track.Finish()
+
 		saved.Items = append(saved.Items, item)
 		playPos = append(playPos, pos)
 	}
@@ -442,16 +427,4 @@ func saveCurrent(ctx context.Context, ctrl *playback.Controller, db *store.Store
 func changed(a, b *playback.State) bool {
 	return a.Current != b.Current || a.Status != b.Status || a.Volume != b.Volume ||
 		a.Repeat != b.Repeat || a.Shuffle != b.Shuffle || a.QueueVersion != b.QueueVersion
-}
-
-// nullFloat returns a value for a nullable column.
-//
-// Parameters:
-//   - value: the value.
-//   - known: whether the value is known.
-//
-// Returns:
-//   - [sql.NullFloat64]: value, or NULL when it is not known.
-func nullFloat(value float64, known bool) sql.NullFloat64 {
-	return sql.NullFloat64{Float64: value, Valid: known}
 }

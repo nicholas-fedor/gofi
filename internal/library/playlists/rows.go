@@ -18,9 +18,11 @@ import (
 )
 
 // entryColumns lists the entry columns scanEntries reads, in order.
-const entryColumns = `position, source, ref, title, artist, album, album_ref, year, duration_ms, codec,
-	bit_depth, sample_rate, bitrate, disc, track_number, track_count, track_gain, track_peak, album_gain,
-	album_peak, added`
+const entryColumns = `position, ` + store.TrackColumns + `, track_count, added`
+
+// entryInsert writes one entry.
+const entryInsert = `INSERT INTO playlist_entries (playlist_id, ` + entryColumns + `)
+	VALUES (?, ?, ` + store.TrackValues + `, ?, ?)`
 
 // Entries returns one page of the entries of the playlist whose ID is id, in playlist order,
 // each with whether it can still play, and with its item naming the playlist as where it is
@@ -173,15 +175,9 @@ func (l *Library) read(ctx context.Context, where string, args ...any) ([]Entry,
 // Returns:
 //   - error: the write failure.
 func insertEntry(ctx context.Context, tx *sql.Tx, id int64, pos int, item *playback.Item, addedSec int64) error {
-	_, err := tx.ExecContext(ctx, `INSERT INTO playlist_entries (playlist_id, `+entryColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, pos, item.Source, []byte(item.Ref), item.Title, item.Artist, item.Album, item.AlbumRef, item.Year,
-		item.Duration.Milliseconds(), item.Format.Codec, item.Format.BitDepth, item.Format.SampleRate,
-		item.Format.Bitrate, item.Disc, item.Number, item.TrackCount,
-		nullFloat(item.Gain.TrackGain, item.Gain.TrackGainKnown),
-		nullFloat(item.Gain.TrackPeak, item.Gain.TrackPeakKnown),
-		nullFloat(item.Gain.AlbumGain, item.Gain.AlbumGainKnown),
-		nullFloat(item.Gain.AlbumPeak, item.Gain.AlbumPeakKnown), addedSec)
+	args := append(append([]any{id, pos}, store.TrackArgs(&item.Track)...), item.TrackCount, addedSec)
+
+	_, err := tx.ExecContext(ctx, entryInsert, args...)
 	if err != nil {
 		return fmt.Errorf("insert entry: %w", err)
 	}
@@ -199,38 +195,20 @@ func insertEntry(ctx context.Context, tx *sql.Tx, id int64, pos int, item *playb
 //   - error: the scan failure.
 func scanEntry(rows *sql.Rows) (Entry, error) {
 	var (
-		entry             Entry
-		ref               []byte
-		durationMS, added int64
-		gain              [4]sql.NullFloat64
+		entry Entry
+		added int64
 	)
 
-	item := &entry.Item
+	track := store.ScanTrack(&entry.Item.Track)
 
-	err := rows.Scan(&entry.Position, &item.Source, &ref, &item.Title, &item.Artist, &item.Album, &item.AlbumRef,
-		&item.Year, &durationMS, &item.Format.Codec, &item.Format.BitDepth, &item.Format.SampleRate,
-		&item.Format.Bitrate, &item.Disc, &item.Number, &item.TrackCount, &gain[0], &gain[1], &gain[2], &gain[3],
-		&added)
+	err := rows.Scan(append(append([]any{&entry.Position}, track.Dest()...), &entry.Item.TrackCount, &added)...)
 	if err != nil {
 		return Entry{}, fmt.Errorf("read entry: %w", err)
 	}
 
-	item.Ref = string(ref)
-	item.Duration = time.Duration(durationMS) * time.Millisecond
-	item.Gain = media.NewGain(store.GainColumns(gain))
+	track.Finish()
+
 	entry.Added = time.Unix(added, 0)
 
 	return entry, nil
-}
-
-// nullFloat returns a value for a nullable column.
-//
-// Parameters:
-//   - value: the value.
-//   - known: whether the value is known.
-//
-// Returns:
-//   - [sql.NullFloat64]: value, or NULL when it is not known.
-func nullFloat(value float64, known bool) sql.NullFloat64 {
-	return sql.NullFloat64{Float64: value, Valid: known}
 }
