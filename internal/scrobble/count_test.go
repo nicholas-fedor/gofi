@@ -288,3 +288,37 @@ func TestCountRadio(t *testing.T) {
 		}, p.events(), "leaving the station does not count its title")
 	})
 }
+
+// TestCountReconnecting covers a station that redials a dropped connection: the silence it
+// plays meanwhile is not heard, so the title counts only once 30 s of it were.
+func TestCountReconnecting(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		p := newPlayer(t, station(1))
+
+		p.st.StreamTitle = "Bonobo - Kiara"
+		p.start(1, playback.StatusPlaying)
+		p.play(20*second, second)
+
+		p.st.Reconnecting = true
+		p.play(time.Minute, second)
+
+		p.st.Reconnecting = false
+		p.play(5*second, second)
+		p.st.StreamTitle = "Air - La Femme d'Argent"
+		p.show()
+		assert.Equal(t, []string{"started Kiara", "stopped Kiara", "started La Femme d'Argent"}, p.events(),
+			"a redial's silence is not heard")
+
+		p.play(20*second, second)
+		p.st.Reconnecting = true
+		p.play(time.Minute, second)
+		p.st.Reconnecting = false
+		p.play(10*second, second)
+		p.st.StreamTitle = "Moby - Porcelain"
+		p.show()
+		assert.Equal(t, []string{"counted La Femme d'Argent", "stopped La Femme d'Argent", "started Porcelain"},
+			p.events(), "30 s heard around a redial count")
+	})
+}

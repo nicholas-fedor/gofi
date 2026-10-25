@@ -202,7 +202,7 @@ func (p *play) restarted(snap *plays.Snapshot) bool {
 func (p *play) update(snap *plays.Snapshot, now time.Time) (Heard, bool) {
 	p.item, p.length = snap.Item, snap.Length
 	p.position, p.stream = snap.Position, snap.StreamTitle
-	p.hearing = snap.Heard && !snap.Reconnecting
+	p.hearing = snap.Audible()
 
 	if p.hearing && p.started.IsZero() {
 		p.started = now

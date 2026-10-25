@@ -69,6 +69,30 @@ func TestObserve(t *testing.T) {
 	assert.Zero(t, none.Now.Length)
 }
 
+// TestSnapshotAudible covers the entry's own audio playing only while it is heard and not
+// redialing.
+func TestSnapshotAudible(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		snap Snapshot
+		want bool
+	}{
+		{name: "heard", snap: Snapshot{Heard: true}, want: true},
+		{name: "redialing", snap: Snapshot{Heard: true, Reconnecting: true}, want: false},
+		{name: "not heard", snap: Snapshot{}, want: false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.want, tc.snap.Audible())
+		})
+	}
+}
+
 // TestLengthOf covers the decoder's length winning over the item's, and the item's standing in
 // while the decoder does not know it.
 func TestLengthOf(t *testing.T) {

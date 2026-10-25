@@ -46,7 +46,8 @@ type play struct {
 	played time.Duration
 	// position is the position at the last snapshot.
 	position time.Duration
-	// heard reports whether the last snapshot was heard playing: playing, and not still opening.
+	// heard reports whether the last snapshot was heard playing: playing, opened, and not
+	// redialing a dropped stream, whose silence is no play.
 	heard bool
 	// begun reports whether the play is playing or paused, since it first played or since it
 	// played again after a stop, so its start was reported.
@@ -124,7 +125,7 @@ func (c *counter) observe(st *playback.State, now time.Time) []event {
 		c.cur = newPlay(snap)
 	} else if c.cur.heard {
 		// The time the position moved is played when the snapshot before was heard playing and
-		// the move is no seek. The time its entry took to open never counts.
+		// the move is no seek. The time its entry took to open or redial never counts.
 		c.cur.played += step.Moved
 	}
 
@@ -161,7 +162,7 @@ func newPlay(snap *plays.Snapshot) *play {
 
 	return &play{
 		started: time.Time{}, track: track, stream: snap.StreamTitle, entry: snap.Entry, played: 0,
-		position: snap.Position, heard: snap.Heard, begun: false, counted: false,
+		position: snap.Position, heard: snap.Audible(), begun: false, counted: false,
 	}
 }
 
@@ -268,7 +269,7 @@ func (p *play) update(snap *plays.Snapshot, now time.Time) []event {
 		p.track.Length = snap.Length
 	}
 
-	p.position, p.heard = snap.Position, snap.Heard
+	p.position, p.heard = snap.Position, snap.Audible()
 
 	switch {
 	case snap.Stopped:

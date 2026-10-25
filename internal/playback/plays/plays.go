@@ -86,6 +86,15 @@ func (o *Observer) Observe(st *playback.State, now time.Time) Step {
 	return step
 }
 
+// Audible reports whether the snapshot played the entry's own audio: heard, and not redialing a
+// dropped stream, which plays silence meanwhile.
+//
+// Returns:
+//   - bool: whether the entry's audio played.
+func (s *Snapshot) Audible() bool {
+	return s.Heard && !s.Reconnecting
+}
+
 // snapshotOf returns what a play rule needs of a playback snapshot.
 //
 // Parameters:
