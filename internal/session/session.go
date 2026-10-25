@@ -27,6 +27,9 @@ type Session struct {
 	Dirs dirs.Dirs
 }
 
+// A session records where credentials are kept.
+var _ secrets.Choice = (*Session)(nil)
+
 // Open resolves gofi's directories, takes the instance lock and opens the database.
 //
 // Params:
@@ -95,34 +98,19 @@ func (s *Session) Close() error {
 	return err
 }
 
-// Secrets opens the credential store the settings name and checks that it can be used. The
-// file store asks for its passphrase through ask.
+// SetBackend records where credentials are kept in the secrets.backend setting.
 //
 // Parameters:
-//   - ctx: bounds the settings read and the check.
-//   - ask: asks for the secrets file's passphrase.
+//   - ctx: bounds the write.
+//   - backend: [secrets.BackendKeyring] or [secrets.BackendFile].
 //
 // Returns:
-//   - secrets.Store: the store.
-//   - error: [secrets.ErrUnavailable], [secrets.ErrNoFile], [secrets.ErrWrongPassphrase], or the
-//     settings failure.
-//
-//nolint:ireturn // The backend is chosen at run time.
-func (s *Session) Secrets(ctx context.Context, ask secrets.Asker) (secrets.Store, error) {
-	backend, err := s.Backend(ctx)
+//   - error: the settings failure.
+func (s *Session) SetBackend(ctx context.Context, backend string) error {
+	_, err := s.Settings.Set(ctx, settings.SecretsBackendKey, []string{backend})
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("save secrets backend: %w", err)
 	}
 
-	creds, err := secrets.Open(backend, s.Dirs.SecretsFile(), ask(passphraseLabel))
-	if err != nil {
-		return nil, fmt.Errorf("open secrets: %w", err)
-	}
-
-	err = creds.Check(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("open secrets: %w", err)
-	}
-
-	return creds, nil
+	return nil
 }

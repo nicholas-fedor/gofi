@@ -7,7 +7,6 @@ import (
 	"errors"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -88,8 +87,8 @@ func Failed(err error) form.Status {
 		text = CodeExpiredCopy
 	case errors.Is(err, jellyfin.ErrQuickConnectOff):
 		text = quickConnectOffCopy
-	case session.PassphraseFailure(err) != nil:
-		text = format.Capitalized(session.PassphraseFailure(err).Error())
+	case secrets.PassphraseFailure(err) != nil:
+		text = format.Capitalized(secrets.PassphraseFailure(err).Error())
 	default:
 		// The error says what failed.
 	}

@@ -44,7 +44,7 @@ func newOptions(cmd *cobra.Command, sess *session.Session) *options {
 
 	return &options{
 		secrets: func(ctx context.Context) (secrets.Store, error) {
-			return sess.Secrets(ctx, ask)
+			return secrets.OpenChosen(ctx, sess, sess.Dirs.SecretsFile(), ask)
 		},
 		ask:       ask,
 		http:      httpx.NewClient(),

@@ -4,7 +4,6 @@
 package session
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -70,9 +69,9 @@ func TestOpenReleasesLockWhenStoreFails(t *testing.T) {
 	require.NoError(t, sess.Close())
 }
 
-// TestSecrets covers reading the backend the settings name and opening its store: the file store
-// asks for its passphrase and fails closed when the file is missing or the passphrase is wrong.
-func TestSecrets(t *testing.T) {
+// TestBackend covers reading where credentials are kept, the keyring unless set, and recording
+// the secrets file as the choice.
+func TestBackend(t *testing.T) {
 	t.Parallel()
 
 	sess, err := Open(t.Context(), t.TempDir())
@@ -81,32 +80,16 @@ func TestSecrets(t *testing.T) {
 	t.Cleanup(func() { _ = sess.Close() })
 
 	ctx := t.Context()
-	answer := func(reply string) secrets.Asker {
-		return func(string) secrets.Prompter {
-			return func(context.Context) (secrets.Secret, error) { return secrets.New(reply), nil }
-		}
-	}
 
 	backend, err := sess.Backend(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, secrets.BackendKeyring, backend)
 
-	_, err = sess.Settings.Set(ctx, "secrets.backend", []string{secrets.BackendFile})
-	require.NoError(t, err)
+	require.NoError(t, sess.SetBackend(ctx, secrets.BackendFile))
 
 	backend, err = sess.Backend(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, secrets.BackendFile, backend)
 
-	_, err = sess.Secrets(ctx, answer("pw"))
-	require.ErrorIs(t, err, secrets.ErrNoFile)
-
-	require.NoError(t, secrets.CreateFile(sess.Dirs.SecretsFile(), secrets.New("pw"), secrets.FileOptions{WorkFactor: 10}))
-
-	store, err := sess.Secrets(ctx, answer("pw"))
-	require.NoError(t, err)
-	require.NoError(t, store.Check(ctx))
-
-	_, err = sess.Secrets(ctx, answer("nope"))
-	require.ErrorIs(t, err, secrets.ErrWrongPassphrase)
+	require.ErrorIs(t, sess.SetBackend(ctx, "vault"), settings.ErrInvalidValue)
 }

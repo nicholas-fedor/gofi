@@ -61,7 +61,7 @@ func TestPassphrasePromptRun(t *testing.T) {
 		shown int
 	}{
 		{name: "first try", fails: []error{nil}, want: nil, shown: 0},
-		{name: "repeat differs", fails: []error{ErrPassphraseMismatch, nil}, want: nil, shown: 1},
+		{name: "repeat differs", fails: []error{secrets.ErrPassphraseMismatch, nil}, want: nil, shown: 1},
 		{
 			name: "out of tries", want: secrets.ErrWrongPassphrase, shown: 3,
 			fails: []error{secrets.ErrWrongPassphrase, secrets.ErrEmptyPassphrase, secrets.ErrWrongPassphrase},

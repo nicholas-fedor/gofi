@@ -61,7 +61,8 @@ func newKeepers(
 	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *audio.FFmpeg, events *changes.Hub,
 	log *zerolog.Logger,
 ) *keepers {
-	creds := secrets.NewHolder(srcs.creds, sess.SecretsWithoutPrompt, sess.KeepSecretsInFile)
+	path := sess.Dirs.SecretsFile()
+	creds := secrets.NewHolder(srcs.creds, secrets.Locked(sess, path), secrets.KeepInFile(sess, path))
 	client := srcs.http
 	over := e2eenv.Read()
 	ends := scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)

@@ -74,7 +74,7 @@ func sessionSecrets(
 	if creds == nil {
 		linked, err := anyLinked(ctx, sess.Store)
 		if err == nil && linked {
-			creds, err = sess.Secrets(ctx, secrets.TerminalAsker(os.Stdin, os.Stderr))
+			creds, err = secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)(ctx)
 		}
 
 		if err != nil {
@@ -91,6 +91,6 @@ func sessionSecrets(
 	}
 
 	return func(ctx context.Context) (secrets.Store, error) {
-		return sess.Secrets(ctx, locked)
+		return secrets.OpenChosen(ctx, sess, sess.Dirs.SecretsFile(), locked)
 	}
 }

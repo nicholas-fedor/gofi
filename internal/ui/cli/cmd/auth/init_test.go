@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
 // errTestNoAnswer is what the test asker returns when it runs out of answers.
@@ -86,7 +85,7 @@ func TestInitFile(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.ErrorIs(t, chooseBackend(t.Context(), &out, sess, secrets.BackendFile, storesOf(keyring, "a", "b")), session.ErrPassphraseMismatch)
+	require.ErrorIs(t, chooseBackend(t.Context(), &out, sess, secrets.BackendFile, storesOf(keyring, "a", "b")), secrets.ErrPassphraseMismatch)
 	require.ErrorIs(t, chooseBackend(t.Context(), &out, sess, secrets.BackendFile, storesOf(keyring)), errTestNoAnswer)
 	require.ErrorIs(t, chooseBackend(t.Context(), &out, sess, secrets.BackendFile, storesOf(keyring, "a")), errTestNoAnswer)
 

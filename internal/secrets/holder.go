@@ -16,7 +16,7 @@ type Holder struct {
 	// store is the open store, or nil.
 	store Store
 	// open opens the store, or is nil when it cannot be opened while gofi runs.
-	open func(ctx context.Context) (Store, error)
+	open Opener
 	// keepFile creates or unlocks the encrypted secrets file, asking for its passphrase through
 	// ask, keeps credentials in it from now on, and returns its store, or is nil when the holder
 	// cannot.
@@ -37,7 +37,7 @@ type Holder struct {
 //   - *Holder: the holder.
 func NewHolder(
 	store Store,
-	open func(ctx context.Context) (Store, error),
+	open Opener,
 	keepFile func(ctx context.Context, ask Asker) (Store, error),
 ) *Holder {
 	return &Holder{store: store, open: open, keepFile: keepFile, mu: sync.Mutex{}}

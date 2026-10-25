@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
@@ -149,7 +148,7 @@ func TestSecretsKept(t *testing.T) {
 
 	rig = gateRig(t, nil)
 	rig.send(t, secretsKeptMsg{
-		err: fmt.Errorf("use secrets file: %w", session.ErrPassphraseMismatch), flow: jellyfin,
+		err: fmt.Errorf("use secrets file: %w", secrets.ErrPassphraseMismatch), flow: jellyfin,
 		picked: true,
 	})
 

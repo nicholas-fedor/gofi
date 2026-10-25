@@ -70,7 +70,7 @@ func (p *PassphrasePrompt) Run() error {
 
 		err = p.keep(p.ctx, ask)
 
-		reason := PassphraseFailure(err)
+		reason := secrets.PassphraseFailure(err)
 		if reason == nil {
 			return err
 		}

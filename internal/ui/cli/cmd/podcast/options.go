@@ -40,7 +40,7 @@ func commandOptions(cmd *cobra.Command) *options {
 
 	return &options{
 		openSecrets: func(ctx context.Context, sess *session.Session) (secrets.Store, error) {
-			return sess.Secrets(ctx, ask)
+			return secrets.OpenChosen(ctx, sess, sess.Dirs.SecretsFile(), ask)
 		},
 		ask:  ask,
 		warn: cmd.ErrOrStderr(),

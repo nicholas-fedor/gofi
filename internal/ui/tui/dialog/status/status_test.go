@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -35,7 +34,7 @@ func TestFailed(t *testing.T) {
 		{err: fmt.Errorf("remove x: %w", secrets.ErrNotOpen), want: noSecretsCopy},
 		{err: secrets.ErrUnavailable, want: noSecretsCopy},
 		{err: fmt.Errorf("open secrets: %w", secrets.ErrLocked), want: "The secrets file is locked"},
-		{err: fmt.Errorf("use secrets file: %w", session.ErrPassphraseMismatch), want: "The passphrases do not match"},
+		{err: fmt.Errorf("use secrets file: %w", secrets.ErrPassphraseMismatch), want: "The passphrases do not match"},
 		{err: fmt.Errorf("use secrets file: %w", secrets.ErrWrongPassphrase), want: "Wrong passphrase"},
 		{err: errors.New("élan vital"), want: "Élan vital"},
 		{err: fmt.Errorf("%w: Den", accounts.ErrExists), want: NameTakenCopy},

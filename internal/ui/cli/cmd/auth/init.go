@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -35,7 +34,7 @@ type stores struct {
 //   - reach: the keyring, the passphrase prompt and the file's work factor.
 //
 // Returns:
-//   - error: [secrets.ErrUnavailable], [session.ErrPassphraseMismatch], [secrets.ErrFileExists], or
+//   - error: [secrets.ErrUnavailable], [secrets.ErrPassphraseMismatch], [secrets.ErrFileExists], or
 //     the failure.
 func chooseBackend(ctx context.Context, out io.Writer, sess *session.Session, backend string, reach *stores) error {
 	var where string
@@ -49,9 +48,9 @@ func chooseBackend(ctx context.Context, out io.Writer, sess *session.Session, ba
 
 		where = "the OS keyring"
 	case secrets.BackendFile:
-		_, err := sess.CreateSecretsFile(ctx, reach.ask, reach.file)
+		_, err := secrets.CreateFileAsking(ctx, sess.Dirs.SecretsFile(), reach.ask, reach.file)
 		if err != nil {
-			return err //nolint:wrapcheck // session errors already say what failed.
+			return err //nolint:wrapcheck // secrets errors already say what failed.
 		}
 
 		where = sess.Dirs.SecretsFile()
@@ -59,7 +58,7 @@ func chooseBackend(ctx context.Context, out io.Writer, sess *session.Session, ba
 		return fmt.Errorf("%w: %q", secrets.ErrUnknownBackend, backend)
 	}
 
-	_, err := sess.Settings.Set(ctx, settings.SecretsBackendKey, []string{backend})
+	err := sess.SetBackend(ctx, backend)
 	if err != nil {
 		return fmt.Errorf("save backend: %w", err)
 	}

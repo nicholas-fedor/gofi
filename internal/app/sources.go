@@ -6,6 +6,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"os"
 
 	"github.com/rs/zerolog"
 
@@ -83,7 +84,8 @@ func registerSources(
 	registry.Register(sources.LocalKey, &local.Source{})
 	registry.Register(sources.RadioKey, stationSource)
 
-	conns, creds := connector.Start(ctx, sess.Store, sess.SecretsOnTerminal, registry, client, log)
+	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
+	conns, creds := connector.Start(ctx, sess.Store, onTerminal, registry, client, log)
 	links := youtube.NewLinkHolder()
 	videos := youtube.Register(ctx, sess.Store, registry, &youtube.RegisterOptions{
 		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
@@ -91,7 +93,7 @@ func registerSources(
 	}, log)
 	tracks := soundcloud.Register(ctx, sess.Store, registry, creds, client, over.SoundCloud, log)
 	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
-		Creds: creds, OpenNow: sess.SecretsOnTerminal, OpenLater: sess.SecretsWithoutPrompt, HTTP: client,
+		Creds: creds, OpenNow: onTerminal, OpenLater: secrets.Locked(sess, sess.Dirs.SecretsFile()), HTTP: client,
 	}, log)
 
 	return &playerSources{

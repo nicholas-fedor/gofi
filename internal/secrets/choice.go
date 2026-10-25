@@ -1,0 +1,97 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package secrets
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+)
+
+// Choice is where the user chose to keep credentials, as gofi's settings record it.
+type Choice interface {
+	// Backend returns the chosen backend, [BackendKeyring] or [BackendFile].
+	Backend(ctx context.Context) (string, error)
+	// SetBackend records backend as the choice.
+	SetBackend(ctx context.Context, backend string) error
+}
+
+// Opener opens the store the user chose and checks that it can be used.
+type Opener func(ctx context.Context) (Store, error)
+
+// passphraseLabel asks for the passphrase of the secrets file there is.
+const passphraseLabel = "Secrets passphrase: "
+
+// OpenChosen opens the store choice names and checks that it can be used. The file store asks
+// for its passphrase through ask.
+//
+// Parameters:
+//   - ctx: bounds the read of the choice and the check.
+//   - choice: where the user keeps credentials.
+//   - path: the secrets file.
+//   - ask: asks for the secrets file's passphrase.
+//
+// Returns:
+//   - Store: the open store.
+//   - error: [ErrUnavailable] when the keyring cannot be reached, [ErrNoFile] for a missing
+//     secrets file, [ErrWrongPassphrase], or the failure to read the choice.
+//
+//nolint:ireturn // The backend is chosen at run time.
+func OpenChosen(ctx context.Context, choice Choice, path string, ask Asker) (Store, error) {
+	backend, err := choice.Backend(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open secrets: %w", err)
+	}
+
+	creds, err := Open(backend, path, ask(passphraseLabel))
+	if err != nil {
+		return nil, fmt.Errorf("open secrets: %w", err)
+	}
+
+	err = creds.Check(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open secrets: %w", err)
+	}
+
+	return creds, nil
+}
+
+// Terminal returns an opener of the store choice names that asks for the secrets file's
+// passphrase on the terminal, for gofi before the TUI takes the terminal. It reads the choice
+// each time it opens.
+//
+// Parameters:
+//   - choice: where the user keeps credentials.
+//   - path: the secrets file.
+//   - in: the terminal's input.
+//   - out: where the prompt goes.
+//
+// Returns:
+//   - Opener: the opener.
+func Terminal(choice Choice, path string, in *os.File, out io.Writer) Opener {
+	return func(ctx context.Context) (Store, error) {
+		return OpenChosen(ctx, choice, path, TerminalAsker(in, out))
+	}
+}
+
+// Locked returns an opener of the store choice names that never asks for anything, for the
+// sources and flows that open it while the TUI holds the terminal. The secrets file, which needs
+// its passphrase, fails closed with [ErrLocked] then. It reads the choice each time it opens.
+//
+// Parameters:
+//   - choice: where the user keeps credentials.
+//   - path: the secrets file.
+//
+// Returns:
+//   - Opener: the opener.
+func Locked(choice Choice, path string) Opener {
+	locked := func(string) Prompter {
+		return func(context.Context) (Secret, error) { return Secret{}, ErrLocked }
+	}
+
+	return func(ctx context.Context) (Store, error) {
+		return OpenChosen(ctx, choice, path, locked)
+	}
+}

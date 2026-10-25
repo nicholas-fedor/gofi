@@ -70,6 +70,6 @@ func newOptions(cmd *cobra.Command, sess *session.Session) *options {
 //   - func(context.Context) (secrets.Store, error): opens the store.
 func openSecrets(sess *session.Session, ask secrets.Asker) func(ctx context.Context) (secrets.Store, error) {
 	return func(ctx context.Context) (secrets.Store, error) {
-		return sess.Secrets(ctx, ask)
+		return secrets.OpenChosen(ctx, sess, sess.Dirs.SecretsFile(), ask)
 	}
 }
