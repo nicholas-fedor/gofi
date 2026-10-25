@@ -21,5 +21,7 @@ func Read() Overrides {
 		SoundCloud:   os.Getenv(SoundCloudEnv),
 		// The tests' fake media server listens on the loopback address over plain http.
 		LoopbackMedia: true,
+		// The tests run on machines without an audio device.
+		NullAudio: true,
 	}
 }

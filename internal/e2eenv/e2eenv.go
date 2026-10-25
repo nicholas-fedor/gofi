@@ -20,6 +20,9 @@ type Overrides struct {
 	// SoundCloud is the base URL of a fake SoundCloud, which serves the sign-in, the API and the
 	// streams on SoundCloud's paths.
 	SoundCloud string
+	// NullAudio plays into a null output that opens no device, on machines without one. Only the
+	// e2e build sets it, always.
+	NullAudio bool
 	// LoopbackMedia lets YouTube fetch media over plain http from the loopback address, where
 	// the tests' fake media server listens. Only the e2e build sets it, always.
 	LoopbackMedia bool

@@ -8,7 +8,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio"
 )
 
 // rateFunc reads the sample rate as the function it is.
@@ -44,10 +47,41 @@ func TestOpenDeviceRateFailure(t *testing.T) {
 
 	ctrl, devices, err := OpenDevice(t.Context(), &DeviceOptions{
 		Settings: settings, Sources: nil, Resumer: nil, AppName: "gofi",
-		Gain: GainSettings{Mode: 0, Preamp: 0, Fallback: 0, Clip: false},
+		Gain: GainSettings{Mode: 0, Preamp: 0, Fallback: 0, Clip: false}, Null: false,
 	})
 	require.ErrorIs(t, err, errUnreadable)
 	require.Nil(t, ctrl)
 	require.Nil(t, devices.FFmpeg)
 	require.True(t, asked)
+}
+
+// TestOpenOutputNull covers the null output the end-to-end tests play into: it follows the
+// tracks' rates in auto, as a sound server's output does, and plays at the rate a setting fixes.
+func TestOpenOutputNull(t *testing.T) {
+	t.Parallel()
+
+	// tests lists output rates with whether the engine follows the tracks' rates and the rate the
+	// output opens at.
+	tests := []struct {
+		name    string
+		rate    int
+		follows bool
+		want    int
+	}{
+		{name: "auto", rate: 0, follows: true, want: audio.DefaultSampleRate},
+		{name: "fixed", rate: 96000, follows: false, want: 96000},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			engine, sink, err := openOutput(t.Context(), "gofi", tt.rate, nullOutputs())
+			require.NoError(t, err)
+
+			assert.IsType(t, &audio.NullOutput{}, sink)
+			assert.Equal(t, tt.follows, engine.Follows())
+			assert.Equal(t, tt.want, sink.SampleRate())
+		})
+	}
 }

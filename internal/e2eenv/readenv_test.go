@@ -12,13 +12,13 @@ import (
 )
 
 // TestReadEnvironment reads every address from its variable, and none when the variables are
-// empty, with loopback media always on.
+// empty, with loopback media and the null output always on.
 func TestReadEnvironment(t *testing.T) {
 	for _, name := range variables() {
 		t.Setenv(name, "")
 	}
 
-	assert.Equal(t, Overrides{LoopbackMedia: true}, Read(), "loopback media is on in every e2e build")
+	assert.Equal(t, Overrides{LoopbackMedia: true, NullAudio: true}, Read(), "the switches are on in every e2e build")
 
 	t.Setenv(ListenBrainzEnv, "http://127.0.0.1:1")
 	t.Setenv(LastfmEnv, "http://127.0.0.1:2")
@@ -30,6 +30,6 @@ func TestReadEnvironment(t *testing.T) {
 	assert.Equal(t, Overrides{
 		ListenBrainz: "http://127.0.0.1:1", Lastfm: "http://127.0.0.1:2", PlexTV: "http://127.0.0.1:3",
 		RadioBrowser: "http://127.0.0.1:4", Google: "http://127.0.0.1:5",
-		SoundCloud: "http://127.0.0.1:6", LoopbackMedia: true,
+		SoundCloud: "http://127.0.0.1:6", LoopbackMedia: true, NullAudio: true,
 	}, Read())
 }

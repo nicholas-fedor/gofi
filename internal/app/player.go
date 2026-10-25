@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/desktop/tray"
 	"github.com/nicholas-fedor/gofi/internal/desktop/widget"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -237,5 +238,6 @@ func openController(
 	//nolint:wrapcheck // The device's failure says what failed and points at gofi doctor.
 	return playback.OpenDevice(ctx, &playback.DeviceOptions{
 		Settings: sess.Settings, Sources: srcs.registry, Resumer: srcs.pods, AppName: build.Name, Gain: gain,
+		Null: e2eenv.Read().NullAudio,
 	})
 }

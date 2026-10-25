@@ -1,8 +1,6 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
 package audio
 
 import (
@@ -13,12 +11,11 @@ import (
 	"time"
 )
 
-// Output is the [Sink] of binaries built with the e2e tag, which end-to-end tests run on machines
-// without an audio device. It opens no device: a clock goroutine pulls frames from the source in
-// real time through the same byte stream a device reads, and drops them, so playback advances as
-// it would on a device. A source that follows its tracks' rates switches the null output's rate
-// at once whenever it asks.
-type Output struct {
+// NullOutput is the [Sink] the end-to-end tests play into, on machines without an audio device. It
+// opens no device: a clock goroutine pulls frames from the source in real time through the same
+// byte stream a device reads, and drops them, so playback advances as it would on a device. A
+// source that follows its tracks' rates switches the null output's rate at once whenever it asks.
+type NullOutput struct {
 	// reader turns the frame source into the device byte stream.
 	reader *pcmReader
 	// follower is the source when it follows its tracks' rates, or nil.
@@ -46,9 +43,9 @@ const (
 	nullBackend = "null"
 )
 
-var _ Sink = (*Output)(nil)
+var _ Sink = (*NullOutput)(nil)
 
-// Open returns a paused null sink that pulls frames from src until ctx ends.
+// OpenNull returns a paused null sink that pulls frames from src until ctx ends.
 //
 // Parameters:
 //   - ctx: the lifetime of the clock goroutine.
@@ -56,16 +53,16 @@ var _ Sink = (*Output)(nil)
 //   - src: the frame source, called from the clock goroutine.
 //
 // Returns:
-//   - *Output: the sink.
+//   - *NullOutput: the sink.
 //   - error: always nil, because there is no device to fail.
-func Open(ctx context.Context, opts Options, src FrameSource) (*Output, error) {
+func OpenNull(ctx context.Context, opts Options, src FrameSource) (*NullOutput, error) {
 	var follower RateFollower
 
 	if rates, ok := src.(RateFollower); ok {
 		follower = rates
 	}
 
-	out := &Output{
+	out := &NullOutput{
 		reader:   newPCMReader(src),
 		follower: follower,
 		chunk:    make([]byte, nullChunk*bytesPerFrame),
@@ -83,7 +80,7 @@ func Open(ctx context.Context, opts Options, src FrameSource) (*Output, error) {
 }
 
 // Buffered returns 0, because frames count as played when they are pulled.
-func (*Output) Buffered() int {
+func (*NullOutput) Buffered() int {
 	return 0
 }
 
@@ -91,17 +88,17 @@ func (*Output) Buffered() int {
 //
 // Returns:
 //   - Device: the device, named null.
-func (s *Output) Device() Device {
+func (s *NullOutput) Device() Device {
 	return Device{Backend: nullBackend, Format: sampleFormat, SampleRate: s.SampleRate()}
 }
 
 // Err returns nil, because there is no device to fail.
-func (*Output) Err() error {
+func (*NullOutput) Err() error {
 	return nil
 }
 
 // Flush runs fn while no pull is in flight. Nothing is buffered, so there is nothing to discard.
-func (s *Output) Flush(fn func()) {
+func (s *NullOutput) Flush(fn func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -114,29 +111,29 @@ func (s *Output) Flush(fn func()) {
 }
 
 // Pause stops the clock pulling frames.
-func (s *Output) Pause() {
+func (s *NullOutput) Pause() {
 	s.playing.Store(false)
 }
 
 // Play starts or resumes the clock pulling frames.
-func (s *Output) Play() {
+func (s *NullOutput) Play() {
 	s.playing.Store(true)
 }
 
 // SampleRate returns the output sample rate.
-func (s *Output) SampleRate() int {
+func (s *NullOutput) SampleRate() int {
 	return int(s.rate.Load())
 }
 
 // SetVolume does nothing, because no sound is made.
-func (*Output) SetVolume(float64) {}
+func (*NullOutput) SetVolume(float64) {}
 
 // pull reads frames from the source in chunks, holding the lock for one chunk at a time. The
 // output switches to the rate the source asks for after the chunk that asked.
 //
 // Parameters:
 //   - frames: how many frames to read.
-func (s *Output) pull(frames int) {
+func (s *NullOutput) pull(frames int) {
 	for frames > 0 {
 		count := min(frames, nullChunk)
 
@@ -161,7 +158,7 @@ func (s *Output) pull(frames int) {
 //
 // Parameters:
 //   - ctx: the lifetime of the clock.
-func (s *Output) run(ctx context.Context) {
+func (s *NullOutput) run(ctx context.Context) {
 	ticker := time.NewTicker(nullTick)
 	defer ticker.Stop()
 

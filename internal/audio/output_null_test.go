@@ -1,8 +1,6 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//go:build e2e
-
 package audio
 
 import (
@@ -38,7 +36,7 @@ func TestNullOutputPullsInRealTime(t *testing.T) {
 
 		src := &frameCounter{}
 
-		out, err := Open(ctx, Options{AppName: "", SampleRate: 48000, DeviceBuffer: 0, StreamBuffer: 0}, src)
+		out, err := OpenNull(ctx, Options{AppName: "", SampleRate: 48000, DeviceBuffer: 0, StreamBuffer: 0}, src)
 		require.NoError(t, err)
 
 		time.Sleep(time.Second)
@@ -74,7 +72,7 @@ func TestNullOutputPullsInRealTime(t *testing.T) {
 func TestNullOutputDevice(t *testing.T) {
 	t.Parallel()
 
-	out, err := Open(t.Context(), Options{AppName: "", SampleRate: 0, DeviceBuffer: 0, StreamBuffer: 0},
+	out, err := OpenNull(t.Context(), Options{AppName: "", SampleRate: 0, DeviceBuffer: 0, StreamBuffer: 0},
 		&frameCounter{})
 	require.NoError(t, err)
 
@@ -102,7 +100,7 @@ func TestNullOutputFollowsRates(t *testing.T) {
 		engine := NewFollowingEngine(DefaultSampleRate)
 		track, _ := seqTrack(1, 192_000*2, 192_000)
 
-		out, err := Open(ctx, Options{AppName: "", SampleRate: DefaultSampleRate, DeviceBuffer: 0, StreamBuffer: 0},
+		out, err := OpenNull(ctx, Options{AppName: "", SampleRate: DefaultSampleRate, DeviceBuffer: 0, StreamBuffer: 0},
 			engine)
 		require.NoError(t, err)
 

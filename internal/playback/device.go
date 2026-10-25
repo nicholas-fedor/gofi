@@ -40,6 +40,8 @@ type DeviceOptions struct {
 	// Gain is the ReplayGain the first track plays at from its first frame, before the watch of
 	// the settings starts.
 	Gain GainSettings
+	// Null plays into a null output that opens no device, as the end-to-end tests do.
+	Null bool
 }
 
 // Devices are what the controller plays through: the ffmpeg decoder and the audio output.
@@ -48,6 +50,18 @@ type Devices struct {
 	FFmpeg *audio.FFmpeg
 	// Output is what the audio output plays through.
 	Output audio.Device
+}
+
+// opener opens an output that plays what src streams.
+type opener func(ctx context.Context, opts audio.Options, src audio.FrameSource) (audio.DeviceSink, error)
+
+// outputs are the two outputs [openOutput] chooses between.
+type outputs struct {
+	// following opens an output that follows each track's rate, or fails where the sound server
+	// offers none.
+	following opener
+	// fixed opens an output at one rate.
+	fixed opener
 }
 
 // streamBuffer is how far the audio output reads ahead of the device.
@@ -75,7 +89,12 @@ func OpenDevice(ctx context.Context, opts *DeviceOptions) (*Controller, Devices,
 		return nil, Devices{}, fmt.Errorf("read sample rate: %w", err)
 	}
 
-	engine, sink, err := openOutput(ctx, opts.AppName, rate)
+	outs := deviceOutputs()
+	if opts.Null {
+		outs = nullOutputs()
+	}
+
+	engine, sink, err := openOutput(ctx, opts.AppName, rate, outs)
 	if err != nil {
 		return nil, Devices{}, fmt.Errorf("%w (run gofi doctor)", err)
 	}
@@ -96,14 +115,53 @@ func OpenDevice(ctx context.Context, opts *DeviceOptions) (*Controller, Devices,
 	return ctrl, Devices{FFmpeg: ff, Output: sink.Device()}, nil
 }
 
+// deviceOutputs returns the outputs that play through the audio device: the sound server's
+// output that follows the tracks' rates, and oto's at one rate.
+//
+// Returns:
+//   - outputs: the outputs.
+func deviceOutputs() outputs {
+	return outputs{following: sinkOf(audio.OpenFollowing), fixed: sinkOf(audio.Open)}
+}
+
+// nullOutputs returns the null output in both roles, so it follows the tracks' rates in auto, as
+// a sound server's output does, and plays at the rate a setting fixes otherwise.
+//
+// Returns:
+//   - outputs: the outputs.
+func nullOutputs() outputs {
+	return outputs{following: sinkOf(audio.OpenNull), fixed: sinkOf(audio.OpenNull)}
+}
+
+// sinkOf turns the constructor of one output into an [opener].
+//
+// Parameters:
+//   - open: the constructor.
+//
+// Returns:
+//   - opener: the opener, which returns a nil sink with an error.
+func sinkOf[S audio.DeviceSink](
+	open func(ctx context.Context, opts audio.Options, src audio.FrameSource) (S, error),
+) opener {
+	return func(ctx context.Context, opts audio.Options, src audio.FrameSource) (audio.DeviceSink, error) {
+		sink, err := open(ctx, opts, src)
+		if err != nil {
+			return nil, err
+		}
+
+		return sink, nil
+	}
+}
+
 // openOutput opens the audio output and the engine that feeds it: for auto, an output that
-// follows each track's rate, where the sound server offers one, or else an output at one rate.
+// follows each track's rate, where one opens, or else an output at one rate.
 //
 // Parameters:
 //   - ctx: cancellation for the device open, and the lifetime of an output that follows the
 //     tracks' rates.
 //   - name: the name the OS audio mixer shows for the output.
 //   - rate: the output rate in Hz, or 0 for auto.
+//   - outs: the outputs to open.
 //
 // Returns:
 //   - *audio.Engine: the engine.
@@ -111,7 +169,7 @@ func OpenDevice(ctx context.Context, opts *DeviceOptions) (*Controller, Devices,
 //   - error: the audio device failure.
 //
 //nolint:ireturn // The output that follows the tracks' rates and the one at one rate share the interface.
-func openOutput(ctx context.Context, name string, rate int) (*audio.Engine, audio.DeviceSink, error) {
+func openOutput(ctx context.Context, name string, rate int, outs outputs) (*audio.Engine, audio.DeviceSink, error) {
 	opts := audio.Options{AppName: name, SampleRate: rate, DeviceBuffer: 0, StreamBuffer: streamBuffer}
 
 	if rate <= 0 {
@@ -120,7 +178,7 @@ func openOutput(ctx context.Context, name string, rate int) (*audio.Engine, audi
 		engine := audio.NewFollowingEngine(opts.SampleRate)
 
 		// Where no output follows the rates, auto plays at the default rate.
-		sink, err := audio.OpenFollowing(ctx, opts, engine)
+		sink, err := outs.following(ctx, opts, engine)
 		if err == nil {
 			return engine, sink, nil
 		}
@@ -128,9 +186,9 @@ func openOutput(ctx context.Context, name string, rate int) (*audio.Engine, audi
 
 	engine := audio.NewEngine(opts.SampleRate)
 
-	sink, err := audio.Open(ctx, opts, engine)
+	sink, err := outs.fixed(ctx, opts, engine)
 	if err != nil {
-		return nil, nil, err //nolint:wrapcheck // The output's failure says what failed.
+		return nil, nil, err
 	}
 
 	return engine, sink, nil
