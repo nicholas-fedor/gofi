@@ -12,15 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
-
-// Attacher runs the TUI on the terminals that attach to gofi serve.
-type Attacher interface {
-	// Attach runs the TUI on term until it closes or ctx is canceled. It returns
-	// [ErrReplaced] when another terminal attached in its place.
-	Attach(ctx context.Context, term *tty.Terminal) error
-}
 
 // attachParams are the params of the attach method.
 type attachParams struct {
@@ -57,12 +50,8 @@ const (
 	maxSide = 1000
 )
 
-var (
-	// ErrReplaced is returned when another terminal took the TUI over.
-	ErrReplaced = errors.New("gofi opened in another terminal")
-	// errNoTerminal is returned when an attach brings no terminal.
-	errNoTerminal = errors.New("no terminal attached")
-)
+// errNoTerminal is returned when an attach brings no terminal.
+var errNoTerminal = errors.New("no terminal attached")
 
 // answerAttach checks an attach request, which needs an attacher, a Unix socket and a terminal
 // size the TUI can draw.
@@ -137,7 +126,7 @@ func (s *Server) attach(ctx context.Context, conn *net.UnixConn, lines *bufio.Sc
 	})
 
 	switch {
-	case errors.Is(err, ErrReplaced):
+	case errors.Is(err, tty.ErrReplaced):
 		//nolint:errcheck // The client may be gone already.
 		_ = writeLine(conn, out, replacedNote{JSONRPC: jsonrpcVersion, Method: methodReplaced})
 	case err != nil:

@@ -27,6 +27,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui"
 )
 
@@ -136,7 +137,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 		devices: &devices, art: art, log: log, ctrl: ctrl, feed: feed, events: run.events,
 	}
 
-	var attacher ipc.Attacher
+	var attacher tty.Attacher
 
 	if run.stop != nil && ipc.CanAttach() {
 		attacher = hostOf(ctx, started, run.stop)

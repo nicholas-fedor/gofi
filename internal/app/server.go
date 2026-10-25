@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // newServer returns the IPC server of the running gofi, which changes the settings, the sources
@@ -24,7 +25,7 @@ import (
 //
 // Returns:
 //   - *ipc.Server: the server, not yet serving.
-func newServer(started *player, attacher ipc.Attacher, quit func()) *ipc.Server {
+func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server {
 	keep, srcs := started.keep, started.srcs
 
 	items := ipc.Resolvers{

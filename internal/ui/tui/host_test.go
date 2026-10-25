@@ -20,10 +20,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // Waits for a hosted TUI, which asks the terminal what it can draw before its first frame. No
@@ -101,7 +100,7 @@ func (s *hostedScreen) waitDrawn(t *testing.T, text string) {
 }
 
 // TestHostAttach covers a TUI on an attached terminal: it starts there, a second terminal takes
-// it over, which ends the first with ipc.ErrReplaced, and canceling the second ends it cleanly.
+// it over, which ends the first with tty.ErrReplaced, and canceling the second ends it cleanly.
 func TestHostAttach(t *testing.T) {
 	t.Parallel()
 
@@ -123,7 +122,7 @@ func TestHostAttach(t *testing.T) {
 
 	go func() { secondDone <- host.Attach(ctx, second) }()
 
-	require.ErrorIs(t, <-firstDone, ipc.ErrReplaced)
+	require.ErrorIs(t, <-firstDone, tty.ErrReplaced)
 	secondScreen.waitDrawn(t, altScreen)
 
 	cancel()

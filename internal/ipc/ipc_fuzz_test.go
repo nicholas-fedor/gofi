@@ -10,7 +10,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // maxResizeInput is the most notification bytes the resize fuzz target reads.

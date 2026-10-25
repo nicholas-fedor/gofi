@@ -8,9 +8,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // Host runs the TUI of gofi serve on each terminal that attaches, one at a time. While
@@ -56,7 +55,7 @@ type hosted struct {
 }
 
 // The host runs the TUI on the terminals the socket's server takes.
-var _ ipc.Attacher = (*Host)(nil)
+var _ tty.Attacher = (*Host)(nil)
 
 // NewHost returns the host of gofi serve's TUI.
 //
@@ -81,7 +80,7 @@ func NewHost(ctx context.Context, ctrl Controls, opts *Options, feeds *Feeds) *H
 //   - term: the attached terminal.
 //
 // Returns:
-//   - error: nil once the TUI closes, [ipc.ErrReplaced] when another terminal took it over, or
+//   - error: nil once the TUI closes, [tty.ErrReplaced] when another terminal took it over, or
 //     the TUI's failure.
 func (h *Host) Attach(ctx context.Context, term *tty.Terminal) error {
 	ctx, cancel := context.WithCancel(ctx)
@@ -111,7 +110,7 @@ func (h *Host) Attach(ctx context.Context, term *tty.Terminal) error {
 	}
 
 	if mine.replaced.Load() {
-		return ipc.ErrReplaced
+		return tty.ErrReplaced
 	}
 
 	return err

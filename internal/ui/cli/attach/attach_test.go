@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // errBusy is the failure of the fake service.
@@ -91,7 +91,7 @@ func (a *fakeAttacher) terminal() tty.Terminal {
 
 // serveOn returns a function that runs an IPC server with attacher on the socket of dataDir,
 // stopped when the test ends.
-func serveOn(t *testing.T, dataDir string, attacher ipc.Attacher) func() {
+func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 	t.Helper()
 
 	return func() {
@@ -207,11 +207,11 @@ func TestOpenRunning(t *testing.T) {
 	assert.Equal(t, tty.Size{Width: 100, Height: 30}, attacher.terminal().Size)
 
 	attacher.mu.Lock()
-	attacher.err = ipc.ErrReplaced
+	attacher.err = tty.ErrReplaced
 	attacher.mu.Unlock()
 
 	opened, err = Open(t.Context(), dataDir, nil, terminal, terminal)
-	require.ErrorIs(t, err, ipc.ErrReplaced)
+	require.ErrorIs(t, err, tty.ErrReplaced)
 	assert.True(t, opened)
 }
 

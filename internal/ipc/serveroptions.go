@@ -5,6 +5,8 @@ package ipc
 
 import (
 	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // ServerOptions is what [NewServer] builds a server with. The podcasts, the playlists, the
@@ -29,7 +31,7 @@ type ServerOptions struct {
 	// History clears the plays the history method asks to clear.
 	History HistoryKeeper
 	// Attacher runs the TUI on the terminals that attach, or is nil when gofi runs its own TUI.
-	Attacher Attacher
+	Attacher tty.Attacher
 	// Quit stops gofi serve, or is nil when gofi runs its own TUI, which quits from there.
 	Quit func()
 	// Log receives connection failures.

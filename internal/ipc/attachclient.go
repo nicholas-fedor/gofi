@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // errNotUnix is returned when an attach is tried over a connection that is not a Unix socket.
@@ -32,7 +32,7 @@ var errNotUnix = errors.New("attach needs a unix socket")
 //   - resized: delivers the terminal's size each time it changes.
 //
 // Returns:
-//   - error: nil once the TUI closes, [ErrReplaced] when another terminal took it over, the
+//   - error: nil once the TUI closes, [tty.ErrReplaced] when another terminal took it over, the
 //     server's refusal, or the connection failure.
 func (c *Client) Attach(
 	ctx context.Context, in, out *os.File, env []string, size tty.Size, resized <-chan tty.Size,
@@ -101,7 +101,7 @@ func (c *Client) sendResizes(resized <-chan tty.Size, done <-chan struct{}) {
 // waitDetach reads the server's notifications until it closes the connection.
 //
 // Returns:
-//   - error: nil once the server closes, or [ErrReplaced] when another terminal took the TUI
+//   - error: nil once the server closes, or [tty.ErrReplaced] when another terminal took the TUI
 //     over.
 func (c *Client) waitDetach() error {
 	replaced := false
@@ -117,7 +117,7 @@ func (c *Client) waitDetach() error {
 	}
 
 	if replaced {
-		return ErrReplaced
+		return tty.ErrReplaced
 	}
 
 	return nil

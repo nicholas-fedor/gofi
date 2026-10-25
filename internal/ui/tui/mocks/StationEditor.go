@@ -119,6 +119,72 @@ func (_c *MockStationEditor_AddStation_Call) RunAndReturn(run func(ctx context.C
 	return _c
 }
 
+// Find provides a mock function for the type MockStationEditor
+func (_mock *MockStationEditor) Find(ctx context.Context, ref string) (stations.Station, error) {
+	ret := _mock.Called(ctx, ref)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Find")
+	}
+
+	var r0 stations.Station
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (stations.Station, error)); ok {
+		return returnFunc(ctx, ref)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) stations.Station); ok {
+		r0 = returnFunc(ctx, ref)
+	} else {
+		r0 = ret.Get(0).(stations.Station)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, ref)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStationEditor_Find_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Find'
+type MockStationEditor_Find_Call struct {
+	*mock.Call
+}
+
+// Find is a helper method to define mock.On call
+//   - ctx context.Context
+//   - ref string
+func (_e *MockStationEditor_Expecter) Find(ctx any, ref any) *MockStationEditor_Find_Call {
+	return &MockStationEditor_Find_Call{Call: _e.mock.On("Find", ctx, ref)}
+}
+
+func (_c *MockStationEditor_Find_Call) Run(run func(ctx context.Context, ref string)) *MockStationEditor_Find_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStationEditor_Find_Call) Return(station stations.Station, err error) *MockStationEditor_Find_Call {
+	_c.Call.Return(station, err)
+	return _c
+}
+
+func (_c *MockStationEditor_Find_Call) RunAndReturn(run func(ctx context.Context, ref string) (stations.Station, error)) *MockStationEditor_Find_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ImportStations provides a mock function for the type MockStationEditor
 func (_mock *MockStationEditor) ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error) {
 	ret := _mock.Called(ctx, entries)
@@ -181,6 +247,78 @@ func (_c *MockStationEditor_ImportStations_Call) Return(tally stations.Tally, er
 }
 
 func (_c *MockStationEditor_ImportStations_Call) RunAndReturn(run func(ctx context.Context, entries []stations.Entry) (stations.Tally, error)) *MockStationEditor_ImportStations_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Keep provides a mock function for the type MockStationEditor
+func (_mock *MockStationEditor) Keep(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error) {
+	ret := _mock.Called(ctx, entry, details)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Keep")
+	}
+
+	var r0 stations.Station
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *stations.Entry, stations.Details) (stations.Station, error)); ok {
+		return returnFunc(ctx, entry, details)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *stations.Entry, stations.Details) stations.Station); ok {
+		r0 = returnFunc(ctx, entry, details)
+	} else {
+		r0 = ret.Get(0).(stations.Station)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *stations.Entry, stations.Details) error); ok {
+		r1 = returnFunc(ctx, entry, details)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStationEditor_Keep_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Keep'
+type MockStationEditor_Keep_Call struct {
+	*mock.Call
+}
+
+// Keep is a helper method to define mock.On call
+//   - ctx context.Context
+//   - entry *stations.Entry
+//   - details stations.Details
+func (_e *MockStationEditor_Expecter) Keep(ctx any, entry any, details any) *MockStationEditor_Keep_Call {
+	return &MockStationEditor_Keep_Call{Call: _e.mock.On("Keep", ctx, entry, details)}
+}
+
+func (_c *MockStationEditor_Keep_Call) Run(run func(ctx context.Context, entry *stations.Entry, details stations.Details)) *MockStationEditor_Keep_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *stations.Entry
+		if args[1] != nil {
+			arg1 = args[1].(*stations.Entry)
+		}
+		var arg2 stations.Details
+		if args[2] != nil {
+			arg2 = args[2].(stations.Details)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStationEditor_Keep_Call) Return(station stations.Station, err error) *MockStationEditor_Keep_Call {
+	_c.Call.Return(station, err)
+	return _c
+}
+
+func (_c *MockStationEditor_Keep_Call) RunAndReturn(run func(ctx context.Context, entry *stations.Entry, details stations.Details) (stations.Station, error)) *MockStationEditor_Keep_Call {
 	_c.Call.Return(run)
 	return _c
 }

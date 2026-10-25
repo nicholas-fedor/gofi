@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // watchResizes reports the terminal's size each time the terminal says it changed, until ctx is

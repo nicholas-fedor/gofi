@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // Server answers clients on a listener.
@@ -32,7 +34,7 @@ type Server struct {
 	// methods maps each method name to its handler.
 	methods map[string]handler
 	// attacher runs the TUI on the terminals that attach, or is nil.
-	attacher Attacher
+	attacher tty.Attacher
 	// quit stops gofi serve, or is nil when gofi runs its own TUI.
 	quit func()
 	// streams maps each method that sends notifications before its result to its handler.

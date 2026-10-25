@@ -9,7 +9,7 @@ import (
 	"context"
 	"os"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // watchResizes reports nothing, since this system tells of no resizes by signal.

@@ -96,6 +96,15 @@ linters:
           deny:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg*.go and internal/sources/youtube/ytdlp
+        # The layering of internal/, one rule per boundary.
+        tui-transport:
+          list-mode: lax
+          files:
+            - "**/internal/ui/tui/*.go"
+            - "**/internal/ui/tui/**/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/ipc$
+              desc: the TUI shares the terminal types of internal/tty, not the socket transport
 
     decorder:
       # Required order of `type`, `const`, `var` and `func` declarations inside a file.

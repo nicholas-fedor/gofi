@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ipc/tty"
+	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // fakeAttacher plays the TUI of an attach: it records the terminal it got, draws a line on it
@@ -52,7 +52,7 @@ func (f *fakeAttacher) terminal() tty.Terminal {
 
 // serveAttach runs a server with attacher on a Unix socket in a temporary folder and returns a
 // greeted client of it. The server stops when the test ends.
-func serveAttach(t *testing.T, attacher Attacher) *Client {
+func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "s")
@@ -151,11 +151,11 @@ func TestAttach(t *testing.T) {
 func TestAttachReplaced(t *testing.T) {
 	t.Parallel()
 
-	client := serveAttach(t, &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return ErrReplaced }})
+	client := serveAttach(t, &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return tty.ErrReplaced }})
 	side, _ := ptyTerminal(t)
 
 	err := client.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil)
-	require.ErrorIs(t, err, ErrReplaced)
+	require.ErrorIs(t, err, tty.ErrReplaced)
 }
 
 // TestAttachHangup covers the client hanging up, which cancels the TUI's context, and the
