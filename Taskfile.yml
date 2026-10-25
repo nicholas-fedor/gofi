@@ -236,7 +236,7 @@ tasks:
         fi
 
   policy-check:
-    desc: "Fail when the files that name gofi's bus name disagree"
+    desc: "Fail when the files that name gofi's bus name disagree, or a package outside internal/e2eenv takes the e2e build tag"
     cmds:
       - |
         for f in internal/desktop/widget/widget.go plasmoid/contents/ui/PlayerModel.qml \
@@ -244,6 +244,13 @@ tasks:
                  e2e/e2e_desktop_integration_test.go; do
           grep -q '{{.BUS_NAME}}' "$f" || { echo "policy-check: bus name mismatch in $f" >&2; exit 1; }
         done
+      - |
+        tagged=$(grep -rlE '^//go:build .*\be2e\b' --include='*.go' internal | grep -v '^internal/e2eenv/' || true)
+        if [ -n "$tagged" ]; then
+          echo "policy-check: read end-to-end overrides through internal/e2eenv, not a build tag:" >&2
+          echo "$tagged" >&2
+          exit 1
+        fi
 
   reload:
     desc: "Restart plasmashell so a widget already in place loads its new QML. A first install needs no restart"
@@ -254,7 +261,9 @@ tasks:
   e2e:
     desc: "Lint the e2e-tagged code, then run the end-to-end tests that drive gofi in a pseudo-terminal"
     vars:
-      E2E_PKGS: ./e2e/... ./internal/e2eenv/... ./internal/audio/... ./internal/scrobble/... ./internal/sources/plex/... ./internal/sources/radio/... ./internal/sources/soundcloud/... ./internal/sources/youtube/google/... ./tools/...
+      # Only these packages have e2e-tagged files. policy-check keeps the tag out of the rest of
+      # internal/, where the overrides come from internal/e2eenv instead.
+      E2E_PKGS: ./e2e/... ./internal/e2eenv/... ./tools/...
     cmds:
       - go vet -tags e2e {{.E2E_PKGS}}
       - golangci-lint run --config {{.LINT_CONFIG}} --build-tags e2e {{.E2E_PKGS}}

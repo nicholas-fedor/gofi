@@ -179,6 +179,7 @@ The table below is gofi's Go style. Where it differs from the Uber and AdGuard g
 - Race tests for anything concurrent, including a rapid skip/seek stress test for playback.
 - TUI golden tests at 80×24, 120×36 and 200×50 compare rendered frames cell for cell with the board exports in `internal/ui/tui/testdata/design/`, which the view and dialog packages' tests read through `internal/ui/tui/designtest`. Full-frame golden tests stay in the TUI root.
 - Benchmarks for hot paths (decode, resample, queue streamer).
+- The e2e build reaches its fakes and the null audio output through `internal/e2eenv`, which only `internal/app` and `internal/ui/cli` read. No other package takes the `e2e` build tag (`task policy-check` enforces it), and a release build ignores the `GOFI_E2E_*` variables.
 - Audio fixtures are generated into `testdata/` (tracked despite the `*.flac`/`*.mp3` ignores).
 
 ---
