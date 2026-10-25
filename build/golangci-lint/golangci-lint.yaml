@@ -124,6 +124,33 @@ linters:
               desc: the stream readers sit below playback and the sources and know neither
             - pkg: github.com/nicholas-fedor/gofi/internal/audio
               desc: the stream readers hand bytes to a decoder and never decode
+        drivers-below-playback:
+          list-mode: lax
+          files:
+            - "**/internal/sources/subsonic/**/*.go"
+            - "**/internal/sources/subsonic/*.go"
+            - "**/internal/sources/jellyfin/**/*.go"
+            - "**/internal/sources/jellyfin/*.go"
+            - "**/internal/sources/plex/**/*.go"
+            - "**/internal/sources/plex/*.go"
+            - "**/internal/sources/radio/**/*.go"
+            - "**/internal/sources/radio/*.go"
+            - "**/internal/sources/podcast/**/*.go"
+            - "**/internal/sources/podcast/*.go"
+            - "**/internal/sources/soundcloud/**/*.go"
+            - "**/internal/sources/soundcloud/*.go"
+            - "**/internal/sources/splice/**/*.go"
+            - "**/internal/sources/splice/*.go"
+            - "**/internal/sources/cache/**/*.go"
+            - "**/internal/sources/cache/*.go"
+            - "**/internal/sources/search/**/*.go"
+            - "**/internal/sources/search/*.go"
+            - "**/internal/sources/roster/**/*.go"
+            - "**/internal/sources/roster/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/playback
+              desc: a source driver speaks in internal/media types and knows nothing of the queue
         tui-transport:
           list-mode: lax
           files:
