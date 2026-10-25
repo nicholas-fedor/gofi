@@ -32,7 +32,7 @@ type remoteOpener struct {
 	started chan time.Duration
 	// canceled counts the opens that ended because their seek was replaced or abandoned.
 	canceled atomic.Int32
-	// refuse makes Reopens say no, as for a source that cannot open partway through.
+	// refuse makes CanOpenAt say no, as for a source that cannot open partway through.
 	refuse bool
 }
 
@@ -55,8 +55,8 @@ func newRemote(frames map[string]int) *remoteOpener {
 	return &remoteOpener{fakeOpener: fake, started: make(chan time.Duration, 8)}
 }
 
-// Reopens reports whether the opener can open items partway through.
-func (r *remoteOpener) Reopens(*Item) bool { return !r.refuse }
+// CanOpenAt reports whether the opener can open items partway through.
+func (r *remoteOpener) CanOpenAt(*Item) bool { return !r.refuse }
 
 // OpenAt opens item with its stream moved to offset, after the gate when there is one.
 func (r *remoteOpener) OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
@@ -346,14 +346,17 @@ func TestResumeRemoteSlowly(t *testing.T) {
 	assert.Zero(t, remote.canceled.Load(), "the open was not abandoned")
 }
 
-// panicReopener is a reopener whose opens panic, as a decoder of a malformed file may.
-type panicReopener struct{}
+// panicReopener is an opener whose opens partway through panic, as a decoder of a malformed file
+// may.
+type panicReopener struct {
+	fakeOpener
+}
 
-// Reopens reports that every item reopens.
+// CanOpenAt reports that every item reopens.
 //
 // Returns:
 //   - bool: always true.
-func (panicReopener) Reopens(*Item) bool { return true }
+func (*panicReopener) CanOpenAt(*Item) bool { return true }
 
 // OpenAt panics.
 //
@@ -361,7 +364,7 @@ func (panicReopener) Reopens(*Item) bool { return true }
 //   - *decode.Decoded: never.
 //   - [time.Duration]: never.
 //   - error: never.
-func (panicReopener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
+func (*panicReopener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
 	panic("negative chunk size")
 }
 
@@ -372,7 +375,7 @@ func TestReopenGuarded(t *testing.T) {
 
 	item := Item{Source: "local", Ref: "a"}
 
-	dec, start, err := reopenGuarded(t.Context(), panicReopener{}, &item, time.Second)
+	dec, start, err := reopenGuarded(t.Context(), &panicReopener{}, &item, time.Second)
 	require.ErrorIs(t, err, ErrOpenPanic)
 	assert.Nil(t, dec)
 	assert.Zero(t, start)

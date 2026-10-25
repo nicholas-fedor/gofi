@@ -36,16 +36,16 @@ type opening struct {
 // openJob is what an open's goroutine needs, copied off the controller goroutine, so the
 // goroutine reads no controller state.
 type openJob struct {
-	// opener opens the item from its start.
+	// opener opens the item.
 	opener Opener
-	// reopener opens the item partway through, or is nil when the opener opens it.
-	reopener Reopener
 	// resumer says where the item resumes, or is nil when the job starts it at offset.
 	resumer Resumer
 	// entry is the entry, whose item is opened.
 	entry Entry
 	// offset is where to start, unless resumer says where the item resumes.
 	offset time.Duration
+	// partway reports whether the opener can open the item partway through.
+	partway bool
 }
 
 // openResult is what an open's goroutine opened.
@@ -123,16 +123,14 @@ func (c *Controller) finishOpen(ctx context.Context, res *openResult) {
 func (c *Controller) startOpen(ctx context.Context, entry *Entry, offset time.Duration, failures []error) *opening {
 	openCtx, cancel := context.WithCancel(ctx)
 
-	job := openJob{opener: c.opener, reopener: nil, resumer: nil, entry: *entry, offset: max(offset, 0)}
+	job := openJob{opener: c.opener, resumer: nil, entry: *entry, offset: max(offset, 0), partway: false}
 	if offset == atResume {
 		job.resumer = c.resumer
 	}
 
-	// Where an entry resumes is known only on the open's goroutine, so the reopener goes with
-	// every open its source can start partway through.
-	if c.reopener != nil && c.reopener.Reopens(&entry.Item) {
-		job.reopener = c.reopener
-	}
+	// Where an entry resumes is known only on the open's goroutine, so every open its source
+	// can start partway through may start there.
+	job.partway = c.opener.CanOpenAt(&entry.Item)
 
 	c.openGen++
 
@@ -222,11 +220,11 @@ func (j *openJob) run(ctx context.Context) (dec *decode.Decoded, start time.Dura
 		return nil, 0, openError(&j.entry, context.Cause(ctx))
 	}
 
-	if j.reopener == nil || offset <= 0 {
+	if !j.partway || offset <= 0 {
 		return j.openAt(ctx, offset)
 	}
 
-	dec, start, err = j.reopener.OpenAt(ctx, &j.entry.Item, offset)
+	dec, start, err = j.opener.OpenAt(ctx, &j.entry.Item, offset)
 
 	switch {
 	case err == nil:

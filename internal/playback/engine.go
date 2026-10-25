@@ -194,7 +194,7 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 		return ErrNothingPlaying
 	}
 
-	if !heard.Decoded().Seekable && c.reopener != nil {
+	if !heard.Decoded().Seekable {
 		return c.startReopen(ctx, heard, pos, reply)
 	}
 

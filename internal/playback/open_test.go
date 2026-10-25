@@ -288,7 +288,7 @@ func TestOpenJobOffsets(t *testing.T) {
 			t.Parallel()
 
 			fake := &fakeOpener{frames: map[string]int{"a": 5000}}
-			job := openJob{opener: tt.opener(fake), reopener: nil, entry: entry, offset: 2 * time.Second}
+			job := openJob{opener: tt.opener(fake), entry: entry, offset: 2 * time.Second}
 
 			dec, start, err := job.run(t.Context())
 			require.NoError(t, err)
@@ -301,7 +301,7 @@ func TestOpenJobOffsets(t *testing.T) {
 		})
 	}
 
-	job := openJob{opener: &fakeOpener{}, reopener: nil, entry: entry, offset: 0}
+	job := openJob{opener: &fakeOpener{}, entry: entry, offset: 0}
 
 	_, _, err := job.run(t.Context())
 	require.ErrorIs(t, err, errMissing)

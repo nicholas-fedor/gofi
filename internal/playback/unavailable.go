@@ -3,31 +3,17 @@
 
 package playback
 
-// Skipper knows, without I/O, which queue items cannot play, such as a video its source found
-// removed or private. An [Opener] that is also a Skipper lets playback pass over such entries as
-// it moves forward, without opening them and without counting them toward the failures in a row
-// that end playback.
-type Skipper interface {
-	// Unavailable reports whether item is known to be unable to play. It must answer at once,
-	// without I/O, since the controller asks on its own goroutine.
-	Unavailable(item *Item) bool
-}
-
 // unavailable reports whether the entry with id is known to be unable to play.
 //
 // Parameters:
 //   - id: the entry.
 //
 // Returns:
-//   - bool: whether the opener's [Skipper] reports its item unavailable, false without one.
+//   - bool: whether the opener reports its item unavailable.
 func (c *Controller) unavailable(id uint64) bool {
-	if c.skipper == nil {
-		return false
-	}
-
 	entry, ok := c.queue.entry(id)
 
-	return ok && c.skipper.Unavailable(&entry.Item)
+	return ok && c.opener.Unavailable(&entry.Item)
 }
 
 // passed reports whether playback moving forward passes over an entry: one that failed to open,

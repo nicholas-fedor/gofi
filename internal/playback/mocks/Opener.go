@@ -9,6 +9,7 @@ package mocks
 
 import (
 	"context"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -49,6 +50,57 @@ type MockOpener_Expecter struct {
 
 func (_m *MockOpener) EXPECT() *MockOpener_Expecter {
 	return &MockOpener_Expecter{mock: &_m.Mock}
+}
+
+// CanOpenAt provides a mock function for the type MockOpener
+func (_mock *MockOpener) CanOpenAt(item *playback.Item) bool {
+	ret := _mock.Called(item)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CanOpenAt")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func(*playback.Item) bool); ok {
+		r0 = returnFunc(item)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockOpener_CanOpenAt_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CanOpenAt'
+type MockOpener_CanOpenAt_Call struct {
+	*mock.Call
+}
+
+// CanOpenAt is a helper method to define mock.On call
+//   - item *playback.Item
+func (_e *MockOpener_Expecter) CanOpenAt(item any) *MockOpener_CanOpenAt_Call {
+	return &MockOpener_CanOpenAt_Call{Call: _e.mock.On("CanOpenAt", item)}
+}
+
+func (_c *MockOpener_CanOpenAt_Call) Run(run func(item *playback.Item)) *MockOpener_CanOpenAt_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *playback.Item
+		if args[0] != nil {
+			arg0 = args[0].(*playback.Item)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOpener_CanOpenAt_Call) Return(b bool) *MockOpener_CanOpenAt_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockOpener_CanOpenAt_Call) RunAndReturn(run func(item *playback.Item) bool) *MockOpener_CanOpenAt_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // Open provides a mock function for the type MockOpener
@@ -115,6 +167,137 @@ func (_c *MockOpener_Open_Call) Return(decoded *decode.Decoded, err error) *Mock
 }
 
 func (_c *MockOpener_Open_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item) (*decode.Decoded, error)) *MockOpener_Open_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// OpenAt provides a mock function for the type MockOpener
+func (_mock *MockOpener) OpenAt(ctx context.Context, item *playback.Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
+	ret := _mock.Called(ctx, item, offset)
+
+	if len(ret) == 0 {
+		panic("no return value specified for OpenAt")
+	}
+
+	var r0 *decode.Decoded
+	var r1 time.Duration
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) (*decode.Decoded, time.Duration, error)); ok {
+		return returnFunc(ctx, item, offset)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) *decode.Decoded); ok {
+		r0 = returnFunc(ctx, item, offset)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*decode.Decoded)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *playback.Item, time.Duration) time.Duration); ok {
+		r1 = returnFunc(ctx, item, offset)
+	} else {
+		r1 = ret.Get(1).(time.Duration)
+	}
+	if returnFunc, ok := ret.Get(2).(func(context.Context, *playback.Item, time.Duration) error); ok {
+		r2 = returnFunc(ctx, item, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockOpener_OpenAt_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'OpenAt'
+type MockOpener_OpenAt_Call struct {
+	*mock.Call
+}
+
+// OpenAt is a helper method to define mock.On call
+//   - ctx context.Context
+//   - item *playback.Item
+//   - offset time.Duration
+func (_e *MockOpener_Expecter) OpenAt(ctx any, item any, offset any) *MockOpener_OpenAt_Call {
+	return &MockOpener_OpenAt_Call{Call: _e.mock.On("OpenAt", ctx, item, offset)}
+}
+
+func (_c *MockOpener_OpenAt_Call) Run(run func(ctx context.Context, item *playback.Item, offset time.Duration)) *MockOpener_OpenAt_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *playback.Item
+		if args[1] != nil {
+			arg1 = args[1].(*playback.Item)
+		}
+		var arg2 time.Duration
+		if args[2] != nil {
+			arg2 = args[2].(time.Duration)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOpener_OpenAt_Call) Return(decoded *decode.Decoded, duration time.Duration, err error) *MockOpener_OpenAt_Call {
+	_c.Call.Return(decoded, duration, err)
+	return _c
+}
+
+func (_c *MockOpener_OpenAt_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item, offset time.Duration) (*decode.Decoded, time.Duration, error)) *MockOpener_OpenAt_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Unavailable provides a mock function for the type MockOpener
+func (_mock *MockOpener) Unavailable(item *playback.Item) bool {
+	ret := _mock.Called(item)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Unavailable")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func(*playback.Item) bool); ok {
+		r0 = returnFunc(item)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockOpener_Unavailable_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Unavailable'
+type MockOpener_Unavailable_Call struct {
+	*mock.Call
+}
+
+// Unavailable is a helper method to define mock.On call
+//   - item *playback.Item
+func (_e *MockOpener_Expecter) Unavailable(item any) *MockOpener_Unavailable_Call {
+	return &MockOpener_Unavailable_Call{Call: _e.mock.On("Unavailable", item)}
+}
+
+func (_c *MockOpener_Unavailable_Call) Run(run func(item *playback.Item)) *MockOpener_Unavailable_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *playback.Item
+		if args[0] != nil {
+			arg0 = args[0].(*playback.Item)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockOpener_Unavailable_Call) Return(b bool) *MockOpener_Unavailable_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockOpener_Unavailable_Call) RunAndReturn(run func(item *playback.Item) bool) *MockOpener_Unavailable_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -13,19 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
-// Reopener opens queue items partway through, for seeking in a track that cannot seek in place,
-// such as a song a media server streams. An [Opener] that is also a Reopener makes such tracks
-// seekable.
-type Reopener interface {
-	// Reopens reports whether item's source can open it partway through at all. It must answer
-	// at once, without I/O.
-	Reopens(item *Item) bool
-	// OpenAt returns a decoder for item that starts at offset, or as near it as the stream
-	// allows, with its read-ahead filled, and the position in the track it starts at. The
-	// controller closes the decoder when done.
-	OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
-}
-
 // reopen is a seek waiting for its track to open at the new position on a goroutine of its own.
 type reopen struct {
 	// heard is the track the seek replaces.
@@ -178,7 +165,7 @@ func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos ti
 		return ErrNotFound
 	}
 
-	if !c.reopener.Reopens(&entry.Item) {
+	if !c.opener.CanOpenAt(&entry.Item) {
 		return decode.ErrNotSeekable
 	}
 
@@ -195,7 +182,7 @@ func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos ti
 	c.state.Position = pos
 
 	c.workers.Go(func() {
-		dec, start, err := reopenGuarded(openCtx, c.reopener, &item, pos)
+		dec, start, err := reopenGuarded(openCtx, c.opener, &item, pos)
 
 		select {
 		case c.reopened <- reopenResult{dec: dec, err: err, seq: seq, start: start}:
@@ -248,7 +235,7 @@ func closeDecoded(dec *decode.Decoded) {
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func reopenGuarded(
-	ctx context.Context, reopener Reopener, item *Item, pos time.Duration,
+	ctx context.Context, opener Opener, item *Item, pos time.Duration,
 ) (dec *decode.Decoded, start time.Duration, err error) {
 	defer func() {
 		failure := openPanic(recover())
@@ -257,5 +244,5 @@ func reopenGuarded(
 		}
 	}()
 
-	return reopener.OpenAt(ctx, item, pos) //nolint:wrapcheck // The reopener's failure says what failed.
+	return opener.OpenAt(ctx, item, pos) //nolint:wrapcheck // The opener's failure says what failed.
 }

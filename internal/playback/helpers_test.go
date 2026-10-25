@@ -164,6 +164,28 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, err
 	}, nil
 }
 
+// OpenAt opens nothing partway through, as a source that cannot.
+//
+// Returns:
+//   - *decode.Decoded: nil.
+//   - time.Duration: 0.
+//   - error: [decode.ErrNotSeekable].
+func (*fakeOpener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
+	return nil, 0, decode.ErrNotSeekable
+}
+
+// CanOpenAt reports that the fake opens nothing partway through.
+//
+// Returns:
+//   - bool: false.
+func (*fakeOpener) CanOpenAt(*Item) bool { return false }
+
+// Unavailable reports that every item may play.
+//
+// Returns:
+//   - bool: false.
+func (*fakeOpener) Unavailable(*Item) bool { return false }
+
 // tries returns how many opens of ref were asked for, those that failed included.
 func (f *fakeOpener) tries(ref string) int {
 	f.mu.Lock()

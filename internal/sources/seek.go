@@ -50,10 +50,7 @@ const (
 	redialDecodes = 3
 )
 
-var (
-	_ playback.Reopener = (*Registry)(nil)
-	_ decode.Redialer   = (*redialer)(nil)
-)
+var _ decode.Redialer = (*redialer)(nil)
 
 // OpenAt opens item partway through, at offset, for a seek in a track that cannot seek in
 // place. The decoder starts at offset exactly when the stream starts before it, as a FLAC seek
@@ -123,14 +120,14 @@ func (r *Registry) OpenAt(
 	return dec, start, nil
 }
 
-// Reopens reports whether item's source opens items partway through.
+// CanOpenAt reports whether item's source opens items partway through.
 //
 // Parameters:
 //   - item: the item.
 //
 // Returns:
 //   - bool: whether the source is a [Seeker].
-func (r *Registry) Reopens(item *playback.Item) bool {
+func (r *Registry) CanOpenAt(item *playback.Item) bool {
 	src, _, err := r.lookup(item.Source)
 	if err != nil {
 		return false

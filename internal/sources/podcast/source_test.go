@@ -179,7 +179,7 @@ func TestRegistryResume(t *testing.T) {
 	registry.Register(sources.PodcastKey, source)
 
 	item := playback.Item{Source: sources.PodcastKey, Ref: podcasts.Ref(episodes["Ranged"].ID), Title: "Ranged"}
-	require.True(t, registry.Reopens(&item))
+	require.True(t, registry.CanOpenAt(&item))
 
 	dec, start, err := registry.OpenAt(t.Context(), &item, 12*time.Second)
 	require.NoError(t, err)

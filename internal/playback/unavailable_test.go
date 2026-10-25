@@ -23,7 +23,7 @@ type skippingOpener struct {
 }
 
 // The skipping opener tells the controller which entries to pass over.
-var _ Skipper = (*skippingOpener)(nil)
+var _ Opener = (*skippingOpener)(nil)
 
 // Unavailable reports whether item's ref is known to be unavailable.
 //
@@ -167,8 +167,8 @@ func TestUnavailableToTheEnd(t *testing.T) {
 	assert.Zero(t, h.opener.tries("u1"))
 }
 
-// TestUnavailableWithout covers an opener that is no Skipper, whose entries are never known to
-// be unavailable, and an entry that is not queued, which is not either.
+// TestUnavailableWithout covers an opener that knows of nothing unavailable, whose entries are
+// never known to be, and an entry that is not queued, which is not either.
 func TestUnavailableWithout(t *testing.T) {
 	t.Parallel()
 
@@ -177,11 +177,9 @@ func TestUnavailableWithout(t *testing.T) {
 	fake := &fakeOpener{frames: uniform(10000, "a")}
 
 	plain := New(sink, engine, fake, Options{})
-	assert.Nil(t, plain.skipper)
 	assert.False(t, plain.unavailable(1))
 
 	skipping := New(sink, engine, &skippingOpener{fakeOpener: fake, gone: map[string]bool{"a": true}}, Options{})
-	require.NotNil(t, skipping.skipper)
 	assert.False(t, skipping.unavailable(1), "an entry that is not queued")
 	assert.Equal(t, uint64(0), skipping.playable(0, 0))
 }

@@ -141,7 +141,7 @@ func TestRegistryOpenAt(t *testing.T) {
 	reg.Register("server", &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second})
 
 	item := &playback.Item{Source: "server", Ref: "song"}
-	require.True(t, reg.Reopens(item))
+	require.True(t, reg.CanOpenAt(item))
 
 	dec, start, err := reg.OpenAt(t.Context(), item, 1500*time.Millisecond)
 	require.NoError(t, err)
@@ -231,13 +231,13 @@ func TestRegistryOpenAtRefuses(t *testing.T) {
 	reg.Register("plain", plainSource{})
 
 	plain := &playback.Item{Source: "plain", Ref: "x"}
-	assert.False(t, reg.Reopens(plain))
+	assert.False(t, reg.CanOpenAt(plain))
 
 	_, _, err := reg.OpenAt(t.Context(), plain, time.Second)
 	require.ErrorIs(t, err, decode.ErrNotSeekable)
 
 	unknown := &playback.Item{Source: "nowhere", Ref: "x"}
-	assert.False(t, reg.Reopens(unknown))
+	assert.False(t, reg.CanOpenAt(unknown))
 
 	_, _, err = reg.OpenAt(t.Context(), unknown, time.Second)
 	require.ErrorIs(t, err, ErrUnknownSource)

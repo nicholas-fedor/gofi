@@ -36,9 +36,6 @@ type Warmer interface {
 	Unavailable(ref string) bool
 }
 
-// The registry tells the controller which items it passes over.
-var _ playback.Skipper = (*Registry)(nil)
-
 // Unavailable reports whether item's source found it cannot play, as a [Warmer] reports it, so
 // the controller passes over it. It sends no request.
 //

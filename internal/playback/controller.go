@@ -17,10 +17,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// Opener opens a queue item for decoding.
+// Opener opens queue items for decoding, as the controller's one port to the sources.
 type Opener interface {
 	// Open returns a decoder for item. The controller closes it when done.
 	Open(ctx context.Context, item *Item) (*decode.Decoded, error)
+	// OpenAt returns a decoder for item that starts at offset, or as near it as the stream
+	// allows, with its read-ahead filled, and the position in the track it starts at, for
+	// seeking in a track that cannot seek in place, such as a song a media server streams. The
+	// controller closes the decoder when done.
+	OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
+	// CanOpenAt reports whether item's source can open it partway through at all. It must answer
+	// at once, without I/O.
+	CanOpenAt(item *Item) bool
+	// Unavailable reports whether item is known to be unable to play, such as a video its source
+	// found removed or private, so playback passes over it as it moves forward, without opening
+	// it and without counting it toward the failures in a row that end playback. It must answer
+	// at once, without I/O, since the controller asks on its own goroutine.
+	Unavailable(item *Item) bool
 }
 
 // Options configures a [Controller].
@@ -59,10 +72,6 @@ type subscriber struct {
 type Controller struct {
 	sink   output.Sink
 	opener Opener
-	// reopener opens tracks partway through for seeks they cannot make in place, or is nil.
-	reopener Reopener
-	// skipper reports the entries playback passes over as it moves forward, or is nil.
-	skipper Skipper
 	// resumer says where items resume, or is nil.
 	resumer Resumer
 	engine  *audio.Engine
@@ -157,16 +166,6 @@ func New(sink output.Sink, engine *audio.Engine, opener Opener, opts Options) *C
 		tick = defaultTick
 	}
 
-	reopener, ok := opener.(Reopener)
-	if !ok {
-		reopener = nil
-	}
-
-	skipper, ok := opener.(Skipper)
-	if !ok {
-		skipper = nil
-	}
-
 	return &Controller{
 		sink:      sink,
 		opener:    opener,
@@ -188,8 +187,6 @@ func New(sink output.Sink, engine *audio.Engine, opener Opener, opts Options) *C
 		tick:      tick,
 		resumeAt:  atResume,
 		gain:      opts.Gain.sanitized(),
-		reopener:  reopener,
-		skipper:   skipper,
 		resumer:   opts.Resumer,
 		reopening: nil,
 		reopened:  make(chan reopenResult),
