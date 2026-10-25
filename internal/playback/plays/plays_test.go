@@ -1,0 +1,81 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package plays
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// stateAt returns a playing snapshot of the entry with id at a position.
+//
+// Parameters:
+//   - id: the entry, or 0 for none.
+//   - pos: the position.
+//
+// Returns:
+//   - playback.State: the snapshot.
+func stateAt(id uint64, pos time.Duration) playback.State {
+	st := playback.State{Status: playback.StatusPlaying, Current: id, Position: pos}
+
+	if id != 0 {
+		st.Queue = []playback.Entry{{ID: id, Item: playback.Item{Track: media.Track{Ref: "a", Duration: time.Minute}}}}
+	}
+
+	return st
+}
+
+// TestObserve covers the steps of a play: the first snapshot moves nothing, the position's move
+// within the time between snapshots is heard, a move further than it, a move back and a move into
+// another entry are seeks, and the snapshot before comes with each step.
+func TestObserve(t *testing.T) {
+	t.Parallel()
+
+	var obs Observer
+
+	start := time.Unix(1000, 0)
+
+	first := obs.Observe(new(stateAt(1, 0)), start)
+	assert.Zero(t, first.Moved)
+	assert.Zero(t, first.Since)
+	assert.Equal(t, uint64(1), first.Now.Entry)
+	assert.Equal(t, time.Minute, first.Now.Length, "the item's length while the decoder does not know it")
+
+	played := obs.Observe(new(stateAt(1, time.Second)), start.Add(time.Second))
+	assert.Equal(t, time.Second, played.Moved)
+	assert.Equal(t, time.Second, played.Since)
+	assert.Equal(t, uint64(1), played.Prev.Entry)
+
+	late := obs.Observe(new(stateAt(1, 2400*time.Millisecond)), start.Add(1500*time.Millisecond))
+	assert.Equal(t, 1400*time.Millisecond, late.Moved, "a move within the tolerance is heard")
+
+	seek := obs.Observe(new(stateAt(1, 30*time.Second)), start.Add(2*time.Second))
+	assert.Zero(t, seek.Moved, "a move further than the time between snapshots is a seek")
+
+	back := obs.Observe(new(stateAt(1, 10*time.Second)), start.Add(3*time.Second))
+	assert.Zero(t, back.Moved, "a move back is a seek")
+
+	other := obs.Observe(new(stateAt(2, 11*time.Second)), start.Add(4*time.Second))
+	assert.Zero(t, other.Moved, "a move into another entry is no play of either")
+
+	none := obs.Observe(new(stateAt(0, 0)), start.Add(5*time.Second))
+	assert.Equal(t, -1, none.Now.Index)
+	assert.Zero(t, none.Now.Length)
+}
+
+// TestLengthOf covers the decoder's length winning over the item's, and the item's standing in
+// while the decoder does not know it.
+func TestLengthOf(t *testing.T) {
+	t.Parallel()
+
+	item := playback.Item{Duration: time.Minute}
+
+	assert.Equal(t, time.Minute, LengthOf(&playback.State{}, &item))
+	assert.Equal(t, 2*time.Minute, LengthOf(&playback.State{Duration: 2 * time.Minute}, &item))
+}
