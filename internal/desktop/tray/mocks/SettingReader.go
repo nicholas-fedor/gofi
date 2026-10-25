@@ -116,16 +116,22 @@ func (_c *MockSettingReader_Bool_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // Changes provides a mock function for the type MockSettingReader
-func (_mock *MockSettingReader) Changes(ctx context.Context) <-chan struct{} {
-	ret := _mock.Called(ctx)
+func (_mock *MockSettingReader) Changes(ctx context.Context, keys ...string) <-chan struct{} {
+	var tmpRet mock.Arguments
+	if len(keys) > 0 {
+		tmpRet = _mock.Called(ctx, keys)
+	} else {
+		tmpRet = _mock.Called(ctx)
+	}
+	ret := tmpRet
 
 	if len(ret) == 0 {
 		panic("no return value specified for Changes")
 	}
 
 	var r0 <-chan struct{}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) <-chan struct{}); ok {
-		r0 = returnFunc(ctx)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, ...string) <-chan struct{}); ok {
+		r0 = returnFunc(ctx, keys...)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(<-chan struct{})
@@ -141,18 +147,27 @@ type MockSettingReader_Changes_Call struct {
 
 // Changes is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MockSettingReader_Expecter) Changes(ctx any) *MockSettingReader_Changes_Call {
-	return &MockSettingReader_Changes_Call{Call: _e.mock.On("Changes", ctx)}
+//   - keys ...string
+func (_e *MockSettingReader_Expecter) Changes(ctx any, keys ...any) *MockSettingReader_Changes_Call {
+	return &MockSettingReader_Changes_Call{Call: _e.mock.On("Changes",
+		append([]any{ctx}, keys...)...)}
 }
 
-func (_c *MockSettingReader_Changes_Call) Run(run func(ctx context.Context)) *MockSettingReader_Changes_Call {
+func (_c *MockSettingReader_Changes_Call) Run(run func(ctx context.Context, keys ...string)) *MockSettingReader_Changes_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
+		var arg1 []string
+		var variadicArgs []string
+		if len(args) > 1 {
+			variadicArgs = args[1].([]string)
+		}
+		arg1 = variadicArgs
 		run(
 			arg0,
+			arg1...,
 		)
 	})
 	return _c
@@ -163,7 +178,7 @@ func (_c *MockSettingReader_Changes_Call) Return(valCh <-chan struct{}) *MockSet
 	return _c
 }
 
-func (_c *MockSettingReader_Changes_Call) RunAndReturn(run func(ctx context.Context) <-chan struct{}) *MockSettingReader_Changes_Call {
+func (_c *MockSettingReader_Changes_Call) RunAndReturn(run func(ctx context.Context, keys ...string) <-chan struct{}) *MockSettingReader_Changes_Call {
 	_c.Call.Return(run)
 	return _c
 }

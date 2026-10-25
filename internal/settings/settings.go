@@ -31,7 +31,7 @@ type Settings struct {
 	registry *Registry
 	now      func() time.Time
 	// watchers receive a value after each change, as [Settings.Changes] hands them out.
-	watchers []chan struct{}
+	watchers []*watcher
 	// mu guards watchers.
 	mu sync.Mutex
 }
@@ -65,7 +65,7 @@ func (v *Value) Display() string {
 
 // Bool returns the value of a boolean setting.
 func (s *Settings) Bool(ctx context.Context, key string) (bool, error) {
-	return typed[bool](ctx, s, key, KindBool)
+	return Get(ctx, s, Key[bool]{name: key})
 }
 
 // Get returns the value of key.
@@ -92,7 +92,7 @@ func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 
 // Int returns the value of an integer setting.
 func (s *Settings) Int(ctx context.Context, key string) (int, error) {
-	return typed[int](ctx, s, key, KindInt)
+	return Get(ctx, s, Key[int]{name: key})
 }
 
 // List returns every setting's value, in registry order. Stored keys this gofi does not know
@@ -122,7 +122,7 @@ func (s *Settings) List(ctx context.Context) ([]Value, error) {
 
 // Paths returns the value of a path list setting.
 func (s *Settings) Paths(ctx context.Context, key string) ([]string, error) {
-	return typed[[]string](ctx, s, key, KindPaths)
+	return Get(ctx, s, Key[[]string]{name: key})
 }
 
 // stored returns every stored key and value.
@@ -153,32 +153,4 @@ func (s *Settings) stored(ctx context.Context) (map[string]string, error) {
 	}
 
 	return stored, nil
-}
-
-// typed reads key and decodes it as T.
-//
-//nolint:ireturn // T is the concrete type each caller names, not an interface.
-func typed[T any](ctx context.Context, s *Settings, key string, kind Kind) (T, error) {
-	var zero T
-
-	value, err := s.Get(ctx, key)
-	if err != nil {
-		return zero, err
-	}
-
-	if value.Def.Kind != kind {
-		return zero, fmt.Errorf("%w: %s", ErrWrongKind, key)
-	}
-
-	decoded, err := value.Def.Decode(value.Text)
-	if err != nil {
-		return zero, err
-	}
-
-	out, ok := decoded.(T)
-	if !ok {
-		return zero, fmt.Errorf("%w: %s", ErrWrongKind, key)
-	}
-
-	return out, nil
 }

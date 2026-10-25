@@ -24,19 +24,8 @@ type Unit interface {
 	Disable(ctx context.Context) error
 }
 
-// SettingReader reads the setting and signals when settings change.
-type SettingReader interface {
-	// Get returns a setting's value, and whether it is the default.
-	Get(ctx context.Context, key string) (settings.Value, error)
-	// Changes returns a channel that receives a value after settings change, closed once ctx
-	// ends.
-	Changes(ctx context.Context) <-chan struct{}
-}
-
 // watcher applies the setting to the unit.
 type watcher struct {
-	// cfg holds the setting.
-	cfg SettingReader
 	// unit is gofi's unit.
 	unit Unit
 	// log receives what changed and the failures.
@@ -47,52 +36,37 @@ type watcher struct {
 	have bool
 }
 
-// textOn is the autostart setting's text when it is on.
-const textOn = "true"
-
-// gofi's systemd user service is the unit, and gofi's settings are what the watch reads.
-var (
-	_ Unit          = systemd.User{}
-	_ SettingReader = (*settings.Settings)(nil)
-)
+// gofi's systemd user service is the unit.
+var _ Unit = systemd.User{}
 
 // Watch enables or disables unit as desktop.autostart says, now and after each change of it,
-// until ctx ends. At the start, the setting off leaves the unit as it is, so a unit enabled with
-// systemctl stays enabled until the setting goes on and off again. A unit that is not installed, or a system
-// without systemd user services, is left alone. A failure is logged and the watch goes on, so
-// the next change can still apply.
+// until ctx ends. At the start, the setting unset leaves the unit as it is, so a unit enabled
+// with systemctl stays enabled until the setting goes on and off again. A unit that is not
+// installed, or a system without systemd user services, is left alone. A failure is logged and
+// the watch goes on, so the next change of the setting can still apply.
 //
 // Parameters:
 //   - ctx: the lifetime of the watch.
 //   - cfg: the settings.
 //   - unit: gofi's unit.
 //   - log: receives what changed and the failures.
-func Watch(ctx context.Context, cfg SettingReader, unit Unit, log *zerolog.Logger) {
-	changes := cfg.Changes(ctx)
-	watch := watcher{cfg: cfg, unit: unit, log: log, applied: false, have: false}
+func Watch(ctx context.Context, cfg settings.Watcher, unit Unit, log *zerolog.Logger) {
+	watch := watcher{unit: unit, log: log, applied: false, have: false}
 
-	for {
-		watch.apply(ctx)
-
-		select {
-		case <-ctx.Done():
-			return
-		case _, ok := <-changes:
-			if !ok {
-				return
-			}
-		}
+	for reading := range settings.Watch(ctx, cfg, settings.Autostart) {
+		watch.apply(ctx, reading)
 	}
 }
 
-// apply reads the setting and, when it differs from the value applied last, enables or disables
+// apply takes a reading of the setting and, when it differs from the value applied last, enables or disables
 // the unit to match it. A first read of the setting off applies nothing, and a unit that is not
 // installed is left alone. A failure leaves the value unapplied, so the next change tries again.
 //
 // Parameters:
-//   - ctx: bounds the read and the calls.
-func (w *watcher) apply(ctx context.Context) {
-	on, due := w.due(ctx)
+//   - ctx: bounds the calls.
+//   - reading: the setting's value.
+func (w *watcher) apply(ctx context.Context, reading settings.Reading[bool]) {
+	on, due := w.due(reading)
 	if !due {
 		return
 	}
@@ -116,32 +90,31 @@ func (w *watcher) apply(ctx context.Context) {
 	w.have, w.applied = true, on
 }
 
-// due reads the setting and reports whether the unit should be brought in line with it. A first
-// read of the setting off, as it is unless set, is recorded as applied and leaves the unit as
+// due reports from a reading of the setting whether the unit should be brought in line with
+// it. A first reading of the setting unset is recorded as applied and leaves the unit as
 // systemctl left it.
 //
 // Parameters:
-//   - ctx: bounds the read.
+//   - reading: the setting's value.
 //
 // Returns:
 //   - bool: whether the setting is on.
 //   - bool: whether it differs from the value applied last.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (w *watcher) due(ctx context.Context) (on, due bool) {
-	value, err := w.cfg.Get(ctx, settings.AutostartKey)
-	if err != nil {
-		w.log.Warn().Err(err).Msg("could not read whether gofi starts at login")
+func (w *watcher) due(reading settings.Reading[bool]) (on, due bool) {
+	if reading.Err != nil {
+		w.log.Warn().Err(reading.Err).Msg("could not read whether gofi starts at login")
 
 		return false, false
 	}
 
-	on = value.Text == textOn
+	on = reading.Value
 
 	switch {
 	case w.have && on == w.applied:
 		return on, false
-	case !w.have && value.Default:
+	case !w.have && reading.Default:
 		w.have, w.applied = true, on
 
 		return on, false

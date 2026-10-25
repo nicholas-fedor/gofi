@@ -20,7 +20,7 @@ import (
 //   - float64: the value.
 //   - error: [ErrUnknownKey], [ErrWrongKind] for a setting of another kind, or the read failure.
 func (s *Settings) Float(ctx context.Context, key string) (float64, error) {
-	return typed[float64](ctx, s, key, KindFloat)
+	return Get(ctx, s, Key[float64]{name: key})
 }
 
 // canonicalFloat normalizes a decimal number and checks it against the bounds, such as "+3.50"

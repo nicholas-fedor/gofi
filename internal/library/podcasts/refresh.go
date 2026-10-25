@@ -23,9 +23,9 @@ import (
 type SettingReader interface {
 	// Int returns an integer setting's value.
 	Int(ctx context.Context, key string) (int, error)
-	// Changes returns a channel that receives a value after settings change, closed once ctx
-	// ends.
-	Changes(ctx context.Context) <-chan struct{}
+	// Changes returns a channel that receives a value after any of keys changes, or after any
+	// setting changes when there are no keys. It is closed once ctx ends.
+	Changes(ctx context.Context, keys ...string) <-chan struct{}
 }
 
 // Tally counts what adding the feeds of a subscription list did.

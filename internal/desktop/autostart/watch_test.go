@@ -102,7 +102,7 @@ func newSettings(t *testing.T) *settings.Settings {
 }
 
 // watchUnit runs Watch over cfg and unit until the test ends.
-func watchUnit(t *testing.T, cfg SettingReader, unit Unit, log *zerolog.Logger) {
+func watchUnit(t *testing.T, cfg settings.Watcher, unit Unit, log *zerolog.Logger) {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -130,7 +130,7 @@ func waitUnit(t *testing.T, unit *fakeUnit, what string, cond func(u *fakeUnit) 
 }
 
 // TestWatch covers the setting reaching the unit: on at startup enables a unit left disabled,
-// and off disables it, after a failed disable is tried again on the next change.
+// and off disables it, after a failed disable is tried again on the next change of the setting.
 func TestWatch(t *testing.T) {
 	t.Parallel()
 
@@ -156,7 +156,7 @@ func TestWatch(t *testing.T) {
 	unit.changeErr = nil
 	unit.mu.Unlock()
 
-	_, err = cfg.Set(t.Context(), "ui.mouse", []string{"false"})
+	_, err = cfg.Set(t.Context(), settings.AutostartKey, []string{"false"})
 	require.NoError(t, err)
 	waitUnit(t, unit, "the unit is disabled", func(u *fakeUnit) bool { return !u.enabled })
 	assert.Equal(t, "enable", unit.made()[0])
@@ -171,17 +171,17 @@ func TestWatchUnset(t *testing.T) {
 	unit := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: true}
 	log := zerolog.Nop()
 
-	w := watcher{cfg: cfg, unit: unit, log: &log, applied: false, have: false}
-	w.apply(t.Context())
+	w := watcher{unit: unit, log: &log, applied: false, have: false}
+	w.apply(t.Context(), settings.Read(t.Context(), cfg, settings.Autostart))
 	assert.Empty(t, unit.made())
 
 	_, err := cfg.Set(t.Context(), settings.AutostartKey, []string{"true"})
 	require.NoError(t, err)
-	w.apply(t.Context())
+	w.apply(t.Context(), settings.Read(t.Context(), cfg, settings.Autostart))
 
 	_, err = cfg.Set(t.Context(), settings.AutostartKey, []string{"false"})
 	require.NoError(t, err)
-	w.apply(t.Context())
+	w.apply(t.Context(), settings.Read(t.Context(), cfg, settings.Autostart))
 
 	assert.Equal(t, []string{"disable"}, unit.made(), "the unit was enabled already when the setting went on")
 }
@@ -209,16 +209,14 @@ func TestWatchLeavesAlone(t *testing.T) {
 		{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: false, enabled: false},
 		{checkErr: errBus, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false},
 	} {
-		w := watcher{cfg: on(), unit: unit, log: &log, applied: false, have: false}
-		w.apply(t.Context())
+		w := watcher{unit: unit, log: &log, applied: false, have: false}
+		w.apply(t.Context(), settings.Read(t.Context(), on(), settings.Autostart))
 		assert.Empty(t, unit.made())
 	}
 
 	unreachable := &fakeUnit{checkErr: nil, changeErr: nil, calls: nil, mu: sync.Mutex{}, installed: true, enabled: false}
-	w := watcher{cfg: on(), unit: unreachable, log: &log, applied: false, have: false}
-
-	w.unit = &enabledFails{fakeUnit: unreachable}
-	w.apply(t.Context())
+	w := watcher{unit: &enabledFails{fakeUnit: unreachable}, log: &log, applied: false, have: false}
+	w.apply(t.Context(), settings.Read(t.Context(), on(), settings.Autostart))
 	assert.Empty(t, unreachable.made())
 	assert.Contains(t, out.String(), "could not tell whether gofi starts at login")
 }

@@ -43,9 +43,9 @@ type App interface {
 type SettingReader interface {
 	// Bool returns a boolean setting's value.
 	Bool(ctx context.Context, key string) (bool, error)
-	// Changes returns a channel that receives a value after settings change, closed once ctx
-	// ends.
-	Changes(ctx context.Context) <-chan struct{}
+	// Changes returns a channel that receives a value after any of keys changes, or after any
+	// setting changes when there are no keys. It is closed once ctx ends.
+	Changes(ctx context.Context, keys ...string) <-chan struct{}
 }
 
 // integration names the tray in the log.

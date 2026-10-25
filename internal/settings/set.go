@@ -42,7 +42,7 @@ func (s *Settings) Reset(ctx context.Context, key string) error {
 		return fmt.Errorf("reset settings: %w", err)
 	}
 
-	s.changed()
+	s.changed(keys...)
 
 	return nil
 }
@@ -67,7 +67,7 @@ func (s *Settings) Set(ctx context.Context, key string, args []string) (Value, e
 		return Value{}, fmt.Errorf("set %s: %w", key, err)
 	}
 
-	s.changed()
+	s.changed(key)
 
 	return Value{Text: text, Def: def, Default: text == def.Default}, nil
 }
@@ -117,7 +117,7 @@ func (s *Settings) SetAll(ctx context.Context, values map[string][]string) ([]st
 		return nil, fmt.Errorf("set settings: %w", err)
 	}
 
-	s.changed()
+	s.changed(keys...)
 
 	return keys, nil
 }

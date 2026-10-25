@@ -5,6 +5,7 @@ package replaygain
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"path/filepath"
@@ -68,73 +69,81 @@ func TestRead(t *testing.T) {
 	assert.Equal(t, playback.GainSettings{Mode: playback.GainAuto, Preamp: -2.5, Fallback: -6, Clip: false}, gain)
 }
 
+// fakeSettings reads gofi's settings from texts, failing a key a set number of times, and hands
+// out one change channel.
+type fakeSettings struct {
+	// texts are the stored settings by key. A key without one reads as its default.
+	texts map[string]string
+	// changes is the channel Changes hands out.
+	changes chan struct{}
+	// fail is the key whose reads fail.
+	fail string
+	// failures is how many more reads of fail fail.
+	failures int
+	// mu guards failures.
+	mu sync.Mutex
+}
+
+var _ settings.Watcher = (*fakeSettings)(nil)
+
+// Get returns key's stored text, or its default, as gofi's registry defines the key, unless the
+// key's reads still fail.
+func (f *fakeSettings) Get(_ context.Context, key string) (settings.Value, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if key == f.fail && f.failures > 0 {
+		f.failures--
+
+		return settings.Value{}, errBroken
+	}
+
+	def, err := settings.Builtin().Lookup(key)
+	if err != nil {
+		return settings.Value{}, err
+	}
+
+	text, ok := f.texts[key]
+	if !ok {
+		return settings.Value{Text: def.Default, Def: def, Default: true}, nil
+	}
+
+	return settings.Value{Text: text, Def: def, Default: false}, nil
+}
+
+// Changes returns the change channel, whatever keys are asked for.
+func (f *fakeSettings) Changes(context.Context, ...string) <-chan struct{} {
+	return f.changes
+}
+
 // TestReadFailures covers each setting failing to read, and a stored mode that is not one.
 func TestReadFailures(t *testing.T) {
 	t.Parallel()
 
-	mode := settings.Value{Text: "auto", Def: settings.Def{}, Default: false}
-
 	// tests lists how the settings fail and the setting the error names.
 	tests := []struct {
+		// texts are the stored settings.
+		texts map[string]string
 		// name names the case.
 		name string
-		// fail sets up the reads up to the failing one.
-		fail func(cfg *mocks.MockSettingReader)
-		// want is the setting the error names.
-		want string
+		// fail is the setting whose read fails, if any.
+		fail string
 	}{
-		{
-			name: "mode",
-			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{}, errBroken)
-			},
-			want: settings.ReplayGainKey,
-		},
-		{
-			name: "unknown mode",
-			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{Text: "loud"}, nil)
-			},
-			want: settings.ReplayGainKey,
-		},
-		{
-			name: "preamp",
-			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(mode, nil)
-				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainPreampKey).Return(0, errBroken)
-			},
-			want: settings.ReplayGainPreampKey,
-		},
-		{
-			name: "clip",
-			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(mode, nil)
-				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainPreampKey).Return(0, nil)
-				cfg.EXPECT().Bool(mock.Anything, settings.ReplayGainClipKey).Return(false, errBroken)
-			},
-			want: settings.ReplayGainClipKey,
-		},
-		{
-			name: "fallback",
-			fail: func(cfg *mocks.MockSettingReader) {
-				cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(mode, nil)
-				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainPreampKey).Return(0, nil)
-				cfg.EXPECT().Bool(mock.Anything, settings.ReplayGainClipKey).Return(true, nil)
-				cfg.EXPECT().Float(mock.Anything, settings.ReplayGainFallbackKey).Return(0, errBroken)
-			},
-			want: settings.ReplayGainFallbackKey,
-		},
+		{texts: nil, name: "mode", fail: settings.ReplayGainKey},
+		{texts: map[string]string{settings.ReplayGainKey: "loud"}, name: "unknown mode", fail: ""},
+		{texts: nil, name: "preamp", fail: settings.ReplayGainPreampKey},
+		{texts: nil, name: "clip", fail: settings.ReplayGainClipKey},
+		{texts: nil, name: "fallback", fail: settings.ReplayGainFallbackKey},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := mocks.NewMockSettingReader(t)
-			tt.fail(cfg)
+			cfg := &fakeSettings{texts: tt.texts, changes: nil, fail: tt.fail, failures: 1, mu: sync.Mutex{}}
 
 			_, err := Read(t.Context(), cfg)
-			require.ErrorContains(t, err, tt.want)
+			require.ErrorContains(t, err, cmp.Or(tt.fail, settings.ReplayGainKey))
 		})
 	}
 }
@@ -188,20 +197,18 @@ func TestWatchFailures(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		cfg := mocks.NewMockSettingReader(t)
-		player := mocks.NewMockPlayer(t)
 		changes := make(chan struct{}, 1)
+		cfg := &fakeSettings{
+			texts:   map[string]string{settings.ReplayGainKey: "track"},
+			changes: changes, fail: settings.ReplayGainKey, failures: 1, mu: sync.Mutex{},
+		}
+		player := mocks.NewMockPlayer(t)
 
 		var logged bytes.Buffer
 
 		log := zerolog.New(&logged)
 		track := playback.GainSettings{Mode: playback.GainTrack, Preamp: 0, Fallback: 0, Clip: true}
 
-		cfg.EXPECT().Changes(mock.Anything).Return(changes)
-		cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{}, errBroken).Once()
-		cfg.EXPECT().Get(mock.Anything, settings.ReplayGainKey).Return(settings.Value{Text: "track"}, nil).Times(2)
-		cfg.EXPECT().Float(mock.Anything, mock.Anything).Return(0, nil)
-		cfg.EXPECT().Bool(mock.Anything, settings.ReplayGainClipKey).Return(true, nil)
 		player.EXPECT().SetReplayGain(mock.Anything, track).Return(errBroken).Once()
 		player.EXPECT().SetReplayGain(mock.Anything, track).Return(nil).Once()
 

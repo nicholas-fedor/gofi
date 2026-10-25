@@ -85,7 +85,7 @@ func (s *fakeSettings) Int(context.Context, string) (int, error) {
 }
 
 // Changes returns the change signal.
-func (s *fakeSettings) Changes(context.Context) <-chan struct{} {
+func (s *fakeSettings) Changes(context.Context, ...string) <-chan struct{} {
 	return s.changes
 }
 

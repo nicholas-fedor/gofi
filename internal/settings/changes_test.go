@@ -89,3 +89,28 @@ func TestChangesClose(t *testing.T) {
 		s.mu.Unlock()
 	})
 }
+
+// TestChangesKeyed covers a watcher that names keys hearing only of changes to those keys,
+// including a reset of every setting, while a watcher without keys hears of every change.
+func TestChangesKeyed(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	s, _ := newSettings(t)
+
+	level, every := s.Changes(ctx, "audio.level", "audio.rate"), s.Changes(ctx)
+
+	_, err := s.Set(ctx, "ui.mouse", []string{"false"})
+	require.NoError(t, err)
+	assert.False(t, pending(level), "a change to another setting is not heard")
+	assert.True(t, pending(every))
+
+	_, err = s.SetAll(ctx, map[string][]string{"ui.theme": {"nord"}, "audio.rate": {"48000"}})
+	require.NoError(t, err)
+	assert.True(t, pending(level), "one of several changed settings is enough")
+	assert.True(t, pending(every))
+
+	require.NoError(t, s.Reset(ctx, ""))
+	assert.True(t, pending(level), "a reset of every setting is heard")
+	assert.True(t, pending(every))
+}
