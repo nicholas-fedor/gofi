@@ -10,7 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/app/metadata"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/launcher"
@@ -235,6 +235,6 @@ func openController(
 
 	//nolint:wrapcheck // The device's failure says what failed and points at gofi doctor.
 	return playback.OpenDevice(ctx, &playback.DeviceOptions{
-		Settings: sess.Settings, Sources: srcs.registry, Resumer: srcs.pods, AppName: metadata.Name, Gain: gain,
+		Settings: sess.Settings, Sources: srcs.registry, Resumer: srcs.pods, AppName: build.Name, Gain: gain,
 	})
 }

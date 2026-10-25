@@ -6,12 +6,13 @@ package version_test
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/app/metadata"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/version"
 )
 
@@ -19,8 +20,7 @@ import (
 func TestVersionCommand(t *testing.T) {
 	t.Parallel()
 
-	var verbose bytes.Buffer
-	require.NoError(t, metadata.PrintVerbose(&verbose))
+	info := build.Read()
 
 	// tests lists version arguments with a check of the output, or whether the command fails.
 	tests := []struct {
@@ -33,7 +33,7 @@ func TestVersionCommand(t *testing.T) {
 			name: "default",
 			check: func(t *testing.T, out string) {
 				t.Helper()
-				assert.Equal(t, metadata.Name+" "+metadata.String()+"\n", out)
+				assert.Equal(t, info.String()+"\n", out)
 			},
 		},
 		{
@@ -41,7 +41,8 @@ func TestVersionCommand(t *testing.T) {
 			args: []string{"--verbose"},
 			check: func(t *testing.T, out string) {
 				t.Helper()
-				assert.Equal(t, verbose.String(), out)
+				assert.True(t, strings.HasPrefix(out, "name:      gofi\nversion:   "+info.Version+"\n"), out)
+				assert.Contains(t, out, "goVersion: "+info.GoVersion+"\n")
 			},
 		},
 		{
@@ -50,9 +51,9 @@ func TestVersionCommand(t *testing.T) {
 			check: func(t *testing.T, out string) {
 				t.Helper()
 
-				var info metadata.VersionInfo
-				require.NoError(t, json.Unmarshal([]byte(out), &info))
-				assert.Equal(t, metadata.GetInfo(), info)
+				var got build.Info
+				require.NoError(t, json.Unmarshal([]byte(out), &got))
+				assert.Equal(t, info, got)
 			},
 		},
 		{name: "extra argument", args: []string{"extra"}, wantErr: true},

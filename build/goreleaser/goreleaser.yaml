@@ -58,9 +58,9 @@ builds:
       - -trimpath
     ldflags: &ldflags
       - -s -w
-      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.Version={{.Version}}
-      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.CommitSHA={{.ShortCommit}}
-      - -X github.com/nicholas-fedor/gofi/internal/app/metadata.BuildTime={{.Date}}
+      - -X github.com/nicholas-fedor/gofi/internal/build.version={{.Version}}
+      - -X github.com/nicholas-fedor/gofi/internal/build.commit={{.ShortCommit}}
+      - -X github.com/nicholas-fedor/gofi/internal/build.date={{.Date}}
     env: &env
       - CGO_ENABLED=0
     goos:

@@ -6,7 +6,7 @@ package radio
 import (
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/app/metadata"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
@@ -28,6 +28,6 @@ func newFinder(rootFlags *root.Flags) (browser.Finder, error) {
 	}
 
 	return browser.Finder{
-		Client: browser.NewDefault(metadata.GetInfo().Version), Memory: resolved.RadioSearch(),
+		Client: browser.NewDefault(build.UserAgent()), Memory: resolved.RadioSearch(),
 	}, nil
 }

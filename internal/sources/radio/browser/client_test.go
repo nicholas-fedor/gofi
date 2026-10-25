@@ -266,7 +266,7 @@ func TestClientDiscovers(t *testing.T) {
 
 	client := New(Options{
 		HTTP:     &http.Client{Transport: rewrite{target: target, hosts: &hosts, mu: &mu}},
-		Resolver: resolver, Shuffle: keepOrder, UserAgent: UserAgent("1.2.3"), Servers: nil,
+		Resolver: resolver, Shuffle: keepOrder, UserAgent: testAgent, Servers: nil,
 	})
 
 	_, err = client.TopVoted(t.Context(), 1)
@@ -312,10 +312,7 @@ func TestNew(t *testing.T) {
 	client.shuffle(servers)
 	assert.ElementsMatch(t, []string{"a", "b", "c"}, servers)
 
-	assert.Equal(t, "gofi/0.1.0", UserAgent("0.1.0"))
-	assert.Equal(t, "gofi", UserAgent(""))
-
-	def := NewDefault("0.1.0")
+	def := NewDefault("gofi/0.1.0")
 	assert.Equal(t, "gofi/0.1.0", def.userAgent)
 	assert.Empty(t, def.fixed, "the default client finds the servers through DNS")
 }

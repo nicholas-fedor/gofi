@@ -5,11 +5,10 @@ package version
 
 import (
 	"fmt"
-	"io"
 
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/app/metadata"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/version"
 )
 
@@ -36,9 +35,9 @@ Use --verbose for multi-line detailed output, or --json for structured data.`,
 	return cmd
 }
 
-// handleVersionOutput dispatches to the appropriate Print* function based on flags.
+// handleVersionOutput prints the binary's description in the form the flags choose.
 func handleVersionOutput(cmd *cobra.Command, vflags *version.Flags) error {
-	err := selectPrinter(vflags)(cmd.OutOrStdout())
+	err := selectPrinter(vflags)(cmd.OutOrStdout(), build.Read())
 	if err != nil {
 		return fmt.Errorf("print version: %w", err)
 	}
@@ -46,15 +45,14 @@ func handleVersionOutput(cmd *cobra.Command, vflags *version.Flags) error {
 	return nil
 }
 
-// selectPrinter returns the metadata print function matching the flags.
-// JSON takes precedence over verbose output.
-func selectPrinter(vflags *version.Flags) func(io.Writer) error {
+// selectPrinter returns the printer matching the flags. JSON takes precedence over verbose output.
+func selectPrinter(vflags *version.Flags) printer {
 	switch {
 	case vflags.JSON:
-		return metadata.PrintJSON
+		return printJSON
 	case vflags.Verbose:
-		return metadata.PrintVerbose
+		return printVerbose
 	default:
-		return metadata.PrintDefault
+		return printDefault
 	}
 }

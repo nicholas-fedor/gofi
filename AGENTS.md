@@ -144,7 +144,7 @@ The table below is gofi's Go style. Where it differs from the Uber and AdGuard g
 
 - Settings live in SQLite, behind a typed registry, rather than in a YAML file.
 - Logging uses zerolog rather than slog.
-- The package layout stays as it is: `internal/ui/cli/cmd`, `internal/ui/cli/flags` and `internal/app/metadata`.
+- The package layout stays as it is: `internal/ui/cli/cmd` and `internal/ui/cli/flags`. Build metadata lives in the leaf package `internal/build`.
 
 | Rule                              | Detail                                                                                                                                     |
 |-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|

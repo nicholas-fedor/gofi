@@ -51,7 +51,7 @@ type Options struct {
 	Resolver Resolver
 	// Shuffle puts the servers in random order, or is nil for a random shuffle.
 	Shuffle func(servers []string)
-	// UserAgent names the app and its version, such as gofi/0.1.0, as [UserAgent] gives it.
+	// UserAgent names the app and its version, such as gofi/0.1.0, or "" to send gofi alone.
 	UserAgent string
 	// Servers are the base URLs of the servers to use in place of the ones DNS names, such as a
 	// fake's, or nil to find the servers through DNS.
@@ -138,31 +138,16 @@ func New(opts Options) *Client {
 // the servers the end-to-end build names, if any.
 //
 // Parameters:
-//   - version: gofi's version, for the User-Agent.
+//   - userAgent: the User-Agent that names gofi and its version, as radio-browser asks of every
+//     client, such as gofi/0.1.0.
 //
 // Returns:
 //   - *Client: the client.
-func NewDefault(version string) *Client {
+func NewDefault(userAgent string) *Client {
 	return New(Options{
-		HTTP: httpx.NewClient(), Resolver: net.DefaultResolver, Shuffle: nil, UserAgent: UserAgent(version),
+		HTTP: httpx.NewClient(), Resolver: net.DefaultResolver, Shuffle: nil, UserAgent: userAgent,
 		Servers: defaultServers(),
 	})
-}
-
-// UserAgent returns the User-Agent that names gofi and its version, as radio-browser asks of
-// every client.
-//
-// Parameters:
-//   - version: gofi's version, such as 0.1.0.
-//
-// Returns:
-//   - string: the User-Agent, such as gofi/0.1.0.
-func UserAgent(version string) string {
-	if version == "" {
-		return appName
-	}
-
-	return appName + "/" + version
 }
 
 // Error describes the status.

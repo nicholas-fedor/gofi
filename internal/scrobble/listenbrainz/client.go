@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -94,9 +95,7 @@ const (
 	// DefaultURL is the ListenBrainz API root.
 	DefaultURL = "https://api.listenbrainz.org"
 	// clientName names gofi as the player and the submitting client.
-	clientName = "gofi"
-	// clientVersion is the client version ListenBrainz sees.
-	clientVersion = "0.1.0"
+	clientName = build.Name
 	// maxResponse bounds a response body, which is a short JSON document.
 	maxResponse = 1 << 20
 )
@@ -318,7 +317,7 @@ func wire(one *Listen) listen {
 	entry := listen{
 		TrackMetadata: trackMetadata{
 			AdditionalInfo: additionalInfo{
-				MediaPlayer: clientName, SubmissionClient: clientName, SubmissionClientVersion: clientVersion,
+				MediaPlayer: clientName, SubmissionClient: clientName, SubmissionClientVersion: build.Version(),
 				DurationMS: one.Length.Milliseconds(),
 			},
 			ArtistName: one.Artist, TrackName: one.Title, ReleaseName: one.Album,
