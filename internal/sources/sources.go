@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -171,11 +173,11 @@ func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
 //   - *audio.Decoded: the decoder.
 //   - error: the decode failure.
 func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg, rate int) (*audio.Decoded, error) {
-	codec := audio.CodecForName(stream.Name)
+	codec := codecs.ForName(stream.Name)
 	body := stream.Body
 
 	// An Ogg name says only that the stream is Ogg, so its first page names the codec.
-	if codec == audio.CodecVorbis {
+	if codec == media.CodecOgg {
 		var err error
 
 		body, codec, err = oggCodec(body)
@@ -188,7 +190,7 @@ func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg, rate int) (*a
 
 	// The WAV decoder reads frames with one Read and drops a frame cut short, so a stream that
 	// reads ahead, and returns what it holds, is read in whole frames. A file reads whole already.
-	if _, seeks := body.(io.Seeker); codec == audio.CodecWAV && !seeks {
+	if _, seeks := body.(io.Seeker); codec == media.CodecWAV && !seeks {
 		body = wholeReader{ReadCloser: body}
 	}
 
@@ -197,7 +199,7 @@ func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg, rate int) (*a
 		err     error
 	)
 
-	if codec == audio.CodecFFmpeg && ff != nil {
+	if codec != media.CodecUnknown && !audio.Native(codec) && ff != nil {
 		decoded, err = ff.Decode(ctx, body, rate)
 	} else {
 		decoded, err = audio.Decode(ctx, body, codec)

@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
@@ -308,7 +307,7 @@ func albumRef(artist, title string) string {
 //   - string: the name, or "" when the file has no extension.
 func codecName(track *Track) string {
 	switch track.Codec {
-	case audio.CodecFFmpeg.String(), audio.CodecUnknown.String():
+	case indexFFmpeg, indexUnknown:
 		return strings.ToUpper(strings.TrimPrefix(filepath.Ext(track.Path), "."))
 	default:
 		return strings.ToUpper(track.Codec)

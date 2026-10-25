@@ -10,9 +10,10 @@ import (
 	"net/http"
 	"sync/atomic"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -64,8 +65,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, err
 	}
 
-	ext, ok := httpx.AudioExtension(stream.ContentType)
-	if !ok {
+	codec := codecs.ForMIME(stream.ContentType)
+	if codec == media.CodecUnknown {
 		_ = stream.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
@@ -74,9 +75,10 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
 		return s.client.StreamFrom(ctx, s.userID, ref, containers, first)
 	}
-	body := readahead.Open(ctx, stream.Body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(ext))
+	resume := readahead.Resume{Refetch: refetch, Start: 0}
+	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codecs.Extension(codec)))
 
-	return &sources.Stream{Body: body, Redial: nil, Name: ref + ext, Start: 0, Length: 0}, nil
+	return &sources.Stream{Body: body, Redial: nil, Name: ref + codecs.Extension(codec), Start: 0, Length: 0}, nil
 }
 
 // UseFFmpeg says whether ffmpeg is installed. While it is, the server sends the formats ffmpeg

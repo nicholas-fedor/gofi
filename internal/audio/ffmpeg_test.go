@@ -19,6 +19,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // testFFmpegRate is the rate the tests decode at.
@@ -109,7 +112,6 @@ func TestFFmpegFile(t *testing.T) {
 	dec, err := ff.Decode(t.Context(), file, 0)
 	require.NoError(t, err)
 	assert.True(t, dec.Seekable)
-	assert.Equal(t, CodecFFmpeg, dec.Codec)
 	assert.InDelta(t, testFFmpegRate, dec.Frames, testFFmpegRate/10)
 
 	frames, peak := drainPeak(dec)
@@ -376,16 +378,14 @@ func TestClockLength(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestCodecForFFmpegNames covers the extensions that go to ffmpeg, and Decode refusing them.
-func TestCodecForFFmpegNames(t *testing.T) {
+// TestFFmpegCodecs covers the formats that go to ffmpeg, and Decode refusing them.
+func TestFFmpegCodecs(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{"a.m4a", "b.OPUS", "c.aac", "d.webm", "e.wma"} {
-		assert.Equal(t, CodecFFmpeg, CodecForName(name), name)
+		assert.False(t, Native(codecs.ForName(name)), name)
 	}
 
-	assert.Equal(t, "ffmpeg", CodecFFmpeg.String())
-
-	_, err := Decode(t.Context(), io.NopCloser(bytes.NewReader(nil)), CodecFFmpeg)
+	_, err := Decode(t.Context(), io.NopCloser(bytes.NewReader(nil)), media.CodecM4A)
 	require.ErrorIs(t, err, ErrNeedsFFmpeg)
 }

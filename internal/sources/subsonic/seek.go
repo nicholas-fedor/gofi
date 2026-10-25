@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -253,15 +255,15 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 		return nil, err
 	}
 
-	ext, known := httpx.AudioExtension(stream.ContentType)
-	if !known {
+	codec := codecs.ForMIME(stream.ContentType)
+	if codec == media.CodecUnknown {
 		_ = stream.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
 	}
 
 	return &sources.Stream{
-		Body: readahead.New(stream.Body, 0), Redial: nil, Name: ref + ext,
+		Body: readahead.New(stream.Body, 0), Redial: nil, Name: ref + codecs.Extension(codec),
 		Start: time.Duration(seconds) * time.Second, Length: 0,
 	}, nil
 }

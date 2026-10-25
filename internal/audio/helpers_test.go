@@ -86,7 +86,6 @@ func seqTrack(id float64, frames, rate int) (*Track, *seqStream) {
 	dec := &Decoded{
 		Stream:   stream,
 		Format:   beep.Format{SampleRate: beep.SampleRate(rate), NumChannels: 2, Precision: 2},
-		Codec:    CodecFLAC,
 		Frames:   frames,
 		Seekable: true,
 	}

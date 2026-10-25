@@ -112,7 +112,6 @@ func seqFeed(id float64, frames, rate int) (Feed, *seqStream) {
 func seqDecoded(stream beep.StreamSeekCloser, rate int) *Decoded {
 	return &Decoded{
 		Stream: stream, Format: beep.Format{SampleRate: beep.SampleRate(rate), NumChannels: 2, Precision: 2},
-		Codec: CodecMP3,
 	}
 }
 

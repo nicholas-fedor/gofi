@@ -9,7 +9,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // peekedBody is a stream's body with the bytes read to name its codec put back in front.
@@ -18,7 +19,7 @@ type peekedBody struct {
 	io.Closer
 }
 
-// oggCodec reads the start of an Ogg body to name its codec, as [audio.OggCodec] does, and
+// oggCodec reads the start of an Ogg body to name its codec, as [codecs.Sniff] does, and
 // hands back a body that reads from the start again. A file seeks back to its start, and a
 // stream that cannot seek gets the bytes put back in front of it.
 //
@@ -27,24 +28,24 @@ type peekedBody struct {
 //
 // Returns:
 //   - [io.ReadCloser]: the body, from its start.
-//   - audio.Codec: the codec.
+//   - media.Codec: the codec.
 //   - error: the read or seek failure.
-func oggCodec(body io.ReadCloser) (io.ReadCloser, audio.Codec, error) {
-	head := make([]byte, 0, audio.OggHeadSize)
+func oggCodec(body io.ReadCloser) (io.ReadCloser, media.Codec, error) {
+	head := make([]byte, 0, codecs.SniffSize)
 
 	read, err := io.ReadFull(body, head[:cap(head)])
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
-		return nil, audio.CodecUnknown, fmt.Errorf("read Ogg stream: %w", err)
+		return nil, media.CodecUnknown, fmt.Errorf("read Ogg stream: %w", err)
 	}
 
 	head = head[:read]
 
-	codec := audio.OggCodec(head)
+	codec := codecs.Sniff(head)
 
 	if seeker, seeks := body.(io.Seeker); seeks {
 		_, err = seeker.Seek(0, io.SeekStart)
 		if err != nil {
-			return nil, audio.CodecUnknown, fmt.Errorf("rewind Ogg stream: %w", err)
+			return nil, media.CodecUnknown, fmt.Errorf("rewind Ogg stream: %w", err)
 		}
 
 		return body, codec, nil

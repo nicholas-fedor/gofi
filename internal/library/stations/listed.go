@@ -6,7 +6,8 @@ package stations
 import (
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 )
 
@@ -80,7 +81,7 @@ func countryOf(code string) string {
 }
 
 // codecOf labels a codec as the directory names it the way gofi labels the codec of a stream,
-// as [audio.CodecLabel] does. AAC+ is HE-AAC, which gofi labels AAC, and a codec with video,
+// as [media.Codec.String] does. AAC+ is HE-AAC, which gofi labels AAC, and a codec with video,
 // such as AAC,H.264, is labeled by its audio.
 //
 // Parameters:
@@ -98,12 +99,7 @@ func codecOf(codec string) string {
 		return ""
 	}
 
-	label := audio.CodecLabel("station." + name)
-	if audio.DecoderFor(label, nil) == audio.DecoderUnknown {
-		return ""
-	}
-
-	return label
+	return codecs.ForLabel(name).String()
 }
 
 // flacLabel returns the label of FLAC, whose bitrate follows the music.
@@ -111,5 +107,5 @@ func codecOf(codec string) string {
 // Returns:
 //   - string: FLAC.
 func flacLabel() string {
-	return audio.CodecLabel("station.flac")
+	return media.CodecFLAC.String()
 }

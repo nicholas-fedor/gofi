@@ -71,8 +71,6 @@ const (
 	tocTop = 99.99
 	// bytesPerKbit is how many bytes a second of audio takes per kbit/s of bitrate.
 	bytesPerKbit = 125
-	// mp3Ext is the extension of MP3 files.
-	mp3Ext = ".mp3"
 	// mp3Name names a spliced MP3 stream.
 	mp3Name = "track.mp3"
 )

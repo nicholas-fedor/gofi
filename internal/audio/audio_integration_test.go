@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 )
 
 // Output settings and fixture lengths shared by the integration tests.
@@ -34,7 +35,7 @@ func openTrack(t *testing.T, name string) *audio.Track {
 	f, err := os.Open(filepath.Join("testdata", name))
 	require.NoError(t, err)
 
-	dec, err := audio.Decode(t.Context(), f, audio.CodecForName(name))
+	dec, err := audio.Decode(t.Context(), f, codecs.ForName(name))
 	require.NoError(t, err)
 
 	return audio.NewTrack(dec, 1)

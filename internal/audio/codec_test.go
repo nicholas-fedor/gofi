@@ -7,49 +7,29 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// codecExtensions lists every extension [CodecForName] knows, so the label tests cover each
-// label a file or a station's stream can produce.
-var codecExtensions = []string{
-	".mp3", ".flac", ".ogg", ".oga", ".wav", ".m4a", ".m4b", ".mp4", ".aac", ".opus", ".webm", ".mka",
-	".wma", ".aif", ".aiff", ".ape", ".wv",
-}
-
-// TestCodecLabel covers labels naming the codec gofi decodes a file with, the format of a file
-// ffmpeg decodes, and names without a known extension.
-func TestCodecLabel(t *testing.T) {
+// TestNative covers which formats gofi decodes itself, by their extensions: MP3, FLAC, Ogg and
+// WAV, and not the formats only ffmpeg decodes or an unknown one.
+func TestNative(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]string{
-		"station.mp3":       "MP3",
-		"Song.FLAC":         "FLAC",
-		"station.ogg":       "VORBIS",
-		"take.oga":          "VORBIS",
-		"take.wav":          "WAV",
-		"station.aac":       "AAC",
-		"album/track.m4a":   "M4A",
-		"station.opus":      "OPUS",
-		"station.webm":      "WEBM",
-		"notes.txt":         "TXT",
-		"no-extension":      "",
-		"dir.with.dots/raw": "",
+	for _, ext := range []string{".mp3", ".MP3", ".flac", ".FLAC", ".ogg", ".oga", ".wav"} {
+		assert.True(t, Native(codecs.ForExtension(ext)), ext)
 	}
 
-	for name, want := range tests {
-		assert.Equal(t, want, CodecLabel(name), name)
+	for _, ext := range []string{
+		".m4a", ".m4b", ".mp4", ".aac", ".opus", ".webm", ".mka", ".wma", ".aif", ".aiff", ".ape", ".wv", ".xyz", "",
+	} {
+		assert.False(t, Native(codecs.ForExtension(ext)), ext)
 	}
-}
 
-// TestCodecLabelRoundTrip covers every label [CodecLabel] gives naming the codec it was made from,
-// so a label stored for a station or a track still tells what decodes it.
-func TestCodecLabelRoundTrip(t *testing.T) {
-	t.Parallel()
-
-	for _, ext := range codecExtensions {
-		name := "station" + ext
-		assert.Equal(t, CodecForName(name), codecForLabel(CodecLabel(name)), name)
-	}
+	assert.True(t, Native(media.CodecVorbis))
+	assert.False(t, Native(media.CodecOpus))
+	assert.False(t, Native(media.CodecOggFLAC))
 }
 
 // TestDecoderFor covers each label with ffmpeg installed and without it: gofi's own codecs decode
@@ -90,6 +70,10 @@ func TestDecoderFor(t *testing.T) {
 		{label: "WV", withFFmpeg: DecoderFFmpeg, without: DecoderNeedsFFmpeg},
 		{label: "HLS/AAC", withFFmpeg: DecoderUnknown, without: DecoderUnknown},
 		{label: "MIDI", withFFmpeg: DecoderUnknown, without: DecoderUnknown},
+		{label: "EAC3", withFFmpeg: DecoderUnknown, without: DecoderUnknown},
+		{label: "mpeg", withFFmpeg: DecoderUnknown, without: DecoderUnknown},
+		{label: "unknown", withFFmpeg: DecoderUnknown, without: DecoderUnknown},
+		{label: " ", withFFmpeg: DecoderUnknown, without: DecoderUnknown},
 		{label: "", withFFmpeg: DecoderUnknown, without: DecoderUnknown},
 	}
 

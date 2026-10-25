@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"io"
 	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Limits of the decoder fuzz targets.
@@ -30,23 +32,23 @@ const (
 var errOpenPanicked = errors.New("the open panicked")
 
 // nativeCodecs are the codecs gofi decodes in the process, without ffmpeg.
-var nativeCodecs = []Codec{CodecMP3, CodecFLAC, CodecVorbis, CodecWAV}
+var nativeCodecs = []media.Codec{media.CodecMP3, media.CodecFLAC, media.CodecOgg, media.CodecWAV}
 
 // decodeFixtures are the audio fixtures that seed the decoder corpus, with their codecs.
-var decodeFixtures = map[string]Codec{
-	"s16-44k-stereo.flac": CodecFLAC,
-	"s16-44k-mono.flac":   CodecFLAC,
-	"s16-48k-5ch1.flac":   CodecFLAC,
-	"s24-96k-stereo.flac": CodecFLAC,
-	"no-seektable.flac":   CodecFLAC,
-	"truncated.flac":      CodecFLAC,
-	"s16-44k.wav":         CodecWAV,
-	"s24-44k.wav":         CodecWAV,
-	"f32-44k.wav":         CodecWAV,
-	"vbr-art.mp3":         CodecMP3,
-	"cbr-22k-mono.mp3":    CodecMP3,
-	"not-audio.mp3":       CodecMP3,
-	"vorbis-44k.ogg":      CodecVorbis,
+var decodeFixtures = map[string]media.Codec{
+	"s16-44k-stereo.flac": media.CodecFLAC,
+	"s16-44k-mono.flac":   media.CodecFLAC,
+	"s16-48k-5ch1.flac":   media.CodecFLAC,
+	"s24-96k-stereo.flac": media.CodecFLAC,
+	"no-seektable.flac":   media.CodecFLAC,
+	"truncated.flac":      media.CodecFLAC,
+	"s16-44k.wav":         media.CodecWAV,
+	"s24-44k.wav":         media.CodecWAV,
+	"f32-44k.wav":         media.CodecWAV,
+	"vbr-art.mp3":         media.CodecMP3,
+	"cbr-22k-mono.mp3":    media.CodecMP3,
+	"not-audio.mp3":       media.CodecMP3,
+	"vorbis-44k.ogg":      media.CodecOgg,
 }
 
 // FuzzDecode feeds arbitrary bytes to [Decode] for each codec gofi decodes in the process, as a
@@ -72,8 +74,8 @@ func FuzzDecode(f *testing.F) {
 		f.Add(head[:len(head)/2], codecIndex(codec), true)
 		f.Add(head[:len(head)/10], codecIndex(codec), false)
 
-		if codec == CodecMP3 {
-			f.Add(head, codecIndex(CodecFLAC), true)
+		if codec == media.CodecMP3 {
+			f.Add(head, codecIndex(media.CodecFLAC), true)
 		}
 	}
 
@@ -238,7 +240,7 @@ func FuzzCheckVorbisSetup(f *testing.F) {
 //
 // Returns:
 //   - uint8: its index.
-func codecIndex(codec Codec) uint8 {
+func codecIndex(codec media.Codec) uint8 {
 	for i, native := range nativeCodecs {
 		if native == codec {
 			return uint8(i)
@@ -259,7 +261,7 @@ func codecIndex(codec Codec) uint8 {
 // Returns:
 //   - *Decoded: the decoder, or nil on failure.
 //   - error: the open failure, or [errOpenPanicked] when the open panicked.
-func openRecovered(ctx context.Context, src io.ReadCloser, codec Codec) (dec *Decoded, err error) {
+func openRecovered(ctx context.Context, src io.ReadCloser, codec media.Codec) (dec *Decoded, err error) {
 	defer func() {
 		if cause := recover(); cause != nil {
 			_ = src.Close()
@@ -278,7 +280,7 @@ func openRecovered(ctx context.Context, src io.ReadCloser, codec Codec) (dec *De
 //   - dec: the decoder.
 //   - codec: the codec it was opened with.
 //   - seekable: whether its source seeks.
-func checkDecoded(t *testing.T, dec *Decoded, codec Codec, seekable bool) {
+func checkDecoded(t *testing.T, dec *Decoded, codec media.Codec, seekable bool) {
 	t.Helper()
 
 	switch {
@@ -292,8 +294,6 @@ func checkDecoded(t *testing.T, dec *Decoded, codec Codec, seekable bool) {
 		t.Fatalf("a %s open passed a length of %d frames", codec, dec.Frames)
 	case dec.Seekable && !seekable:
 		t.Fatalf("a %s stream that cannot seek is seekable", codec)
-	case dec.Codec != codec:
-		t.Fatalf("a %s open reported the codec %s", codec, dec.Codec)
 	default:
 	}
 }

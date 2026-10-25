@@ -8,18 +8,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path"
-	"strings"
 	"time"
 
 	"github.com/gopxl/beep/v2"
 	"github.com/gopxl/beep/v2/flac"
 	"github.com/gopxl/beep/v2/vorbis"
 	"github.com/gopxl/beep/v2/wav"
-)
 
-// Codec identifies an audio format that gofi decodes natively.
-type Codec int
+	"github.com/nicholas-fedor/gofi/internal/media"
+)
 
 // Warning flags a format quirk that still plays, but not exactly as mastered.
 type Warning int
@@ -32,24 +29,11 @@ type Decoded struct {
 	Warnings []Warning
 	// Format is the stream's native format.
 	Format beep.Format
-	// Codec is the codec that decoded the stream.
-	Codec Codec
 	// Frames is the stream length in frames at Format.SampleRate, or 0 when unknown.
 	Frames int
 	// Seekable reports whether Stream.Seek can be used.
 	Seekable bool
 }
-
-// Codecs. CodecUnknown is the zero value.
-const (
-	CodecUnknown Codec = iota
-	CodecMP3
-	CodecFLAC
-	CodecVorbis
-	CodecWAV
-	// CodecFFmpeg is any format gofi decodes through ffmpeg, such as AAC, ALAC and Opus.
-	CodecFFmpeg
-)
 
 // Decode warnings.
 const (
@@ -73,26 +57,6 @@ var ErrNeedsFFmpeg = errors.New("this format needs ffmpeg (install it, then run 
 // past the highest any audio uses.
 var errInvalidSampleRate = errors.New("invalid sample rate")
 
-// String returns the codec's short name.
-func (c Codec) String() string {
-	switch c {
-	case CodecMP3:
-		return "mp3"
-	case CodecFLAC:
-		return "flac"
-	case CodecVorbis:
-		return "vorbis"
-	case CodecWAV:
-		return "wav"
-	case CodecFFmpeg:
-		return "ffmpeg"
-	case CodecUnknown:
-		return "unknown"
-	default:
-		return fmt.Sprintf("codec(%d)", int(c))
-	}
-}
-
 // String describes the warning for display.
 func (w Warning) String() string {
 	switch w {
@@ -110,24 +74,6 @@ func (d *Decoded) Duration() time.Duration {
 	return d.Format.SampleRate.D(d.Frames)
 }
 
-// CodecForName returns the codec for a file name or path, based on its extension.
-func CodecForName(name string) Codec {
-	switch strings.ToLower(path.Ext(name)) {
-	case ".mp3":
-		return CodecMP3
-	case ".flac":
-		return CodecFLAC
-	case ".ogg", ".oga":
-		return CodecVorbis
-	case ".wav":
-		return CodecWAV
-	case ".m4a", ".m4b", ".mp4", ".aac", ".opus", ".webm", ".mka", ".wma", ".aif", ".aiff", ".ape", ".wv":
-		return CodecFFmpeg
-	default:
-		return CodecUnknown
-	}
-}
-
 // Decode opens a decoder for src.
 //
 // Decode takes ownership of src. On success, closing the returned stream closes src. On error,
@@ -140,7 +86,7 @@ func CodecForName(name string) Codec {
 //
 // Returns:
 //   - The open decoder, or an error if src cannot be decoded.
-func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, error) {
+func Decode(ctx context.Context, src io.ReadCloser, codec media.Codec) (*Decoded, error) {
 	err := ctx.Err()
 	if err != nil {
 		_ = src.Close()
@@ -174,7 +120,6 @@ func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, erro
 		Stream:   stream,
 		Warnings: nil,
 		Format:   format,
-		Codec:    codec,
 		Frames:   max(stream.Len(), 0),
 		Seekable: false,
 	}
@@ -197,7 +142,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec Codec) (*Decoded, erro
 // decodeWith runs the beep decoder for codec.
 //
 //nolint:ireturn // Each beep decoder returns its own concrete type behind this interface.
-func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.Format, error) {
+func decodeWith(src io.ReadCloser, codec media.Codec) (beep.StreamSeekCloser, beep.Format, error) {
 	var (
 		stream beep.StreamSeekCloser
 		format beep.Format
@@ -205,20 +150,18 @@ func decodeWith(src io.ReadCloser, codec Codec) (beep.StreamSeekCloser, beep.For
 	)
 
 	switch codec {
-	case CodecMP3:
+	case media.CodecMP3:
 		stream, format, err = decodeMP3(src)
-	case CodecFLAC:
+	case media.CodecFLAC:
 		stream, format, err = flac.Decode(src)
-	case CodecVorbis:
+	case media.CodecOgg, media.CodecVorbis:
 		stream, format, err = vorbis.Decode(src)
-	case CodecWAV:
+	case media.CodecWAV:
 		stream, format, err = wav.Decode(src)
-	case CodecFFmpeg:
-		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrNeedsFFmpeg)
-	case CodecUnknown:
+	case media.CodecUnknown:
 		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrUnsupportedCodec)
 	default:
-		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrUnsupportedCodec)
+		return nil, beep.Format{}, fmt.Errorf("decode: %w", ErrNeedsFFmpeg)
 	}
 
 	// The beep decoders prefix their errors with the codec name.
@@ -250,14 +193,12 @@ func playsRate(rate int) bool {
 // Returns:
 //   - [io.ReadCloser]: the audio from its start, whose Close closes src.
 //   - error: the failure of a header a decoder would read unsafely.
-func checkHeaders(src io.ReadCloser, codec Codec) (io.ReadCloser, error) {
+func checkHeaders(src io.ReadCloser, codec media.Codec) (io.ReadCloser, error) {
 	switch codec {
-	case CodecWAV:
+	case media.CodecWAV:
 		return checkWAV(src)
-	case CodecVorbis:
+	case media.CodecOgg, media.CodecVorbis:
 		return checkOgg(src)
-	case CodecMP3, CodecFLAC, CodecFFmpeg, CodecUnknown:
-		return src, nil
 	default:
 		return src, nil
 	}

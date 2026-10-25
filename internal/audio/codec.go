@@ -5,8 +5,9 @@ package audio
 
 import (
 	"fmt"
-	"path"
-	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Decoder names what decodes a codec: gofi itself, ffmpeg, or nothing until ffmpeg is installed.
@@ -43,70 +44,42 @@ func (d Decoder) String() string {
 	}
 }
 
-// CodecLabel returns the label that names a file's codec for display, in upper case: the codec
-// gofi decodes it with, such as MP3 or VORBIS, or the file format when ffmpeg decodes it, such as
-// AAC or M4A.
+// Native reports whether gofi decodes a codec itself, rather than through ffmpeg.
 //
 // Parameters:
-//   - name: a file name or path, whose extension gives the codec.
+//   - codec: the codec.
 //
 // Returns:
-//   - string: the label, or "" for a name without an extension.
-func CodecLabel(name string) string {
-	codec := CodecForName(name)
-	if codec == CodecFFmpeg || codec == CodecUnknown {
-		return strings.ToUpper(strings.TrimPrefix(path.Ext(name), "."))
+//   - bool: whether the codec is MP3, FLAC, Vorbis in Ogg or WAV.
+func Native(codec media.Codec) bool {
+	switch codec {
+	case media.CodecMP3, media.CodecFLAC, media.CodecOgg, media.CodecVorbis, media.CodecWAV:
+		return true
+	default:
+		return false
 	}
-
-	return strings.ToUpper(codec.String())
 }
 
 // DecoderFor reports what decodes the codec a label names, such as a station's stored codec or a
 // track's format.
 //
 // Parameters:
-//   - label: the codec label, such as MP3, AAC or VORBIS, in any case.
-//   - ff: the ffmpeg decoder, or nil when ffmpeg is not installed.
+//   - label: the label, as [codecs.ForLabel] reads it.
+//   - ff: ffmpeg, or nil when it is not used.
 //
 // Returns:
-//   - Decoder: what decodes the codec, or [DecoderUnknown] for a label no decoder is known for.
+//   - Decoder: what decodes the codec.
 func DecoderFor(label string, ff *FFmpeg) Decoder {
-	switch codecForLabel(label) {
-	case CodecMP3, CodecFLAC, CodecVorbis, CodecWAV:
+	codec := codecs.ForLabel(label)
+
+	switch {
+	case codec == media.CodecUnknown:
+		return DecoderUnknown
+	case Native(codec):
 		return DecoderNative
-	case CodecFFmpeg:
-		if ff == nil {
-			return DecoderNeedsFFmpeg
-		}
-
+	case ff == nil:
+		return DecoderNeedsFFmpeg
+	default:
 		return DecoderFFmpeg
-	case CodecUnknown:
-		return DecoderUnknown
-	default:
-		return DecoderUnknown
-	}
-}
-
-// codecForLabel returns the codec a label names. A label is a file extension, as [CodecLabel]
-// gives for formats ffmpeg decodes, or a codec name, as it gives for the codecs gofi decodes and
-// as servers report them.
-//
-// Parameters:
-//   - label: the codec label, in any case.
-//
-// Returns:
-//   - Codec: the codec, or [CodecUnknown].
-func codecForLabel(label string) Codec {
-	label = strings.ToLower(strings.TrimSpace(label))
-
-	switch label {
-	case "vorbis":
-		return CodecVorbis
-	case "alac":
-		return CodecFFmpeg
-	case "":
-		return CodecUnknown
-	default:
-		return CodecForName("." + label)
 	}
 }

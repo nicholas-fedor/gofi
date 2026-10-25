@@ -150,7 +150,6 @@ func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, rate int) (*Deco
 		Format: beep.Format{
 			SampleRate: beep.SampleRate(stream.rate), NumChannels: channels, Precision: frameBytes / channels,
 		},
-		Codec:    CodecFFmpeg,
 		Frames:   stream.frames,
 		Seekable: stream.path != "" && stream.frames > 0,
 	}, nil

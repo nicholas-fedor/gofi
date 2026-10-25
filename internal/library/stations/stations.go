@@ -29,7 +29,7 @@ type Station struct {
 	URL string
 	// Genre is the station's genre, such as Ambient / downtempo.
 	Genre string
-	// Codec labels the stream's codec as [audio.CodecLabel] does, such as MP3.
+	// Codec labels the stream's codec as [media.Codec.String] does, such as MP3.
 	Codec string
 	// Country is the station's two-letter country code in upper case, such as US.
 	Country string
@@ -57,7 +57,7 @@ type Details struct {
 	Genre string
 	// Country is the station's two-letter country code, such as US, in any case.
 	Country string
-	// Codec labels the stream's codec as [audio.CodecLabel] does, such as MP3.
+	// Codec labels the stream's codec as [media.Codec.String] does, such as MP3.
 	Codec string
 	// Homepage is the station's web site, an http or https URL.
 	Homepage string

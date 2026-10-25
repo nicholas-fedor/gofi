@@ -10,9 +10,10 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
-	"path"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -118,15 +119,15 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, err
 	}
 
-	ext, ok := extension(resp.Header.Get("Content-Type"), &episode, file.address)
-	if !ok {
+	codec := codecOf(resp.Header.Get("Content-Type"), &episode, file.address)
+	if codec == media.CodecUnknown {
 		_ = resp.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, episode.EnclosureType)
 	}
 
 	return &sources.Stream{
-		Body: readahead.New(resp.Body, 0), Redial: nil, Name: "episode" + ext, Start: 0,
+		Body: readahead.New(resp.Body, 0), Redial: nil, Name: "episode" + codecs.Extension(codec), Start: 0,
 		Length: episode.Duration,
 	}, nil
 }
@@ -287,8 +288,8 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 	return resp, nil
 }
 
-// extension tells the codec of an episode's audio: by the media type the host sent, else the
-// one the feed gave, else the file name's extension.
+// codecOf tells the codec of an episode's audio: by the media type the host sent, else the one
+// the feed gave, else the file name's extension.
 //
 // Parameters:
 //   - contentType: the Content-Type the host sent.
@@ -296,23 +297,20 @@ func (e enclosure) get(ctx context.Context, header http.Header) (*http.Response,
 //   - address: the audio's address.
 //
 // Returns:
-//   - string: the extension with its dot, such as .mp3.
-//   - bool: whether gofi decodes the format.
-func extension(contentType string, episode *podcasts.Episode, address string) (string, bool) {
-	if ext, ok := httpx.AudioExtension(contentType); ok {
-		return ext, true
+//   - media.Codec: the codec, or [media.CodecUnknown] for a format gofi does not decode.
+func codecOf(contentType string, episode *podcasts.Episode, address string) media.Codec {
+	if codec := codecs.ForMIME(contentType); codec != media.CodecUnknown {
+		return codec
 	}
 
-	if ext, ok := httpx.AudioExtension(episode.EnclosureType); ok {
-		return ext, true
+	if codec := codecs.ForMIME(episode.EnclosureType); codec != media.CodecUnknown {
+		return codec
 	}
 
 	parsed, err := url.Parse(address)
 	if err != nil {
-		return "", false
+		return media.CodecUnknown
 	}
 
-	ext := path.Ext(parsed.Path)
-
-	return ext, audio.CodecForName(ext) != audio.CodecUnknown
+	return codecs.ForName(parsed.Path)
 }

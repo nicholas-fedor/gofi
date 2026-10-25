@@ -8,8 +8,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -28,10 +27,7 @@ var ErrBadRef = errors.New("not an episode reference")
 // Returns:
 //   - playback.Item: the item.
 func Item(podcast *Podcast, episode *Episode) playback.Item {
-	codec := ""
-	if ext, ok := httpx.AudioExtension(episode.EnclosureType); ok {
-		codec = audio.CodecLabel("episode" + ext)
-	}
+	codec := codecs.ForMIME(episode.EnclosureType).String()
 
 	year := 0
 	if !episode.Published.IsZero() {

@@ -56,7 +56,7 @@ func TestRegistryOpen(t *testing.T) {
 
 		defer dec.Stream.Close()
 
-		assert.Equal(t, audio.CodecFLAC, dec.Codec)
+		assert.EqualValues(t, 44100, dec.Format.SampleRate, "the FLAC fixture decodes at its own rate")
 		assert.True(t, dec.Seekable)
 	})
 
@@ -138,7 +138,6 @@ func TestRegistryOpenFFmpeg(t *testing.T) {
 
 	decoded, err := registry.Open(t.Context(), &item)
 	require.NoError(t, err)
-	assert.Equal(t, audio.CodecFFmpeg, decoded.Codec)
 	assert.True(t, decoded.Seekable)
 	require.NoError(t, decoded.Stream.Close())
 }

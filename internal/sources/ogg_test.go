@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // errOggDown is the failure of a stream that drops while its codec is read.
@@ -37,7 +38,7 @@ func TestOggCodecBodies(t *testing.T) {
 
 	body, codec, err := oggCodec(file)
 	require.NoError(t, err)
-	assert.Equal(t, audio.CodecFFmpeg, codec)
+	assert.Equal(t, media.CodecOpus, codec)
 
 	got, err := io.ReadAll(body)
 	require.NoError(t, err)
@@ -46,7 +47,7 @@ func TestOggCodecBodies(t *testing.T) {
 
 	body, codec, err = oggCodec(io.NopCloser(bytes.NewReader(data)))
 	require.NoError(t, err)
-	assert.Equal(t, audio.CodecFFmpeg, codec)
+	assert.Equal(t, media.CodecOpus, codec)
 
 	got, err = io.ReadAll(body)
 	require.NoError(t, err)

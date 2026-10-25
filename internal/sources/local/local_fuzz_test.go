@@ -17,7 +17,7 @@ import (
 
 	"github.com/dhowden/tag"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -114,7 +114,7 @@ func addTagFixtures(f *testing.F) {
 	f.Helper()
 
 	err := filepath.WalkDir("testdata", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || audio.CodecForName(path) == audio.CodecUnknown {
+		if err != nil || entry.IsDir() || codecs.ForName(path) == media.CodecUnknown {
 			return err
 		}
 

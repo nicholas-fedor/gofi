@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // The test MP3 frames: MPEG-1 layer III at 128 kbit/s and 44.1 kHz in mono, without CRC or
@@ -132,7 +132,7 @@ func TestMP3(t *testing.T) {
 			asked := fake.requests()
 			assert.InDelta(t, start+tt.want, asked[len(asked)-1], 1)
 
-			frames, _ := decodeAll(t, stream, audio.CodecMP3)
+			frames, _ := decodeAll(t, stream, media.CodecMP3)
 			assert.NotEmpty(t, frames)
 		})
 	}

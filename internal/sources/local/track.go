@@ -18,6 +18,7 @@ import (
 	"github.com/dhowden/tag"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -66,6 +67,14 @@ type Track struct {
 	// Gain is the ReplayGain data the tags give, with the values they do not give flagged.
 	Gain media.Gain
 }
+
+// What the index's codec column keeps beside the names of the codecs gofi decodes itself.
+const (
+	// indexFFmpeg is a file ffmpeg decodes.
+	indexFFmpeg = "ffmpeg"
+	// indexUnknown is a file of a format gofi does not know.
+	indexUnknown = "unknown"
+)
 
 // AlbumRef returns the ref of the album the catalog groups the track under, which
 // [Catalog.AlbumTracks] and [Catalog.Art] take: its album artist, or its artist when that tag is
@@ -139,7 +148,7 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		return Track{}, readError(path, err)
 	}
 
-	codec := audio.CodecForName(path)
+	codec := codecs.ForName(path)
 	track := Track{
 		ModTime:     info.ModTime(),
 		Path:        path,
@@ -149,7 +158,7 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		Album:       "",
 		AlbumArtist: "",
 		Genre:       "",
-		Codec:       codec.String(),
+		Codec:       indexCodec(codec),
 		StreamCodec: format.Codec,
 		ID:          0,
 		Size:        info.Size(),
@@ -185,10 +194,10 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 //   - Track: the track with its length.
 //   - error: the read or decode failure.
 func readLength(ctx context.Context, file *os.File, track *Track, format header.Info, ff *audio.FFmpeg) (Track, error) {
-	codec, path := audio.CodecForName(track.Path), track.Path
+	codec, path := codecs.ForName(track.Path), track.Path
 
 	// ffmpeg reports the length from the file's header, so nothing is decoded.
-	if codec == audio.CodecFFmpeg {
+	if codec != media.CodecUnknown && !audio.Native(codec) {
 		return ffmpegLength(ctx, file, track, ff)
 	}
 
@@ -239,8 +248,8 @@ func readLength(ctx context.Context, file *os.File, track *Track, format header.
 // Returns:
 //   - [time.Duration]: the length.
 //   - bool: whether the header gave one.
-func headerLength(codec audio.Codec, format header.Info) (time.Duration, bool) {
-	counted := codec == audio.CodecMP3 || codec == audio.CodecFLAC
+func headerLength(codec media.Codec, format header.Info) (time.Duration, bool) {
+	counted := codec == media.CodecMP3 || codec == media.CodecFLAC
 	if !counted || !strings.EqualFold(format.Codec, codec.String()) || format.Samples <= 0 || format.SampleRate <= 0 {
 		return 0, false
 	}
@@ -352,4 +361,24 @@ func leadingNumber(raw any) int {
 // readError reports a failure to read the file at path.
 func readError(path string, err error) error {
 	return fmt.Errorf("read %s: %w", path, err)
+}
+
+// indexCodec returns what the index's codec column keeps for a file's codec: the name of the
+// codec gofi decodes it with, in lower case, or that ffmpeg decodes it, or that gofi does not
+// know its format.
+//
+// Parameters:
+//   - codec: the codec the file's name gives.
+//
+// Returns:
+//   - string: such as flac or vorbis, [indexFFmpeg] or [indexUnknown].
+func indexCodec(codec media.Codec) string {
+	switch {
+	case codec == media.CodecUnknown:
+		return indexUnknown
+	case audio.Native(codec):
+		return strings.ToLower(codec.String())
+	default:
+		return indexFFmpeg
+	}
 }

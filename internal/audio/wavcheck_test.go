@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // fileBody is a file's body, which can seek, as a local file can.
@@ -170,6 +172,6 @@ func TestDecodeMalformedWAV(t *testing.T) {
 
 	file := wavFile(fmtChunk(wavFormat{channels: 2, rate: 44_100, block: 0, bits: 16}), wavChunk("data", 4, make([]byte, 4)))
 
-	_, err := Decode(t.Context(), fileBody{Reader: bytes.NewReader(file)}, CodecWAV)
+	_, err := Decode(t.Context(), fileBody{Reader: bytes.NewReader(file)}, media.CodecWAV)
 	require.ErrorIs(t, err, errBadWAV)
 }

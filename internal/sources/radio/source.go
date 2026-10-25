@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -151,8 +152,8 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 		return s.connectHLS(ctx, ref, resp)
 	}
 
-	ext, ok := httpx.AudioExtension(resp.Header.Get("Content-Type"))
-	if !ok {
+	codec := codecs.ForMIME(resp.Header.Get("Content-Type"))
+	if codec == media.CodecUnknown {
 		_ = resp.Body.Close()
 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, resp.Header.Get("Content-Type"))
@@ -173,14 +174,14 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 		}
 	})
 
-	name := "station" + ext
+	name := "station" + codecs.Extension(codec)
 	ahead := readahead.New(stream{Reader: audio, Closer: guarded}, 0)
 	opened := &sources.Stream{
 		Body: ahead, Name: name, Start: 0, Length: 0,
 		Redial: func(ctx context.Context) (*sources.Stream, error) { return s.redial(ctx, ref) },
 	}
 
-	return &connection{stream: opened, ahead: ahead, info: streamInfo(resp.Header, name, metaint)}, nil
+	return &connection{stream: opened, ahead: ahead, info: streamInfo(resp.Header, codec, metaint)}, nil
 }
 
 // request asks a station for its stream with ICY metadata.

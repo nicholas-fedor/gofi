@@ -56,7 +56,6 @@ func panicTrack(after int) *Track {
 	dec := &Decoded{
 		Stream:   stream,
 		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
-		Codec:    CodecWAV,
 		Frames:   10 * after,
 		Seekable: true,
 	}

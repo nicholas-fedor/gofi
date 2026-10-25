@@ -1,17 +1,19 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package codecs
 
 import (
 	"bytes"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // The first page of an Ogg stream, which names its codec.
 const (
-	// OggHeadSize is enough of an Ogg stream's start for [OggCodec]: the page header, the
+	// SniffSize is enough of an Ogg stream's start for [Sniff]: the page header, the
 	// longest segment table, and the codec's magic.
-	OggHeadSize = oggPageHeader + oggMaxSegments + oggMagicSize
+	SniffSize = oggPageHeader + oggMaxSegments + oggMagicSize
 	// oggPageHeader is the size of a page header before its segment table.
 	oggPageHeader = 27
 	// oggSegmentsAt is the offset of the number of entries in the segment table.
@@ -32,26 +34,28 @@ var (
 	oggFLACMagic = []byte("\x7fFLAC")
 )
 
-// OggCodec returns the codec of an Ogg stream from its start. A ".ogg" name or an audio/ogg
-// media type says only that the stream is Ogg, which holds Vorbis, Opus or FLAC, and gofi
-// decodes only Vorbis in Ogg itself. Opus and FLAC in Ogg go to ffmpeg.
+// Sniff returns the codec inside an Ogg stream from its start. An Ogg extension or media type
+// says only that the stream is Ogg, which holds Vorbis, Opus or FLAC. A start too short or too
+// damaged to tell is Vorbis, for the Vorbis decoder to read or refuse.
 //
 // Parameters:
-//   - head: the stream's first bytes, [OggHeadSize] or fewer.
+//   - head: up to [SniffSize] bytes of the stream's start.
 //
 // Returns:
-//   - Codec: [CodecFFmpeg] for Opus or FLAC, or [CodecVorbis] for Vorbis or a start too short or
-//     damaged to tell, for the Vorbis decoder to read or refuse.
-func OggCodec(head []byte) Codec {
+//   - media.Codec: [media.CodecVorbis], [media.CodecOpus] or [media.CodecOggFLAC].
+func Sniff(head []byte) media.Codec {
 	if len(head) <= oggSegmentsAt || !bytes.HasPrefix(head, oggPageMagic) {
-		return CodecVorbis
+		return media.CodecVorbis
 	}
 
 	packet := head[min(len(head), oggPageHeader+int(head[oggSegmentsAt])):]
 
-	if bytes.HasPrefix(packet, opusHeadMagic) || bytes.HasPrefix(packet, oggFLACMagic) {
-		return CodecFFmpeg
+	switch {
+	case bytes.HasPrefix(packet, opusHeadMagic):
+		return media.CodecOpus
+	case bytes.HasPrefix(packet, oggFLACMagic):
+		return media.CodecOggFLAC
+	default:
+		return media.CodecVorbis
 	}
-
-	return CodecVorbis
 }

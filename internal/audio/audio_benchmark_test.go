@@ -12,6 +12,8 @@ import (
 
 	"github.com/gopxl/beep/v2"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // BenchmarkGain measures the gain stage on one chunk of 1,024 frames, the most the engine fills
@@ -135,13 +137,13 @@ func BenchmarkDecode(b *testing.B) {
 		// file is the fixture.
 		file string
 		// codec is its codec.
-		codec Codec
+		codec media.Codec
 	}{
-		{file: "s16-44k-stereo.flac", codec: CodecFLAC},
-		{file: "s24-96k-stereo.flac", codec: CodecFLAC},
-		{file: "vbr-art.mp3", codec: CodecMP3},
-		{file: "vorbis-44k.ogg", codec: CodecVorbis},
-		{file: "s16-44k.wav", codec: CodecWAV},
+		{file: "s16-44k-stereo.flac", codec: media.CodecFLAC},
+		{file: "s24-96k-stereo.flac", codec: media.CodecFLAC},
+		{file: "vbr-art.mp3", codec: media.CodecMP3},
+		{file: "vorbis-44k.ogg", codec: media.CodecOgg},
+		{file: "s16-44k.wav", codec: media.CodecWAV},
 	} {
 		b.Run(tc.file, func(b *testing.B) {
 			path := filepath.Join("testdata", tc.file)

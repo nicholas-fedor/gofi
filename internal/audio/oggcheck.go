@@ -43,6 +43,10 @@ type oggHeaders struct {
 
 // Ogg pages, and limits on what a check reads of them.
 const (
+	// oggPageHeader is the size of a page header before its segment table.
+	oggPageHeader = 27
+	// oggSegmentsAt is the offset of the number of entries in the segment table.
+	oggSegmentsAt = 26
 	// oggPageMagic starts every Ogg page.
 	oggPageMagicText = "OggS"
 	// oggHeaderTypeAt is the offset of the page's flags.

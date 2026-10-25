@@ -162,7 +162,6 @@ func (l *liveOpener) Open(ctx context.Context, _ *Item) (*audio.Decoded, error) 
 		Decoded: &audio.Decoded{
 			Stream: &seqStream{opener: l.fakeOpener, frames: 0},
 			Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
-			Codec:  audio.CodecMP3,
 		},
 		Stop: nil,
 	}

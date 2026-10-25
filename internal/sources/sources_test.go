@@ -79,8 +79,6 @@ func TestDecodeWAVShortReads(t *testing.T) {
 		assert.InDelta(t, float64(i)/(1<<15), got[i][0], 1e-9, "frame %d", i)
 		assert.InDelta(t, -float64(i)/(1<<15), got[i][1], 1e-9, "frame %d", i)
 	}
-
-	assert.Equal(t, audio.CodecWAV, dec.Codec)
 }
 
 // ffmpegUser is a source that records what the registry tells it of ffmpeg.

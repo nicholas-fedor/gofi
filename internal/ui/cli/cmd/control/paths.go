@@ -11,7 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // errNoAudio is returned by [expandPaths] when the arguments name no playable files.
@@ -103,7 +104,7 @@ func audioUnder(dir string) ([]string, error) {
 			return err
 		}
 
-		if entry.Type().IsRegular() && audio.CodecForName(path) != audio.CodecUnknown {
+		if entry.Type().IsRegular() && codecs.ForName(path) != media.CodecUnknown {
 			found = append(found, path)
 		}
 

@@ -158,7 +158,6 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, erro
 	return &audio.Decoded{
 		Stream:   &seqStream{opener: f, frames: frames},
 		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
-		Codec:    audio.CodecFLAC,
 		Frames:   length,
 		Seekable: length > 0 && !f.remote[item.Ref],
 	}, nil

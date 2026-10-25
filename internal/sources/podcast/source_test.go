@@ -187,5 +187,4 @@ func TestRegistryResume(t *testing.T) {
 	t.Cleanup(func() { _ = dec.Stream.Close() })
 
 	assert.InDelta(t, 12*time.Second, start, float64(time.Millisecond))
-	assert.Equal(t, audio.CodecMP3, dec.Codec)
 }

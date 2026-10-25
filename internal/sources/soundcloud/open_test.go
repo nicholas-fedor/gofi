@@ -83,7 +83,6 @@ func TestOpenHLS(t *testing.T) {
 
 	dec, err := reg.Open(t.Context(), item)
 	require.NoError(t, err)
-	assert.Equal(t, audio.CodecMP3, dec.Codec)
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.1)
 
 	assert.Contains(t, fake.CDNCalls(), "GET /media/mp3/mp3-0.mp3")

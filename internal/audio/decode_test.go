@@ -14,6 +14,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // trackingCloser is a seekable source that records whether it was closed.
@@ -83,28 +86,28 @@ func TestDecodeFixtures(t *testing.T) {
 	// Tolerance allows for codecs that pad or trim frames.
 	tests := []struct {
 		file      string
-		codec     Codec
+		codec     media.Codec
 		warnings  []Warning
 		rate      int
 		frames    int
 		tolerance int
 		precision int
 	}{
-		{file: "s16-44k-stereo.flac", codec: CodecFLAC, rate: 44100, frames: 22050, precision: 2},
-		{file: "s16-44k-mono.flac", codec: CodecFLAC, rate: 44100, frames: 22050, precision: 2},
-		{file: "s24-96k-stereo.flac", codec: CodecFLAC, rate: 96000, frames: 48000, precision: 3},
+		{file: "s16-44k-stereo.flac", codec: media.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
+		{file: "s16-44k-mono.flac", codec: media.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
+		{file: "s24-96k-stereo.flac", codec: media.CodecFLAC, rate: 96000, frames: 48000, precision: 3},
 		{
 			file:      "s16-48k-5ch1.flac",
-			codec:     CodecFLAC,
+			codec:     media.CodecFLAC,
 			rate:      48000,
 			frames:    24000,
 			precision: 2,
 			warnings:  []Warning{WarnFrontChannelsOnly},
 		},
-		{file: "no-seektable.flac", codec: CodecFLAC, rate: 44100, frames: 22050, precision: 2},
+		{file: "no-seektable.flac", codec: media.CodecFLAC, rate: 44100, frames: 22050, precision: 2},
 		{
 			file:   "vbr-art.mp3",
-			codec:  CodecMP3,
+			codec:  media.CodecMP3,
 			rate:   44100,
 			frames: 22050,
 			// go-mp3 keeps the encoder delay and padding, so MP3 is not gapless.
@@ -113,21 +116,21 @@ func TestDecodeFixtures(t *testing.T) {
 		},
 		{
 			file:      "vorbis-44k.ogg",
-			codec:     CodecVorbis,
+			codec:     media.CodecOgg,
 			rate:      44100,
 			frames:    22050,
 			tolerance: 1,
 			precision: 2,
 		},
-		{file: "s16-44k.wav", codec: CodecWAV, rate: 44100, frames: 22050, precision: 2},
-		{file: "s24-44k.wav", codec: CodecWAV, rate: 44100, frames: 22050, precision: 3},
+		{file: "s16-44k.wav", codec: media.CodecWAV, rate: 44100, frames: 22050, precision: 2},
+		{file: "s24-44k.wav", codec: media.CodecWAV, rate: 44100, frames: 22050, precision: 3},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.file, func(t *testing.T) {
 			t.Parallel()
 
-			require.Equal(t, tt.codec, CodecForName(tt.file))
+			require.Equal(t, tt.codec, codecs.ForName(tt.file))
 
 			src := &trackingCloser{Reader: bytes.NewReader(fixture(t, tt.file))}
 
@@ -169,7 +172,7 @@ func TestDecodeSeek(t *testing.T) {
 
 			src := &trackingCloser{Reader: bytes.NewReader(fixture(t, file))}
 
-			dec, err := Decode(t.Context(), src, CodecForName(file))
+			dec, err := Decode(t.Context(), src, codecs.ForName(file))
 			require.NoError(t, err)
 
 			defer dec.Stream.Close()
@@ -190,7 +193,7 @@ func TestDecodeNonSeekableSource(t *testing.T) {
 
 	src := streamOnly{Reader: bytes.NewReader(fixture(t, "s16-44k-stereo.flac"))}
 
-	dec, err := Decode(t.Context(), src, CodecFLAC)
+	dec, err := Decode(t.Context(), src, media.CodecFLAC)
 	require.NoError(t, err)
 
 	defer dec.Stream.Close()
@@ -212,22 +215,22 @@ func TestDecodeErrors(t *testing.T) {
 		wantErr error
 		name    string
 		file    string
-		codec   Codec
+		codec   media.Codec
 	}{
-		{name: "float wav", file: "f32-44k.wav", codec: CodecWAV},
-		{name: "truncated flac", file: "truncated.flac", codec: CodecFLAC},
-		{name: "not audio", file: "not-audio.mp3", codec: CodecMP3},
-		{name: "wrong codec", file: "s16-44k.wav", codec: CodecVorbis},
+		{name: "float wav", file: "f32-44k.wav", codec: media.CodecWAV},
+		{name: "truncated flac", file: "truncated.flac", codec: media.CodecFLAC},
+		{name: "not audio", file: "not-audio.mp3", codec: media.CodecMP3},
+		{name: "wrong codec", file: "s16-44k.wav", codec: media.CodecOgg},
 		{
 			name:    "unknown codec",
 			file:    "s16-44k.wav",
-			codec:   CodecUnknown,
+			codec:   media.CodecUnknown,
 			wantErr: ErrUnsupportedCodec,
 		},
 		{
 			name:    "canceled context",
 			file:    "s16-44k.wav",
-			codec:   CodecWAV,
+			codec:   media.CodecWAV,
 			ctx:     canceled,
 			wantErr: context.Canceled,
 		},
@@ -256,36 +259,10 @@ func TestDecodeErrors(t *testing.T) {
 	}
 }
 
-// TestCodecForName covers mapping file names to codecs by their extension, ignoring case and
-// directory names.
-func TestCodecForName(t *testing.T) {
+// TestWarningStrings covers the String method of Warning, including values out of range.
+func TestWarningStrings(t *testing.T) {
 	t.Parallel()
 
-	// tests maps each file name to the codec CodecForName picks for it.
-	tests := map[string]Codec{
-		"a.mp3":            CodecMP3,
-		"/x/y/B.FLAC":      CodecFLAC,
-		"c.ogg":            CodecVorbis,
-		"d.oga":            CodecVorbis,
-		"e.wav":            CodecWAV,
-		"f.m4a":            CodecFFmpeg,
-		"no-extension":     CodecUnknown,
-		"dir.flac/song.xx": CodecUnknown,
-	}
-
-	for name, want := range tests {
-		assert.Equal(t, want, CodecForName(name), name)
-	}
-}
-
-// TestCodecAndWarningStrings covers the String methods of Codec and Warning, including values
-// out of range.
-func TestCodecAndWarningStrings(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "flac", CodecFLAC.String())
-	assert.Equal(t, "unknown", CodecUnknown.String())
-	assert.Equal(t, "codec(99)", Codec(99).String())
 	assert.Equal(t, "length unknown, seeking disabled", WarnUnknownLength.String())
 	assert.Equal(t, "warning(99)", Warning(99).String())
 }

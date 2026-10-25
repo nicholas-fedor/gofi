@@ -10,7 +10,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -28,20 +27,20 @@ const (
 //
 // Parameters:
 //   - header: the response headers.
-//   - name: the stream's name, whose extension gives the codec.
+//   - codec: the stream's codec.
 //   - metaint: the icy-metaint value, or 0 when the station sends no ICY metadata.
 //
 // Returns:
 //   - media.Live: the stream's details, each its zero value when the station does not say.
-func streamInfo(header http.Header, name string, metaint int) media.Live {
+func streamInfo(header http.Header, codec media.Codec, metaint int) media.Live {
 	return media.Live{
 		Name:        CleanText(header.Get("Icy-Name")),
 		Genre:       CleanText(header.Get("Icy-Genre")),
 		Description: CleanText(header.Get("Icy-Description")),
 		Format: media.Format{
-			Codec: audio.CodecLabel(name), BitDepth: 0, SampleRate: 0, Bitrate: bitrate(header.Get("Icy-Br")),
+			Codec: codec.String(), BitDepth: 0, SampleRate: 0, Bitrate: bitrate(header.Get("Icy-Br")),
 		},
-		Variable: audio.CodecForName(name) == audio.CodecFLAC,
+		Variable: codec == media.CodecFLAC,
 		ICY:      metaint > 0,
 	}
 }

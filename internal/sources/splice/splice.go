@@ -12,8 +12,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -234,10 +236,8 @@ func (f *file) plan(ctx context.Context, offset time.Duration) (*plan, error) {
 		return f.flac(ctx, start+int64(len(flacMagic)), offset)
 	}
 
-	ext, _ := httpx.AudioExtension(f.contentType)
-
 	_, frame := header.ParseMPEGFrame(magic)
-	if frame || ext == mp3Ext {
+	if frame || codecs.ForMIME(f.contentType) == media.CodecMP3 {
 		return f.mp3(ctx, start, offset)
 	}
 

@@ -31,7 +31,7 @@ type Station struct {
 	URL string
 	// Genre is the station's genre, or "".
 	Genre string
-	// Codec labels the stream's codec as [audio.CodecLabel] does, such as MP3 or VORBIS, or "".
+	// Codec labels the stream's codec as [media.Codec.String] does, such as MP3 or VORBIS, or "".
 	Codec string
 	// Country is the station's country code, such as US, or "".
 	Country string

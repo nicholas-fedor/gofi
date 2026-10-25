@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -34,14 +34,14 @@ func TestStreamInfo(t *testing.T) {
 		Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable:    false,
 		ICY:         true,
-	}, streamInfo(header, "station.mp3", 16000))
+	}, streamInfo(header, media.CodecMP3, 16000))
 
 	assert.Equal(t, media.Live{
 		Name: "", Genre: "", Description: "",
 		Format:   media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Variable: true,
 		ICY:      false,
-	}, streamInfo(http.Header{}, "station.flac", 0))
+	}, streamInfo(http.Header{}, media.CodecFLAC, 0))
 }
 
 // TestStreamInfoCodecs covers the codec label of every media type a station may send, each
@@ -61,10 +61,7 @@ func TestStreamInfoCodecs(t *testing.T) {
 	}
 
 	for contentType, want := range tests {
-		ext, ok := httpx.AudioExtension(contentType)
-		assert.True(t, ok, contentType)
-
-		codec := streamInfo(http.Header{}, "station"+ext, 0).Format.Codec
+		codec := streamInfo(http.Header{}, codecs.ForMIME(contentType), 0).Format.Codec
 		assert.Equal(t, want, codec, contentType)
 		assert.NotEqual(t, audio.DecoderUnknown, audio.DecoderFor(codec, nil), contentType)
 	}

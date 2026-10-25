@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -238,27 +237,27 @@ func TestHeaderLength(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct {
-		codec  audio.Codec
+		codec  media.Codec
 		format header.Info
 		want   time.Duration
 		ok     bool
 	}{
 		"flac": {
-			codec: audio.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 44_100, Samples: 66_150},
+			codec: media.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 44_100, Samples: 66_150},
 			want: 1500 * time.Millisecond, ok: true,
 		},
 		"mp3": {
-			codec: audio.CodecMP3, format: header.Info{Codec: "MP3", SampleRate: 22_050, Samples: 22 * 576},
+			codec: media.CodecMP3, format: header.Info{Codec: "MP3", SampleRate: 22_050, Samples: 22 * 576},
 			want: 574_693_877 * time.Nanosecond, ok: true,
 		},
 		"long": {
-			codec: audio.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 192_000, Samples: 1 << 35},
+			codec: media.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 192_000, Samples: 1 << 35},
 			want: 178_956*time.Second + 970_666_666*time.Nanosecond, ok: true,
 		},
-		"no count":    {codec: audio.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 44_100}},
-		"no rate":     {codec: audio.CodecMP3, format: header.Info{Codec: "MP3", Samples: 1}},
-		"other codec": {codec: audio.CodecMP3, format: header.Info{Codec: "FLAC", SampleRate: 44_100, Samples: 1}},
-		"wav":         {codec: audio.CodecWAV, format: header.Info{Codec: "WAV", SampleRate: 44_100, Samples: 1}},
+		"no count":    {codec: media.CodecFLAC, format: header.Info{Codec: "FLAC", SampleRate: 44_100}},
+		"no rate":     {codec: media.CodecMP3, format: header.Info{Codec: "MP3", Samples: 1}},
+		"other codec": {codec: media.CodecMP3, format: header.Info{Codec: "FLAC", SampleRate: 44_100, Samples: 1}},
+		"wav":         {codec: media.CodecWAV, format: header.Info{Codec: "WAV", SampleRate: 44_100, Samples: 1}},
 	} {
 		got, ok := headerLength(tc.codec, tc.format)
 		assert.Equal(t, tc.ok, ok, name)

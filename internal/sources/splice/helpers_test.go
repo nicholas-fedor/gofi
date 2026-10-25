@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -77,7 +78,7 @@ func (f *fakeFile) requests() []int64 {
 }
 
 // decodeAll decodes a spliced stream with codec and returns its frames.
-func decodeAll(t *testing.T, stream *sources.Stream, codec audio.Codec) ([][2]float64, *audio.Decoded) {
+func decodeAll(t *testing.T, stream *sources.Stream, codec media.Codec) ([][2]float64, *audio.Decoded) {
 	t.Helper()
 
 	dec, err := audio.Decode(t.Context(), stream.Body, codec)

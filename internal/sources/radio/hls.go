@@ -11,6 +11,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -115,8 +116,7 @@ func playlistResponse(resp *http.Response) bool {
 		return true
 	}
 
-	_, audio := httpx.AudioExtension(contentType)
-	if audio || resp.Request == nil || resp.Request.URL == nil {
+	if codecs.ForMIME(contentType) != media.CodecUnknown || resp.Request == nil || resp.Request.URL == nil {
 		return false
 	}
 
