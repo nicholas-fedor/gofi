@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
@@ -42,7 +43,7 @@ func TestFailure(t *testing.T) {
 	}{
 		{name: "no failure", err: nil},
 		{name: "nothing playing", err: fmt.Errorf("seek: %w", playback.ErrNothingPlaying)},
-		{name: "not seekable", err: fmt.Errorf("seek: %w", decode.ErrNotSeekable)},
+		{name: "not seekable", err: fmt.Errorf("seek: %w", media.ErrNotSeekable)},
 		{name: "not current", err: fmt.Errorf("seek: %w", audio.ErrNotCurrent)},
 		{name: "entry gone", err: fmt.Errorf("remove: %w", playback.ErrNotFound)},
 		{name: "closed", err: fmt.Errorf("play: %w", playback.ErrClosed)},

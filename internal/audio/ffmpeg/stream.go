@@ -18,7 +18,7 @@ import (
 
 	"github.com/gopxl/beep/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // ffmpegStream is one running ffmpeg decode. Seeking restarts ffmpeg at the new position.
@@ -115,10 +115,10 @@ func (s *ffmpegStream) Position() int {
 //   - frame: the frame to continue from.
 //
 // Returns:
-//   - error: [ErrNotSeekable] for a stream fed through stdin, or the failure restarting ffmpeg.
+//   - error: [media.ErrNotSeekable] for a stream fed through stdin, or the failure restarting ffmpeg.
 func (s *ffmpegStream) Seek(frame int) error {
 	if s.path == "" {
-		return decode.ErrNotSeekable
+		return media.ErrNotSeekable
 	}
 
 	s.stop()

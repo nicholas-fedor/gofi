@@ -188,9 +188,9 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, err
 // Returns:
 //   - *decode.Decoded: nil.
 //   - time.Duration: 0.
-//   - error: [decode.ErrNotSeekable].
+//   - error: [media.ErrNotSeekable].
 func (*fakeOpener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
-	return nil, 0, decode.ErrNotSeekable
+	return nil, 0, media.ErrNotSeekable
 }
 
 // CanOpenAt reports that the fake opens nothing partway through.

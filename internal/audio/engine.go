@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Track is an open track handed to the [Engine]. Its identity is the pointer.
@@ -214,7 +215,7 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	}
 
 	if !track.dec.Seekable {
-		return decode.ErrNotSeekable
+		return media.ErrNotSeekable
 	}
 
 	frame := min(max(track.dec.Format.SampleRate.N(pos), 0), track.dec.Frames)

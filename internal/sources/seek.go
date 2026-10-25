@@ -16,7 +16,7 @@ import (
 //nolint:iface // Seeker is a plug-in contract. Its implementers and consumers live in other packages.
 type Seeker interface {
 	// OpenAt returns ref's stream from offset, or from a point before it the stream allows,
-	// with [Stream.Start] saying where. It fails with an error wrapping [decode.ErrNotSeekable]
+	// with [Stream.Start] saying where. It fails with an error wrapping [media.ErrNotSeekable]
 	// when the item cannot open partway through. The caller closes the stream.
 	OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error)
 }

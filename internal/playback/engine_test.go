@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestSeekAfterEngineMovedOn covers seeking in the heard track after the engine has already
@@ -112,7 +113,7 @@ func TestOpenSeekErrors(t *testing.T) {
 		Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		Frames: 10,
 	}
-	require.ErrorIs(t, seekDecoded(dec, 0), decode.ErrNotSeekable)
+	require.ErrorIs(t, seekDecoded(dec, 0), media.ErrNotSeekable)
 }
 
 // TestUnknownLengthUsesMetadata covers a stream that reports no length, such as a remote MP3,

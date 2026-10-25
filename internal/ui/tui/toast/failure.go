@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
@@ -106,7 +107,7 @@ func (s *Stack) FailBrief(err error, title string) tea.Cmd {
 //nolint:nonamedreturns // Same-type returns need names.
 func Failure(err error, title string) (head, body string, ok bool) {
 	switch {
-	case err == nil, errors.Is(err, playback.ErrNothingPlaying), errors.Is(err, decode.ErrNotSeekable),
+	case err == nil, errors.Is(err, playback.ErrNothingPlaying), errors.Is(err, media.ErrNotSeekable),
 		errors.Is(err, audio.ErrNotCurrent), errors.Is(err, playback.ErrNotFound), errors.Is(err, playback.ErrClosed),
 		errors.Is(err, context.Canceled):
 		return "", "", false

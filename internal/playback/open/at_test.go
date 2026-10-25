@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -239,7 +238,7 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	assert.False(t, New(reg, nil, nil).CanOpenAt(plain))
 
 	_, _, err := New(reg, nil, nil).OpenAt(t.Context(), plain, time.Second)
-	require.ErrorIs(t, err, decode.ErrNotSeekable)
+	require.ErrorIs(t, err, media.ErrNotSeekable)
 
 	unknown := &playback.Item{Source: "nowhere", Ref: "x"}
 	assert.False(t, New(reg, nil, nil).CanOpenAt(unknown))

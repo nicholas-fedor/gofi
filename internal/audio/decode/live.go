@@ -16,6 +16,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Feed is one connection of a live stream: its decoder, and what stops the decoder's reads.
@@ -172,9 +173,9 @@ func (l *Live) Reconnecting() bool {
 // Seek refuses, because a live stream cannot seek.
 //
 // Returns:
-//   - error: [ErrNotSeekable].
+//   - error: [media.ErrNotSeekable].
 func (l *Live) Seek(int) error {
-	return ErrNotSeekable
+	return media.ErrNotSeekable
 }
 
 // Stream fills samples from the buffer, with silence for what the buffer lacks, so the audio

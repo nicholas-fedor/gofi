@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
@@ -155,7 +154,7 @@ func (c *Client) StreamAt(ctx context.Context, id string, seconds int64) (*Strea
 //
 // Returns:
 //   - *media.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [decode.ErrNotSeekable] for a song the server cannot start
+//   - error: an error wrapping [media.ErrNotSeekable] for a song the server cannot start
 //     partway through, or the request failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	stream, err := splice.Open(ctx, songFile{client: s.client, id: ref}, offset)
@@ -166,7 +165,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	case errors.Is(err, splice.ErrUnspliceable):
 		return s.transcodeAt(ctx, ref, offset)
 	case errors.Is(err, httpx.ErrNoRanges):
-		return nil, fmt.Errorf("%w: %w", decode.ErrNotSeekable, err)
+		return nil, fmt.Errorf("%w: %w", media.ErrNotSeekable, err)
 	default:
 		return nil, fmt.Errorf("open at %s: %w", offset, err)
 	}
@@ -236,7 +235,7 @@ func (s *Source) startsTranscodes(ctx context.Context) (bool, error) {
 //
 // Returns:
 //   - *media.Stream: the stream, read ahead.
-//   - error: an error wrapping [decode.ErrNotSeekable] for a server that cannot, [ErrUnknownFormat],
+//   - error: an error wrapping [media.ErrNotSeekable] for a server that cannot, [ErrUnknownFormat],
 //     or the request failure.
 func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	ok, err := s.startsTranscodes(ctx)
@@ -245,7 +244,7 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 	}
 
 	if !ok {
-		return nil, fmt.Errorf("%w: the server cannot start this song partway through", decode.ErrNotSeekable)
+		return nil, fmt.Errorf("%w: the server cannot start this song partway through", media.ErrNotSeekable)
 	}
 
 	seconds := int64(offset / time.Second)

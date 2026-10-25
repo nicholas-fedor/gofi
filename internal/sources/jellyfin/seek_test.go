@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -164,6 +163,6 @@ func TestSourceOpenAtNoRanges(t *testing.T) {
 	fake.whole = true
 
 	_, err := source.OpenAt(t.Context(), "wav", 2*time.Second)
-	require.ErrorIs(t, err, decode.ErrNotSeekable)
+	require.ErrorIs(t, err, media.ErrNotSeekable)
 	assert.Empty(t, fake.universal)
 }

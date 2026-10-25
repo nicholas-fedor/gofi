@@ -178,7 +178,7 @@ func TestFFmpegPipe(t *testing.T) {
 	frames, peak := drainPeak(dec)
 	assert.InDelta(t, testFFmpegRate, frames, testFFmpegRate/5)
 	assert.Greater(t, peak, 0.05)
-	require.ErrorIs(t, dec.Stream.Seek(10), decode.ErrNotSeekable)
+	require.ErrorIs(t, dec.Stream.Seek(10), media.ErrNotSeekable)
 	require.NoError(t, dec.Stream.Close())
 }
 

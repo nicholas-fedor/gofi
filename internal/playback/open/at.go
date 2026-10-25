@@ -56,7 +56,7 @@ var _ decode.Redialer = (*redialer)(nil)
 // Returns:
 //   - *decode.Decoded: the decoder, whose length is the whole track's when the stream says it.
 //   - [time.Duration]: where the decoder starts in the track.
-//   - error: an error wrapping [decode.ErrNotSeekable] for a source or item that cannot open
+//   - error: an error wrapping [media.ErrNotSeekable] for a source or item that cannot open
 //     partway through, or the open failure.
 func (o *Opener) OpenAt(
 	ctx context.Context, item *playback.Item, offset time.Duration,
@@ -68,7 +68,7 @@ func (o *Opener) OpenAt(
 
 	seeker, ok := src.(sources.Seeker)
 	if !ok {
-		return nil, 0, fmt.Errorf("%s source: %w", item.Source, decode.ErrNotSeekable)
+		return nil, 0, fmt.Errorf("%s source: %w", item.Source, media.ErrNotSeekable)
 	}
 
 	if offset <= 0 {

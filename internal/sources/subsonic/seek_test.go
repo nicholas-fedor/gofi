@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -199,7 +198,7 @@ func TestSourceOpenAtRefuses(t *testing.T) {
 			fake.whole = tt.whole
 
 			_, err := source.OpenAt(t.Context(), tt.id, 2*time.Second)
-			require.ErrorIs(t, err, decode.ErrNotSeekable)
+			require.ErrorIs(t, err, media.ErrNotSeekable)
 			assert.Empty(t, fake.offsets)
 		})
 	}

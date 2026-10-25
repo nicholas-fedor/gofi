@@ -5,6 +5,7 @@ package media
 
 import (
 	"context"
+	"errors"
 	"io"
 	"time"
 )
@@ -31,3 +32,7 @@ type Stream struct {
 	// the stream does not say.
 	Length time.Duration
 }
+
+// ErrNotSeekable is returned for a stream that cannot seek, such as by a seek of a live stream,
+// or by a source that cannot open a track partway through.
+var ErrNotSeekable = errors.New("track is not seekable")

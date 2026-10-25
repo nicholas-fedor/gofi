@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // eventually is how long a test waits for the controller to act on a reopen's result.
@@ -203,7 +204,7 @@ func TestSeekReopenFails(t *testing.T) {
 		// err is the failure.
 		err error
 	}{
-		{name: "server cannot seek", err: decode.ErrNotSeekable},
+		{name: "server cannot seek", err: media.ErrNotSeekable},
 		{name: "request failed", err: errMissing},
 	}
 
@@ -233,7 +234,7 @@ func TestSeekNotReopenable(t *testing.T) {
 	remote.refuse = true
 	h := startRemote(t, remote)
 
-	require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), decode.ErrNotSeekable)
+	require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), media.ErrNotSeekable)
 	assert.Empty(t, remote.started)
 }
 

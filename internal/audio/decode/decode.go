@@ -57,10 +57,6 @@ const chunkFrames = 1024
 // some, past any audio, so a malformed header's rate never sizes a resampler.
 const maxSampleRate = 768_000
 
-// ErrNotSeekable is returned for a stream that cannot seek, such as by a seek of a live stream
-// or of a track the engine plays.
-var ErrNotSeekable = errors.New("track is not seekable")
-
 // ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
 var ErrUnsupportedCodec = errors.New("unsupported codec")
 
