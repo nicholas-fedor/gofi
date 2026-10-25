@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -61,7 +62,7 @@ func TestRegister(t *testing.T) {
 	assert.Empty(t, logged.String())
 
 	item := playback.Item{Source: sources.PodcastKey, Ref: "1"}
-	assert.True(t, registry.CanOpenAt(&item), "the podcast source is registered")
+	assert.True(t, open.New(registry, nil).CanOpenAt(&item), "the podcast source is registered")
 
 	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
 		_, execErr := tx.ExecContext(ctx, `INSERT INTO podcasts (feed_url, title, added) VALUES (?, 'Legacy', 1)`,

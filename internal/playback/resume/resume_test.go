@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -54,7 +55,7 @@ func newPlayer(t *testing.T) *player {
 	registry := sources.NewRegistry()
 	registry.Register(sources.LocalKey, &local.Source{})
 
-	ctrl := playback.New(sink, engine, registry, playback.Options{
+	ctrl := playback.New(sink, engine, open.New(registry, nil), playback.Options{
 		Rand: rand.New(rand.NewPCG(3, 4)),
 		Tick: time.Hour,
 	})

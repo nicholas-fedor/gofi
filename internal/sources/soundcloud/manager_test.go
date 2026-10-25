@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -72,7 +73,7 @@ func newManagerFixture(t *testing.T) *managerFixture {
 func holds(t *testing.T, registry *sources.Registry, key string) bool {
 	t.Helper()
 
-	_, err := registry.Open(t.Context(), &playback.Item{Source: key, Ref: ""})
+	_, err := open.New(registry, nil).Open(t.Context(), &playback.Item{Source: key, Ref: ""})
 
 	return !errors.Is(err, sources.ErrUnknownSource)
 }

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package sources
+package open
 
 import (
 	"bytes"
@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // seekRate is the sample rate of the test WAV streams: one frame per millisecond.
@@ -131,19 +132,19 @@ func (l *liveSource) redial(context.Context) (*media.Stream, error) {
 	}
 }
 
-// TestRegistryOpenAt covers opening partway through: a stream that starts before the offset is
+// TestOpenerOpenAt covers opening partway through: a stream that starts before the offset is
 // decoded up to it, so it starts at the offset exactly, its length is the track's, and an
 // offset of zero opens the track from its start.
-func TestRegistryOpenAt(t *testing.T) {
+func TestOpenerOpenAt(t *testing.T) {
 	t.Parallel()
 
-	reg := NewRegistry()
+	reg := sources.NewRegistry()
 	reg.Register("server", &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second})
 
 	item := &playback.Item{Source: "server", Ref: "song"}
-	require.True(t, reg.CanOpenAt(item))
+	require.True(t, New(reg, nil).CanOpenAt(item))
 
-	dec, start, err := reg.OpenAt(t.Context(), item, 1500*time.Millisecond)
+	dec, start, err := New(reg, nil).OpenAt(t.Context(), item, 1500*time.Millisecond)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -157,7 +158,7 @@ func TestRegistryOpenAt(t *testing.T) {
 	require.Equal(t, 1, n)
 	assert.InDelta(t, sample(1500), out[0][0], 1e-9)
 
-	whole, start, err := reg.OpenAt(t.Context(), item, 0)
+	whole, start, err := New(reg, nil).OpenAt(t.Context(), item, 0)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = whole.Stream.Close() })
@@ -166,20 +167,20 @@ func TestRegistryOpenAt(t *testing.T) {
 	assert.Equal(t, 3000, whole.Frames)
 }
 
-// TestRegistryOpenAtBetweenFrames covers an offset between two frames: the stream starts at the
+// TestOpenerOpenAtBetweenFrames covers an offset between two frames: the stream starts at the
 // offset itself rather than a fraction of a frame short, so a caller that compares the start
 // with the offset it asked for finds them equal.
-func TestRegistryOpenAtBetweenFrames(t *testing.T) {
+func TestOpenerOpenAtBetweenFrames(t *testing.T) {
 	t.Parallel()
 
 	// The stream starts on a frame, as at a cue point, and the offset falls 0.4 ms past one.
 	lead := 300*time.Millisecond + 400*time.Microsecond
-	reg := NewRegistry()
+	reg := sources.NewRegistry()
 	reg.Register("server", &seekingSource{lead: lead, length: 3 * time.Second})
 
 	offset := 1500*time.Millisecond + 400*time.Microsecond
 
-	dec, start, err := reg.OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, offset)
+	dec, start, err := New(reg, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, offset)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -187,16 +188,16 @@ func TestRegistryOpenAtBetweenFrames(t *testing.T) {
 	assert.Equal(t, offset, start)
 }
 
-// TestRegistryOpenAtPrimes covers the read-ahead of a reopened stream being filled before the
+// TestOpenerOpenAtPrimes covers the read-ahead of a reopened stream being filled before the
 // decoder is handed back.
-func TestRegistryOpenAtPrimes(t *testing.T) {
+func TestOpenerOpenAtPrimes(t *testing.T) {
 	t.Parallel()
 
 	primed := &atomic.Int32{}
-	reg := NewRegistry()
+	reg := sources.NewRegistry()
 	reg.Register("server", primingSource{primed: primed})
 
-	dec, _, err := reg.OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
+	dec, _, err := New(reg, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
@@ -222,40 +223,40 @@ func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration)
 	return &media.Stream{Body: body, Codec: media.CodecWAV, Start: offset}, nil
 }
 
-// TestRegistryOpenAtRefuses covers items that cannot open partway through: a source that is not
+// TestOpenerOpenAtRefuses covers items that cannot open partway through: a source that is not
 // a seeker, and an unknown source.
-func TestRegistryOpenAtRefuses(t *testing.T) {
+func TestOpenerOpenAtRefuses(t *testing.T) {
 	t.Parallel()
 
-	reg := NewRegistry()
+	reg := sources.NewRegistry()
 	reg.Register("plain", plainSource{})
 
 	plain := &playback.Item{Source: "plain", Ref: "x"}
-	assert.False(t, reg.CanOpenAt(plain))
+	assert.False(t, New(reg, nil).CanOpenAt(plain))
 
-	_, _, err := reg.OpenAt(t.Context(), plain, time.Second)
+	_, _, err := New(reg, nil).OpenAt(t.Context(), plain, time.Second)
 	require.ErrorIs(t, err, decode.ErrNotSeekable)
 
 	unknown := &playback.Item{Source: "nowhere", Ref: "x"}
-	assert.False(t, reg.CanOpenAt(unknown))
+	assert.False(t, New(reg, nil).CanOpenAt(unknown))
 
-	_, _, err = reg.OpenAt(t.Context(), unknown, time.Second)
-	require.ErrorIs(t, err, ErrUnknownSource)
+	_, _, err = New(reg, nil).OpenAt(t.Context(), unknown, time.Second)
+	require.ErrorIs(t, err, sources.ErrUnknownSource)
 }
 
-// TestRegistryOpenLive covers a live stream: it plays its first connection, plays the next one
+// TestOpenerOpenLive covers a live stream: it plays its first connection, plays the next one
 // after it redials, and ends with the redial's error once the source gives up.
-func TestRegistryOpenLive(t *testing.T) {
+func TestOpenerOpenLive(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		src := &liveSource{redials: make(chan []byte, 1), first: wavFrom(0, 50)}
 		src.redials <- wavFrom(100, 50)
 
-		reg := NewRegistry()
+		reg := sources.NewRegistry()
 		reg.Register("radio", src)
 
-		dec, err := reg.Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		dec, err := New(reg, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
 
 		synctest.Wait()
@@ -275,10 +276,10 @@ func TestRegistryOpenLive(t *testing.T) {
 	})
 }
 
-// TestRegistryOpenLiveRedialsUndecodable covers a redial whose new connection starts with bytes
+// TestOpenerOpenLiveRedialsUndecodable covers a redial whose new connection starts with bytes
 // no decoder takes: it is dropped for another connection, which plays, while a stream whose
 // connections never decode ends after a few tries.
-func TestRegistryOpenLiveRedialsUndecodable(t *testing.T) {
+func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
@@ -286,10 +287,10 @@ func TestRegistryOpenLiveRedialsUndecodable(t *testing.T) {
 		src.redials <- []byte("not audio")
 		src.redials <- wavFrom(100, 50)
 
-		reg := NewRegistry()
+		reg := sources.NewRegistry()
 		reg.Register("radio", src)
 
-		dec, err := reg.Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
+		dec, err := New(reg, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
 
 		synctest.Wait()
@@ -304,7 +305,7 @@ func TestRegistryOpenLiveRedialsUndecodable(t *testing.T) {
 
 	broken := &redialer{redial: func(context.Context) (*media.Stream, error) {
 		return &media.Stream{Body: io.NopCloser(bytes.NewReader([]byte("not audio"))), Codec: media.CodecWAV}, nil
-	}, ff: nil}
+	}, external: nil}
 
 	_, err := broken.Redial(t.Context())
 	require.Error(t, err, "a stream that never decodes ends")

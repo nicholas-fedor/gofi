@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
@@ -84,7 +85,7 @@ func TestOpenHLS(t *testing.T) {
 	src, _ := connected(t, fake)
 	reg, item := registered(src, soundcloudtest.NightDrive)
 
-	dec, err := reg.Open(t.Context(), item)
+	dec, err := open.New(reg, nil).Open(t.Context(), item)
 	require.NoError(t, err)
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.1)
 
@@ -111,7 +112,7 @@ func TestOpenAtHLS(t *testing.T) {
 
 	reg, item := registered(src, soundcloudtest.NightDrive)
 
-	dec, start, err := reg.OpenAt(t.Context(), item, 2500*time.Millisecond)
+	dec, start, err := open.New(reg, nil).OpenAt(t.Context(), item, 2500*time.Millisecond)
 	require.NoError(t, err)
 	assert.Equal(t, 2500*time.Millisecond, start)
 	assert.InDelta(t, 1.5, played(t, dec).Seconds(), 0.1)
@@ -126,7 +127,7 @@ func TestOpenProgressive(t *testing.T) {
 	src, _ := connected(t, fake)
 	reg, item := registered(src, soundcloudtest.MorningLight)
 
-	dec, err := reg.Open(t.Context(), item)
+	dec, err := open.New(reg, nil).Open(t.Context(), item)
 	require.NoError(t, err)
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.1)
 
@@ -138,7 +139,7 @@ func TestOpenProgressive(t *testing.T) {
 
 	assert.Equal(t, []string{"", "bytes=32000-"}, fake.Ranges())
 
-	dec, start, err := reg.OpenAt(t.Context(), item, 3*time.Second)
+	dec, start, err := open.New(reg, nil).OpenAt(t.Context(), item, 3*time.Second)
 	require.NoError(t, err)
 	assert.Equal(t, 3*time.Second, start)
 	assert.InDelta(t, 1, played(t, dec).Seconds(), 0.15)
@@ -175,9 +176,9 @@ func TestOpenAAC(t *testing.T) {
 	}
 
 	reg, item := registered(src, soundcloudtest.OnlyAAC)
-	reg.UseFFmpeg(ff)
+	reg.UseFFmpeg(ff != nil)
 
-	dec, err := reg.Open(t.Context(), item)
+	dec, err := open.New(reg, ff).Open(t.Context(), item)
 	require.NoError(t, err)
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.15)
 }

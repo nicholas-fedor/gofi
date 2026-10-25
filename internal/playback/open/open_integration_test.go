@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package sources_test
+package open_test
 
 import (
 	"context"
@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 )
@@ -36,15 +37,15 @@ func (failingSource) Open(context.Context, string) (*media.Stream, error) {
 func fixture(t *testing.T, name string) string {
 	t.Helper()
 
-	path, err := filepath.Abs(filepath.Join("..", "audio", "testdata", name))
+	path, err := filepath.Abs(filepath.Join("..", "..", "audio", "testdata", name))
 	require.NoError(t, err)
 
 	return path
 }
 
-// TestRegistryOpen covers resolving an item to its registered source and decoding it, and the
+// TestOpenerOpen covers resolving an item to its registered source and decoding it, and the
 // errors for an unknown source, a failing source, undecodable data and an unsupported codec.
-func TestRegistryOpen(t *testing.T) {
+func TestOpenerOpen(t *testing.T) {
 	t.Parallel()
 
 	reg := sources.NewRegistry()
@@ -54,7 +55,7 @@ func TestRegistryOpen(t *testing.T) {
 	t.Run("decodes a local file", func(t *testing.T) {
 		t.Parallel()
 
-		dec, err := reg.Open(t.Context(), new(local.Item(fixture(t, "s16-44k-stereo.flac"))))
+		dec, err := open.New(reg, nil).Open(t.Context(), new(local.Item(fixture(t, "s16-44k-stereo.flac"))))
 		require.NoError(t, err)
 
 		defer dec.Stream.Close()
@@ -66,36 +67,36 @@ func TestRegistryOpen(t *testing.T) {
 	t.Run("unknown source", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), &playback.Item{Source: "nowhere", Ref: "x"})
+		_, err := open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "nowhere", Ref: "x"})
 		require.ErrorIs(t, err, sources.ErrUnknownSource)
 	})
 
 	t.Run("source error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+		_, err := open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
 		require.ErrorIs(t, err, errOffline)
 	})
 
 	t.Run("decode error", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), new(local.Item(fixture(t, "not-audio.mp3"))))
+		_, err := open.New(reg, nil).Open(t.Context(), new(local.Item(fixture(t, "not-audio.mp3"))))
 		require.Error(t, err)
 	})
 
 	t.Run("unsupported codec", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := reg.Open(t.Context(), new(local.Item(fixture(t, "generate.sh"))))
+		_, err := open.New(reg, nil).Open(t.Context(), new(local.Item(fixture(t, "generate.sh"))))
 		require.ErrorIs(t, err, decode.ErrUnsupportedCodec)
 	})
 }
 
-// TestRegistryRegisterWhileOpening covers a source registering while items open, as a server
+// TestOpenerRegisterWhileOpening covers a source registering while items open, as a server
 // the user adds while gofi plays does, which the race detector checks, and the new source
 // opening once it is registered.
-func TestRegistryRegisterWhileOpening(t *testing.T) {
+func TestOpenerRegisterWhileOpening(t *testing.T) {
 	t.Parallel()
 
 	reg := sources.NewRegistry()
@@ -105,7 +106,7 @@ func TestRegistryRegisterWhileOpening(t *testing.T) {
 		defer close(done)
 
 		for range 100 {
-			_, _ = reg.Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+			_, _ = open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
 		}
 	}()
 
@@ -115,13 +116,13 @@ func TestRegistryRegisterWhileOpening(t *testing.T) {
 
 	<-done
 
-	_, err := reg.Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
+	_, err := open.New(reg, nil).Open(t.Context(), &playback.Item{Source: "remote", Ref: "x"})
 	require.ErrorIs(t, err, errOffline)
 }
 
-// TestRegistryOpenFFmpeg covers a format only ffmpeg decodes opening through ffmpeg once the
+// TestOpenerOpenFFmpeg covers a format only ffmpeg decodes opening through ffmpeg once the
 // registry has it, and failing with a clear error before.
-func TestRegistryOpenFFmpeg(t *testing.T) {
+func TestOpenerOpenFFmpeg(t *testing.T) {
 	t.Parallel()
 
 	item := local.Item(fixture(t, "aac-44k.m4a"))
@@ -129,7 +130,7 @@ func TestRegistryOpenFFmpeg(t *testing.T) {
 	registry := sources.NewRegistry()
 	registry.Register(sources.LocalKey, &local.Source{})
 
-	_, err := registry.Open(t.Context(), &item)
+	_, err := open.New(registry, nil).Open(t.Context(), &item)
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 
 	ff, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate)
@@ -137,9 +138,7 @@ func TestRegistryOpenFFmpeg(t *testing.T) {
 		t.Skip("ffmpeg is not installed")
 	}
 
-	registry.UseFFmpeg(ff)
-
-	decoded, err := registry.Open(t.Context(), &item)
+	decoded, err := open.New(registry, ff).Open(t.Context(), &item)
 	require.NoError(t, err)
 	assert.True(t, decoded.Seekable)
 	require.NoError(t, decoded.Stream.Close())

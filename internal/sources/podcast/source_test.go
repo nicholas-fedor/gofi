@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -179,9 +180,9 @@ func TestRegistryResume(t *testing.T) {
 	registry.Register(sources.PodcastKey, source)
 
 	item := playback.Item{Source: sources.PodcastKey, Ref: podcasts.Ref(episodes["Ranged"].ID), Title: "Ranged"}
-	require.True(t, registry.CanOpenAt(&item))
+	require.True(t, open.New(registry, nil).CanOpenAt(&item))
 
-	dec, start, err := registry.OpenAt(t.Context(), &item, 12*time.Second)
+	dec, start, err := open.New(registry, nil).OpenAt(t.Context(), &item, 12*time.Second)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })

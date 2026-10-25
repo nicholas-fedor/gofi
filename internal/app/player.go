@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
@@ -262,11 +263,11 @@ func openController(
 	ff, err := ffmpeg.Find(ctx, engine.DecodeRate())
 	if err != nil {
 		ff = nil
-	} else {
-		srcs.registry.UseFFmpeg(ff)
 	}
 
-	ctrl := playback.New(sink, engine, srcs.registry, playback.Options{
+	srcs.registry.UseFFmpeg(ff != nil)
+
+	ctrl := playback.New(sink, engine, open.New(srcs.registry, ff), playback.Options{
 		Rand: nil, Tick: 0, Gain: gain, Resumer: srcs.pods,
 	})
 

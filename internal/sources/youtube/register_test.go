@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -66,7 +67,7 @@ func TestRegisterWithoutYtdlp(t *testing.T) {
 	assert.Equal(t, accounts.StatusOffline, accounts.StatusOf(conns[0].Err))
 	assert.Contains(t, logged.String(), "YouTube is off")
 
-	_, err := registry.Open(t.Context(), &playback.Item{Source: conns[0].Acct.Key(), Ref: "dQw4w9WgXcQ"})
+	_, err := open.New(registry, nil).Open(t.Context(), &playback.Item{Source: conns[0].Acct.Key(), Ref: "dQw4w9WgXcQ"})
 	require.ErrorIs(t, err, sources.ErrUnknownSource)
 }
 

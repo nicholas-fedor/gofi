@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -107,7 +108,7 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	ctrl := playback.New(sink, engine, registry, playback.Options{})
+	ctrl := playback.New(sink, engine, open.New(registry, nil), playback.Options{})
 
 	var (
 		wg     sync.WaitGroup

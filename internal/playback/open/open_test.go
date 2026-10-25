@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package sources
+package open
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // warmingSource is a source that knows which of its items cannot play, as the YouTube source
@@ -22,7 +23,7 @@ type warmingSource struct {
 }
 
 // The warming source warms and knows its unavailable items.
-var _ Warmer = warmingSource{}
+var _ sources.Warmer = warmingSource{}
 
 // Warm readies nothing.
 //
@@ -43,13 +44,13 @@ func (s warmingSource) Unavailable(ref string) bool {
 	return s.gone[ref]
 }
 
-// TestRegistryUnavailable covers the registry telling the controller which items to pass over:
+// TestOpenerUnavailable covers the registry telling the controller which items to pass over:
 // an item a warming source knows is unavailable, one it can play, an item of a source that
 // knows nothing of its items, and one of no source.
-func TestRegistryUnavailable(t *testing.T) {
+func TestOpenerUnavailable(t *testing.T) {
 	t.Parallel()
 
-	reg := NewRegistry()
+	reg := sources.NewRegistry()
 	reg.Register("youtube", warmingSource{plainSource: plainSource{}, gone: map[string]bool{"removed": true}})
 	reg.Register("local", plainSource{})
 
@@ -69,7 +70,7 @@ func TestRegistryUnavailable(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tc.want, reg.Unavailable(&tc.item))
+			assert.Equal(t, tc.want, New(reg, nil).Unavailable(&tc.item))
 		})
 	}
 }

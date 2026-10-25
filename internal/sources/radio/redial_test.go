@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -260,7 +261,7 @@ func TestStationDropsAndRecovers(t *testing.T) {
 	registry := sources.NewRegistry()
 	registry.Register(sources.RadioKey, source)
 
-	dec, err := registry.Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
+	dec, err := open.New(registry, nil).Open(t.Context(), &playback.Item{Source: sources.RadioKey, Ref: server.URL + "/live"})
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })

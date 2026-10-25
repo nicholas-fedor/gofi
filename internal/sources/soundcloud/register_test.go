@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -63,7 +64,7 @@ func TestRegister(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 5, page.Total)
 
-	_, err = registry.Open(ctx, &playback.Item{Source: added.Key(), Ref: ""})
+	_, err = open.New(registry, nil).Open(ctx, &playback.Item{Source: added.Key(), Ref: ""})
 	require.NotErrorIs(t, err, sources.ErrUnknownSource)
 
 	down := Register(ctx, db, sources.NewRegistry(), nil, fake.Client(), "", &log)

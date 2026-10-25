@@ -5,8 +5,6 @@ package sources
 
 import (
 	"context"
-
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Warmer is a source whose items take a while to start, such as a YouTube video that yt-dlp
@@ -14,6 +12,8 @@ import (
 // likely to play. A warm plays nothing and keeps nothing on disk. It also learns which items the
 // source cannot play at all, which it reports from then on, so a list can show them and skip
 // them without asking the source again.
+//
+//nolint:iface // Warmer is a plug-in contract. Its implementers and consumers live in other packages.
 type Warmer interface {
 	// Warm readies ref so a later open starts sooner. Warms of the same ref at the same time
 	// share one run, and a source bounds how many run at once.
@@ -34,23 +34,4 @@ type Warmer interface {
 	// Returns:
 	//   - bool: whether the item is known to be unavailable.
 	Unavailable(ref string) bool
-}
-
-// Unavailable reports whether item's source found it cannot play, as a [Warmer] reports it, so
-// the controller passes over it. It sends no request.
-//
-// Parameters:
-//   - item: the item.
-//
-// Returns:
-//   - bool: whether the item's source is a Warmer that knows the item is unavailable.
-func (r *Registry) Unavailable(item *playback.Item) bool {
-	src, _, err := r.lookup(item.Source)
-	if err != nil {
-		return false
-	}
-
-	warmer, ok := src.(Warmer)
-
-	return ok && warmer.Unavailable(item.Ref)
 }
