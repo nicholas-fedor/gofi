@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package resample
 
 import (
 	"math"
@@ -159,7 +159,7 @@ func TestResamplerStopband(t *testing.T) {
 
 			src := &tones{freqs: tc.freqs, rate: from, amp: 0.2, at: 0, left: frames}
 			in := rms(drainAll(&tones{freqs: tc.freqs, rate: from, amp: 0.2, at: 0, left: frames}, 4096), 0)
-			out := rms(drainAll(newResampler(from, tc.to, src), 4096), 500)
+			out := rms(drainAll(New(from, tc.to, src), 4096), 500)
 
 			assert.Less(t, 20*math.Log10(out/in), -80.0, "the ultrasonic band folds back")
 		})
@@ -188,7 +188,7 @@ func TestResamplerPassband(t *testing.T) {
 
 			frames := int(tc.from) / 2
 			src := &tones{freqs: []float64{tc.freq}, rate: float64(tc.from), amp: 0.5, at: 0, left: frames}
-			out := rms(drainAll(newResampler(tc.from, tc.to, src), 4096), 1000)
+			out := rms(drainAll(New(tc.from, tc.to, src), 4096), 1000)
 
 			assert.InDelta(t, 0, 20*math.Log10(out/(0.5/math.Sqrt2)), 0.01, "the wave keeps its level")
 		})
@@ -214,12 +214,12 @@ func TestResamplerLength(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			whole := drainAll(newResampler(tc.from, tc.to, &noise{seed: 7, left: tc.frames}), 4096)
+			whole := drainAll(New(tc.from, tc.to, &noise{seed: 7, left: tc.frames}), 4096)
 			want := math.Ceil(float64(tc.frames) * float64(tc.to) / float64(tc.from))
 			assert.InDelta(t, want, len(whole), 1)
 
 			for _, read := range []int{1, 333} {
-				assert.Equal(t, whole, drainAll(newResampler(tc.from, tc.to, &noise{seed: 7, left: tc.frames}), read))
+				assert.Equal(t, whole, drainAll(New(tc.from, tc.to, &noise{seed: 7, left: tc.frames}), read))
 			}
 		})
 	}
@@ -242,7 +242,7 @@ func TestResamplerKeepsLevelAtEdges(t *testing.T) {
 	}), 64)
 	require.Len(t, level, 5_000)
 
-	out := drainAll(newResampler(96_000, 44_100, beep.StreamerFunc(func(samples [][2]float64) (int, bool) {
+	out := drainAll(New(96_000, 44_100, beep.StreamerFunc(func(samples [][2]float64) (int, bool) {
 		n := copy(samples, level)
 		level = level[n:]
 
@@ -266,7 +266,7 @@ func TestBesselI0(t *testing.T) {
 // TestResamplerStreamAllocs covers streaming without allocating, as the audio goroutine needs.
 // testing.AllocsPerRun refuses a parallel test, so it runs alone.
 func TestResamplerStreamAllocs(t *testing.T) {
-	resampled := newResampler(192_000, 44_100, &noise{seed: 1, left: math.MaxInt})
+	resampled := New(192_000, 44_100, &noise{seed: 1, left: math.MaxInt})
 	buf := make([][2]float64, 4096)
 
 	assert.Zero(t, testing.AllocsPerRun(20, func() { resampled.Stream(buf) }))

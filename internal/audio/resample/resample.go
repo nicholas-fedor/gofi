@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package resample
 
 import (
 	"math"
@@ -9,7 +9,7 @@ import (
 	"github.com/gopxl/beep/v2"
 )
 
-// resampler converts a stream from one sample rate to another through a band-limited filter: a
+// Stream converts a stream from one sample rate to another through a band-limited filter: a
 // sinc low-pass shaped by a Kaiser window, whose cutoff sits just below half the lower of the two
 // rates. Converting down, the filter removes what lies above the new rate's Nyquist frequency
 // before it could fold back into the audible band, such as the ultrasonic noise of high
@@ -19,7 +19,7 @@ import (
 // same weights. The weights come from a table of the filter, read between its entries. The
 // stream is mirrored at its start and its end, so a track played gaplessly into the next keeps
 // its level up to its last frame. It allocates nothing as it streams.
-type resampler struct {
+type Stream struct {
 	// src is the stream at its own rate.
 	src beep.Streamer
 	// filter is the filter the frames are made with.
@@ -75,7 +75,7 @@ const (
 	resampleSpareTaps = 2
 )
 
-// newResampler returns src converted from rate from to rate to.
+// New returns src converted from rate from to rate to.
 //
 // Parameters:
 //   - from: src's rate.
@@ -83,13 +83,13 @@ const (
 //   - src: the stream.
 //
 // Returns:
-//   - *resampler: the converted stream.
-func newResampler(from, to beep.SampleRate, src beep.Streamer) *resampler {
+//   - *Stream: the converted stream.
+func New(from, to beep.SampleRate, src beep.Streamer) *Stream {
 	filter := newSincFilter(min(1, float64(to)/float64(from)))
 	// Two blocks hold a whole window whichever way the blocks fall around it.
 	block := max(resampleBlock, resampleBlocks*(filter.reach+1))
 
-	return &resampler{
+	return &Stream{
 		src:    src,
 		filter: filter,
 		buf:    make([][2]float64, resampleBlocks*block),
@@ -178,7 +178,7 @@ func besselI0(x float64) float64 {
 //
 // Returns:
 //   - error: the failure, or nil.
-func (r *resampler) Err() error {
+func (r *Stream) Err() error {
 	return r.src.Err() //nolint:wrapcheck // The source's failure passes through as it is.
 }
 
@@ -190,7 +190,7 @@ func (r *resampler) Err() error {
 // Returns:
 //   - int: how many frames were filled.
 //   - bool: false once the source has ended and every frame from it was made.
-func (r *resampler) Stream(samples [][2]float64) (int, bool) {
+func (r *Stream) Stream(samples [][2]float64) (int, bool) {
 	for i := range samples {
 		want := r.pos * r.ratio
 		at := int(want)
@@ -212,7 +212,7 @@ func (r *resampler) Stream(samples [][2]float64) (int, bool) {
 
 // fill moves the latest block back and reads the next one from the source. Frames before the
 // stream's start mirror its first frames, and frames past its end mirror its last.
-func (r *resampler) fill() {
+func (r *Stream) fill() {
 	copy(r.buf, r.buf[r.block:])
 
 	cur := r.buf[r.block:]
@@ -241,7 +241,7 @@ func (r *resampler) fill() {
 //
 // Parameters:
 //   - read: how many frames the first block holds.
-func (r *resampler) mirrorStart(read int) {
+func (r *Stream) mirrorStart(read int) {
 	for i := 1; i <= r.block; i++ {
 		frame := [2]float64{}
 		if i < read {
@@ -260,7 +260,7 @@ func (r *resampler) mirrorStart(read int) {
 //
 // Returns:
 //   - [2]float64: the frame.
-func (r *resampler) mirrored(x int) [2]float64 {
+func (r *Stream) mirrored(x int) [2]float64 {
 	last := r.end - 1
 	source := last - (x - last)
 	at := source - r.off + r.block
@@ -282,7 +282,7 @@ func (r *resampler) mirrored(x int) [2]float64 {
 //
 // Returns:
 //   - [2]float64: the frame.
-func (r *resampler) weigh(at int, frac float64) [2]float64 {
+func (r *Stream) weigh(at int, frac float64) [2]float64 {
 	filter := r.filter
 	center := at - r.off + r.block
 

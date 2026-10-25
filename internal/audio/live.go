@@ -14,6 +14,8 @@ import (
 
 	"github.com/gopxl/beep/v2"
 	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
 // Feed is one connection of a live stream: its decoder, and what stops the decoder's reads.
@@ -323,7 +325,7 @@ func (l *Live) streamer(dec *Decoded) beep.Streamer {
 		return dec.Stream
 	}
 
-	return newResampler(dec.Format.SampleRate, l.format.SampleRate, dec.Stream)
+	return resample.New(dec.Format.SampleRate, l.format.SampleRate, dec.Stream)
 }
 
 // use makes feed the connection Close ends, unless the stream is closing, in which case it

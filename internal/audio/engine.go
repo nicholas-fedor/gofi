@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/gopxl/beep/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
 // Track is an open track handed to the [Engine]. Its identity is the pointer.
@@ -371,5 +373,5 @@ func resampleTrack(track *Track) {
 		return
 	}
 
-	track.streamer = newResampler(from, beep.SampleRate(track.rate), decoder)
+	track.streamer = resample.New(from, beep.SampleRate(track.rate), decoder)
 }

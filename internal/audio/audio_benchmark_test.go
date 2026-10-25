@@ -13,6 +13,7 @@ import (
 	"github.com/gopxl/beep/v2"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -196,7 +197,7 @@ func BenchmarkResample(b *testing.B) {
 
 		b.Run(fmt.Sprintf("from=%d/to=%d", from, to), func(b *testing.B) {
 			track, _ := seqTrack(1, 1<<40, int(from))
-			resampled := newResampler(from, to, track.dec.Stream)
+			resampled := resample.New(from, to, track.dec.Stream)
 			samples := make([][2]float64, 4096)
 
 			b.SetBytes(int64(len(samples)) * bytesPerFrame)
