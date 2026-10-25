@@ -283,7 +283,7 @@ func song(status playback.Status, pos time.Duration) *playback.State {
 			Album: "Kind of Blue", Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 			Year: 1959, Duration: 0,
 		}}},
-		Stream:   playback.Stream{},
+		Stream:   media.Live{},
 		Version:  1,
 		Current:  7,
 		Position: pos,

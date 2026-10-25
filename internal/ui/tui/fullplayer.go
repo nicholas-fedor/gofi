@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -185,7 +186,7 @@ func drawFormat(cv *canvas.Canvas, least, end, row int, st *playback.State, pal 
 //     known.
 func trackFormat(st *playback.State) string {
 	item, ok := st.NowPlaying()
-	if !ok || item.Source == sources.RadioKey || st.Stream != (playback.Stream{}) {
+	if !ok || item.Source == sources.RadioKey || st.Stream != (media.Live{}) {
 		return ""
 	}
 

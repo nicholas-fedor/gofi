@@ -51,8 +51,8 @@ type State struct {
 	// callers must not modify it.
 	Queue []Entry
 	// Stream is what the current entry's live stream said about itself when it opened, or the
-	// zero Stream when the current entry is not a live stream or its stream has not said.
-	Stream Stream
+	// zero Live when the current entry is not a live stream or its stream has not said.
+	Stream media.Live
 	// Gain is the ReplayGain applied to the entry being heard, or no gain when nothing plays.
 	// While the entry opens, it is the gain the entry plays at once it opens.
 	Gain AppliedGain

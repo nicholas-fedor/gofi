@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,7 +51,7 @@ func (_m *MockPlayer) EXPECT() *MockPlayer_Expecter {
 }
 
 // SetStream provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) SetStream(ctx context.Context, source string, ref string, stream playback.Stream) error {
+func (_mock *MockPlayer) SetStream(ctx context.Context, source string, ref string, stream media.Live) error {
 	ret := _mock.Called(ctx, source, ref, stream)
 
 	if len(ret) == 0 {
@@ -59,7 +59,7 @@ func (_mock *MockPlayer) SetStream(ctx context.Context, source string, ref strin
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, playback.Stream) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, media.Live) error); ok {
 		r0 = returnFunc(ctx, source, ref, stream)
 	} else {
 		r0 = ret.Error(0)
@@ -76,12 +76,12 @@ type MockPlayer_SetStream_Call struct {
 //   - ctx context.Context
 //   - source string
 //   - ref string
-//   - stream playback.Stream
+//   - stream media.Live
 func (_e *MockPlayer_Expecter) SetStream(ctx any, source any, ref any, stream any) *MockPlayer_SetStream_Call {
 	return &MockPlayer_SetStream_Call{Call: _e.mock.On("SetStream", ctx, source, ref, stream)}
 }
 
-func (_c *MockPlayer_SetStream_Call) Run(run func(ctx context.Context, source string, ref string, stream playback.Stream)) *MockPlayer_SetStream_Call {
+func (_c *MockPlayer_SetStream_Call) Run(run func(ctx context.Context, source string, ref string, stream media.Live)) *MockPlayer_SetStream_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -95,9 +95,9 @@ func (_c *MockPlayer_SetStream_Call) Run(run func(ctx context.Context, source st
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 playback.Stream
+		var arg3 media.Live
 		if args[3] != nil {
-			arg3 = args[3].(playback.Stream)
+			arg3 = args[3].(media.Live)
 		}
 		run(
 			arg0,
@@ -114,7 +114,7 @@ func (_c *MockPlayer_SetStream_Call) Return(err error) *MockPlayer_SetStream_Cal
 	return _c
 }
 
-func (_c *MockPlayer_SetStream_Call) RunAndReturn(run func(ctx context.Context, source string, ref string, stream playback.Stream) error) *MockPlayer_SetStream_Call {
+func (_c *MockPlayer_SetStream_Call) RunAndReturn(run func(ctx context.Context, source string, ref string, stream media.Live) error) *MockPlayer_SetStream_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestEncoding covers the format line: the codec as the boards case it, the bit depth, the
@@ -56,19 +55,19 @@ func TestStreamEncoding(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		stream playback.Stream
+		stream media.Live
 		want   string
 	}{
-		{"board", playback.Stream{Format: media.Format{Codec: "MP3", Bitrate: 128}, ICY: true}, "MP3 · 128 kbps · ICY"},
+		{"board", media.Live{Format: media.Format{Codec: "MP3", Bitrate: 128}, ICY: true}, "MP3 · 128 kbps · ICY"},
 		{
 			"variable",
-			playback.Stream{Format: media.Format{Codec: "FLAC", Bitrate: 900}, Variable: true, ICY: true},
+			media.Live{Format: media.Format{Codec: "FLAC", Bitrate: 900}, Variable: true, ICY: true},
 			"FLAC · ~900 kbps · ICY",
 		},
-		{"no metadata", playback.Stream{Format: media.Format{Codec: "AAC", Bitrate: 1411}}, "AAC · 1,411 kbps"},
-		{"metadata only", playback.Stream{ICY: true}, "ICY"},
-		{"variable without bitrate", playback.Stream{Format: media.Format{Codec: "FLAC"}, Variable: true}, "FLAC"},
-		{"nothing", playback.Stream{}, ""},
+		{"no metadata", media.Live{Format: media.Format{Codec: "AAC", Bitrate: 1411}}, "AAC · 1,411 kbps"},
+		{"metadata only", media.Live{ICY: true}, "ICY"},
+		{"variable without bitrate", media.Live{Format: media.Format{Codec: "FLAC"}, Variable: true}, "FLAC"},
+		{"nothing", media.Live{}, ""},
 	}
 
 	for _, tt := range tests {

@@ -58,7 +58,7 @@ func benchItems(n int) []Item {
 func benchController(n int) *Controller {
 	c := &Controller{
 		queue:   newQueue(rand.New(rand.NewPCG(1, 2))),
-		streams: make(map[string]Stream),
+		streams: make(map[string]media.Live),
 		state:   startState(),
 	}
 

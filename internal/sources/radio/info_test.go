@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestStreamInfo covers reading every header a station sends, a lossless stream's bitrate
@@ -28,7 +27,7 @@ func TestStreamInfo(t *testing.T) {
 	header.Set("Icy-Description", "A nicely chilled plate of ambient beats and grooves.")
 	header.Set("Icy-Br", "128")
 
-	assert.Equal(t, playback.Stream{
+	assert.Equal(t, media.Live{
 		Name:        "SomaFM: Groove Salad",
 		Genre:       "Ambient Chill",
 		Description: "A nicely chilled plate of ambient beats and grooves.",
@@ -37,7 +36,7 @@ func TestStreamInfo(t *testing.T) {
 		ICY:         true,
 	}, streamInfo(header, "station.mp3", 16000))
 
-	assert.Equal(t, playback.Stream{
+	assert.Equal(t, media.Live{
 		Name: "", Genre: "", Description: "",
 		Format:   media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Variable: true,

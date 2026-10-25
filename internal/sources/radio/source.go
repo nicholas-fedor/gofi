@@ -13,10 +13,10 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -44,7 +44,7 @@ type connection struct {
 	// ahead reads the audio ahead.
 	ahead *readahead.Reader
 	// info is what the station says about its stream.
-	info playback.Stream
+	info media.Live
 }
 
 // stream is a station's audio with its metadata stripped, closed through the response body.

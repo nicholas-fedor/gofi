@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
@@ -19,7 +20,7 @@ import (
 // Player takes what a station's stream says about itself into the playback state.
 type Player interface {
 	// SetStream records what the stream of source's item ref said about itself.
-	SetStream(ctx context.Context, source, ref string, stream playback.Stream) error
+	SetStream(ctx context.Context, source, ref string, stream media.Live) error
 }
 
 // The playback controller shows what each stream says.
@@ -37,7 +38,7 @@ var _ Player = (*playback.Controller)(nil)
 //
 // Returns:
 //   - error: the write failure.
-func Fill(ctx context.Context, db *store.Store, rawURL string, stream playback.Stream) error {
+func Fill(ctx context.Context, db *store.Store, rawURL string, stream media.Live) error {
 	// Whether the bitrate varies follows from the codec, so it is known only with the codec.
 	var variable any
 

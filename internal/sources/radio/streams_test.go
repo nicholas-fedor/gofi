@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // mp3Stream returns a report of an MP3 stream at kbps.
@@ -21,9 +20,9 @@ import (
 //   - kbps: the bitrate.
 //
 // Returns:
-//   - playback.Stream: the report.
-func mp3Stream(kbps int) playback.Stream {
-	return playback.Stream{
+//   - media.Live: the report.
+func mp3Stream(kbps int) media.Live {
+	return media.Live{
 		Name: "", Genre: "", Description: "", Variable: false, ICY: true,
 		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: kbps},
 	}

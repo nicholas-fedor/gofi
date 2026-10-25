@@ -27,9 +27,9 @@ const (
 // radioScreenStream returns what the board's station says about its stream.
 //
 // Returns:
-//   - playback.Stream: SomaFM Groove Salad's MP3 stream at 128 kbps with ICY metadata.
-func radioScreenStream() playback.Stream {
-	return playback.Stream{
+//   - media.Live: SomaFM Groove Salad's MP3 stream at 128 kbps with ICY metadata.
+func radioScreenStream() media.Live {
+	return media.Live{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
 		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,

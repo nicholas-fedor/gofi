@@ -130,7 +130,7 @@ func TestNowPlayingFormat(t *testing.T) {
 	server.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
 	station.Queue[5].Item.Source = sources.RadioKey
 	station.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
-	live.Stream = playback.Stream{
+	live.Stream = media.Live{
 		Name: "SomaFM", Genre: "", Description: "", Variable: false, ICY: true,
 		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	}

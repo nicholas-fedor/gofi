@@ -25,7 +25,7 @@ import (
 const grooveURL = "https://ice.somafm.com/groovesalad-128-mp3"
 
 // grooveReport is what the Groove Salad stream says about itself.
-var grooveReport = playback.Stream{
+var grooveReport = media.Live{
 	Name:        "SomaFM: Groove Salad",
 	Genre:       "Ambient Chill",
 	Description: "Ambient beats & grooves",
@@ -85,7 +85,7 @@ func TestFillUnknownStaysUnknown(t *testing.T) {
 	_, err := Add(ctx, db, "Paradise", "https://radio.example/flac")
 	require.NoError(t, err)
 
-	silent := playback.Stream{
+	silent := media.Live{
 		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
 		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: -5},
 	}
@@ -148,7 +148,7 @@ func TestForwardStreams(t *testing.T) {
 
 	player := mocks.NewMockPlayer(t)
 	player.EXPECT().SetStream(mock.Anything, sources.RadioKey, grooveURL, grooveReport).
-		RunAndReturn(func(ctx context.Context, _, _ string, _ playback.Stream) error {
+		RunAndReturn(func(ctx context.Context, _, _ string, _ media.Live) error {
 			// ForwardStreams calls the player on the test's own goroutine, so require may stop it.
 			station, findErr := Find(ctx, db, "Groove Salad")
 			require.NoError(t, findErr)

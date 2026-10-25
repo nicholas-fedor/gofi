@@ -23,9 +23,9 @@ import (
 // stream at 128 kbps with ICY metadata.
 //
 // Returns:
-//   - playback.Stream: the stream.
-func stationStream() playback.Stream {
-	return playback.Stream{
+//   - media.Live: the stream.
+func stationStream() media.Live {
+	return media.Live{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
 		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
@@ -80,7 +80,7 @@ func TestLiveStream(t *testing.T) {
 	assert.Equal(t, stationStream(), stream)
 
 	quiet := stationState()
-	quiet.Stream = playback.Stream{Description: "Ambient beats & grooves"}
+	quiet.Stream = media.Live{Description: "Ambient beats & grooves"}
 	quiet.Queue[len(quiet.Queue)-1].Item.Format = media.Format{Codec: "AAC", Bitrate: 64}
 
 	stream, ok = liveStream(&quiet)
@@ -92,7 +92,7 @@ func TestLiveStream(t *testing.T) {
 
 	stream, ok = liveStream(&track)
 	assert.False(t, ok)
-	assert.Equal(t, playback.Stream{}, stream)
+	assert.Equal(t, media.Live{}, stream)
 }
 
 // TestDrawLiveRow covers the live row in narrower spans: the format left out where it does not

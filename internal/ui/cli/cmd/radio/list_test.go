@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 )
 
@@ -36,11 +35,11 @@ func TestListStations(t *testing.T) {
 		&radioflags.AddFlags{}))
 
 	sess := openSession(t, data)
-	require.NoError(t, stations.Fill(ctx, sess.Store, "https://ice.somafm.com/groovesalad-128-mp3", playback.Stream{
+	require.NoError(t, stations.Fill(ctx, sess.Store, "https://ice.somafm.com/groovesalad-128-mp3", media.Live{
 		Name: "", Genre: "Chill", Description: "", Variable: false, ICY: true,
 		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	}))
-	require.NoError(t, stations.Fill(ctx, sess.Store, "https://radio.example/flac", playback.Stream{
+	require.NoError(t, stations.Fill(ctx, sess.Store, "https://radio.example/flac", media.Live{
 		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
 		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900},
 	}))

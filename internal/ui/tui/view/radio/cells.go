@@ -156,7 +156,7 @@ func decoderText(decoder audio.Decoder) string {
 // Returns:
 //   - string: the codec and the bitrate, either one alone when the other is not known, or ""
 //     when neither is.
-func streamFormat(stream *playback.Stream) string {
+func streamFormat(stream *media.Live) string {
 	var parts []string
 
 	if stream.Format.Codec != "" {
@@ -182,9 +182,9 @@ func streamFormat(stream *playback.Stream) string {
 //   - station: the station.
 //
 // Returns:
-//   - playback.Stream: the station's genre, codec, bitrate and whether its bitrate varies.
-func stationStream(station *Station) playback.Stream {
-	return playback.Stream{
+//   - media.Live: the station's genre, codec, bitrate and whether its bitrate varies.
+func stationStream(station *Station) media.Live {
+	return media.Live{
 		Name: station.Name, Genre: station.Genre, Description: "",
 		Format:   media.Format{Codec: station.Codec, BitDepth: 0, SampleRate: 0, Bitrate: station.Kbps},
 		Variable: station.Variable, ICY: false,

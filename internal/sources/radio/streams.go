@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Streams passes what each station says about its stream when it opens, from the source to
@@ -32,7 +32,7 @@ type streamReport struct {
 	// ref is the station's stream URL.
 	ref string
 	// stream is what the station said.
-	stream playback.Stream
+	stream media.Live
 }
 
 // NewStreams returns an empty report box.
@@ -50,13 +50,13 @@ func NewStreams() *Streams {
 //
 // Returns:
 //   - string: the station's stream URL.
-//   - playback.Stream: what the station said.
+//   - media.Live: what the station said.
 //   - bool: false when ctx ended first.
-func (s *Streams) Next(ctx context.Context) (string, playback.Stream, bool) {
+func (s *Streams) Next(ctx context.Context) (string, media.Live, bool) {
 	for {
 		select {
 		case <-ctx.Done():
-			return "", playback.Stream{}, false
+			return "", media.Live{}, false
 		case <-s.signal:
 		}
 
@@ -72,7 +72,7 @@ func (s *Streams) Next(ctx context.Context) (string, playback.Stream, bool) {
 // Parameters:
 //   - ref: the station's stream URL.
 //   - stream: what the station said.
-func (s *Streams) Set(ref string, stream playback.Stream) {
+func (s *Streams) Set(ref string, stream media.Live) {
 	s.mu.Lock()
 
 	i := slices.IndexFunc(s.pending, func(report streamReport) bool { return report.ref == ref })
@@ -97,7 +97,7 @@ func (s *Streams) take() (streamReport, bool) {
 	defer s.mu.Unlock()
 
 	if len(s.pending) == 0 {
-		return streamReport{ref: "", stream: playback.Stream{}}, false
+		return streamReport{ref: "", stream: media.Live{}}, false
 	}
 
 	report := s.pending[0]

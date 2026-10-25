@@ -9,7 +9,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Format text, from the album detail, Now playing, Radio and 200x50 boards.
@@ -52,7 +51,7 @@ func Encoding(encoding media.Format) string {
 // Returns:
 //   - string: the known parts joined by separator, with ICY last when the stream sends ICY
 //     metadata, or "" when none is known.
-func StreamEncoding(stream *playback.Stream) string {
+func StreamEncoding(stream *media.Live) string {
 	mark := ""
 	if stream.Variable {
 		mark = VariableMark

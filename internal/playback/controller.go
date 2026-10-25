@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Opener opens a queue item for decoding.
@@ -76,7 +77,7 @@ type Controller struct {
 	unsubs   chan *subscriber
 	// streams holds what each live stream said about itself when it opened, by streamKey, for
 	// the streams queue entries still play.
-	streams map[string]Stream
+	streams map[string]media.Live
 	// titles holds the latest title each live stream reported, by streamKey, for the streams
 	// queue entries still play.
 	titles map[string]string
@@ -178,7 +179,7 @@ func New(sink audio.Sink, engine *audio.Engine, opener Opener, opts Options) *Co
 		failures:  make(map[uint64]error),
 		ended:     nil,
 		subs:      nil,
-		streams:   make(map[string]Stream),
+		streams:   make(map[string]media.Live),
 		titles:    make(map[string]string),
 		cancels:   make(map[*audio.Track]context.CancelFunc),
 		state:     startState(),
@@ -391,7 +392,7 @@ func (c *Controller) snapshot() State {
 	st.Shuffle = c.queue.shuffle
 	st.OutputRate = c.engine.Rate()
 	st.StreamTitle = ""
-	st.Stream = Stream{}
+	st.Stream = media.Live{}
 
 	if entry, ok := c.queue.entry(st.Current); ok {
 		key := streamKey(entry.Item.Source, entry.Item.Ref)
@@ -417,7 +418,7 @@ func startState() State {
 	return State{
 		Err:          nil,
 		StreamTitle:  "",
-		Stream:       Stream{},
+		Stream:       media.Live{},
 		Gain:         AppliedGain{DB: 0, Peak: 0, Source: GainNone, Limited: false},
 		Queue:        nil,
 		Version:      0,

@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // describedStation serves an MP3 stream whose response says everything a station can say about
@@ -175,12 +174,12 @@ func TestOpenReportsStream(t *testing.T) {
 		// server is the station.
 		server *httptest.Server
 		// want is the report.
-		want playback.Stream
+		want media.Live
 	}{
 		{
 			name:   "every header",
 			server: describedStation(t, audio),
-			want: playback.Stream{
+			want: media.Live{
 				Name: "SomaFM: Groove Salad", Genre: "Ambient Chill", Description: "Ambient beats & grooves",
 				Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 				Variable: false, ICY: true,
@@ -189,7 +188,7 @@ func TestOpenReportsStream(t *testing.T) {
 		{
 			name:   "no headers",
 			server: silentStation(t, audio),
-			want: playback.Stream{
+			want: media.Live{
 				Name: "", Genre: "", Description: "",
 				Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 				Variable: false, ICY: false,

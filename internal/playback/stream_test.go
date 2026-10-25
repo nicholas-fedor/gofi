@@ -15,7 +15,7 @@ import (
 )
 
 // grooveSalad is what a station's stream says about itself.
-var grooveSalad = Stream{
+var grooveSalad = media.Live{
 	Name:        "SomaFM: Groove Salad",
 	Genre:       "Ambient",
 	Description: "Ambient beats & grooves",
@@ -63,7 +63,7 @@ func TestSetStream(t *testing.T) {
 	require.NoError(t, h.c.Play(ctx, items("station", "next"), 0))
 
 	before := h.settle(t)
-	assert.Equal(t, Stream{}, before.Stream, "nothing is known before the stream says")
+	assert.Equal(t, media.Live{}, before.Stream, "nothing is known before the stream says")
 
 	require.NoError(t, h.c.SetStream(ctx, "test", "station", grooveSalad))
 
@@ -71,7 +71,7 @@ func TestSetStream(t *testing.T) {
 	assert.Equal(t, grooveSalad, st.Stream)
 	assert.Greater(t, st.Version, before.Version, "taking the details publishes a snapshot")
 
-	lossless := Stream{
+	lossless := media.Live{
 		Name: "", Genre: "", Description: "", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Variable: true, ICY: false,
 	}
@@ -127,7 +127,7 @@ func TestSetStreamPrunes(t *testing.T) {
 	require.NoError(t, h.c.Next(ctx))
 
 	st := h.settle(t)
-	assert.Equal(t, Stream{}, st.Stream, "an entry that is not a live stream shows none")
+	assert.Equal(t, media.Live{}, st.Stream, "an entry that is not a live stream shows none")
 
 	station := st.Queue[0].ID
 	require.NoError(t, h.c.Remove(ctx, station))

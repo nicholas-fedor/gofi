@@ -37,12 +37,12 @@ const (
 //   - st: the playback state.
 //
 // Returns:
-//   - playback.Stream: the stream's details.
+//   - media.Live: the stream's details.
 //   - bool: whether a radio station is current.
-func liveStream(st *playback.State) (playback.Stream, bool) {
+func liveStream(st *playback.State) (media.Live, bool) {
 	item, ok := Station(st)
 	if !ok {
-		return playback.Stream{}, false
+		return media.Live{}, false
 	}
 
 	stream := st.Stream

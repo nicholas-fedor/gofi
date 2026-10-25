@@ -196,7 +196,7 @@ func TestDrawRadioStreamReport(t *testing.T) {
 	s := boardView(t, &st)
 	panel := designtest.RadioPanel()
 
-	st.Stream = playback.Stream{
+	st.Stream = media.Live{
 		Name: "", Genre: "", Description: "",
 		Format:   media.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 0, Bitrate: 1411},
 		Variable: true, ICY: true,

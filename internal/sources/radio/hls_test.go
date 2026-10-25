@@ -175,7 +175,7 @@ func TestOpenHLS(t *testing.T) {
 
 	_, info, ok := streams.Next(t.Context())
 	require.True(t, ok)
-	assert.Equal(t, playback.Stream{
+	assert.Equal(t, media.Live{
 		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, ICY: false,
 	}, info)
 

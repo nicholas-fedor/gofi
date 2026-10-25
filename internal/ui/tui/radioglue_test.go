@@ -369,11 +369,11 @@ func TestRadioRows(t *testing.T) {
 	paradise, err := stations.Add(t.Context(), db, "Radio Paradise", "https://rp.example/flac")
 	require.NoError(t, err)
 
-	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", playback.Stream{
+	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", media.Live{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
 		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
 	}))
-	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", playback.Stream{
+	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", media.Live{
 		Name: "", Genre: "", Description: "",
 		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
 	}))

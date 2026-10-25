@@ -278,7 +278,7 @@ func queue(status playback.Status, current uint64) *playback.State {
 	}
 
 	return &playback.State{
-		Err: nil, StreamTitle: "", Queue: entries, Stream: playback.Stream{}, Version: 1, Current: current,
+		Err: nil, StreamTitle: "", Queue: entries, Stream: media.Live{}, Version: 1, Current: current,
 		Position: 0, Duration: time.Minute, Volume: 1, Status: status, Repeat: playback.RepeatOff, Shuffle: false,
 	}
 }

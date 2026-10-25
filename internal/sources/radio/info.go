@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Limits on what a station says about itself.
@@ -33,9 +32,9 @@ const (
 //   - metaint: the icy-metaint value, or 0 when the station sends no ICY metadata.
 //
 // Returns:
-//   - playback.Stream: the stream's details, each its zero value when the station does not say.
-func streamInfo(header http.Header, name string, metaint int) playback.Stream {
-	return playback.Stream{
+//   - media.Live: the stream's details, each its zero value when the station does not say.
+func streamInfo(header http.Header, name string, metaint int) media.Live {
+	return media.Live{
 		Name:        CleanText(header.Get("Icy-Name")),
 		Genre:       CleanText(header.Get("Icy-Genre")),
 		Description: CleanText(header.Get("Icy-Description")),

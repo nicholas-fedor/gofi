@@ -250,7 +250,7 @@ func boardView(t *testing.T, st *playback.State) *State {
 //   - playback.State: the state.
 func reportingPlayback() playback.State {
 	st := designtest.RadioPlayback()
-	st.Stream = playback.Stream{
+	st.Stream = media.Live{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
 		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,

@@ -19,7 +19,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // markedFavorites marks the stations it holds as favorites, or fails every query with err.
@@ -74,7 +73,7 @@ func TestLibraryStations(t *testing.T) {
 	_, err = Add(t.Context(), db, "FIP", "https://fip.example/stream.mp3")
 	require.NoError(t, err)
 
-	require.NoError(t, Fill(t.Context(), db, "https://kexp.example/stream", playback.Stream{
+	require.NoError(t, Fill(t.Context(), db, "https://kexp.example/stream", media.Live{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
 		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
 	}))

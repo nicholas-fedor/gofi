@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
@@ -94,7 +95,7 @@ type State struct {
 	failed map[string]bool
 	// stream is what the current station's stream last said about itself. The stations load
 	// again when it changes, because the report fills the station's unknown details.
-	stream playback.Stream
+	stream media.Live
 	// pos is the cursor and the first visible row.
 	pos paging.Position
 	// rows is how many rows fit inside the panel, or 0 when not known yet.
@@ -135,7 +136,7 @@ const (
 func New(deps Deps) *State {
 	return &State{
 		deps: deps, err: nil, since: time.Time{}, seen: time.Time{}, title: streamKey{title: "", entry: 0},
-		stream: playback.Stream{}, stations: nil, failed: map[string]bool{}, pos: paging.Position{Cursor: 0, Offset: 0},
+		stream: media.Live{}, stations: nil, failed: map[string]bool{}, pos: paging.Position{Cursor: 0, Offset: 0},
 		rows: 0, loaded: false, streaming: false,
 	}
 }
@@ -183,7 +184,7 @@ func (s *State) Observe(st *playback.State) tea.Cmd {
 	if st.Stream != s.stream {
 		s.stream = st.Stream
 
-		if s.loaded && st.Stream != (playback.Stream{}) {
+		if s.loaded && st.Stream != (media.Live{}) {
 			reload = s.list()
 		}
 	}
