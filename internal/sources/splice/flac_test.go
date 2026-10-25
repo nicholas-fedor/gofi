@@ -186,7 +186,7 @@ func TestFLAC(t *testing.T) {
 			stream, err := Open(t.Context(), fake, tt.offset)
 			require.NoError(t, err)
 
-			assert.Equal(t, flacName, stream.Name)
+			assert.Equal(t, media.CodecFLAC, stream.Codec)
 			assert.Equal(t, time.Duration(tt.block*flacBlock)*time.Second/flacRate, stream.Start)
 			assert.Equal(t, time.Duration(tt.opts.blocks*flacBlock)*time.Second/flacRate, stream.Length)
 

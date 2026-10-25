@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Options configures a [Stream].
@@ -171,6 +172,24 @@ func (s *Stream) Codec() string {
 	return s.codec
 }
 
+// Encoding returns the format the stream's bytes arrive in: MP3 for packed MP3, which gofi
+// decodes itself, M4A for fragmented MP4, and AAC for AAC and MPEG-TS, which ffmpeg decodes.
+//
+// Returns:
+//   - media.Codec: the codec.
+func (s *Stream) Encoding() media.Codec {
+	switch s.kind {
+	case containerMP3:
+		return media.CodecMP3
+	case containerMP4:
+		return media.CodecM4A
+	case containerTS, containerADTS:
+		return media.CodecAAC
+	default:
+		return media.CodecAAC
+	}
+}
+
 // Ended reports whether the stream read the last segment of a playlist that ends, such as a
 // finished event, rather than losing its connection.
 //
@@ -178,25 +197,6 @@ func (s *Stream) Codec() string {
 //   - bool: whether the stream ended with its playlist.
 func (s *Stream) Ended() bool {
 	return s.finished.Load()
-}
-
-// Extension returns the file extension that names the decoder of the stream's bytes: .mp3 for
-// packed MP3, which gofi decodes itself, .m4a for fragmented MP4, and .aac for AAC and MPEG-TS,
-// which ffmpeg decodes.
-//
-// Returns:
-//   - string: the extension with its dot.
-func (s *Stream) Extension() string {
-	switch s.kind {
-	case containerMP3:
-		return ".mp3"
-	case containerMP4:
-		return ".m4a"
-	case containerTS, containerADTS:
-		return ".aac"
-	default:
-		return ".aac"
-	}
 }
 
 // Length returns how long a playlist that ends lasts, by its segments' EXTINF tags.

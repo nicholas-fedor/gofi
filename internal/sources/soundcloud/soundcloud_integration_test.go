@@ -98,7 +98,7 @@ func TestNoSecretsLeak(t *testing.T) {
 			continue
 		}
 
-		handed = append(handed, stream.Name)
+		handed = append(handed, stream.Codec.String())
 		require.NoError(t, stream.Body.Close())
 
 		image, _, artErr := src.Art(ctx, soundcloudtest.TrackURN(track.ID))

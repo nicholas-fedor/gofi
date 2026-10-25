@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// media is a media playlist: the segments of one stream, in order.
-type media struct {
+// mediaPlaylist is a media playlist: the segments of one stream, in order.
+type mediaPlaylist struct {
 	// init is the initialization section of fragmented MP4 segments that an EXT-X-MAP tag
 	// names, or nil.
 	init *segment
@@ -50,7 +50,7 @@ type mediaParser struct {
 	// base is the playlist's address.
 	base *url.URL
 	// parsed is the playlist so far.
-	parsed *media
+	parsed *mediaPlaylist
 	// next is the segment the tags since the last URI describe.
 	next segment
 	// sequence is the media sequence number of the next segment.
@@ -110,9 +110,9 @@ var mediaTags = map[string]mediaTag{
 //   - *media: the playlist.
 //   - error: [ErrEncrypted], or [ErrBadPlaylist] for a tag that does not parse, a segment
 //     without an EXTINF tag, or a playlist without a target duration.
-func parseMedia(base *url.URL, lines []string) (*media, error) {
+func parseMedia(base *url.URL, lines []string) (*mediaPlaylist, error) {
 	parser := &mediaParser{
-		base: base, parsed: &media{segments: nil, init: nil, target: 0, ended: false}, next: newSegment(),
+		base: base, parsed: &mediaPlaylist{segments: nil, init: nil, target: 0, ended: false}, next: newSegment(),
 		sequence: 0, rangeEnd: 0, described: false,
 	}
 

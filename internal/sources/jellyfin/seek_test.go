@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -145,7 +146,7 @@ func TestSourceOpenAtTranscodes(t *testing.T) {
 	require.NoError(t, stream.Body.Close())
 
 	assert.Equal(t, 3700*time.Millisecond, stream.Start)
-	assert.Equal(t, "ogg.mp3", stream.Name)
+	assert.Equal(t, media.CodecMP3, stream.Codec)
 	require.Len(t, fake.universal, 1)
 
 	query := fake.universal[0]

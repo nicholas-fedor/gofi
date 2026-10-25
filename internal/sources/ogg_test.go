@@ -65,6 +65,6 @@ func TestDecodeOpusInOgg(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "audio", "testdata", "opus-44k.opus"))
 	require.NoError(t, err)
 
-	_, err = decode(t.Context(), &Stream{Body: io.NopCloser(bytes.NewReader(data)), Name: "station.ogg"}, nil, 0)
+	_, err = decode(t.Context(), &media.Stream{Body: io.NopCloser(bytes.NewReader(data)), Codec: media.CodecOgg}, nil, 0)
 	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)
 }

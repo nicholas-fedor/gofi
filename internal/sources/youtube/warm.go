@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 )
 
@@ -130,12 +130,12 @@ func (s *Source) media(ctx context.Context, ref string) (*resolvedAudio, bool, e
 //     request's failure.
 //
 // Returns:
-//   - *sources.Stream: the stream.
+//   - *media.Stream: the stream.
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
 //     start failure.
 func (s *Source) play(
-	ctx context.Context, ref string, direct func(file *resolvedAudio) (*sources.Stream, error),
-) (*sources.Stream, error) {
+	ctx context.Context, ref string, direct func(file *resolvedAudio) (*media.Stream, error),
+) (*media.Stream, error) {
 	if s.cache.isGone(ref) {
 		return nil, fmt.Errorf("open %s: %w", ref, ytdlp.ErrUnavailable)
 	}
@@ -203,12 +203,12 @@ func await(ctx context.Context, ref string, run *flight) (*resolvedAudio, error)
 //   - direct: opens the stream.
 //
 // Returns:
-//   - *sources.Stream: the stream.
+//   - *media.Stream: the stream.
 //   - error: [errNotDirect] for a format gofi does not fetch itself, or the first request's
 //     failure.
 func fetchDirect(
-	file *resolvedAudio, direct func(file *resolvedAudio) (*sources.Stream, error),
-) (*sources.Stream, error) {
+	file *resolvedAudio, direct func(file *resolvedAudio) (*media.Stream, error),
+) (*media.Stream, error) {
 	if !file.fetchable() {
 		return nil, errNotDirect
 	}

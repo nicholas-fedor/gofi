@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
@@ -80,9 +79,9 @@ func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response
 	}
 
 	ahead := readahead.New(stream, 0)
-	opened := &sources.Stream{
-		Body: ahead, Name: "station" + stream.Extension(), Start: 0, Length: 0,
-		Redial: func(ctx context.Context) (*sources.Stream, error) {
+	opened := &media.Stream{
+		Body: ahead, Codec: stream.Encoding(), Start: 0, Length: 0,
+		Redial: func(ctx context.Context) (*media.Stream, error) {
 			if stream.Ended() {
 				return nil, ErrEnded
 			}

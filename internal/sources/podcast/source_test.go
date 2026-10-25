@@ -5,7 +5,6 @@ package podcast
 
 import (
 	"io"
-	"path"
 	"testing"
 	"time"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -36,7 +36,7 @@ func TestOpen(t *testing.T) {
 		require.NoError(t, stream.Body.Close())
 
 		assert.Equal(t, served.audio, got, title)
-		assert.Equal(t, "episode.mp3", stream.Name, title)
+		assert.Equal(t, media.CodecMP3, stream.Codec, title)
 		assert.Nil(t, stream.Redial, "an episode ends with its file")
 	}
 
@@ -88,7 +88,7 @@ func TestOpenAt(t *testing.T) {
 
 	assert.InDelta(t, 10*time.Second, stream.Start, float64(100*time.Millisecond))
 	assert.Less(t, len(got), len(served.audio), "the stream starts partway through the file")
-	assert.Equal(t, ".mp3", path.Ext(stream.Name))
+	assert.Equal(t, media.CodecMP3, stream.Codec)
 
 	for _, title := range []string{"Apple", "Whole"} {
 		_, err = source.OpenAt(t.Context(), podcasts.Ref(episodes[title].ID), 10*time.Second)
@@ -121,7 +121,7 @@ func TestOpenPrivate(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.Equal(t, served.audio, got)
-	assert.Equal(t, "episode.mp3", stream.Name)
+	assert.Equal(t, media.CodecMP3, stream.Codec)
 
 	stream, err = source.OpenAt(t.Context(), podcasts.Ref(ranged.ID), 10*time.Second)
 	require.NoError(t, err)

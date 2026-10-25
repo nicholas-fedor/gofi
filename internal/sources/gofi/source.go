@@ -54,9 +54,9 @@ func NewSource(lib *playlists.Library) *Source {
 //   - ref: the ref asked for.
 //
 // Returns:
-//   - *sources.Stream: always nil.
+//   - *media.Stream: always nil.
 //   - error: [ErrNotPlayable].
-func (*Source) Open(_ context.Context, ref string) (*sources.Stream, error) {
+func (*Source) Open(_ context.Context, ref string) (*media.Stream, error) {
 	return nil, fmt.Errorf("open %q: %w", ref, ErrNotPlayable)
 }
 

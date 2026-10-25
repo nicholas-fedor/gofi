@@ -64,7 +64,7 @@ func FuzzParsePlaylist(f *testing.F) {
 // Parameters:
 //   - t: the test.
 //   - parsed: the playlist.
-func checkMedia(t *testing.T, parsed *media) {
+func checkMedia(t *testing.T, parsed *mediaPlaylist) {
 	t.Helper()
 
 	if parsed.target <= 0 {

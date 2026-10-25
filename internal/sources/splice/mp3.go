@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // xing is what a Xing or Info header in an MP3 file's first frame says about the file.
@@ -71,8 +72,6 @@ const (
 	tocTop = 99.99
 	// bytesPerKbit is how many bytes a second of audio takes per kbit/s of bitrate.
 	bytesPerKbit = 125
-	// mp3Name names a spliced MP3 stream.
-	mp3Name = "track.mp3"
 )
 
 // mp3 plans an MP3 splice. The Xing table of contents, or the first frame's bitrate when the
@@ -110,7 +109,7 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*pla
 	frameTime := time.Duration(first.Samples) * time.Second / time.Duration(first.SampleRate)
 
 	return &plan{
-		align: mp3Align(first), name: mp3Name, prefix: nil, first: byteAt, last: -1,
+		align: mp3Align(first), codec: media.CodecMP3, prefix: nil, first: byteAt, last: -1,
 		start: max(offset-frameTime, 0), length: 0,
 	}, nil
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
@@ -36,7 +37,7 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, int64(maxChunk), found.chunk)
 	assert.Equal(t, 45*time.Second, found.duration)
 	assert.True(t, found.fetchable())
-	assert.Equal(t, "youtube.webm", found.name())
+	assert.Equal(t, media.CodecWebM, found.codec())
 
 	runs := yt.Runs(t)
 	require.Len(t, runs, 1)
@@ -62,7 +63,7 @@ func TestResolveUnsized(t *testing.T) {
 	assert.Empty(t, found.header.Get("Cookie"))
 	assert.NotContains(t, string(found.info), "SID=")
 	assert.Equal(t, int64(-1), found.size)
-	assert.Equal(t, "youtube.webm", found.name())
+	assert.Equal(t, media.CodecWebM, found.codec())
 }
 
 // TestResolveFails covers a ref that is no video ID, which runs nothing, output gofi cannot

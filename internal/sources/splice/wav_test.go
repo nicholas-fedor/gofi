@@ -88,7 +88,7 @@ func TestWAV(t *testing.T) {
 			stream, err := Open(t.Context(), fake, tt.offset)
 			require.NoError(t, err)
 
-			assert.Equal(t, wavName, stream.Name)
+			assert.Equal(t, media.CodecWAV, stream.Codec)
 			assert.Equal(t, time.Duration(tt.frame)*time.Second/wavRate, stream.Start)
 			assert.Equal(t, 4*time.Second, stream.Length)
 			assert.Equal(t, []int64{0, dataStart + int64(tt.frame)*4}, fake.requests())

@@ -50,7 +50,7 @@ func TestOpen(t *testing.T) {
 
 	t.Cleanup(func() { _ = stream.Body.Close() })
 
-	assert.Equal(t, "youtube.webm", stream.Name)
+	assert.Equal(t, media.CodecWebM, stream.Codec)
 	assert.Zero(t, stream.Start)
 	assert.Equal(t, testLength, stream.Length)
 	assert.Nil(t, stream.Redial)

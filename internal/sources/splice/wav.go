@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/gopxl/beep/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // The RIFF WAVE layout: a 12-byte RIFF header, then chunks of an 8-byte header and a body padded
@@ -48,8 +50,6 @@ const (
 	// streamingSize is the data size of a WAV file written as a stream, whose real size is the
 	// rest of the file.
 	streamingSize = math.MaxUint32
-	// wavName names a spliced WAV stream.
-	wavName = "track.wav"
 )
 
 // wav plans a WAV splice. The frame size turns the offset into an exact byte, and the file's own
@@ -142,7 +142,7 @@ func (f *file) wavPlan(
 	first := dataStart + frame*align
 
 	return &plan{
-		align: nil, name: wavName, prefix: prefix, first: first, last: first + left - 1,
+		align: nil, codec: media.CodecWAV, prefix: prefix, first: first, last: first + left - 1,
 		start: rate.D(int(frame)), length: rate.D(int(frames)),
 	}, nil
 }

@@ -162,7 +162,7 @@ func TestOpenHLS(t *testing.T) {
 
 	t.Cleanup(func() { _ = stream.Body.Close() })
 
-	assert.Equal(t, "station.mp3", stream.Name)
+	assert.Equal(t, media.CodecMP3, stream.Codec)
 	assert.NotNil(t, stream.Redial)
 
 	got, err := io.ReadAll(stream.Body)

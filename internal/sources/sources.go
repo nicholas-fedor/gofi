@@ -9,35 +9,16 @@ import (
 	"fmt"
 	"io"
 	"sync"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Stream is an open media stream.
-type Stream struct {
-	// Body is the encoded audio. It implements io.Seeker when the stream can seek.
-	Body io.ReadCloser
-	// Redial connects to a live stream again after its connection ends, retrying until it gives
-	// up, such as an internet radio station's. Nil for a stream that ends with its connection.
-	Redial func(ctx context.Context) (*Stream, error)
-	// Name is a file name whose extension identifies the codec.
-	Name string
-	// Start is where Body starts in the track, for a stream [Seeker.OpenAt] opened partway
-	// through, or 0.
-	Start time.Duration
-	// Length is the whole track's length, for a stream that starts partway through it, or 0 when
-	// the stream does not say.
-	Length time.Duration
-}
-
 // Source opens items by reference.
 type Source interface {
 	// Open returns the stream for ref. The caller closes it.
-	Open(ctx context.Context, ref string) (*Stream, error)
+	Open(ctx context.Context, ref string) (*media.Stream, error)
 }
 
 // FFmpegUser is a source whose streams depend on whether ffmpeg is installed, such as a server
@@ -160,7 +141,7 @@ func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
 	return src, r.ffmpeg, nil
 }
 
-// decode decodes a stream by the codec its name gives.
+// decode decodes a stream by its codec.
 //
 // Parameters:
 //   - ctx: bounds an ffmpeg decode for as long as it plays.
@@ -172,8 +153,8 @@ func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
 // Returns:
 //   - *audio.Decoded: the decoder.
 //   - error: the decode failure.
-func decode(ctx context.Context, stream *Stream, ff *audio.FFmpeg, rate int) (*audio.Decoded, error) {
-	codec := codecs.ForName(stream.Name)
+func decode(ctx context.Context, stream *media.Stream, ff *audio.FFmpeg, rate int) (*audio.Decoded, error) {
+	codec := stream.Codec
 	body := stream.Body
 
 	// An Ogg name says only that the stream is Ogg, so its first page names the codec.

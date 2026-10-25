@@ -217,10 +217,10 @@ func (s *Source) Login() Login {
 //   - ref: the video ID.
 //
 // Returns:
-//   - *sources.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
+//   - *media.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
-func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
-	return s.play(ctx, ref, func(file *resolvedAudio) (*sources.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
+	return s.play(ctx, ref, func(file *resolvedAudio) (*media.Stream, error) {
 		body := newRangedReader(ctx, s, ref, file, 0)
 
 		err := body.request()
@@ -230,8 +230,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 			return nil, err
 		}
 
-		return &sources.Stream{
-			Body: readahead.New(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
+		return &media.Stream{
+			Body: readahead.New(body, 0), Redial: nil, Codec: file.codec(), Start: 0, Length: file.duration,
 		}, nil
 	})
 }

@@ -9,9 +9,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
@@ -67,9 +68,9 @@ func NewSource(conn Connector) *Source {
 //   - ref: the part key, whose extension gives the codec.
 //
 // Returns:
-//   - *sources.Stream: the audio, read ahead.
+//   - *media.Stream: the audio, read ahead.
 //   - error: the stream failure.
-func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	body, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (io.ReadCloser, error) {
 		return server.Stream(ctx, ref)
 	})
@@ -83,9 +84,11 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		})
 	}
 
-	return &sources.Stream{
-		Body:   readahead.Open(ctx, body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(ref)),
-		Redial: nil, Name: "track" + path.Ext(ref), Start: 0, Length: 0,
+	codec := codecs.ForName(ref)
+
+	return &media.Stream{
+		Body:   readahead.Open(ctx, body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec)),
+		Redial: nil, Codec: codec, Start: 0, Length: 0,
 	}, nil
 }
 
@@ -99,11 +102,11 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead, with where it starts.
+//   - *media.Stream: the stream, read ahead, with where it starts.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a format or server that cannot, or
 //     the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
-	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*sources.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*media.Stream, error) {
 		return splice.Open(ctx, partFile{server: server, key: ref}, offset)
 	})
 

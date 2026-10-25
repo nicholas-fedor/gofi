@@ -11,7 +11,7 @@ import (
 
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // backoff paces the redials of a dropped station: the first waits first, each wait after a
@@ -92,7 +92,7 @@ func (s *Source) answer(ctx context.Context, ref string) (*connection, error) {
 		return nil, errSilent
 	}
 
-	log.Debug().Str("format", conn.stream.Name).Dur("answered", answered).Dur("audio", time.Since(start)).
+	log.Debug().Stringer("format", conn.stream.Codec).Dur("answered", answered).Dur("audio", time.Since(start)).
 		Msg("a station answered")
 
 	return conn, nil
@@ -107,9 +107,9 @@ func (s *Source) answer(ctx context.Context, ref string) (*connection, error) {
 //   - ref: the station's stream URL.
 //
 // Returns:
-//   - *sources.Stream: the new connection's audio, read ahead.
+//   - *media.Stream: the new connection's audio, read ahead.
 //   - error: [ErrDropped] wrapping the last failure, or ctx's error.
-func (s *Source) redial(ctx context.Context, ref string) (*sources.Stream, error) {
+func (s *Source) redial(ctx context.Context, ref string) (*media.Stream, error) {
 	dropped := time.Now()
 	wait := s.backoff.first
 

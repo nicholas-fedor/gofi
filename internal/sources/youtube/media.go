@@ -15,7 +15,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // resolvedAudio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it
@@ -116,6 +118,19 @@ var (
 	mediaHosts = []string{"googlevideo.com", "youtube.com"}
 )
 
+// codec returns the format the audio arrives in, which ffmpeg decodes.
+//
+// Returns:
+//   - media.Codec: such as WebM, or the default format's when yt-dlp named none.
+func (m *resolvedAudio) codec() media.Codec {
+	ext := m.ext
+	if ext == "" {
+		ext = defaultExt
+	}
+
+	return codecs.ForExtension("." + ext)
+}
+
 // fetchable reports whether gofi fetches the media itself: a plain HTTP or HTTPS file at an https
 // address on one of YouTube's media hosts. Its URL is signed, so gofi asks for it without cookies
 // even when yt-dlp holds some for its host, and a URL YouTube refuses without them goes to
@@ -132,19 +147,6 @@ func (m *resolvedAudio) fetchable() bool {
 	target, err := url.Parse(m.url)
 
 	return err == nil && target.User == nil && m.ends.trusts(target)
-}
-
-// name returns the stream name whose extension makes ffmpeg decode it.
-//
-// Returns:
-//   - string: such as youtube.webm.
-func (m *resolvedAudio) name() string {
-	ext := m.ext
-	if ext == "" {
-		ext = defaultExt
-	}
-
-	return "youtube." + ext
 }
 
 // resolve asks yt-dlp for a video's audio format and its media URL, without downloading, with

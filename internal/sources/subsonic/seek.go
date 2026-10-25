@@ -154,10 +154,10 @@ func (c *Client) StreamAt(ctx context.Context, id string, seconds int64) (*Strea
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead, with where it starts.
+//   - *media.Stream: the stream, read ahead, with where it starts.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a song the server cannot start
 //     partway through, or the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	stream, err := splice.Open(ctx, songFile{client: s.client, id: ref}, offset)
 
 	switch {
@@ -235,10 +235,10 @@ func (s *Source) startsTranscodes(ctx context.Context) (bool, error) {
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead.
+//   - *media.Stream: the stream, read ahead.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a server that cannot, [ErrUnknownFormat],
 //     or the request failure.
-func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	ok, err := s.startsTranscodes(ctx)
 	if err != nil {
 		return nil, err
@@ -262,8 +262,8 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
 	}
 
-	return &sources.Stream{
-		Body: readahead.New(stream.Body, 0), Redial: nil, Name: ref + codecs.Extension(codec),
+	return &media.Stream{
+		Body: readahead.New(stream.Body, 0), Redial: nil, Codec: codec,
 		Start: time.Duration(seconds) * time.Second, Length: 0,
 	}, nil
 }

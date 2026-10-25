@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/gopxl/beep/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // seekPoint is a SEEKTABLE entry: the first sample of a frame and where the frame starts,
@@ -70,8 +72,6 @@ const (
 	syncSecondMask = 0xfe
 	// syncSize is the size of a frame's sync code.
 	syncSize = 2
-	// flacName names a spliced FLAC stream.
-	flacName = "track.flac"
 )
 
 // flac plans a FLAC splice. The SEEKTABLE gives the last frame at or before the offset, and the
@@ -138,7 +138,7 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*p
 	length := rate.D(int(total))             //nolint:gosec // See above.
 
 	return &plan{
-		align: flacFrame, name: flacName, prefix: prefix, first: first, last: -1, start: start, length: length,
+		align: flacFrame, codec: media.CodecFLAC, prefix: prefix, first: first, last: -1, start: start, length: length,
 	}, nil
 }
 

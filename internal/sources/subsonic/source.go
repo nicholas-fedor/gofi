@@ -49,9 +49,9 @@ func NewSource(client *Client) *Source {
 //   - ref: the song ID.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead, named so its extension gives the codec.
+//   - *media.Stream: the stream, read ahead, named so its extension gives the codec.
 //   - error: [ErrUnknownFormat], or the stream failure.
-func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	stream, err := s.client.Stream(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -68,7 +68,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return s.client.FileRange(ctx, ref, first, -1)
 	}
 	resume := readahead.Resume{Refetch: refetch, Start: 0}
-	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codecs.Extension(codec)))
+	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codec))
 
-	return &sources.Stream{Body: body, Redial: nil, Name: ref + codecs.Extension(codec), Start: 0, Length: 0}, nil
+	return &media.Stream{Body: body, Redial: nil, Codec: codec, Start: 0, Length: 0}, nil
 }

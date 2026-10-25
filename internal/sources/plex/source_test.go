@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // errDown stands in for a connector that cannot reach the server.
@@ -83,7 +84,7 @@ func TestSourceRefreshes(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, stream.Body.Close())
 		assert.Equal(t, "fLaC", string(body))
-		assert.Equal(t, "track.flac", stream.Name)
+		assert.Equal(t, media.CodecFLAC, stream.Codec)
 	}
 
 	assert.Equal(t, 1, conn.refreshes)

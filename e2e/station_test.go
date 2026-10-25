@@ -116,7 +116,7 @@ func TestStationThroughRadioSource(t *testing.T) {
 
 	t.Cleanup(func() { _ = opened.Body.Close() })
 
-	assert.Equal(t, "station.mp3", opened.Name)
+	assert.Equal(t, media.CodecMP3, opened.Codec)
 
 	ref, stream, ok := streams.Next(t.Context())
 	require.True(t, ok)

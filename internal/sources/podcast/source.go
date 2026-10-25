@@ -99,11 +99,11 @@ func NewSource(db *store.Store, client *http.Client, locate Locator) *Source {
 //   - ref: the episode's ID.
 //
 // Returns:
-//   - *sources.Stream: the audio, named so its extension gives the codec, with the episode's
+//   - *media.Stream: the audio, named so its extension gives the codec, with the episode's
 //     length when the feed gives it.
 //   - error: [podcasts.ErrBadRef], [podcasts.ErrNoEpisode], [podcasts.ErrNotInFeed],
 //     [ErrRefused], [ErrUnknownFormat], or the redacted request failure.
-func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	episode, err := s.episode(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -126,8 +126,8 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, episode.EnclosureType)
 	}
 
-	return &sources.Stream{
-		Body: readahead.New(resp.Body, 0), Redial: nil, Name: "episode" + codecs.Extension(codec), Start: 0,
+	return &media.Stream{
+		Body: readahead.New(resp.Body, 0), Redial: nil, Codec: codec, Start: 0,
 		Length: episode.Duration,
 	}, nil
 }
@@ -142,10 +142,10 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead, with where it starts.
+//   - *media.Stream: the stream, read ahead, with where it starts.
 //   - error: an error wrapping [audio.ErrNotSeekable] for an episode that cannot start partway
 //     through, or the lookup or request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	episode, err := s.episode(ctx, ref)
 	if err != nil {
 		return nil, err

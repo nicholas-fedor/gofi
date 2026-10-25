@@ -9,12 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"path"
-	"slices"
-	"strings"
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Reader reads a body on its own goroutine into a bounded buffer, so whoever reads it, such
@@ -54,10 +52,6 @@ const (
 // errClosed is returned by Read after Close.
 var errClosed = errors.New("read-ahead closed")
 
-// losslessExtensions are the file extensions of lossless audio, which streams several times the
-// bytes a second of lossy audio. An M4A file may hold ALAC.
-var losslessExtensions = []string{".flac", ".wav", ".aif", ".aiff", ".ape", ".wv", ".m4a"}
-
 var _ io.ReadCloser = (*Reader)(nil)
 
 // New starts reading body ahead. The caller owns the result and must close it, which
@@ -86,20 +80,22 @@ func New(body io.ReadCloser, limit int) *Reader {
 	return ahead
 }
 
-// LimitFor returns how much of a stream to buffer, by the name that gives its codec: more of
-// a lossless stream, so a server or a network that stalls for a few seconds does not stop it.
+// LimitFor returns how much of a stream to buffer, by its codec: more of a lossless stream, so
+// a server or a network that stalls for a few seconds does not stop it.
 //
 // Parameters:
-//   - name: the stream's name, whose extension gives its codec, such as track.flac.
+//   - codec: the stream's codec.
 //
 // Returns:
 //   - int: [LosslessLimit] for lossless audio, or [DefaultLimit].
-func LimitFor(name string) int {
-	if slices.Contains(losslessExtensions, strings.ToLower(path.Ext(name))) {
+func LimitFor(codec media.Codec) int {
+	switch codec {
+	case media.CodecFLAC, media.CodecWAV, media.CodecAIF, media.CodecAIFF, media.CodecAPE, media.CodecWavPack,
+		media.CodecM4A:
 		return LosslessLimit
+	default:
+		return DefaultLimit
 	}
-
-	return DefaultLimit
 }
 
 // Buffered returns how many bytes are read ahead and not yet read.

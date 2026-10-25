@@ -110,10 +110,10 @@ func (c *Client) StreamAt(ctx context.Context, userID, id string, offset time.Du
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead, with where it starts.
+//   - *media.Stream: the stream, read ahead, with where it starts.
 //   - error: an error wrapping [audio.ErrNotSeekable] for a server that sends no byte ranges,
 //     [ErrUnknownFormat], or the request failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	stream, err := splice.Open(ctx, itemFile{client: s.client, id: ref}, offset)
 
 	switch {
@@ -150,9 +150,9 @@ func (f itemFile) Fetch(ctx context.Context, first, last int64) (*http.Response,
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead.
+//   - *media.Stream: the stream, read ahead.
 //   - error: [ErrUnknownFormat], or the request failure.
-func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	stream, err := s.client.StreamAt(ctx, s.userID, ref, offset)
 	if err != nil {
 		return nil, err
@@ -165,8 +165,8 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, stream.ContentType)
 	}
 
-	return &sources.Stream{
-		Body: readahead.New(stream.Body, 0), Redial: nil, Name: ref + codecs.Extension(codec),
+	return &media.Stream{
+		Body: readahead.New(stream.Body, 0), Redial: nil, Codec: codec,
 		Start: offset.Truncate(tickDuration), Length: 0,
 	}, nil
 }

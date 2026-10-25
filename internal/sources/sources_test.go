@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestWholeReader covers the whole reader as a correct reader over a stream that returns one
@@ -54,7 +55,7 @@ func TestDecodeWAVShortReads(t *testing.T) {
 		_ = binary.Write(&out, binary.LittleEndian, -int16(i))
 	}
 
-	stream := &Stream{Body: io.NopCloser(iotest.HalfReader(bytes.NewReader(out.Bytes()))), Name: "track.wav"}
+	stream := &media.Stream{Body: io.NopCloser(iotest.HalfReader(bytes.NewReader(out.Bytes()))), Codec: media.CodecWAV}
 
 	dec, err := decode(t.Context(), stream, nil, 0)
 	require.NoError(t, err)
@@ -95,7 +96,7 @@ var errNoStream = errors.New("no stream")
 // Returns:
 //   - *Stream: nil.
 //   - error: always errNoStream.
-func (*ffmpegUser) Open(context.Context, string) (*Stream, error) {
+func (*ffmpegUser) Open(context.Context, string) (*media.Stream, error) {
 	return nil, errNoStream
 }
 

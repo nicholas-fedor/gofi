@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Fetcher reads byte ranges of one remote file.
@@ -48,10 +47,10 @@ type plan struct {
 	// align moves the range's start to where a decoder can begin, or is nil when the range
 	// starts there already.
 	align func(r io.Reader) (io.Reader, error)
-	// name is a file name whose extension gives the codec.
-	name string
 	// prefix is the header that goes in front of the range.
 	prefix []byte
+	// codec is the format of the spliced stream.
+	codec media.Codec
 	// first is the range's first byte in the file.
 	first int64
 	// last is the range's last byte, or -1 for the end of the file.
@@ -94,10 +93,10 @@ var (
 //   - offset: where to start in the track.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead, with where it starts and the track's length.
+//   - *media.Stream: the stream, read ahead, with where it starts and the track's length.
 //   - error: [ErrUnspliceable], [httpx.ErrNoRanges] for a server that does not send ranges, or
 //     the fetch failure.
-func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*sources.Stream, error) {
+func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*media.Stream, error) {
 	remote, err := readHead(ctx, fetcher)
 	if err != nil {
 		return nil, err
@@ -181,9 +180,9 @@ func (f *file) fetch(ctx context.Context, off int64, count int) ([]byte, error) 
 //   - cut: the plan.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead.
+//   - *media.Stream: the stream, read ahead.
 //   - error: [httpx.ErrNoRanges], or the fetch or alignment failure.
-func (f *file) open(ctx context.Context, cut *plan) (*sources.Stream, error) {
+func (f *file) open(ctx context.Context, cut *plan) (*media.Stream, error) {
 	resp, err := f.fetcher.Fetch(ctx, cut.first, cut.last)
 	if err != nil {
 		return nil, fmt.Errorf("fetch audio: %w", err)
@@ -201,13 +200,13 @@ func (f *file) open(ctx context.Context, cut *plan) (*sources.Stream, error) {
 	}
 	resume := readahead.Resume{Refetch: refetch, Start: cut.first}
 
-	body, err := readahead.OpenShaped(ctx, resp.Body, resume, readahead.LimitFor(cut.name), cut.splice)
+	body, err := readahead.OpenShaped(ctx, resp.Body, resume, readahead.LimitFor(cut.codec), cut.splice)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The splice's own alignment failure says what failed.
 	}
 
-	return &sources.Stream{
-		Body: body, Redial: nil, Name: cut.name, Start: cut.start, Length: cut.length,
+	return &media.Stream{
+		Body: body, Redial: nil, Codec: cut.codec, Start: cut.start, Length: cut.length,
 	}, nil
 }
 

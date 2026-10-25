@@ -125,7 +125,7 @@ func TestMP3(t *testing.T) {
 			stream, err := Open(t.Context(), fake, tt.offset)
 			require.NoError(t, err)
 
-			assert.Equal(t, mp3Name, stream.Name)
+			assert.Equal(t, media.CodecMP3, stream.Codec)
 			assert.Equal(t, tt.offset-frameTime, stream.Start)
 			assert.Zero(t, stream.Length)
 

@@ -7,9 +7,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
-
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // openPipe streams a video's audio through yt-dlp's output, for media gofi does not fetch
@@ -27,9 +26,9 @@ import (
 //   - file: the resolved format, whose ID the download keeps to.
 //
 // Returns:
-//   - *sources.Stream: the audio, read ahead.
+//   - *media.Stream: the audio, read ahead.
 //   - error: [ErrBadRef], or the start failure.
-func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) (*sources.Stream, error) {
+func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) (*media.Stream, error) {
 	page, err := videoPage(ref)
 	if err != nil {
 		return nil, err
@@ -55,7 +54,7 @@ func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) 
 		return nil, fmt.Errorf("open %s: %w", ref, err)
 	}
 
-	return &sources.Stream{
-		Body: readahead.New(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
+	return &media.Stream{
+		Body: readahead.New(body, 0), Redial: nil, Codec: file.codec(), Start: 0, Length: file.duration,
 	}, nil
 }

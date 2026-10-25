@@ -18,7 +18,7 @@ type playlist struct {
 	// master is the master playlist, or nil.
 	master *master
 	// media is the media playlist, or nil.
-	media *media
+	media *mediaPlaylist
 }
 
 // Playlist tags that tell the two kinds apart.

@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestSourceOpen covers each media type opening a read-ahead stream named for its codec, an
@@ -35,7 +37,9 @@ func TestSourceOpen(t *testing.T) {
 	})
 	source := NewSource(newClient(t, server, testPassword))
 
-	for id, name := range map[string]string{"flac": "flac.flac", "mp3": "mp3.mp3", "ogg": "ogg.ogg", "wav": "wav.wav"} {
+	for id, codec := range map[string]media.Codec{
+		"flac": media.CodecFLAC, "mp3": media.CodecMP3, "ogg": media.CodecOgg, "wav": media.CodecWAV,
+	} {
 		stream, err := source.Open(t.Context(), id)
 		require.NoError(t, err, id)
 
@@ -43,7 +47,7 @@ func TestSourceOpen(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, stream.Body.Close())
 		assert.Equal(t, "audio:"+id, string(body))
-		assert.Equal(t, name, stream.Name)
+		assert.Equal(t, codec, stream.Codec)
 	}
 
 	_, err := source.Open(t.Context(), "aac")

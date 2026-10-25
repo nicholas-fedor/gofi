@@ -11,10 +11,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/cues"
 )
 
@@ -47,7 +47,7 @@ const (
 // OpenAt starts a video's audio partway through. yt-dlp's format details carry no index, so
 // gofi reads the start of the file itself: a WebM file's Cues, or a fragmented MP4 file's sidx,
 // name the Cluster or fragment a decoder can start at, and the stream is the file's header
-// followed by the file from there, with [sources.Stream.Start] at that point's time. The
+// followed by the file from there, with [media.Stream.Start] at that point's time. The
 // [sources.Registry] decodes and drops the rest of the way to offset. A file without an index
 // reads from its start, and so does the yt-dlp download a stream falls back to for a live stream
 // or when YouTube refuses its head or the cut, both decoded and dropped up to offset. gofi
@@ -61,10 +61,10 @@ const (
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the audio, read ahead, starting at or before offset.
+//   - *media.Stream: the audio, read ahead, starting at or before offset.
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
-func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
-	return s.play(ctx, ref, func(file *resolvedAudio) (*sources.Stream, error) {
+func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
+	return s.play(ctx, ref, func(file *resolvedAudio) (*media.Stream, error) {
 		head, err := s.fetch(ctx, file, 0, headBytes)
 		if err != nil {
 			return nil, err
@@ -86,8 +86,8 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 			stream = spliced{Reader: io.MultiReader(bytes.NewReader(found.header), body), Closer: body}
 		}
 
-		return &sources.Stream{
-			Body: readahead.New(stream, 0), Redial: nil, Name: file.name(), Start: found.start,
+		return &media.Stream{
+			Body: readahead.New(stream, 0), Redial: nil, Codec: file.codec(), Start: found.start,
 			Length: file.duration,
 		}, nil
 	})

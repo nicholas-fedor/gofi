@@ -18,7 +18,7 @@ import (
 //
 // Returns:
 //   - bool: whether any segment was queued.
-func (s *Stream) queue(list *media, from int) bool {
+func (s *Stream) queue(list *mediaPlaylist, from int) bool {
 	s.ended, s.target = list.ended, list.target
 
 	queued := false
@@ -43,7 +43,7 @@ func (s *Stream) queue(list *media, from int) bool {
 //
 // Returns:
 //   - int: the index of the first segment to read.
-func startAt(list *media) int {
+func startAt(list *mediaPlaylist) int {
 	if list.ended {
 		return 0
 	}

@@ -41,7 +41,7 @@ type Source struct {
 // connection is one connection to a station.
 type connection struct {
 	// stream is the connection's audio.
-	stream *sources.Stream
+	stream *media.Stream
 	// ahead reads the audio ahead.
 	ahead *readahead.Reader
 	// info is what the station says about its stream.
@@ -103,11 +103,11 @@ func NewSource(client *http.Client, titles *Titles) *Source {
 //   - ref: the station's stream URL.
 //
 // Returns:
-//   - *sources.Stream: the audio, read ahead, named so its extension gives the codec.
+//   - *media.Stream: the audio, read ahead, named so its extension gives the codec.
 //   - error: [ErrBadURL], [ErrStation], [ErrUnknownFormat], [ErrNoAnswer], errSilent for a
 //     station that sends no audio, the HLS reader's refusal, such as [hls.ErrEncrypted], or the
 //     redacted request failure.
-func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	conn, err := s.answer(ctx, ref)
 	if err != nil {
 		return nil, err
@@ -174,11 +174,10 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 		}
 	})
 
-	name := "station" + codecs.Extension(codec)
 	ahead := readahead.New(stream{Reader: audio, Closer: guarded}, 0)
-	opened := &sources.Stream{
-		Body: ahead, Name: name, Start: 0, Length: 0,
-		Redial: func(ctx context.Context) (*sources.Stream, error) { return s.redial(ctx, ref) },
+	opened := &media.Stream{
+		Body: ahead, Codec: codec, Start: 0, Length: 0,
+		Redial: func(ctx context.Context) (*media.Stream, error) { return s.redial(ctx, ref) },
 	}
 
 	return &connection{stream: opened, ahead: ahead, info: streamInfo(resp.Header, codec, metaint)}, nil

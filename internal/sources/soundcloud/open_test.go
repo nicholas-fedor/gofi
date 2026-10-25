@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
@@ -130,7 +131,7 @@ func TestOpenProgressive(t *testing.T) {
 	stream, err := src.OpenAt(t.Context(), item.Ref, 2*time.Second)
 	require.NoError(t, err)
 	assert.Equal(t, 2*time.Second, stream.Start)
-	assert.Equal(t, progressiveName, stream.Name)
+	assert.Equal(t, media.CodecMP3, stream.Codec)
 	require.NoError(t, stream.Body.Close())
 
 	assert.Equal(t, []string{"", "bytes=32000-"}, fake.Ranges())
@@ -157,7 +158,7 @@ func TestOpenAAC(t *testing.T) {
 	for _, id := range []int{soundcloudtest.OnlyAAC, soundcloudtest.LowAAC} {
 		stream, openErr := src.Open(t.Context(), soundcloudtest.TrackURN(id))
 		require.NoError(t, openErr)
-		assert.Equal(t, "track.m4a", stream.Name)
+		assert.Equal(t, media.CodecM4A, stream.Codec)
 
 		head := make([]byte, len(init))
 		_, openErr = io.ReadFull(stream.Body, head)

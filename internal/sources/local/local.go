@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -47,7 +48,7 @@ func Item(path string) playback.Item {
 }
 
 // Open opens the file at ref.
-func (*Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+func (*Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	err := ctx.Err()
 	if err != nil {
 		return nil, fmt.Errorf("open file: %w", err)
@@ -62,5 +63,5 @@ func (*Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
 		return nil, fmt.Errorf("open file: %w", err)
 	}
 
-	return &sources.Stream{Body: file, Redial: nil, Name: ref, Start: 0, Length: 0}, nil
+	return &media.Stream{Body: file, Redial: nil, Codec: codecs.ForName(ref), Start: 0, Length: 0}, nil
 }

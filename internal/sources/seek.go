@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -18,7 +19,7 @@ type Seeker interface {
 	// OpenAt returns ref's stream from offset, or from a point before it the stream allows,
 	// with [Stream.Start] saying where. It fails with an error wrapping [audio.ErrNotSeekable]
 	// when the item cannot open partway through. The caller closes the stream.
-	OpenAt(ctx context.Context, ref string, offset time.Duration) (*Stream, error)
+	OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error)
 }
 
 // prefiller is a stream body that can wait until it has read ahead, as [readahead.Reader] can.
@@ -30,7 +31,7 @@ type prefiller interface {
 // redialer decodes each new connection of a live stream.
 type redialer struct {
 	// redial connects to the stream again.
-	redial func(ctx context.Context) (*Stream, error)
+	redial func(ctx context.Context) (*media.Stream, error)
 	// ff is the ffmpeg decoder, or nil.
 	ff *audio.FFmpeg
 }

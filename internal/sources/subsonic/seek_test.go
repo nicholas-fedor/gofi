@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // seekServer is a fake server's stream calls: raw files served with byte ranges, as Navidrome
@@ -156,7 +157,7 @@ func TestSourceOpenAtTranscodes(t *testing.T) {
 		require.NoError(t, stream.Body.Close())
 
 		assert.Equal(t, 3*time.Second, stream.Start)
-		assert.Equal(t, "ogg.mp3", stream.Name)
+		assert.Equal(t, media.CodecMP3, stream.Codec)
 	}
 
 	assert.Equal(t, []string{"mp3@320@3", "mp3@320@3"}, fake.offsets)

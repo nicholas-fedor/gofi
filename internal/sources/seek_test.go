@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -86,26 +87,26 @@ func sample(value int) float64 {
 }
 
 // Open serves the stream from its start.
-func (s *seekingSource) Open(context.Context, string) (*Stream, error) {
+func (s *seekingSource) Open(context.Context, string) (*media.Stream, error) {
 	frames := int(s.length / time.Millisecond)
 
-	return &Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, frames))), Name: "track.wav"}, nil
+	return &media.Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, frames))), Codec: media.CodecWAV}, nil
 }
 
 // OpenAt serves the stream from lead before offset.
-func (s *seekingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*Stream, error) {
+func (s *seekingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*media.Stream, error) {
 	start := offset - s.lead
 	from := int(start / time.Millisecond)
 	frames := int(s.length/time.Millisecond) - from
 
-	return &Stream{
-		Body: io.NopCloser(bytes.NewReader(wavFrom(from, frames))), Name: "track.wav", Start: start, Length: s.length,
+	return &media.Stream{
+		Body: io.NopCloser(bytes.NewReader(wavFrom(from, frames))), Codec: media.CodecWAV, Start: start, Length: s.length,
 	}, nil
 }
 
 // Open serves a short stream.
-func (plainSource) Open(context.Context, string) (*Stream, error) {
-	return &Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, 10))), Name: "track.wav"}, nil
+func (plainSource) Open(context.Context, string) (*media.Stream, error) {
+	return &media.Stream{Body: io.NopCloser(bytes.NewReader(wavFrom(0, 10))), Codec: media.CodecWAV}, nil
 }
 
 // Prime records the call.
@@ -116,15 +117,15 @@ func (b *primedBody) Prime(context.Context, int) error {
 }
 
 // Open serves the first connection, which redials when it ends.
-func (l *liveSource) Open(context.Context, string) (*Stream, error) {
-	return &Stream{Body: io.NopCloser(bytes.NewReader(l.first)), Name: "station.wav", Redial: l.redial}, nil
+func (l *liveSource) Open(context.Context, string) (*media.Stream, error) {
+	return &media.Stream{Body: io.NopCloser(bytes.NewReader(l.first)), Codec: media.CodecWAV, Redial: l.redial}, nil
 }
 
 // redial hands out the next queued connection.
-func (l *liveSource) redial(context.Context) (*Stream, error) {
+func (l *liveSource) redial(context.Context) (*media.Stream, error) {
 	select {
 	case body := <-l.redials:
-		return &Stream{Body: io.NopCloser(bytes.NewReader(body)), Name: "station.wav", Redial: l.redial}, nil
+		return &media.Stream{Body: io.NopCloser(bytes.NewReader(body)), Codec: media.CodecWAV, Redial: l.redial}, nil
 	default:
 		return nil, errStationGone
 	}
@@ -210,15 +211,15 @@ type primingSource struct {
 }
 
 // Open serves a short stream.
-func (p primingSource) Open(ctx context.Context, ref string) (*Stream, error) {
+func (p primingSource) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	return plainSource{}.Open(ctx, ref)
 }
 
 // OpenAt serves a stream that starts at offset.
-func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*Stream, error) {
+func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration) (*media.Stream, error) {
 	body := &primedBody{ReadCloser: io.NopCloser(bytes.NewReader(wavFrom(0, 100))), primed: p.primed}
 
-	return &Stream{Body: body, Name: "track.wav", Start: offset}, nil
+	return &media.Stream{Body: body, Codec: media.CodecWAV, Start: offset}, nil
 }
 
 // TestRegistryOpenAtRefuses covers items that cannot open partway through: a source that is not
@@ -301,8 +302,8 @@ func TestRegistryOpenLiveRedialsUndecodable(t *testing.T) {
 		require.NoError(t, dec.Stream.Close())
 	})
 
-	broken := &redialer{redial: func(context.Context) (*Stream, error) {
-		return &Stream{Body: io.NopCloser(bytes.NewReader([]byte("not audio"))), Name: "station.wav"}, nil
+	broken := &redialer{redial: func(context.Context) (*media.Stream, error) {
+		return &media.Stream{Body: io.NopCloser(bytes.NewReader([]byte("not audio"))), Codec: media.CodecWAV}, nil
 	}, ff: nil}
 
 	_, err := broken.Redial(t.Context())

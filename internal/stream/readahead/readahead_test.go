@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // errFake is the failure the fake bodies inject.
@@ -182,16 +184,17 @@ func TestReaderPrime(t *testing.T) {
 	})
 }
 
-// TestLimitFor covers the buffer a stream gets by its name: more for lossless audio in any
-// case of extension, and the default for lossy audio and names without an extension.
+// TestLimitFor covers the buffer a stream gets by its codec: more for lossless audio, and the
+// default for lossy audio and an unknown codec.
 func TestLimitFor(t *testing.T) {
 	t.Parallel()
 
-	for name, want := range map[string]int{
-		"song.flac": LosslessLimit, "track.WAV": LosslessLimit, "a.aiff": LosslessLimit,
-		"b.wv": LosslessLimit, "c.ape": LosslessLimit, "d.m4a": LosslessLimit,
-		"e.mp3": DefaultLimit, "f.ogg": DefaultLimit, "g.opus": DefaultLimit, "12345": DefaultLimit,
+	for codec, want := range map[media.Codec]int{
+		media.CodecFLAC: LosslessLimit, media.CodecWAV: LosslessLimit, media.CodecAIF: LosslessLimit,
+		media.CodecAIFF: LosslessLimit, media.CodecWavPack: LosslessLimit, media.CodecAPE: LosslessLimit,
+		media.CodecM4A: LosslessLimit, media.CodecMP3: DefaultLimit, media.CodecOgg: DefaultLimit,
+		media.CodecOpus: DefaultLimit, media.CodecM4B: DefaultLimit, media.CodecUnknown: DefaultLimit,
 	} {
-		assert.Equal(t, want, LimitFor(name), name)
+		assert.Equal(t, want, LimitFor(codec), codec.String())
 	}
 }

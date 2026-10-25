@@ -11,7 +11,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,23 +52,23 @@ func (_m *MockSeeker) EXPECT() *MockSeeker_Expecter {
 }
 
 // OpenAt provides a mock function for the type MockSeeker
-func (_mock *MockSeeker) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
+func (_mock *MockSeeker) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	ret := _mock.Called(ctx, ref, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for OpenAt")
 	}
 
-	var r0 *sources.Stream
+	var r0 *media.Stream
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Duration) (*sources.Stream, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Duration) (*media.Stream, error)); ok {
 		return returnFunc(ctx, ref, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Duration) *sources.Stream); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, time.Duration) *media.Stream); ok {
 		r0 = returnFunc(ctx, ref, offset)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*sources.Stream)
+			r0 = ret.Get(0).(*media.Stream)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, time.Duration) error); ok {
@@ -115,12 +115,12 @@ func (_c *MockSeeker_OpenAt_Call) Run(run func(ctx context.Context, ref string, 
 	return _c
 }
 
-func (_c *MockSeeker_OpenAt_Call) Return(stream *sources.Stream, err error) *MockSeeker_OpenAt_Call {
+func (_c *MockSeeker_OpenAt_Call) Return(stream *media.Stream, err error) *MockSeeker_OpenAt_Call {
 	_c.Call.Return(stream, err)
 	return _c
 }
 
-func (_c *MockSeeker_OpenAt_Call) RunAndReturn(run func(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error)) *MockSeeker_OpenAt_Call {
+func (_c *MockSeeker_OpenAt_Call) RunAndReturn(run func(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error)) *MockSeeker_OpenAt_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -25,7 +26,7 @@ var errOffline = errors.New("offline")
 type failingSource struct{}
 
 // Open always fails with errOffline.
-func (failingSource) Open(context.Context, string) (*sources.Stream, error) {
+func (failingSource) Open(context.Context, string) (*media.Stream, error) {
 	return nil, errOffline
 }
 

@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/cues"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
@@ -35,10 +35,10 @@ const testLength = 45 * time.Second
 //   - offset: where to start.
 //
 // Returns:
-//   - *sources.Stream: the stream, closed when the test ends.
+//   - *media.Stream: the stream, closed when the test ends.
 //   - []byte: the fixture.
 //   - *mediaServer: the server.
-func openAt(t *testing.T, name string, offset time.Duration) (*sources.Stream, []byte, *mediaServer) {
+func openAt(t *testing.T, name string, offset time.Duration) (*media.Stream, []byte, *mediaServer) {
 	t.Helper()
 
 	data := audioFixture(t, name)
@@ -75,7 +75,7 @@ func TestOpenAtWebM(t *testing.T) {
 	require.Positive(t, want.pos)
 	assert.Equal(t, want.start, stream.Start)
 	assert.Equal(t, testLength, stream.Length)
-	assert.Equal(t, "youtube.webm", stream.Name)
+	assert.Equal(t, media.CodecWebM, stream.Codec)
 
 	got, err := io.ReadAll(stream.Body)
 	require.NoError(t, err)

@@ -25,7 +25,7 @@ const mediaBase = "http://radio.example/live/index.m3u8"
 // Returns:
 //   - *media: the playlist.
 //   - error: the parse failure.
-func parseMediaText(t *testing.T, body string) (*media, error) {
+func parseMediaText(t *testing.T, body string) (*mediaPlaylist, error) {
 	t.Helper()
 
 	base, err := url.Parse(mediaBase)

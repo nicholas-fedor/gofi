@@ -55,9 +55,9 @@ func NewSource(client *Client, userID string) *Source {
 //   - ref: the item ID.
 //
 // Returns:
-//   - *sources.Stream: the stream, read ahead, named so its extension gives the codec.
+//   - *media.Stream: the stream, read ahead, named so its extension gives the codec.
 //   - error: [ErrUnknownFormat], or the stream failure.
-func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
+func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	containers := s.containers()
 
 	stream, err := s.client.Stream(ctx, s.userID, ref, containers)
@@ -76,9 +76,9 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		return s.client.StreamFrom(ctx, s.userID, ref, containers, first)
 	}
 	resume := readahead.Resume{Refetch: refetch, Start: 0}
-	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codecs.Extension(codec)))
+	body := readahead.Open(ctx, stream.Body, resume, readahead.LimitFor(codec))
 
-	return &sources.Stream{Body: body, Redial: nil, Name: ref + codecs.Extension(codec), Start: 0, Length: 0}, nil
+	return &media.Stream{Body: body, Redial: nil, Codec: codec, Start: 0, Length: 0}, nil
 }
 
 // UseFFmpeg says whether ffmpeg is installed. While it is, the server sends the formats ffmpeg

@@ -121,7 +121,7 @@ func TestOpen(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, stream.Body.Close())
 	assert.Equal(t, audio, got)
-	assert.Equal(t, "station.mp3", stream.Name)
+	assert.Equal(t, media.CodecMP3, stream.Codec)
 
 	ref, title, ok := titles.Next(t.Context())
 	require.True(t, ok)

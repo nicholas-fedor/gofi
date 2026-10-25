@@ -62,8 +62,8 @@ func TestLiveEdge(t *testing.T) {
 	assert.Equal(t, 0, liveEdge(six(2), 6*time.Second))
 	assert.Equal(t, 0, liveEdge(nil, 6*time.Second))
 
-	assert.Equal(t, 0, startAt(&media{segments: six(10), init: nil, target: 6 * time.Second, ended: true}))
-	assert.Equal(t, 7, startAt(&media{segments: six(10), init: nil, target: 6 * time.Second, ended: false}))
+	assert.Equal(t, 0, startAt(&mediaPlaylist{segments: six(10), init: nil, target: 6 * time.Second, ended: true}))
+	assert.Equal(t, 7, startAt(&mediaPlaylist{segments: six(10), init: nil, target: 6 * time.Second, ended: false}))
 }
 
 // TestStartFrom covers where a playlist that ends starts for a start partway through: the
@@ -321,7 +321,7 @@ func TestQueueSkipsKnown(t *testing.T) {
 	t.Parallel()
 
 	stream := &Stream{}
-	list := func(first, count int) *media {
+	list := func(first, count int) *mediaPlaylist {
 		parsed, err := parseMedia(mustURL(t, mediaBase), playlistLines([]byte(livePlaylist(first, count, liveTarget)))[1:])
 		require.NoError(t, err)
 
