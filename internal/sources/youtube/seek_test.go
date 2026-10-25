@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -237,7 +238,7 @@ func TestOpenAtDecodes(t *testing.T) {
 
 			stream, _, _ := openAt(t, name, 20*time.Second)
 
-			dec, err := ff.Decode(t.Context(), stream.Body, "", 0)
+			dec, err := ff.Decode(t.Context(), decode.Input{Body: stream.Body, Path: "", Codec: media.CodecUnknown, Rate: 0})
 			require.NoError(t, err)
 
 			t.Cleanup(func() { _ = dec.Stream.Close() })

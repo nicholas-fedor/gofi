@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
@@ -42,11 +41,6 @@ type Registry struct {
 	mu sync.RWMutex
 }
 
-// wholeReader fills each read completely until the stream ends.
-type wholeReader struct {
-	io.ReadCloser
-}
-
 // ErrUnknownSource is returned for an item whose source is not registered.
 var ErrUnknownSource = errors.New("unknown source")
 
@@ -76,9 +70,11 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*decode.Decod
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	decoded, err := decodeStream(ctx, stream, ff, item.Format.SampleRate)
+	in := decode.Input{Body: stream.Body, Path: stream.Path, Codec: stream.Codec, Rate: item.Format.SampleRate}
+
+	decoded, err := decode.Open(ctx, in, external(ff))
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
 	}
 
 	if stream.Redial == nil {
@@ -142,72 +138,20 @@ func (r *Registry) lookup(name string) (Source, *ffmpeg.Decoder, error) {
 	return src, r.ffmpeg, nil
 }
 
-// decodeStream decodes a stream by its codec.
+// external returns ffmpeg as the decoder of the formats gofi has no native decoder for, or nil
+// without it.
 //
 // Parameters:
-//   - ctx: bounds an ffmpeg decodeStream for as long as it plays.
-//   - stream: the stream, whose body the decoder takes over.
-//   - ff: the ffmpeg decoder, or nil.
-//   - rate: the stream's sample rate when its item says, which ffmpeg decodes a stream at when
-//     the output follows the tracks' rates, or 0.
+//   - ff: ffmpeg, or nil.
 //
 // Returns:
-//   - *decode.Decoded: the decoder.
-//   - error: the decodeStream failure.
-func decodeStream(ctx context.Context, stream *media.Stream, ff *ffmpeg.Decoder, rate int) (*decode.Decoded, error) {
-	codec := stream.Codec
-	body := stream.Body
-
-	// An Ogg name says only that the stream is Ogg, so its first page names the codec.
-	if codec == media.CodecOgg {
-		var err error
-
-		body, codec, err = oggCodec(body)
-		if err != nil {
-			_ = stream.Body.Close()
-
-			return nil, fmt.Errorf("decode: %w", err)
-		}
-	}
-
-	// The WAV decoder reads frames with one Read and drops a frame cut short, so a stream that
-	// reads ahead, and returns what it holds, is read in whole frames. A file reads whole already.
-	if _, seeks := body.(io.Seeker); codec == media.CodecWAV && !seeks {
-		body = wholeReader{ReadCloser: body}
-	}
-
-	var (
-		decoded *decode.Decoded
-		err     error
-	)
-
-	if codec != media.CodecUnknown && !decode.Native(codec) && ff != nil {
-		decoded, err = ff.Decode(ctx, body, stream.Path, rate)
-	} else {
-		decoded, err = decode.Decode(ctx, body, codec)
-	}
-
-	if err != nil {
-		return nil, fmt.Errorf("decode: %w", err)
-	}
-
-	return decoded, nil
-}
-
-// Read fills dst completely, unless the stream ends first.
+//   - decode.Decoder: ff, or nil.
 //
-// Parameters:
-//   - dst: where the bytes go.
-//
-// Returns:
-//   - int: how many bytes were read.
-//   - error: a bare [io.EOF] at the end, or the stream's failure.
-func (w wholeReader) Read(dst []byte) (int, error) {
-	read, err := io.ReadFull(w.ReadCloser, dst)
-	if errors.Is(err, io.ErrUnexpectedEOF) {
-		// The last bytes come now, and the next read reports the end.
-		return read, nil
+//nolint:ireturn // A missing ffmpeg is a nil interface, not a nil pointer in one.
+func external(ff *ffmpeg.Decoder) decode.Decoder {
+	if ff == nil {
+		return nil
 	}
 
-	return read, err //nolint:wrapcheck // io.EOF must stay bare.
+	return ff
 }

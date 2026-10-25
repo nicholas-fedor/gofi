@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"regexp"
@@ -76,6 +75,9 @@ var (
 	rateLine = regexp.MustCompile(`Stream #\d+:\d+.*: Audio: [^\n]*?, (\d+) Hz`)
 )
 
+// ffmpeg decodes the formats gofi has no native decoder for.
+var _ decode.Decoder = (*Decoder)(nil)
+
 // Find looks for ffmpeg on the PATH, and whether it was built with the SoX resampler.
 //
 // Parameters:
@@ -100,22 +102,22 @@ func Find(ctx context.Context, rate int) (*Decoder, error) {
 	return ff, nil
 }
 
-// Decode starts decoding src. A local file is read by its path, so formats that keep their index
+// Decode starts decoding in. A local file is read by its path, so formats that keep their index
 // at the end, such as M4A, work and seeking is possible. Anything else is fed through stdin and
-// cannot seek. Decode takes ownership of src.
+// cannot seek. Decode takes ownership of the body.
 //
 // Parameters:
 //   - ctx: bounds ffmpeg for as long as the stream plays.
-//   - src: the input.
-//   - path: the local file src reads, which ffmpeg reads in its place, or "" for a stream.
-//   - rate: the input's sample rate when the caller knows it, such as a server track's, or 0. A
-//     decoder of each file's own rate decodes a stream on stdin at it, since ffmpeg cannot read
-//     a stream's rate ahead, or at [output.DefaultSampleRate] without it.
+//   - in: the input. A decoder of each file's own rate decodes a stream on stdin at its rate,
+//     since ffmpeg cannot read a stream's rate ahead, or at [output.DefaultSampleRate] without
+//     one.
 //
 // Returns:
-//   - *Decoded: the decoded stream, with its length when ffmpeg reports one for a file.
+//   - *decode.Decoded: the decoded stream, with its length when ffmpeg reports one for a file.
 //   - error: the failure starting ffmpeg.
-func (f *Decoder) Decode(ctx context.Context, src io.ReadCloser, path string, rate int) (*decode.Decoded, error) {
+func (f *Decoder) Decode(ctx context.Context, in decode.Input) (*decode.Decoded, error) {
+	src, path, rate := in.Body, in.Path, in.Rate
+
 	stream := &ffmpegStream{
 		ctx: ctx, err: nil, src: src, proc: nil, ff: f, path: "", rate: f.rate, pos: 0, frames: 0, ended: false,
 	}

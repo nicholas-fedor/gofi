@@ -94,9 +94,11 @@ func (r *Registry) OpenAt(
 		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	dec, err := decodeStream(ctx, stream, ff, item.Format.SampleRate)
+	in := decode.Input{Body: stream.Body, Path: stream.Path, Codec: stream.Codec, Rate: item.Format.SampleRate}
+
+	dec, err := decode.Open(ctx, in, external(ff))
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
 	}
 
 	start, err := skipTo(dec, stream.Start, offset)
@@ -156,13 +158,15 @@ func (d *redialer) Redial(ctx context.Context) (decode.Feed, error) {
 		}
 
 		// A station's stream says nothing of its rate ahead.
-		dec, err := decodeStream(ctx, stream, d.ff, 0)
+		in := decode.Input{Body: stream.Body, Path: stream.Path, Codec: stream.Codec, Rate: 0}
+
+		dec, err := decode.Open(ctx, in, external(d.ff))
 		if err == nil {
 			return decode.Feed{Decoded: dec, Stop: stream.Body}, nil
 		}
 
 		if try >= redialDecodes || ctx.Err() != nil {
-			return decode.Feed{}, err
+			return decode.Feed{}, err //nolint:wrapcheck // The decoder's failure says it failed to decode.
 		}
 	}
 }
