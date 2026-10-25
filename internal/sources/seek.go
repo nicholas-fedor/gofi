@@ -21,7 +21,7 @@ type Seeker interface {
 	OpenAt(ctx context.Context, ref string, offset time.Duration) (*Stream, error)
 }
 
-// prefiller is a stream body that can wait until it has read ahead, as [httpx.ReadAhead] can.
+// prefiller is a stream body that can wait until it has read ahead, as [readahead.Reader] can.
 type prefiller interface {
 	// Prime waits until n bytes are read ahead, or the body has ended.
 	Prime(ctx context.Context, n int) error

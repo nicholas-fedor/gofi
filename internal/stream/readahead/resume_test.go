@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package httpx
+package readahead
 
 import (
 	"bytes"
@@ -18,6 +18,8 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // errDropped is the failure of a connection that ends partway through the file.
@@ -148,7 +150,7 @@ func TestResumingResumes(t *testing.T) {
 		return partialResponse(int(at), dropped(int(at), len(file), nil)), nil
 	}
 
-	reader := NewResuming(ctx, first, 0, refetch)
+	reader := newResuming(ctx, first, 0, refetch)
 
 	got, err := io.ReadAll(reader)
 	require.NoError(t, err)
@@ -180,7 +182,7 @@ func TestResumingStartsPartway(t *testing.T) {
 		return partialResponse(int(at), dropped(int(at), len(file), nil)), nil
 	}
 
-	got, err := io.ReadAll(NewResuming(t.Context(), dropped(20, 25, errDropped), 20, refetch))
+	got, err := io.ReadAll(newResuming(t.Context(), dropped(20, 25, errDropped), 20, refetch))
 	require.NoError(t, err)
 	assert.Equal(t, file[20:], got)
 	assert.Equal(t, int64(25), asked)
@@ -204,13 +206,13 @@ func TestResumingRefusals(t *testing.T) {
 		name string
 	}{
 		{
-			name: "whole file", want: ErrNoRanges,
+			name: "whole file", want: httpx.ErrNoRanges,
 			refetch: func(context.Context, int64) (*http.Response, error) {
 				return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: dropped(0, len(file), nil)}, nil
 			},
 		},
 		{
-			name: "another byte", want: ErrNoRanges,
+			name: "another byte", want: httpx.ErrNoRanges,
 			refetch: func(context.Context, int64) (*http.Response, error) {
 				return partialResponse(3, dropped(3, len(file), nil)), nil
 			},
@@ -221,7 +223,7 @@ func TestResumingRefusals(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			reader := NewResuming(t.Context(), dropped(0, 8, errDropped), 0, tt.refetch)
+			reader := newResuming(t.Context(), dropped(0, 8, errDropped), 0, tt.refetch)
 
 			got, err := io.ReadAll(reader)
 			require.ErrorIs(t, err, errDropped)
@@ -242,7 +244,7 @@ func TestResumingRefusals(t *testing.T) {
 				return nil, errAsk
 			}
 
-			_, err := io.ReadAll(NewResuming(t.Context(), dropped(0, 8, errDropped), 0, refetch))
+			_, err := io.ReadAll(newResuming(t.Context(), dropped(0, 8, errDropped), 0, refetch))
 			require.ErrorIs(t, err, errDropped)
 			require.ErrorIs(t, err, errAsk)
 			assert.Equal(t, resumeTries, asks)
@@ -265,7 +267,7 @@ func TestResumingGivesUp(t *testing.T) {
 			return partialResponse(int(at), dropped(int(at), int(at), errDropped)), nil
 		}
 
-		_, err := io.ReadAll(NewResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch))
+		_, err := io.ReadAll(newResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch))
 		require.ErrorIs(t, err, errDropped)
 		assert.Equal(t, resumeTries, asks)
 		assert.Equal(t, resumeWait+2*resumeWait+4*resumeWait, time.Since(start), "the waits double")
@@ -282,7 +284,7 @@ func TestResumingGivesUp(t *testing.T) {
 			return partialResponse(int(at), dropped(int(at), end, errDropped)), nil
 		}
 
-		got, err := io.ReadAll(NewResuming(t.Context(), dropped(0, 1, errDropped), 0, refetch))
+		got, err := io.ReadAll(newResuming(t.Context(), dropped(0, 1, errDropped), 0, refetch))
 		require.NoError(t, err)
 		assert.Equal(t, file, got)
 	})
@@ -295,13 +297,13 @@ func TestResumingEnds(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		var reader *Resuming
+		var reader *resuming
 
 		refetch := func(context.Context, int64) (*http.Response, error) {
 			return nil, errors.New("down")
 		}
 
-		reader = NewResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch)
+		reader = newResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch)
 
 		done := make(chan error, 1)
 
@@ -329,7 +331,7 @@ func TestResumingEnds(t *testing.T) {
 		return nil, errors.New("down")
 	}
 
-	_, err := io.ReadAll(NewResuming(ctx, dropped(0, 4, errDropped), 0, refetch))
+	_, err := io.ReadAll(newResuming(ctx, dropped(0, 4, errDropped), 0, refetch))
 	require.ErrorIs(t, err, errDropped)
 	assert.False(t, asked, "a canceled stream is not refetched")
 }
@@ -339,7 +341,7 @@ func TestResumingEnds(t *testing.T) {
 func TestResumingSwapAfterClose(t *testing.T) {
 	t.Parallel()
 
-	var reader *Resuming
+	var reader *resuming
 
 	late := dropped(4, len(file), nil)
 	refetch := func(_ context.Context, at int64) (*http.Response, error) {
@@ -348,7 +350,7 @@ func TestResumingSwapAfterClose(t *testing.T) {
 		return partialResponse(int(at), late), nil
 	}
 
-	reader = NewResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch)
+	reader = newResuming(t.Context(), dropped(0, 4, errDropped), 0, refetch)
 
 	_, err := io.ReadAll(reader)
 	require.Error(t, err)

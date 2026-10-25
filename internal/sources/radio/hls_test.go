@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/hls"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
 // hlsStation is a fake HLS station. Its playlist at /live gains a segment on each load, and the

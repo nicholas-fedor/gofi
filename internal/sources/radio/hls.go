@@ -11,10 +11,12 @@ import (
 	"path"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/hls"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
 // Streaming a station over HLS.
@@ -76,7 +78,7 @@ func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response
 	default:
 	}
 
-	ahead := httpx.NewReadAhead(stream, 0)
+	ahead := readahead.New(stream, 0)
 	opened := &sources.Stream{
 		Body: ahead, Name: "station" + stream.Extension(), Start: 0, Length: 0,
 		Redial: func(ctx context.Context) (*sources.Stream, error) {

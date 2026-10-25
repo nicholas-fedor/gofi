@@ -9,9 +9,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/hls"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
 // Playing a track.
@@ -103,7 +105,7 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 	}
 
 	return &sources.Stream{
-		Body: httpx.NewReadAhead(stream, 0), Redial: nil, Name: hlsName + stream.Extension(), Start: stream.Start(),
+		Body: readahead.New(stream, 0), Redial: nil, Name: hlsName + stream.Extension(), Start: stream.Start(),
 		Length: stream.Length(),
 	}, nil
 }
@@ -160,7 +162,7 @@ func (s *Source) openProgressive(
 	}
 
 	return &sources.Stream{
-		Body: httpx.NewReadAhead(resp.Body, 0), Redial: nil, Name: progressiveName,
+		Body: readahead.New(resp.Body, 0), Redial: nil, Name: progressiveName,
 		Start: time.Duration(first) * time.Second / progressiveRate, Length: length,
 	}, nil
 }

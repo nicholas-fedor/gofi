@@ -1,11 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package httpx
+package readahead
 
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net/url"
 	"testing"
@@ -14,6 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+// errFake is the failure the fake bodies inject.
+var errFake = errors.New("connection reset")
 
 // failingBody returns data, then fails with err.
 type failingBody struct {
@@ -75,26 +79,26 @@ func (b *blockingBody) Close() error {
 	return nil
 }
 
-// TestReadAheadReader covers the read-ahead behaving as a correct reader, with a buffer much
+// TestReaderReader covers the read-ahead behaving as a correct reader, with a buffer much
 // smaller than the body so the filler waits for space, and ending with a bare io.EOF.
-func TestReadAheadReader(t *testing.T) {
+func TestReaderReader(t *testing.T) {
 	t.Parallel()
 
 	data := bytes.Repeat([]byte("gofi-audio-"), 20000)
-	reader := NewReadAhead(io.NopCloser(bytes.NewReader(data)), 4096)
+	reader := New(io.NopCloser(bytes.NewReader(data)), 4096)
 
 	t.Cleanup(func() { _ = reader.Close() })
 
 	require.NoError(t, iotest.TestReader(reader, data))
 }
 
-// TestReadAheadFailure covers a body failure arriving after the buffered bytes, redacted, and
+// TestReaderFailure covers a body failure arriving after the buffered bytes, redacted, and
 // reads after Close failing.
-func TestReadAheadFailure(t *testing.T) {
+func TestReaderFailure(t *testing.T) {
 	t.Parallel()
 
 	failure := &url.Error{Op: "Get", URL: "https://x.example/rest/stream?t=secret", Err: errFake}
-	reader := NewReadAhead(&failingBody{data: bytes.NewReader([]byte("abc")), err: failure}, 0)
+	reader := New(&failingBody{data: bytes.NewReader([]byte("abc")), err: failure}, 0)
 
 	got, err := io.ReadAll(reader)
 	assert.Equal(t, "abc", string(got))
@@ -105,19 +109,19 @@ func TestReadAheadFailure(t *testing.T) {
 	require.NoError(t, reader.Close(), "closing twice is fine")
 
 	_, err = reader.Read(make([]byte, 1))
-	require.ErrorIs(t, err, errReadAheadClosed)
+	require.ErrorIs(t, err, errClosed)
 
 	n, err := reader.Read(nil)
 	assert.Zero(t, n)
 	require.NoError(t, err)
 }
 
-// TestReadAheadCloseWhileStalled covers Close returning while the body is stalled and a reader
+// TestReaderCloseWhileStalled covers Close returning while the body is stalled and a reader
 // is waiting.
-func TestReadAheadCloseWhileStalled(t *testing.T) {
+func TestReaderCloseWhileStalled(t *testing.T) {
 	t.Parallel()
 
-	reader := NewReadAhead(&blockingBody{closed: make(chan struct{})}, 0)
+	reader := New(&blockingBody{closed: make(chan struct{})}, 0)
 
 	done := make(chan error, 1)
 
@@ -127,20 +131,20 @@ func TestReadAheadCloseWhileStalled(t *testing.T) {
 	}()
 
 	require.NoError(t, reader.Close())
-	require.ErrorIs(t, <-done, errReadAheadClosed)
+	require.ErrorIs(t, <-done, errClosed)
 }
 
-// TestReadAheadPrime covers waiting for the buffer to fill: Prime returns once the bytes asked
+// TestReaderPrime covers waiting for the buffer to fill: Prime returns once the bytes asked
 // for are buffered, at the end of a shorter body, at once for more than the buffer holds once it
 // is full, and with ctx's error on a stalled body.
-func TestReadAheadPrime(t *testing.T) {
+func TestReaderPrime(t *testing.T) {
 	t.Parallel()
 
 	t.Run("fills", func(t *testing.T) {
 		t.Parallel()
 
 		data := bytes.Repeat([]byte("x"), 10000)
-		reader := NewReadAhead(io.NopCloser(bytes.NewReader(data)), 4096)
+		reader := New(io.NopCloser(bytes.NewReader(data)), 4096)
 		t.Cleanup(func() { _ = reader.Close() })
 
 		require.NoError(t, reader.Prime(t.Context(), 1<<20), "a request past the buffer waits for a full buffer")
@@ -155,7 +159,7 @@ func TestReadAheadPrime(t *testing.T) {
 	t.Run("short body", func(t *testing.T) {
 		t.Parallel()
 
-		reader := NewReadAhead(io.NopCloser(bytes.NewReader([]byte("abc"))), 0)
+		reader := New(io.NopCloser(bytes.NewReader([]byte("abc"))), 0)
 		t.Cleanup(func() { _ = reader.Close() })
 
 		require.NoError(t, reader.Prime(t.Context(), 1000))
@@ -168,7 +172,7 @@ func TestReadAheadPrime(t *testing.T) {
 	t.Run("stalled", func(t *testing.T) {
 		t.Parallel()
 
-		reader := NewReadAhead(&blockingBody{closed: make(chan struct{})}, 0)
+		reader := New(&blockingBody{closed: make(chan struct{})}, 0)
 		t.Cleanup(func() { _ = reader.Close() })
 
 		ctx, cancel := context.WithCancel(t.Context())
@@ -178,16 +182,16 @@ func TestReadAheadPrime(t *testing.T) {
 	})
 }
 
-// TestReadAheadFor covers the buffer a stream gets by its name: more for lossless audio in any
+// TestLimitFor covers the buffer a stream gets by its name: more for lossless audio in any
 // case of extension, and the default for lossy audio and names without an extension.
-func TestReadAheadFor(t *testing.T) {
+func TestLimitFor(t *testing.T) {
 	t.Parallel()
 
 	for name, want := range map[string]int{
-		"song.flac": LosslessReadAhead, "track.WAV": LosslessReadAhead, "a.aiff": LosslessReadAhead,
-		"b.wv": LosslessReadAhead, "c.ape": LosslessReadAhead, "d.m4a": LosslessReadAhead,
-		"e.mp3": DefaultReadAhead, "f.ogg": DefaultReadAhead, "g.opus": DefaultReadAhead, "12345": DefaultReadAhead,
+		"song.flac": LosslessLimit, "track.WAV": LosslessLimit, "a.aiff": LosslessLimit,
+		"b.wv": LosslessLimit, "c.ape": LosslessLimit, "d.m4a": LosslessLimit,
+		"e.mp3": DefaultLimit, "f.ogg": DefaultLimit, "g.opus": DefaultLimit, "12345": DefaultLimit,
 	} {
-		assert.Equal(t, want, ReadAheadFor(name), name)
+		assert.Equal(t, want, LimitFor(name), name)
 	}
 }

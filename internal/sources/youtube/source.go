@@ -12,7 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -229,7 +230,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 		}
 
 		return &sources.Stream{
-			Body: httpx.NewReadAhead(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
+			Body: readahead.New(body, 0), Redial: nil, Name: file.name(), Start: 0, Length: file.duration,
 		}, nil
 	})
 }

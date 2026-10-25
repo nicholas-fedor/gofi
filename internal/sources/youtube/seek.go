@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/cues"
@@ -85,7 +87,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		}
 
 		return &sources.Stream{
-			Body: httpx.NewReadAhead(stream, 0), Redial: nil, Name: file.name(), Start: found.start,
+			Body: readahead.New(stream, 0), Redial: nil, Name: file.name(), Start: found.start,
 			Length: file.duration,
 		}, nil
 	})

@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -40,7 +42,7 @@ type connection struct {
 	// stream is the connection's audio.
 	stream *sources.Stream
 	// ahead reads the audio ahead.
-	ahead *httpx.ReadAhead
+	ahead *readahead.Reader
 	// info is what the station says about its stream.
 	info playback.Stream
 }
@@ -163,7 +165,7 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 	}
 
 	// A station that keeps the connection open but stops sending is ended, so it redials.
-	guarded := httpx.NewStallGuard(resp.Body, httpx.StreamIdle)
+	guarded := readahead.NewStallGuard(resp.Body, readahead.StreamIdle)
 
 	audio := newICYReader(guarded, metaint, func(title string) {
 		if s.titles != nil {
@@ -172,7 +174,7 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 	})
 
 	name := "station" + ext
-	ahead := httpx.NewReadAhead(stream{Reader: audio, Closer: guarded}, 0)
+	ahead := readahead.New(stream{Reader: audio, Closer: guarded}, 0)
 	opened := &sources.Stream{
 		Body: ahead, Name: name, Start: 0, Length: 0,
 		Redial: func(ctx context.Context) (*sources.Stream, error) { return s.redial(ctx, ref) },

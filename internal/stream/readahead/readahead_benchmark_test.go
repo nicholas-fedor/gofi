@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package httpx
+package readahead
 
 import (
 	"io"
@@ -37,14 +37,14 @@ func (network) Read(p []byte) (int, error) {
 //   - error: nil.
 func (network) Close() error { return nil }
 
-// BenchmarkReadAhead measures a decoder reading a stream through the read-ahead buffer in reads
+// BenchmarkReader measures a decoder reading a stream through the read-ahead buffer in reads
 // of one MP3 frame, about 418 bytes, while the buffer is kept full, and reports the cost per
 // megabyte read.
-func BenchmarkReadAhead(b *testing.B) {
-	ahead := NewReadAhead(network{}, DefaultReadAhead)
+func BenchmarkReader(b *testing.B) {
+	ahead := New(network{}, DefaultLimit)
 	b.Cleanup(func() { _ = ahead.Close() })
 
-	require.NoError(b, ahead.Prime(b.Context(), DefaultReadAhead))
+	require.NoError(b, ahead.Prime(b.Context(), DefaultLimit))
 
 	frame := make([]byte, 418)
 

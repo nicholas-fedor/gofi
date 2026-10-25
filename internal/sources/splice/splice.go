@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -56,12 +58,6 @@ type plan struct {
 	start time.Duration
 	// length is the whole track's length, or 0 when the header does not say.
 	length time.Duration
-}
-
-// readCloser reads the spliced audio and closes the range's response.
-type readCloser struct {
-	io.Reader
-	io.Closer
 }
 
 // Reading the header.
@@ -201,24 +197,15 @@ func (f *file) open(ctx context.Context, cut *plan) (*sources.Stream, error) {
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
 		return f.fetcher.Fetch(ctx, first, cut.last)
 	}
-	resuming := httpx.NewResuming(ctx, resp.Body, cut.first, refetch)
+	resume := readahead.Resume{Refetch: refetch, Start: cut.first}
 
-	var body io.Reader = resuming
-
-	if cut.align != nil {
-		body, err = cut.align(resuming)
-		if err != nil {
-			_ = resuming.Close()
-
-			return nil, err
-		}
+	body, err := readahead.OpenShaped(ctx, resp.Body, resume, readahead.LimitFor(cut.name), cut.splice)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The splice's own alignment failure says what failed.
 	}
 
-	spliced := readCloser{Reader: io.MultiReader(bytes.NewReader(cut.prefix), body), Closer: resuming}
-
 	return &sources.Stream{
-		Body: httpx.NewReadAhead(spliced, httpx.ReadAheadFor(cut.name)), Redial: nil, Name: cut.name,
-		Start: cut.start, Length: cut.length,
+		Body: body, Redial: nil, Name: cut.name, Start: cut.start, Length: cut.length,
 	}, nil
 }
 
@@ -301,4 +288,28 @@ func readHead(ctx context.Context, fetcher Fetcher) (*file, error) {
 //   - bool: whether the bytes at off are text.
 func hasAt(b []byte, off int, text string) bool {
 	return len(b) >= off+len(text) && string(b[off:off+len(text)]) == text
+}
+
+// splice reads a range's resumed body as a decoder needs it: the header in front, then the range
+// from where a decoder can begin.
+//
+// Parameters:
+//   - resumed: the range's body.
+//
+// Returns:
+//   - [io.Reader]: the spliced audio.
+//   - error: the alignment failure.
+func (p *plan) splice(resumed io.Reader) (io.Reader, error) {
+	body := resumed
+
+	if p.align != nil {
+		aligned, err := p.align(resumed)
+		if err != nil {
+			return nil, err
+		}
+
+		body = aligned
+	}
+
+	return io.MultiReader(bytes.NewReader(p.prefix), body), nil
 }

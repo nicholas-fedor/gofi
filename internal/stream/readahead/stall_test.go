@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package httpx
+package readahead
 
 import (
 	"context"
@@ -94,7 +94,7 @@ func TestResumingStalled(t *testing.T) {
 			return partialResponse(int(at), dropped(int(at), len(file), nil)), nil
 		}
 
-		got, err := io.ReadAll(NewResuming(t.Context(), reader, 0, refetch))
+		got, err := io.ReadAll(newResuming(t.Context(), reader, 0, refetch))
 		require.NoError(t, err)
 		assert.Equal(t, file, got)
 		_ = writer.Close()

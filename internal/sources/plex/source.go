@@ -12,6 +12,8 @@ import (
 	"path"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -82,7 +84,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 	}
 
 	return &sources.Stream{
-		Body:   httpx.NewReadAhead(httpx.NewResuming(ctx, body, 0, refetch), httpx.ReadAheadFor(ref)),
+		Body:   readahead.Open(ctx, body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(ref)),
 		Redial: nil, Name: "track" + path.Ext(ref), Start: 0, Length: 0,
 	}, nil
 }

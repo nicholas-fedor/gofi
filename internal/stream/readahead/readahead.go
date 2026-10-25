@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package httpx
+package readahead
 
 import (
 	"bytes"
@@ -13,14 +13,16 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// ReadAhead reads a body on its own goroutine into a bounded buffer, so whoever reads it, such
+// Reader reads a body on its own goroutine into a bounded buffer, so whoever reads it, such
 // as the audio thread, waits on memory instead of on the network.
-type ReadAhead struct {
+type Reader struct {
 	// body is the source being read ahead.
 	body io.ReadCloser
-	// err is the end of the body: io.EOF, a read failure, or errReadAheadClosed.
+	// err is the end of the body: io.EOF, a read failure, or errClosed.
 	err error
 	// cond wakes readers when data arrives and the filler when space frees up.
 	cond *sync.Cond
@@ -38,41 +40,41 @@ type ReadAhead struct {
 
 // Read-ahead tuning.
 const (
-	// DefaultReadAhead is how much of a lossy stream is buffered: about 25 seconds of
+	// DefaultLimit is how much of a lossy stream is buffered: about 25 seconds of
 	// 320 kbit/s MP3.
-	DefaultReadAhead = 1 << 20
-	// LosslessReadAhead is how much of a lossless stream is buffered: about 7 seconds of 24-bit
+	DefaultLimit = 1 << 20
+	// LosslessLimit is how much of a lossless stream is buffered: about 7 seconds of 24-bit
 	// 192 kHz WAV, the densest audio gofi plays, 11 seconds or more of FLAC at that rate, and over
 	// a minute of CD quality FLAC.
-	LosslessReadAhead = 8 << 20
+	LosslessLimit = 8 << 20
 	// chunk is how much the filler reads at a time.
 	chunk = 32 << 10
 )
 
-// errReadAheadClosed is returned by Read after Close.
-var errReadAheadClosed = errors.New("read-ahead closed")
+// errClosed is returned by Read after Close.
+var errClosed = errors.New("read-ahead closed")
 
 // losslessExtensions are the file extensions of lossless audio, which streams several times the
 // bytes a second of lossy audio. An M4A file may hold ALAC.
 var losslessExtensions = []string{".flac", ".wav", ".aif", ".aiff", ".ape", ".wv", ".m4a"}
 
-var _ io.ReadCloser = (*ReadAhead)(nil)
+var _ io.ReadCloser = (*Reader)(nil)
 
-// NewReadAhead starts reading body ahead. The caller owns the result and must close it, which
+// New starts reading body ahead. The caller owns the result and must close it, which
 // also closes body.
 //
 // Parameters:
 //   - body: the source to read.
-//   - limit: how much to buffer, or 0 for [DefaultReadAhead].
+//   - limit: how much to buffer, or 0 for [DefaultLimit].
 //
 // Returns:
-//   - *ReadAhead: the reader.
-func NewReadAhead(body io.ReadCloser, limit int) *ReadAhead {
+//   - *Reader: the reader.
+func New(body io.ReadCloser, limit int) *Reader {
 	if limit <= 0 {
-		limit = DefaultReadAhead
+		limit = DefaultLimit
 	}
 
-	ahead := &ReadAhead{
+	ahead := &Reader{
 		body: body, err: nil, cond: nil, buf: bytes.Buffer{}, wg: sync.WaitGroup{}, mu: sync.Mutex{},
 		limit: limit, closed: false,
 	}
@@ -84,27 +86,27 @@ func NewReadAhead(body io.ReadCloser, limit int) *ReadAhead {
 	return ahead
 }
 
-// ReadAheadFor returns how much of a stream to buffer, by the name that gives its codec: more of
+// LimitFor returns how much of a stream to buffer, by the name that gives its codec: more of
 // a lossless stream, so a server or a network that stalls for a few seconds does not stop it.
 //
 // Parameters:
 //   - name: the stream's name, whose extension gives its codec, such as track.flac.
 //
 // Returns:
-//   - int: [LosslessReadAhead] for lossless audio, or [DefaultReadAhead].
-func ReadAheadFor(name string) int {
+//   - int: [LosslessLimit] for lossless audio, or [DefaultLimit].
+func LimitFor(name string) int {
 	if slices.Contains(losslessExtensions, strings.ToLower(path.Ext(name))) {
-		return LosslessReadAhead
+		return LosslessLimit
 	}
 
-	return DefaultReadAhead
+	return DefaultLimit
 }
 
 // Buffered returns how many bytes are read ahead and not yet read.
 //
 // Returns:
 //   - int: the bytes in the buffer.
-func (r *ReadAhead) Buffered() int {
+func (r *Reader) Buffered() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -115,7 +117,7 @@ func (r *ReadAhead) Buffered() int {
 //
 // Returns:
 //   - error: the failure closing the body.
-func (r *ReadAhead) Close() error {
+func (r *Reader) Close() error {
 	r.mu.Lock()
 
 	if r.closed {
@@ -149,7 +151,7 @@ func (r *ReadAhead) Close() error {
 //
 // Returns:
 //   - error: ctx's error when it ended first.
-func (r *ReadAhead) Prime(ctx context.Context, want int) error {
+func (r *Reader) Prime(ctx context.Context, want int) error {
 	stop := context.AfterFunc(ctx, func() {
 		r.mu.Lock()
 		r.cond.Broadcast()
@@ -183,7 +185,7 @@ func (r *ReadAhead) Prime(ctx context.Context, want int) error {
 // Returns:
 //   - int: how many bytes were read.
 //   - error: [io.EOF] at the end, the body's read failure, or an error after Close.
-func (r *ReadAhead) Read(dst []byte) (int, error) {
+func (r *Reader) Read(dst []byte) (int, error) {
 	if len(dst) == 0 {
 		return 0, nil
 	}
@@ -196,7 +198,7 @@ func (r *ReadAhead) Read(dst []byte) (int, error) {
 	}
 
 	if r.closed {
-		return 0, errReadAheadClosed
+		return 0, errClosed
 	}
 
 	if r.buf.Len() == 0 {
@@ -212,7 +214,7 @@ func (r *ReadAhead) Read(dst []byte) (int, error) {
 }
 
 // fill reads the body into the buffer until it ends, fails or the reader is closed.
-func (r *ReadAhead) fill() {
+func (r *Reader) fill() {
 	var scratch [chunk]byte
 
 	for {
@@ -236,7 +238,7 @@ func (r *ReadAhead) fill() {
 			// The end stays a bare io.EOF. Anything else may carry a URL, so it is redacted.
 			r.err = io.EOF
 			if !errors.Is(err, io.EOF) {
-				r.err = Redact(err)
+				r.err = httpx.Redact(err)
 			}
 
 			r.cond.Broadcast()

@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -259,7 +261,7 @@ func (s *Source) transcodeAt(ctx context.Context, ref string, offset time.Durati
 	}
 
 	return &sources.Stream{
-		Body: httpx.NewReadAhead(stream.Body, 0), Redial: nil, Name: ref + ext,
+		Body: readahead.New(stream.Body, 0), Redial: nil, Name: ref + ext,
 		Start: time.Duration(seconds) * time.Second, Length: 0,
 	}, nil
 }

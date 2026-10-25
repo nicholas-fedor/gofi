@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"sync/atomic"
 
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
+
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -72,11 +74,9 @@ func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
 		return s.client.StreamFrom(ctx, s.userID, ref, containers, first)
 	}
-	body := httpx.NewResuming(ctx, stream.Body, 0, refetch)
+	body := readahead.Open(ctx, stream.Body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(ext))
 
-	return &sources.Stream{
-		Body: httpx.NewReadAhead(body, httpx.ReadAheadFor(ext)), Redial: nil, Name: ref + ext, Start: 0, Length: 0,
-	}, nil
+	return &sources.Stream{Body: body, Redial: nil, Name: ref + ext, Start: 0, Length: 0}, nil
 }
 
 // UseFFmpeg says whether ffmpeg is installed. While it is, the server sends the formats ffmpeg

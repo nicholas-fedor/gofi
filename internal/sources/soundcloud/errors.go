@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/hls"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
 // APIError is an answer of SoundCloud's API that gofi has no sentinel for.

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package httpx
+package readahead
 
 import (
 	"context"
@@ -13,19 +13,21 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
 // Refetch asks again for a file the server sent, from byte first to its end, with the request
 // that opened it and a Range header.
 type Refetch func(ctx context.Context, first int64) (*http.Response, error)
 
-// Resuming reads a file's body as a server sends it and, when the connection ends before the
+// resuming reads a file's body as a server sends it and, when the connection ends before the
 // file does, asks for the rest from the next byte and carries on, so a dropped connection does
 // not end the track. A connection that stops sending for [StreamIdle] counts as dropped. It
 // accepts only a response that starts at that byte. A server that cannot answer a range, such as
 // one transcoding as it sends, fails the read with the dropped connection's error. It logs each
 // resume to the logger ctx carries, as the player's does.
-type Resuming struct {
+type resuming struct {
 	// ctx bounds the stream and its refetches, and carries the logger.
 	ctx context.Context //nolint:containedctx // The stream outlives the call that opened it.
 	// body is the current connection's body.
@@ -46,7 +48,7 @@ type Resuming struct {
 	closed bool
 }
 
-// Resuming a dropped connection.
+// resuming a dropped connection.
 const (
 	// resumeTries is how many refetches in a row may bring no byte before the read fails.
 	resumeTries = 4
@@ -57,7 +59,7 @@ const (
 // errResumingClosed is returned by a read after Close.
 var errResumingClosed = errors.New("read from a closed stream")
 
-// NewResuming returns a reader of body, which starts at byte start of the file, that refetches
+// newResuming returns a reader of body, which starts at byte start of the file, that refetches
 // the rest when its connection ends early.
 //
 // Parameters:
@@ -68,9 +70,9 @@ var errResumingClosed = errors.New("read from a closed stream")
 //   - refetch: asks for the rest of the file.
 //
 // Returns:
-//   - *Resuming: the reader, which the caller closes.
-func NewResuming(ctx context.Context, body io.ReadCloser, start int64, refetch Refetch) *Resuming {
-	return &Resuming{
+//   - *resuming: the reader, which the caller closes.
+func newResuming(ctx context.Context, body io.ReadCloser, start int64, refetch Refetch) *resuming {
+	return &resuming{
 		ctx: ctx, body: NewStallGuard(body, StreamIdle), refetch: refetch, broken: nil, done: make(chan struct{}),
 		at: start, tries: 0, mu: sync.Mutex{}, closed: false,
 	}
@@ -80,7 +82,7 @@ func NewResuming(ctx context.Context, body io.ReadCloser, start int64, refetch R
 //
 // Returns:
 //   - error: the close failure.
-func (r *Resuming) Close() error {
+func (r *resuming) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -105,7 +107,7 @@ func (r *Resuming) Close() error {
 //   - int: how many bytes were read.
 //   - error: [io.EOF] at the end of the file, or the dropped connection's error, joined with the
 //     refetch failure, once the rest cannot be fetched.
-func (r *Resuming) Read(dst []byte) (int, error) {
+func (r *resuming) Read(dst []byte) (int, error) {
 	for {
 		if r.isClosed() {
 			return 0, errResumingClosed
@@ -146,7 +148,7 @@ func (r *Resuming) Read(dst []byte) (int, error) {
 //
 // Returns:
 //   - [io.ReadCloser]: the body.
-func (r *Resuming) current() io.ReadCloser {
+func (r *resuming) current() io.ReadCloser {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -161,7 +163,7 @@ func (r *Resuming) current() io.ReadCloser {
 //
 // Returns:
 //   - bool: whether to refetch the rest.
-func (r *Resuming) drops(err error) bool {
+func (r *resuming) drops(err error) bool {
 	return err != nil && !errors.Is(err, io.EOF) && r.ctx.Err() == nil && !r.isClosed()
 }
 
@@ -169,7 +171,7 @@ func (r *Resuming) drops(err error) bool {
 //
 // Returns:
 //   - bool: whether the reader is closed.
-func (r *Resuming) isClosed() bool {
+func (r *resuming) isClosed() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -180,18 +182,18 @@ func (r *Resuming) isClosed() bool {
 //
 // Returns:
 //   - [io.ReadCloser]: the new connection's body.
-//   - error: [ErrNoRanges] for an answer that does not start there, or the request failure.
-func (r *Resuming) reopen() (io.ReadCloser, error) {
+//   - error: [httpx.ErrNoRanges] for an answer that does not start there, or the request failure.
+func (r *resuming) reopen() (io.ReadCloser, error) {
 	resp, err := r.refetch(r.ctx, r.at)
 	if err != nil {
 		return nil, err
 	}
 
-	_, err = Partial(resp, r.at)
+	_, err = httpx.Partial(resp, r.at)
 	if err != nil {
 		_ = resp.Body.Close()
 
-		return nil, err
+		return nil, err //nolint:wrapcheck // The range check's failure says what the server sent.
 	}
 
 	return NewStallGuard(resp.Body, StreamIdle), nil
@@ -203,7 +205,7 @@ func (r *Resuming) reopen() (io.ReadCloser, error) {
 // Returns:
 //   - error: the dropped connection's error, joined with the last refetch failure, when the
 //     rest cannot be fetched.
-func (r *Resuming) resume() error {
+func (r *resuming) resume() error {
 	cause := r.broken
 
 	for {
@@ -224,7 +226,7 @@ func (r *Resuming) resume() error {
 			return r.swap(body, cause)
 		}
 
-		if errors.Is(err, ErrNoRanges) || r.ctx.Err() != nil || r.isClosed() {
+		if errors.Is(err, httpx.ErrNoRanges) || r.ctx.Err() != nil || r.isClosed() {
 			return fmt.Errorf("stream ended at byte %d: %w", r.at, errors.Join(cause, err))
 		}
 
@@ -240,7 +242,7 @@ func (r *Resuming) resume() error {
 //
 // Returns:
 //   - error: errResumingClosed when the reader was closed meanwhile.
-func (r *Resuming) swap(body io.ReadCloser, cause error) error {
+func (r *resuming) swap(body io.ReadCloser, cause error) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -253,7 +255,7 @@ func (r *Resuming) swap(body io.ReadCloser, cause error) error {
 	_ = r.body.Close()
 	r.body = body
 
-	zerolog.Ctx(r.ctx).Warn().Err(Redact(cause)).Int64("byte", r.at).
+	zerolog.Ctx(r.ctx).Warn().Err(httpx.Redact(cause)).Int64("byte", r.at).
 		Msg("resumed a stream whose connection ended early")
 
 	return nil
@@ -266,7 +268,7 @@ func (r *Resuming) swap(body io.ReadCloser, cause error) error {
 //
 // Returns:
 //   - bool: whether the wait ran its course rather than the stream ending.
-func (r *Resuming) wait(d time.Duration) bool {
+func (r *resuming) wait(d time.Duration) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
 
