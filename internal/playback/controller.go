@@ -19,7 +19,8 @@ import (
 
 // Opener opens queue items for decoding, as the controller's one port to the sources.
 type Opener interface {
-	// Open returns a decoder for item. The controller closes it when done.
+	// Open returns a decoder for item. The controller closes it when done. A live stream's
+	// decoder carries the stream's [media.LiveFeed] in Live.
 	Open(ctx context.Context, item *Item) (*decode.Decoded, error)
 	// OpenAt returns a decoder for item that starts at offset, or as near it as the stream
 	// allows, with its read-ahead filled, and the position in the track it starts at, for
