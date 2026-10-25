@@ -112,7 +112,7 @@ type Controller struct {
 	state State
 	// gain configures ReplayGain.
 	gain GainSettings
-	// workers tracks the open and reopen goroutines.
+	// workers tracks the open and reopen goroutines and the closes of finished tracks.
 	workers sync.WaitGroup
 	tick    time.Duration
 	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
@@ -363,8 +363,8 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 }
 
 // shutdown stops playback, abandons a seek waiting for its track and every open, waits for
-// their goroutines, which close what they opened, closes every track, and closes subscriber
-// channels.
+// their goroutines, which close what they opened, closes every track and waits for the closes,
+// and closes subscriber channels.
 func (c *Controller) shutdown() {
 	c.cancelReopen(ErrClosed)
 	c.cancelOpens()
@@ -373,6 +373,9 @@ func (c *Controller) shutdown() {
 	c.sink.Pause()
 	c.sink.Flush(func() { c.engine.Load(nil, 0) })
 	c.collect()
+
+	// The tracks collect hands to the workers close before shutdown returns.
+	c.workers.Wait()
 
 	for _, sub := range c.subs {
 		sub.stop()

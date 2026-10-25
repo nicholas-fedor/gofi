@@ -5,6 +5,7 @@ package playback
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -219,4 +220,40 @@ func TestLiveGiveUpStops(t *testing.T) {
 
 	require.ErrorIs(t, st.Err, errMissing)
 	assert.False(t, st.Reconnecting)
+}
+
+// TestCollectClosesOffTheLoop covers a finished track whose decoder takes long to close, as an
+// ffmpeg decoder waits for its process: the controller answers at once meanwhile, and the
+// decoder closes once it can.
+func TestCollectClosesOffTheLoop(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, map[string]int{"a": 100, "b": 1000})
+	stuck, closing := make(chan struct{}), make(chan string, 1)
+
+	var unstick sync.Once
+
+	t.Cleanup(func() { unstick.Do(func() { close(stuck) }) })
+
+	h.opener.mu.Lock()
+	h.opener.stuck, h.opener.closing = map[string]chan struct{}{"a": stuck}, closing
+	h.opener.mu.Unlock()
+
+	require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 0))
+	h.await(t, func(st *State) bool { return st.Heard() })
+	h.sink.Advance(300)
+	assert.Equal(t, "a", <-closing, "the finished track's decoder starts closing")
+
+	ctx, cancel := context.WithTimeout(t.Context(), atOnce)
+	defer cancel()
+
+	require.NoError(t, h.c.SetVolume(ctx, 1), "the controller answers while a decoder closes")
+
+	unstick.Do(func() { close(stuck) })
+
+	require.Eventually(t, func() bool {
+		_, closed := h.opener.counts()
+
+		return closed >= 1
+	}, time.Second, time.Millisecond, "the finished track's decoder closes")
 }

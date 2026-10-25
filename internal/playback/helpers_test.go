@@ -53,8 +53,13 @@ type fakeOpener struct {
 	starts chan string
 	// panics names refs whose opens panic, as a decoder of a malformed file may.
 	panics map[string]bool
-	opened int
-	closed int
+	// stuck names refs whose decoders' Close waits until their channel is closed, as an ffmpeg
+	// decoder's waits for the process to exit.
+	stuck map[string]chan struct{}
+	// closing, when set, receives the ref of each stuck decoder as its Close starts.
+	closing chan string
+	opened  int
+	closed  int
 	// late counts the held opens whose context had ended by the time they were let go.
 	late int
 	mu   sync.Mutex
@@ -63,6 +68,7 @@ type fakeOpener struct {
 // seqStream yields frames whose left channel is the frame index.
 type seqStream struct {
 	opener *fakeOpener
+	ref    string
 	frames int
 	pos    int
 }
@@ -101,6 +107,15 @@ func (s *seqStream) Seek(p int) error {
 
 // Close counts the close on the opener that produced the stream.
 func (s *seqStream) Close() error {
+	s.opener.mu.Lock()
+	stuck, closing := s.opener.stuck[s.ref], s.opener.closing
+	s.opener.mu.Unlock()
+
+	if stuck != nil {
+		closing <- s.ref
+		<-stuck
+	}
+
 	s.opener.mu.Lock()
 	defer s.opener.mu.Unlock()
 
@@ -157,7 +172,7 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, err
 	}
 
 	return &decode.Decoded{
-		Stream:   &seqStream{opener: f, frames: frames},
+		Stream:   &seqStream{opener: f, ref: item.Ref, frames: frames},
 		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		Frames:   length,
 		Seekable: length > 0 && !f.remote[item.Ref],

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
-// collect closes tracks the engine finished with and records the failures of streams that
-// failed while they played. Such a failure shows in the state at once, and again once playback
+// collect closes tracks the engine finished with, on a worker, and records the failures of
+// streams that failed while they played. Such a failure shows in the state at once, and again once playback
 // moves on from the entry, so the listener learns why it stopped short.
 func (c *Controller) collect() {
 	for _, done := range c.engine.TakeFinished() {
@@ -26,13 +26,23 @@ func (c *Controller) collect() {
 			c.state.Err = err
 		}
 
-		// Close errors on a finished decoder leave nothing to recover.
-		_ = done.Track.Close()
-
-		if cancel, ok := c.cancels[done.Track]; ok {
-			cancel()
+		cancel, ok := c.cancels[done.Track]
+		if ok {
 			delete(c.cancels, done.Track)
 		}
+
+		// Closing waits on an ffmpeg process or a live stream's decoder, so it runs off the
+		// controller goroutine, and its open's context ends once the decoder has closed. Close
+		// errors on a finished decoder leave nothing to recover.
+		track := done.Track
+
+		c.workers.Go(func() {
+			_ = track.Close()
+
+			if cancel != nil {
+				cancel()
+			}
+		})
 
 		c.retired[done.Track] = true
 	}
