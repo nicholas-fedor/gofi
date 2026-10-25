@@ -6,6 +6,7 @@ package tui
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -17,21 +18,21 @@ type fakeBrowser struct {
 	// err fails every call when set.
 	err error
 	// listing holds the albums, most recently added first.
-	listing []sources.Album
+	listing []media.Album
 	// byArtist holds the albums of each artist, by the artist's Ref. A query for an artist lists
 	// them, with their count as the total.
-	byArtist map[string][]sources.Album
+	byArtist map[string][]media.Album
 	// tracks are the tracks AlbumTracks returns for any album.
-	tracks []sources.Track
+	tracks []media.Track
 	// queries records the album queries, in order.
-	queries []sources.AlbumQuery
+	queries []media.AlbumQuery
 	// albumCtxErrs records the error of the context of each Albums call when it was made.
 	albumCtxErrs []error
 	// refs records the album refs AlbumTracks was asked for, in order.
 	refs []string
 	// trackCtxErrs records the error of the context of each AlbumTracks call when it was made.
 	trackCtxErrs []error
-	// total is the total Albums reports, or [sources.TotalUnknown].
+	// total is the total Albums reports, or [media.TotalUnknown].
 	total int
 }
 
@@ -45,9 +46,9 @@ var _ sources.Browser = (*fakeBrowser)(nil)
 //   - album: the album's ref, which is recorded.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: the context's error, or err.
-func (f *fakeBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (f *fakeBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	f.refs = append(f.refs, album)
 	f.trackCtxErrs = append(f.trackCtxErrs, ctx.Err())
 
@@ -70,18 +71,18 @@ func (f *fakeBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.
 //   - q: the page, which is recorded.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page, with total as its total.
+//   - media.Page[media.Album]: the page, with total as its total.
 //   - error: the context's error, or err.
-func (f *fakeBrowser) Albums(ctx context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (f *fakeBrowser) Albums(ctx context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
 	f.queries = append(f.queries, q)
 	f.albumCtxErrs = append(f.albumCtxErrs, ctx.Err())
 
 	if ctx.Err() != nil {
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, ctx.Err()
+		return media.Page[media.Album]{Items: nil, Total: 0}, ctx.Err()
 	}
 
 	if f.err != nil {
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, f.err
+		return media.Page[media.Album]{Items: nil, Total: 0}, f.err
 	}
 
 	listing, total := f.listing, f.total
@@ -93,7 +94,7 @@ func (f *fakeBrowser) Albums(ctx context.Context, q sources.AlbumQuery) (sources
 	first := min(q.Offset, len(listing))
 	last := min(first+q.Limit, len(listing))
 
-	return sources.Page[sources.Album]{Items: listing[first:last], Total: total}, nil
+	return media.Page[media.Album]{Items: listing[first:last], Total: total}, nil
 }
 
 // offsets returns the offsets of the album queries, in order.
@@ -114,7 +115,7 @@ func (f *fakeBrowser) offsets() []int {
 // Parameters:
 //   - key: the key of the source, which every album carries.
 //   - length: how many albums the listing holds.
-//   - total: the total Albums reports, or [sources.TotalUnknown].
+//   - total: the total Albums reports, or [media.TotalUnknown].
 //
 // Returns:
 //   - *fakeBrowser: the browser.

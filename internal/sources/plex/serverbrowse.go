@@ -10,8 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // AlbumTracks returns an album's tracks in the server's order, which is by disc and then by
@@ -25,10 +23,10 @@ import (
 //   - album: the album's rating key.
 //
 // Returns:
-//   - []sources.Track: the playable tracks.
+//   - []media.Track: the playable tracks.
 //   - error: [ErrBadKey] for a ref that is not a rating key, [ErrNotFound] for an
 //     album the server does not have, or the call failure.
-func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	tracks, err := s.children(ctx, album)
 	if err != nil {
 		return nil, err
@@ -39,7 +37,7 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track
 		return nil, err
 	}
 
-	listed := listing.Playable(tracks, s.track)
+	listed := media.Playable(tracks, s.track)
 
 	for i := range listed {
 		listed[i].AlbumRef = cmp.Or(listed[i].AlbumRef, album)
@@ -58,11 +56,11 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track
 //   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
 //
 // Returns:
-//   - sources.Results: the matches, in the server's order.
+//   - media.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *server) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (s *server) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
-		return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
+		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
 	hubs, err := WithRefresh(ctx, s, func(server *MediaServer) ([]Hub, error) {
@@ -72,7 +70,7 @@ func (s *server) Search(ctx context.Context, query string, limit int) (sources.R
 		return server.Search(callCtx, query, limit)
 	})
 	if err != nil {
-		return sources.Results{}, err
+		return media.Results{}, err
 	}
 
 	found := map[string][]Metadata{}
@@ -81,17 +79,17 @@ func (s *server) Search(ctx context.Context, query string, limit int) (sources.R
 		found[hubs[i].Type] = append(found[hubs[i].Type], hubs[i].Metadata...)
 	}
 
-	tracks := listing.Window(found[ItemTrack], 0, limit)
+	tracks := media.Window(found[ItemTrack], 0, limit)
 
 	err = s.fillFiles(ctx, tracks)
 	if err != nil {
-		return sources.Results{}, err
+		return media.Results{}, err
 	}
 
-	return sources.Results{
-		Artists:   listing.Convert(listing.Window(found[ItemArtist], 0, limit), s.artist),
-		Albums:    listing.Convert(listing.Window(found[ItemAlbum], 0, limit), s.album),
-		Tracks:    listing.Playable(tracks, s.track),
+	return media.Results{
+		Artists:   media.Convert(media.Window(found[ItemArtist], 0, limit), s.artist),
+		Albums:    media.Convert(media.Window(found[ItemAlbum], 0, limit), s.album),
+		Tracks:    media.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
 }
@@ -102,9 +100,9 @@ func (s *server) Search(ctx context.Context, query string, limit int) (sources.R
 //   - album: the album.
 //
 // Returns:
-//   - sources.Album: the album, whose Ref is its rating key.
-func (s *server) album(album *Metadata) sources.Album {
-	return sources.Album{
+//   - media.Album: the album, whose Ref is its rating key.
+func (s *server) album(album *Metadata) media.Album {
+	return media.Album{
 		Source: s.key, Ref: string(album.RatingKey), Title: album.Title, Artist: album.ParentTitle,
 		Genre: album.Genre(), Added: album.Added(), Year: album.Year, Tracks: album.LeafCount,
 		Duration: album.Length(),
@@ -118,9 +116,9 @@ func (s *server) album(album *Metadata) sources.Album {
 //   - artist: the artist.
 //
 // Returns:
-//   - sources.Artist: the artist, whose Ref is its rating key.
-func (s *server) artist(artist *Metadata) sources.Artist {
-	return sources.Artist{Source: s.key, Ref: string(artist.RatingKey), Name: artist.Title, Albums: 0}
+//   - media.Artist: the artist, whose Ref is its rating key.
+func (s *server) artist(artist *Metadata) media.Artist {
+	return media.Artist{Source: s.key, Ref: string(artist.RatingKey), Name: artist.Title, Albums: 0}
 }
 
 // children returns an item's children, an artist's albums or an album's tracks, renewing the
@@ -153,13 +151,13 @@ func (s *server) children(ctx context.Context, key string) ([]Metadata, error) {
 //   - track: the track.
 //
 // Returns:
-//   - sources.Track: the track, whose Ref is its file's part key and whose AlbumRef is its
+//   - media.Track: the track, whose Ref is its file's part key and whose AlbumRef is its
 //     album's rating key.
 //   - bool: whether the track can be played, which takes a file.
-func (s *server) track(track *Metadata) (sources.Track, bool) {
+func (s *server) track(track *Metadata) (media.Track, bool) {
 	part, ok := track.File()
 
-	return sources.Track{
+	return media.Track{
 		Source: s.key, Ref: part.Key, Title: track.Title, Artist: track.Artist(), Album: track.ParentTitle,
 		AlbumRef: string(track.ParentRatingKey), Genre: track.Genre(), Format: plexFormat(track),
 		Gain: plexGain(track), Year: track.ReleaseYear(), Disc: track.ParentIndex, Number: track.Index,

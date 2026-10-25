@@ -107,13 +107,13 @@ func discsDetail(t *testing.T) *albumdetail.State {
 	encoding := media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
 
 	var (
-		tracks []sources.Track
+		tracks []media.Track
 		length time.Duration
 	)
 
 	for disc, songs := range discs {
 		for i, song := range songs {
-			tracks = append(tracks, sources.Track{
+			tracks = append(tracks, media.Track{
 				Source: sources.LocalKey, Ref: fmt.Sprintf("/music/oknotok/%d-%02d.flac", disc+1, i+1), Title: song.title,
 				Artist: "Radiohead", Album: "OK Computer OKNOTOK 1997 2017", AlbumRef: boardDiscsRef, Format: encoding,
 				Year: 2017, Disc: disc + 1, Number: i + 1, Duration: song.length,
@@ -122,7 +122,7 @@ func discsDetail(t *testing.T) *albumdetail.State {
 		}
 	}
 
-	album := sources.Album{
+	album := media.Album{
 		Source: sources.LocalKey, Ref: boardDiscsRef, Title: "OK Computer OKNOTOK 1997 2017", Artist: "Radiohead",
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}

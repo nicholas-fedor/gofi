@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package listing
+package media
 
 import (
 	"cmp"
@@ -9,15 +9,13 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
-
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // PlayedAlbum is a listed album and the play count its server keeps, which the album orders
 // gofi applies itself compare.
 type PlayedAlbum struct {
 	// Album is the listed album.
-	Album sources.Album
+	Album Album
 	// Plays is how many times the album was played, or 0 when the server does not say.
 	Plays int
 }
@@ -28,21 +26,21 @@ type PlayedAlbum struct {
 // where the server does not.
 //
 // Returns:
-//   - []sources.AlbumSort: the orders, in a new slice.
-func AlbumSorts() []sources.AlbumSort {
-	return []sources.AlbumSort{
-		sources.SortAdded, sources.SortName, sources.SortArtist, sources.SortYear, sources.SortPlays,
-		sources.SortRandom,
+//   - []AlbumSort: the orders, in a new slice.
+func AlbumSorts() []AlbumSort {
+	return []AlbumSort{
+		SortAdded, SortName, SortArtist, SortYear, SortPlays,
+		SortRandom,
 	}
 }
 
 // AfterSample returns the page at any offset past 0 of a random listing, which holds one sample
-// only, as [sources.SortRandom] describes. It costs no request.
+// only, as [SortRandom] describes. It costs no request.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the empty page, whose total is unknown.
-func AfterSample() sources.Page[sources.Album] {
-	return sources.Page[sources.Album]{Items: []sources.Album{}, Total: sources.TotalUnknown}
+//   - Page[Album]: the empty page, whose total is unknown.
+func AfterSample() Page[Album] {
+	return Page[Album]{Items: []Album{}, Total: TotalUnknown}
 }
 
 // albumCompare returns how an album order compares two albums, for the album orders gofi
@@ -50,36 +48,36 @@ func AfterSample() sources.Page[sources.Album] {
 // albums' refs, so a page cut from the sorted list stays the same from one call to the next.
 //
 // Parameters:
-//   - sort: the order, other than [sources.SortRandom], which shuffles instead.
+//   - sort: the order, other than [SortRandom], which shuffles instead.
 //
 // Returns:
 //   - func(a, b *PlayedAlbum) int: the comparison, negative when a comes first.
-//   - error: [sources.ErrUnsupportedSort] for the random order or a value that names no order.
-func albumCompare(sort sources.AlbumSort) (func(a, b *PlayedAlbum) int, error) {
+//   - error: [ErrUnsupportedSort] for the random order or a value that names no order.
+func albumCompare(sort AlbumSort) (func(a, b *PlayedAlbum) int, error) {
 	byTitle := func(a, b *PlayedAlbum) int {
 		return cmp.Or(compareNames(a.Album.Title, b.Album.Title), strings.Compare(a.Album.Ref, b.Album.Ref))
 	}
 
 	switch sort {
-	case sources.SortAdded:
+	case SortAdded:
 		return func(a, b *PlayedAlbum) int { return cmp.Or(b.Album.Added.Compare(a.Album.Added), byTitle(a, b)) }, nil
-	case sources.SortName:
+	case SortName:
 		return func(a, b *PlayedAlbum) int {
 			return cmp.Or(compareNames(a.Album.Title, b.Album.Title), compareNames(a.Album.Artist, b.Album.Artist),
 				strings.Compare(a.Album.Ref, b.Album.Ref))
 		}, nil
-	case sources.SortArtist:
+	case SortArtist:
 		return func(a, b *PlayedAlbum) int {
 			return cmp.Or(compareNames(a.Album.Artist, b.Album.Artist), byTitle(a, b))
 		}, nil
-	case sources.SortYear:
+	case SortYear:
 		return func(a, b *PlayedAlbum) int {
 			return cmp.Or(cmp.Compare(a.Album.Year, b.Album.Year), byTitle(a, b))
 		}, nil
-	case sources.SortPlays:
+	case SortPlays:
 		return func(a, b *PlayedAlbum) int { return cmp.Or(cmp.Compare(b.Plays, a.Plays), byTitle(a, b)) }, nil
 	default:
-		return nil, fmt.Errorf("%w: %s", sources.ErrUnsupportedSort, sort)
+		return nil, fmt.Errorf("%w: %s", ErrUnsupportedSort, sort)
 	}
 }
 
@@ -104,8 +102,8 @@ func compareNames(a, b string) int {
 //
 // Returns:
 //   - bool: whether the page lies past the sample.
-func PastSample(query sources.AlbumQuery) bool {
-	return query.Sort == sources.SortRandom && query.Offset > 0
+func PastSample(query AlbumQuery) bool {
+	return query.Sort == SortRandom && query.Offset > 0
 }
 
 // Sample returns the one page of a random listing, whose total is how many albums it holds.
@@ -114,9 +112,9 @@ func PastSample(query sources.AlbumQuery) bool {
 //   - albums: the sample.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page.
-func Sample(albums []sources.Album) sources.Page[sources.Album] {
-	return sources.Page[sources.Album]{Items: albums, Total: len(albums)}
+//   - Page[Album]: the page.
+func Sample(albums []Album) Page[Album] {
+	return Page[Album]{Items: albums, Total: len(albums)}
 }
 
 // Shuffle puts items in a random order, in place.
@@ -130,7 +128,7 @@ func Shuffle[T any](items []T) {
 
 // SortedPage returns the page query asks for of an album listing a server sends whole and in
 // its own order, such as an artist's albums, in the order query.Sort names: a window of the
-// sorted listing with its full count, or for [sources.SortRandom] one shuffled sample of up to
+// sorted listing with its full count, or for [SortRandom] one shuffled sample of up to
 // query.Limit albums.
 //
 // Parameters:
@@ -138,16 +136,16 @@ func Shuffle[T any](items []T) {
 //   - query: the page, already checked, and not one past a random sample.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the albums, and how many the listing or the sample holds.
-//   - error: [sources.ErrUnsupportedSort] for a value that names no order.
-func SortedPage(albums []PlayedAlbum, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+//   - Page[Album]: the albums, and how many the listing or the sample holds.
+//   - error: [ErrUnsupportedSort] for a value that names no order.
+func SortedPage(albums []PlayedAlbum, query AlbumQuery) (Page[Album], error) {
 	order := make([]*PlayedAlbum, 0, len(albums))
 
 	for i := range albums {
 		order = append(order, &albums[i])
 	}
 
-	if query.Sort == sources.SortRandom {
+	if query.Sort == SortRandom {
 		Shuffle(order)
 
 		return Sample(albumsOf(Window(order, 0, query.Limit))), nil
@@ -155,12 +153,12 @@ func SortedPage(albums []PlayedAlbum, query sources.AlbumQuery) (sources.Page[so
 
 	compare, err := albumCompare(query.Sort)
 	if err != nil {
-		return sources.Page[sources.Album]{}, err
+		return Page[Album]{}, err
 	}
 
 	slices.SortFunc(order, compare)
 
-	return sources.Page[sources.Album]{
+	return Page[Album]{
 		Items: albumsOf(Window(order, query.Offset, query.Limit)), Total: len(order),
 	}, nil
 }
@@ -171,7 +169,7 @@ func SortedPage(albums []PlayedAlbum, query sources.AlbumQuery) (sources.Page[so
 //   - order: the albums with their play counts.
 //
 // Returns:
-//   - []sources.Album: the albums, in a new slice.
-func albumsOf(order []*PlayedAlbum) []sources.Album {
-	return Convert(order, func(album **PlayedAlbum) sources.Album { return (*album).Album })
+//   - []Album: the albums, in a new slice.
+func albumsOf(order []*PlayedAlbum) []Album {
+	return Convert(order, func(album **PlayedAlbum) Album { return (*album).Album })
 }

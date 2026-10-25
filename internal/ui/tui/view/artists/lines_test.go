@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -24,7 +24,7 @@ func TestArtistsWithoutArtists(t *testing.T) {
 	t.Parallel()
 
 	empty := &designtest.ArtistsBrowser{
-		Err: nil, ArtistList: nil, AlbumLists: map[string][]sources.Album{}, TrackLists: map[string][]sources.Track{},
+		Err: nil, ArtistList: nil, AlbumLists: map[string][]media.Album{}, TrackLists: map[string][]media.Track{},
 		ArtistQueries: nil, AlbumQueries: nil, TrackRefs: nil, Total: 0,
 	}
 	s, _ := newArtistsTest(t, boardRows, empty)
@@ -87,7 +87,7 @@ func TestMarkLines(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	st := playback.State{
-		Queue: []playback.Entry{{Item: s.tracks[5].Item(), ID: 1}}, Current: 1, Status: playback.StatusPlaying,
+		Queue: []playback.Entry{{Item: playback.ItemOf(s.tracks[5]), ID: 1}}, Current: 1, Status: playback.StatusPlaying,
 	}
 
 	cv := artistsCanvasWith(t, s, &st, favs)

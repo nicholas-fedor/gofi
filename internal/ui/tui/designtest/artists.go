@@ -21,18 +21,18 @@ type ArtistsBrowser struct {
 	// Err fails every call when set.
 	Err error
 	// AlbumLists holds the albums of each artist, by the artist's Ref.
-	AlbumLists map[string][]sources.Album
+	AlbumLists map[string][]media.Album
 	// TrackLists holds the tracks of each album, by the album's Ref.
-	TrackLists map[string][]sources.Track
+	TrackLists map[string][]media.Track
 	// ArtistList holds the artists, sorted by name.
-	ArtistList []sources.Artist
+	ArtistList []media.Artist
 	// ArtistQueries records the artist queries, in order.
-	ArtistQueries []sources.ListQuery
+	ArtistQueries []media.ListQuery
 	// AlbumQueries records the album queries, in order.
-	AlbumQueries []sources.AlbumQuery
+	AlbumQueries []media.AlbumQuery
 	// TrackRefs records the album refs AlbumTracks was asked for, in order.
 	TrackRefs []string
-	// Total is the total Artists reports, or [sources.TotalUnknown].
+	// Total is the total Artists reports, or [media.TotalUnknown].
 	Total int
 }
 
@@ -66,9 +66,9 @@ var _ sources.ArtistBrowser = (*ArtistsBrowser)(nil)
 //   - album: the album's ref, which is recorded.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: the context's error, or Err.
-func (b *ArtistsBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (b *ArtistsBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	b.TrackRefs = append(b.TrackRefs, album)
 
 	if ctx.Err() != nil {
@@ -90,24 +90,24 @@ func (b *ArtistsBrowser) AlbumTracks(ctx context.Context, album string) ([]sourc
 //   - query: the page, which is recorded.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page.
+//   - media.Page[media.Album]: the page.
 //   - error: the context's error, or Err.
-func (b *ArtistsBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (b *ArtistsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
 	b.AlbumQueries = append(b.AlbumQueries, query)
 
 	if ctx.Err() != nil {
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
+		return media.Page[media.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
 	}
 
 	if b.Err != nil {
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, b.Err
+		return media.Page[media.Album]{Items: nil, Total: 0}, b.Err
 	}
 
 	listing := b.AlbumLists[query.Artist]
 	first := min(query.Offset, len(listing))
 	last := min(first+query.Limit, len(listing))
 
-	return sources.Page[sources.Album]{Items: listing[first:last], Total: len(listing)}, nil
+	return media.Page[media.Album]{Items: listing[first:last], Total: len(listing)}, nil
 }
 
 // Artists records the query and returns its page of the artists, with Total as its total.
@@ -117,23 +117,23 @@ func (b *ArtistsBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (
 //   - query: the page, which is recorded.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the page.
+//   - media.Page[media.Artist]: the page.
 //   - error: the context's error, or Err.
-func (b *ArtistsBrowser) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+func (b *ArtistsBrowser) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
 	b.ArtistQueries = append(b.ArtistQueries, query)
 
 	if ctx.Err() != nil {
-		return sources.Page[sources.Artist]{Items: nil, Total: 0}, fmt.Errorf("list artists: %w", ctx.Err())
+		return media.Page[media.Artist]{Items: nil, Total: 0}, fmt.Errorf("list artists: %w", ctx.Err())
 	}
 
 	if b.Err != nil {
-		return sources.Page[sources.Artist]{Items: nil, Total: 0}, b.Err
+		return media.Page[media.Artist]{Items: nil, Total: 0}, b.Err
 	}
 
 	first := min(query.Offset, len(b.ArtistList))
 	last := min(first+query.Limit, len(b.ArtistList))
 
-	return sources.Page[sources.Artist]{Items: b.ArtistList[first:last], Total: b.Total}, nil
+	return media.Page[media.Artist]{Items: b.ArtistList[first:last], Total: b.Total}, nil
 }
 
 // ArtistsBoard returns the local files as the Artists board lists them: 24 named artists padded
@@ -150,14 +150,14 @@ func ArtistsBoard() *ArtistsBrowser {
 		"Tricky", "Zero 7",
 	}
 
-	artists := make([]sources.Artist, 0, ArtistsCount)
+	artists := make([]media.Artist, 0, ArtistsCount)
 	for i := range ArtistsCount {
 		name := "Artist " + strconv.Itoa(i)
 		if i < len(names) {
 			name = names[i]
 		}
 
-		artists = append(artists, sources.Artist{
+		artists = append(artists, media.Artist{
 			Source: sources.LocalKey, Ref: "artist-" + strconv.Itoa(i), Name: name, Albums: 0,
 		})
 	}
@@ -167,9 +167,9 @@ func ArtistsBoard() *ArtistsBrowser {
 		{"Blue Lines", 1991}, {"Protection", 1994}, {boardAlbum, 1998}, {"100th Window", 2003}, {"Heligoland", 2010},
 	}
 
-	albums := make([]sources.Album, 0, len(named))
+	albums := make([]media.Album, 0, len(named))
 	for i, album := range named {
-		albums = append(albums, sources.Album{
+		albums = append(albums, media.Album{
 			Source: sources.LocalKey, Ref: "album-" + strconv.Itoa(i), Title: album.title, Artist: boardArtist,
 			Genre: "", Year: album.year, Tracks: 0, Duration: 0, Added: time.Time{},
 		})
@@ -177,8 +177,8 @@ func ArtistsBoard() *ArtistsBrowser {
 
 	return &ArtistsBrowser{
 		Err: nil, ArtistList: artists,
-		AlbumLists:    map[string][]sources.Album{"artist-" + strconv.Itoa(ArtistsArtistRow): albums},
-		TrackLists:    map[string][]sources.Track{"album-" + strconv.Itoa(ArtistsAlbumRow): MezzanineTracks()},
+		AlbumLists:    map[string][]media.Album{"artist-" + strconv.Itoa(ArtistsArtistRow): albums},
+		TrackLists:    map[string][]media.Track{"album-" + strconv.Itoa(ArtistsAlbumRow): MezzanineTracks()},
 		ArtistQueries: nil, AlbumQueries: nil, TrackRefs: nil, Total: ArtistsCount,
 	}
 }
@@ -187,10 +187,10 @@ func ArtistsBoard() *ArtistsBrowser {
 // own Ref.
 //
 // Returns:
-//   - []sources.Track: the tracks, in album order.
+//   - []media.Track: the tracks, in album order.
 //
 //nolint:mnd // The lengths are the board's data.
-func MezzanineTracks() []sources.Track {
+func MezzanineTracks() []media.Track {
 	// lengths lists the tracks in order.
 	lengths := []boardTrack{
 		{"Angel", MinSec(6, 18)},
@@ -206,9 +206,9 @@ func MezzanineTracks() []sources.Track {
 		{"(Exchange)", MinSec(4, 12)},
 	}
 
-	tracks := make([]sources.Track, 0, len(lengths))
+	tracks := make([]media.Track, 0, len(lengths))
 	for i, track := range lengths {
-		tracks = append(tracks, sources.Track{
+		tracks = append(tracks, media.Track{
 			Source: sources.LocalKey, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.title, Artist: boardArtist,
 			Album: boardAlbum, AlbumRef: "", Genre: "", Format: media.Format{}, Gain: media.Gain{},
 			Year: boardYear, Disc: 1, Number: i + 1, Duration: track.length,

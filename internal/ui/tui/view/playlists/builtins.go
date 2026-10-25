@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
@@ -30,7 +31,7 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg with the favorites or the plays.
-func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *sources.Album) tea.Cmd {
+func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *media.Album) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {

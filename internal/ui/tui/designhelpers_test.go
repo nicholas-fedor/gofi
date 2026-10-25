@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -106,7 +106,7 @@ func designView(t *testing.T, file string) view {
 		clickAlbums(t, vw.albums, albumsview.RowZone{Index: 96})
 	case "albums-80x24-artist":
 		files := &designtest.AlbumsBrowser{
-			ByArtist: map[string][]sources.Album{designtest.AlbumsArtist: designtest.ArtistAlbums()},
+			ByArtist: map[string][]media.Album{designtest.AlbumsArtist: designtest.ArtistAlbums()},
 		}
 
 		src.Browser, src.Key, src.Name = files, sources.LocalKey, localName
@@ -178,7 +178,7 @@ func designView(t *testing.T, file string) view {
 		vw.tab = tabRadio
 		vw.radio = radioBoardView(t, &st)
 	case "albums-80x24-load-failed":
-		files := &designtest.AlbumsBrowser{Err: errWindowLoad, Total: sources.TotalUnknown}
+		files := &designtest.AlbumsBrowser{Err: errWindowLoad, Total: media.TotalUnknown}
 		vw.albums = boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 	case "albums-80x24-page-failed":
 		vw.albums = pageFailedAlbums(t, &src, width, height)
@@ -214,7 +214,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 		}
 
 		files := &designtest.AlbumsBrowser{Listing: albums, Total: menuServerCount}
-		vw.albums = boardAlbumsView(t, designtest.ServerKey, boardServerName, listing.AlbumSorts(), files, 120, 36)
+		vw.albums = boardAlbumsView(t, designtest.ServerKey, boardServerName, media.AlbumSorts(), files, 120, 36)
 		vw.active = 2
 
 		settleAlbums(t, vw.albums, clickAlbums(t, vw.albums, albumsview.RowZone{Index: designtest.AlbumsCursor}))
@@ -316,20 +316,20 @@ func scopedBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	board := designtest.SearchResults()
-	found := sources.Results{
-		Artists: []sources.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
+	found := media.Results{
+		Artists: []media.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums),
 		Tracks:  slices.Clone(board.Tracks[:10]),
 	}
 
-	for _, album := range []sources.Album{
+	for _, album := range []media.Album{
 		{Title: "Twoism", Year: 1995}, {Title: "Hi Scores", Year: 1996}, {Title: "Peel Session", Year: 1999},
 	} {
 		album.Source, album.Ref, album.Artist = "navidrome:1", album.Title, "Boards of Canada"
 		found.Albums = append(found.Albums, album)
 	}
 
-	found.Tracks = append(found.Tracks, sources.Track{
+	found.Tracks = append(found.Tracks, media.Track{
 		Source: "navidrome:1", Ref: "tr-11", Title: "Turquoise Hexagon Sun", Artist: "Boards of Canada",
 		Album: "Hi Scores", Duration: designtest.MinSec(5, 7),
 	})

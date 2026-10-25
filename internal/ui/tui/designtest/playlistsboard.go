@@ -9,7 +9,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // Names the boards of the Playlists view, Favorites and Recently played show.
@@ -70,10 +69,10 @@ func HMS(h, m, s int) time.Duration {
 // order: Liked Music first, then the account's other playlists and the ones it saved.
 //
 // Returns:
-//   - []sources.Playlist: the playlists.
+//   - []media.Playlist: the playlists.
 //
 //nolint:mnd // The counts and lengths are the boards' data.
-func YouTubePlaylistRows() []sources.Playlist {
+func YouTubePlaylistRows() []media.Playlist {
 	// listed lists the board's rows with their video counts and lengths.
 	listed := []struct {
 		title, owner string
@@ -96,7 +95,7 @@ func YouTubePlaylistRows() []sources.Playlist {
 		{"Tiny Desk Concerts", "NPR Music", HMS(51, 9, 37), 186},
 	}
 
-	rows := make([]sources.Playlist, 0, len(listed))
+	rows := make([]media.Playlist, 0, len(listed))
 
 	for i, each := range listed {
 		ref := fmt.Sprintf("PLboard%02d", i)
@@ -104,7 +103,7 @@ func YouTubePlaylistRows() []sources.Playlist {
 			ref = LikedRef
 		}
 
-		rows = append(rows, sources.Playlist{
+		rows = append(rows, media.Playlist{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.videos,
 			Duration: each.length,
 		})
@@ -117,10 +116,10 @@ func YouTubePlaylistRows() []sources.Playlist {
 // channels, then more of the same to fill the playlist.
 //
 // Returns:
-//   - []sources.Track: the videos, in playlist order.
+//   - []media.Track: the videos, in playlist order.
 //
 //nolint:mnd // The counts and lengths are the boards' data.
-func LikedTracks() []sources.Track {
+func LikedTracks() []media.Track {
 	// shown lists the videos the board shows, in playlist order.
 	shown := []struct {
 		title, channel string
@@ -143,13 +142,13 @@ func LikedTracks() []sources.Track {
 		{"Breathe Me", "Sia", MinSec(4, 31)},
 	}
 
-	videos := make([]sources.Track, 0, LikedVideos)
+	videos := make([]media.Track, 0, LikedVideos)
 
 	for i := range LikedVideos {
 		each := shown[i%len(shown)]
 		ref := fmt.Sprintf("v%010d", i)
 
-		videos = append(videos, sources.Track{
+		videos = append(videos, media.Track{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref, Genre: "",
 			Format: media.Format{}, Gain: media.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
 		})
@@ -183,10 +182,10 @@ func YouTubePlayback() playback.State {
 // server's order, nick's and sarah's.
 //
 // Returns:
-//   - []sources.Playlist: the playlists.
+//   - []media.Playlist: the playlists.
 //
 //nolint:mnd // The counts and lengths are the boards' data.
-func ServerPlaylistRows() []sources.Playlist {
+func ServerPlaylistRows() []media.Playlist {
 	// listed lists the board's rows with their track counts and lengths.
 	listed := []struct {
 		title, owner string
@@ -206,7 +205,7 @@ func ServerPlaylistRows() []sources.Playlist {
 		{"Starred Jazz", BoardUser, HMS(2, 9, 47), 19},
 	}
 
-	rows := make([]sources.Playlist, 0, len(listed))
+	rows := make([]media.Playlist, 0, len(listed))
 
 	for i, each := range listed {
 		ref := fmt.Sprintf("pl-%02d", i)
@@ -214,7 +213,7 @@ func ServerPlaylistRows() []sources.Playlist {
 			ref = TripHopRef
 		}
 
-		rows = append(rows, sources.Playlist{
+		rows = append(rows, media.Playlist{
 			Source: ServerKey, Ref: ref, Title: each.title, Owner: each.owner, Count: each.tracks,
 			Duration: each.length,
 		})

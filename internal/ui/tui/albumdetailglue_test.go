@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -228,7 +229,7 @@ func detailBoardState(t *testing.T) *albumdetail.State {
 //
 // Returns:
 //   - *albumdetail.State: the detail.
-func loadedAlbumDetail(t *testing.T, album *sources.Album, tracks []sources.Track, height int) *albumdetail.State {
+func loadedAlbumDetail(t *testing.T, album *media.Album, tracks []media.Track, height int) *albumdetail.State {
 	t.Helper()
 
 	log := zerolog.Nop()

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
@@ -219,7 +219,7 @@ func youtubeName(name string) string {
 func youtubeSource(conn *youtube.Connection) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err,
-		Sorts: []sources.AlbumSort{sources.SortAdded}, Key: conn.Acct.Key(), Name: youtubeName(conn.Acct.Name),
+		Sorts: []media.AlbumSort{media.SortAdded}, Key: conn.Acct.Key(), Name: youtubeName(conn.Acct.Name),
 		Kind: conn.Acct.Kind, Host: youtubeHost, Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch,
 		PlaylistsOnly: true,
 	}

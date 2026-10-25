@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -62,7 +63,7 @@ func newGlueArtists(
 	s := artists.New(artists.Deps{
 		Lineup: artistsSourceSet{set: set},
 		Ctrl:   ctrl,
-		Order:  func() sources.AlbumSort { return sources.SortYear },
+		Order:  func() media.AlbumSort { return media.SortYear },
 		Call:   testCall(t),
 		Load: func(
 			key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),

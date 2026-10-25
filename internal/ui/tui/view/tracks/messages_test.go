@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -25,7 +26,7 @@ func TestUpdate(t *testing.T) {
 
 	require.NotNil(t, openActive(state))
 
-	page := sources.Page[sources.Track]{Items: designtest.TrackListing(sources.LocalKey, 3), Total: 3}
+	page := media.Page[media.Track]{Items: designtest.TrackListing(sources.LocalKey, 3), Total: 3}
 	cmd, ok := state.Update(pageMsg{err: nil, key: sources.LocalKey, page: page, index: 0, gen: 1})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)

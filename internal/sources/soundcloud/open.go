@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -64,11 +65,11 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	known, _ := s.known.get(ref)
 
 	switch known.access {
-	case sources.PreviewOnly:
+	case media.PreviewOnly:
 		return nil, ErrPreviewOnly
-	case sources.Unavailable:
+	case media.Unavailable:
 		return nil, ErrUnavailable
-	case sources.Available:
+	case media.Available:
 	default:
 	}
 

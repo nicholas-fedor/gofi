@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
@@ -20,7 +21,7 @@ import (
 // Searcher is a scripted source that records the searches it is asked.
 type Searcher struct {
 	// Reply answers a search.
-	Reply func(ctx context.Context) (sources.Results, error)
+	Reply func(ctx context.Context) (media.Results, error)
 	// queries are the queries of the searches so far.
 	queries []string
 	// limits are the limits of the searches so far.
@@ -77,9 +78,9 @@ func (f *Searcher) Asked() ([]string, []int) {
 //   - limit: the most matches of each kind.
 //
 // Returns:
-//   - sources.Results: the reply's matches.
+//   - media.Results: the reply's matches.
 //   - error: the reply's failure.
-func (f *Searcher) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (f *Searcher) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	f.mu.Lock()
 
 	f.queries = append(f.queries, query)
@@ -109,7 +110,7 @@ func (a SearchAsker) Ask(ctx context.Context, target search.Participant, query s
 	if slices.Contains(a.Pending, target.Key) {
 		<-ctx.Done()
 
-		return search.Answer{Results: sources.Results{}, Err: fmt.Errorf("pending: %w", ctx.Err()), Took: 0}
+		return search.Answer{Results: media.Results{}, Err: fmt.Errorf("pending: %w", ctx.Err()), Took: 0}
 	}
 
 	answer := search.Ask(ctx, target.Searcher, query, limit, search.DefaultTimeout)
@@ -129,14 +130,14 @@ func (a SearchAsker) Ask(ctx context.Context, target search.Participant, query s
 //   - err: the failure, or nil.
 //
 // Returns:
-//   - func(context.Context) (sources.Results, error): the reply.
-func AnswerWith(delay time.Duration, found sources.Results, err error) func(context.Context) (sources.Results, error) {
-	return func(ctx context.Context) (sources.Results, error) {
+//   - func(context.Context) (media.Results, error): the reply.
+func AnswerWith(delay time.Duration, found media.Results, err error) func(context.Context) (media.Results, error) {
+	return func(ctx context.Context) (media.Results, error) {
 		select {
 		case <-time.After(delay):
 			return found, err
 		case <-ctx.Done():
-			return sources.Results{}, fmt.Errorf("fake: %w", ctx.Err())
+			return media.Results{}, fmt.Errorf("fake: %w", ctx.Err())
 		}
 	}
 }
@@ -147,12 +148,12 @@ func AnswerWith(delay time.Duration, found sources.Results, err error) func(cont
 //   - ctx: ends the wait.
 //
 // Returns:
-//   - sources.Results: no matches.
+//   - media.Results: no matches.
 //   - error: the context's error.
-func Hangs(ctx context.Context) (sources.Results, error) {
+func Hangs(ctx context.Context) (media.Results, error) {
 	<-ctx.Done()
 
-	return sources.Results{}, fmt.Errorf("fake: %w", ctx.Err())
+	return media.Results{}, fmt.Errorf("fake: %w", ctx.Err())
 }
 
 // SearchMembers returns the sources the search boards show, out of order: Local, Jellyfin and
@@ -187,7 +188,7 @@ func IdleSearchMembers(t *testing.T) []search.Participant {
 	t.Helper()
 
 	nothing := func() *Searcher {
-		return &Searcher{Reply: AnswerWith(0, sources.Results{}, nil), queries: nil, limits: nil, mu: sync.Mutex{}}
+		return &Searcher{Reply: AnswerWith(0, media.Results{}, nil), queries: nil, limits: nil, mu: sync.Mutex{}}
 	}
 
 	return SearchMembers(nothing(), nothing(), nothing(), mocks.NewMockSearcher(t))

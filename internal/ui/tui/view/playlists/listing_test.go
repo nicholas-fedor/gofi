@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -120,5 +120,5 @@ func TestShown(t *testing.T) {
 
 	r.s.playlists.Reset()
 	assert.Empty(t, r.s.Shown(fullWidth, fullHeight), "the cards still loading are left out")
-	assert.Equal(t, []sources.Album{}, r.s.Shown(fullWidth, fullHeight))
+	assert.Equal(t, []media.Album{}, r.s.Shown(fullWidth, fullHeight))
 }

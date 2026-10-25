@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -31,7 +31,7 @@ func boardLook(pal *style.Palette, source string) *Look {
 
 	return &Look{
 		Favorites: favoriteRefs{},
-		Cover:     func(*sources.Album) *artwork.Tile { return nil },
+		Cover:     func(*media.Album) *artwork.Tile { return nil },
 		Menus: []style.Segment{
 			{Style: label, Text: "source "},
 			{Style: picker, Text: source + style.MenuArrow},
@@ -150,7 +150,7 @@ func TestEnds(t *testing.T) {
 	pal := designtest.Palette(t)
 	r := newRig(t, nil)
 	r.s.source = "YouTube"
-	build := func(playlist *sources.Album) table.Row { return cardRow(playlist, &playback.Item{}) }
+	build := func(playlist *media.Album) table.Row { return cardRow(playlist, &playback.Item{}) }
 
 	listing := ends(r.s)
 	assert.Nil(t, listing.Last)
@@ -162,7 +162,7 @@ func TestEnds(t *testing.T) {
 	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
 
 	r.s.playlists.Request(0)
-	r.s.playlists.Store(0, sources.Page[sources.Album]{Items: nil, Total: 0})
+	r.s.playlists.Store(0, media.Page[media.Album]{Items: nil, Total: 0})
 
 	rows = albumsview.Rows(r.s.playlists, 0, 5, build, listing, pal)
 	require.Len(t, rows, 1)

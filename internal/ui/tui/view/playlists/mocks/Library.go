@@ -11,8 +11,8 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -191,24 +191,24 @@ func (_c *MockLibrary_Delete_Call) RunAndReturn(run func(ctx context.Context, na
 }
 
 // Entries provides a mock function for the type MockLibrary
-func (_mock *MockLibrary) Entries(ctx context.Context, id int64, query sources.ListQuery) (sources.Page[playlists.Entry], error) {
+func (_mock *MockLibrary) Entries(ctx context.Context, id int64, query media.ListQuery) (media.Page[playlists.Entry], error) {
 	ret := _mock.Called(ctx, id, query)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Entries")
 	}
 
-	var r0 sources.Page[playlists.Entry]
+	var r0 media.Page[playlists.Entry]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, sources.ListQuery) (sources.Page[playlists.Entry], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, media.ListQuery) (media.Page[playlists.Entry], error)); ok {
 		return returnFunc(ctx, id, query)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, sources.ListQuery) sources.Page[playlists.Entry]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, media.ListQuery) media.Page[playlists.Entry]); ok {
 		r0 = returnFunc(ctx, id, query)
 	} else {
-		r0 = ret.Get(0).(sources.Page[playlists.Entry])
+		r0 = ret.Get(0).(media.Page[playlists.Entry])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, int64, sources.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int64, media.ListQuery) error); ok {
 		r1 = returnFunc(ctx, id, query)
 	} else {
 		r1 = ret.Error(1)
@@ -224,12 +224,12 @@ type MockLibrary_Entries_Call struct {
 // Entries is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id int64
-//   - query sources.ListQuery
+//   - query media.ListQuery
 func (_e *MockLibrary_Expecter) Entries(ctx any, id any, query any) *MockLibrary_Entries_Call {
 	return &MockLibrary_Entries_Call{Call: _e.mock.On("Entries", ctx, id, query)}
 }
 
-func (_c *MockLibrary_Entries_Call) Run(run func(ctx context.Context, id int64, query sources.ListQuery)) *MockLibrary_Entries_Call {
+func (_c *MockLibrary_Entries_Call) Run(run func(ctx context.Context, id int64, query media.ListQuery)) *MockLibrary_Entries_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -239,9 +239,9 @@ func (_c *MockLibrary_Entries_Call) Run(run func(ctx context.Context, id int64, 
 		if args[1] != nil {
 			arg1 = args[1].(int64)
 		}
-		var arg2 sources.ListQuery
+		var arg2 media.ListQuery
 		if args[2] != nil {
-			arg2 = args[2].(sources.ListQuery)
+			arg2 = args[2].(media.ListQuery)
 		}
 		run(
 			arg0,
@@ -252,12 +252,12 @@ func (_c *MockLibrary_Entries_Call) Run(run func(ctx context.Context, id int64, 
 	return _c
 }
 
-func (_c *MockLibrary_Entries_Call) Return(page sources.Page[playlists.Entry], err error) *MockLibrary_Entries_Call {
+func (_c *MockLibrary_Entries_Call) Return(page media.Page[playlists.Entry], err error) *MockLibrary_Entries_Call {
 	_c.Call.Return(page, err)
 	return _c
 }
 
-func (_c *MockLibrary_Entries_Call) RunAndReturn(run func(ctx context.Context, id int64, query sources.ListQuery) (sources.Page[playlists.Entry], error)) *MockLibrary_Entries_Call {
+func (_c *MockLibrary_Entries_Call) RunAndReturn(run func(ctx context.Context, id int64, query media.ListQuery) (media.Page[playlists.Entry], error)) *MockLibrary_Entries_Call {
 	_c.Call.Return(run)
 	return _c
 }

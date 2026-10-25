@@ -4,7 +4,7 @@
 package albums
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -95,7 +95,7 @@ func (g *Grid) Fit(width, height int) {
 //   - []int: the pages of rows missing around the cursor, which [paging.Window.Missing] has marked
 //     in flight, or none.
 //   - bool: whether the grid handled the key.
-func (g *Grid) Key(key string, rows *paging.Window[sources.Album], pos *paging.Position) ([]int, bool) {
+func (g *Grid) Key(key string, rows *paging.Window[media.Album], pos *paging.Position) ([]int, bool) {
 	if key == ViewToggleKey {
 		return g.Toggle(rows, pos), true
 	}
@@ -132,7 +132,7 @@ func (g *Grid) On() bool {
 //
 // Returns:
 //   - []int: the pages of rows missing around the card, or none.
-func (g *Grid) Point(rows *paging.Window[sources.Album], pos *paging.Position, index int) []int {
+func (g *Grid) Point(rows *paging.Window[media.Album], pos *paging.Position, index int) []int {
 	cardRows := paging.CardRows(rows.Bound(), g.size.cols)
 
 	// The grid scrolls from the rows it drew, which kept the cursor in view.
@@ -178,7 +178,7 @@ func (g *Grid) Span(width, height, cursor, bound int) (first, cards int) {
 //
 // Returns:
 //   - []int: the pages of rows the grid shows that are missing, or none.
-func (g *Grid) Toggle(rows *paging.Window[sources.Album], pos *paging.Position) []int {
+func (g *Grid) Toggle(rows *paging.Window[media.Album], pos *paging.Position) []int {
 	g.on = !g.on
 	if !g.on {
 		return nil

@@ -64,13 +64,13 @@ func TestUnavailableRows(t *testing.T) {
 //   - held: whether the track is held back.
 //
 // Returns:
-//   - sources.Availability: [sources.Unavailable] or [sources.Available].
-func heldIf(held bool) sources.Availability {
+//   - media.Availability: [media.Unavailable] or [media.Available].
+func heldIf(held bool) media.Availability {
 	if held {
-		return sources.Unavailable
+		return media.Unavailable
 	}
 
-	return sources.Available
+	return media.Available
 }
 
 // heldSearcher is a SoundCloud source that searches as [designtest.Searcher] does, and whose
@@ -88,8 +88,8 @@ var _ sources.AvailabilityChecker = (*heldSearcher)(nil)
 //   - ref: the track.
 //
 // Returns:
-//   - sources.Availability: as boardAvailability reports it.
-func (*heldSearcher) Availability(ref string) sources.Availability {
+//   - media.Availability: as boardAvailability reports it.
+func (*heldSearcher) Availability(ref string) media.Availability {
 	return boardAvailability(boardSoundCloudKey, ref)
 }
 
@@ -163,7 +163,7 @@ func TestSearchHeldBack(t *testing.T) {
 
 	m, _, _ := searchModel(t)
 
-	found := sources.Results{Tracks: []sources.Track{
+	found := media.Results{Tracks: []media.Track{
 		{Source: boardSoundCloudKey, Ref: boardPreviewRef, Title: "Teaser"},
 		{Source: boardSoundCloudKey, Ref: "soundcloud:tracks:1", Title: "Night Drive"},
 	}}
@@ -171,9 +171,9 @@ func TestSearchHeldBack(t *testing.T) {
 	held := &heldSearcher{Reply: designtest.AnswerWith(0, found, nil)}
 	m.lineup.add(roster.Source{Searcher: held, Key: boardSoundCloudKey, Name: "SoundCloud", Status: accounts.StatusConnected, InSearch: true})
 
-	assert.Equal(t, sources.PreviewOnly, m.unavailable(boardSoundCloudKey, boardPreviewRef))
-	assert.Equal(t, sources.Available, m.unavailable(boardSoundCloudKey, "soundcloud:tracks:1"))
-	assert.Equal(t, sources.Available, m.unavailable("nowhere:1", boardPreviewRef))
+	assert.Equal(t, media.PreviewOnly, m.unavailable(boardSoundCloudKey, boardPreviewRef))
+	assert.Equal(t, media.Available, m.unavailable(boardSoundCloudKey, "soundcloud:tracks:1"))
+	assert.Equal(t, media.Available, m.unavailable("nowhere:1", boardPreviewRef))
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	searched(t, m, "t")

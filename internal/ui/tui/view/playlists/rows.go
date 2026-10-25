@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -86,7 +86,7 @@ func columnsOf(area *layout.Rect, key string) []table.Column {
 //
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the playlist.
-func playlistRow(playlist *sources.Album, playing *playback.Item) table.Row {
+func playlistRow(playlist *media.Album, playing *playback.Item) table.Row {
 	return table.Row{
 		Cells: []string{
 			playlist.Title, playlist.Artist, videosText(playlist.Tracks), format.Length(playlist.Duration),
@@ -107,7 +107,7 @@ func playlistRow(playlist *sources.Album, playing *playback.Item) table.Row {
 //
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the playlist.
-func cardRow(playlist *sources.Album, playing *playback.Item) table.Row {
+func cardRow(playlist *media.Album, playing *playback.Item) table.Row {
 	return table.Row{
 		Cells:    []string{playlist.Title, playlist.Artist, format.PlaylistCount(playlist.Source, playlist.Tracks)},
 		Note:     nil,

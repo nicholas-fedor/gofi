@@ -36,7 +36,7 @@ func (l *Lists) Recent(ctx context.Context) (Plays, error) {
 		return Plays{Plays: nil, Found: nil}, nil
 	}
 
-	page, err := l.plays.List(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := l.plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return Plays{Plays: nil, Found: nil}, fmt.Errorf("list plays: %w", err)
 	}
@@ -72,14 +72,14 @@ func PlayItem(play *history.Play) playback.Item {
 //   - play: the play.
 //
 // Returns:
-//   - sources.Track: the track, under the play's source and ref.
-func PlayTrack(play *history.Play) sources.Track {
+//   - media.Track: the track, under the play's source and ref.
+func PlayTrack(play *history.Play) media.Track {
 	title, artist := play.Title, play.Artist
 	if play.Source == sources.RadioKey && play.StreamTitle != "" {
 		title, artist = play.StreamTitle, play.Title
 	}
 
-	return sources.Track{
+	return media.Track{
 		Source: play.Source, Ref: play.Ref, Title: title, Artist: artist, Album: play.Album, AlbumRef: play.AlbumRef,
 		Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: play.Year, Disc: 0, Number: 0,
 		Duration: play.Duration,
@@ -200,9 +200,9 @@ func checkTracks(
 //   - found: whether each play can still play.
 //
 // Returns:
-//   - []sources.Track: the tracks.
-func playTracks(plays []history.Play, found []playlists.Availability) []sources.Track {
-	tracks := make([]sources.Track, 0, len(plays))
+//   - []media.Track: the tracks.
+func playTracks(plays []history.Play, found []playlists.Availability) []media.Track {
+	tracks := make([]media.Track, 0, len(plays))
 
 	for i := range plays {
 		if plays[i].Source != sources.RadioKey && i < len(found) && found[i] == playlists.Available {

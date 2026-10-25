@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package listing
+package media
 
 import (
 	"math"
@@ -10,8 +10,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestCheckAlbumQuery covers the album pages every server refuses before sending a request: a
@@ -25,15 +23,15 @@ func TestCheckAlbumQuery(t *testing.T) {
 		// name names the case.
 		name string
 		// query is the page to check.
-		query sources.AlbumQuery
-		// wantErr is whether the page is refused with sources.ErrBadAlbumQuery.
+		query AlbumQuery
+		// wantErr is whether the page is refused with ErrBadAlbumQuery.
 		wantErr bool
 	}{
-		{name: "first page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1}},
-		{name: "later page of an artist", query: sources.AlbumQuery{Artist: "ar1", Offset: 200, Limit: 100}},
-		{name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 1}, wantErr: true},
-		{name: "no limit", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0}, wantErr: true},
-		{name: "negative limit", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: -5}, wantErr: true},
+		{name: "first page", query: AlbumQuery{Artist: "", Offset: 0, Limit: 1}},
+		{name: "later page of an artist", query: AlbumQuery{Artist: "ar1", Offset: 200, Limit: 100}},
+		{name: "negative offset", query: AlbumQuery{Artist: "", Offset: -1, Limit: 1}, wantErr: true},
+		{name: "no limit", query: AlbumQuery{Artist: "", Offset: 0, Limit: 0}, wantErr: true},
+		{name: "negative limit", query: AlbumQuery{Artist: "", Offset: 0, Limit: -5}, wantErr: true},
 	}
 
 	for _, tt := range tests {
@@ -42,7 +40,7 @@ func TestCheckAlbumQuery(t *testing.T) {
 
 			err := CheckAlbumQuery(tt.query)
 			if tt.wantErr {
-				require.ErrorIs(t, err, sources.ErrBadAlbumQuery)
+				require.ErrorIs(t, err, ErrBadAlbumQuery)
 
 				return
 			}
@@ -52,11 +50,11 @@ func TestCheckAlbumQuery(t *testing.T) {
 	}
 
 	for _, sort := range AlbumSorts() {
-		require.NoError(t, CheckAlbumQuery(sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sort}), sort.String())
+		require.NoError(t, CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sort}), sort.String())
 	}
 
-	err := CheckAlbumQuery(sources.AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: sources.AlbumSort(99)})
-	require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+	err := CheckAlbumQuery(AlbumQuery{Artist: "", Offset: 0, Limit: 1, Sort: AlbumSort(99)})
+	require.ErrorIs(t, err, ErrUnsupportedSort)
 	assert.ErrorContains(t, err, "AlbumSort(99)")
 }
 
@@ -105,8 +103,8 @@ func TestConverters(t *testing.T) {
 	assert.Equal(t, []int{2, 4, 6}, Convert([]int{1, 2, 3}, double))
 	assert.Empty(t, Convert([]int(nil), double))
 
-	odd := func(n *int) (sources.Track, bool) {
-		return sources.Track{Source: "", Ref: strconv.Itoa(*n), Title: "", Artist: "", Album: "", Year: 0, Duration: 0},
+	odd := func(n *int) (Track, bool) {
+		return Track{Source: "", Ref: strconv.Itoa(*n), Title: "", Artist: "", Album: "", Year: 0, Duration: 0},
 			*n%2 == 1
 	}
 

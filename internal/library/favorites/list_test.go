@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // titles returns the titles of a page of favorites, in order.
@@ -21,7 +21,7 @@ import (
 //
 // Returns:
 //   - []string: the titles.
-func titles(page sources.Page[Favorite]) []string {
+func titles(page media.Page[Favorite]) []string {
 	found := make([]string, 0, len(page.Items))
 	for i := range page.Items {
 		found = append(found, page.Items[i].Kind.String()+" "+page.Items[i].Title)
@@ -44,33 +44,33 @@ func TestList(t *testing.T) {
 	added(t, lib, song("Angel"), KindArtist)
 	added(t, lib, song("Inertia Creeps"), KindTrack)
 
-	all, err := lib.List(ctx, AnyKind, sources.ListQuery{Offset: 0, Limit: 0})
+	all, err := lib.List(ctx, AnyKind, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 5, all.Total)
 	assert.Equal(t, []string{
 		"track Inertia Creeps", "artist Massive Attack", "track Teardrop", "album Mezzanine", "track Angel",
 	}, titles(all))
 
-	first, err := lib.List(ctx, KindTrack, sources.ListQuery{Offset: 0, Limit: 2})
+	first, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 0, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 3, first.Total)
 	assert.Equal(t, []string{"track Inertia Creeps", "track Teardrop"}, titles(first))
 
-	rest, err := lib.List(ctx, KindTrack, sources.ListQuery{Offset: 2, Limit: 2})
+	rest, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 2, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"track Angel"}, titles(rest), "a short page ends the listing")
 	assert.Equal(t, playlists.Available, rest.Items[0].Availability)
 
-	past, err := lib.List(ctx, KindTrack, sources.ListQuery{Offset: 9, Limit: 2})
+	past, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 9, Limit: 2})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 
-	none, err := lib.List(ctx, KindStation, sources.ListQuery{Offset: -1, Limit: 0})
+	none, err := lib.List(ctx, KindStation, media.ListQuery{Offset: -1, Limit: 0})
 	require.NoError(t, err)
 	assert.Empty(t, none.Items)
 	assert.Zero(t, none.Total)
 
-	_, err = lib.List(ctx, Kind(9), sources.ListQuery{Offset: 0, Limit: 0})
+	_, err = lib.List(ctx, Kind(9), media.ListQuery{Offset: 0, Limit: 0})
 	require.ErrorIs(t, err, ErrBadKind)
 }
 

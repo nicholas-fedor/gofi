@@ -6,6 +6,7 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
@@ -26,13 +27,13 @@ type actionRow struct {
 	// the Queue view's cursor, or nil.
 	item *playback.Item
 	// artist is the artist, for a row of an artist.
-	artist sources.Artist
+	artist media.Artist
 	// album is the album, for a row of an album.
-	album sources.Album
+	album media.Album
 	// station is the station, for a row of the Radio view.
 	station radio.Station
 	// track is the track, for a row of a track.
-	track sources.Track
+	track media.Track
 	// kind is what the row is, or [favorites.AnyKind] for no row.
 	kind favorites.Kind
 }
@@ -187,7 +188,7 @@ func listsRow(lists *playlistsview.State) (actionRow, bool) {
 //   - actionRow: the row.
 func rowOf(kind favorites.Kind) actionRow {
 	return actionRow{
-		favorite: nil, play: nil, item: nil, track: sources.Track{}, album: sources.Album{}, artist: sources.Artist{},
+		favorite: nil, play: nil, item: nil, track: media.Track{}, album: media.Album{}, artist: media.Artist{},
 		station: radio.Station{}, kind: kind,
 	}
 }

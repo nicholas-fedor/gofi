@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
@@ -48,7 +49,7 @@ type note struct {
 	// duration is the track's length, or 0.
 	duration time.Duration
 	// access is how much of the track the source plays.
-	access sources.Availability
+	access media.Availability
 }
 
 // notes remembers what the listings said, by ref, up to [maxNotes] refs.
@@ -80,9 +81,9 @@ var (
 //   - album: the playlist's ref.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: as [Source.PlaylistTracks] returns.
-func (s *Source) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (s *Source) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
@@ -93,14 +94,14 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]sources.Track
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Album]: an empty page.
-//   - error: [sources.ErrUnsupportedSort] for any order but [sources.SortAdded].
-func (s *Source) Albums(_ context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	if query.Sort != sources.SortAdded {
-		return sources.Page[sources.Album]{}, fmt.Errorf("%w: %s", sources.ErrUnsupportedSort, query.Sort)
+//   - media.Page[media.Album]: an empty page.
+//   - error: [media.ErrUnsupportedSort] for any order but [media.SortAdded].
+func (s *Source) Albums(_ context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
+	if query.Sort != media.SortAdded {
+		return media.Page[media.Album]{}, fmt.Errorf("%w: %s", media.ErrUnsupportedSort, query.Sort)
 	}
 
-	return sources.Page[sources.Album]{Items: nil, Total: 0}, nil
+	return media.Page[media.Album]{Items: nil, Total: 0}, nil
 }
 
 // Availability returns how much of a track the source plays, as its listings last said.
@@ -109,9 +110,9 @@ func (s *Source) Albums(_ context.Context, query sources.AlbumQuery) (sources.Pa
 //   - ref: the track's URN.
 //
 // Returns:
-//   - sources.Availability: [sources.PreviewOnly] or [sources.Unavailable] for a track
-//     SoundCloud serves as a preview or blocks, or [sources.Available].
-func (s *Source) Availability(ref string) sources.Availability {
+//   - media.Availability: [media.PreviewOnly] or [media.Unavailable] for a track
+//     SoundCloud serves as a preview or blocks, or [media.Available].
+func (s *Source) Availability(ref string) media.Availability {
 	found, _ := s.known.get(ref)
 
 	return found.access

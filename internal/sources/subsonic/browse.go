@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Album is one album on the server, as the ID3 browse and search calls describe it.
@@ -132,9 +132,9 @@ func (c *Client) Album(ctx context.Context, id string) (Album, []Song, error) {
 //   - []Album: the page, shorter than size at the end of the list.
 //   - int: how many albums the list holds, from the x-total-count header Navidrome sends, or
 //     [TotalUnknown] when the server sends none.
-//   - error: [sources.ErrUnsupportedSort] for a value that names no order, before any
+//   - error: [media.ErrUnsupportedSort] for a value that names no order, before any
 //     request, or the call failure.
-func (c *Client) AlbumList(ctx context.Context, sort sources.AlbumSort, offset, size int) ([]Album, int, error) {
+func (c *Client) AlbumList(ctx context.Context, sort media.AlbumSort, offset, size int) ([]Album, int, error) {
 	params, err := listParams(sort)
 	if err != nil {
 		return nil, 0, err

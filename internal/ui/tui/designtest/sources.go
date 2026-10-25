@@ -11,8 +11,8 @@ import (
 
 	"github.com/adrg/xdg"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
@@ -238,10 +238,10 @@ func (s *TestedServer) Describe(context.Context) (string, error) {
 // Search finds nothing.
 //
 // Returns:
-//   - sources.Results: no matches.
+//   - media.Results: no matches.
 //   - error: nil.
-func (s *TestedServer) Search(context.Context, string, int) (sources.Results, error) {
-	return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
+func (s *TestedServer) Search(context.Context, string, int) (media.Results, error) {
+	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 }
 
 // Summary returns the account's summary, or the test's failure.

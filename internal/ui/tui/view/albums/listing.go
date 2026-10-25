@@ -7,14 +7,14 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Albums returns the albums that have loaded.
 //
 // Returns:
-//   - [iter.Seq][sources.Album]: the albums, in the listing's order.
-func (s *State) Albums() iter.Seq[sources.Album] {
+//   - [iter.Seq][media.Album]: the albums, in the listing's order.
+func (s *State) Albums() iter.Seq[media.Album] {
 	return s.albums.All()
 }
 
@@ -31,8 +31,8 @@ func (s *State) Artist() Artist {
 // source offers it, and recently added otherwise. The Artists view lists its albums in it too.
 //
 // Returns:
-//   - sources.AlbumSort: the order.
-func (s *State) ArtistOrder() sources.AlbumSort {
+//   - media.AlbumSort: the order.
+func (s *State) ArtistOrder() media.AlbumSort {
 	return s.order.supported(s.order.artist)
 }
 
@@ -64,9 +64,9 @@ func (s *State) FavoritesOnly() bool {
 // Focused returns the album under the cursor.
 //
 // Returns:
-//   - sources.Album: the album.
+//   - media.Album: the album.
 //   - bool: whether the cursor is on a loaded album.
-func (s *State) Focused() (sources.Album, bool) {
+func (s *State) Focused() (media.Album, bool) {
 	return s.albums.Row(s.list.Cursor)
 }
 
@@ -103,16 +103,16 @@ func (s *State) Length() (int, bool) {
 // that order, and recently added otherwise.
 //
 // Returns:
-//   - sources.AlbumSort: the order.
-func (s *State) Order() sources.AlbumSort {
+//   - media.AlbumSort: the order.
+func (s *State) Order() media.AlbumSort {
 	return s.order.inUse(s.artist)
 }
 
 // Orders returns the orders the active source lists albums in, as the sort menu lists them.
 //
 // Returns:
-//   - []sources.AlbumSort: the orders, in menu order, in a new slice.
-func (s *State) Orders() []sources.AlbumSort {
+//   - []media.AlbumSort: the orders, in menu order, in a new slice.
+func (s *State) Orders() []media.AlbumSort {
 	return slices.Clone(s.order.offered)
 }
 
@@ -124,10 +124,10 @@ func (s *State) Orders() []sources.AlbumSort {
 //   - height: the height of the panel, including its border.
 //
 // Returns:
-//   - []sources.Album: the loaded albums in view, in order.
-func (s *State) Shown(width, height int) []sources.Album {
+//   - []media.Album: the loaded albums in view, in order.
+func (s *State) Shown(width, height int) []media.Album {
 	first, cards := s.grid.Span(width, height, s.list.Cursor, s.albums.Bound())
-	shown := make([]sources.Album, 0, cards)
+	shown := make([]media.Album, 0, cards)
 
 	for i := first; i < first+cards; i++ {
 		if album, ok := s.albums.Row(i); ok {

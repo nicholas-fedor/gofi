@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // pageMsg delivers one page of a source's artists, or why it could not be loaded.
@@ -18,7 +18,7 @@ type pageMsg struct {
 	// key is the key of the source the page was asked of.
 	key string
 	// page is the page the source returned.
-	page sources.Page[sources.Artist]
+	page media.Page[media.Artist]
 	// index is the index of the page in the listing.
 	index int
 	// gen is the generation of the source set the page was asked for in.
@@ -33,7 +33,7 @@ type albumsMsg struct {
 	// key is the key of the source the page was asked of.
 	key string
 	// page is the page the source returned.
-	page sources.Page[sources.Album]
+	page media.Page[media.Album]
 	// index is the index of the page in the listing.
 	index int
 	// gen is the generation of the source set the page was asked for in.
@@ -49,7 +49,7 @@ type tracksMsg struct {
 	// key is the key of the source the tracks were asked of.
 	key string
 	// tracks are the album's tracks.
-	tracks []sources.Track
+	tracks []media.Track
 	// gen is the generation of the source set the tracks were asked for in.
 	gen uint64
 	// seq is the album pick the tracks were asked for.

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Item types and sorts of a music library's listings. Each listing is one request for one page,
@@ -57,10 +57,10 @@ const (
 // Returns:
 //   - []Metadata: the albums, none past the end.
 //   - int: the number of albums in the library.
-//   - error: [ErrBadKey], [ErrBadPage] or [sources.ErrUnsupportedSort] for a value that names
+//   - error: [ErrBadKey], [ErrBadPage] or [media.ErrUnsupportedSort] for a value that names
 //     no order, all before any request, or the call failure.
 func (s *MediaServer) Albums(
-	ctx context.Context, sectionKey string, sort sources.AlbumSort, start, size int,
+	ctx context.Context, sectionKey string, sort media.AlbumSort, start, size int,
 ) ([]Metadata, int, error) {
 	order, err := albumOrder(sort)
 	if err != nil {
@@ -111,23 +111,23 @@ func (s *MediaServer) Artists(ctx context.Context, sectionKey string, start, siz
 //
 // Returns:
 //   - string: the sort parameter, such as [newestFirst].
-//   - error: [sources.ErrUnsupportedSort] for a value that names no order.
-func albumOrder(sort sources.AlbumSort) (string, error) {
+//   - error: [media.ErrUnsupportedSort] for a value that names no order.
+func albumOrder(sort media.AlbumSort) (string, error) {
 	switch sort {
-	case sources.SortAdded:
+	case media.SortAdded:
 		return newestFirst, nil
-	case sources.SortName:
+	case media.SortName:
 		return byTitle, nil
-	case sources.SortArtist:
+	case media.SortArtist:
 		return byArtistAlbums, nil
-	case sources.SortYear:
+	case media.SortYear:
 		return oldestFirst, nil
-	case sources.SortPlays:
+	case media.SortPlays:
 		return mostPlayed, nil
-	case sources.SortRandom:
+	case media.SortRandom:
 		return shuffled, nil
 	default:
-		return "", fmt.Errorf("list albums: %w: %s", sources.ErrUnsupportedSort, sort)
+		return "", fmt.Errorf("list albums: %w: %s", media.ErrUnsupportedSort, sort)
 	}
 }
 

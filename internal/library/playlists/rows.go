@@ -33,12 +33,12 @@ const entryColumns = `position, source, ref, title, artist, album, album_ref, ye
 //   - query: the page to return. A limit of 0 or less returns every entry from the offset.
 //
 // Returns:
-//   - sources.Page[Entry]: the entries, with the playlist's count as the total.
+//   - media.Page[Entry]: the entries, with the playlist's count as the total.
 //   - error: [ErrNoPlaylist], or the query or check failure.
-func (l *Library) Entries(ctx context.Context, id int64, query sources.ListQuery) (sources.Page[Entry], error) {
+func (l *Library) Entries(ctx context.Context, id int64, query media.ListQuery) (media.Page[Entry], error) {
 	playlist, err := l.Playlist(ctx, id)
 	if err != nil {
-		return sources.Page[Entry]{}, err
+		return media.Page[Entry]{}, err
 	}
 
 	limit := query.Limit
@@ -49,12 +49,12 @@ func (l *Library) Entries(ctx context.Context, id int64, query sources.ListQuery
 	entries, err := l.read(ctx, `WHERE playlist_id = ? ORDER BY position LIMIT ? OFFSET ?`, id, limit,
 		max(query.Offset, 0))
 	if err != nil {
-		return sources.Page[Entry]{}, err
+		return media.Page[Entry]{}, err
 	}
 
 	err = l.mark(ctx, entries)
 	if err != nil {
-		return sources.Page[Entry]{}, err
+		return media.Page[Entry]{}, err
 	}
 
 	from := Origin(id)
@@ -62,7 +62,7 @@ func (l *Library) Entries(ctx context.Context, id int64, query sources.ListQuery
 		entries[i].Item.From = from
 	}
 
-	return sources.Page[Entry]{Items: entries, Total: playlist.Count}, nil
+	return media.Page[Entry]{Items: entries, Total: playlist.Count}, nil
 }
 
 // Origin names one of gofi's own playlists as the list its items are queued from: the gofi
@@ -91,7 +91,7 @@ func Origin(id int64) media.Origin {
 //   - int: how many entries were left out.
 //   - error: [ErrNoPlaylist], or the query or check failure.
 func (l *Library) Items(ctx context.Context, id int64) ([]playback.Item, int, error) {
-	page, err := l.Entries(ctx, id, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := l.Entries(ctx, id, media.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return nil, 0, err
 	}

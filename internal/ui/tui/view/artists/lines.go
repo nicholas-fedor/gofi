@@ -4,8 +4,8 @@
 package artists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -26,7 +26,7 @@ func (s *State) albumLines(first, visible int) (string, []columnLine) {
 		return s.emptyCount(), nil
 	}
 
-	return paging.CountText(s.albums), windowLines(s.albums, first, visible, func(album *sources.Album) columnLine {
+	return paging.CountText(s.albums), windowLines(s.albums, first, visible, func(album *media.Album) columnLine {
 		cells := []string{album.Title, format.Year(album.Year)}
 
 		return columnLine{cells: cells, gap: gapNone, playing: false, pending: false, favorite: false}
@@ -51,7 +51,7 @@ func (s *State) artistLines(first, visible int) []columnLine {
 	case s.noArtists():
 		return []columnLine{gapLine(gapEmpty)}
 	default:
-		return windowLines(s.artists, first, visible, func(artist *sources.Artist) columnLine {
+		return windowLines(s.artists, first, visible, func(artist *media.Artist) columnLine {
 			return columnLine{
 				cells: []string{artist.Name}, gap: gapNone, playing: false, pending: false, favorite: false,
 			}

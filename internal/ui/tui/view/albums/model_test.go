@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -95,14 +96,14 @@ func (l *fakeLineup) Tallied(key string, total int) {
 }
 
 // localSorts returns the orders the local files list albums in.
-func localSorts() []sources.AlbumSort {
-	return []sources.AlbumSort{sources.SortAdded, sources.SortName, sources.SortArtist, sources.SortYear}
+func localSorts() []media.AlbumSort {
+	return []media.AlbumSort{media.SortAdded, media.SortName, media.SortArtist, media.SortYear}
 }
 
 // serverSorts returns the orders a server lists albums in.
-func serverSorts() []sources.AlbumSort {
-	return []sources.AlbumSort{
-		sources.SortAdded, sources.SortName, sources.SortArtist, sources.SortYear, sources.SortPlays, sources.SortRandom,
+func serverSorts() []media.AlbumSort {
+	return []media.AlbumSort{
+		media.SortAdded, media.SortName, media.SortArtist, media.SortYear, media.SortPlays, media.SortRandom,
 	}
 }
 
@@ -201,30 +202,30 @@ func settle(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 }
 
 // deliver lands a page in win as a fetch that Missing asked for would.
-func deliver(win *paging.Window[sources.Album], index int, page sources.Page[sources.Album]) {
+func deliver(win *paging.Window[media.Album], index int, page media.Page[media.Album]) {
 	win.Request(index)
 	win.Store(index, page)
 }
 
 // failPage fails a page in win as a fetch that Missing asked for would.
-func failPage(win *paging.Window[sources.Album], index int) {
+func failPage(win *paging.Window[media.Album], index int) {
 	win.Request(index)
 	win.Fail(index, errRefused)
 }
 
 // listingPage returns one page of a listing as a source with pages of [paging.DefaultPageSize]
 // albums returns it.
-func listingPage(albums []sources.Album, index, total int) sources.Page[sources.Album] {
+func listingPage(albums []media.Album, index, total int) media.Page[media.Album] {
 	first := min(index*paging.DefaultPageSize, len(albums))
 	last := min(first+paging.DefaultPageSize, len(albums))
 
-	return sources.Page[sources.Album]{Items: albums[first:last], Total: total}
+	return media.Page[media.Album]{Items: albums[first:last], Total: total}
 }
 
 // boardWindow returns the design albums with the first page loaded and the total known, as the
 // boards list them.
-func boardWindow() *paging.Window[sources.Album] {
-	win := paging.NewWindow[sources.Album](paging.DefaultPageSize)
+func boardWindow() *paging.Window[media.Album] {
+	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
 	deliver(win, 0, listingPage(designtest.BoardAlbums(), 0, designtest.AlbumsCount))
 
 	return win
@@ -242,8 +243,8 @@ func TestNew(t *testing.T) {
 
 	assert.Empty(t, s.Source())
 	assert.Equal(t, Artist{Ref: "", Name: ""}, s.Artist())
-	assert.Equal(t, sources.SortYear, s.order.artist)
-	assert.Equal(t, sources.SortAdded, s.order.all)
+	assert.Equal(t, media.SortYear, s.order.artist)
+	assert.Equal(t, media.SortAdded, s.order.all)
 	assert.Equal(t, 1, s.grid.Visible())
 	assert.Nil(t, s.Load(), "there is no source to list")
 }
@@ -273,7 +274,7 @@ func TestShow(t *testing.T) {
 	s.Show()
 
 	assert.Empty(t, s.Source())
-	assert.Equal(t, []sources.AlbumSort{sources.SortAdded}, s.Orders())
+	assert.Equal(t, []media.AlbumSort{media.SortAdded}, s.Orders())
 }
 
 // TestRelist covers listing the local files again with the cursor kept: the album under it is

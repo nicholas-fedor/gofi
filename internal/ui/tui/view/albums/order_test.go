@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -19,32 +19,32 @@ import (
 func TestOrders(t *testing.T) {
 	t.Parallel()
 
-	added := []sources.AlbumSort{sources.SortAdded}
+	added := []media.AlbumSort{media.SortAdded}
 	every, one := Artist{Ref: "", Name: ""}, Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}
 
 	// tests lists the orders offered and chosen, with the orders the menu lists and uses.
 	tests := []struct {
 		name                  string
-		offered, want         []sources.AlbumSort
-		all, artist           sources.AlbumSort
-		wantAll, wantArtist   sources.AlbumSort
+		offered, want         []media.AlbumSort
+		all, artist           media.AlbumSort
+		wantAll, wantArtist   media.AlbumSort
 		samplesAll, sampleArt bool
 	}{
 		{
-			name: "defaults", offered: localSorts(), want: localSorts(), all: sources.SortAdded,
-			artist: sources.SortYear, wantAll: sources.SortAdded, wantArtist: sources.SortYear,
+			name: "defaults", offered: localSorts(), want: localSorts(), all: media.SortAdded,
+			artist: media.SortYear, wantAll: media.SortAdded, wantArtist: media.SortYear,
 		},
 		{
-			name: "offered", offered: serverSorts(), want: serverSorts(), all: sources.SortRandom,
-			artist: sources.SortPlays, wantAll: sources.SortRandom, wantArtist: sources.SortPlays, samplesAll: true,
+			name: "offered", offered: serverSorts(), want: serverSorts(), all: media.SortRandom,
+			artist: media.SortPlays, wantAll: media.SortRandom, wantArtist: media.SortPlays, samplesAll: true,
 		},
 		{
-			name: "not offered", offered: localSorts(), want: localSorts(), all: sources.SortRandom,
-			artist: sources.SortPlays, wantAll: sources.SortAdded, wantArtist: sources.SortAdded,
+			name: "not offered", offered: localSorts(), want: localSorts(), all: media.SortRandom,
+			artist: media.SortPlays, wantAll: media.SortAdded, wantArtist: media.SortAdded,
 		},
 		{
-			name: "none named", offered: nil, want: added, all: sources.SortName, artist: sources.SortYear,
-			wantAll: sources.SortAdded, wantArtist: sources.SortAdded,
+			name: "none named", offered: nil, want: added, all: media.SortName, artist: media.SortYear,
+			wantAll: media.SortAdded, wantArtist: media.SortAdded,
 		},
 	}
 
@@ -60,12 +60,12 @@ func TestOrders(t *testing.T) {
 			assert.Equal(t, tt.wantAll, o.inUse(every))
 			assert.Equal(t, tt.wantArtist, o.inUse(one))
 			assert.Equal(t, tt.wantArtist, o.supported(o.artist))
-			assert.Equal(t, tt.samplesAll, o.inUse(every) == sources.SortRandom)
-			assert.Equal(t, tt.sampleArt, o.inUse(one) == sources.SortRandom)
+			assert.Equal(t, tt.samplesAll, o.inUse(every) == media.SortRandom)
+			assert.Equal(t, tt.sampleArt, o.inUse(one) == media.SortRandom)
 
 			if len(tt.offered) > 0 {
-				tt.offered[0] = sources.SortRandom
-				assert.Equal(t, sources.SortAdded, o.offered[0], "the orders are a copy")
+				tt.offered[0] = media.SortRandom
+				assert.Equal(t, media.SortAdded, o.offered[0], "the orders are a copy")
 			}
 		})
 	}
@@ -82,5 +82,5 @@ func TestFavoritesOnlyOrder(t *testing.T) {
 	assert.True(t, o.favoritesOnly(Artist{Ref: "", Name: ""}, true))
 	assert.False(t, o.favoritesOnly(Artist{Ref: "", Name: ""}, false), "gofi keeps no favorites")
 	assert.False(t, o.favoritesOnly(Artist{Ref: "ar-1", Name: "Air"}, true), "one artist's albums list in an order alone")
-	assert.Equal(t, sources.SortYear, o.chosen(Artist{Ref: "ar-1", Name: "Air"}))
+	assert.Equal(t, media.SortYear, o.chosen(Artist{Ref: "ar-1", Name: "Air"}))
 }

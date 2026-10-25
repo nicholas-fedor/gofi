@@ -23,10 +23,10 @@ const (
 // artist, six albums and 36 tracks.
 //
 // Returns:
-//   - sources.Results: the matches.
+//   - media.Results: the matches.
 //
 //nolint:mnd // The years and lengths are the boards' data.
-func SearchResults() sources.Results {
+func SearchResults() media.Results {
 	albums := []struct {
 		title string
 		year  int
@@ -55,22 +55,22 @@ func SearchResults() sources.Results {
 		{"Aquarius", albums[0].title, MinSec(5, 58)},
 	}
 
-	found := sources.Results{
-		Artists:   []sources.Artist{{Source: sources.LocalKey, Ref: SearchArtist, Name: SearchArtist, Albums: 6}},
+	found := media.Results{
+		Artists:   []media.Artist{{Source: sources.LocalKey, Ref: SearchArtist, Name: SearchArtist, Albums: 6}},
 		Albums:    nil,
 		Tracks:    nil,
 		Playlists: nil,
 	}
 
 	for _, album := range albums {
-		found.Albums = append(found.Albums, sources.Album{
+		found.Albums = append(found.Albums, media.Album{
 			Added: time.Time{}, Source: sources.LocalKey, Ref: SearchArtist + "\x1f" + album.title, Title: album.title,
 			Artist: SearchArtist, Genre: "", Year: album.year, Tracks: 0, Duration: 0,
 		})
 	}
 
 	for i := range 36 {
-		track := sources.Track{
+		track := media.Track{
 			Source: sources.LocalKey, Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1),
 			Title: fmt.Sprintf("Track %d", i+1), Artist: SearchArtist, Album: albums[0].title, AlbumRef: "", Genre: "",
 			Format: media.Format{}, Gain: media.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: MinSec(4, 0),
@@ -90,23 +90,23 @@ func SearchResults() sources.Results {
 // album and two tracks.
 //
 // Returns:
-//   - sources.Results: the matches.
+//   - media.Results: the matches.
 //
 //nolint:mnd // The year and length are the board's data.
-func NavidromeSearchResults() sources.Results {
-	tracks := make([]sources.Track, 0, 2)
+func NavidromeSearchResults() media.Results {
+	tracks := make([]media.Track, 0, 2)
 
 	for i, title := range []string{"Music Is Math", "Dawn Chorus"} {
-		tracks = append(tracks, sources.Track{
+		tracks = append(tracks, media.Track{
 			Source: SearchNavidromeKey, Ref: fmt.Sprintf("tr-%d", i+1), Title: title, Artist: SearchArtist,
 			Album: geogaddi, AlbumRef: "", Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: 0,
 		})
 	}
 
-	return sources.Results{
-		Artists: []sources.Artist{{Source: SearchNavidromeKey, Ref: "ar-1", Name: SearchArtist, Albums: 9}},
-		Albums: []sources.Album{{
+	return media.Results{
+		Artists: []media.Artist{{Source: SearchNavidromeKey, Ref: "ar-1", Name: SearchArtist, Albums: 9}},
+		Albums: []media.Album{{
 			Added: time.Time{}, Source: SearchNavidromeKey, Ref: "al-1", Title: geogaddi, Artist: SearchArtist,
 			Genre: "", Year: 2002, Tracks: 2, Duration: MinSec(9, 16),
 		}},
@@ -119,10 +119,10 @@ func NavidromeSearchResults() sources.Results {
 // by their channels, and ten playlists, of which the board shows the first five.
 //
 // Returns:
-//   - sources.Results: the matches.
+//   - media.Results: the matches.
 //
 //nolint:mnd // The lengths and counts are the board's data.
-func YouTubeSearchResults() sources.Results {
+func YouTubeSearchResults() media.Results {
 	// videos lists the videos in YouTube's order.
 	videos := []struct {
 		title, channel string
@@ -157,19 +157,19 @@ func YouTubeSearchResults() sources.Results {
 		{"Bristol Sound", "Trip Hop Nation", 45},
 	}
 
-	found := sources.Results{}
+	found := media.Results{}
 
 	for i, each := range videos {
 		ref := fmt.Sprintf("vsearch%04d", i)
 
-		found.Tracks = append(found.Tracks, sources.Track{
+		found.Tracks = append(found.Tracks, media.Track{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref, Genre: "",
 			Format: media.Format{}, Gain: media.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
 		})
 	}
 
 	for i, each := range playlists {
-		found.Playlists = append(found.Playlists, sources.Playlist{
+		found.Playlists = append(found.Playlists, media.Playlist{
 			Source: YouTubeKey, Ref: fmt.Sprintf("PLsearch%02d", i), Title: each.title, Owner: each.owner,
 			Count: each.videos, Duration: 0,
 		})

@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -57,7 +58,7 @@ func (s *State) fetch(pages []int) tea.Cmd {
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
-		query := sources.AlbumQuery{
+		query := media.AlbumQuery{
 			Artist: s.artist.Ref, Offset: index * size, Limit: size, Sort: s.order.inUse(s.artist),
 		}
 
@@ -80,7 +81,7 @@ func (s *State) fetch(pages []int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, which delivers a pageMsg.
 func askAlbums(
-	ctx context.Context, gen uint64, browser sources.Browser, key string, index int, query sources.AlbumQuery,
+	ctx context.Context, gen uint64, browser sources.Browser, key string, index int, query media.AlbumQuery,
 ) tea.Cmd {
 	return func() tea.Msg {
 		page, err := browser.Albums(ctx, query)

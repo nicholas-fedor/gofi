@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestFromItem covers the favorites of a queue item: the track with its snapshot, its album by
@@ -88,7 +88,7 @@ func TestFromItem(t *testing.T) {
 func TestFromListings(t *testing.T) {
 	t.Parallel()
 
-	album := FromAlbum(&sources.Album{
+	album := FromAlbum(&media.Album{
 		Source: "navidrome:3", Ref: "al-1", Title: "Dummy", Artist: "Portishead",
 		Year: 1994, Duration: 49 * time.Minute,
 	})
@@ -96,7 +96,7 @@ func TestFromListings(t *testing.T) {
 	assert.Equal(t, []any{"Dummy", "Portishead", 1994, 49 * time.Minute},
 		[]any{album.Title, album.Artist, album.Year, album.Duration}, "an album keeps its length")
 
-	artist := FromArtist(&sources.Artist{Source: "navidrome:3", Ref: "ar-9", Name: "Portishead", Albums: 3})
+	artist := FromArtist(&media.Artist{Source: "navidrome:3", Ref: "ar-9", Name: "Portishead", Albums: 3})
 	assert.Equal(t, Key{Source: "navidrome:3", Ref: "ar-9", Kind: KindArtist}, artist.Key())
 	assert.Equal(t, "Portishead", artist.Title)
 

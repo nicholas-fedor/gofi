@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -18,7 +18,7 @@ import (
 
 // RowBuilder returns the table row of a loaded row of a listing: an album, or a playlist the
 // Playlists view lists as one.
-type RowBuilder func(album *sources.Album) table.Row
+type RowBuilder func(album *media.Album) table.Row
 
 // Ends are the rows a listing shows where it holds no loaded row: the row while its first page
 // loads, the row of a listing that holds nothing, and the row after its last row, such as the row
@@ -59,7 +59,7 @@ const (
 // Returns:
 //   - []table.Row: the rows, from the first visible one down.
 func Rows(
-	rows *paging.Window[sources.Album], first, visible int, build RowBuilder, ends *Ends, pal *style.Palette,
+	rows *paging.Window[media.Album], first, visible int, build RowBuilder, ends *Ends, pal *style.Palette,
 ) []table.Row {
 	length, more := rows.Length()
 	shown := make([]table.Row, 0, max(visible, 0))
@@ -96,7 +96,7 @@ func Rows(
 //
 // Returns:
 //   - table.Row: the row, marked when the current item plays from the album.
-func albumRow(album *sources.Album, playing *playback.Item, now time.Time) table.Row {
+func albumRow(album *media.Album, playing *playback.Item, now time.Time) table.Row {
 	return table.Row{
 		Cells: []string{
 			album.Title, album.Artist, format.Year(album.Year), format.AlbumLength(album.Duration),
@@ -141,7 +141,7 @@ func endRows(rows []table.Row, length int, last bool, ends *Ends, pal *style.Pal
 //
 // Returns:
 //   - bool: whether the item plays from album's source and belongs to it.
-func isPlaying(item *playback.Item, album *sources.Album) bool {
+func isPlaying(item *playback.Item, album *media.Album) bool {
 	return item.Source == album.Source && item.Album == album.Title && item.Artist == album.Artist
 }
 

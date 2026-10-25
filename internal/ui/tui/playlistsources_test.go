@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
@@ -73,5 +74,5 @@ func TestPlaylistSourceSet(t *testing.T) {
 	set.refreshKey("gone:1")
 	assert.Equal(t, 1, server.refreshed, "only the source asked for drops what it keeps")
 
-	assert.Equal(t, []sources.ListQuery(nil), server.pages, "nothing was listed")
+	assert.Equal(t, []media.ListQuery(nil), server.pages, "nothing was listed")
 }

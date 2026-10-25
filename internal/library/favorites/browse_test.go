@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -21,7 +22,7 @@ type albumsFake struct {
 	// err fails every call when set.
 	err error
 	// tracks are the tracks of every album.
-	tracks []sources.Track
+	tracks []media.Track
 }
 
 // albumsFake serves the album browser's tests.
@@ -34,9 +35,9 @@ var _ sources.Browser = (*albumsFake)(nil)
 //   - _: unused.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: f.err.
-func (f *albumsFake) AlbumTracks(context.Context, string) ([]sources.Track, error) {
+func (f *albumsFake) AlbumTracks(context.Context, string) ([]media.Track, error) {
 	return f.tracks, f.err
 }
 
@@ -47,10 +48,10 @@ func (f *albumsFake) AlbumTracks(context.Context, string) ([]sources.Track, erro
 //   - _: unused.
 //
 // Returns:
-//   - sources.Page[sources.Album]: an empty page.
+//   - media.Page[media.Album]: an empty page.
 //   - error: always nil.
-func (*albumsFake) Albums(context.Context, sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	return sources.Page[sources.Album]{Items: nil, Total: 0}, nil
+func (*albumsFake) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{Items: nil, Total: 0}, nil
 }
 
 // TestAlbumBrowser covers the listing of a source's favorite albums: the source's alone, newest
@@ -61,24 +62,24 @@ func TestAlbumBrowser(t *testing.T) {
 
 	ctx := t.Context()
 	lib := testLibrary(t)
-	files := &albumsFake{err: nil, tracks: []sources.Track{
+	files := &albumsFake{err: nil, tracks: []media.Track{
 		{Title: "Angel", Duration: 6 * time.Minute}, {Title: "Teardrop", Duration: 5 * time.Minute},
 	}}
 
 	for _, title := range []string{"Mezzanine", "Protection", "Blue Lines"} {
-		fav := FromAlbum(&sources.Album{Source: sources.LocalKey, Ref: title, Title: title, Duration: time.Hour})
+		fav := FromAlbum(&media.Album{Source: sources.LocalKey, Ref: title, Title: title, Duration: time.Hour})
 
 		_, err := lib.Add(ctx, &fav)
 		require.NoError(t, err)
 	}
 
-	other := FromAlbum(&sources.Album{Source: "navidrome:3", Ref: "al-9", Title: "Elsewhere"})
+	other := FromAlbum(&media.Album{Source: "navidrome:3", Ref: "al-9", Title: "Elsewhere"})
 	_, err := lib.Add(ctx, &other)
 	require.NoError(t, err)
 
 	listing := NewAlbumBrowser(lib, files, sources.LocalKey)
 
-	page, err := listing.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
+	page, err := listing.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 3, page.Total, "another source's favorite is left out")
 	require.Len(t, page.Items, 1)
@@ -92,7 +93,7 @@ func TestAlbumBrowser(t *testing.T) {
 
 	files.err = errors.New("offline")
 
-	page, err = listing.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0})
+	page, err = listing.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, time.Hour, page.Items[0].Duration, "an album whose tracks do not load keeps its own")
 	assert.Zero(t, page.Items[0].Tracks)
@@ -102,7 +103,7 @@ func TestAlbumBrowser(t *testing.T) {
 
 	require.NoError(t, lib.db.Close())
 
-	_, err = listing.Albums(ctx, sources.AlbumQuery{})
+	_, err = listing.Albums(ctx, media.AlbumQuery{})
 	require.Error(t, err)
 }
 
@@ -120,19 +121,19 @@ func TestTrackBrowser(t *testing.T) {
 
 	listing := NewTrackBrowser(lib, sources.LocalKey)
 
-	page, err := listing.Tracks(ctx, sources.ListQuery{Offset: 0, Limit: 1})
+	page, err := listing.Tracks(ctx, media.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 2, page.Total)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Teardrop", page.Items[0].Title)
 
-	page, err = NewTrackBrowser(lib, "navidrome:3").Tracks(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err = NewTrackBrowser(lib, "navidrome:3").Tracks(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Empty(t, page.Items)
 
 	require.NoError(t, lib.db.Close())
 
-	_, err = listing.Tracks(ctx, sources.ListQuery{})
+	_, err = listing.Tracks(ctx, media.ListQuery{})
 	require.Error(t, err)
 }
 

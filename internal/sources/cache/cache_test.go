@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestNew covers New taking the ttl and size it is given as they are. A ttl of zero or less, or
@@ -295,13 +295,13 @@ func TestAnswerClone(t *testing.T) {
 		{
 			name: "nil slices stay nil",
 			in: func() answer {
-				return answer{albums: sources.Page[sources.Album]{Items: nil, Total: sources.TotalUnknown}, tracks: nil}
+				return answer{albums: media.Page[media.Album]{Items: nil, Total: media.TotalUnknown}, tracks: nil}
 			},
 		},
 		{
 			name: "empty slices stay empty",
 			in: func() answer {
-				return answer{albums: sources.Page[sources.Album]{Items: []sources.Album{}, Total: 0}, tracks: []sources.Track{}}
+				return answer{albums: media.Page[media.Album]{Items: []media.Album{}, Total: 0}, tracks: []media.Track{}}
 			},
 		},
 		{

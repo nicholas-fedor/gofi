@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -36,7 +37,7 @@ func TestPageReports(t *testing.T) {
 		counted bool
 	}{
 		{name: "success with a total", key: sources.LocalKey, total: 30, lands: true, counted: true},
-		{name: "success without a total", key: sources.LocalKey, total: sources.TotalUnknown, lands: true},
+		{name: "success without a total", key: sources.LocalKey, total: media.TotalUnknown, lands: true},
 		{name: "failure", key: sources.LocalKey, err: refused, lands: true},
 		{name: "canceled", key: sources.LocalKey, err: canceled, lands: true},
 		{name: "old generation", key: sources.LocalKey, total: 30, stale: true},
@@ -85,7 +86,7 @@ func TestPageCounts(t *testing.T) {
 		{name: "an artist's albums", ready: func(s *State) { s.Filter(Artist{Ref: "ar-1", Name: "Air"}) }},
 		{name: "a random sample", ready: func(s *State) {
 			s.order.offer(serverSorts())
-			s.order.all = sources.SortRandom
+			s.order.all = media.SortRandom
 		}},
 		{name: "the favorites", ready: func(s *State) { s.order.favorites = true }},
 	}
@@ -95,7 +96,7 @@ func TestPageCounts(t *testing.T) {
 			t.Parallel()
 
 			listing := designtest.AlbumListing(sources.LocalKey, 30)
-			files := &designtest.AlbumsBrowser{Listing: listing, ByArtist: map[string][]sources.Album{"ar-1": listing}, Total: 30}
+			files := &designtest.AlbumsBrowser{Listing: listing, ByArtist: map[string][]media.Album{"ar-1": listing}, Total: 30}
 			s, lineup := newState(t, files, files)
 			tt.ready(s)
 

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -21,7 +22,7 @@ func TestAskAlbums(t *testing.T) {
 	t.Parallel()
 
 	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(sources.LocalKey, 250), Total: 250}
-	third := sources.AlbumQuery{Artist: "", Offset: 200, Limit: 100, Sort: sources.SortAdded}
+	third := media.AlbumQuery{Artist: "", Offset: 200, Limit: 100, Sort: media.SortAdded}
 
 	msg, ok := askAlbums(t.Context(), 7, files, sources.LocalKey, 2, third)().(pageMsg)
 	require.True(t, ok)
@@ -30,11 +31,11 @@ func TestAskAlbums(t *testing.T) {
 	assert.Equal(t, sources.LocalKey, msg.key)
 	assert.Equal(t, 2, msg.index)
 	assert.Len(t, msg.page.Items, 50, "the last page is short")
-	assert.Equal(t, []sources.AlbumQuery{third}, files.Queries)
+	assert.Equal(t, []media.AlbumQuery{third}, files.Queries)
 
 	files.Err = errRefused
 
-	msg, ok = askAlbums(t.Context(), 7, files, sources.LocalKey, 0, sources.AlbumQuery{Offset: 0, Limit: 100})().(pageMsg)
+	msg, ok = askAlbums(t.Context(), 7, files, sources.LocalKey, 0, media.AlbumQuery{Offset: 0, Limit: 100})().(pageMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errRefused)
 }
@@ -56,7 +57,7 @@ func TestLoad(t *testing.T) {
 	settle(t, s, s.Load())
 
 	require.Len(t, files.Queries, 1)
-	assert.Equal(t, sources.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortAdded},
+	assert.Equal(t, media.AlbumQuery{Artist: "", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortAdded},
 		files.Queries[0])
 	require.ErrorIs(t, lineup.reports[0].err, context.Canceled, "the request runs under the generation's context")
 
@@ -102,7 +103,7 @@ func TestLoadFavorites(t *testing.T) {
 
 	require.Len(t, files.Queries, 1, "one artist's albums list in an order alone")
 	assert.Equal(t, "ar-1", files.Queries[0].Artist)
-	assert.Equal(t, sources.SortYear, files.Queries[0].Sort)
+	assert.Equal(t, media.SortYear, files.Queries[0].Sort)
 }
 
 // TestLoadReadsOrder covers the order in use read at every ask: the order chosen for every album
@@ -117,7 +118,7 @@ func TestLoadReadsOrder(t *testing.T) {
 	s.deps.Active = func() *Source { return &Source{Browser: files, Key: sources.LocalKey, Name: "Local", Sorts: sorts} }
 
 	// asked lists the source again from the top and returns the order its first page was asked in.
-	asked := func() sources.AlbumSort {
+	asked := func() media.AlbumSort {
 		s.Show()
 		settle(t, s, s.Load())
 		require.NotEmpty(t, files.Queries)
@@ -125,12 +126,12 @@ func TestLoadReadsOrder(t *testing.T) {
 		return files.Queries[len(files.Queries)-1].Sort
 	}
 
-	settle(t, s, s.SortBy(sources.SortName))
-	assert.Equal(t, sources.SortName, asked())
+	settle(t, s, s.SortBy(media.SortName))
+	assert.Equal(t, media.SortName, asked())
 
-	sorts = []sources.AlbumSort{sources.SortAdded}
-	assert.Equal(t, sources.SortAdded, asked(), "the source offers the chosen order no more")
+	sorts = []media.AlbumSort{media.SortAdded}
+	assert.Equal(t, media.SortAdded, asked(), "the source offers the chosen order no more")
 
 	sorts = localSorts()
-	assert.Equal(t, sources.SortName, asked(), "the order is read at every ask")
+	assert.Equal(t, media.SortName, asked(), "the order is read at every ask")
 }

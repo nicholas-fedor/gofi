@@ -41,7 +41,7 @@ func TestTrackRow(t *testing.T) {
 	t.Parallel()
 
 	track := designtest.DetailTracks()[5]
-	playing := track.Item()
+	playing := playback.ItemOf(track)
 
 	row := TrackRow("6", &track, &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, row.Cells)

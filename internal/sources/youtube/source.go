@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -134,9 +135,9 @@ func Connect(
 //   - album: the playlist ID.
 //
 // Returns:
-//   - []sources.Track: the playable videos, in playlist order.
+//   - []media.Track: the playable videos, in playlist order.
 //   - error: as [Source.PlaylistTracks] returns.
-func (s *Source) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (s *Source) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	return s.PlaylistTracks(ctx, album)
 }
 
@@ -148,14 +149,14 @@ func (s *Source) AlbumTracks(ctx context.Context, album string) ([]sources.Track
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Album]: an empty page.
-//   - error: [sources.ErrUnsupportedSort] for any order but [sources.SortAdded].
-func (s *Source) Albums(_ context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	if query.Sort != sources.SortAdded {
-		return sources.Page[sources.Album]{}, fmt.Errorf("%w: %s", sources.ErrUnsupportedSort, query.Sort)
+//   - media.Page[media.Album]: an empty page.
+//   - error: [media.ErrUnsupportedSort] for any order but [media.SortAdded].
+func (s *Source) Albums(_ context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
+	if query.Sort != media.SortAdded {
+		return media.Page[media.Album]{}, fmt.Errorf("%w: %s", media.ErrUnsupportedSort, query.Sort)
 	}
 
-	return sources.Page[sources.Album]{Items: nil, Total: 0}, nil
+	return media.Page[media.Album]{Items: nil, Total: 0}, nil
 }
 
 // Describe checks that yt-dlp runs, and with an account, that the account's playlists list.

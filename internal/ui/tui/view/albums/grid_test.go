@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -123,7 +123,7 @@ func TestAlbumGridToggle(t *testing.T) {
 	t.Parallel()
 
 	grid := newBoardGrid()
-	win := paging.NewWindow[sources.Album](paging.DefaultPageSize)
+	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
 	pos := paging.Position{Cursor: 0, Offset: 0}
 
 	pages, ok := grid.Key(ViewToggleKey, win, &pos)
@@ -246,8 +246,8 @@ func TestAlbumGridPrefetch(t *testing.T) {
 
 	grid := newBoardGrid()
 	grid.on = true
-	win := paging.NewWindow[sources.Album](pageSize)
-	deliver(win, 0, sources.Page[sources.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: designtest.AlbumsCount})
+	win := paging.NewWindow[media.Album](pageSize)
+	deliver(win, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: designtest.AlbumsCount})
 
 	pos := paging.Position{Cursor: 0, Offset: 0}
 
@@ -295,7 +295,7 @@ func TestGridPoint(t *testing.T) {
 	t.Parallel()
 
 	grid := newBoardGrid()
-	win := paging.NewWindow[sources.Album](paging.DefaultPageSize)
+	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
 	pos := paging.Position{Cursor: 0, Offset: 0}
 
 	pages := grid.Point(win, &pos, 8)

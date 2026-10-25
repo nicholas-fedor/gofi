@@ -4,6 +4,7 @@
 package roster
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
@@ -40,8 +41,8 @@ type Source struct {
 	// user or query, or "" for the local files and a server whose address names none.
 	Host string
 	// Sorts are the album orders the source lists in, in the sort menu's order. A source that
-	// names none lists in [sources.SortAdded] only.
-	Sorts []sources.AlbumSort
+	// names none lists in [media.SortAdded] only.
+	Sorts []media.AlbumSort
 	// Status is what the sidebar says about the source.
 	Status accounts.Status
 	// InSearch reports whether a search of every source asks this one.

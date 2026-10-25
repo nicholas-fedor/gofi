@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -63,7 +63,7 @@ func gridCanvas(t *testing.T, width, height int, s *State) *canvas.Canvas {
 //
 // Returns:
 //   - *State: the view.
-func smallState(t *testing.T, albums *paging.Window[sources.Album], cursor int) *State {
+func smallState(t *testing.T, albums *paging.Window[media.Album], cursor int) *State {
 	t.Helper()
 
 	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
@@ -138,14 +138,14 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	// pageSize is small enough that a panel of three cards reaches the second page.
 	const pageSize = 2
 
-	pending := paging.NewWindow[sources.Album](pageSize)
-	deliver(pending, 0, sources.Page[sources.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: 5})
+	pending := paging.NewWindow[media.Album](pageSize)
+	deliver(pending, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: 5})
 
-	loading := paging.NewWindow[sources.Album](pageSize)
+	loading := paging.NewWindow[media.Album](pageSize)
 	loading.Missing(0, 1)
 
-	failed := paging.NewWindow[sources.Album](pageSize)
-	deliver(failed, 0, sources.Page[sources.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: sources.TotalUnknown})
+	failed := paging.NewWindow[media.Album](pageSize)
+	deliver(failed, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: media.TotalUnknown})
 	failPage(failed, 1)
 
 	// tests list a listing and a cursor with cells of the panel's rows.
@@ -153,7 +153,7 @@ func TestDrawAlbumGridStates(t *testing.T) {
 		// name names the case.
 		name string
 		// albums is the listing.
-		albums *paging.Window[sources.Album]
+		albums *paging.Window[media.Album]
 		// want maps a panel row to the cells expected from a column on.
 		want map[int]map[int]string
 		// cursor is the album under the cursor.

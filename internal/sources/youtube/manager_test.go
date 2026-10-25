@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -210,7 +211,7 @@ func TestManagerYouTubeGoogle(t *testing.T) {
 	assert.True(t, holds(t, f.registry, conn.Acct.Key()))
 	assert.Len(t, f.creds.Items(), 3, "the client ID, the client secret and the refresh token")
 
-	page, err := conn.Source.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	page, err := conn.Source.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, 3, page.Total)
 

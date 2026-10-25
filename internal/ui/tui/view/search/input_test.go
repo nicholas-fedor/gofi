@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -24,9 +24,9 @@ import (
 func TestSearchScope(t *testing.T) {
 	t.Parallel()
 
-	plex := &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}
-	navidrome := &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}
-	nothing := &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}
+	plex := &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}
+	navidrome := &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}
+	nothing := &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}
 	s := newState(t, designtest.SearchMembers(nothing, nothing, navidrome, plex))
 
 	assert.Nil(t, s.setScope("navidrome:1"), "no query, no search")

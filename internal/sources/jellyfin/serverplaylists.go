@@ -7,8 +7,8 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // The Jellyfin server lists its playlists.
@@ -23,15 +23,15 @@ var _ sources.PlaylistBrowser = (*server)(nil)
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Playlist]: the playlists, each with its entry count and length, and
+//   - media.Page[media.Playlist]: the playlists, each with its entry count and length, and
 //     how many the listing holds. The count covers every entry, videos included.
-//   - error: [sources.ErrBadListQuery], or the call failure.
+//   - error: [media.ErrBadListQuery], or the call failure.
 func (s *server) Playlists(
-	ctx context.Context, query sources.ListQuery,
-) (sources.Page[sources.Playlist], error) {
-	err := listing.CheckListQuery(query)
+	ctx context.Context, query media.ListQuery,
+) (media.Page[media.Playlist], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err
+		return media.Page[media.Playlist]{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -39,10 +39,10 @@ func (s *server) Playlists(
 
 	items, total, err := s.client.Playlists(ctx, s.userID, query.Offset, query.Limit)
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err
+		return media.Page[media.Playlist]{}, err
 	}
 
-	return sources.Page[sources.Playlist]{Items: listing.Convert(items, s.playlist), Total: total}, nil
+	return media.Page[media.Playlist]{Items: media.Convert(items, s.playlist), Total: total}, nil
 }
 
 // PlaylistTracks returns a playlist's audio entries in playlist order, with the streams an
@@ -54,10 +54,10 @@ func (s *server) Playlists(
 //   - playlist: the playlist's item ID.
 //
 // Returns:
-//   - []sources.Track: the playable tracks.
+//   - []media.Track: the playable tracks.
 //   - error: [ErrNotFound] for an empty ID, which sends no request, or for a playlist
 //     the server does not have, or the call failure.
-func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -66,7 +66,7 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources
 		return nil, err
 	}
 
-	return listing.Playable(items, s.track), nil
+	return media.Playable(items, s.track), nil
 }
 
 // playlist turns a playlist item into a listed playlist.
@@ -75,9 +75,9 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources
 //   - item: the playlist item.
 //
 // Returns:
-//   - sources.Playlist: the playlist, whose Ref is its item ID.
-func (s *server) playlist(item *Item) sources.Playlist {
-	return sources.Playlist{
+//   - media.Playlist: the playlist, whose Ref is its item ID.
+func (s *server) playlist(item *Item) media.Playlist {
+	return media.Playlist{
 		Source: s.key, Ref: item.ID, Title: item.Name, Owner: "", Count: item.ChildCount,
 		Duration: item.PlaylistLength(),
 	}

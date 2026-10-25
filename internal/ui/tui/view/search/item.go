@@ -4,7 +4,7 @@
 package search
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -93,11 +93,11 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, state *State, line *res
 //   - held: whether the track does not play in full, which dims its row.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func heldBackText(track *sources.Track, access sources.Availability) (length, label string, held bool) {
+func heldBackText(track *media.Track, access media.Availability) (length, label string, held bool) {
 	length = format.Length(track.Duration)
 
 	switch {
-	case access == sources.Available:
+	case access == media.Available:
 		return length, "", false
 	case accounts.PlaysVideos(track.Source):
 		return table.Unavailable, "", true

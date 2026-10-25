@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -65,7 +66,7 @@ func TestYouTubeSource(t *testing.T) {
 	assert.Equal(t, "youtube:4", src.Key)
 	assert.Equal(t, "yt", src.Name, "a name the user chose stays")
 	assert.Equal(t, youtubeHost, src.Host)
-	assert.Equal(t, []sources.AlbumSort{sources.SortAdded}, src.Sorts)
+	assert.Equal(t, []media.AlbumSort{media.SortAdded}, src.Sorts)
 	assert.False(t, src.InSearch)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Equal(t, accounts.StatusUnchecked, src.Status)
@@ -86,7 +87,7 @@ func TestYouTubeSource(t *testing.T) {
 	assert.Equal(t, accounts.KindYouTube, down[0].Kind)
 	assert.Nil(t, down[0].Art)
 
-	_, err := down[0].Browser.Albums(t.Context(), sources.AlbumQuery{})
+	_, err := down[0].Browser.Albums(t.Context(), media.AlbumQuery{})
 	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 
 	signIn := youtubeSource(&youtube.Connection{Source: nil, Err: fmt.Errorf("connect yt: %w", sources.ErrSignIn), Acct: acct})

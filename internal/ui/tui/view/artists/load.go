@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -26,7 +27,7 @@ import (
 //   - tea.Cmd: the command, which delivers an albumsMsg.
 func (s *State) askAlbums(index int) tea.Cmd {
 	browser, ctx, key, gen, seq := s.browser, s.artist.ctx, s.sourceKey, s.gen, s.artist.seq
-	query := sources.AlbumQuery{
+	query := media.AlbumQuery{
 		Artist: s.artist.ref, Offset: index * s.albums.Size(), Limit: s.albums.Size(), Sort: s.deps.Order(),
 	}
 
@@ -51,7 +52,7 @@ func (s *State) askAlbums(index int) tea.Cmd {
 //   - tea.Cmd: the command, which delivers a pageMsg.
 func (s *State) askArtists(ctx context.Context, index int) tea.Cmd {
 	lister, key, gen := s.lister, s.sourceKey, s.gen
-	query := sources.ListQuery{Offset: index * s.artists.Size(), Limit: s.artists.Size()}
+	query := media.ListQuery{Offset: index * s.artists.Size(), Limit: s.artists.Size()}
 
 	return func() tea.Msg {
 		page, err := lister.Artists(ctx, query)
@@ -189,12 +190,12 @@ func (s *State) pickArtist() tea.Cmd {
 //   - []playback.Item: the artist's tracks.
 //   - error: the failure to list the albums or their tracks.
 func allItems(
-	ctx context.Context, browser sources.Browser, artist string, order sources.AlbumSort,
+	ctx context.Context, browser sources.Browser, artist string, order media.AlbumSort,
 ) ([]playback.Item, error) {
 	var items []playback.Item
 
 	for offset := 0; ; offset += paging.DefaultPageSize {
-		query := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: paging.DefaultPageSize, Sort: order}
+		query := media.AlbumQuery{Artist: artist, Offset: offset, Limit: paging.DefaultPageSize, Sort: order}
 
 		page, err := browser.Albums(ctx, query)
 		if err != nil {

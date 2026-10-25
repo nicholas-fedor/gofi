@@ -15,8 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
@@ -124,7 +124,7 @@ func queueRig(t *testing.T) (*listsRig, []playback.Item) {
 	require.NoError(t, err)
 
 	items := []playback.Item{
-		localTrack("Angel").Item(), localTrack("Teardrop").Item(), stations.Item(groove.Name, groove.URL, "MP3", 128),
+		playback.ItemOf(localTrack("Angel")), playback.ItemOf(localTrack("Teardrop")), stations.Item(groove.Name, groove.URL, "MP3", 128),
 	}
 
 	queue := make([]playback.Entry, 0, len(items))
@@ -214,14 +214,14 @@ func TestQueueMarksLoad(t *testing.T) {
 	groove, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
 	require.NoError(t, err)
 
-	angel := localTrack("Angel").Item()
+	angel := playback.ItemOf(localTrack("Angel"))
 	fav, err := favorites.FromItem(&angel, favorites.KindTrack)
 	require.NoError(t, err)
 	r.favor(t, fav)
 	r.favor(t, favorites.FromStation(&groove))
 
 	items := []playback.Item{
-		localTrack("Teardrop").Item(), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
+		playback.ItemOf(localTrack("Teardrop")), angel, stations.Item(groove.Name, groove.URL, "MP3", 128),
 		stations.Item("Dead Air", "https://dead.example/air", "MP3", 128),
 	}
 
@@ -275,7 +275,7 @@ func TestQueueUnavailable(t *testing.T) {
 	t.Parallel()
 
 	r, items := queueRig(t)
-	r.m.view.queue = queue.New(queue.Deps{Ctrl: r.m.ctrl, Call: r.m.call, Gone: func(key, ref string) sources.Availability {
+	r.m.view.queue = queue.New(queue.Deps{Ctrl: r.m.ctrl, Call: r.m.call, Gone: func(key, ref string) media.Availability {
 		return heldIf(key == items[1].Source && ref == items[1].Ref)
 	}})
 	r.m.view.queue.Resize(panelHeight(r.m.height))

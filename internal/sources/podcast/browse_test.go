@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -25,15 +27,15 @@ func TestAlbums(t *testing.T) {
 		// name names the case.
 		name string
 		// query is the page asked for.
-		query sources.AlbumQuery
+		query media.AlbumQuery
 		// titles are the titles of the page.
 		titles []string
 	}{
-		{name: "by name", query: sources.AlbumQuery{Sort: sources.SortName, Limit: 10}, titles: []string{"Song Exploder"}},
-		{name: "by artist", query: sources.AlbumQuery{Sort: sources.SortArtist, Limit: 10}, titles: []string{"Song Exploder"}},
-		{name: "added", query: sources.AlbumQuery{Sort: sources.SortAdded, Limit: 10}, titles: []string{"Song Exploder"}},
-		{name: "past the end", query: sources.AlbumQuery{Offset: 5, Limit: 10}, titles: []string{}},
-		{name: "an artist's", query: sources.AlbumQuery{Artist: "x", Limit: 10}, titles: []string{}},
+		{name: "by name", query: media.AlbumQuery{Sort: media.SortName, Limit: 10}, titles: []string{"Song Exploder"}},
+		{name: "by artist", query: media.AlbumQuery{Sort: media.SortArtist, Limit: 10}, titles: []string{"Song Exploder"}},
+		{name: "added", query: media.AlbumQuery{Sort: media.SortAdded, Limit: 10}, titles: []string{"Song Exploder"}},
+		{name: "past the end", query: media.AlbumQuery{Offset: 5, Limit: 10}, titles: []string{}},
+		{name: "an artist's", query: media.AlbumQuery{Artist: "x", Limit: 10}, titles: []string{}},
 	}
 
 	for _, tt := range tests {
@@ -52,7 +54,7 @@ func TestAlbums(t *testing.T) {
 		})
 	}
 
-	page, err := source.Albums(t.Context(), sources.AlbumQuery{Limit: 10})
+	page, err := source.Albums(t.Context(), media.AlbumQuery{Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, 1, page.Total)
@@ -62,9 +64,9 @@ func TestAlbums(t *testing.T) {
 	assert.Equal(t, "Hrishikesh Hirway", album.Artist)
 	assert.Equal(t, 5, album.Tracks)
 
-	for _, order := range []sources.AlbumSort{sources.SortYear, sources.SortPlays, sources.SortRandom, 99} {
-		_, err = source.Albums(t.Context(), sources.AlbumQuery{Sort: order, Limit: 10})
-		require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+	for _, order := range []media.AlbumSort{media.SortYear, media.SortPlays, media.SortRandom, 99} {
+		_, err = source.Albums(t.Context(), media.AlbumQuery{Sort: order, Limit: 10})
+		require.ErrorIs(t, err, media.ErrUnsupportedSort)
 	}
 }
 
@@ -76,17 +78,17 @@ func TestAlbumOrders(t *testing.T) {
 	first := podcasts.Podcast{Title: "alpha", Author: "Zed"}
 	second := podcasts.Podcast{Title: "Beta", Author: "Amy"}
 
-	byName, err := albumOrder(sources.SortName)
+	byName, err := albumOrder(media.SortName)
 	require.NoError(t, err)
 	assert.Negative(t, byName(first, second))
 
-	byArtist, err := albumOrder(sources.SortArtist)
+	byArtist, err := albumOrder(media.SortArtist)
 	require.NoError(t, err)
 	assert.Positive(t, byArtist(first, second))
 
 	second.Added = first.Added.Add(1)
 
-	added, err := albumOrder(sources.SortAdded)
+	added, err := albumOrder(media.SortAdded)
 	require.NoError(t, err)
 	assert.Positive(t, added(first, second), "the newer one first")
 }
@@ -98,7 +100,7 @@ func TestAlbumTracks(t *testing.T) {
 
 	source, _, episodes := subscribed(t, newHost(t))
 
-	page, err := source.Albums(t.Context(), sources.AlbumQuery{Limit: 1})
+	page, err := source.Albums(t.Context(), media.AlbumQuery{Limit: 1})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 
@@ -111,7 +113,7 @@ func TestAlbumTracks(t *testing.T) {
 	assert.Equal(t, sources.PodcastKey, tracks[0].Source)
 	assert.Equal(t, "Song Exploder", tracks[0].Album)
 	assert.Equal(t, page.Items[0].Ref, tracks[0].AlbumRef)
-	assert.Equal(t, tracks[0].Item(), podcasts.Item(&podcasts.Podcast{
+	assert.Equal(t, playback.ItemOf(tracks[0]), podcasts.Item(&podcasts.Podcast{
 		ID: episodes["Ranged"].PodcastID, Title: "Song Exploder", Author: "Hrishikesh Hirway",
 	}, new(episodes["Ranged"])), "a track plays as the episode's own item")
 

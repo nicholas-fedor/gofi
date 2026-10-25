@@ -6,7 +6,7 @@ package tui
 import (
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -19,11 +19,11 @@ var errWindowLoad = errors.New("connection refused")
 // Parameters:
 //   - index: the index of the page.
 //   - length: how many rows the listing holds.
-//   - reported: the total the source reports, or [sources.TotalUnknown].
+//   - reported: the total the source reports, or [media.TotalUnknown].
 //
 // Returns:
-//   - sources.Page[int]: the page.
-func sourcePage(index, length, reported int) sources.Page[int] {
+//   - media.Page[int]: the page.
+func sourcePage(index, length, reported int) media.Page[int] {
 	first := index * paging.DefaultPageSize
 
 	items := make([]int, max(min(paging.DefaultPageSize, length-first), 0))
@@ -31,7 +31,7 @@ func sourcePage(index, length, reported int) sources.Page[int] {
 		items[i] = first + i
 	}
 
-	return sources.Page[int]{Items: items, Total: reported}
+	return media.Page[int]{Items: items, Total: reported}
 }
 
 // deliver lands a page in win as a fetch that Missing asked for would.
@@ -40,7 +40,7 @@ func sourcePage(index, length, reported int) sources.Page[int] {
 //   - win: the window.
 //   - index: the index of the page.
 //   - page: the page the source returned.
-func deliver[T any](win *paging.Window[T], index int, page sources.Page[T]) {
+func deliver[T any](win *paging.Window[T], index int, page media.Page[T]) {
 	win.Request(index)
 	win.Store(index, page)
 }

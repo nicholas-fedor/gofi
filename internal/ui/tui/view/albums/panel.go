@@ -4,7 +4,7 @@
 package albums
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -60,7 +60,7 @@ const (
 // Returns:
 //   - style.Panel: the panel's title, count, toolbar, menus and footer.
 func Panel(
-	head *Head, rows *paging.Window[sources.Album], width, first, visible int, pal *style.Palette,
+	head *Head, rows *paging.Window[media.Album], width, first, visible int, pal *style.Palette,
 ) style.Panel {
 	length, _ := rows.Length()
 	count := paging.CountText(rows)

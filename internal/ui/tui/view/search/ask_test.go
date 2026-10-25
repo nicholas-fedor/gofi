@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -45,7 +45,7 @@ func TestSearchDebounce(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		src := &designtest.Searcher{Reply: designtest.AnswerWith(18*time.Millisecond, sources.Results{}, nil)}
+		src := &designtest.Searcher{Reply: designtest.AnswerWith(18*time.Millisecond, media.Results{}, nil)}
 		s := newState(t, []search.Participant{
 			{Searcher: src, Key: "local", Name: "Local", InSearch: true},
 		})
@@ -93,11 +93,11 @@ func TestSearchAnswers(t *testing.T) {
 		// name names the case.
 		name string
 		// reply scripts the source.
-		reply func(ctx context.Context) (sources.Results, error)
+		reply func(ctx context.Context) (media.Results, error)
 		// err is an error the group's error should wrap, or nil for none.
 		err error
 		// results are the matches the group should hold.
-		results sources.Results
+		results media.Results
 		// status is the group's status.
 		status groupStatus
 		// took is how long the group should say the source took.
@@ -112,7 +112,7 @@ func TestSearchAnswers(t *testing.T) {
 		},
 		{
 			name:   "server error",
-			reply:  designtest.AnswerWith(40*time.Millisecond, sources.Results{}, designtest.ErrHTTP500),
+			reply:  designtest.AnswerWith(40*time.Millisecond, media.Results{}, designtest.ErrHTTP500),
 			err:    designtest.ErrHTTP500,
 			status: statusFailed,
 			took:   40 * time.Millisecond,
@@ -169,8 +169,8 @@ func TestSearchDropsStale(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		members := designtest.SearchMembers(
 			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, designtest.SearchResults(), nil)},
-			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, sources.Results{}, nil)},
-			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, sources.Results{}, nil)},
+			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, media.Results{}, nil)},
+			&designtest.Searcher{Reply: designtest.AnswerWith(10*time.Millisecond, media.Results{}, nil)},
 			mocks.NewMockSearcher(t),
 		)
 		s := newState(t, members)

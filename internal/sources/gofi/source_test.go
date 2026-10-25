@@ -103,24 +103,24 @@ func TestPlaylists(t *testing.T) {
 	ctx := t.Context()
 	src, lib := sourceOf(t, "Gym", "chill", "Road Trip")
 
-	all, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	all, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 3, all.Total)
 	require.Len(t, all.Items, 3)
 
 	chill, err := lib.Find(ctx, "chill")
 	require.NoError(t, err)
-	assert.Equal(t, sources.Playlist{
+	assert.Equal(t, media.Playlist{
 		Source: sources.PlaylistsKey, Ref: Ref(chill.ID), Title: "chill", Owner: Owner, Count: 3, Duration: 12 * time.Minute,
 	}, all.Items[0])
 
-	page, err := src.Playlists(ctx, sources.ListQuery{Offset: 1, Limit: 1})
+	page, err := src.Playlists(ctx, media.ListQuery{Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 3, page.Total)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Gym", page.Items[0].Title)
 
-	past, err := src.Playlists(ctx, sources.ListQuery{Offset: 5, Limit: 2})
+	past, err := src.Playlists(ctx, media.ListQuery{Offset: 5, Limit: 2})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 }
@@ -147,7 +147,7 @@ func TestPlaylistTracks(t *testing.T) {
 	assert.Equal(t, want.Source, tracks[0].Source, "the track plays under its own source")
 	assert.Equal(t, want.Ref, tracks[0].Ref)
 	assert.Equal(t, want.Gain, tracks[0].Gain)
-	assert.Equal(t, want.Disc, tracks[0].Item().Disc)
+	assert.Equal(t, want.Disc, playback.ItemOf(tracks[0]).Disc)
 
 	_, err = src.PlaylistTracks(ctx, "nope")
 	require.ErrorIs(t, err, ErrBadRef)
@@ -189,6 +189,6 @@ func TestPlaylistsFail(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = NewSource(playlists.NewLibrary(db)).Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 1})
+	_, err = NewSource(playlists.NewLibrary(db)).Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
 	require.Error(t, err)
 }

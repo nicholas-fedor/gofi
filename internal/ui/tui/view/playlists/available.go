@@ -4,8 +4,8 @@
 package playlists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
 
@@ -28,10 +28,10 @@ func (s *detail) heldBack() bool {
 //   - track: the track.
 //
 // Returns:
-//   - sources.Availability: [sources.Available] without a check.
-func availabilityOf(gone func(key, ref string) sources.Availability, track *sources.Track) sources.Availability {
+//   - media.Availability: [media.Available] without a check.
+func availabilityOf(gone func(key, ref string) media.Availability, track *media.Track) media.Availability {
 	if gone == nil {
-		return sources.Available
+		return media.Available
 	}
 
 	return gone(track.Source, track.Ref)
@@ -51,7 +51,7 @@ func availabilityOf(gone func(key, ref string) sources.Availability, track *sour
 //   - []playback.Item: the items that can play, in order.
 //   - int: the index of the one to start at, len of the items when none from the cursor on can.
 func availableQueue(
-	items []playback.Item, tracks []sources.Track, cursor int, gone func(key, ref string) sources.Availability,
+	items []playback.Item, tracks []media.Track, cursor int, gone func(key, ref string) media.Availability,
 ) ([]playback.Item, int) {
 	kept := make([]playback.Item, 0, len(items))
 	start := -1
@@ -83,6 +83,6 @@ func availableQueue(
 //
 // Returns:
 //   - bool: whether it is held back.
-func isGone(gone func(key, ref string) sources.Availability, track *sources.Track) bool {
-	return availabilityOf(gone, track) != sources.Available
+func isGone(gone func(key, ref string) media.Availability, track *media.Track) bool {
+	return availabilityOf(gone, track) != media.Available
 }

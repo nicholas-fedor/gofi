@@ -10,13 +10,13 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // Search finds the tracks and playlists that match query, asking SoundCloud for both at once.
 // The tracks are those SoundCloud lets the account play or preview, as its search does by
-// default, each with its [sources.Availability] remembered.
+// default, each with its [media.Availability] remembered.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -24,16 +24,16 @@ import (
 //   - limit: the most tracks and the most playlists to return.
 //
 // Returns:
-//   - sources.Results: the tracks and playlists, in SoundCloud's order.
+//   - media.Results: the tracks and playlists, in SoundCloud's order.
 //   - error: as the API calls return, the first failure when both fail.
-func (s *Source) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (s *Source) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	if strings.TrimSpace(query) == "" || limit < 1 {
-		return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
+		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 	}
 
 	var (
-		tracks          []sources.Track
-		lists           []sources.Playlist
+		tracks          []media.Track
+		lists           []media.Playlist
 		trackErr, lsErr error
 		wg              sync.WaitGroup
 	)
@@ -43,11 +43,11 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 	wg.Wait()
 
 	if trackErr != nil && lsErr != nil {
-		return sources.Results{}, errors.Join(trackErr, lsErr)
+		return media.Results{}, errors.Join(trackErr, lsErr)
 	}
 
 	// One kind that answered still shows, as a search of one kind would.
-	return sources.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: lists}, nil
+	return media.Results{Artists: nil, Albums: nil, Tracks: tracks, Playlists: lists}, nil
 }
 
 // SearchKind finds the matches of one kind alone: tracks or playlists. SoundCloud has neither
@@ -60,12 +60,12 @@ func (s *Source) Search(ctx context.Context, query string, limit int) (sources.R
 //   - limit: the most matches to return.
 //
 // Returns:
-//   - sources.Results: the matches of kind.
+//   - media.Results: the matches of kind.
 //   - error: as the API call returns.
 func (s *Source) SearchKind(
 	ctx context.Context, query string, kind search.Kind, limit int,
-) (sources.Results, error) {
-	empty := sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}
+) (media.Results, error) {
+	empty := media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}
 
 	if strings.TrimSpace(query) == "" || limit < 1 {
 		return empty, nil
@@ -101,9 +101,9 @@ func (s *Source) SearchKind(
 //   - limit: the most tracks.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: as [api.get] returns.
-func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]sources.Track, error) {
+func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]media.Track, error) {
 	var found page[track]
 
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query), "tracks"), &found)
@@ -123,9 +123,9 @@ func (s *Source) searchTracks(ctx context.Context, query string, limit int) ([]s
 //   - limit: the most playlists.
 //
 // Returns:
-//   - []sources.Playlist: the playlists.
+//   - []media.Playlist: the playlists.
 //   - error: as [api.get] returns.
-func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]sources.Playlist, error) {
+func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) ([]media.Playlist, error) {
 	var found page[playlist]
 
 	err := s.api.get(ctx, s.api.path(listQuery(limit, "q", query, "show_tracks", "false"), "playlists"), &found)
@@ -133,7 +133,7 @@ func (s *Source) searchPlaylists(ctx context.Context, query string, limit int) (
 		return nil, fmt.Errorf("search SoundCloud's playlists: %w", err)
 	}
 
-	lists := make([]sources.Playlist, 0, len(found.Collection))
+	lists := make([]media.Playlist, 0, len(found.Collection))
 
 	for i := range found.Collection[:min(len(found.Collection), limit)] {
 		if playlistURN.MatchString(found.Collection[i].URN) {

@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // ArtistBrowser is a [Browser] that also lists every artist of the source, one page at a time.
@@ -23,7 +25,7 @@ type ArtistBrowser interface {
 	// Returns:
 	//   - Page[Artist]: the artists, with the full count of the listing or [TotalUnknown].
 	//   - error: the failure to list the artists.
-	Artists(ctx context.Context, q ListQuery) (Page[Artist], error)
+	Artists(ctx context.Context, q media.ListQuery) (media.Page[media.Artist], error)
 }
 
 // TrackBrowser is a [Browser] that also lists every track of the source, one page at a time.
@@ -42,23 +44,10 @@ type TrackBrowser interface {
 	// Returns:
 	//   - Page[Track]: the tracks, with the full count of the listing or [TotalUnknown].
 	//   - error: the failure to list the tracks.
-	Tracks(ctx context.Context, q ListQuery) (Page[Track], error)
+	Tracks(ctx context.Context, q media.ListQuery) (media.Page[media.Track], error)
 }
 
-// ListQuery selects one page of a listing, such as [ArtistBrowser.Artists].
-type ListQuery struct {
-	// Offset is how many entries of the listing come before the page.
-	Offset int
-	// Limit is the most entries the page holds.
-	Limit int
-}
-
-var (
-	// ErrBadListQuery is returned by a listing, such as [ArtistBrowser.Artists], for a negative
-	// offset or a limit below 1.
-	ErrBadListQuery = errors.New("invalid list query")
-	// ErrNoTrackListing is returned by [TrackBrowser.Tracks] when the source cannot list every
-	// track, such as a Subsonic server without the OpenSubsonic extensions. It matches
-	// [errors.ErrUnsupported].
-	ErrNoTrackListing = fmt.Errorf("%w: listing every track needs an OpenSubsonic server", errors.ErrUnsupported)
-)
+// ErrNoTrackListing is returned by [TrackBrowser.Tracks] when the source cannot list every
+// track, such as a Subsonic server without the OpenSubsonic extensions. It matches
+// [errors.ErrUnsupported].
+var ErrNoTrackListing = fmt.Errorf("%w: listing every track needs an OpenSubsonic server", errors.ErrUnsupported)

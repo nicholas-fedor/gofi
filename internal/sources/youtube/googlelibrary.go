@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 )
 
@@ -24,9 +23,9 @@ import (
 //   - ctx: bounds the calls.
 //
 // Returns:
-//   - []sources.Playlist: the playlists.
+//   - []media.Playlist: the playlists.
 //   - error: the calls' failure.
-func (s *Source) googlePlaylists(ctx context.Context) ([]sources.Playlist, error) {
+func (s *Source) googlePlaylists(ctx context.Context) ([]media.Playlist, error) {
 	channel, err := s.session.Channel(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list your playlists: %w", err)
@@ -44,7 +43,7 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]sources.Playlist, error
 		return nil, fmt.Errorf("list your playlists: %w", err)
 	}
 
-	found := make([]sources.Playlist, 0, len(liked))
+	found := make([]media.Playlist, 0, len(liked))
 
 	for _, id := range ids {
 		at := slices.IndexFunc(liked, func(one google.Playlist) bool { return one.ID == id })
@@ -91,10 +90,10 @@ func (s *Source) googlePlaylists(ctx context.Context) ([]sources.Playlist, error
 //   - playlist: the playlist ID.
 //
 // Returns:
-//   - []sources.Track: the playable videos, in playlist order.
+//   - []media.Track: the playable videos, in playlist order.
 //   - error: the calls' failure, which matches [sources.ErrSignIn] when signing in again fixes
 //     it.
-func (s *Source) googleTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+func (s *Source) googleTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	items, err := s.googleItems(ctx, playlist)
 	if err != nil {
 		return nil, signedOut(err)
@@ -116,7 +115,7 @@ func (s *Source) googleTracks(ctx context.Context, playlist string) ([]sources.T
 		maps.Copy(lengths, found)
 	}
 
-	tracks := make([]sources.Track, 0, len(items))
+	tracks := make([]media.Track, 0, len(items))
 
 	for i := range items {
 		s.thumbs.keep(items[i].Video, thumbnailsOf(items[i].Thumbnails))
@@ -172,11 +171,11 @@ func (s *Source) googleItems(ctx context.Context, playlist string) ([]google.Ite
 //   - found: the playlist.
 //
 // Returns:
-//   - sources.Playlist: the playlist, whose Ref is its ID.
-func (s *Source) googlePlaylist(found *google.Playlist) sources.Playlist {
+//   - media.Playlist: the playlist, whose Ref is its ID.
+func (s *Source) googlePlaylist(found *google.Playlist) media.Playlist {
 	s.thumbs.keep(found.ID, thumbnailsOf(found.Thumbnails))
 
-	return sources.Playlist{
+	return media.Playlist{
 		Source: s.key, Ref: found.ID, Title: firstOf(found.Title, found.ID), Owner: owner(found.Owner),
 		Count: found.Count, Duration: 0,
 	}
@@ -190,9 +189,9 @@ func (s *Source) googlePlaylist(found *google.Playlist) sources.Playlist {
 //   - length: its length, or 0 when unknown.
 //
 // Returns:
-//   - sources.Track: the track, whose Ref and AlbumRef are the video ID.
-func (s *Source) googleTrack(item *google.Item, length time.Duration) sources.Track {
-	return sources.Track{
+//   - media.Track: the track, whose Ref and AlbumRef are the video ID.
+func (s *Source) googleTrack(item *google.Item, length time.Duration) media.Track {
+	return media.Track{
 		Source: s.key, Ref: item.Video, Title: firstOf(item.Title, item.Video), Artist: owner(item.Channel),
 		Album: "", AlbumRef: item.Video, Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
 		Disc: 0, Number: 0, Duration: length,

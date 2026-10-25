@@ -8,8 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // sectionLister asks a server for one page of a music library's items of one kind, in the
@@ -22,28 +21,28 @@ type sectionLister func(
 // Artists returns one page of the artists of every music library, walked as [server.walk]
 // describes: each library's artists by name, and the libraries in the server's order, so a
 // second library's artists follow the first's. Each artist's Ref is its rating key, which
-// selects its albums through [sources.AlbumQuery.Artist].
+// selects its albums through [media.AlbumQuery.Artist].
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the artists, with an album count of 0, and how many the
+//   - media.Page[media.Artist]: the artists, with an album count of 0, and how many the
 //     libraries hold together.
-//   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
-	err := listing.CheckListQuery(query)
+//   - error: [media.ErrBadListQuery], or the call failure.
+func (s *server) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err
+		return media.Page[media.Artist]{}, err
 	}
 
 	listed, err := s.walk(ctx, "artists", (*MediaServer).Artists, query)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err
+		return media.Page[media.Artist]{}, err
 	}
 
-	return sources.Page[sources.Artist]{Items: listing.Convert(listed.Items, s.artist), Total: listed.Total}, nil
+	return media.Page[media.Artist]{Items: media.Convert(listed.Items, s.artist), Total: listed.Total}, nil
 }
 
 // Tracks returns one page of the tracks of every music library, walked as [server.walk]
@@ -56,21 +55,21 @@ func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the playable tracks, and how many the libraries hold
+//   - media.Page[media.Track]: the playable tracks, and how many the libraries hold
 //     together.
-//   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *server) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
-	err := listing.CheckListQuery(query)
+//   - error: [media.ErrBadListQuery], or the call failure.
+func (s *server) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err
+		return media.Page[media.Track]{}, err
 	}
 
 	listed, err := s.walk(ctx, "tracks", (*MediaServer).AllTracks, query)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err
+		return media.Page[media.Track]{}, err
 	}
 
-	return sources.Page[sources.Track]{Items: listing.Playable(listed.Items, s.track), Total: listed.Total}, nil
+	return media.Page[media.Track]{Items: media.Playable(listed.Items, s.track), Total: listed.Total}, nil
 }
 
 // musicSections lists the server's music libraries, renewing the token once when the server
@@ -107,26 +106,26 @@ func (s *server) musicSections(ctx context.Context) ([]Section, error) {
 //   - page: the page of the library's items, whose limit is at least 1.
 //
 // Returns:
-//   - sources.Page[Metadata]: the items, none when the page starts at or past the
+//   - media.Page[Metadata]: the items, none when the page starts at or past the
 //     library's end, and how many the library holds.
 //   - error: the call failure.
 func (s *server) sectionPage(
-	ctx context.Context, kind string, list sectionLister, key string, page sources.ListQuery,
-) (sources.Page[Metadata], error) {
-	listed, err := WithRefresh(ctx, s, func(server *MediaServer) (sources.Page[Metadata], error) {
+	ctx context.Context, kind string, list sectionLister, key string, page media.ListQuery,
+) (media.Page[Metadata], error) {
+	listed, err := WithRefresh(ctx, s, func(server *MediaServer) (media.Page[Metadata], error) {
 		// A large library's first sorted listing can take the server tens of seconds to build.
 		callCtx, cancel := context.WithTimeout(ctx, listTimeout)
 		defer cancel()
 
 		items, total, listErr := list(server, callCtx, key, page.Offset, page.Limit)
 		if listErr != nil {
-			return sources.Page[Metadata]{}, fmt.Errorf("list %s: %w", kind, listErr)
+			return media.Page[Metadata]{}, fmt.Errorf("list %s: %w", kind, listErr)
 		}
 
-		return sources.Page[Metadata]{Items: items, Total: total}, nil
+		return media.Page[Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
-		return sources.Page[Metadata]{}, err
+		return media.Page[Metadata]{}, err
 	}
 
 	return listed, nil
@@ -149,27 +148,27 @@ func (s *server) sectionPage(
 //   - query: the page, already checked.
 //
 // Returns:
-//   - sources.Page[Metadata]: the items, and how many the libraries hold together.
+//   - media.Page[Metadata]: the items, and how many the libraries hold together.
 //   - error: the call failure.
 func (s *server) walk(
-	ctx context.Context, kind string, list sectionLister, query sources.ListQuery,
-) (sources.Page[Metadata], error) {
+	ctx context.Context, kind string, list sectionLister, query media.ListQuery,
+) (media.Page[Metadata], error) {
 	sections, err := s.musicSections(ctx)
 	if err != nil {
-		return sources.Page[Metadata]{}, err
+		return media.Page[Metadata]{}, err
 	}
 
-	page := sources.Page[Metadata]{Items: nil, Total: 0}
+	page := media.Page[Metadata]{Items: nil, Total: 0}
 	skip := query.Offset
 
 	for _, section := range sections {
 		want := query.Limit - len(page.Items)
 
-		listed, listErr := s.sectionPage(ctx, kind, list, section.Key, sources.ListQuery{
+		listed, listErr := s.sectionPage(ctx, kind, list, section.Key, media.ListQuery{
 			Offset: skip, Limit: max(want, 1),
 		})
 		if listErr != nil {
-			return sources.Page[Metadata]{}, listErr
+			return media.Page[Metadata]{}, listErr
 		}
 
 		// Whatever the offset still skips lies in the libraries after this one.
@@ -177,7 +176,7 @@ func (s *server) walk(
 
 		page.Total += listed.Total
 
-		page.Items = append(page.Items, listing.Window(listed.Items, 0, want)...)
+		page.Items = append(page.Items, media.Window(listed.Items, 0, want)...)
 	}
 
 	return page, nil

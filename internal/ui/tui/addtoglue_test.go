@@ -135,7 +135,7 @@ func TestAddToRows(t *testing.T) {
 	assert.False(t, r.m.view.addTo.Showing())
 	assert.Contains(t, toastTitles(r.m), toastNoStationTitle+" | "+toastNoStationBody)
 
-	angel := localTrack("Angel").Item()
+	angel := playback.ItemOf(localTrack("Angel"))
 	drain(t, r.m, send(r.m, stateMsg(playback.State{
 		Queue: []playback.Entry{{Item: angel, ID: 1}}, Current: 1, Status: playback.StatusPlaying, Volume: 1,
 	})))
@@ -187,7 +187,7 @@ func TestAddToFails(t *testing.T) {
 	}
 	settled(t, r.m, r.m.view.addTo.Add("Late Night", failing))
 
-	settled(t, r.m, r.m.view.addTo.Add("Nowhere", itemRequest(localTrack("Angel").Item())))
+	settled(t, r.m, r.m.view.addTo.Add("Nowhere", itemRequest(playback.ItemOf(localTrack("Angel")))))
 	assert.Contains(t, toastTitles(r.m), toastAddFailedTitle+" | "+toast.LogBody)
 
 	_, err := r.own.Find(t.Context(), "Nowhere")

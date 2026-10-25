@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
@@ -146,9 +147,9 @@ func TestSourceSetRefresh(t *testing.T) {
 	t.Run("server", func(t *testing.T) {
 		t.Parallel()
 
-		query := sources.AlbumQuery{Artist: "", Offset: 0, Limit: 100}
-		page := sources.Page[sources.Album]{
-			Items: []sources.Album{{Source: "subsonic:3", Ref: "al-1", Title: "Mezzanine", Artist: "Massive Attack"}},
+		query := media.AlbumQuery{Artist: "", Offset: 0, Limit: 100}
+		page := media.Page[media.Album]{
+			Items: []media.Album{{Source: "subsonic:3", Ref: "al-1", Title: "Mezzanine", Artist: "Massive Attack"}},
 			Total: 1,
 		}
 

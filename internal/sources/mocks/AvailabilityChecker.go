@@ -8,7 +8,7 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -49,18 +49,18 @@ func (_m *MockAvailabilityChecker) EXPECT() *MockAvailabilityChecker_Expecter {
 }
 
 // Availability provides a mock function for the type MockAvailabilityChecker
-func (_mock *MockAvailabilityChecker) Availability(ref string) sources.Availability {
+func (_mock *MockAvailabilityChecker) Availability(ref string) media.Availability {
 	ret := _mock.Called(ref)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Availability")
 	}
 
-	var r0 sources.Availability
-	if returnFunc, ok := ret.Get(0).(func(string) sources.Availability); ok {
+	var r0 media.Availability
+	if returnFunc, ok := ret.Get(0).(func(string) media.Availability); ok {
 		r0 = returnFunc(ref)
 	} else {
-		r0 = ret.Get(0).(sources.Availability)
+		r0 = ret.Get(0).(media.Availability)
 	}
 	return r0
 }
@@ -89,12 +89,12 @@ func (_c *MockAvailabilityChecker_Availability_Call) Run(run func(ref string)) *
 	return _c
 }
 
-func (_c *MockAvailabilityChecker_Availability_Call) Return(availability sources.Availability) *MockAvailabilityChecker_Availability_Call {
+func (_c *MockAvailabilityChecker_Availability_Call) Return(availability media.Availability) *MockAvailabilityChecker_Availability_Call {
 	_c.Call.Return(availability)
 	return _c
 }
 
-func (_c *MockAvailabilityChecker_Availability_Call) RunAndReturn(run func(ref string) sources.Availability) *MockAvailabilityChecker_Availability_Call {
+func (_c *MockAvailabilityChecker_Availability_Call) RunAndReturn(run func(ref string) media.Availability) *MockAvailabilityChecker_Availability_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -7,18 +7,18 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Row is the row under the cursor of the column in focus: an artist, an album or a track, as
 // Pane says.
 type Row struct {
 	// Artist is the artist, in the Artists column.
-	Artist sources.Artist
+	Artist media.Artist
 	// Album is the album, in the Albums column.
-	Album sources.Album
+	Album media.Album
 	// Track is the track, in the Tracks column.
-	Track sources.Track
+	Track media.Track
 	// Pane is the column the row is in.
 	Pane Pane
 }
@@ -26,16 +26,16 @@ type Row struct {
 // Albums returns the albums of the picked artist that have loaded.
 //
 // Returns:
-//   - [iter.Seq][sources.Album]: the albums, in the Albums column's order.
-func (s *State) Albums() iter.Seq[sources.Album] {
+//   - [iter.Seq][media.Album]: the albums, in the Albums column's order.
+func (s *State) Albums() iter.Seq[media.Album] {
 	return s.albums.All()
 }
 
 // Artists returns the artists of the listed source that have loaded.
 //
 // Returns:
-//   - [iter.Seq][sources.Artist]: the artists, sorted by name.
-func (s *State) Artists() iter.Seq[sources.Artist] {
+//   - [iter.Seq][media.Artist]: the artists, sorted by name.
+func (s *State) Artists() iter.Seq[media.Artist] {
 	return s.artists.All()
 }
 
@@ -65,7 +65,7 @@ func (s *State) Focus() Pane {
 //   - Row: the row.
 //   - bool: whether the cursor is on a loaded row.
 func (s *State) Focused() (Row, bool) {
-	row := Row{Artist: sources.Artist{}, Album: sources.Album{}, Track: sources.Track{}, Pane: s.focus}
+	row := Row{Artist: media.Artist{}, Album: media.Album{}, Track: media.Track{}, Pane: s.focus}
 
 	switch s.focus {
 	case PaneArtists:
@@ -104,7 +104,7 @@ func (s *State) Source() string {
 // Tracks returns the tracks of the picked album.
 //
 // Returns:
-//   - [iter.Seq][sources.Track]: the tracks, in disc and track order.
-func (s *State) Tracks() iter.Seq[sources.Track] {
+//   - [iter.Seq][media.Track]: the tracks, in disc and track order.
+func (s *State) Tracks() iter.Seq[media.Track] {
 	return slices.Values(s.tracks)
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -53,7 +54,7 @@ type tracksBrowser struct {
 	// err fails AlbumTracks when set.
 	err error
 	// tracks are the tracks AlbumTracks returns.
-	tracks []sources.Track
+	tracks []media.Track
 	// asked records the albums AlbumTracks was asked for, in order.
 	asked []string
 }
@@ -72,13 +73,13 @@ func (l *fakeLineup) Report(gen uint64, key string, err error) {
 }
 
 // Albums lists nothing, since the album detail never asks for albums.
-func (b *tracksBrowser) Albums(context.Context, sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	return sources.Page[sources.Album]{}, nil
+func (b *tracksBrowser) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{}, nil
 }
 
 // AlbumTracks records the album and returns the tracks, or the failure, or the context's error
 // once the context ends.
-func (b *tracksBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (b *tracksBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	b.asked = append(b.asked, album)
 
 	if err := ctx.Err(); err != nil {

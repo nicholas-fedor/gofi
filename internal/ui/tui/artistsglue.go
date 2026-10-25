@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -72,7 +72,7 @@ func newArtistsView(model *Model) *artists.State {
 	return artists.New(artists.Deps{
 		Lineup: artistsSourceSet{set: model.lineup},
 		Ctrl:   model.ctrl,
-		Order:  func() sources.AlbumSort { return model.view.albums.ArtistOrder() },
+		Order:  func() media.AlbumSort { return model.view.albums.ArtistOrder() },
 		Call:   model.call,
 		Load:   model.loadItems,
 		Log:    &model.log,

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestServerAlbums covers the walk across two music libraries: pages that start in either, cross
@@ -35,62 +35,62 @@ func TestServerAlbums(t *testing.T) {
 		// second is the start and size of each listing of the second library.
 		second [][2]string
 		// query is the page asked for.
-		query sources.AlbumQuery
+		query media.AlbumQuery
 		// total is how many albums the listing holds.
 		total int
 	}{
 		{
-			name: "first page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 2},
+			name: "first page", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 2},
 			want: []string{"320", "321"}, total: 5,
 			first: [][2]string{{"0", "2"}}, second: [][2]string{{"0", "1"}},
 		},
 		{
-			name: "page across the libraries", query: sources.AlbumQuery{Artist: "", Offset: 2, Limit: 2},
+			name: "page across the libraries", query: media.AlbumQuery{Artist: "", Offset: 2, Limit: 2},
 			want: []string{"322", "420"}, total: 5,
 			first: [][2]string{{"2", "2"}}, second: [][2]string{{"0", "1"}},
 		},
 		{
-			name: "page in the second library", query: sources.AlbumQuery{Artist: "", Offset: 3, Limit: 5},
+			name: "page in the second library", query: media.AlbumQuery{Artist: "", Offset: 3, Limit: 5},
 			want: []string{"420", "421"}, total: 5,
 			first: [][2]string{{"3", "5"}}, second: [][2]string{{"0", "5"}},
 		},
 		{
-			name: "every album", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10},
+			name: "every album", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 10},
 			want: []string{"320", "321", "322", "420", "421"}, total: 5,
 			first: [][2]string{{"0", "10"}}, second: [][2]string{{"0", "7"}},
 		},
 		{
-			name: "past the end", query: sources.AlbumQuery{Artist: "", Offset: 50, Limit: 2},
+			name: "past the end", query: media.AlbumQuery{Artist: "", Offset: 50, Limit: 2},
 			want: []string{}, total: 5,
 			first: [][2]string{{"50", "2"}}, second: [][2]string{{"47", "2"}},
 		},
 		{
-			name: "artist's albums", query: sources.AlbumQuery{Artist: "310", Offset: 0, Limit: 10},
+			name: "artist's albums", query: media.AlbumQuery{Artist: "310", Offset: 0, Limit: 10},
 			want: []string{"320", "321"}, total: 2, first: [][2]string{}, second: [][2]string{},
 		},
 		{
-			name: "page of an artist's albums", query: sources.AlbumQuery{Artist: "310", Offset: 1, Limit: 1},
+			name: "page of an artist's albums", query: media.AlbumQuery{Artist: "310", Offset: 1, Limit: 1},
 			want: []string{"321"}, total: 2, first: [][2]string{}, second: [][2]string{},
 		},
 		{
-			name: "past an artist's albums", query: sources.AlbumQuery{Artist: "311", Offset: 2, Limit: 5},
+			name: "past an artist's albums", query: media.AlbumQuery{Artist: "311", Offset: 2, Limit: 5},
 			want: []string{}, total: 1, first: [][2]string{}, second: [][2]string{},
 		},
 		{
-			name: "artist that is not a rating key", query: sources.AlbumQuery{Artist: "abc", Offset: 0, Limit: 5},
+			name: "artist that is not a rating key", query: media.AlbumQuery{Artist: "abc", Offset: 0, Limit: 5},
 			wantErr: ErrBadKey, first: [][2]string{}, second: [][2]string{},
 		},
 		{
-			name: "unknown artist", query: sources.AlbumQuery{Artist: "399", Offset: 0, Limit: 5},
+			name: "unknown artist", query: media.AlbumQuery{Artist: "399", Offset: 0, Limit: 5},
 			wantErr: ErrNotFound, first: [][2]string{}, second: [][2]string{},
 		},
 		{
-			name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 5},
-			wantErr: sources.ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
+			name: "negative offset", query: media.AlbumQuery{Artist: "", Offset: -1, Limit: 5},
+			wantErr: media.ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
 		},
 		{
-			name: "empty page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0},
-			wantErr: sources.ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
+			name: "empty page", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 0},
+			wantErr: media.ErrBadAlbumQuery, first: [][2]string{}, second: [][2]string{},
 		},
 	}
 
@@ -115,7 +115,7 @@ func TestServerAlbums(t *testing.T) {
 			assert.Equal(t, tt.total, page.Total)
 
 			if tt.query.Artist == "" {
-				assert.Equal(t, 1, count.calls(plexSections), "listing.Convert page lists the libraries once")
+				assert.Equal(t, 1, count.calls(plexSections), "each page lists the libraries once")
 			}
 		})
 	}
@@ -129,10 +129,10 @@ func TestServerAlbumsCarryKey(t *testing.T) {
 
 	server, _ := countedServer(t, [2]int{1, 0})
 
-	page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
+	page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, sources.Page[sources.Album]{
-		Items: []sources.Album{{
+	assert.Equal(t, media.Page[media.Album]{
+		Items: []media.Album{{
 			Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Genre: "Trip Hop",
 			Added: time.Unix(1_700_000_000, 0), Year: 1998, Tracks: 2, Duration: 2 * time.Minute,
 		}},
@@ -181,17 +181,17 @@ func TestServerAlbumsSorted(t *testing.T) {
 		// want are the Refs of the albums listed.
 		want []string
 		// sort is the order asked for.
-		sort sources.AlbumSort
+		sort media.AlbumSort
 	}{
-		{sort: sources.SortAdded, param: "addedAt:desc", want: made},
-		{sort: sources.SortName, param: "titleSort", want: byName},
+		{sort: media.SortAdded, param: "addedAt:desc", want: made},
+		{sort: media.SortName, param: "titleSort", want: byName},
 		{
-			sort: sources.SortArtist, param: "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt",
+			sort: media.SortArtist, param: "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt",
 			want: made,
 		},
-		{sort: sources.SortYear, param: "year,titleSort", want: byName},
+		{sort: media.SortYear, param: "year,titleSort", want: byName},
 		{
-			sort: sources.SortPlays, param: "viewCount:desc",
+			sort: media.SortPlays, param: "viewCount:desc",
 			want: []string{"322", "325", "328", "3211", "321", "324", "327", "3210", "320", "323", "326", "329", "421", "420"},
 		},
 	}
@@ -202,7 +202,7 @@ func TestServerAlbumsSorted(t *testing.T) {
 
 			server, count := countedServer(t, [2]int{12, 2})
 
-			page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 20, Sort: tt.sort})
+			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 20, Sort: tt.sort})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, refs(page.Items))
 			assert.Equal(t, 14, page.Total)
@@ -224,13 +224,13 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 		// want are the Refs of the albums on the page.
 		want []string
 		// sort is the order asked for.
-		sort sources.AlbumSort
+		sort media.AlbumSort
 	}{
-		{sort: sources.SortAdded, want: []string{"3210", "3211"}},
-		{sort: sources.SortName, want: []string{"3210", "3211"}},
-		{sort: sources.SortArtist, want: []string{"3210", "3211"}},
-		{sort: sources.SortYear, want: []string{"3210", "3211"}},
-		{sort: sources.SortPlays, want: []string{"3211", "3210"}},
+		{sort: media.SortAdded, want: []string{"3210", "3211"}},
+		{sort: media.SortName, want: []string{"3210", "3211"}},
+		{sort: media.SortArtist, want: []string{"3210", "3211"}},
+		{sort: media.SortYear, want: []string{"3210", "3211"}},
+		{sort: media.SortPlays, want: []string{"3211", "3210"}},
 	}
 
 	for _, tt := range tests {
@@ -239,7 +239,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 
 			server, count := countedServer(t, [2]int{12, 2})
 
-			page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "315", Offset: 0, Limit: 5, Sort: tt.sort})
+			page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "315", Offset: 0, Limit: 5, Sort: tt.sort})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, refs(page.Items))
 			assert.Equal(t, 2, page.Total)
@@ -253,7 +253,7 @@ func TestServerArtistAlbumsSorted(t *testing.T) {
 
 		server, _ := countedServer(t, [2]int{12, 2})
 
-		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "315", Offset: 0, Limit: 1, Sort: sources.SortRandom})
+		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "315", Offset: 0, Limit: 1, Sort: media.SortRandom})
 		require.NoError(t, err)
 		require.Len(t, page.Items, 1)
 		assert.Contains(t, []string{"3210", "3211"}, page.Items[0].Ref)
@@ -275,7 +275,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 
 		server, count := countedServer(t, [2]int{3, 2})
 
-		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: sources.SortRandom})
+		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: media.SortRandom})
 		require.NoError(t, err)
 		require.Len(t, page.Items, 4)
 		assert.Equal(t, 4, page.Total)
@@ -291,7 +291,7 @@ func TestServerAlbumsRandom(t *testing.T) {
 
 		server, _ := countedServer(t, [2]int{3, 2})
 
-		page, err := server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortRandom})
+		page, err := server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortRandom})
 		require.NoError(t, err)
 		assert.ElementsMatch(t, every, refs(page.Items))
 		assert.Equal(t, 5, page.Total)
@@ -302,11 +302,11 @@ func TestServerAlbumsRandom(t *testing.T) {
 		// name names the case.
 		name string
 		// query is the page asked for.
-		query sources.AlbumQuery
+		query media.AlbumQuery
 	}{
-		{name: "past the sample", query: sources.AlbumQuery{Artist: "", Offset: 4, Limit: 4, Sort: sources.SortRandom}},
-		{name: "past an artist's sample", query: sources.AlbumQuery{Artist: "310", Offset: 1, Limit: 4, Sort: sources.SortRandom}},
-		{name: "unknown order", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: sources.AlbumSort(99)}},
+		{name: "past the sample", query: media.AlbumQuery{Artist: "", Offset: 4, Limit: 4, Sort: media.SortRandom}},
+		{name: "past an artist's sample", query: media.AlbumQuery{Artist: "310", Offset: 1, Limit: 4, Sort: media.SortRandom}},
+		{name: "unknown order", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 4, Sort: media.AlbumSort(99)}},
 	}
 
 	for _, tt := range tests {
@@ -318,15 +318,15 @@ func TestServerAlbumsRandom(t *testing.T) {
 			page, err := server.Albums(t.Context(), tt.query)
 			assert.Zero(t, count.total())
 
-			if tt.query.Sort != sources.SortRandom {
-				require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+			if tt.query.Sort != media.SortRandom {
+				require.ErrorIs(t, err, media.ErrUnsupportedSort)
 
 				return
 			}
 
 			require.NoError(t, err)
 			assert.Empty(t, page.Items)
-			assert.Equal(t, sources.TotalUnknown, page.Total)
+			assert.Equal(t, media.TotalUnknown, page.Total)
 		})
 	}
 }

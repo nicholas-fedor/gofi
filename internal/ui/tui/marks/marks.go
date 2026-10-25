@@ -5,6 +5,7 @@ package marks
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -68,7 +69,7 @@ func Stream(rawURL string) favorites.Key {
 //
 // Returns:
 //   - bool: whether it is.
-func (m *Marks) Album(album *sources.Album) bool {
+func (m *Marks) Album(album *media.Album) bool {
 	return m.Is(favorites.AlbumKey(album))
 }
 
@@ -79,7 +80,7 @@ func (m *Marks) Album(album *sources.Album) bool {
 //
 // Returns:
 //   - bool: whether it is.
-func (m *Marks) Artist(artist *sources.Artist) bool {
+func (m *Marks) Artist(artist *media.Artist) bool {
 	return m.Is(favorites.ArtistKey(artist))
 }
 
@@ -168,6 +169,6 @@ func (m *Marks) Set(key favorites.Key, favorite bool) {
 //
 // Returns:
 //   - bool: whether it is.
-func (m *Marks) Track(track *sources.Track) bool {
+func (m *Marks) Track(track *media.Track) bool {
 	return m.Is(favorites.TrackKey(track.Source, track.Ref))
 }

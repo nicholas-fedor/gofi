@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -76,7 +77,7 @@ func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *al
 // Returns:
 //   - *albumsview.State: the view.
 func boardAlbumsView(
-	t *testing.T, key, name string, sorts []sources.AlbumSort, files *designtest.AlbumsBrowser, width, height int,
+	t *testing.T, key, name string, sorts []media.AlbumSort, files *designtest.AlbumsBrowser, width, height int,
 ) *albumsview.State {
 	t.Helper()
 
@@ -175,7 +176,7 @@ func pageFailedAlbums(t *testing.T, src *albumsview.Source, width, height int) *
 	t.Helper()
 
 	files := &designtest.AlbumsBrowser{
-		Listing: designtest.PageFailedAlbums(), Total: sources.TotalUnknown, FailFrom: designtest.PageFailedLoaded,
+		Listing: designtest.PageFailedAlbums(), Total: media.TotalUnknown, FailFrom: designtest.PageFailedLoaded,
 	}
 	s := boardAlbumsView(t, src.Key, src.Name, src.Sorts, files, width, height)
 

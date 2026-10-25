@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -29,9 +30,9 @@ type tracksFailBrowser struct {
 //   - album: the album's ref, unused.
 //
 // Returns:
-//   - []sources.Track: nil.
+//   - []media.Track: nil.
 //   - error: errWindowLoad.
-func (b *tracksFailBrowser) AlbumTracks(_ context.Context, _ string) ([]sources.Track, error) {
+func (b *tracksFailBrowser) AlbumTracks(_ context.Context, _ string) ([]media.Track, error) {
 	return nil, errWindowLoad
 }
 
@@ -49,13 +50,13 @@ func TestArtistsAsk(t *testing.T) {
 	require.NoError(t, page.err)
 	assert.Equal(t, "Artist 100", page.page.Items[0].Name)
 	assert.Equal(t, pageMsg{err: nil, key: sources.LocalKey, page: page.page, index: 1, gen: s.gen}, page)
-	assert.Equal(t, sources.ListQuery{Offset: paging.DefaultPageSize, Limit: paging.DefaultPageSize}, files.ArtistQueries[1])
+	assert.Equal(t, media.ListQuery{Offset: paging.DefaultPageSize, Limit: paging.DefaultPageSize}, files.ArtistQueries[1])
 
 	albums, ok := s.askAlbums(0)().(albumsMsg)
 	require.True(t, ok)
 	assert.Len(t, albums.page.Items, 5)
 	assert.Equal(t, s.artist.seq, albums.seq)
-	assert.Equal(t, sources.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: paging.DefaultPageSize, Sort: sources.SortYear},
+	assert.Equal(t, media.AlbumQuery{Artist: "artist-14", Offset: 0, Limit: paging.DefaultPageSize, Sort: media.SortYear},
 		files.AlbumQueries[len(files.AlbumQueries)-1], "an artist's albums list by year, as the Albums tab lists them")
 
 	tracks, ok := s.askTracks()().(tracksMsg)
@@ -84,20 +85,20 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	t.Parallel()
 
 	s, _, files := artistsBoardState(t)
-	asked := func() sources.AlbumSort {
+	asked := func() media.AlbumSort {
 		s.askAlbums(0)()
 
 		return files.AlbumQueries[len(files.AlbumQueries)-1].Sort
 	}
 
-	assert.Equal(t, sources.SortYear, asked())
+	assert.Equal(t, media.SortYear, asked())
 
-	order := sources.SortName
-	s.deps.Order = func() sources.AlbumSort { return order }
-	assert.Equal(t, sources.SortName, asked())
+	order := media.SortName
+	s.deps.Order = func() media.AlbumSort { return order }
+	assert.Equal(t, media.SortName, asked())
 
-	order = sources.SortAdded
-	assert.Equal(t, sources.SortAdded, asked(), "the order is read at every ask")
+	order = media.SortAdded
+	assert.Equal(t, media.SortAdded, asked(), "the order is read at every ask")
 }
 
 // TestArtistsAskCanceled covers the requests for a pick running under the pick's context, so a
@@ -124,7 +125,7 @@ func TestArtistsAllItems(t *testing.T) {
 	files := designtest.ArtistsBoard()
 	mezzanine := files.AlbumLists["artist-14"][designtest.ArtistsAlbumRow]
 
-	albums := make([]sources.Album, 0, paging.DefaultPageSize+1)
+	albums := make([]media.Album, 0, paging.DefaultPageSize+1)
 	for i := range paging.DefaultPageSize + 1 {
 		album := mezzanine
 		album.Ref = "copy-" + strconv.Itoa(i)
@@ -135,29 +136,29 @@ func TestArtistsAllItems(t *testing.T) {
 	files.AlbumLists["many"] = albums
 	files.AlbumLists["exact"] = albums[:paging.DefaultPageSize]
 
-	items, err := allItems(t.Context(), files, "many", sources.SortYear)
+	items, err := allItems(t.Context(), files, "many", media.SortYear)
 	require.NoError(t, err)
 	assert.Len(t, items, paging.DefaultPageSize+1)
 	assert.Equal(t, "Angel", items[0].Title)
 
-	assert.Equal(t, sources.SortYear, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
+	assert.Equal(t, media.SortYear, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
 
 	before := len(files.AlbumQueries)
-	items, err = allItems(t.Context(), files, "exact", sources.SortName)
+	items, err = allItems(t.Context(), files, "exact", media.SortName)
 	require.NoError(t, err)
 	assert.Len(t, items, paging.DefaultPageSize)
 	assert.Len(t, files.AlbumQueries, before+1, "a full last page ends at the total")
-	assert.Equal(t, sources.SortName, files.AlbumQueries[before].Sort, "the albums list in the order asked for")
+	assert.Equal(t, media.SortName, files.AlbumQueries[before].Sort, "the albums list in the order asked for")
 
 	files.Err = errWindowLoad
 
-	_, err = allItems(t.Context(), files, "many", sources.SortYear)
+	_, err = allItems(t.Context(), files, "many", media.SortYear)
 	require.ErrorIs(t, err, errWindowLoad)
 	require.ErrorContains(t, err, "load albums")
 
 	files.Err = nil
 
-	_, err = allItems(t.Context(), &tracksFailBrowser{ArtistsBrowser: files}, "many", sources.SortYear)
+	_, err = allItems(t.Context(), &tracksFailBrowser{ArtistsBrowser: files}, "many", media.SortYear)
 	require.ErrorIs(t, err, errWindowLoad)
 	assert.ErrorContains(t, err, "load album")
 }

@@ -253,7 +253,7 @@ func TestTracksInModel(t *testing.T) {
 	assert.Equal(t, total-1, m.view.tracks.Cursor())
 	assert.Equal(t, []int{0, paging.DefaultPageSize}, files.Offsets(), "the end key loads the last page")
 
-	last := files.Listing[total-1].Item()
+	last := playback.ItemOf(files.Listing[total-1])
 
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{last}, 0).Return(nil).Once()
 	ctrl.EXPECT().Toggle(mock.Anything).Return(nil).Once()

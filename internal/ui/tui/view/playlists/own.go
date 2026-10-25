@@ -49,7 +49,7 @@ func (s *detail) builtinItem(at int) (playback.Item, bool) {
 		return playback.Item{}, false
 	}
 
-	item := s.list.Tracks[at].Item()
+	item := playback.ItemOf(s.list.Tracks[at])
 
 	item.From = originOf(&s.album)
 

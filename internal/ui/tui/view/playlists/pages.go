@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -20,9 +21,9 @@ import (
 //   - playlist: the playlist.
 //
 // Returns:
-//   - sources.Album: the row, whose Source and Ref are the playlist's.
-func AlbumOf(playlist *sources.Playlist) sources.Album {
-	return sources.Album{
+//   - media.Album: the row, whose Source and Ref are the playlist's.
+func AlbumOf(playlist *media.Playlist) media.Album {
+	return media.Album{
 		Added: time.Time{}, Source: playlist.Source, Ref: playlist.Ref, Title: playlist.Title, Artist: playlist.Owner,
 		Genre: "", Year: 0, Tracks: playlist.Count, Duration: playlist.Duration,
 	}
@@ -42,7 +43,7 @@ func AlbumOf(playlist *sources.Playlist) sources.Album {
 // Returns:
 //   - tea.Cmd: the command, which delivers a pageMsg.
 func askPlaylists(
-	ctx context.Context, gen uint64, lister sources.PlaylistBrowser, key string, index int, query sources.ListQuery,
+	ctx context.Context, gen uint64, lister sources.PlaylistBrowser, key string, index int, query media.ListQuery,
 ) tea.Cmd {
 	return func() tea.Msg {
 		page, err := lister.Playlists(ctx, query)
@@ -50,13 +51,13 @@ func askPlaylists(
 			err = fmt.Errorf("load playlists: %w", err)
 		}
 
-		rows := make([]sources.Album, 0, len(page.Items))
+		rows := make([]media.Album, 0, len(page.Items))
 		for i := range page.Items {
 			rows = append(rows, AlbumOf(&page.Items[i]))
 		}
 
 		return pageMsg{
-			err: err, key: key, page: sources.Page[sources.Album]{Items: rows, Total: page.Total}, index: index,
+			err: err, key: key, page: media.Page[media.Album]{Items: rows, Total: page.Total}, index: index,
 			gen: gen,
 		}
 	}
@@ -70,7 +71,7 @@ func (s *State) keepRow() {
 		return
 	}
 
-	at, ok := s.playlists.Find(func(row *sources.Album) bool { return row.Ref == detail.album.Ref })
+	at, ok := s.playlists.Find(func(row *media.Album) bool { return row.Ref == detail.album.Ref })
 	if !ok {
 		return
 	}

@@ -6,7 +6,7 @@ package albums
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // pageMsg delivers one page of a source's albums, or why it could not be loaded.
@@ -16,7 +16,7 @@ type pageMsg struct {
 	// key is the key of the source the page was asked of.
 	key string
 	// page is the page the source returned.
-	page sources.Page[sources.Album]
+	page media.Page[media.Album]
 	// index is the index of the page in the listing.
 	index int
 	// gen is the generation of the source set the page was asked for in.
@@ -26,7 +26,7 @@ type pageMsg struct {
 // OpenMsg asks the caller to open the album detail of an album of the active source.
 type OpenMsg struct {
 	// Album is the album.
-	Album sources.Album
+	Album media.Album
 }
 
 // Update handles the messages of the Albums view: the pages of albums, which arrive whether the
@@ -79,7 +79,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 	s.albums.Store(msg.index, msg.page)
 
 	total, more := s.albums.Length()
-	counts := s.artist.Ref == "" && s.order.inUse(s.artist) != sources.SortRandom && !s.listsFavorites()
+	counts := s.artist.Ref == "" && s.order.inUse(s.artist) != media.SortRandom && !s.listsFavorites()
 
 	if !more && counts {
 		s.deps.Lineup.Tallied(msg.key, total)

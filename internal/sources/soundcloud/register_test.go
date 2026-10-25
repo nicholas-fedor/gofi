@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -58,7 +59,7 @@ func TestRegister(t *testing.T) {
 	require.NoError(t, conn.Err)
 	assert.Equal(t, added.Key(), conn.Acct.Key())
 
-	page, err := conn.Source.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	page, err := conn.Source.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, 5, page.Total)
 

@@ -4,8 +4,8 @@
 package tracks
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -16,7 +16,7 @@ import (
 )
 
 // Favorite reports whether a track is a favorite.
-type Favorite func(track *sources.Track) bool
+type Favorite func(track *media.Track) bool
 
 // Look is what the Tracks panel draws with beside the playback state and its own state: which
 // tracks are favorites, and the pickers in the top border.
@@ -237,7 +237,7 @@ func listedRows(
 // Returns:
 //   - table.Row: the row, marked when the current item is the track from the same source. The
 //     same song in another source's list is not marked.
-func trackRow(track *sources.Track, playing *playback.Item) table.Row {
+func trackRow(track *media.Track, playing *playback.Item) table.Row {
 	return table.Row{
 		Cells:    []string{track.Title, track.Artist, track.Album, format.Length(track.Duration)},
 		Note:     nil,

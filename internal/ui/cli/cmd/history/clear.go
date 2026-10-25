@@ -11,8 +11,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -92,7 +92,7 @@ func countPlays(ctx context.Context, dataDir string) (int, error) {
 	var total int
 
 	err := owner.LookUp(ctx, dataDir, func(ctx context.Context, sess *session.Session) error {
-		page, listErr := history.NewLog(sess.Store).List(ctx, sources.ListQuery{Offset: 0, Limit: 1})
+		page, listErr := history.NewLog(sess.Store).List(ctx, media.ListQuery{Offset: 0, Limit: 1})
 
 		total = page.Total
 

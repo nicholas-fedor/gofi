@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/playlistname"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
@@ -101,7 +102,7 @@ func TestRenameDeletePlaylist(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.playlist(t, "Late Night", localTrack("Angel").Item())
+	r.playlist(t, "Late Night", playback.ItemOf(localTrack("Angel")))
 	r.openOwnLists(t)
 
 	r.key(t, "e")
@@ -141,8 +142,8 @@ func TestEditOwnPlaylist(t *testing.T) {
 	t.Parallel()
 
 	r := newListsRig(t)
-	r.playlist(t, "Late Night", localTrack("Angel").Item(), localTrack("Teardrop").Item(),
-		localTrack("Exchange").Item())
+	r.playlist(t, "Late Night", playback.ItemOf(localTrack("Angel")), playback.ItemOf(localTrack("Teardrop")),
+		playback.ItemOf(localTrack("Exchange")))
 	r.openOwnLists(t)
 	r.key(t, keymap.Down)
 	r.key(t, keymap.Down)

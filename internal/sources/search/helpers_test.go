@@ -13,13 +13,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // fakeSource is a scripted source that records the search it is given.
 type fakeSource struct {
 	// reply answers a search.
-	reply func(ctx context.Context) (sources.Results, error)
+	reply func(ctx context.Context) (media.Results, error)
 	// query is the query of the last search.
 	query string
 	// budget is how long the last search had before its deadline.
@@ -33,7 +33,7 @@ type fakeSource struct {
 // want is what one Ask should give, and what its source should see.
 type want struct {
 	// results are the matches the answer should hold.
-	results sources.Results
+	results media.Results
 	// err is the message of the answer's error, or "" for no error.
 	err string
 	// is lists errors the answer's error should wrap, beyond [ErrTimedOut].
@@ -66,9 +66,9 @@ var _ Searcher = (*fakeSource)(nil)
 //   - limit: the most matches of each kind, recorded.
 //
 // Returns:
-//   - sources.Results: the scripted matches.
+//   - media.Results: the scripted matches.
 //   - error: the scripted failure.
-func (f *fakeSource) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (f *fakeSource) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	f.asked++
 	f.query, f.limit = query, limit
 
@@ -124,14 +124,14 @@ func check(t *testing.T, w *want, src *fakeSource, got Answer) {
 //   - found: the matches it answers with.
 //
 // Returns:
-//   - func(context.Context) (sources.Results, error): the reply.
-func respond(delay time.Duration, found sources.Results) func(context.Context) (sources.Results, error) {
-	return func(ctx context.Context) (sources.Results, error) {
+//   - func(context.Context) (media.Results, error): the reply.
+func respond(delay time.Duration, found media.Results) func(context.Context) (media.Results, error) {
+	return func(ctx context.Context) (media.Results, error) {
 		select {
 		case <-time.After(delay):
 			return found, nil
 		case <-ctx.Done():
-			return sources.Results{}, fmt.Errorf("search3: %w", ctx.Err())
+			return media.Results{}, fmt.Errorf("search3: %w", ctx.Err())
 		}
 	}
 }
@@ -144,9 +144,9 @@ func respond(delay time.Duration, found sources.Results) func(context.Context) (
 //   - found: the matches it answers with.
 //
 // Returns:
-//   - func(context.Context) (sources.Results, error): the reply.
-func ignore(delay time.Duration, found sources.Results) func(context.Context) (sources.Results, error) {
-	return func(context.Context) (sources.Results, error) {
+//   - func(context.Context) (media.Results, error): the reply.
+func ignore(delay time.Duration, found media.Results) func(context.Context) (media.Results, error) {
+	return func(context.Context) (media.Results, error) {
 		time.Sleep(delay)
 
 		return found, nil
@@ -162,9 +162,9 @@ func ignore(delay time.Duration, found sources.Results) func(context.Context) (s
 //   - found: the matches it returns beside the failure.
 //
 // Returns:
-//   - func(context.Context) (sources.Results, error): the reply.
-func fail(delay time.Duration, err error, found sources.Results) func(context.Context) (sources.Results, error) {
-	return func(context.Context) (sources.Results, error) {
+//   - func(context.Context) (media.Results, error): the reply.
+func fail(delay time.Duration, err error, found media.Results) func(context.Context) (media.Results, error) {
+	return func(context.Context) (media.Results, error) {
 		time.Sleep(delay)
 
 		return found, err
@@ -178,12 +178,12 @@ func fail(delay time.Duration, err error, found sources.Results) func(context.Co
 //   - ctx: the search's context.
 //
 // Returns:
-//   - sources.Results: no matches.
+//   - media.Results: no matches.
 //   - error: the context's error.
-func hang(ctx context.Context) (sources.Results, error) {
+func hang(ctx context.Context) (media.Results, error) {
 	<-ctx.Done()
 
-	return sources.Results{}, fmt.Errorf("search3: %w", ctx.Err())
+	return media.Results{}, fmt.Errorf("search3: %w", ctx.Err())
 }
 
 // cancelAfter returns a parent that cancels the caller's context after delay.
@@ -237,15 +237,15 @@ func canceled(ctx context.Context) (context.Context, context.CancelFunc) {
 // kindOfBlue returns the matches a Navidrome source finds for Kind of Blue.
 //
 // Returns:
-//   - sources.Results: the matches.
-func kindOfBlue() sources.Results {
-	return sources.Results{
-		Artists: []sources.Artist{{Source: "navidrome:3", Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
-		Albums: []sources.Album{{
+//   - media.Results: the matches.
+func kindOfBlue() media.Results {
+	return media.Results{
+		Artists: []media.Artist{{Source: "navidrome:3", Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
+		Albums: []media.Album{{
 			Source: "navidrome:3", Ref: "al-1", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959,
 			Tracks: 5, Duration: 45*time.Minute + 44*time.Second,
 		}},
-		Tracks: []sources.Track{{
+		Tracks: []media.Track{{
 			Source: "navidrome:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
 			Album: "Kind of Blue", Year: 1959, Duration: 5*time.Minute + 37*time.Second,
 		}},

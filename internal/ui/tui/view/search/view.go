@@ -4,7 +4,7 @@
 package search
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -31,9 +31,9 @@ type columns struct {
 // Look is what the Search panel draws with beside its own state: which matches are favorites.
 type Look struct {
 	// Album reports whether an album is a favorite, or is nil when none is.
-	Album func(album *sources.Album) bool
+	Album func(album *media.Album) bool
 	// Track reports whether a track is a favorite, or is nil when none is.
-	Track func(track *sources.Track) bool
+	Track func(track *media.Track) bool
 }
 
 // itemStyles are the styles of one result row.

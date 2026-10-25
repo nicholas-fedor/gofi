@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestCatalogAlbums covers paging through the local albums: the order by latest change with
@@ -28,7 +27,7 @@ func TestCatalogAlbums(t *testing.T) {
 		// name names the case.
 		name string
 		// query is the page to ask for.
-		query sources.AlbumQuery
+		query media.AlbumQuery
 		// want lists the titles of the page, in order.
 		want []string
 		// total is the size of the whole listing.
@@ -36,7 +35,7 @@ func TestCatalogAlbums(t *testing.T) {
 	}{
 		{
 			name:  "whole listing",
-			query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 100},
+			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100},
 			want: []string{
 				"Mezzanine", "Blue Lines", "Protection", "THE BOOK", "First Love", "Homogenic", "Demos",
 			},
@@ -44,67 +43,67 @@ func TestCatalogAlbums(t *testing.T) {
 		},
 		{
 			name:  "first page",
-			query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 3},
+			query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 3},
 			want:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			total: 7,
 		},
 		{
 			name:  "middle page",
-			query: sources.AlbumQuery{Artist: "", Offset: 3, Limit: 3},
+			query: media.AlbumQuery{Artist: "", Offset: 3, Limit: 3},
 			want:  []string{"THE BOOK", "First Love", "Homogenic"},
 			total: 7,
 		},
 		{
 			name:  "short last page",
-			query: sources.AlbumQuery{Artist: "", Offset: 6, Limit: 3},
+			query: media.AlbumQuery{Artist: "", Offset: 6, Limit: 3},
 			want:  []string{"Demos"},
 			total: 7,
 		},
 		{
 			name:  "offset at the end",
-			query: sources.AlbumQuery{Artist: "", Offset: 7, Limit: 3},
+			query: media.AlbumQuery{Artist: "", Offset: 7, Limit: 3},
 			want:  nil,
 			total: 7,
 		},
 		{
 			name:  "offset past the end",
-			query: sources.AlbumQuery{Artist: "", Offset: 50, Limit: 3},
+			query: media.AlbumQuery{Artist: "", Offset: 50, Limit: 3},
 			want:  nil,
 			total: 7,
 		},
 		{
 			name:  "artist",
-			query: sources.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 100},
+			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 0, Limit: 100},
 			want:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			total: 3,
 		},
 		{
 			name:  "artist page",
-			query: sources.AlbumQuery{Artist: "Massive Attack", Offset: 1, Limit: 1},
+			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 1, Limit: 1},
 			want:  []string{"Blue Lines"},
 			total: 3,
 		},
 		{
 			name:  "artist past the end",
-			query: sources.AlbumQuery{Artist: "Massive Attack", Offset: 5, Limit: 1},
+			query: media.AlbumQuery{Artist: "Massive Attack", Offset: 5, Limit: 1},
 			want:  nil,
 			total: 3,
 		},
 		{
 			name:  "artist named only by track artists",
-			query: sources.AlbumQuery{Artist: "Björk", Offset: 0, Limit: 10},
+			query: media.AlbumQuery{Artist: "Björk", Offset: 0, Limit: 10},
 			want:  []string{"Homogenic"},
 			total: 1,
 		},
 		{
 			name:  "guest artist has no albums of its own",
-			query: sources.AlbumQuery{Artist: "Massive Attack feat. Elizabeth Fraser", Offset: 0, Limit: 10},
+			query: media.AlbumQuery{Artist: "Massive Attack feat. Elizabeth Fraser", Offset: 0, Limit: 10},
 			want:  nil,
 			total: 0,
 		},
 		{
 			name:  "artist without albums",
-			query: sources.AlbumQuery{Artist: "Session Band", Offset: 0, Limit: 10},
+			query: media.AlbumQuery{Artist: "Session Band", Offset: 0, Limit: 10},
 			want:  nil,
 			total: 0,
 		},
@@ -138,11 +137,11 @@ func TestCatalogAlbumsBadQuery(t *testing.T) {
 		// name names the case.
 		name string
 		// query is the page to ask for.
-		query sources.AlbumQuery
+		query media.AlbumQuery
 	}{
-		{name: "negative offset", query: sources.AlbumQuery{Artist: "", Offset: -1, Limit: 10}},
-		{name: "zero limit", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 0}},
-		{name: "negative limit", query: sources.AlbumQuery{Artist: "Björk", Offset: 0, Limit: -1}},
+		{name: "negative offset", query: media.AlbumQuery{Artist: "", Offset: -1, Limit: 10}},
+		{name: "zero limit", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 0}},
+		{name: "negative limit", query: media.AlbumQuery{Artist: "Björk", Offset: 0, Limit: -1}},
 	}
 
 	for _, tt := range tests {
@@ -222,7 +221,7 @@ func TestCatalogAlbumTracksFields(t *testing.T) {
 	tracks, err := fixtureCatalog(t).AlbumTracks(t.Context(), "Massive Attack\x1fMezzanine")
 	require.NoError(t, err)
 	require.Len(t, tracks, 4)
-	assert.Equal(t, sources.Track{
+	assert.Equal(t, media.Track{
 		Source:   testKey,
 		Ref:      "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
 		Title:    "Black Milk",
@@ -288,7 +287,7 @@ func TestCatalogClosedStore(t *testing.T) {
 		{
 			name: "albums",
 			call: func(ctx context.Context) error {
-				_, err := catalog.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+				_, err := catalog.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 
 				return err
 			},

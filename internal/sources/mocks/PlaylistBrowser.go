@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,23 +51,23 @@ func (_m *MockPlaylistBrowser) EXPECT() *MockPlaylistBrowser_Expecter {
 }
 
 // PlaylistTracks provides a mock function for the type MockPlaylistBrowser
-func (_mock *MockPlaylistBrowser) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+func (_mock *MockPlaylistBrowser) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	ret := _mock.Called(ctx, playlist)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PlaylistTracks")
 	}
 
-	var r0 []sources.Track
+	var r0 []media.Track
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]sources.Track, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]media.Track, error)); ok {
 		return returnFunc(ctx, playlist)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []sources.Track); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []media.Track); ok {
 		r0 = returnFunc(ctx, playlist)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]sources.Track)
+			r0 = ret.Get(0).([]media.Track)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -108,35 +108,35 @@ func (_c *MockPlaylistBrowser_PlaylistTracks_Call) Run(run func(ctx context.Cont
 	return _c
 }
 
-func (_c *MockPlaylistBrowser_PlaylistTracks_Call) Return(tracks []sources.Track, err error) *MockPlaylistBrowser_PlaylistTracks_Call {
+func (_c *MockPlaylistBrowser_PlaylistTracks_Call) Return(tracks []media.Track, err error) *MockPlaylistBrowser_PlaylistTracks_Call {
 	_c.Call.Return(tracks, err)
 	return _c
 }
 
-func (_c *MockPlaylistBrowser_PlaylistTracks_Call) RunAndReturn(run func(ctx context.Context, playlist string) ([]sources.Track, error)) *MockPlaylistBrowser_PlaylistTracks_Call {
+func (_c *MockPlaylistBrowser_PlaylistTracks_Call) RunAndReturn(run func(ctx context.Context, playlist string) ([]media.Track, error)) *MockPlaylistBrowser_PlaylistTracks_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Playlists provides a mock function for the type MockPlaylistBrowser
-func (_mock *MockPlaylistBrowser) Playlists(ctx context.Context, q sources.ListQuery) (sources.Page[sources.Playlist], error) {
+func (_mock *MockPlaylistBrowser) Playlists(ctx context.Context, q media.ListQuery) (media.Page[media.Playlist], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Playlists")
 	}
 
-	var r0 sources.Page[sources.Playlist]
+	var r0 media.Page[media.Playlist]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.ListQuery) (sources.Page[sources.Playlist], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) (media.Page[media.Playlist], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.ListQuery) sources.Page[sources.Playlist]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) media.Page[media.Playlist]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
-		r0 = ret.Get(0).(sources.Page[sources.Playlist])
+		r0 = ret.Get(0).(media.Page[media.Playlist])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, sources.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, media.ListQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -151,20 +151,20 @@ type MockPlaylistBrowser_Playlists_Call struct {
 
 // Playlists is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q sources.ListQuery
+//   - q media.ListQuery
 func (_e *MockPlaylistBrowser_Expecter) Playlists(ctx any, q any) *MockPlaylistBrowser_Playlists_Call {
 	return &MockPlaylistBrowser_Playlists_Call{Call: _e.mock.On("Playlists", ctx, q)}
 }
 
-func (_c *MockPlaylistBrowser_Playlists_Call) Run(run func(ctx context.Context, q sources.ListQuery)) *MockPlaylistBrowser_Playlists_Call {
+func (_c *MockPlaylistBrowser_Playlists_Call) Run(run func(ctx context.Context, q media.ListQuery)) *MockPlaylistBrowser_Playlists_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 sources.ListQuery
+		var arg1 media.ListQuery
 		if args[1] != nil {
-			arg1 = args[1].(sources.ListQuery)
+			arg1 = args[1].(media.ListQuery)
 		}
 		run(
 			arg0,
@@ -174,12 +174,12 @@ func (_c *MockPlaylistBrowser_Playlists_Call) Run(run func(ctx context.Context, 
 	return _c
 }
 
-func (_c *MockPlaylistBrowser_Playlists_Call) Return(page sources.Page[sources.Playlist], err error) *MockPlaylistBrowser_Playlists_Call {
+func (_c *MockPlaylistBrowser_Playlists_Call) Return(page media.Page[media.Playlist], err error) *MockPlaylistBrowser_Playlists_Call {
 	_c.Call.Return(page, err)
 	return _c
 }
 
-func (_c *MockPlaylistBrowser_Playlists_Call) RunAndReturn(run func(ctx context.Context, q sources.ListQuery) (sources.Page[sources.Playlist], error)) *MockPlaylistBrowser_Playlists_Call {
+func (_c *MockPlaylistBrowser_Playlists_Call) RunAndReturn(run func(ctx context.Context, q media.ListQuery) (media.Page[media.Playlist], error)) *MockPlaylistBrowser_Playlists_Call {
 	_c.Call.Return(run)
 	return _c
 }

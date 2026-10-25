@@ -139,7 +139,7 @@ func itemsOf(
 	}
 
 	if warmer, ok := lister.(sources.Warmer); ok {
-		tracks = slices.DeleteFunc(tracks, func(track sources.Track) bool { return warmer.Unavailable(track.Ref) })
+		tracks = slices.DeleteFunc(tracks, func(track media.Track) bool { return warmer.Unavailable(track.Ref) })
 	}
 
 	return queueOf(tracks, from), nil
@@ -152,7 +152,7 @@ func itemsOf(
 //
 // Returns:
 //   - media.Origin: the key of the playlist's source and its Ref.
-func originOf(playlist *sources.Album) media.Origin {
+func originOf(playlist *media.Album) media.Origin {
 	return media.Origin{Source: playlist.Source, Ref: playlist.Ref}
 }
 
@@ -165,7 +165,7 @@ func originOf(playlist *sources.Album) media.Origin {
 //
 // Returns:
 //   - bool: whether the item plays from the playlist.
-func playsFrom(item *playback.Item, playlist *sources.Album) bool {
+func playsFrom(item *playback.Item, playlist *media.Album) bool {
 	return item.From.Ref != "" && item.From == originOf(playlist)
 }
 
@@ -181,11 +181,11 @@ func playsFrom(item *playback.Item, playlist *sources.Album) bool {
 //
 // Returns:
 //   - []playback.Item: one item per track.
-func queueOf(tracks []sources.Track, from media.Origin) []playback.Item {
+func queueOf(tracks []media.Track, from media.Origin) []playback.Item {
 	items := make([]playback.Item, 0, len(tracks))
 
 	for i := range tracks {
-		item := tracks[i].Item()
+		item := playback.ItemOf(tracks[i])
 
 		item.From = from
 

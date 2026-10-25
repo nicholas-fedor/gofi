@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
@@ -35,9 +34,9 @@ func mezzanineRefs() []string {
 //   - albums: how many albums the artist has.
 //
 // Returns:
-//   - sources.Artist: the artist.
-func searchArtist(name string, albums int) sources.Artist {
-	return sources.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
+//   - media.Artist: the artist.
+func searchArtist(name string, albums int) media.Artist {
+	return media.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
 }
 
 // TestCatalogSearch covers Search over [catalogRows]: prefix, multi-word and case-blind
@@ -61,7 +60,7 @@ func TestCatalogSearch(t *testing.T) {
 		// query is the search text.
 		query string
 		// artists lists the artists, in order.
-		artists []sources.Artist
+		artists []media.Artist
 		// albums lists the album titles, in any order.
 		albums []string
 		// tracks lists the track refs, in any order.
@@ -70,21 +69,21 @@ func TestCatalogSearch(t *testing.T) {
 		{
 			name:    "prefix",
 			query:   "mass",
-			artists: []sources.Artist{searchArtist("Massive Attack", 3)},
+			artists: []media.Artist{searchArtist("Massive Attack", 3)},
 			albums:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			tracks:  massiveAttack,
 		},
 		{
 			name:    "every word, any case",
 			query:   "ATTACK massive",
-			artists: []sources.Artist{searchArtist("Massive Attack", 3)},
+			artists: []media.Artist{searchArtist("Massive Attack", 3)},
 			albums:  []string{"Mezzanine", "Blue Lines", "Protection"},
 			tracks:  massiveAttack,
 		},
 		{
 			name:    "diacritics fold",
 			query:   "bjork",
-			artists: []sources.Artist{searchArtist("Björk", 1)},
+			artists: []media.Artist{searchArtist("Björk", 1)},
 			albums:  []string{"Homogenic"},
 			tracks:  []string{"/music/Björk/Homogenic/02 Jóga.ogg"},
 		},
@@ -133,7 +132,7 @@ func TestCatalogSearch(t *testing.T) {
 		{
 			name:    "CJK artist",
 			query:   "宇多田",
-			artists: []sources.Artist{searchArtist("宇多田ヒカル", 1)},
+			artists: []media.Artist{searchArtist("宇多田ヒカル", 1)},
 			albums:  []string{"First Love"},
 			tracks:  []string{"/music/宇多田ヒカル/First Love/01 Automatic.flac"},
 		},
@@ -195,13 +194,13 @@ func TestCatalogSearchKind(t *testing.T) {
 	tests := []struct {
 		name, query string
 		kind        search.Kind
-		want        sources.Results
+		want        media.Results
 	}{
-		{name: "artists", query: "massive", kind: search.KindArtists, want: sources.Results{Artists: all.Artists}},
-		{name: "albums", query: "massive", kind: search.KindAlbums, want: sources.Results{Albums: all.Albums}},
-		{name: "tracks", query: "massive", kind: search.KindTracks, want: sources.Results{Tracks: all.Tracks}},
+		{name: "artists", query: "massive", kind: search.KindArtists, want: media.Results{Artists: all.Artists}},
+		{name: "albums", query: "massive", kind: search.KindAlbums, want: media.Results{Albums: all.Albums}},
+		{name: "tracks", query: "massive", kind: search.KindTracks, want: media.Results{Tracks: all.Tracks}},
 		{name: "every kind", query: "massive", kind: search.KindAll, want: all},
-		{name: "blank", query: "  ", kind: search.KindAlbums, want: sources.Results{}},
+		{name: "blank", query: "  ", kind: search.KindAlbums, want: media.Results{}},
 	}
 
 	for _, tt := range tests {
@@ -310,7 +309,7 @@ func TestCatalogSearchRanking(t *testing.T) {
 
 	res, err := NewCatalog(db, testKey).Search(t.Context(), "blue", 10)
 	require.NoError(t, err)
-	assert.Equal(t, []sources.Artist{searchArtist("Blue Öyster Cult", 2), searchArtist("The Blue Nile", 1)},
+	assert.Equal(t, []media.Artist{searchArtist("Blue Öyster Cult", 2), searchArtist("The Blue Nile", 1)},
 		res.Artists, "the artist with more albums comes first, and Joni Mitchell is not named for the query")
 	require.Len(t, res.Albums, 4)
 	assert.Equal(t, "Blue", res.Albums[0].Title, "the album named for the query comes first")
@@ -330,7 +329,7 @@ func TestCatalogSearchRefs(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, res.Artists, 1)
 
-	page, err := catalog.Albums(t.Context(), sources.AlbumQuery{Artist: res.Artists[0].Ref, Offset: 0, Limit: 10})
+	page, err := catalog.Albums(t.Context(), media.AlbumQuery{Artist: res.Artists[0].Ref, Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, res.Artists[0].Albums, page.Total)
 	assert.ElementsMatch(t, albumTitles(res.Albums), albumTitles(page.Items))

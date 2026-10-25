@@ -95,7 +95,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	assert.Equal(t, 1, added.Added)
 	assert.Equal(t, 2, added.Skipped)
 
-	page, err := lib.Entries(ctx, added.Playlist.ID, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, added.Playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, sources.PodcastKey, page.Items[0].Item.Source)
@@ -141,7 +141,7 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	_, err = pods.Remove(ctx, podcast.Title)
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, added.Playlist.ID, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, added.Playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1, "the entry stays")
 	assert.Equal(t, playlists.Missing, page.Items[0].Availability)

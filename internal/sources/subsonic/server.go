@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
@@ -111,9 +110,9 @@ func newServer(
 //   - album: the album ID.
 //
 // Returns:
-//   - []sources.Track: the songs as tracks.
+//   - []media.Track: the songs as tracks.
 //   - error: [ErrNotFound] for an album the server does not have, or the call failure.
-func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (s *server) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -122,7 +121,7 @@ func (s *server) AlbumTracks(ctx context.Context, album string) ([]sources.Track
 		return nil, err
 	}
 
-	return listing.Playable(songs, s.track), nil
+	return media.Playable(songs, s.track), nil
 }
 
 // Describe pings the server, and records whether it reports the OpenSubsonic extensions.
@@ -154,9 +153,9 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 //   - limit: the most artists, albums and songs to return, at most 500 of each.
 //
 // Returns:
-//   - sources.Results: the matches, in the server's order.
+//   - media.Results: the matches, in the server's order.
 //   - error: the call failure.
-func (s *server) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (s *server) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	return s.searchCounts(ctx, query, limit, limit, limit)
 }
 
@@ -171,11 +170,11 @@ func (s *server) Search(ctx context.Context, query string, limit int) (sources.R
 //   - limit: the most matches to return, at most 500.
 //
 // Returns:
-//   - sources.Results: the matches of kind, in the server's order.
+//   - media.Results: the matches of kind, in the server's order.
 //   - error: the call failure.
 func (s *server) SearchKind(
 	ctx context.Context, query string, kind search.Kind, limit int,
-) (sources.Results, error) {
+) (media.Results, error) {
 	switch kind {
 	case search.KindArtists:
 		return s.searchCounts(ctx, query, limit, 0, 0)
@@ -204,9 +203,9 @@ func (s *server) Source() sources.Source { //nolint:ireturn // The sources.Serve
 //   - album: the album as the server describes it.
 //
 // Returns:
-//   - sources.Album: the album, whose Ref is its ID.
-func (s *server) album(album *Album) sources.Album {
-	return sources.Album{
+//   - media.Album: the album, whose Ref is its ID.
+func (s *server) album(album *Album) media.Album {
+	return media.Album{
 		Source: s.key, Ref: album.ID, Title: album.Name, Artist: album.Artist, Genre: album.Genre,
 		Added: album.Added(), Year: album.Year, Tracks: album.SongCount, Duration: album.Length(),
 	}
@@ -218,9 +217,9 @@ func (s *server) album(album *Album) sources.Album {
 //   - artist: the artist as the server describes it.
 //
 // Returns:
-//   - sources.Artist: the artist, whose Ref is its ID.
-func (s *server) artist(artist *Artist) sources.Artist {
-	return sources.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
+//   - media.Artist: the artist, whose Ref is its ID.
+func (s *server) artist(artist *Artist) media.Artist {
+	return media.Artist{Source: s.key, Ref: artist.ID, Name: artist.Name, Albums: artist.AlbumCount}
 }
 
 // ping pings the server and records whether it reports the OpenSubsonic extensions. A failed
@@ -254,23 +253,23 @@ func (s *server) ping(ctx context.Context) (Software, error) {
 //   - songs: the most songs to return.
 //
 // Returns:
-//   - sources.Results: the matches, in the server's order.
+//   - media.Results: the matches, in the server's order.
 //   - error: the call failure.
 func (s *server) searchCounts(
 	ctx context.Context, query string, artists, albums, songs int,
-) (sources.Results, error) {
+) (media.Results, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	found, err := s.client.Search(ctx, query, artists, albums, songs)
 	if err != nil {
-		return sources.Results{}, err
+		return media.Results{}, err
 	}
 
-	return sources.Results{
-		Artists:   listing.Convert(found.Artists, s.artist),
-		Albums:    listing.Convert(found.Albums, s.album),
-		Tracks:    listing.Playable(found.Songs, s.track),
+	return media.Results{
+		Artists:   media.Convert(found.Artists, s.artist),
+		Albums:    media.Convert(found.Albums, s.album),
+		Tracks:    media.Playable(found.Songs, s.track),
 		Playlists: nil,
 	}, nil
 }
@@ -281,10 +280,10 @@ func (s *server) searchCounts(
 //   - song: the song.
 //
 // Returns:
-//   - sources.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
+//   - media.Track: the track, whose Ref is the song ID and whose AlbumRef is its album's ID.
 //   - bool: whether the song can be played, which takes an ID.
-func (s *server) track(song *Song) (sources.Track, bool) {
-	return sources.Track{
+func (s *server) track(song *Song) (media.Track, bool) {
+	return media.Track{
 		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
 		AlbumRef: song.AlbumID, Genre: song.Genre,
 		Format: media.Format{

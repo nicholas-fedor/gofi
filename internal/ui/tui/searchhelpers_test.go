@@ -12,9 +12,9 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -44,7 +44,7 @@ type memberLineup struct {
 // still searching, the find or the one source it is scoped to, and its query.
 type searchBoard struct {
 	// gone reports the tracks that do not play in full, or is nil.
-	gone func(key, ref string) sources.Availability
+	gone func(key, ref string) media.Availability
 	// asker scripts the answers. Every source the search asks has a scripted answer or time, or
 	// is pending.
 	asker designtest.SearchAsker
@@ -150,7 +150,7 @@ func boardSearch(t *testing.T, board *searchBoard) *searchview.State {
 // Returns:
 //   - *searchview.State: the view.
 func newBoardSearch(
-	t *testing.T, members []search.Participant, asker designtest.SearchAsker, gone func(key, ref string) sources.Availability,
+	t *testing.T, members []search.Participant, asker designtest.SearchAsker, gone func(key, ref string) media.Availability,
 ) *searchview.State {
 	t.Helper()
 
@@ -255,11 +255,11 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 
 	for _, entry := range entries {
 		browser := listingBrowser(entry.key, 30, 30)
-		searcher := &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}
+		searcher := &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}
 
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, roster.Source{
-			Browser: browser, Searcher: searcher, Err: nil, Sorts: listing.AlbumSorts(), Key: entry.key,
+			Browser: browser, Searcher: searcher, Err: nil, Sorts: media.AlbumSorts(), Key: entry.key,
 			Name: entry.name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: entry.inSearch,
 		})
 	}

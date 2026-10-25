@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // TestPlaylistLister covers the fake playlists: pages of the listing, the tracks of a playlist by
@@ -23,15 +23,15 @@ func TestPlaylistLister(t *testing.T) {
 
 	lister := &PlaylistLister{
 		Listing: YouTubePlaylistRows(), Tracks: LikedTracks()[:2],
-		ByRef: map[string][]sources.Track{"PLboard01": LikedTracks()[:1]}, Favs: BoardFavorites()[:1], Plays: BoardPlays(),
+		ByRef: map[string][]media.Track{"PLboard01": LikedTracks()[:1]}, Favs: BoardFavorites()[:1], Plays: BoardPlays(),
 	}
 
-	page, err := lister.Playlists(t.Context(), sources.ListQuery{Offset: 12, Limit: 5})
+	page, err := lister.Playlists(t.Context(), media.ListQuery{Offset: 12, Limit: 5})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 2)
 	assert.Equal(t, YouTubePlaylists, page.Total)
 
-	every, err := lister.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 0})
+	every, err := lister.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Len(t, every.Items, YouTubePlaylists)
 
@@ -61,7 +61,7 @@ func TestPlaylistLister(t *testing.T) {
 
 	lister.Err = errors.New("offline")
 
-	_, err = lister.Playlists(t.Context(), sources.ListQuery{})
+	_, err = lister.Playlists(t.Context(), media.ListQuery{})
 	require.Error(t, err)
 
 	_, err = lister.Favorites(t.Context())
@@ -81,7 +81,7 @@ func TestPlaylistLibrary(t *testing.T) {
 		Listed: []playlists.Playlist{named("Late Night")},
 	}
 
-	page, err := lib.Entries(t.Context(), LateNightID, sources.ListQuery{})
+	page, err := lib.Entries(t.Context(), LateNightID, media.ListQuery{})
 	require.NoError(t, err)
 	assert.Equal(t, LateNightTracks, page.Total)
 
@@ -90,7 +90,7 @@ func TestPlaylistLibrary(t *testing.T) {
 	assert.Equal(t, LateNightTracks, len(items)+skipped)
 	assert.Positive(t, skipped, "the entries of the removed server are left out")
 
-	_, err = lib.Entries(t.Context(), 99, sources.ListQuery{})
+	_, err = lib.Entries(t.Context(), 99, media.ListQuery{})
 	require.ErrorIs(t, err, playlists.ErrNoPlaylist)
 
 	listed, err := lib.List(t.Context())

@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
@@ -55,7 +56,7 @@ type Deps struct {
 	Ctrl Controls
 	// Gone reports how much of a track its source lets gofi play, or is nil when every track
 	// plays in full.
-	Gone func(key, ref string) sources.Availability
+	Gone func(key, ref string) media.Availability
 	// Call turns a controller call into a command that runs outside the update loop and reports
 	// its failure.
 	Call func(fn func(ctx context.Context) error) tea.Cmd
@@ -73,7 +74,7 @@ type sourceGroup struct {
 	// source is the source the group shows.
 	source search.Participant
 	// results are the source's matches, for statusDone.
-	results sources.Results
+	results media.Results
 	// took is how long the source took to answer, for statusDone.
 	took time.Duration
 	// status is where the source's part of the search stands.
@@ -234,10 +235,10 @@ func (s *State) Resume(rows int) {
 //   - track: the track.
 //
 // Returns:
-//   - sources.Availability: what Gone reports, or [sources.Available] with no check.
-func (s *State) availability(track *sources.Track) sources.Availability {
+//   - media.Availability: what Gone reports, or [media.Available] with no check.
+func (s *State) availability(track *media.Track) media.Availability {
 	if s.deps.Gone == nil {
-		return sources.Available
+		return media.Available
 	}
 
 	return s.deps.Gone(track.Source, track.Ref)
@@ -250,8 +251,8 @@ func (s *State) availability(track *sources.Track) sources.Availability {
 //
 // Returns:
 //   - bool: whether its source holds it back.
-func (s *State) gone(track *sources.Track) bool {
-	return s.availability(track) != sources.Available
+func (s *State) gone(track *media.Track) bool {
+	return s.availability(track) != media.Available
 }
 
 // members returns the sources a search can ask, as the source set holds them now: Local first,

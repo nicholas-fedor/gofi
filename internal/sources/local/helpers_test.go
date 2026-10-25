@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -227,9 +227,9 @@ func catalogRows() []indexRow {
 // catalogAlbums returns the local albums of [catalogRows] by title, as the catalog lists them.
 //
 // Returns:
-//   - map[string]sources.Album: the albums by title.
-func catalogAlbums() map[string]sources.Album {
-	return map[string]sources.Album{
+//   - map[string]media.Album: the albums by title.
+func catalogAlbums() map[string]media.Album {
+	return map[string]media.Album{
 		"Mezzanine": {
 			Source: testKey, Ref: "Massive Attack\x1fMezzanine", Title: "Mezzanine",
 			Artist: "Massive Attack", Genre: "Trip Hop", Added: time.Unix(0, 400), Year: 2019, Tracks: 4,
@@ -285,7 +285,7 @@ func fixtureCatalog(t *testing.T) *Catalog {
 //
 // Returns:
 //   - []string: the titles.
-func albumTitles(albums []sources.Album) []string {
+func albumTitles(albums []media.Album) []string {
 	if len(albums) == 0 {
 		return nil
 	}
@@ -305,7 +305,7 @@ func albumTitles(albums []sources.Album) []string {
 //
 // Returns:
 //   - []string: the refs.
-func trackRefs(tracks []sources.Track) []string {
+func trackRefs(tracks []media.Track) []string {
 	if len(tracks) == 0 {
 		return nil
 	}

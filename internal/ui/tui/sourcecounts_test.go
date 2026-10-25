@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
@@ -40,19 +41,19 @@ var (
 //   - q: the page.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page's blank albums, with the count as the total.
+//   - media.Page[media.Album]: the page's blank albums, with the count as the total.
 //   - error: err while the albums fail.
-func (b *countedBrowser) Albums(_ context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	return sources.Page[sources.Album]{Items: blankRows[sources.Album](b.albums, q.Offset, q.Limit), Total: b.albums},
+func (b *countedBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{Items: blankRows[media.Album](b.albums, q.Offset, q.Limit), Total: b.albums},
 		b.fails(kindAlbums)
 }
 
 // AlbumTracks lists nothing.
 //
 // Returns:
-//   - []sources.Track: nil.
+//   - []media.Track: nil.
 //   - error: nil.
-func (*countedBrowser) AlbumTracks(context.Context, string) ([]sources.Track, error) {
+func (*countedBrowser) AlbumTracks(context.Context, string) ([]media.Track, error) {
 	return nil, nil
 }
 
@@ -62,10 +63,10 @@ func (*countedBrowser) AlbumTracks(context.Context, string) ([]sources.Track, er
 //   - q: the page.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the page's blank artists, with the count as the total.
+//   - media.Page[media.Artist]: the page's blank artists, with the count as the total.
 //   - error: err while the artists fail.
-func (b *countedBrowser) Artists(_ context.Context, q sources.ListQuery) (sources.Page[sources.Artist], error) {
-	return sources.Page[sources.Artist]{Items: blankRows[sources.Artist](b.artists, q.Offset, q.Limit), Total: b.artists},
+func (b *countedBrowser) Artists(_ context.Context, q media.ListQuery) (media.Page[media.Artist], error) {
+	return media.Page[media.Artist]{Items: blankRows[media.Artist](b.artists, q.Offset, q.Limit), Total: b.artists},
 		b.fails(kindArtists)
 }
 
@@ -75,10 +76,10 @@ func (b *countedBrowser) Artists(_ context.Context, q sources.ListQuery) (source
 //   - q: the page.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the page's blank tracks, with the count as the total.
+//   - media.Page[media.Track]: the page's blank tracks, with the count as the total.
 //   - error: err while the tracks fail.
-func (b *countedBrowser) Tracks(_ context.Context, q sources.ListQuery) (sources.Page[sources.Track], error) {
-	return sources.Page[sources.Track]{Items: blankRows[sources.Track](b.tracks, q.Offset, q.Limit), Total: b.tracks},
+func (b *countedBrowser) Tracks(_ context.Context, q media.ListQuery) (media.Page[media.Track], error) {
+	return media.Page[media.Track]{Items: blankRows[media.Track](b.tracks, q.Offset, q.Limit), Total: b.tracks},
 		b.fails(kindTracks)
 }
 
@@ -227,7 +228,7 @@ func TestCountsOf(t *testing.T) {
 	assert.Equal(t, map[countKind]int{kindAlbums: 1046, kindArtists: 336, kindTracks: 8412},
 		countsOf(sources.Totals{Albums: 1046, Artists: 336, Tracks: 8412}))
 	assert.Equal(t, map[countKind]int{kindAlbums: 2},
-		countsOf(sources.Totals{Albums: 2, Artists: sources.TotalUnknown, Tracks: sources.TotalUnknown}))
+		countsOf(sources.Totals{Albums: 2, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}))
 }
 
 // TestSidebarCountsFollowTheView covers the sidebar's counts following the open view through
@@ -289,8 +290,8 @@ func TestArtistListingCounts(t *testing.T) {
 			name: "reported total", artists: designtest.ArtistsCount, total: designtest.ArtistsCount,
 			expected: designtest.ArtistsCount,
 		},
-		{name: "short listing", artists: 30, total: sources.TotalUnknown, expected: 30},
-		{name: "more to come", artists: designtest.ArtistsCount, total: sources.TotalUnknown, expected: -1},
+		{name: "short listing", artists: 30, total: media.TotalUnknown, expected: 30},
+		{name: "more to come", artists: designtest.ArtistsCount, total: media.TotalUnknown, expected: -1},
 	}
 
 	for _, tt := range tests {
@@ -325,7 +326,7 @@ func TestArtistListingCounts(t *testing.T) {
 func TestTrackListingCounts(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, sources.LocalKey, 30, sources.TotalUnknown)
+	browser := listingTracks(t, sources.LocalKey, 30, media.TotalUnknown)
 	liked := listingTracks(t, sources.LocalKey, 3, 3)
 	state, lineup, _ := newGlueTracks(t, listRows(36), liked, trackSource(sources.LocalKey, localName, browser))
 

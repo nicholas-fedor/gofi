@@ -4,8 +4,8 @@
 package artists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -27,11 +27,11 @@ type gapKind int
 // Favorites reports which of the rows the Artists view shows are favorites.
 type Favorites interface {
 	// Artist reports whether an artist is a favorite.
-	Artist(artist *sources.Artist) bool
+	Artist(artist *media.Artist) bool
 	// Album reports whether an album is a favorite.
-	Album(album *sources.Album) bool
+	Album(album *media.Album) bool
 	// Track reports whether a track is a favorite.
-	Track(track *sources.Track) bool
+	Track(track *media.Track) bool
 }
 
 // Look is what the Artists panel draws with beside the playback state and its own state: which

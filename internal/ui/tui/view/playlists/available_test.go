@@ -10,7 +10,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -19,11 +18,11 @@ import (
 func TestAvailabilityOf(t *testing.T) {
 	t.Parallel()
 
-	preview := sources.Track{Source: designtest.SoundCloudKey, Ref: previewRef}
+	preview := media.Track{Source: designtest.SoundCloudKey, Ref: previewRef}
 
-	assert.Equal(t, sources.Available, availabilityOf(nil, &preview))
+	assert.Equal(t, media.Available, availabilityOf(nil, &preview))
 	assert.False(t, isGone(nil, &preview))
-	assert.Equal(t, sources.PreviewOnly, availabilityOf(soundCloudAvailability, &preview))
+	assert.Equal(t, media.PreviewOnly, availabilityOf(soundCloudAvailability, &preview))
 	assert.True(t, isGone(soundCloudAvailability, &preview))
 }
 

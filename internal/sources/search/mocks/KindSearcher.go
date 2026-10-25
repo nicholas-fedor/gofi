@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -52,22 +52,22 @@ func (_m *MockKindSearcher) EXPECT() *MockKindSearcher_Expecter {
 }
 
 // Search provides a mock function for the type MockKindSearcher
-func (_mock *MockKindSearcher) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (_mock *MockKindSearcher) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	ret := _mock.Called(ctx, query, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Search")
 	}
 
-	var r0 sources.Results
+	var r0 media.Results
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) (sources.Results, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) (media.Results, error)); ok {
 		return returnFunc(ctx, query, limit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) sources.Results); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) media.Results); ok {
 		r0 = returnFunc(ctx, query, limit)
 	} else {
-		r0 = ret.Get(0).(sources.Results)
+		r0 = ret.Get(0).(media.Results)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, int) error); ok {
 		r1 = returnFunc(ctx, query, limit)
@@ -113,33 +113,33 @@ func (_c *MockKindSearcher_Search_Call) Run(run func(ctx context.Context, query 
 	return _c
 }
 
-func (_c *MockKindSearcher_Search_Call) Return(results sources.Results, err error) *MockKindSearcher_Search_Call {
+func (_c *MockKindSearcher_Search_Call) Return(results media.Results, err error) *MockKindSearcher_Search_Call {
 	_c.Call.Return(results, err)
 	return _c
 }
 
-func (_c *MockKindSearcher_Search_Call) RunAndReturn(run func(ctx context.Context, query string, limit int) (sources.Results, error)) *MockKindSearcher_Search_Call {
+func (_c *MockKindSearcher_Search_Call) RunAndReturn(run func(ctx context.Context, query string, limit int) (media.Results, error)) *MockKindSearcher_Search_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SearchKind provides a mock function for the type MockKindSearcher
-func (_mock *MockKindSearcher) SearchKind(ctx context.Context, query string, kind search.Kind, limit int) (sources.Results, error) {
+func (_mock *MockKindSearcher) SearchKind(ctx context.Context, query string, kind search.Kind, limit int) (media.Results, error) {
 	ret := _mock.Called(ctx, query, kind, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SearchKind")
 	}
 
-	var r0 sources.Results
+	var r0 media.Results
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, search.Kind, int) (sources.Results, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, search.Kind, int) (media.Results, error)); ok {
 		return returnFunc(ctx, query, kind, limit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, search.Kind, int) sources.Results); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, search.Kind, int) media.Results); ok {
 		r0 = returnFunc(ctx, query, kind, limit)
 	} else {
-		r0 = ret.Get(0).(sources.Results)
+		r0 = ret.Get(0).(media.Results)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, search.Kind, int) error); ok {
 		r1 = returnFunc(ctx, query, kind, limit)
@@ -191,12 +191,12 @@ func (_c *MockKindSearcher_SearchKind_Call) Run(run func(ctx context.Context, qu
 	return _c
 }
 
-func (_c *MockKindSearcher_SearchKind_Call) Return(results sources.Results, err error) *MockKindSearcher_SearchKind_Call {
+func (_c *MockKindSearcher_SearchKind_Call) Return(results media.Results, err error) *MockKindSearcher_SearchKind_Call {
 	_c.Call.Return(results, err)
 	return _c
 }
 
-func (_c *MockKindSearcher_SearchKind_Call) RunAndReturn(run func(ctx context.Context, query string, kind search.Kind, limit int) (sources.Results, error)) *MockKindSearcher_SearchKind_Call {
+func (_c *MockKindSearcher_SearchKind_Call) RunAndReturn(run func(ctx context.Context, query string, kind search.Kind, limit int) (media.Results, error)) *MockKindSearcher_SearchKind_Call {
 	_c.Call.Return(run)
 	return _c
 }

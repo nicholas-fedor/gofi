@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
@@ -128,7 +129,7 @@ func TestListsActionRow(t *testing.T) {
 func TestSearchPlaylistRow(t *testing.T) {
 	t.Parallel()
 
-	found := sources.Results{Playlists: []sources.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
+	found := media.Results{Playlists: []media.Playlist{{Source: boardYouTubeKey, Ref: "PL1", Title: "Bristol"}}}
 	members := []search.Participant{{Searcher: nil, Key: boardYouTubeKey, Name: youtube.Name, InSearch: true}}
 
 	s := boardSearch(t, &searchBoard{

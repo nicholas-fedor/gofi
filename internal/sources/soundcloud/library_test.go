@@ -10,12 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
 
 // titles returns the titles of tracks.
-func titles(tracks []sources.Track) []string {
+func titles(tracks []media.Track) []string {
 	names := make([]string, 0, len(tracks))
 	for _, track := range tracks {
 		names = append(names, track.Title)
@@ -33,33 +33,33 @@ func TestPlaylists(t *testing.T) {
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{PageSize: 2})
 	src, _ := connected(t, fake)
 
-	first, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 3})
+	first, err := src.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 3})
 	require.NoError(t, err)
 	assert.Equal(t, 5, first.Total)
 	require.Len(t, first.Items, 3)
 
-	assert.Equal(t, sources.Playlist{
+	assert.Equal(t, media.Playlist{
 		Source: "soundcloud:7", Ref: LikesRef, Title: "Likes", Owner: "nick", Count: 4, Duration: 0,
 	}, first.Items[0])
 	assert.Equal(t, RepostsRef, first.Items[1].Ref)
-	assert.Equal(t, sources.Playlist{
+	assert.Equal(t, media.Playlist{
 		Source: "soundcloud:7", Ref: soundcloudtest.PlaylistURN(soundcloudtest.RoadTrip), Title: "Road Trip",
 		Owner: "nick", Count: 3, Duration: 12 * time.Second,
 	}, first.Items[2])
 
 	asked := len(fake.Calls())
 
-	rest, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 3, Limit: 3})
+	rest, err := src.Playlists(t.Context(), media.ListQuery{Offset: 3, Limit: 3})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Late Night", "Empty"}, []string{rest.Items[0].Title, rest.Items[1].Title})
 	assert.Len(t, fake.Calls(), asked, "the next page comes from the same listing")
 
-	past, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 9, Limit: 3})
+	past, err := src.Playlists(t.Context(), media.ListQuery{Offset: 9, Limit: 3})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 
-	_, err = src.Playlists(t.Context(), sources.ListQuery{Offset: -1, Limit: 3})
-	require.ErrorIs(t, err, sources.ErrBadListQuery)
+	_, err = src.Playlists(t.Context(), media.ListQuery{Offset: -1, Limit: 3})
+	require.ErrorIs(t, err, media.ErrBadListQuery)
 }
 
 // TestPlaylistTracks covers the tracks of Likes, of Reposts and of a playlist, read across pages
@@ -83,10 +83,10 @@ func TestPlaylistTracks(t *testing.T) {
 	assert.Equal(t, 4*time.Second, night.Duration)
 	assert.Equal(t, 2026, night.Year)
 
-	assert.Equal(t, sources.Available, src.Availability(likes[0].Ref))
-	assert.Equal(t, sources.PreviewOnly, src.Availability(likes[2].Ref))
-	assert.Equal(t, sources.Unavailable, src.Availability(likes[3].Ref))
-	assert.Equal(t, sources.Available, src.Availability("soundcloud:tracks:404"), "an unlisted track")
+	assert.Equal(t, media.Available, src.Availability(likes[0].Ref))
+	assert.Equal(t, media.PreviewOnly, src.Availability(likes[2].Ref))
+	assert.Equal(t, media.Unavailable, src.Availability(likes[3].Ref))
+	assert.Equal(t, media.Available, src.Availability("soundcloud:tracks:404"), "an unlisted track")
 
 	reposts, err := src.PlaylistTracks(t.Context(), RepostsRef)
 	require.NoError(t, err)
@@ -110,10 +110,10 @@ func TestAlbums(t *testing.T) {
 	fake := soundcloudtest.New(t, nil)
 	src, _ := connected(t, fake)
 
-	page, err := src.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortAdded})
+	page, err := src.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortAdded})
 	require.NoError(t, err)
 	assert.Empty(t, page.Items)
 
-	_, err = src.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortName})
-	require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+	_, err = src.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortName})
+	require.ErrorIs(t, err, media.ErrUnsupportedSort)
 }

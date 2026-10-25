@@ -8,8 +8,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Limits of reading a playlist's entries.
@@ -34,35 +33,35 @@ const (
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Playlist]: the playlists, each with its entry count and length, and
+//   - media.Page[media.Playlist]: the playlists, each with its entry count and length, and
 //     how many the listing holds.
-//   - error: [sources.ErrBadListQuery], or the call failure.
+//   - error: [media.ErrBadListQuery], or the call failure.
 func (s *server) Playlists(
-	ctx context.Context, query sources.ListQuery,
-) (sources.Page[sources.Playlist], error) {
-	err := listing.CheckListQuery(query)
+	ctx context.Context, query media.ListQuery,
+) (media.Page[media.Playlist], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err
+		return media.Page[media.Playlist]{}, err
 	}
 
-	listed, err := WithRefresh(ctx, s, func(server *MediaServer) (sources.Page[Metadata], error) {
+	listed, err := WithRefresh(ctx, s, func(server *MediaServer) (media.Page[Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		items, total, listErr := server.Playlists(callCtx, query.Offset, query.Limit)
 		if listErr != nil {
-			return sources.Page[Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
+			return media.Page[Metadata]{}, fmt.Errorf("list playlists: %w", listErr)
 		}
 
-		return sources.Page[Metadata]{Items: items, Total: total}, nil
+		return media.Page[Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err
+		return media.Page[media.Playlist]{}, err
 	}
 
 	s.keepPlaylistArt(listed.Items)
 
-	return sources.Page[sources.Playlist]{Items: listing.Convert(listed.Items, s.playlist), Total: listed.Total}, nil
+	return media.Page[media.Playlist]{Items: media.Convert(listed.Items, s.playlist), Total: listed.Total}, nil
 }
 
 // PlaylistTracks returns a playlist's tracks in playlist order, in as many requests as its
@@ -76,10 +75,10 @@ func (s *server) Playlists(
 //   - playlist: the playlist's rating key.
 //
 // Returns:
-//   - []sources.Track: the playable tracks.
+//   - []media.Track: the playable tracks.
 //   - error: [ErrBadKey] for a ref that is not a rating key, [ErrNotFound] for a
 //     playlist the server does not have, or the call failure.
-func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	var entries []Metadata
 
 	for range plexPlaylistPages {
@@ -100,7 +99,7 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources
 		return nil, err
 	}
 
-	return listing.Playable(entries, s.track), nil
+	return media.Playable(entries, s.track), nil
 }
 
 // keepPlaylistArt records the image path of each listed playlist that names one, for
@@ -125,9 +124,9 @@ func (s *server) keepPlaylistArt(lists []Metadata) {
 //   - list: the playlist.
 //
 // Returns:
-//   - sources.Playlist: the playlist, whose Ref is its rating key.
-func (s *server) playlist(list *Metadata) sources.Playlist {
-	return sources.Playlist{
+//   - media.Playlist: the playlist, whose Ref is its rating key.
+func (s *server) playlist(list *Metadata) media.Playlist {
+	return media.Playlist{
 		Source: s.key, Ref: string(list.RatingKey), Title: list.Title, Owner: "", Count: list.LeafCount,
 		Duration: list.Length(),
 	}
@@ -142,24 +141,24 @@ func (s *server) playlist(list *Metadata) sources.Playlist {
 //   - start: how many entries come before the page.
 //
 // Returns:
-//   - sources.Page[Metadata]: the entries, and how many the playlist holds.
+//   - media.Page[Metadata]: the entries, and how many the playlist holds.
 //   - error: [ErrBadKey], [ErrNotFound], or the call failure.
 func (s *server) playlistEntries(
 	ctx context.Context, playlist string, start int,
-) (sources.Page[Metadata], error) {
-	page, err := WithRefresh(ctx, s, func(server *MediaServer) (sources.Page[Metadata], error) {
+) (media.Page[Metadata], error) {
+	page, err := WithRefresh(ctx, s, func(server *MediaServer) (media.Page[Metadata], error) {
 		callCtx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 		defer cancel()
 
 		items, total, listErr := server.PlaylistItems(callCtx, playlist, start, plexEntries)
 		if listErr != nil {
-			return sources.Page[Metadata]{}, fmt.Errorf("list playlist %s: %w", playlist, listErr)
+			return media.Page[Metadata]{}, fmt.Errorf("list playlist %s: %w", playlist, listErr)
 		}
 
-		return sources.Page[Metadata]{Items: items, Total: total}, nil
+		return media.Page[Metadata]{Items: items, Total: total}, nil
 	})
 	if err != nil {
-		return sources.Page[Metadata]{}, err
+		return media.Page[Metadata]{}, err
 	}
 
 	return page, nil

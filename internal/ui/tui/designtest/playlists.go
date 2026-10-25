@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
@@ -24,15 +25,15 @@ type PlaylistLister struct {
 	// Err fails every call when set.
 	Err error
 	// ByRef holds the tracks of each playlist, by its Ref. A playlist it does not hold has Tracks.
-	ByRef map[string][]sources.Track
+	ByRef map[string][]media.Track
 	// Listing holds the playlists, in the source's order.
-	Listing []sources.Playlist
+	Listing []media.Playlist
 	// Tracks are the tracks of any playlist ByRef does not hold.
-	Tracks []sources.Track
+	Tracks []media.Track
 	// Favs are the favorites Favorites lists.
 	Favs []favorites.Favorite
 	// Pages records the playlist queries, in order.
-	Pages []sources.ListQuery
+	Pages []media.ListQuery
 	// Asked records the playlist refs PlaylistTracks was asked for, in order.
 	Asked []string
 	// Plays are the plays Recent lists.
@@ -85,9 +86,9 @@ func (l *PlaylistLister) Favorites(ctx context.Context) ([]favorites.Favorite, e
 //   - playlist: the playlist's Ref, which is recorded.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: the context's error, or Err.
-func (l *PlaylistLister) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+func (l *PlaylistLister) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	l.Asked = append(l.Asked, playlist)
 
 	err := l.failure(ctx)
@@ -109,16 +110,16 @@ func (l *PlaylistLister) PlaylistTracks(ctx context.Context, playlist string) ([
 //   - query: the page, which is recorded.
 //
 // Returns:
-//   - sources.Page[sources.Playlist]: the page, with every playlist's count as the total.
+//   - media.Page[media.Playlist]: the page, with every playlist's count as the total.
 //   - error: the context's error, or Err.
 func (l *PlaylistLister) Playlists(
-	ctx context.Context, query sources.ListQuery,
-) (sources.Page[sources.Playlist], error) {
+	ctx context.Context, query media.ListQuery,
+) (media.Page[media.Playlist], error) {
 	l.Pages = append(l.Pages, query)
 
 	err := l.failure(ctx)
 	if err != nil {
-		return sources.Page[sources.Playlist]{Items: nil, Total: 0}, err
+		return media.Page[media.Playlist]{Items: nil, Total: 0}, err
 	}
 
 	first := min(query.Offset, len(l.Listing))
@@ -128,7 +129,7 @@ func (l *PlaylistLister) Playlists(
 		last = min(first+query.Limit, last)
 	}
 
-	return sources.Page[sources.Playlist]{Items: slices.Clone(l.Listing[first:last]), Total: len(l.Listing)}, nil
+	return media.Page[media.Playlist]{Items: slices.Clone(l.Listing[first:last]), Total: len(l.Listing)}, nil
 }
 
 // Recent returns the plays.
@@ -214,17 +215,17 @@ func (l *PlaylistLibrary) Delete(_ context.Context, name string) (playlists.Play
 //   - _: unused.
 //
 // Returns:
-//   - sources.Page[playlists.Entry]: the entries, with their count as the total.
+//   - media.Page[playlists.Entry]: the entries, with their count as the total.
 //   - error: Err, or [playlists.ErrNoPlaylist] for an ID it holds no entries of.
 func (l *PlaylistLibrary) Entries(
-	_ context.Context, id int64, _ sources.ListQuery,
-) (sources.Page[playlists.Entry], error) {
+	_ context.Context, id int64, _ media.ListQuery,
+) (media.Page[playlists.Entry], error) {
 	rows, err := l.rows(id)
 	if err != nil {
-		return sources.Page[playlists.Entry]{Items: nil, Total: 0}, err
+		return media.Page[playlists.Entry]{Items: nil, Total: 0}, err
 	}
 
-	return sources.Page[playlists.Entry]{Items: rows, Total: len(rows)}, nil
+	return media.Page[playlists.Entry]{Items: rows, Total: len(rows)}, nil
 }
 
 // Items returns the items of the entries of a playlist that can still play.

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -21,7 +22,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 
 	s, _, _ := artistsBoardState(t)
 	_, gen := lineupOf(s).Generation()
-	page := sources.Page[sources.Album]{Items: []sources.Album{{Title: "Stale"}}, Total: 1}
+	page := media.Page[media.Album]{Items: []media.Album{{Title: "Stale"}}, Total: 1}
 
 	// tests lists answers that must change nothing.
 	tests := []struct {
@@ -29,10 +30,10 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		msg  tea.Msg
 	}{
 		{name: "older generation", msg: pageMsg{
-			err: errWindowLoad, key: sources.LocalKey, page: sources.Page[sources.Artist]{}, index: 0, gen: gen - 1,
+			err: errWindowLoad, key: sources.LocalKey, page: media.Page[media.Artist]{}, index: 0, gen: gen - 1,
 		}},
 		{name: "other source", msg: pageMsg{
-			err: errWindowLoad, key: "server:1", page: sources.Page[sources.Artist]{}, index: 0, gen: gen,
+			err: errWindowLoad, key: "server:1", page: media.Page[media.Artist]{}, index: 0, gen: gen,
 		}},
 		{name: "earlier artist pick", msg: albumsMsg{
 			err: nil, key: sources.LocalKey, page: page, index: 0, gen: gen, seq: s.artist.seq - 1,
@@ -63,7 +64,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 	assert.Nil(t, s.loadArtists(), "a listing from an older generation asks for nothing")
 
 	cmd, _ := s.Update(pageMsg{
-		err: errWindowLoad, key: sources.LocalKey, page: sources.Page[sources.Artist]{}, index: 2, gen: gen,
+		err: errWindowLoad, key: sources.LocalKey, page: media.Page[media.Artist]{}, index: 2, gen: gen,
 	})
 	assert.Nil(t, cmd)
 	assert.NoError(t, s.artists.Err(), "the answer for the listing's own generation is dropped once it is old")

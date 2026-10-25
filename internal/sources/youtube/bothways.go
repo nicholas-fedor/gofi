@@ -6,7 +6,7 @@ package youtube
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // viaAPI reports whether a playlist's videos come through the Data API: one the last listing
@@ -41,8 +41,8 @@ func (s *Source) viaAPI(playlist string) bool {
 //   - found: the playlists the Data API listed, the liked ones first.
 //
 // Returns:
-//   - []sources.Playlist: the listing, in a new slice.
-func (s *Source) withCookieLists(found []sources.Playlist) []sources.Playlist {
+//   - []media.Playlist: the listing, in a new slice.
+func (s *Source) withCookieLists(found []media.Playlist) []media.Playlist {
 	owner, _ := s.library.channelName()
 
 	liked := 0
@@ -51,11 +51,11 @@ func (s *Source) withCookieLists(found []sources.Playlist) []sources.Playlist {
 	}
 
 	head := slices.Clone(found[:liked])
-	if !slices.ContainsFunc(head, func(one sources.Playlist) bool { return one.Ref == LikedMusic }) {
+	if !slices.ContainsFunc(head, func(one media.Playlist) bool { return one.Ref == LikedMusic }) {
 		head = slices.Insert(head, 0, s.accountPlaylist(LikedMusic, owner))
 	}
 
-	feeds := []sources.Playlist{s.accountPlaylist(WatchLater, owner), s.accountPlaylist(History, owner)}
+	feeds := []media.Playlist{s.accountPlaylist(WatchLater, owner), s.accountPlaylist(History, owner)}
 
 	return slices.Concat(head, feeds, found[liked:])
 }
@@ -72,7 +72,7 @@ func (l *library) byCookies(ref string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	listed := slices.ContainsFunc(l.listed, func(one sources.Playlist) bool { return one.Ref == ref })
+	listed := slices.ContainsFunc(l.listed, func(one media.Playlist) bool { return one.Ref == ref })
 
 	return listed && !l.api[ref]
 }

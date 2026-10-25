@@ -173,7 +173,7 @@ func TestAddAll(t *testing.T) {
 func TestQueueOf(t *testing.T) {
 	t.Parallel()
 
-	row := AlbumOf(&sources.Playlist{
+	row := AlbumOf(&media.Playlist{
 		Source: designtest.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
 		Duration: designtest.HMS(1, 58, 44),
 	})
@@ -189,8 +189,8 @@ func TestQueueOf(t *testing.T) {
 	other := items[0]
 	other.From.Source = "youtube:6"
 	assert.False(t, playsFrom(&other, &row), "another account's playlist is not the one playing")
-	assert.False(t, playsFrom(&playback.Item{}, &sources.Album{}), "nothing plays from no playlist")
-	assert.Equal(t, playlists.Origin(3), originOf(&sources.Album{Source: sources.PlaylistsKey, Ref: gofi.Ref(3)}))
+	assert.False(t, playsFrom(&playback.Item{}, &media.Album{}), "nothing plays from no playlist")
+	assert.Equal(t, playlists.Origin(3), originOf(&media.Album{Source: sources.PlaylistsKey, Ref: gofi.Ref(3)}))
 }
 
 // toAny returns the messages as values of any, for comparing them with a literal list.

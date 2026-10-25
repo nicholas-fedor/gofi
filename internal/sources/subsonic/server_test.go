@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
@@ -67,7 +67,7 @@ func TestServerAlbumTracks(t *testing.T) {
 
 	tracks, err := server.AlbumTracks(t.Context(), "al1")
 	require.NoError(t, err)
-	assert.Equal(t, []sources.Track{
+	assert.Equal(t, []media.Track{
 		{
 			Source: serverKey, Ref: "s1-1", Title: "Song 1-1", Artist: "Artist 0", Album: "Album 1",
 			AlbumRef: "al1", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
@@ -95,7 +95,7 @@ func TestServerSearch(t *testing.T) {
 		// query is the search text.
 		query string
 		// want are the matches.
-		want sources.Results
+		want media.Results
 		// limit is the most matches of each kind.
 		limit int
 		// calls is how many search3 calls the search should cost.
@@ -103,13 +103,13 @@ func TestServerSearch(t *testing.T) {
 	}{
 		{
 			name: "every kind", query: "1", limit: 2, calls: 1,
-			want: sources.Results{
-				Artists: []sources.Artist{{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
-				Albums: []sources.Album{{
+			want: media.Results{
+				Artists: []media.Artist{{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2}},
+				Albums: []media.Album{{
 					Source: serverKey, Ref: "al1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
 					Added: fakeAdded, Year: 2000, Tracks: 2, Duration: 2 * time.Minute,
 				}},
-				Tracks: []sources.Track{
+				Tracks: []media.Track{
 					{
 						Source: serverKey, Ref: "s0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
 						AlbumRef: "al0", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1,
@@ -125,15 +125,15 @@ func TestServerSearch(t *testing.T) {
 		},
 		{
 			name: "no match", query: "zebra", limit: 5, calls: 1,
-			want: sources.Results{Artists: []sources.Artist{}, Albums: []sources.Album{}, Tracks: []sources.Track{}},
+			want: media.Results{Artists: []media.Artist{}, Albums: []media.Album{}, Tracks: []media.Track{}},
 		},
 		{
 			name: "blank query", query: "  ", limit: 5, calls: 0,
-			want: sources.Results{Artists: []sources.Artist{}, Albums: []sources.Album{}, Tracks: []sources.Track{}},
+			want: media.Results{Artists: []media.Artist{}, Albums: []media.Album{}, Tracks: []media.Track{}},
 		},
 		{
 			name: "no limit", query: "1", limit: 0, calls: 0,
-			want: sources.Results{Artists: []sources.Artist{}, Albums: []sources.Album{}, Tracks: []sources.Track{}},
+			want: media.Results{Artists: []media.Artist{}, Albums: []media.Album{}, Tracks: []media.Track{}},
 		},
 	}
 
@@ -217,7 +217,7 @@ func TestServerSearchFailure(t *testing.T) {
 	_, err = server.Search(t.Context(), "album", 5)
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, err = server.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
+	_, err = server.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 
@@ -237,7 +237,7 @@ func TestServerServerTrack(t *testing.T) {
 	assert.Equal(t, "s1", track.Ref)
 	assert.Equal(t, "al7", track.AlbumRef)
 	assert.Equal(t, media.Gain{TrackGain: -3.5, AlbumPeak: 0.9, TrackGainKnown: true, AlbumPeakKnown: true}, track.Gain)
-	assert.Equal(t, track.Gain, track.Item().Gain, "the queue item carries the gain data")
+	assert.Equal(t, track.Gain, playback.ItemOf(track).Gain, "the queue item carries the gain data")
 
 	_, ok = server.track(&Song{ID: "", Title: "Teardrop"})
 	assert.False(t, ok)

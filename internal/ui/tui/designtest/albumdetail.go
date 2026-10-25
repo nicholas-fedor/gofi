@@ -46,11 +46,11 @@ func DetailPanel() layout.Rect {
 // DetailAlbum returns the album the album detail board shows, as the local files list it.
 //
 // Returns:
-//   - sources.Album: Mezzanine.
+//   - media.Album: Mezzanine.
 //
 //nolint:mnd // The length is the board's data.
-func DetailAlbum() sources.Album {
-	return sources.Album{
+func DetailAlbum() media.Album {
+	return media.Album{
 		Added: time.Time{}, Source: sources.LocalKey, Ref: "mezzanine", Title: boardAlbum, Artist: boardArtist,
 		Genre: detailGenre, Year: boardYear, Tracks: detailTracks, Duration: MinSec(63, 23),
 	}
@@ -61,10 +61,10 @@ func DetailAlbum() sources.Album {
 // "mezzanine/06" for Dissolved Girl.
 //
 // Returns:
-//   - []sources.Track: the tracks, in album order.
+//   - []media.Track: the tracks, in album order.
 //
 //nolint:mnd // The format is the board's data.
-func DetailTracks() []sources.Track {
+func DetailTracks() []media.Track {
 	tracks := MezzanineTracks()
 
 	for i := range tracks {
@@ -87,7 +87,7 @@ func DetailTracks() []sources.Track {
 //
 //nolint:mnd // The position, the length and the volume are the board's data.
 func DetailPlayback(key string) playback.State {
-	item := DetailTracks()[detailPlaying].Item()
+	item := playback.ItemOf(DetailTracks()[detailPlaying])
 
 	item.Source = key
 

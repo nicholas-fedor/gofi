@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // trackAction is what a key does with the track under the cursor, such as playItems.
@@ -124,12 +124,12 @@ func (s *State) seeAll() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, which reports fn's failure, or nil for a track that does not play in
 //     full.
-func (s *State) withTrack(track *sources.Track, fn trackAction) tea.Cmd {
+func (s *State) withTrack(track *media.Track, fn trackAction) tea.Cmd {
 	if s.gone(track) {
 		return nil
 	}
 
-	items, ctrl := []playback.Item{track.Item()}, s.deps.Ctrl
+	items, ctrl := []playback.Item{playback.ItemOf(*track)}, s.deps.Ctrl
 
 	return s.deps.Call(func(ctx context.Context) error { return fn(ctx, ctrl, items) })
 }

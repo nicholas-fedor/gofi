@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
@@ -69,7 +70,7 @@ func TestToggleFavorite(t *testing.T) {
 	assert.False(t, r.m.view.marks.Track(&angel))
 	assert.Contains(t, toastTitles(r.m), toastUnfavoredTitle+" | Angel · Massive Attack")
 
-	page, err := r.favs.List(t.Context(), favorites.AnyKind, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := r.favs.List(t.Context(), favorites.AnyKind, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 1, "the album stays, the track goes")
 }
@@ -172,7 +173,7 @@ func TestFavoriteOf(t *testing.T) {
 	assert.Equal(t, station.Name, fav.Title)
 
 	artist := rowOf(favorites.KindArtist)
-	artist.artist = sources.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air"}
+	artist.artist = media.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air"}
 
 	fav, err = listedFavorite(&artist)
 	require.NoError(t, err)
@@ -192,13 +193,13 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 	station, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
 	require.NoError(t, err)
 
-	item := localTrack("Angel").Item()
+	item := playback.ItemOf(localTrack("Angel"))
 	track, err := favorites.FromItem(&item, favorites.KindTrack)
 	require.NoError(t, err)
 
 	for _, fav := range []favorites.Favorite{
 		track, favorites.FromStation(&station), favorites.FromAlbum(&r.files.listing[1]),
-		favorites.FromArtist(&sources.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
+		favorites.FromArtist(&media.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
 	} {
 		r.favor(t, fav)
 	}
@@ -272,7 +273,7 @@ func TestRecentDetailKeys(t *testing.T) {
 	station, err := stations.Add(t.Context(), r.db, "NTS Radio 1", "https://nts.example/1")
 	require.NoError(t, err)
 
-	r.played(t, new(localTrack("Angel").Item()), time.Hour)
+	r.played(t, new(playback.ItemOf(localTrack("Angel"))), time.Hour)
 	r.played(t, new(stations.Item(station.Name, station.URL, "", 0)), time.Minute)
 
 	r.openOwnLists(t)

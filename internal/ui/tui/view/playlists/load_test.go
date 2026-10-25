@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -29,7 +30,7 @@ func TestOpen(t *testing.T) {
 
 	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey())
 	assert.Equal(t, "YouTube", r.s.SourceName())
-	assert.Equal(t, []sources.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.Pages)
+	assert.Equal(t, []media.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.Pages)
 	assert.Equal(t, []report{{err: nil, key: designtest.YouTubeKey, gen: lineupGen}}, r.lineup.reports)
 	assert.Equal(t, map[string]int{designtest.YouTubeKey: 14}, r.lineup.tallies)
 
@@ -101,7 +102,7 @@ func TestStalePages(t *testing.T) {
 
 	_, gen := r.s.generation()
 	rows := designtest.ServerPlaylistRows()
-	page := sources.Page[sources.Album]{Items: []sources.Album{AlbumOf(&rows[0])}, Total: 99}
+	page := media.Page[media.Album]{Items: []media.Album{AlbumOf(&rows[0])}, Total: 99}
 	reports := len(r.lineup.reports)
 
 	for _, msg := range []pageMsg{

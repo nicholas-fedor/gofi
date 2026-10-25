@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -22,16 +23,16 @@ type AlbumsBrowser struct {
 	Err error
 	// ByArtist holds the albums of each artist, by the artist's Ref. A query for an artist lists
 	// them, with their count as the total.
-	ByArtist map[string][]sources.Album
+	ByArtist map[string][]media.Album
 	// Listing holds the albums, in the listing's order.
-	Listing []sources.Album
+	Listing []media.Album
 	// Tracks are the tracks AlbumTracks returns for any album.
-	Tracks []sources.Track
+	Tracks []media.Track
 	// Queries records the album queries, in order.
-	Queries []sources.AlbumQuery
+	Queries []media.AlbumQuery
 	// Refs records the album refs AlbumTracks was asked for, in order.
 	Refs []string
-	// Total is the total Albums reports, or [sources.TotalUnknown].
+	// Total is the total Albums reports, or [media.TotalUnknown].
 	Total int
 	// FailFrom fails every page that starts at or past it, when it is above zero.
 	FailFrom int
@@ -103,9 +104,9 @@ var _ sources.Browser = (*AlbumsBrowser)(nil)
 //   - album: the album's ref, which is recorded.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: the context's error, or Err.
-func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	b.Refs = append(b.Refs, album)
 
 	if ctx.Err() != nil {
@@ -126,18 +127,18 @@ func (b *AlbumsBrowser) AlbumTracks(ctx context.Context, album string) ([]source
 //   - query: the page, which is recorded.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page, with Total as its total, or the artist's album count.
+//   - media.Page[media.Album]: the page, with Total as its total, or the artist's album count.
 //   - error: the context's error, Err, or a failure for a page from FailFrom on.
-func (b *AlbumsBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (b *AlbumsBrowser) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
 	b.Queries = append(b.Queries, query)
 
 	switch {
 	case ctx.Err() != nil:
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
+		return media.Page[media.Album]{Items: nil, Total: 0}, fmt.Errorf("list albums: %w", ctx.Err())
 	case b.Err != nil:
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, b.Err
+		return media.Page[media.Album]{Items: nil, Total: 0}, b.Err
 	case b.FailFrom > 0 && query.Offset >= b.FailFrom:
-		return sources.Page[sources.Album]{Items: nil, Total: 0}, errPageFailed
+		return media.Page[media.Album]{Items: nil, Total: 0}, errPageFailed
 	}
 
 	listing, total := b.Listing, b.Total
@@ -149,7 +150,7 @@ func (b *AlbumsBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (s
 	first := min(query.Offset, len(listing))
 	last := min(first+query.Limit, len(listing))
 
-	return sources.Page[sources.Album]{Items: slices.Clone(listing[first:last]), Total: total}, nil
+	return media.Page[media.Album]{Items: slices.Clone(listing[first:last]), Total: total}, nil
 }
 
 // BoardNow returns the time the design boards count from, such as the Albums boards' added times.
@@ -168,18 +169,18 @@ func BoardNow() time.Time {
 //   - length: how many albums the listing holds.
 //
 // Returns:
-//   - []sources.Album: the listing.
-func AlbumListing(key string, length int) []sources.Album {
+//   - []media.Album: the listing.
+func AlbumListing(key string, length int) []media.Album {
 	return listing(key, length, 0, nil)
 }
 
 // ArtistAlbums returns the local albums of AlbumsArtist as the artist albums board lists them.
 //
 // Returns:
-//   - []sources.Album: the albums.
+//   - []media.Album: the albums.
 //
 //nolint:mnd // The lengths and the years are the board's data.
-func ArtistAlbums() []sources.Album {
+func ArtistAlbums() []media.Album {
 	named := []listedAlbum{
 		{"Music Has the Right to Children", AlbumsArtist, MinSec(70, 44), 1998},
 		{"In a Beautiful Place Out in the Country", AlbumsArtist, MinSec(29, 43), 2000},
@@ -196,10 +197,10 @@ func ArtistAlbums() []sources.Album {
 // The board shows their last twelve albums.
 //
 // Returns:
-//   - []sources.Album: the albums.
+//   - []media.Album: the albums.
 //
 //nolint:mnd // The lengths and the years are the board's data.
-func PageFailedAlbums() []sources.Album {
+func PageFailedAlbums() []media.Album {
 	return listing(ServerKey, PageFailedLoaded, 488, []listedAlbum{
 		{"Unknown Pleasures", "Joy Division", MinSec(39, 24), 1979},
 		{"Loveless", "My Bloody Valentine", MinSec(48, 36), 1991},
@@ -220,10 +221,10 @@ func PageFailedAlbums() []sources.Album {
 // loading. The board shows its last six albums.
 //
 // Returns:
-//   - []sources.Album: the albums.
+//   - []media.Album: the albums.
 //
 //nolint:mnd // The lengths and the years are the board's data.
-func RowsLoadingAlbums() []sources.Album {
+func RowsLoadingAlbums() []media.Album {
 	return listing(ServerKey, paging.DefaultPageSize, 94, []listedAlbum{
 		{"Protection", boardArtist, MinSec(50, 13), 1994},
 		{"Third", boardPortishead, MinSec(49, 18), 2008},
@@ -244,11 +245,11 @@ func RowsLoadingAlbums() []sources.Album {
 //   - named: the albums the board names, in order.
 //
 // Returns:
-//   - []sources.Album: the listing.
+//   - []media.Album: the listing.
 //
 //nolint:mnd // The filler's length and year are the boards' data.
-func listing(key string, length, at int, named []listedAlbum) []sources.Album {
-	albums := make([]sources.Album, 0, length)
+func listing(key string, length, at int, named []listedAlbum) []media.Album {
+	albums := make([]media.Album, 0, length)
 
 	for i := range length {
 		album := listedAlbum{title: "Album", artist: "Artist", length: time.Hour, year: 2000}
@@ -256,7 +257,7 @@ func listing(key string, length, at int, named []listedAlbum) []sources.Album {
 			album = named[i-at]
 		}
 
-		albums = append(albums, sources.Album{
+		albums = append(albums, media.Album{
 			Added: time.Time{}, Source: key, Ref: strconv.Itoa(i), Title: album.title, Artist: album.artist,
 			Genre: "", Year: album.year, Tracks: 0, Duration: album.length,
 		})

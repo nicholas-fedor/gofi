@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -40,7 +40,7 @@ type Deps struct {
 	Call func(fn func(ctx context.Context) error) tea.Cmd
 	// Gone reports how much of an entry its source lets gofi play, or is nil when nothing is
 	// known of any entry.
-	Gone func(key, ref string) sources.Availability
+	Gone func(key, ref string) media.Availability
 }
 
 // State is the state of the Queue view: the cursor, the scroll position and the way to the
@@ -164,5 +164,5 @@ func (s *State) top(st *playback.State, visible int) int {
 // Returns:
 //   - bool: whether the entry is known to be unavailable.
 func (s *State) unavailable(item *playback.Item) bool {
-	return s.deps.Gone != nil && s.deps.Gone(item.Source, item.Ref) != sources.Available
+	return s.deps.Gone != nil && s.deps.Gone(item.Source, item.Ref) != media.Available
 }

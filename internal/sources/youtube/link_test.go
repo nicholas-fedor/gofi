@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
@@ -260,9 +260,9 @@ func TestAddWithoutSecrets(t *testing.T) {
 // sourcesQuery returns the first page of a listing.
 //
 // Returns:
-//   - sources.ListQuery: the page.
-func sourcesQuery() sources.ListQuery {
-	return sources.ListQuery{Offset: 0, Limit: 50}
+//   - media.ListQuery: the page.
+func sourcesQuery() media.ListQuery {
+	return media.ListQuery{Offset: 0, Limit: 50}
 }
 
 // TestNoSecretLeaks covers every failure of a Google account, from the sign-in to the library:

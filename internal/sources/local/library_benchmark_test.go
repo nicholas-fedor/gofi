@@ -15,7 +15,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -156,12 +156,12 @@ func BenchmarkCatalogAlbums(b *testing.B) {
 		// name names the case.
 		name string
 		// query is the page.
-		query sources.AlbumQuery
+		query media.AlbumQuery
 	}{
-		{name: "first page", query: sources.AlbumQuery{Artist: "", Offset: 0, Limit: 100}},
-		{name: "last page", query: sources.AlbumQuery{Artist: "", Offset: 1_900, Limit: 100}},
-		{name: "past the end", query: sources.AlbumQuery{Artist: "", Offset: 2_000, Limit: 100}},
-		{name: "artist", query: sources.AlbumQuery{Artist: "Artist 042", Offset: 0, Limit: 100}},
+		{name: "first page", query: media.AlbumQuery{Artist: "", Offset: 0, Limit: 100}},
+		{name: "last page", query: media.AlbumQuery{Artist: "", Offset: 1_900, Limit: 100}},
+		{name: "past the end", query: media.AlbumQuery{Artist: "", Offset: 2_000, Limit: 100}},
+		{name: "artist", query: media.AlbumQuery{Artist: "Artist 042", Offset: 0, Limit: 100}},
 	}
 
 	for _, bm := range benchmarks {
@@ -213,11 +213,11 @@ func BenchmarkCatalogArtists(b *testing.B) {
 		// name names the case.
 		name string
 		// query is the page.
-		query sources.ListQuery
+		query media.ListQuery
 	}{
-		{name: "first page", query: sources.ListQuery{Offset: 0, Limit: 100}},
-		{name: "last page", query: sources.ListQuery{Offset: 100, Limit: 100}},
-		{name: "past the end", query: sources.ListQuery{Offset: 200, Limit: 100}},
+		{name: "first page", query: media.ListQuery{Offset: 0, Limit: 100}},
+		{name: "last page", query: media.ListQuery{Offset: 100, Limit: 100}},
+		{name: "past the end", query: media.ListQuery{Offset: 200, Limit: 100}},
 	}
 
 	for _, bm := range benchmarks {
@@ -242,11 +242,11 @@ func BenchmarkCatalogTracks(b *testing.B) {
 		// name names the case.
 		name string
 		// query is the page.
-		query sources.ListQuery
+		query media.ListQuery
 	}{
-		{name: "first page", query: sources.ListQuery{Offset: 0, Limit: 100}},
-		{name: "last page", query: sources.ListQuery{Offset: benchTracks - 100, Limit: 100}},
-		{name: "past the end", query: sources.ListQuery{Offset: benchTracks, Limit: 100}},
+		{name: "first page", query: media.ListQuery{Offset: 0, Limit: 100}},
+		{name: "last page", query: media.ListQuery{Offset: benchTracks - 100, Limit: 100}},
+		{name: "past the end", query: media.ListQuery{Offset: benchTracks, Limit: 100}},
 	}
 
 	for _, bm := range benchmarks {

@@ -6,6 +6,7 @@ package cache
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -66,10 +67,10 @@ var _ sources.PlaylistBrowser = cachedPlaylists{cache: nil, playlists: nil}
 //   - playlist: the Ref of the playlist.
 //
 // Returns:
-//   - []sources.Track: the tracks, which the caller may change.
+//   - []media.Track: the tracks, which the caller may change.
 //   - error: the failure the browser behind the cache returned.
-func (c cachedPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
-	req := request{ref: playlist, offset: 0, limit: 0, sort: sources.SortAdded, kind: kindPlaylistTracks}
+func (c cachedPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+	req := request{ref: playlist, offset: 0, limit: 0, sort: media.SortAdded, kind: kindPlaylistTracks}
 
 	held, gen, ok := c.cache.lookup(req)
 	if ok {
@@ -82,8 +83,8 @@ func (c cachedPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([
 	}
 
 	c.cache.keep(ctx, req, gen, answer{
-		albums: sources.Page[sources.Album]{}, artists: sources.Page[sources.Artist]{},
-		trackPage: sources.Page[sources.Track]{}, playlists: sources.Page[sources.Playlist]{}, tracks: tracks,
+		albums: media.Page[media.Album]{}, artists: media.Page[media.Artist]{},
+		trackPage: media.Page[media.Track]{}, playlists: media.Page[media.Playlist]{}, tracks: tracks,
 	})
 
 	return tracks, nil
@@ -97,12 +98,12 @@ func (c cachedPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Playlist]: the page, whose playlists the caller may change.
+//   - media.Page[media.Playlist]: the page, whose playlists the caller may change.
 //   - error: the failure the browser behind the cache returned.
 func (c cachedPlaylists) Playlists(
-	ctx context.Context, query sources.ListQuery,
-) (sources.Page[sources.Playlist], error) {
-	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: sources.SortAdded, kind: kindPlaylists}
+	ctx context.Context, query media.ListQuery,
+) (media.Page[media.Playlist], error) {
+	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: media.SortAdded, kind: kindPlaylists}
 
 	held, gen, ok := c.cache.lookup(req)
 	if ok {
@@ -111,12 +112,12 @@ func (c cachedPlaylists) Playlists(
 
 	page, err := c.playlists.Playlists(ctx, query)
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err //nolint:wrapcheck // The cache passes the error through.
+		return media.Page[media.Playlist]{}, err //nolint:wrapcheck // The cache passes the error through.
 	}
 
 	c.cache.keep(ctx, req, gen, answer{
-		albums: sources.Page[sources.Album]{}, artists: sources.Page[sources.Artist]{},
-		trackPage: sources.Page[sources.Track]{}, playlists: page, tracks: nil,
+		albums: media.Page[media.Album]{}, artists: media.Page[media.Artist]{},
+		trackPage: media.Page[media.Track]{}, playlists: page, tracks: nil,
 	})
 
 	return page, nil

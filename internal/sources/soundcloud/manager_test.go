@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -99,7 +100,7 @@ func TestManagerAddSoundCloud(t *testing.T) {
 		assert.Equal(t, want, conn.Acct.Name)
 		assert.True(t, holds(t, f.registry, conn.Acct.Key()))
 
-		page, err := conn.Source.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+		page, err := conn.Source.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 		require.NoError(t, err)
 		assert.Equal(t, len(soundcloudtest.Playlists())+2, page.Total, "Likes, Reposts and the playlists")
 	}

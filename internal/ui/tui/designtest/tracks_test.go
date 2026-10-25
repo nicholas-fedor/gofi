@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -21,24 +22,24 @@ func TestTracksBrowser(t *testing.T) {
 
 	files := &TracksBrowser{Browser: nil, Err: nil, Listing: BoardTracks(), Queries: nil, Total: TracksTotal}
 
-	page, err := files.Tracks(t.Context(), sources.ListQuery{Offset: 0, Limit: paging.DefaultPageSize})
+	page, err := files.Tracks(t.Context(), media.ListQuery{Offset: 0, Limit: paging.DefaultPageSize})
 	require.NoError(t, err)
 	require.Len(t, page.Items, paging.DefaultPageSize)
 	assert.Equal(t, "Reckoner", page.Items[TracksCursor].Title)
 	assert.Equal(t, TracksTotal, page.Total)
 
-	_, err = files.Tracks(t.Context(), sources.ListQuery{Offset: paging.DefaultPageSize, Limit: 10})
+	_, err = files.Tracks(t.Context(), media.ListQuery{Offset: paging.DefaultPageSize, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, []int{0, paging.DefaultPageSize}, files.Offsets())
 
 	files.Err = errBoard
-	_, err = files.Tracks(t.Context(), sources.ListQuery{Offset: 0, Limit: 1})
+	_, err = files.Tracks(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, errBoard)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = files.Tracks(ctx, sources.ListQuery{Offset: 0, Limit: 1})
+	_, err = files.Tracks(ctx, media.ListQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, context.Canceled)
 
 	st := TracksPlayback()

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -89,11 +90,11 @@ func TestGooglePlaylists(t *testing.T) {
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
-	first, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})
+	first, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 	assert.Equal(t, 122, first.Total)
 	require.Len(t, first.Items, 50)
-	assert.Equal(t, sources.Playlist{
+	assert.Equal(t, media.Playlist{
 		Source: testKey, Ref: LikedMusic, Title: "Liked Music", Owner: "nick", Count: 3, Duration: 0,
 	}, first.Items[0])
 	assert.Equal(t, "Liked Videos", first.Items[1].Title)
@@ -101,7 +102,7 @@ func TestGooglePlaylists(t *testing.T) {
 
 	calls := len(api.Calls())
 
-	rest, err := src.Playlists(ctx, sources.ListQuery{Offset: 50, Limit: 100})
+	rest, err := src.Playlists(ctx, media.ListQuery{Offset: 50, Limit: 100})
 	require.NoError(t, err)
 	assert.Len(t, rest.Items, 72)
 	assert.Equal(t, googletest.PlaylistID(119), rest.Items[71].Ref)
@@ -119,7 +120,7 @@ func TestGooglePlaylists(t *testing.T) {
 
 	api.Change(func(opts *googletest.Options) { opts.NoLikedMusic = true })
 
-	again, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 2})
+	again, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 121, again.Total, "LM shows only when the API has it")
 	assert.Equal(t, []string{LikedVideos, googletest.PlaylistID(0)}, refsOf(again.Items))
@@ -143,12 +144,12 @@ func TestGoogleTracks(t *testing.T) {
 	liked, err := src.PlaylistTracks(ctx, LikedMusic)
 	require.NoError(t, err)
 	require.Len(t, liked, 59, "the private video is left out")
-	assert.Equal(t, sources.Track{
+	assert.Equal(t, media.Track{
 		Source: testKey, Ref: googletest.VideoID(999, 1), Title: "Video 999-1", Artist: "Artist 999",
 		AlbumRef: googletest.VideoID(999, 1), Duration: 3*time.Minute + 5*time.Second,
 	}, liked[0])
 
-	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	_, err = src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 
 	own, err := src.PlaylistTracks(ctx, googletest.PlaylistID(1))
@@ -184,7 +185,7 @@ func TestGoogleSignedOut(t *testing.T) {
 	src := newGoogleSource(t, yt, api)
 	ctx := t.Context()
 
-	_, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	_, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, sources.ErrSignIn)
 	require.ErrorIs(t, err, google.ErrSignedOut)
 
@@ -196,7 +197,7 @@ func TestGoogleSignedOut(t *testing.T) {
 
 	disabled := googletest.New(t, &googletest.Options{Channel: "nick", Disabled: true})
 
-	_, err = newGoogleSource(t, yt, disabled).Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	_, err = newGoogleSource(t, yt, disabled).Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, google.ErrAPIDisabled)
 	require.NotErrorIs(t, err, sources.ErrSignIn)
 }
@@ -231,7 +232,7 @@ func TestGoogleGoneVideos(t *testing.T) {
 	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2, Items: 5, Gone: []string{gone}})
 	src := newGoogleSource(t, ytdlptest.New(t), api)
 
-	_, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 10})
+	_, err := src.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 
 	tracks, err := src.PlaylistTracks(t.Context(), googletest.PlaylistID(1))

@@ -3,7 +3,11 @@
 
 package sources
 
-import "context"
+import (
+	"context"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+)
 
 // Server is a library server gofi browses, searches and plays from live, whatever its kind,
 // such as a Navidrome, Jellyfin or Plex server. Every artist, album, playlist and track it lists
@@ -31,7 +35,7 @@ type Server interface {
 	// Returns:
 	//   - Results: the matches by kind, leaving out tracks the server cannot play.
 	//   - error: the failure to search.
-	Search(ctx context.Context, query string, limit int) (Results, error)
+	Search(ctx context.Context, query string, limit int) (media.Results, error)
 	// Source returns the playback source for the server's songs.
 	Source() Source
 }

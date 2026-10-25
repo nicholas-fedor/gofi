@@ -4,8 +4,8 @@
 package playlists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -19,7 +19,7 @@ import (
 // Favorites tells which tracks are favorites, which the playlist detail marks.
 type Favorites interface {
 	// Track reports whether a track is a favorite.
-	Track(track *sources.Track) bool
+	Track(track *media.Track) bool
 }
 
 // Look is what the Playlists panel draws with beside the playback state and its own state: which
@@ -29,7 +29,7 @@ type Look struct {
 	// Favorites tells which tracks of the detail are favorites.
 	Favorites Favorites
 	// Cover returns the cover of a grid's card, or nil while the placeholder shows.
-	Cover func(playlist *sources.Album) *artwork.Tile
+	Cover func(playlist *media.Album) *artwork.Tile
 	// DetailCover is the cover of the detail's playlist, or nil while the placeholder shows.
 	DetailCover *artwork.Tile
 	// Menus are the source and sort pickers of the listing's top border.
@@ -103,7 +103,7 @@ func drawList(
 
 	spec := albumsview.Panel(head(look, false), state.playlists, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	build := func(playlist *sources.Album) table.Row { return playlistRow(playlist, playing) }
+	build := func(playlist *media.Album) table.Row { return playlistRow(playlist, playing) }
 
 	tbl := table.Table{
 		Columns:   columnsOf(&inside, state.key),
@@ -138,7 +138,7 @@ func drawGrid(
 	first, count := state.grid.Span(area.Width, area.Height, state.list.Cursor, state.playlists.Bound())
 	spec := albumsview.Panel(head(look, true), state.playlists, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
-	build := func(playlist *sources.Album) table.Row { return cardRow(playlist, playing) }
+	build := func(playlist *media.Album) table.Row { return cardRow(playlist, playing) }
 
 	albumsview.DrawCards(cv, area, &inside, &albumsview.Cards{
 		Rows:   state.playlists,

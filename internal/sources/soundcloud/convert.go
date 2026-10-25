@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // The access levels SoundCloud gives a track.
@@ -40,8 +39,8 @@ var (
 //   - item: the track.
 //
 // Returns:
-//   - sources.Track: the track, whose ref and album ref are its URN.
-func (s *Source) trackOf(item *track) sources.Track {
+//   - media.Track: the track, whose ref and album ref are its URN.
+func (s *Source) trackOf(item *track) media.Track {
 	length := time.Duration(item.Duration) * time.Millisecond
 
 	artwork := item.ArtworkURL
@@ -51,7 +50,7 @@ func (s *Source) trackOf(item *track) sources.Track {
 
 	s.known.keep(item.URN, note{artwork: artwork, duration: length, access: availabilityOf(item.Access)})
 
-	return sources.Track{
+	return media.Track{
 		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, Album: "", AlbumRef: item.URN,
 		Genre: item.Genre, Format: media.Format{}, Gain: media.Gain{}, Year: item.ReleaseYear, Disc: 0,
 		Number: 0, Duration: length,
@@ -64,9 +63,9 @@ func (s *Source) trackOf(item *track) sources.Track {
 //   - items: the tracks.
 //
 // Returns:
-//   - []sources.Track: the tracks, in order, without those that have no URN.
-func (s *Source) tracksOf(items []track) []sources.Track {
-	tracks := make([]sources.Track, 0, len(items))
+//   - []media.Track: the tracks, in order, without those that have no URN.
+func (s *Source) tracksOf(items []track) []media.Track {
+	tracks := make([]media.Track, 0, len(items))
 
 	for i := range items {
 		if trackURN.MatchString(items[i].URN) {
@@ -83,11 +82,11 @@ func (s *Source) tracksOf(items []track) []sources.Track {
 //   - item: the playlist.
 //
 // Returns:
-//   - sources.Playlist: the playlist, whose ref is its URN.
-func (s *Source) playlistOf(item *playlist) sources.Playlist {
-	s.known.keep(item.URN, note{artwork: item.ArtworkURL, duration: 0, access: sources.Available})
+//   - media.Playlist: the playlist, whose ref is its URN.
+func (s *Source) playlistOf(item *playlist) media.Playlist {
+	s.known.keep(item.URN, note{artwork: item.ArtworkURL, duration: 0, access: media.Available})
 
-	return sources.Playlist{
+	return media.Playlist{
 		Source: s.key, Ref: item.URN, Title: item.Title, Owner: item.User.Username, Count: item.TrackCount,
 		Duration: time.Duration(item.Duration) * time.Millisecond,
 	}
@@ -99,16 +98,16 @@ func (s *Source) playlistOf(item *playlist) sources.Playlist {
 //   - access: the level the API gives, such as playable.
 //
 // Returns:
-//   - sources.Availability: [sources.PreviewOnly], [sources.Unavailable], or
-//     [sources.Available] for playable or a level SoundCloud does not name.
-func availabilityOf(access string) sources.Availability {
+//   - media.Availability: [media.PreviewOnly], [media.Unavailable], or
+//     [media.Available] for playable or a level SoundCloud does not name.
+func availabilityOf(access string) media.Availability {
 	switch access {
 	case accessPreview:
-		return sources.PreviewOnly
+		return media.PreviewOnly
 	case accessBlocked:
-		return sources.Unavailable
+		return media.Unavailable
 	default:
-		return sources.Available
+		return media.Available
 	}
 }
 

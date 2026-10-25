@@ -29,7 +29,7 @@ func TestLoadMarks(t *testing.T) {
 	r.favor(t, favorites.FromAlbum(&album))
 
 	angel := localTrack("Angel")
-	item := angel.Item()
+	item := playback.ItemOf(angel)
 	fav, err := favorites.FromItem(&item, favorites.KindTrack)
 	require.NoError(t, err)
 	r.favor(t, fav)
@@ -107,7 +107,7 @@ func TestPlaylistDetailMarkKeys(t *testing.T) {
 func TestQueueKeys(t *testing.T) {
 	t.Parallel()
 
-	angel := localTrack("Angel").Item()
+	angel := playback.ItemOf(localTrack("Angel"))
 	st := playback.State{Queue: []playback.Entry{
 		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
 	}}

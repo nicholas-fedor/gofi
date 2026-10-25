@@ -4,8 +4,8 @@
 package albumdetail
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -17,9 +17,9 @@ import (
 // Favorites reports which of the album and the tracks the album detail shows are favorites.
 type Favorites interface {
 	// Album reports whether an album is a favorite.
-	Album(album *sources.Album) bool
+	Album(album *media.Album) bool
 	// Track reports whether a track is a favorite.
-	Track(track *sources.Track) bool
+	Track(track *media.Track) bool
 }
 
 // Look is what the album detail draws with beside the playback state and its own state: which

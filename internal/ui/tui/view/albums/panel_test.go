@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -23,7 +23,7 @@ func TestPanel(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	win := paging.NewWindow[sources.Album](paging.DefaultPageSize)
+	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
 	deliver(win, 0, listingPage(designtest.RowsLoadingAlbums(), 0, designtest.RowsLoadingTotal))
 
 	menus := boardMenus(pal, "Navidrome", "Recently added", false)

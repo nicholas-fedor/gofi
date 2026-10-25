@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -73,7 +74,7 @@ func TestStatusErrors(t *testing.T) {
 	_, err = client.Info(ctx)
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, _, err = client.Albums(ctx, testUserID, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortAdded})
+	_, _, err = client.Albums(ctx, testUserID, media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortAdded})
 	require.ErrorIs(t, err, ErrNotFound)
 
 	_, err = client.Stream(ctx, testUserID, "s1", streamContainers)

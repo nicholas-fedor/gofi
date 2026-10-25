@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -61,7 +61,7 @@ func (l albumDetailSourceSet) Report(gen uint64, key string, err error) {
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks.
-func (m *Model) openAlbumDetail(album *sources.Album, src *roster.Source) tea.Cmd {
+func (m *Model) openAlbumDetail(album *media.Album, src *roster.Source) tea.Cmd {
 	m.view.detail = albumdetail.New(album, albumdetail.Deps{
 		Lineup: albumDetailSourceSet{set: m.lineup}, Ctrl: m.ctrl, Call: m.call, Log: &m.log,
 	})
@@ -101,16 +101,16 @@ func (vw *view) closeDetail() {
 // Playlists view.
 //
 // Returns:
-//   - sources.Album: the album.
+//   - media.Album: the album.
 //   - bool: whether a detail shows.
-func (vw *view) detailAlbum() (sources.Album, bool) {
+func (vw *view) detailAlbum() (media.Album, bool) {
 	switch {
 	case vw.tab == tabAlbums && vw.detail != nil:
 		return vw.detail.Album(), true
 	case vw.tab == tabPlaylists && vw.lists.Detailed():
 		return vw.lists.Opened()
 	default:
-		return sources.Album{}, false
+		return media.Album{}, false
 	}
 }
 

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestAlbumListSorts covers the getAlbumList2 list each album order asks for: the type, the
@@ -26,14 +26,14 @@ func TestAlbumListSorts(t *testing.T) {
 		// want are the list parameters the server sees.
 		want url.Values
 		// sort is the order asked for.
-		sort sources.AlbumSort
+		sort media.AlbumSort
 	}{
-		{sort: sources.SortAdded, want: url.Values{"type": {"newest"}}},
-		{sort: sources.SortName, want: url.Values{"type": {"alphabeticalByName"}}},
-		{sort: sources.SortArtist, want: url.Values{"type": {"alphabeticalByArtist"}}},
-		{sort: sources.SortYear, want: url.Values{"type": {"byYear"}, "fromYear": {"0"}, "toYear": {"9999"}}},
-		{sort: sources.SortPlays, want: url.Values{"type": {"frequent"}}},
-		{sort: sources.SortRandom, want: url.Values{"type": {"random"}}},
+		{sort: media.SortAdded, want: url.Values{"type": {"newest"}}},
+		{sort: media.SortName, want: url.Values{"type": {"alphabeticalByName"}}},
+		{sort: media.SortArtist, want: url.Values{"type": {"alphabeticalByArtist"}}},
+		{sort: media.SortYear, want: url.Values{"type": {"byYear"}, "fromYear": {"0"}, "toYear": {"9999"}}},
+		{sort: media.SortPlays, want: url.Values{"type": {"frequent"}}},
+		{sort: media.SortRandom, want: url.Values{"type": {"random"}}},
 	}
 
 	for _, tt := range tests {
@@ -73,8 +73,8 @@ func TestAlbumListUnknownSort(t *testing.T) {
 		writeJSON(w, pageOfOne)
 	})
 
-	albums, total, err := newClient(t, server, testPassword).AlbumList(t.Context(), sources.AlbumSort(99), 0, 5)
-	require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+	albums, total, err := newClient(t, server, testPassword).AlbumList(t.Context(), media.AlbumSort(99), 0, 5)
+	require.ErrorIs(t, err, media.ErrUnsupportedSort)
 	require.ErrorContains(t, err, "AlbumSort(99)")
 	assert.Nil(t, albums)
 	assert.Zero(t, total)
@@ -93,7 +93,7 @@ func TestAlbumPlayCount(t *testing.T) {
 		]}}}`)
 	})
 
-	albums, _, err := newClient(t, server, testPassword).AlbumList(t.Context(), sources.SortPlays, 0, 5)
+	albums, _, err := newClient(t, server, testPassword).AlbumList(t.Context(), media.SortPlays, 0, 5)
 	require.NoError(t, err)
 	require.Len(t, albums, 2)
 	assert.Equal(t, 42, albums[0].PlayCount)

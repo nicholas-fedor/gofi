@@ -6,7 +6,7 @@ package search
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Kind narrows a search to one kind of match.
@@ -27,9 +27,9 @@ type KindSearcher interface {
 	//   - limit: the most matches to return.
 	//
 	// Returns:
-	//   - sources.Results: the matches of kind.
+	//   - media.Results: the matches of kind.
 	//   - error: the failure to search.
-	SearchKind(ctx context.Context, query string, kind Kind, limit int) (sources.Results, error)
+	SearchKind(ctx context.Context, query string, kind Kind, limit int) (media.Results, error)
 }
 
 // narrowed is a [Searcher] that answers with one kind of match of another searcher.
@@ -65,17 +65,17 @@ var _ Searcher = narrowed{src: nil, kind: KindAll}
 //   - results: the matches of every kind.
 //
 // Returns:
-//   - sources.Results: the matches kept. Their slices are results' own.
-func (k Kind) Keep(results sources.Results) sources.Results {
+//   - media.Results: the matches kept. Their slices are results' own.
+func (k Kind) Keep(results media.Results) media.Results {
 	switch k {
 	case KindArtists:
-		return sources.Results{Artists: results.Artists, Albums: nil, Tracks: nil, Playlists: nil}
+		return media.Results{Artists: results.Artists, Albums: nil, Tracks: nil, Playlists: nil}
 	case KindAlbums:
-		return sources.Results{Artists: nil, Albums: results.Albums, Tracks: nil, Playlists: nil}
+		return media.Results{Artists: nil, Albums: results.Albums, Tracks: nil, Playlists: nil}
 	case KindTracks:
-		return sources.Results{Artists: nil, Albums: nil, Tracks: results.Tracks, Playlists: nil}
+		return media.Results{Artists: nil, Albums: nil, Tracks: results.Tracks, Playlists: nil}
 	case KindPlaylists:
-		return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: results.Playlists}
+		return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: results.Playlists}
 	case KindAll:
 		return results
 	default:
@@ -130,11 +130,11 @@ func Narrow(src Searcher, kind Kind) Searcher { //nolint:ireturn // The narrowed
 //   - limit: the most matches to return.
 //
 // Returns:
-//   - sources.Results: the matches of the kind, with the other kinds empty.
+//   - media.Results: the matches of the kind, with the other kinds empty.
 //   - error: the source's failure to search.
-func (n narrowed) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (n narrowed) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	var (
-		found sources.Results
+		found media.Results
 		err   error
 	)
 
@@ -145,7 +145,7 @@ func (n narrowed) Search(ctx context.Context, query string, limit int) (sources.
 	}
 
 	if err != nil {
-		return sources.Results{}, err //nolint:wrapcheck // The answer carries the source's own error.
+		return media.Results{}, err //nolint:wrapcheck // The answer carries the source's own error.
 	}
 
 	return n.kind.Keep(found), nil

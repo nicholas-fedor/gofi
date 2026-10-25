@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -104,12 +104,12 @@ func TestArtistsColumnNotes(t *testing.T) {
 func TestArtistsWindowLines(t *testing.T) {
 	t.Parallel()
 
-	line := func(artist *sources.Artist) columnLine {
+	line := func(artist *media.Artist) columnLine {
 		return columnLine{cells: []string{artist.Name}, gap: gapNone, playing: false, pending: false}
 	}
-	page := sources.Page[sources.Artist]{Items: designtest.ArtistsBoard().ArtistList[:paging.DefaultPageSize], Total: 250}
+	page := media.Page[media.Artist]{Items: designtest.ArtistsBoard().ArtistList[:paging.DefaultPageSize], Total: 250}
 
-	win := paging.NewWindow[sources.Artist](paging.DefaultPageSize)
+	win := paging.NewWindow[media.Artist](paging.DefaultPageSize)
 	win.Request(0)
 	win.Store(0, page)
 
@@ -127,7 +127,7 @@ func TestArtistsWindowLines(t *testing.T) {
 	assert.Equal(t, gapFailed, lines[1].gap)
 
 	assert.Empty(t, windowLines(win, 250, 3, line), "rows past the end stay blank")
-	assert.Equal(t, gapLoading, windowLines(paging.NewWindow[sources.Artist](0), 0, 3, line)[0].gap)
+	assert.Equal(t, gapLoading, windowLines(paging.NewWindow[media.Artist](0), 0, 3, line)[0].gap)
 }
 
 // TestArtistsStyle covers the style of each kind of value on each kind of line.

@@ -122,7 +122,7 @@ func TestModelSearchDebounce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m, _, fakes := searchModel(t)
 		fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(18*time.Millisecond, designtest.SearchResults(), nil)
-		fakes.searchers[jellyfinKey].Reply = designtest.AnswerWith(30*time.Millisecond, sources.Results{}, designtest.ErrHTTP500)
+		fakes.searchers[jellyfinKey].Reply = designtest.AnswerWith(30*time.Millisecond, media.Results{}, designtest.ErrHTTP500)
 		fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(41*time.Millisecond, designtest.NavidromeSearchResults(), nil)
 
 		send(m, keyRune('/'))
@@ -203,7 +203,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	m, ctrl, fakes := searchModel(t)
 
 	// Local finds two tracks only, so every kind of Navidrome's matches fits the panel.
-	found := sources.Results{Artists: nil, Albums: nil, Tracks: designtest.SearchResults().Tracks[:2]}
+	found := media.Results{Artists: nil, Albums: nil, Tracks: designtest.SearchResults().Tracks[:2]}
 	fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(0, found, nil)
 	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
 
@@ -213,7 +213,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
 
-	track := []playback.Item{designtest.SearchResults().Tracks[0].Item()}
+	track := []playback.Item{playback.ItemOf(designtest.SearchResults().Tracks[0])}
 	album := sources.QueueItems(navidrome.tracks)
 
 	mock.InOrder(
@@ -266,12 +266,12 @@ func TestSearchAskElsewhere(t *testing.T) {
 
 	m, _, _ := searchModel(t)
 
-	cmd, ok := m.searchAsk(searchview.AlbumAskMsg{Album: sources.Album{Source: "gone:9", Ref: "al-1"}})
+	cmd, ok := m.searchAsk(searchview.AlbumAskMsg{Album: media.Album{Source: "gone:9", Ref: "al-1"}})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 
 	cmd, ok = m.searchAsk(searchview.PlaylistAskMsg{
-		Playlist: sources.Playlist{Source: "gone:9", Ref: "PL1"}, Action: searchview.ActionQueue,
+		Playlist: media.Playlist{Source: "gone:9", Ref: "PL1"}, Action: searchview.ActionQueue,
 	})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
@@ -286,7 +286,7 @@ func TestFoundAction(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, _ := searchModel(t)
-	items := []playback.Item{designtest.SearchResults().Tracks[0].Item()}
+	items := []playback.Item{playback.ItemOf(designtest.SearchResults().Tracks[0])}
 
 	mock.InOrder(
 		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),

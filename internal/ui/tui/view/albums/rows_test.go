@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -36,25 +36,25 @@ func TestAlbumRows(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	failed := paging.NewWindow[sources.Album](paging.DefaultPageSize)
+	failed := paging.NewWindow[media.Album](paging.DefaultPageSize)
 	deliver(failed, 0, listingPage(designtest.BoardAlbums(), 0, designtest.AlbumsCount))
 	failPage(failed, 1)
 
-	ends := paging.NewWindow[sources.Album](paging.DefaultPageSize)
+	ends := paging.NewWindow[media.Album](paging.DefaultPageSize)
 	deliver(ends, 10, listingPage(designtest.BoardAlbums(), 10, designtest.AlbumsCount))
 
-	empty := paging.NewWindow[sources.Album](paging.DefaultPageSize)
-	deliver(empty, 0, sources.Page[sources.Album]{Items: nil, Total: 0})
+	empty := paging.NewWindow[media.Album](paging.DefaultPageSize)
+	deliver(empty, 0, media.Page[media.Album]{Items: nil, Total: 0})
 
 	// tests lists a window and the first visible row, with the text each row should start with.
 	tests := []struct {
-		win   *paging.Window[sources.Album]
+		win   *paging.Window[media.Album]
 		name  string
 		want  []string
 		first int
 	}{
 		{
-			name: "loading", win: paging.NewWindow[sources.Album](paging.DefaultPageSize), first: 0,
+			name: "loading", win: paging.NewWindow[media.Album](paging.DefaultPageSize), first: 0,
 			want: []string{"◐ loading albums from Local…"},
 		},
 		{
@@ -76,7 +76,7 @@ func TestAlbumRows(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			build := func(album *sources.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
+			build := func(album *media.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
 			ends := Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}
 			rows := Rows(tt.win, tt.first, 5, build, &ends, pal)
 
@@ -177,11 +177,11 @@ func TestRowsEnd(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	win := paging.NewWindow[sources.Album](paging.DefaultPageSize)
-	deliver(win, 0, sources.Page[sources.Album]{Items: designtest.BoardAlbums()[:2], Total: 2})
+	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
+	deliver(win, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:2], Total: 2})
 
 	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false}
-	build := func(album *sources.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
+	build := func(album *media.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
 	ends := Ends{Last: &last, Loading: "", Empty: emptyCopy}
 
 	rows := Rows(win, 0, 5, build, &ends, pal)

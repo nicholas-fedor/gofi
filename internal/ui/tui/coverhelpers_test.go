@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -130,7 +131,7 @@ func quadrants() *image.RGBA {
 //
 // Returns:
 //   - roster.Source: the source.
-func coverSource(t *testing.T, albums []sources.Album) roster.Source {
+func coverSource(t *testing.T, albums []media.Album) roster.Source {
 	t.Helper()
 
 	browser := &fakeBrowser{listing: albums, total: len(albums)}
@@ -148,16 +149,16 @@ func coverSource(t *testing.T, albums []sources.Album) roster.Source {
 //   - n: how many filler albums follow the first two.
 //
 // Returns:
-//   - []sources.Album: the albums.
-func coverAlbums(n int) []sources.Album {
-	albums := make([]sources.Album, 0, 2+n)
+//   - []media.Album: the albums.
+func coverAlbums(n int) []media.Album {
+	albums := make([]media.Album, 0, 2+n)
 	albums = append(albums,
-		sources.Album{Source: sources.LocalKey, Ref: coverRef, Title: "Mezzanine", Artist: "Massive Attack", Year: 1998},
-		sources.Album{Source: sources.LocalKey, Ref: bareRef, Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
+		media.Album{Source: sources.LocalKey, Ref: coverRef, Title: "Mezzanine", Artist: "Massive Attack", Year: 1998},
+		media.Album{Source: sources.LocalKey, Ref: bareRef, Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
 	)
 
 	for i := range n {
-		albums = append(albums, sources.Album{
+		albums = append(albums, media.Album{
 			Source: sources.LocalKey, Ref: "Filler\x1f" + strings.Repeat("x", i+1), Title: "Filler", Artist: "Filler",
 		})
 	}

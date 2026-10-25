@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
@@ -33,7 +34,7 @@ func TestSearcher(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = AnswerWith(time.Hour, sources.Results{}, nil)(ctx)
+	_, err = AnswerWith(time.Hour, media.Results{}, nil)(ctx)
 	require.ErrorIs(t, err, context.Canceled)
 
 	_, err = Hangs(ctx)

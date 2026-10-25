@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
@@ -102,7 +102,7 @@ func TestKeyRefusals(t *testing.T) {
 		t.Run(strconv.Quote(key), func(t *testing.T) {
 			t.Parallel()
 
-			_, _, err := server.Albums(t.Context(), key, sources.SortAdded, 0, 1)
+			_, _, err := server.Albums(t.Context(), key, media.SortAdded, 0, 1)
 			require.ErrorIs(t, err, ErrBadKey)
 
 			_, _, err = server.Artists(t.Context(), key, 0, 1)
@@ -138,7 +138,7 @@ func TestExpiredToken(t *testing.T) {
 		name string
 	}{
 		{name: "albums", call: func(ctx context.Context) error {
-			_, _, err := server.Albums(ctx, "3", sources.SortAdded, 0, 1)
+			_, _, err := server.Albums(ctx, "3", media.SortAdded, 0, 1)
 
 			return err
 		}},
@@ -189,7 +189,7 @@ func TestLibraryWithTransientToken(t *testing.T) {
 	transient, err := newFakeServer(t, fake).Transient(ctx)
 	require.NoError(t, err)
 
-	_, total, err := transient.Albums(ctx, "3", sources.SortAdded, 0, 1)
+	_, total, err := transient.Albums(ctx, "3", media.SortAdded, 0, 1)
 	require.NoError(t, err)
 	assert.Equal(t, 1, total)
 

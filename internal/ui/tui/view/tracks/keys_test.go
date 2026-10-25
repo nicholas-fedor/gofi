@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
@@ -73,7 +74,7 @@ func TestTrackKeys(t *testing.T) {
 func TestTrackBottomUnknownTotal(t *testing.T) {
 	t.Parallel()
 
-	state, browser, _ := shownTracks(t, 250, sources.TotalUnknown)
+	state, browser, _ := shownTracks(t, 250, media.TotalUnknown)
 
 	cmd, handled := press(state, "G")
 	require.True(t, handled)
@@ -111,7 +112,7 @@ func TestTrackPlay(t *testing.T) {
 
 			items := make([]playback.Item, 0, tt.last-tt.first+1)
 			for _, track := range browser.Listing[tt.first : tt.last+1] {
-				items = append(items, track.Item())
+				items = append(items, playback.ItemOf(track))
 			}
 
 			ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
@@ -133,7 +134,7 @@ func TestTrackAdd(t *testing.T) {
 	cmd, _ := press(state, "j")
 	require.Nil(t, cmd)
 
-	ctrl.EXPECT().Add(mock.Anything, []playback.Item{browser.Listing[1].Item()}).Return(nil).Once()
+	ctrl.EXPECT().Add(mock.Anything, []playback.Item{playback.ItemOf(browser.Listing[1])}).Return(nil).Once()
 
 	cmd, handled := press(state, "a")
 	require.True(t, handled)

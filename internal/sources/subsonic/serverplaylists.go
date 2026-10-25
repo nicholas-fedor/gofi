@@ -7,8 +7,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Playlists returns one page of the playlists the user may play, the user's own and the public
@@ -21,15 +20,15 @@ import (
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Playlist]: the playlists, each with its owner, song count and length
+//   - media.Page[media.Playlist]: the playlists, each with its owner, song count and length
 //     when the server sends them, and how many the list holds.
-//   - error: [sources.ErrBadListQuery], or the call failure.
+//   - error: [media.ErrBadListQuery], or the call failure.
 func (s *server) Playlists(
-	ctx context.Context, query sources.ListQuery,
-) (sources.Page[sources.Playlist], error) {
-	err := listing.CheckListQuery(query)
+	ctx context.Context, query media.ListQuery,
+) (media.Page[media.Playlist], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err
+		return media.Page[media.Playlist]{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -37,13 +36,13 @@ func (s *server) Playlists(
 
 	lists, err := s.client.Playlists(ctx)
 	if err != nil {
-		return sources.Page[sources.Playlist]{}, err
+		return media.Page[media.Playlist]{}, err
 	}
 
 	s.keepCovers(lists)
 
-	return sources.Page[sources.Playlist]{
-		Items: listing.Convert(listing.Window(lists, query.Offset, query.Limit), s.playlist), Total: len(lists),
+	return media.Page[media.Playlist]{
+		Items: media.Convert(media.Window(lists, query.Offset, query.Limit), s.playlist), Total: len(lists),
 	}, nil
 }
 
@@ -55,10 +54,10 @@ func (s *server) Playlists(
 //   - playlist: the playlist ID.
 //
 // Returns:
-//   - []sources.Track: the playable songs as tracks.
+//   - []media.Track: the playable songs as tracks.
 //   - error: [ErrNotFound] for a playlist the server does not have, or the call
 //     failure.
-func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources.Track, error) {
+func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
@@ -67,7 +66,7 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]sources
 		return nil, err
 	}
 
-	return listing.Playable(songs, s.track), nil
+	return media.Playable(songs, s.track), nil
 }
 
 // coverID returns the cover art ID of an album or a playlist: the one the last playlist listing
@@ -112,9 +111,9 @@ func (s *server) keepCovers(lists []Playlist) {
 //   - list: the playlist as the server describes it.
 //
 // Returns:
-//   - sources.Playlist: the playlist, whose Ref is its ID.
-func (s *server) playlist(list *Playlist) sources.Playlist {
-	return sources.Playlist{
+//   - media.Playlist: the playlist, whose Ref is its ID.
+func (s *server) playlist(list *Playlist) media.Playlist {
+	return media.Playlist{
 		Source: s.key, Ref: list.ID, Title: list.Name, Owner: list.Owner, Count: list.SongCount,
 		Duration: list.Length(),
 	}

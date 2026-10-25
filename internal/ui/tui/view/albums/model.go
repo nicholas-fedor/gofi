@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -26,12 +27,12 @@ type Source struct {
 	Name string
 	// Sorts are the orders the source lists albums in, in the sort menu's order, or none for
 	// recently added alone.
-	Sorts []sources.AlbumSort
+	Sorts []media.AlbumSort
 }
 
 // Artist is the artist whose albums the Albums view lists, on the active source.
 type Artist struct {
-	// Ref is the artist's Ref on the active source, for [sources.AlbumQuery], or "" while the view
+	// Ref is the artist's Ref on the active source, for [media.AlbumQuery], or "" while the view
 	// lists every album.
 	Ref string
 	// Name is the artist's display name, which the breadcrumb ends with.
@@ -94,7 +95,7 @@ type State struct {
 	deps Deps
 	// albums holds the albums that have loaded: the albums of the active source in the order in
 	// use, or the favorite albums alone, or the albums of one artist while the filter is set.
-	albums *paging.Window[sources.Album]
+	albums *paging.Window[media.Album]
 	// artist is the artist whose albums the view lists, or the zero filter for every album.
 	artist Artist
 	// source is the display name of the listed source, such as "Local".
@@ -125,7 +126,7 @@ type State struct {
 func New(deps Deps) *State {
 	return &State{
 		deps:   deps,
-		albums: paging.NewWindow[sources.Album](paging.DefaultPageSize),
+		albums: paging.NewWindow[media.Album](paging.DefaultPageSize),
 		artist: Artist{Ref: "", Name: ""},
 		source: "",
 		held:   "",
@@ -212,7 +213,7 @@ func (s *State) keep() {
 		return
 	}
 
-	index, ok := s.albums.Find(func(album *sources.Album) bool { return album.Ref == s.held })
+	index, ok := s.albums.Find(func(album *media.Album) bool { return album.Ref == s.held })
 	if !ok {
 		return
 	}

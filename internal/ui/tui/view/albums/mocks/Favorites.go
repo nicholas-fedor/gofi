@@ -8,7 +8,7 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -49,7 +49,7 @@ func (_m *MockFavorites) EXPECT() *MockFavorites_Expecter {
 }
 
 // Album provides a mock function for the type MockFavorites
-func (_mock *MockFavorites) Album(album *sources.Album) bool {
+func (_mock *MockFavorites) Album(album *media.Album) bool {
 	ret := _mock.Called(album)
 
 	if len(ret) == 0 {
@@ -57,7 +57,7 @@ func (_mock *MockFavorites) Album(album *sources.Album) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*sources.Album) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*media.Album) bool); ok {
 		r0 = returnFunc(album)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -71,16 +71,16 @@ type MockFavorites_Album_Call struct {
 }
 
 // Album is a helper method to define mock.On call
-//   - album *sources.Album
+//   - album *media.Album
 func (_e *MockFavorites_Expecter) Album(album any) *MockFavorites_Album_Call {
 	return &MockFavorites_Album_Call{Call: _e.mock.On("Album", album)}
 }
 
-func (_c *MockFavorites_Album_Call) Run(run func(album *sources.Album)) *MockFavorites_Album_Call {
+func (_c *MockFavorites_Album_Call) Run(run func(album *media.Album)) *MockFavorites_Album_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *sources.Album
+		var arg0 *media.Album
 		if args[0] != nil {
-			arg0 = args[0].(*sources.Album)
+			arg0 = args[0].(*media.Album)
 		}
 		run(
 			arg0,
@@ -94,7 +94,7 @@ func (_c *MockFavorites_Album_Call) Return(b bool) *MockFavorites_Album_Call {
 	return _c
 }
 
-func (_c *MockFavorites_Album_Call) RunAndReturn(run func(album *sources.Album) bool) *MockFavorites_Album_Call {
+func (_c *MockFavorites_Album_Call) RunAndReturn(run func(album *media.Album) bool) *MockFavorites_Album_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -59,7 +60,7 @@ type State struct {
 	// deps is what the detail loads under and drives.
 	deps Deps
 	// album is the album the detail shows.
-	album sources.Album
+	album media.Album
 	// list is the album's tracks and the cursor on them.
 	list List
 }
@@ -74,7 +75,7 @@ type State struct {
 //
 // Returns:
 //   - *State: the detail.
-func New(album *sources.Album, deps Deps) *State {
+func New(album *media.Album, deps Deps) *State {
 	return &State{
 		deps:  deps,
 		album: *album,
@@ -87,8 +88,8 @@ func New(album *sources.Album, deps Deps) *State {
 // Album returns the album the detail shows.
 //
 // Returns:
-//   - sources.Album: the album.
-func (s *State) Album() sources.Album {
+//   - media.Album: the album.
+func (s *State) Album() media.Album {
 	return s.album
 }
 
@@ -103,11 +104,11 @@ func (s *State) Cursor() int {
 // Focused returns the track under the cursor.
 //
 // Returns:
-//   - sources.Track: the track.
+//   - media.Track: the track.
 //   - bool: whether the cursor is on a loaded track.
-func (s *State) Focused() (sources.Track, bool) {
+func (s *State) Focused() (media.Track, bool) {
 	if s.list.Pos.Cursor >= len(s.list.Tracks) {
-		return sources.Track{}, false
+		return media.Track{}, false
 	}
 
 	return s.list.Tracks[s.list.Pos.Cursor], true
@@ -149,7 +150,7 @@ func (s *State) Resize(height int) {
 // Tracks returns the album's tracks that have loaded.
 //
 // Returns:
-//   - [iter.Seq][sources.Track]: the tracks, in disc and track order.
-func (s *State) Tracks() iter.Seq[sources.Track] {
+//   - [iter.Seq][media.Track]: the tracks, in disc and track order.
+func (s *State) Tracks() iter.Seq[media.Track] {
 	return slices.Values(s.list.Tracks)
 }

@@ -37,11 +37,11 @@ type fakePlaylists struct {
 	// listErr fails the playlist calls when set.
 	listErr error
 	// playlists holds the playlists, in the account's order.
-	playlists []sources.Playlist
+	playlists []media.Playlist
 	// videos are the videos PlaylistTracks returns for any playlist.
-	videos []sources.Track
+	videos []media.Track
 	// pages records the playlist queries, in order.
-	pages []sources.ListQuery
+	pages []media.ListQuery
 	// lists records the playlist refs PlaylistTracks was asked for, in order.
 	lists []string
 }
@@ -53,21 +53,21 @@ var _ sources.PlaylistBrowser = (*fakePlaylists)(nil)
 var errPlaylists = errors.New("fake: playlists unavailable")
 
 // Playlists records the query and returns its page of the playlists.
-func (f *fakePlaylists) Playlists(_ context.Context, q sources.ListQuery) (sources.Page[sources.Playlist], error) {
+func (f *fakePlaylists) Playlists(_ context.Context, q media.ListQuery) (media.Page[media.Playlist], error) {
 	f.pages = append(f.pages, q)
 
 	if f.listErr != nil {
-		return sources.Page[sources.Playlist]{}, f.listErr
+		return media.Page[media.Playlist]{}, f.listErr
 	}
 
 	first := min(q.Offset, len(f.playlists))
 	last := min(first+q.Limit, len(f.playlists))
 
-	return sources.Page[sources.Playlist]{Items: f.playlists[first:last], Total: len(f.playlists)}, nil
+	return media.Page[media.Playlist]{Items: f.playlists[first:last], Total: len(f.playlists)}, nil
 }
 
 // PlaylistTracks records the playlist and returns the videos.
-func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]sources.Track, error) {
+func (f *fakePlaylists) PlaylistTracks(_ context.Context, playlist string) ([]media.Track, error) {
 	f.lists = append(f.lists, playlist)
 
 	if f.listErr != nil {
@@ -124,7 +124,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...roster.Sou
 	files.listing = designtest.BoardAlbums()
 
 	srcs := append([]roster.Source{{
-		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: sources.LocalKey,
+		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: sources.LocalKey,
 		Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 	}}, more...)
 
@@ -147,9 +147,9 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...roster.Sou
 //   - roster.Source: the source.
 func youtubeLister(lister *fakePlaylists) roster.Source {
 	return roster.Source{
-		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube,
-		Sorts: []sources.AlbumSort{sources.SortAdded}, Status: accounts.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
+		Sorts: []media.AlbumSort{media.SortAdded}, Status: accounts.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
 }
 
@@ -165,7 +165,7 @@ func youtubeLister(lister *fakePlaylists) roster.Source {
 //   - roster.Source: the source.
 func playlistServer(key, name string, lister *fakePlaylists) roster.Source {
 	return roster.Source{
-		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
+		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
 		Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusConnected, InSearch: true,
 	}
 }
@@ -352,11 +352,11 @@ func ownEntries() []playback.Item {
 //
 // Returns:
 //   - []playback.Item: one item per track.
-func playlistItems(tracks []sources.Track, from media.Origin) []playback.Item {
+func playlistItems(tracks []media.Track, from media.Origin) []playback.Item {
 	items := make([]playback.Item, 0, len(tracks))
 
 	for i := range tracks {
-		item := tracks[i].Item()
+		item := playback.ItemOf(tracks[i])
 
 		item.From = from
 

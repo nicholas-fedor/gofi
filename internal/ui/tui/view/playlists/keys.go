@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -38,7 +38,7 @@ type AlbumAskMsg struct {
 // ArtistAskMsg asks the caller to open the albums of a favorite artist on its source.
 type ArtistAskMsg struct {
 	// Artist is the artist.
-	Artist sources.Artist
+	Artist media.Artist
 }
 
 // GridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
@@ -166,7 +166,7 @@ func openRow(row *Row) (tea.Cmd, bool) {
 	case row.Kind == favorites.KindAlbum:
 		return ask(AlbumAskMsg{Favorite: *row.Favorite}), true
 	case row.Kind == favorites.KindArtist:
-		return ask(ArtistAskMsg{Artist: sources.Artist{
+		return ask(ArtistAskMsg{Artist: media.Artist{
 			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,
 		}}), true
 	default:

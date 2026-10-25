@@ -15,13 +15,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
 )
 
 // server is a live source behind the cache. Its answers follow from each request alone, as
 // [pageOf] and [tracksOf] give them, so a test can tell what any call should return. It counts
-// the calls for each request, keyed by the [sources.AlbumQuery] of a page or the [albumKey] of
+// the calls for each request, keyed by the [media.AlbumQuery] of a page or the [albumKey] of
 // an album's tracks.
 type server struct {
 	// calls counts the calls by request.
@@ -63,9 +64,9 @@ func newServer() *server {
 //   - album: the Ref of the album.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: always nil.
-func (s *server) AlbumTracks(_ context.Context, album string) ([]sources.Track, error) {
+func (s *server) AlbumTracks(_ context.Context, album string) ([]media.Track, error) {
 	s.called(albumKey(album))
 
 	return tracksOf(album), nil
@@ -78,9 +79,9 @@ func (s *server) AlbumTracks(_ context.Context, album string) ([]sources.Track, 
 //   - q: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page.
+//   - media.Page[media.Album]: the page.
 //   - error: always nil.
-func (s *server) Albums(_ context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (s *server) Albums(_ context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
 	s.called(q)
 
 	return pageOf(q), nil
@@ -115,24 +116,24 @@ func (s *server) called(key any) {
 //   - q: the page.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page.
-func pageOf(q sources.AlbumQuery) sources.Page[sources.Album] {
+//   - media.Page[media.Album]: the page.
+func pageOf(q media.AlbumQuery) media.Page[media.Album] {
 	end := min(q.Offset+q.Limit, listingSize)
-	items := make([]sources.Album, 0, max(end-q.Offset, 0))
+	items := make([]media.Album, 0, max(end-q.Offset, 0))
 
 	order := ""
-	if q.Sort != sources.SortAdded {
+	if q.Sort != media.SortAdded {
 		order = " by " + q.Sort.String()
 	}
 
 	for n := q.Offset; n < end; n++ {
-		items = append(items, sources.Album{
+		items = append(items, media.Album{
 			Source: "srv", Ref: q.Artist + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n) + order,
 			Artist: q.Artist, Year: 2000 + n%25, Tracks: 10, Duration: 40 * time.Minute,
 		})
 	}
 
-	return sources.Page[sources.Album]{Items: items, Total: listingSize}
+	return media.Page[media.Album]{Items: items, Total: listingSize}
 }
 
 // tracksOf returns the server's two tracks of album.
@@ -141,9 +142,9 @@ func pageOf(q sources.AlbumQuery) sources.Page[sources.Album] {
 //   - album: the Ref of the album.
 //
 // Returns:
-//   - []sources.Track: the tracks.
-func tracksOf(album string) []sources.Track {
-	return []sources.Track{
+//   - []media.Track: the tracks.
+func tracksOf(album string) []media.Track {
+	return []media.Track{
 		{Source: "srv", Ref: album + "/1", Title: "One", Artist: "Band", Album: album, Year: 2000, Duration: time.Minute},
 		{Source: "srv", Ref: album + "/2", Title: "Two", Artist: "Band", Album: album, Year: 2000, Duration: time.Minute},
 	}
@@ -159,8 +160,8 @@ func tracksOf(album string) []sources.Track {
 //
 // Returns:
 //   - call: the call.
-func albumsCall(artist string, offset, limit int, sort sources.AlbumSort) call {
-	q := sources.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: sort}
+func albumsCall(artist string, offset, limit int, sort media.AlbumSort) call {
+	q := media.AlbumQuery{Artist: artist, Offset: offset, Limit: limit, Sort: sort}
 	run := func(ctx context.Context, b sources.Browser) (any, error) { return b.Albums(ctx, q) }
 
 	return call{key: q, want: pageOf(q), run: run}
@@ -201,11 +202,11 @@ func runAll(t *testing.T, b sources.Browser, calls ...call) {
 //   - got: the answer to change, a page of albums or a list of tracks.
 func scribble(got any) {
 	switch answer := got.(type) {
-	case sources.Page[sources.Album]:
+	case media.Page[media.Album]:
 		for i := range answer.Items {
 			answer.Items[i].Title = "scribbled"
 		}
-	case []sources.Track:
+	case []media.Track:
 		for i := range answer {
 			answer[i].Title = "scribbled"
 		}
@@ -223,10 +224,10 @@ func TestBrowserHitsAndMisses(t *testing.T) {
 
 	// page returns the call for a page of the most recently added albums, and all is the first.
 	page := func(artist string, offset, limit int) call {
-		return albumsCall(artist, offset, limit, sources.SortAdded)
+		return albumsCall(artist, offset, limit, media.SortAdded)
 	}
 	all := page("", 0, 100)
-	byName, random := albumsCall("", 0, 100, sources.SortName), albumsCall("", 0, 100, sources.SortRandom)
+	byName, random := albumsCall("", 0, 100, media.SortName), albumsCall("", 0, 100, media.SortRandom)
 
 	// tests lists the calls each case makes in order.
 	tests := []struct {
@@ -303,7 +304,7 @@ func TestBrowserTTL(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				srv := newServer()
 				cached := cache.New(srv, ttl, cache.DefaultSize)
-				calls := []call{albumsCall("", 0, 100, sources.SortAdded), tracksCall("al-1")}
+				calls := []call{albumsCall("", 0, 100, media.SortAdded), tracksCall("al-1")}
 
 				runAll(t, cached, calls...)
 
@@ -345,7 +346,7 @@ func TestBrowserRefresh(t *testing.T) {
 
 			srv := newServer()
 			cached := cache.New(srv, cache.DefaultTTL, cache.DefaultSize)
-			calls := []call{albumsCall("", 0, 100, sources.SortAdded), albumsCall("", 100, 100, sources.SortAdded), tracksCall("al-1")}
+			calls := []call{albumsCall("", 0, 100, media.SortAdded), albumsCall("", 100, 100, media.SortAdded), tracksCall("al-1")}
 
 			runAll(t, cached, calls...)
 
@@ -375,7 +376,7 @@ func TestBrowserCopies(t *testing.T) {
 		// call is the call made.
 		call call
 	}{
-		{name: "albums", call: albumsCall("", 0, 3, sources.SortAdded)},
+		{name: "albums", call: albumsCall("", 0, 3, media.SortAdded)},
 		{name: "album tracks", call: tracksCall("al-1")},
 	}
 

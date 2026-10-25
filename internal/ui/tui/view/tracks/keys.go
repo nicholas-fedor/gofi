@@ -69,7 +69,7 @@ func (s *State) add() tea.Cmd {
 		return nil
 	}
 
-	ctrl, items := s.deps.Ctrl, []playback.Item{track.Item()}
+	ctrl, items := s.deps.Ctrl, []playback.Item{playback.ItemOf(track)}
 
 	return s.deps.Call(func(ctx context.Context) error { return addAll(ctx, ctrl, items) })
 }
@@ -118,7 +118,7 @@ func (s *State) from(first, limit int) []playback.Item {
 			break
 		}
 
-		items = append(items, track.Item())
+		items = append(items, playback.ItemOf(track))
 	}
 
 	return items

@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -55,7 +55,7 @@ func LogIn(ctx context.Context, rawURL string, auth Auth, client *http.Client) (
 
 	// A server that will not count its albums still accepted the login, so the count is only
 	// left unknown.
-	_, total, err := server.AlbumList(pingCtx, sources.SortAdded, 0, 1)
+	_, total, err := server.AlbumList(pingCtx, media.SortAdded, 0, 1)
 	if err != nil {
 		total = TotalUnknown
 	}

@@ -1,13 +1,10 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package sources
+package media
 
 import (
 	"time"
-
-	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Artist is an artist a source lists.
@@ -29,7 +26,7 @@ type Album struct {
 	Added time.Time
 	// Source is the key of the source that lists the album, such as "local" or "navidrome:3".
 	Source string
-	// Ref identifies the album within its source, for [Browser.AlbumTracks]. It is opaque and
+	// Ref identifies the album within its source, for listing its tracks. It is opaque and
 	// never carries credentials.
 	Ref string
 	// Title is the album name.
@@ -48,7 +45,7 @@ type Album struct {
 
 // Track is a playable track a source lists.
 type Track struct {
-	// Source is the key the track's source is registered under in a [Registry], such as "local"
+	// Source is the key the track's source is registered under, such as "local"
 	// or "navidrome:3".
 	Source string
 	// Ref identifies the track within its source, for [Source.Open]. It is opaque and never
@@ -60,16 +57,16 @@ type Track struct {
 	Artist string
 	// Album is the album name, or "" when unknown.
 	Album string
-	// AlbumRef is the [Album.Ref] of the track's album in its source, which [ArtFetcher.Art]
-	// takes, or "" when unknown. It is opaque and never carries credentials.
+	// AlbumRef is the [Album.Ref] of the track's album in its source, which its cover art is
+	// fetched by, or "" when unknown. It is opaque and never carries credentials.
 	AlbumRef string
 	// Genre is the track's genre, or "" when unknown.
 	Genre string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
-	Format media.Format
+	Format Format
 	// Gain is the track's ReplayGain data, as its tags or its server give it, with the values
 	// they do not give flagged.
-	Gain media.Gain
+	Gain Gain
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Disc is the disc number, or 0 when unknown.
@@ -86,43 +83,10 @@ type Results struct {
 	Artists []Artist
 	// Albums are the albums that match.
 	Albums []Album
-	// Tracks are the playable tracks that match, with the ones an [AvailabilityChecker] cannot
-	// play in full beside them.
+	// Tracks are the playable tracks that match, with the ones their source cannot play in full
+	// beside them.
 	Tracks []Track
 	// Playlists are the playlists that match, from a source that has playlists, such as
 	// YouTube. Sources organized around albums leave it empty.
 	Playlists []Playlist
-}
-
-// Item returns the queue item that plays the track. It carries the source key and the ref for a
-// [Registry] to open, the album's ref that its cover art is fetched by, the ReplayGain data the
-// player applies, and the display metadata the player shows: the title, artist, album, format,
-// year, track number and length. A disc past the first says the album has several, so the item
-// keeps it, while disc 1 and an unknown disc leave it at 0. The disc's track count needs the
-// whole album, so it stays unknown.
-//
-// Returns:
-//   - playback.Item: the item.
-func (t Track) Item() playback.Item {
-	disc := 0
-	if t.Disc > 1 {
-		disc = t.Disc
-	}
-
-	return playback.Item{
-		Source:     t.Source,
-		Ref:        t.Ref,
-		Title:      t.Title,
-		Artist:     t.Artist,
-		Album:      t.Album,
-		AlbumRef:   t.AlbumRef,
-		From:       media.Origin{Source: "", Ref: ""},
-		Format:     t.Format,
-		Gain:       t.Gain,
-		Year:       t.Year,
-		Disc:       disc,
-		Number:     t.Number,
-		TrackCount: 0,
-		Duration:   t.Duration,
-	}
 }

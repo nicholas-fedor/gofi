@@ -3806,9 +3806,9 @@ linters:
       #     - encoding/*
       #     - github.com/pkg/*
       ignore-package-globs:
-        # The listing helpers' errors name the query they refuse, and the servers return them as
-        # their own.
-        - github.com/nicholas-fedor/gofi/internal/sources/listing
+        # The paging checks of internal/media name the query they refuse, and the servers return
+        # them as their own.
+        - github.com/nicholas-fedor/gofi/internal/media
         # The command output helpers' errors say the result could not be written, which is
         # all a command adds.
         - github.com/nicholas-fedor/gofi/internal/ui/cli/output

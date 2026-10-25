@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -35,7 +35,7 @@ func TestFavoritesKeys(t *testing.T) {
 	}{
 		{StationAskMsg{Ref: favs[3].Ref}, "a station plays", keymap.Enter, 3},
 		{AlbumAskMsg{Favorite: favs[1]}, "an album opens", keymap.Enter, 1},
-		{ArtistAskMsg{Artist: sources.Artist{
+		{ArtistAskMsg{Artist: media.Artist{
 			Source: designtest.ServerKey, Ref: favs[4].Ref, Name: "Massive Attack", Albums: 0,
 		}}, "an artist opens", keymap.Enter, 4},
 		{UnfavorAskMsg{Favorite: favs[0]}, "x unmarks", removeKey, 0},

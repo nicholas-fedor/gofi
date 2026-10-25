@@ -62,7 +62,7 @@ func TestServerFillStreams(t *testing.T) {
 
 	assert.Equal(t, plexAnalyzed, plexGain(&tracks[0]))
 	assert.Equal(t, listed, tracks[1].Media, "a track the server lacks keeps its listed files")
-	assert.Equal(t, plexAnalyzedSecond, plexGain(&tracks[2]), "listing.Convert track gets its own streams")
+	assert.Equal(t, plexAnalyzedSecond, plexGain(&tracks[2]), "each track gets its own streams")
 	assert.Equal(t, plexStreamed, plexFormat(&tracks[2]))
 	assert.Empty(t, tracks[3].Media)
 }

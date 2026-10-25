@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestArtURL covers asking for the artwork at 500 pixels whatever size the API's address names,
@@ -34,15 +34,15 @@ func TestArtURL(t *testing.T) {
 func TestAvailabilityOf(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, sources.Available, availabilityOf("playable"))
-	assert.Equal(t, sources.Available, availabilityOf(""))
-	assert.Equal(t, sources.PreviewOnly, availabilityOf("preview"))
-	assert.Equal(t, sources.Unavailable, availabilityOf("blocked"))
+	assert.Equal(t, media.Available, availabilityOf("playable"))
+	assert.Equal(t, media.Available, availabilityOf(""))
+	assert.Equal(t, media.PreviewOnly, availabilityOf("preview"))
+	assert.Equal(t, media.Unavailable, availabilityOf("blocked"))
 
-	assert.Empty(t, sources.Available.String())
-	assert.Equal(t, "preview only", sources.PreviewOnly.String())
-	assert.Equal(t, "unavailable", sources.Unavailable.String())
-	assert.Empty(t, sources.Availability(9).String())
+	assert.Empty(t, media.Available.String())
+	assert.Equal(t, "preview only", media.PreviewOnly.String())
+	assert.Equal(t, "unavailable", media.Unavailable.String())
+	assert.Empty(t, media.Availability(9).String())
 }
 
 // TestTracksOf covers a listing with an entry that is no track, which is left out.

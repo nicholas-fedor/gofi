@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -94,7 +95,7 @@ func detailFavoritesBoard(vw *view, board string) {
 	if board == "album-detail-120x36-add-to-playlist" {
 		vw.addTo = playlistsview.NewAddTo(nil, nil)
 		vw.addTo.Show(&playlistsview.ListedMsg{
-			Err: nil, Request: itemRequest(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()].Item()),
+			Err: nil, Request: itemRequest(playback.ItemOf(slices.Collect(vw.detail.Tracks())[vw.detail.Cursor()])),
 			Names: []string{"Late Night", "Road Trip 2026", "Sunday Morning", "Bristol Sound"},
 		})
 
@@ -138,7 +139,7 @@ func markArtistsBoard(vw *view) {
 //   - vw: the state whose marks to set.
 //   - tracks: the listing.
 //   - titles: the titles of the favorites.
-func markTracks(vw *view, tracks []sources.Track, titles ...string) {
+func markTracks(vw *view, tracks []media.Track, titles ...string) {
 	for i := range tracks {
 		if slices.Contains(titles, tracks[i].Title) {
 			vw.marks.Set(favorites.TrackKey(tracks[i].Source, tracks[i].Ref), true)
@@ -178,17 +179,17 @@ func boardToast(title, body string) toast.Stack {
 
 // boardFavoriteAlbums returns the local files' favorite albums as Favorites only lists them, newest
 // first, each with its track count and length.
-func boardFavoriteAlbums() []sources.Album {
+func boardFavoriteAlbums() []media.Album {
 	order := []string{
 		"In Rainbows", "Mezzanine", "Selected Ambient Works 85–92", "Music Has the Right to Children", "Blue Lines",
 		"Ágætis byrjun", "Vespertine", "Loveless", "Kind of Blue", "Dummy", "Moon Safari", "Untrue",
 	}
 
 	all := designtest.BoardAlbums()
-	albums := make([]sources.Album, 0, len(order))
+	albums := make([]media.Album, 0, len(order))
 
 	for _, title := range order {
-		at := slices.IndexFunc(all, func(album sources.Album) bool { return album.Title == title })
+		at := slices.IndexFunc(all, func(album media.Album) bool { return album.Title == title })
 		albums = append(albums, all[at])
 	}
 

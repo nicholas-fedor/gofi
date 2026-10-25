@@ -7,8 +7,8 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // Artists returns one page of the server's artists, cut from the whole index one getArtists
@@ -20,13 +20,13 @@ import (
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the artists, each with the album count the server sends,
+//   - media.Page[media.Artist]: the artists, each with the album count the server sends,
 //     and how many the index holds.
-//   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
-	err := listing.CheckListQuery(query)
+//   - error: [media.ErrBadListQuery], or the call failure.
+func (s *server) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err
+		return media.Page[media.Artist]{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -34,11 +34,11 @@ func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.
 
 	artists, err := s.client.Artists(ctx)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err
+		return media.Page[media.Artist]{}, err
 	}
 
-	return sources.Page[sources.Artist]{
-		Items: listing.Convert(listing.Window(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
+	return media.Page[media.Artist]{
+		Items: media.Convert(media.Window(artists, query.Offset, query.Limit), s.artist), Total: len(artists),
 	}, nil
 }
 
@@ -52,14 +52,14 @@ func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the playable songs as tracks, with [sources.TotalUnknown],
+//   - media.Page[media.Track]: the playable songs as tracks, with [media.TotalUnknown],
 //     because search3 does not count its matches.
-//   - error: [sources.ErrBadListQuery], [sources.ErrNoTrackListing] for a server without the OpenSubsonic
+//   - error: [media.ErrBadListQuery], [sources.ErrNoTrackListing] for a server without the OpenSubsonic
 //     extensions, or the ping or call failure.
-func (s *server) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
-	err := listing.CheckListQuery(query)
+func (s *server) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err
+		return media.Page[media.Track]{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -67,11 +67,11 @@ func (s *server) Tracks(ctx context.Context, query sources.ListQuery) (sources.P
 
 	open, err := s.listsTracks(ctx)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err
+		return media.Page[media.Track]{}, err
 	}
 
 	if !open {
-		return sources.Page[sources.Track]{}, sources.ErrNoTrackListing
+		return media.Page[media.Track]{}, sources.ErrNoTrackListing
 	}
 
 	return s.songs(ctx, query)
@@ -109,20 +109,20 @@ func (s *server) listsTracks(ctx context.Context) (bool, error) {
 //   - query: the page, already checked.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the playable songs as tracks, with [sources.TotalUnknown].
+//   - media.Page[media.Track]: the playable songs as tracks, with [media.TotalUnknown].
 //   - error: the call failure.
-func (s *server) songs(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
-	page := sources.Page[sources.Track]{Items: nil, Total: sources.TotalUnknown}
+func (s *server) songs(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
+	page := media.Page[media.Track]{Items: nil, Total: media.TotalUnknown}
 
 	for listed := 0; listed < query.Limit; {
 		want := min(query.Limit-listed, subsonicPage)
 
 		songs, err := s.client.Songs(ctx, query.Offset+listed, want)
 		if err != nil {
-			return sources.Page[sources.Track]{}, err
+			return media.Page[media.Track]{}, err
 		}
 
-		page.Items = append(page.Items, listing.Playable(songs, s.track)...)
+		page.Items = append(page.Items, media.Playable(songs, s.track)...)
 
 		listed += len(songs)
 

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -117,7 +118,7 @@ func (l *fakeLineup) Tallied(key string, total int) {
 }
 
 // Track reports whether the track's Ref is marked.
-func (f favoriteRefs) Track(track *sources.Track) bool {
+func (f favoriteRefs) Track(track *media.Track) bool {
 	return f[track.Ref]
 }
 

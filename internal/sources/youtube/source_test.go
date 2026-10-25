@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -103,13 +104,13 @@ func TestBrowse(t *testing.T) {
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--flat-playlist", Cat: fixturePath(t, "playlist.json")})
 	src := newTestSource(t, yt, nil)
 
-	albums, err := src.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortAdded})
+	albums, err := src.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortAdded})
 	require.NoError(t, err)
 	assert.Empty(t, albums.Items)
 	assert.Zero(t, albums.Total)
 
-	_, err = src.Albums(t.Context(), sources.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: sources.SortName})
-	require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+	_, err = src.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10, Sort: media.SortName})
+	require.ErrorIs(t, err, media.ErrUnsupportedSort)
 
 	var browser sources.Browser = src
 
@@ -119,7 +120,7 @@ func TestBrowse(t *testing.T) {
 	assert.False(t, listsArtists, "no source lists artists")
 	assert.False(t, listsTracks, "no source lists tracks")
 
-	lists, err := src.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 10})
+	lists, err := src.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Empty(t, lists.Items)
 

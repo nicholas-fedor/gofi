@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -131,11 +131,11 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 //   - query: the page to return. A limit of 0 or less returns every favorite from the offset.
 //
 // Returns:
-//   - sources.Page[Favorite]: the favorites, with how many of the kind there are as the total.
+//   - media.Page[Favorite]: the favorites, with how many of the kind there are as the total.
 //   - error: [ErrBadKind], or the query or check failure.
-func (l *Library) List(ctx context.Context, kind Kind, query sources.ListQuery) (sources.Page[Favorite], error) {
+func (l *Library) List(ctx context.Context, kind Kind, query media.ListQuery) (media.Page[Favorite], error) {
 	if kind < AnyKind || kind > KindStation {
-		return sources.Page[Favorite]{}, ErrBadKind
+		return media.Page[Favorite]{}, ErrBadKind
 	}
 
 	// AnyKind matches every row, as ?1 = 'any' holds for each.
@@ -145,7 +145,7 @@ func (l *Library) List(ctx context.Context, kind Kind, query sources.ListQuery) 
 
 	err := l.db.Read().QueryRowContext(ctx, `SELECT count(*) FROM favorites `+filter, kind.String()).Scan(&total)
 	if err != nil {
-		return sources.Page[Favorite]{}, fmt.Errorf("count favorites: %w", err)
+		return media.Page[Favorite]{}, fmt.Errorf("count favorites: %w", err)
 	}
 
 	limit := query.Limit
@@ -156,15 +156,15 @@ func (l *Library) List(ctx context.Context, kind Kind, query sources.ListQuery) 
 	found, err := l.read(ctx, filter+` ORDER BY added DESC, id DESC LIMIT ?2 OFFSET ?3`, kind.String(), limit,
 		max(query.Offset, 0))
 	if err != nil {
-		return sources.Page[Favorite]{}, err
+		return media.Page[Favorite]{}, err
 	}
 
 	err = l.mark(ctx, found)
 	if err != nil {
-		return sources.Page[Favorite]{}, err
+		return media.Page[Favorite]{}, err
 	}
 
-	return sources.Page[Favorite]{Items: found, Total: total}, nil
+	return media.Page[Favorite]{Items: found, Total: total}, nil
 }
 
 // Streams finds which of a set of radio streams are favorite stations. Each stream is found among

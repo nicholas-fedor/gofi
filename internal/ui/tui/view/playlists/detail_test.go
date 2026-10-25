@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -56,14 +55,14 @@ func builtinRig(t *testing.T, row int) *rig {
 
 // soundCloudAvailability reports the preview and the blocked track, as the SoundCloud source's
 // listings say of them.
-func soundCloudAvailability(_, ref string) sources.Availability {
+func soundCloudAvailability(_, ref string) media.Availability {
 	switch ref {
 	case previewRef:
-		return sources.PreviewOnly
+		return media.PreviewOnly
 	case blockedRef:
-		return sources.Unavailable
+		return media.Unavailable
 	default:
-		return sources.Available
+		return media.Available
 	}
 }
 
@@ -72,10 +71,10 @@ func soundCloudAvailability(_, ref string) sources.Availability {
 func soundCloudDetail(t *testing.T) *detail {
 	t.Helper()
 
-	likes := sources.Album{Source: designtest.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
+	likes := media.Album{Source: designtest.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
 	deps := Deps{Gone: soundCloudAvailability, Call: testCall(t)}
 	s := newDetail(&likes, &deps)
-	s.list.Tracks = []sources.Track{
+	s.list.Tracks = []media.Track{
 		{
 			Source: designtest.SoundCloudKey, Ref: previewRef, Title: "Teaser", Artist: "label",
 			Duration: designtest.MinSec(0, 30),
@@ -105,7 +104,7 @@ func TestDetailLoads(t *testing.T) {
 
 	var asked string
 
-	cmd := s.load(ctx, 2, func(ctx context.Context, ref string) ([]sources.Track, error) {
+	cmd := s.load(ctx, 2, func(ctx context.Context, ref string) ([]media.Track, error) {
 		asked = ref
 
 		return designtest.LikedTracks(), ctx.Err()

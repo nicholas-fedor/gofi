@@ -12,8 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -27,13 +28,13 @@ import (
 func TestSortName(t *testing.T) {
 	t.Parallel()
 
-	names := make([]string, 0, len(listing.AlbumSorts()))
-	for _, order := range listing.AlbumSorts() {
+	names := make([]string, 0, len(media.AlbumSorts()))
+	for _, order := range media.AlbumSorts() {
 		names = append(names, sortName(order))
 	}
 
 	assert.Equal(t, []string{"Recently added", "Name", "Artist", "Year", "Most played", "Random"}, names)
-	assert.Equal(t, "AlbumSort(99)", sortName(sources.AlbumSort(99)))
+	assert.Equal(t, "AlbumSort(99)", sortName(media.AlbumSort(99)))
 }
 
 // TestRandomSampleTotal covers the window holding a random listing: the empty page a later
@@ -47,9 +48,9 @@ func TestRandomSampleTotal(t *testing.T) {
 			t.Parallel()
 
 			win := paging.NewWindow[int](paging.DefaultPageSize)
-			pages := map[int]sources.Page[int]{
+			pages := map[int]media.Page[int]{
 				0: sourcePage(0, paging.DefaultPageSize, paging.DefaultPageSize),
-				1: {Items: []int{}, Total: sources.TotalUnknown},
+				1: {Items: []int{}, Total: media.TotalUnknown},
 			}
 
 			for _, index := range order {
@@ -141,7 +142,7 @@ func TestFavoritesOnlyTracks(t *testing.T) {
 
 	r := newListsRig(t)
 
-	item := localTrack("Angel").Item()
+	item := playback.ItemOf(localTrack("Angel"))
 	r.favor(t, favoriteTrackOf(t, &item))
 
 	r.key(t, "3")

@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
@@ -20,7 +20,7 @@ type Action int
 // source, which need not be the active one, and play them or add them to the queue.
 type AlbumAskMsg struct {
 	// Album is the album, whose Source and Ref load its tracks.
-	Album sources.Album
+	Album media.Album
 	// Action is what to do with its tracks.
 	Action Action
 }
@@ -30,7 +30,7 @@ type AlbumAskMsg struct {
 // queue.
 type PlaylistAskMsg struct {
 	// Playlist is the playlist, whose Source and Ref load its tracks.
-	Playlist sources.Playlist
+	Playlist media.Playlist
 	// Action is what to do with its tracks.
 	Action Action
 }
@@ -39,7 +39,7 @@ type PlaylistAskMsg struct {
 // kept, so the caller can show them again.
 type ArtistAskMsg struct {
 	// Artist is the artist, whose Source and Ref list their albums.
-	Artist sources.Artist
+	Artist media.Artist
 }
 
 // ClosedMsg tells the caller the view closed and ended its search, so the view under it can load

@@ -21,30 +21,30 @@ func TestText(t *testing.T) {
 	t.Parallel()
 
 	// short is a track shorter than a minute, whose length rounds up to one minute.
-	short := sources.Track{
+	short := media.Track{
 		Source: sources.LocalKey, Ref: "single/1", Title: "Intro", Artist: "", Album: "", Year: 0, Duration: 45 * time.Second,
 	}
 
 	// tests lists each album, its tracks once loaded, and the text it shows.
 	tests := []struct {
 		name   string
-		album  sources.Album
-		tracks []sources.Track
+		album  media.Album
+		tracks []media.Track
 		meta   string
 		footer string
 		loaded bool
 	}{
 		{"board", designtest.DetailAlbum(), designtest.DetailTracks(), "1998  ·  Trip hop  ·  11 tracks  ·  63 min", "11 tracks · 63:23", true},
-		{"unknown while loading", sources.Album{Source: sources.LocalKey, Ref: "x", Title: "X"}, nil, "", "", false},
+		{"unknown while loading", media.Album{Source: sources.LocalKey, Ref: "x", Title: "X"}, nil, "", "", false},
 		{
 			"summed once loaded",
-			sources.Album{Source: sources.LocalKey, Ref: "x", Title: "X", Year: 12},
-			[]sources.Track{short},
+			media.Album{Source: sources.LocalKey, Ref: "x", Title: "X", Year: 12},
+			[]media.Track{short},
 			"1 track  ·  1 min", "1 track · 0:45", true,
 		},
 		{
 			"empty album",
-			sources.Album{Source: sources.LocalKey, Ref: "x", Title: "X", Year: 2001},
+			media.Album{Source: sources.LocalKey, Ref: "x", Title: "X", Year: 2001},
 			nil,
 			"2001  ·  0 tracks", "0 tracks", true,
 		},
@@ -72,10 +72,10 @@ func TestSharedFormat(t *testing.T) {
 	mp3 := media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100}
 
 	// album builds the tracks of an album in the formats.
-	album := func(formats ...media.Format) []sources.Track {
-		tracks := make([]sources.Track, 0, len(formats))
+	album := func(formats ...media.Format) []media.Track {
+		tracks := make([]media.Track, 0, len(formats))
 		for _, encoding := range formats {
-			tracks = append(tracks, sources.Track{Format: encoding})
+			tracks = append(tracks, media.Track{Format: encoding})
 		}
 
 		return tracks

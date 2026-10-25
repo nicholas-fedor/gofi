@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -87,7 +87,7 @@ func TestPlaylistRows(t *testing.T) {
 	assert.Equal(t, []string{"Liked Videos", "nick", "1,287", "96:14:37"}, row.Cells)
 	assert.True(t, row.Playing)
 
-	unknown := sources.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
+	unknown := media.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix", Artist: ""}
 	assert.Equal(t, []string{"Mix", "", "", ""}, playlistRow(&unknown, &playing).Cells)
 	assert.False(t, playlistRow(&unknown, &playing).Playing)
 
@@ -96,7 +96,7 @@ func TestPlaylistRows(t *testing.T) {
 	assert.False(t, card.Playing)
 	assert.True(t, cardRow(&liked, &playing).Playing)
 
-	server := sources.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
+	server := media.Album{Source: designtest.ServerKey, Ref: "pl-1", Title: "Focus", Artist: "nick", Tracks: 64}
 	assert.Equal(t, "64 tracks", cardRow(&server, &playback.Item{}).Cells[2], "a server's playlist counts tracks")
 }
 
@@ -126,12 +126,12 @@ func TestCountsAndLengths(t *testing.T) {
 func TestSoundCloudRepostsRow(t *testing.T) {
 	t.Parallel()
 
-	reposts := AlbumOf(&sources.Playlist{
+	reposts := AlbumOf(&media.Playlist{
 		Source: designtest.SoundCloudKey, Ref: soundcloud.RepostsRef, Title: "Reposts", Owner: "nick",
 	})
 	assert.Equal(t, []string{"Reposts", "nick", "", ""}, playlistRow(&reposts, &playback.Item{}).Cells)
 
-	likes := AlbumOf(&sources.Playlist{
+	likes := AlbumOf(&media.Playlist{
 		Source: designtest.SoundCloudKey, Ref: soundcloud.LikesRef, Title: "Likes", Owner: "nick", Count: 286,
 	})
 	assert.Equal(t, []string{"Likes", "nick", "286", ""}, playlistRow(&likes, &playback.Item{}).Cells)

@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // countedBrowser is a browser whose albums report their size, and, when artists is set, whose
@@ -39,23 +41,23 @@ var (
 )
 
 // Albums reports the album count.
-func (b *countedBrowser) Albums(context.Context, AlbumQuery) (Page[Album], error) {
-	return Page[Album]{Items: nil, Total: b.albums}, b.fails("albums")
+func (b *countedBrowser) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{Items: nil, Total: b.albums}, b.fails("albums")
 }
 
 // AlbumTracks lists nothing.
-func (*countedBrowser) AlbumTracks(context.Context, string) ([]Track, error) {
+func (*countedBrowser) AlbumTracks(context.Context, string) ([]media.Track, error) {
 	return nil, nil
 }
 
 // Artists reports the artist count.
-func (b *countedBrowser) Artists(context.Context, ListQuery) (Page[Artist], error) {
-	return Page[Artist]{Items: nil, Total: b.artists}, b.fails("artists")
+func (b *countedBrowser) Artists(context.Context, media.ListQuery) (media.Page[media.Artist], error) {
+	return media.Page[media.Artist]{Items: nil, Total: b.artists}, b.fails("artists")
 }
 
 // Tracks reports the track count.
-func (b *countedBrowser) Tracks(context.Context, ListQuery) (Page[Track], error) {
-	return Page[Track]{Items: nil, Total: b.tracks}, b.fails("tracks")
+func (b *countedBrowser) Tracks(context.Context, media.ListQuery) (media.Page[media.Track], error) {
+	return media.Page[media.Track]{Items: nil, Total: b.tracks}, b.fails("tracks")
 }
 
 // fails returns err for the listing that fails.
@@ -68,12 +70,12 @@ func (b *countedBrowser) fails(listing string) error {
 }
 
 // Albums reports the album count.
-func (b albumsOnly) Albums(context.Context, AlbumQuery) (Page[Album], error) {
-	return Page[Album]{Items: nil, Total: b.albums}, nil
+func (b albumsOnly) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{Items: nil, Total: b.albums}, nil
 }
 
 // AlbumTracks lists nothing.
-func (albumsOnly) AlbumTracks(context.Context, string) ([]Track, error) {
+func (albumsOnly) AlbumTracks(context.Context, string) ([]media.Track, error) {
 	return nil, nil
 }
 
@@ -86,13 +88,13 @@ func TestCountListings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, Totals{Albums: 1046, Artists: 336, Tracks: 8412}, totals)
 
-	totals, err = CountListings(t.Context(), &countedBrowser{err: nil, failing: "", albums: 12, artists: 3, tracks: TotalUnknown})
+	totals, err = CountListings(t.Context(), &countedBrowser{err: nil, failing: "", albums: 12, artists: 3, tracks: media.TotalUnknown})
 	require.NoError(t, err)
-	assert.Equal(t, Totals{Albums: 12, Artists: 3, Tracks: TotalUnknown}, totals)
+	assert.Equal(t, Totals{Albums: 12, Artists: 3, Tracks: media.TotalUnknown}, totals)
 
 	totals, err = CountListings(t.Context(), albumsOnly{albums: 2})
 	require.NoError(t, err)
-	assert.Equal(t, Totals{Albums: 2, Artists: TotalUnknown, Tracks: TotalUnknown}, totals)
+	assert.Equal(t, Totals{Albums: 2, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}, totals)
 
 	for _, listing := range []string{"albums", "artists", "tracks"} {
 		_, err = CountListings(t.Context(), &countedBrowser{err: errCount, failing: listing, albums: 1, artists: 1, tracks: 1})

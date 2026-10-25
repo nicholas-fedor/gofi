@@ -11,6 +11,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -52,23 +53,23 @@ func (_m *MockServer) EXPECT() *MockServer_Expecter {
 }
 
 // AlbumTracks provides a mock function for the type MockServer
-func (_mock *MockServer) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (_mock *MockServer) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	ret := _mock.Called(ctx, album)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AlbumTracks")
 	}
 
-	var r0 []sources.Track
+	var r0 []media.Track
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]sources.Track, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]media.Track, error)); ok {
 		return returnFunc(ctx, album)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []sources.Track); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []media.Track); ok {
 		r0 = returnFunc(ctx, album)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]sources.Track)
+			r0 = ret.Get(0).([]media.Track)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
@@ -109,35 +110,35 @@ func (_c *MockServer_AlbumTracks_Call) Run(run func(ctx context.Context, album s
 	return _c
 }
 
-func (_c *MockServer_AlbumTracks_Call) Return(tracks []sources.Track, err error) *MockServer_AlbumTracks_Call {
+func (_c *MockServer_AlbumTracks_Call) Return(tracks []media.Track, err error) *MockServer_AlbumTracks_Call {
 	_c.Call.Return(tracks, err)
 	return _c
 }
 
-func (_c *MockServer_AlbumTracks_Call) RunAndReturn(run func(ctx context.Context, album string) ([]sources.Track, error)) *MockServer_AlbumTracks_Call {
+func (_c *MockServer_AlbumTracks_Call) RunAndReturn(run func(ctx context.Context, album string) ([]media.Track, error)) *MockServer_AlbumTracks_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Albums provides a mock function for the type MockServer
-func (_mock *MockServer) Albums(ctx context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (_mock *MockServer) Albums(ctx context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Albums")
 	}
 
-	var r0 sources.Page[sources.Album]
+	var r0 media.Page[media.Album]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.AlbumQuery) (sources.Page[sources.Album], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.AlbumQuery) (media.Page[media.Album], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.AlbumQuery) sources.Page[sources.Album]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.AlbumQuery) media.Page[media.Album]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
-		r0 = ret.Get(0).(sources.Page[sources.Album])
+		r0 = ret.Get(0).(media.Page[media.Album])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, sources.AlbumQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, media.AlbumQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -152,20 +153,20 @@ type MockServer_Albums_Call struct {
 
 // Albums is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q sources.AlbumQuery
+//   - q media.AlbumQuery
 func (_e *MockServer_Expecter) Albums(ctx any, q any) *MockServer_Albums_Call {
 	return &MockServer_Albums_Call{Call: _e.mock.On("Albums", ctx, q)}
 }
 
-func (_c *MockServer_Albums_Call) Run(run func(ctx context.Context, q sources.AlbumQuery)) *MockServer_Albums_Call {
+func (_c *MockServer_Albums_Call) Run(run func(ctx context.Context, q media.AlbumQuery)) *MockServer_Albums_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 sources.AlbumQuery
+		var arg1 media.AlbumQuery
 		if args[1] != nil {
-			arg1 = args[1].(sources.AlbumQuery)
+			arg1 = args[1].(media.AlbumQuery)
 		}
 		run(
 			arg0,
@@ -175,12 +176,12 @@ func (_c *MockServer_Albums_Call) Run(run func(ctx context.Context, q sources.Al
 	return _c
 }
 
-func (_c *MockServer_Albums_Call) Return(page sources.Page[sources.Album], err error) *MockServer_Albums_Call {
+func (_c *MockServer_Albums_Call) Return(page media.Page[media.Album], err error) *MockServer_Albums_Call {
 	_c.Call.Return(page, err)
 	return _c
 }
 
-func (_c *MockServer_Albums_Call) RunAndReturn(run func(ctx context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error)) *MockServer_Albums_Call {
+func (_c *MockServer_Albums_Call) RunAndReturn(run func(ctx context.Context, q media.AlbumQuery) (media.Page[media.Album], error)) *MockServer_Albums_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -491,22 +492,22 @@ func (_c *MockServer_ReportStopped_Call) RunAndReturn(run func(ctx context.Conte
 }
 
 // Search provides a mock function for the type MockServer
-func (_mock *MockServer) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (_mock *MockServer) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	ret := _mock.Called(ctx, query, limit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Search")
 	}
 
-	var r0 sources.Results
+	var r0 media.Results
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) (sources.Results, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) (media.Results, error)); ok {
 		return returnFunc(ctx, query, limit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) sources.Results); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, int) media.Results); ok {
 		r0 = returnFunc(ctx, query, limit)
 	} else {
-		r0 = ret.Get(0).(sources.Results)
+		r0 = ret.Get(0).(media.Results)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, int) error); ok {
 		r1 = returnFunc(ctx, query, limit)
@@ -552,12 +553,12 @@ func (_c *MockServer_Search_Call) Run(run func(ctx context.Context, query string
 	return _c
 }
 
-func (_c *MockServer_Search_Call) Return(results sources.Results, err error) *MockServer_Search_Call {
+func (_c *MockServer_Search_Call) Return(results media.Results, err error) *MockServer_Search_Call {
 	_c.Call.Return(results, err)
 	return _c
 }
 
-func (_c *MockServer_Search_Call) RunAndReturn(run func(ctx context.Context, query string, limit int) (sources.Results, error)) *MockServer_Search_Call {
+func (_c *MockServer_Search_Call) RunAndReturn(run func(ctx context.Context, query string, limit int) (media.Results, error)) *MockServer_Search_Call {
 	_c.Call.Return(run)
 	return _c
 }

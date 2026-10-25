@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // fakeKindSource is a scripted source that can be asked for one kind of match, and records the
@@ -25,19 +25,19 @@ type fakeKindSource struct {
 var _ KindSearcher = (*fakeKindSource)(nil)
 
 // SearchKind records the kind and answers with the scripted reply, as Search does.
-func (f *fakeKindSource) SearchKind(ctx context.Context, query string, kind Kind, limit int) (sources.Results, error) {
+func (f *fakeKindSource) SearchKind(ctx context.Context, query string, kind Kind, limit int) (media.Results, error) {
 	f.kinds = append(f.kinds, kind)
 
 	return f.Search(ctx, query, limit)
 }
 
 // everyKind returns matches of every kind, one of each.
-func everyKind() sources.Results {
-	return sources.Results{
-		Artists: []sources.Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},
-		Albums:  []sources.Album{{Source: "local", Ref: "b", Title: "Blue Lines", Artist: "Massive Attack"}},
-		Tracks:  []sources.Track{{Source: "local", Ref: "c", Title: "Safe from Harm", Album: "Blue Lines"}},
-		Playlists: []sources.Playlist{
+func everyKind() media.Results {
+	return media.Results{
+		Artists: []media.Artist{{Source: "local", Ref: "a", Name: "Massive Attack", Albums: 2}},
+		Albums:  []media.Album{{Source: "local", Ref: "b", Title: "Blue Lines", Artist: "Massive Attack"}},
+		Tracks:  []media.Track{{Source: "local", Ref: "c", Title: "Safe from Harm", Album: "Blue Lines"}},
+		Playlists: []media.Playlist{
 			{Source: "youtube:4", Ref: "PLd", Title: "Trip Hop Classics", Owner: "Trip Hop Nation", Count: 120},
 		},
 	}
@@ -66,12 +66,12 @@ func TestKindKeep(t *testing.T) {
 	tests := []struct {
 		name string
 		kind Kind
-		want sources.Results
+		want media.Results
 	}{
-		{name: "artists", kind: KindArtists, want: sources.Results{Artists: all.Artists}},
-		{name: "albums", kind: KindAlbums, want: sources.Results{Albums: all.Albums}},
-		{name: "tracks", kind: KindTracks, want: sources.Results{Tracks: all.Tracks}},
-		{name: "playlists", kind: KindPlaylists, want: sources.Results{Playlists: all.Playlists}},
+		{name: "artists", kind: KindArtists, want: media.Results{Artists: all.Artists}},
+		{name: "albums", kind: KindAlbums, want: media.Results{Albums: all.Albums}},
+		{name: "tracks", kind: KindTracks, want: media.Results{Tracks: all.Tracks}},
+		{name: "playlists", kind: KindPlaylists, want: media.Results{Playlists: all.Playlists}},
 		{name: "every kind", kind: KindAll, want: all},
 	}
 
@@ -90,7 +90,7 @@ func TestKindKeep(t *testing.T) {
 func TestNarrow(t *testing.T) {
 	t.Parallel()
 
-	reply := func(context.Context) (sources.Results, error) { return everyKind(), nil }
+	reply := func(context.Context) (media.Results, error) { return everyKind(), nil }
 
 	plain := &fakeSource{reply: reply}
 	assert.Same(t, plain, Narrow(plain, KindAll), "every kind asks the source itself")
@@ -98,28 +98,28 @@ func TestNarrow(t *testing.T) {
 	one := &fakeKindSource{reply: reply}
 	found, err := Narrow(one, KindAlbums).Search(t.Context(), "blue", 50)
 	require.NoError(t, err)
-	assert.Equal(t, sources.Results{Albums: everyKind().Albums}, found)
+	assert.Equal(t, media.Results{Albums: everyKind().Albums}, found)
 	assert.Equal(t, []Kind{KindAlbums}, one.kinds, "the source is asked for albums alone")
 	assert.Equal(t, 50, one.limit)
 
 	found, err = Narrow(plain, KindTracks).Search(t.Context(), "blue", 10)
 	require.NoError(t, err)
-	assert.Equal(t, sources.Results{Tracks: everyKind().Tracks}, found, "the answer keeps the tracks")
+	assert.Equal(t, media.Results{Tracks: everyKind().Tracks}, found, "the answer keeps the tracks")
 	assert.Equal(t, 1, plain.asked)
 
-	failing := &fakeSource{reply: func(context.Context) (sources.Results, error) {
+	failing := &fakeSource{reply: func(context.Context) (media.Results, error) {
 		return everyKind(), errServer
 	}}
 
 	found, err = Narrow(failing, KindArtists).Search(t.Context(), "blue", 10)
 	require.ErrorIs(t, err, errServer)
-	assert.Equal(t, sources.Results{}, found)
+	assert.Equal(t, media.Results{}, found)
 
 	found, err = Narrow(plain, KindPlaylists).Search(t.Context(), "blue", 10)
 	require.NoError(t, err)
-	assert.Equal(t, sources.Results{Playlists: everyKind().Playlists}, found, "the answer keeps the playlists")
+	assert.Equal(t, media.Results{Playlists: everyKind().Playlists}, found, "the answer keeps the playlists")
 
 	answer := Ask(t.Context(), Narrow(plain, KindArtists), "blue", 10, 0)
 	require.NoError(t, answer.Err)
-	assert.Equal(t, sources.Results{Artists: everyKind().Artists}, answer.Results, "Ask takes a narrowed source")
+	assert.Equal(t, media.Results{Artists: everyKind().Artists}, answer.Results, "Ask takes a narrowed source")
 }

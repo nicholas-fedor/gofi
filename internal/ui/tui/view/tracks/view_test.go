@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
@@ -54,7 +55,7 @@ func boardTrackView(t *testing.T) *State {
 
 	require.NotNil(t, openActive(state))
 	require.Nil(t, state.land(&pageMsg{
-		err: nil, key: sources.LocalKey, page: sources.Page[sources.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal},
+		err: nil, key: sources.LocalKey, page: media.Page[media.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal},
 		index: 0, gen: 1,
 	}), "the rows around the cursor have loaded")
 
@@ -267,7 +268,7 @@ func TestPanelOf(t *testing.T) {
 func TestTracksNotes(t *testing.T) {
 	t.Parallel()
 
-	page := sources.Page[sources.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: sources.TotalUnknown}
+	page := media.Page[media.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: media.TotalUnknown}
 
 	// tests lists the browser of the Navidrome server the view lists, or none for a source set
 	// that holds no source, the page that lands, the cursor, the panel rows to check and their
@@ -316,7 +317,7 @@ func TestTracksNotes(t *testing.T) {
 			name:    "no tracks",
 			browser: emptyTracks,
 			land: &pageMsg{
-				err: nil, key: designtest.ServerKey, page: sources.Page[sources.Track]{Items: nil, Total: 0}, index: 0, gen: 1,
+				err: nil, key: designtest.ServerKey, page: media.Page[media.Track]{Items: nil, Total: 0}, index: 0, gen: 1,
 			},
 			want: map[int]string{
 				0: "╭─ Tracks 0 ────────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",

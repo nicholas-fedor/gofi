@@ -212,7 +212,7 @@ func listedFavorite(row *actionRow) (favorites.Favorite, error) {
 
 		return favorites.FromStation(&station), nil
 	case favorites.KindTrack, favorites.AnyKind:
-		item := row.track.Item()
+		item := playback.ItemOf(row.track)
 
 		return favorites.FromItem(&item, favorites.KindTrack) //nolint:wrapcheck // The kinds' errors say what failed.
 	default:

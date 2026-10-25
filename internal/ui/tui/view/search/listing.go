@@ -6,15 +6,15 @@ package search
 import (
 	"iter"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Albums returns the albums the results hold, group by group.
 //
 // Returns:
-//   - [iter.Seq][sources.Album]: the albums.
-func (s *State) Albums() iter.Seq[sources.Album] {
-	return func(yield func(sources.Album) bool) {
+//   - [iter.Seq][media.Album]: the albums.
+func (s *State) Albums() iter.Seq[media.Album] {
+	return func(yield func(media.Album) bool) {
 		for i := range s.groups {
 			for _, album := range s.groups[i].results.Albums {
 				if !yield(album) {
@@ -40,12 +40,12 @@ func (s *State) Box() Box {
 // FocusedAlbum returns the album under the cursor, whose source Key and Ref load its tracks.
 //
 // Returns:
-//   - sources.Album: the album.
+//   - media.Album: the album.
 //   - bool: whether the cursor is on an album.
-func (s *State) FocusedAlbum() (sources.Album, bool) {
+func (s *State) FocusedAlbum() (media.Album, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindAlbum {
-		return sources.Album{}, false
+		return media.Album{}, false
 	}
 
 	return s.groups[line.group].results.Albums[line.index], true
@@ -55,12 +55,12 @@ func (s *State) FocusedAlbum() (sources.Album, bool) {
 // albums.
 //
 // Returns:
-//   - sources.Artist: the artist.
+//   - media.Artist: the artist.
 //   - bool: whether the cursor is on an artist.
-func (s *State) FocusedArtist() (sources.Artist, bool) {
+func (s *State) FocusedArtist() (media.Artist, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindArtist {
-		return sources.Artist{}, false
+		return media.Artist{}, false
 	}
 
 	return s.groups[line.group].results.Artists[line.index], true
@@ -69,12 +69,12 @@ func (s *State) FocusedArtist() (sources.Artist, bool) {
 // FocusedTrack returns the track under the cursor, to play or add.
 //
 // Returns:
-//   - sources.Track: the track.
+//   - media.Track: the track.
 //   - bool: whether the cursor is on a track.
-func (s *State) FocusedTrack() (sources.Track, bool) {
+func (s *State) FocusedTrack() (media.Track, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindTrack {
-		return sources.Track{}, false
+		return media.Track{}, false
 	}
 
 	return s.groups[line.group].results.Tracks[line.index], true
@@ -99,9 +99,9 @@ func (s *State) Showing() bool {
 // Tracks returns the tracks the results hold, group by group.
 //
 // Returns:
-//   - [iter.Seq][sources.Track]: the tracks.
-func (s *State) Tracks() iter.Seq[sources.Track] {
-	return func(yield func(sources.Track) bool) {
+//   - [iter.Seq][media.Track]: the tracks.
+func (s *State) Tracks() iter.Seq[media.Track] {
+	return func(yield func(media.Track) bool) {
 		for i := range s.groups {
 			for _, track := range s.groups[i].results.Tracks {
 				if !yield(track) {
@@ -125,12 +125,12 @@ func (s *State) Typing() bool {
 // videos.
 //
 // Returns:
-//   - sources.Playlist: the playlist.
+//   - media.Playlist: the playlist.
 //   - bool: whether the cursor is on a playlist.
-func (s *State) focusedPlaylist() (sources.Playlist, bool) {
+func (s *State) focusedPlaylist() (media.Playlist, bool) {
 	line, ok := s.selected()
 	if !ok || line.kind != kindPlaylist {
-		return sources.Playlist{}, false
+		return media.Playlist{}, false
 	}
 
 	return s.groups[line.group].results.Playlists[line.index], true

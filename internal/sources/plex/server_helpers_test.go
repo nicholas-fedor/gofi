@@ -249,12 +249,12 @@ func countingClient() (*http.Client, *counter) {
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the artists.
+//   - media.Page[media.Artist]: the artists.
 //   - error: [errNotListed] when the server does not list its artists, or the listing's failure.
-func listArtists(ctx context.Context, server sources.Server, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+func listArtists(ctx context.Context, server sources.Server, query media.ListQuery) (media.Page[media.Artist], error) {
 	artists, ok := server.(sources.ArtistBrowser)
 	if !ok {
-		return sources.Page[sources.Artist]{}, errNotListed
+		return media.Page[media.Artist]{}, errNotListed
 	}
 
 	return artists.Artists(ctx, query)
@@ -271,12 +271,12 @@ var errNotListed = errors.New("the server does not offer the listing")
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the tracks.
+//   - media.Page[media.Track]: the tracks.
 //   - error: [errNotListed] when the server does not list its tracks, or the listing's failure.
-func listTracks(ctx context.Context, server sources.Server, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func listTracks(ctx context.Context, server sources.Server, query media.ListQuery) (media.Page[media.Track], error) {
 	tracks, ok := server.(sources.TrackBrowser)
 	if !ok {
-		return sources.Page[sources.Track]{}, errNotListed
+		return media.Page[media.Track]{}, errNotListed
 	}
 
 	return tracks.Tracks(ctx, query)
@@ -290,15 +290,15 @@ func listTracks(ctx context.Context, server sources.Server, query sources.ListQu
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Playlist]: the playlists.
+//   - media.Page[media.Playlist]: the playlists.
 //   - error: [errNotListed] when the server does not list its playlists, or the listing's
 //     failure.
 func listPlaylists(
-	ctx context.Context, server sources.Server, query sources.ListQuery,
-) (sources.Page[sources.Playlist], error) {
+	ctx context.Context, server sources.Server, query media.ListQuery,
+) (media.Page[media.Playlist], error) {
 	lists, ok := server.(sources.PlaylistBrowser)
 	if !ok {
-		return sources.Page[sources.Playlist]{}, errNotListed
+		return media.Page[media.Playlist]{}, errNotListed
 	}
 
 	return lists.Playlists(ctx, query)
@@ -312,10 +312,10 @@ func listPlaylists(
 //   - playlist: the playlist's Ref.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: [errNotListed] when the server does not list its playlists, or the listing's
 //     failure.
-func playlistTracks(ctx context.Context, server sources.Server, playlist string) ([]sources.Track, error) {
+func playlistTracks(ctx context.Context, server sources.Server, playlist string) ([]media.Track, error) {
 	lists, ok := server.(sources.PlaylistBrowser)
 	if !ok {
 		return nil, errNotListed
@@ -352,7 +352,7 @@ func connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, c
 //
 // Returns:
 //   - []string: the refs, empty when there are no albums.
-func refs(albums []sources.Album) []string {
+func refs(albums []media.Album) []string {
 	out := make([]string, 0, len(albums))
 
 	for i := range albums {
@@ -369,7 +369,7 @@ func refs(albums []sources.Album) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no artists.
-func artistRefs(artists []sources.Artist) []string {
+func artistRefs(artists []media.Artist) []string {
 	out := make([]string, 0, len(artists))
 
 	for i := range artists {
@@ -386,7 +386,7 @@ func artistRefs(artists []sources.Artist) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no tracks.
-func trackRefs(tracks []sources.Track) []string {
+func trackRefs(tracks []media.Track) []string {
 	out := make([]string, 0, len(tracks))
 
 	for i := range tracks {

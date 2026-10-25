@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -57,7 +58,7 @@ func TestDrawArtistsTab(t *testing.T) {
 	area := layout.Rect{Col: layout.SidebarWidth, Row: fullTop, Width: layout.FullMinWidth - layout.SidebarWidth, Height: panelHeight(36)}
 	want := designtest.Region(t, "artists-120x36.txt", &area)
 	vw := designView(t, "artists-120x36")
-	item := designtest.MezzanineTracks()[5].Item()
+	item := playback.ItemOf(designtest.MezzanineTracks()[5])
 	st := playback.State{Queue: []playback.Entry{{ID: 1, Item: item}}, Current: 1, Status: playback.StatusPlaying}
 	pal := designtest.Palette(t)
 	panel := layout.Rect{Col: 0, Row: 0, Width: area.Width, Height: area.Height}
@@ -152,23 +153,23 @@ func TestArtistsAlbumOrder(t *testing.T) {
 	m.view.albums.Show()
 
 	// artistOrder chooses the order of one artist's albums on the Albums tab.
-	artistOrder := func(order sources.AlbumSort) {
+	artistOrder := func(order media.AlbumSort) {
 		m.view.albums.Filter(albumsview.Artist{Ref: "ar-1", Name: "ar-1"})
 		m.view.albums.SortBy(order)
 		m.view.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
 	}
 
-	artistOrder(sources.SortName)
+	artistOrder(media.SortName)
 	pressAndLoad(t, m, keyRune('1'))
 	pressAndLoad(t, m, keyCode(tea.KeyDown))
 	require.NotEmpty(t, files.AlbumQueries)
-	assert.Equal(t, sources.SortName, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
+	assert.Equal(t, media.SortName, files.AlbumQueries[len(files.AlbumQueries)-1].Sort)
 
 	// A new order starts a new generation, which lists the artists again.
-	artistOrder(sources.SortPlays)
+	artistOrder(media.SortPlays)
 	drain(t, m, m.openArtists())
 	pressAndLoad(t, m, keyCode(tea.KeyDown))
-	assert.Equal(t, sources.SortAdded, files.AlbumQueries[len(files.AlbumQueries)-1].Sort,
+	assert.Equal(t, media.SortAdded, files.AlbumQueries[len(files.AlbumQueries)-1].Sort,
 		"the local files keep no play counts")
 }
 

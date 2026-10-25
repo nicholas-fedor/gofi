@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -31,7 +32,7 @@ type RenameAskMsg struct {
 // deleted, which deletes it through [State.Delete].
 type DeleteAskMsg struct {
 	// Playlist is the playlist's row, whose track count and length the dialog names.
-	Playlist sources.Album
+	Playlist media.Album
 }
 
 // Keys of the editing of gofi's own playlists, from the keymap board.
@@ -178,10 +179,10 @@ func (s *State) editsList() bool {
 // ownRow returns the playlist of the user's under the cursor of the list of gofi's own lists.
 //
 // Returns:
-//   - sources.Album: the playlist's row.
+//   - media.Album: the playlist's row.
 //   - bool: whether the cursor is on one of the user's playlists, rather than on Favorites,
 //     Recently played or the row that creates a playlist.
-func (s *State) ownRow() (sources.Album, bool) {
+func (s *State) ownRow() (media.Album, bool) {
 	playlist, ok := s.playlists.Row(s.list.Cursor)
 
 	return playlist, ok && !gofi.BuiltIn(playlist.Ref)

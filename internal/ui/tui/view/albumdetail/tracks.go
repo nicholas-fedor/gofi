@@ -4,8 +4,8 @@
 package albumdetail
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -24,7 +24,7 @@ import (
 //
 // Returns:
 //   - table.Row: the row, marked when the item plays the track.
-func TrackRow(number string, track *sources.Track, playing *playback.Item) table.Row {
+func TrackRow(number string, track *media.Track, playing *playback.Item) table.Row {
 	return table.Row{
 		Cells:    []string{number, track.Title, format.Length(track.Duration)},
 		Note:     nil,
@@ -211,6 +211,6 @@ func cursorStyles(pal *style.Palette) table.Styles {
 //
 // Returns:
 //   - bool: whether the item comes from the track's source and has its Ref.
-func plays(item *playback.Item, track *sources.Track) bool {
+func plays(item *playback.Item, track *media.Track) bool {
 	return item.Ref != "" && item.Source == track.Source && item.Ref == track.Ref
 }

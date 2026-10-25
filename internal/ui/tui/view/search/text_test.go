@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -20,12 +20,12 @@ import (
 func TestSearchCounts(t *testing.T) {
 	t.Parallel()
 
-	group := func(name string, status groupStatus, found sources.Results) sourceGroup {
+	group := func(name string, status groupStatus, found media.Results) sourceGroup {
 		return sourceGroup{source: search.Participant{Key: name, Name: name}, results: found, status: status}
 	}
 
-	one := sources.Results{Tracks: []sources.Track{{Title: "Roygbiv"}}}
-	many := sources.Results{Tracks: make([]sources.Track, 1284)}
+	one := media.Results{Tracks: []media.Track{{Title: "Roygbiv"}}}
+	many := media.Results{Tracks: make([]media.Track, 1284)}
 
 	// tests lists each set of groups and the counts they give.
 	tests := []struct {
@@ -41,22 +41,22 @@ func TestSearchCounts(t *testing.T) {
 			name: "board",
 			groups: []sourceGroup{
 				group("Local", statusDone, designtest.SearchResults()),
-				group("Jellyfin", statusFailed, sources.Results{}),
-				group("Navidrome", statusSearching, sources.Results{}),
-				group("Plex", statusOut, sources.Results{}),
+				group("Jellyfin", statusFailed, media.Results{}),
+				group("Navidrome", statusSearching, media.Results{}),
+				group("Plex", statusOut, media.Results{}),
 			},
 			want: "43 results · 2 of 3 sources",
 		},
 		{
 			name: "timed out counts as finished",
 			groups: []sourceGroup{
-				group("Local", statusDone, one), group("Navidrome", statusTimedOut, sources.Results{}),
+				group("Local", statusDone, one), group("Navidrome", statusTimedOut, media.Results{}),
 			},
 			want: "1 result · 2 of 2 sources",
 		},
 		{
 			name:   "single source",
-			groups: []sourceGroup{group("Navidrome", statusSearching, sources.Results{})},
+			groups: []sourceGroup{group("Navidrome", statusSearching, media.Results{})},
 			want:   "0 results · 0 of 1 source",
 		},
 		{
@@ -84,7 +84,7 @@ func TestSearchCounts(t *testing.T) {
 func TestNothingFound(t *testing.T) {
 	t.Parallel()
 
-	answered := sourceGroup{err: nil, results: sources.Results{}, took: time.Millisecond, status: statusDone}
+	answered := sourceGroup{err: nil, results: media.Results{}, took: time.Millisecond, status: statusDone}
 	found := answered
 	found.results = designtest.SearchResults()
 	waiting := sourceGroup{status: statusSearching}
@@ -141,7 +141,7 @@ func TestSearchVideoText(t *testing.T) {
 	found := designtest.YouTubeSearchResults()
 	assert.Equal(t, 20, resultCount(&found))
 
-	video := sources.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
+	video := media.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
 	youtube := sourceGroup{source: search.Participant{Key: designtest.YouTubeKey, Name: "YouTube"}}
 	navidrome := sourceGroup{source: search.Participant{Key: "navidrome:1", Name: "Navidrome"}}
 

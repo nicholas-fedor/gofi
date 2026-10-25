@@ -23,7 +23,7 @@ type albumBrowser struct {
 	// err fails every call when set.
 	err error
 	// tracks are the album's tracks.
-	tracks []Track
+	tracks []media.Track
 	// refs records the albums AlbumTracks was asked for, in order.
 	refs []string
 }
@@ -43,8 +43,8 @@ var errAlbumRefused = errors.New("refused")
 // Returns:
 //   - Page[Album]: an empty page.
 //   - error: err.
-func (b *albumBrowser) Albums(context.Context, AlbumQuery) (Page[Album], error) {
-	return Page[Album]{Items: nil, Total: 0}, b.err
+func (b *albumBrowser) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{Items: nil, Total: 0}, b.err
 }
 
 // AlbumTracks records album and returns the tracks.
@@ -56,7 +56,7 @@ func (b *albumBrowser) Albums(context.Context, AlbumQuery) (Page[Album], error) 
 // Returns:
 //   - []Track: the tracks.
 //   - error: err.
-func (b *albumBrowser) AlbumTracks(_ context.Context, album string) ([]Track, error) {
+func (b *albumBrowser) AlbumTracks(_ context.Context, album string) ([]media.Track, error) {
 	b.refs = append(b.refs, album)
 
 	if b.err != nil {
@@ -73,7 +73,7 @@ func minSec(minutes, seconds int) time.Duration {
 
 // detailTracks returns the eleven tracks of Mezzanine the album detail board lists, from the
 // local files as 16-bit FLAC at 44.1 kHz.
-func detailTracks() []Track {
+func detailTracks() []media.Track {
 	// rows lists the board's track titles and lengths, in album order.
 	rows := []struct {
 		title  string
@@ -92,9 +92,9 @@ func detailTracks() []Track {
 		{"(Exchange)", minSec(4, 12)},
 	}
 
-	tracks := make([]Track, 0, len(rows))
+	tracks := make([]media.Track, 0, len(rows))
 	for i, row := range rows {
-		tracks = append(tracks, Track{
+		tracks = append(tracks, media.Track{
 			Source: LocalKey, Ref: fmt.Sprintf("mezzanine/%02d", i+1), Title: row.title, Artist: "Massive Attack",
 			Album: "Mezzanine", Genre: "Trip hop", Format: media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100},
 			Year: 1998, Disc: 1, Number: i + 1, Duration: row.length,
@@ -116,7 +116,7 @@ func TestQueueItems(t *testing.T) {
 	require.Len(t, items, len(tracks))
 
 	for i := range tracks {
-		want := tracks[i].Item()
+		want := playback.ItemOf(tracks[i])
 		want.TrackCount = len(tracks)
 
 		assert.Equal(t, want, items[i])
@@ -180,9 +180,9 @@ func TestQueueItemsPlaces(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			tracks := make([]Track, 0, len(tt.tracks))
+			tracks := make([]media.Track, 0, len(tt.tracks))
 			for _, track := range tt.tracks {
-				tracks = append(tracks, Track{Source: LocalKey, Ref: "r", Disc: track[0], Number: track[1]})
+				tracks = append(tracks, media.Track{Source: LocalKey, Ref: "r", Disc: track[0], Number: track[1]})
 			}
 
 			got := make([]place, 0, len(tracks))
@@ -200,7 +200,7 @@ func TestQueueItemsPlaces(t *testing.T) {
 func TestAlbumItems(t *testing.T) {
 	t.Parallel()
 
-	browser := &albumBrowser{err: nil, refs: nil, tracks: []Track{
+	browser := &albumBrowser{err: nil, refs: nil, tracks: []media.Track{
 		{
 			Source: "navidrome:3", Ref: "t1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
 			Duration: minSec(6, 19),

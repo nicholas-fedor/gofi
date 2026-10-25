@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestServerBrowseFailures covers a call failing partway through: a library that cannot be
@@ -37,7 +37,7 @@ func TestServerBrowseFailures(t *testing.T) {
 		{
 			name: "second library", refused: plexSecond, want: "list albums",
 			call: func(ctx context.Context, server *server) error {
-				_, err := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
+				_, err := server.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 
 				return err
 			},
@@ -45,7 +45,7 @@ func TestServerBrowseFailures(t *testing.T) {
 		{
 			name: "libraries", refused: plexSections, want: plexSections,
 			call: func(ctx context.Context, server *server) error {
-				_, err := server.Albums(ctx, sources.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
+				_, err := server.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 5})
 
 				return err
 			},
@@ -105,7 +105,7 @@ func TestServerAlbumTracks(t *testing.T) {
 
 	tracks, err := server.AlbumTracks(ctx, "321")
 	require.NoError(t, err)
-	assert.Equal(t, []sources.Track{
+	assert.Equal(t, []media.Track{
 		{
 			Source: plexKey, Ref: "/library/parts/332/1/file.flac", Title: "Track 3-1-1", Artist: "Artist 3-0",
 			Album: "Album 3-1", AlbumRef: "321", Format: plexStreamed, Gain: plexAnalyzed, Year: 1998, Disc: 1,
@@ -120,7 +120,7 @@ func TestServerAlbumTracks(t *testing.T) {
 	assert.Equal(t, 1, count.calls("/library/metadata/321/children"))
 	assert.Equal(t, 1, count.calls("/library/metadata/332,333"), "one lookup fills in every track's streams")
 
-	item := tracks[0].Item()
+	item := playback.ItemOf(tracks[0])
 
 	stream, err := server.Source().Open(ctx, item.Ref)
 	require.NoError(t, err)
@@ -176,7 +176,7 @@ func TestServerSearch(t *testing.T) {
 		// batch is the path of the call that fetches the tracks' files, or "" for none.
 		batch string
 		// want are the matches.
-		want sources.Results
+		want media.Results
 		// limit is the most matches of each kind.
 		limit int
 		// searches is how many hubs searches should be sent.
@@ -184,13 +184,13 @@ func TestServerSearch(t *testing.T) {
 	}{
 		{
 			name: "every kind", query: "3-0", limit: 5, searches: 1, batch: "/library/metadata/330,331",
-			want: sources.Results{
-				Artists: []sources.Artist{{Source: plexKey, Ref: "310", Name: "Artist 3-0", Albums: 0}},
-				Albums: []sources.Album{{
+			want: media.Results{
+				Artists: []media.Artist{{Source: plexKey, Ref: "310", Name: "Artist 3-0", Albums: 0}},
+				Albums: []media.Album{{
 					Source: plexKey, Ref: "320", Title: "Album 3-0", Artist: "Artist 3-0", Genre: "Trip Hop",
 					Added: time.Unix(1_700_000_000, 0), Year: 1998, Tracks: 2, Duration: 2 * time.Minute,
 				}},
-				Tracks: []sources.Track{
+				Tracks: []media.Track{
 					{
 						Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
 						Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
@@ -209,9 +209,9 @@ func TestServerSearch(t *testing.T) {
 		},
 		{
 			name: "limit", query: "track", limit: 1, searches: 1, batch: "/library/metadata/330",
-			want: sources.Results{
-				Artists: []sources.Artist{}, Albums: []sources.Album{},
-				Tracks: []sources.Track{{
+			want: media.Results{
+				Artists: []media.Artist{}, Albums: []media.Album{},
+				Tracks: []media.Track{{
 					Source: plexKey, Ref: "/library/parts/330/1/file.flac", Title: "Track 3-0-1",
 					Artist: "Artist 3-0", Album: "Album 3-0", AlbumRef: "320", Format: plexStreamed, Gain: plexAnalyzed,
 					Year: 1998, Disc: 1,
@@ -221,21 +221,21 @@ func TestServerSearch(t *testing.T) {
 		},
 		{
 			name: "no tracks", query: "artist", limit: 5, searches: 1,
-			want: sources.Results{
-				Artists: []sources.Artist{
+			want: media.Results{
+				Artists: []media.Artist{
 					{Source: plexKey, Ref: "310", Name: "Artist 3-0", Albums: 0},
 					{Source: plexKey, Ref: "311", Name: "Artist 3-1", Albums: 0},
 					{Source: plexKey, Ref: "410", Name: "Artist 4-0", Albums: 0},
 				},
-				Albums: []sources.Album{}, Tracks: []sources.Track{},
+				Albums: []media.Album{}, Tracks: []media.Track{},
 			},
 		},
 		{
 			name: "no match", query: "zebra", limit: 5, searches: 1,
-			want: sources.Results{Artists: []sources.Artist{}, Albums: []sources.Album{}, Tracks: []sources.Track{}},
+			want: media.Results{Artists: []media.Artist{}, Albums: []media.Album{}, Tracks: []media.Track{}},
 		},
-		{name: "blank query", query: "  ", limit: 5, want: sources.Results{}},
-		{name: "no limit", query: "3-0", limit: 0, want: sources.Results{}},
+		{name: "blank query", query: "  ", limit: 5, want: media.Results{}},
+		{name: "no limit", query: "3-0", limit: 0, want: media.Results{}},
 	}
 
 	for _, tt := range tests {

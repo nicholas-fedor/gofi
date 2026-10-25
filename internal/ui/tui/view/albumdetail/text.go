@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
@@ -29,7 +28,7 @@ const MetaSeparator = "  ·  "
 // Returns:
 //   - int: the track count, or -1 when unknown.
 //   - [time.Duration]: the length, or 0 when unknown.
-func Totals(album *sources.Album, list *List) (int, time.Duration) {
+func Totals(album *media.Album, list *List) (int, time.Duration) {
 	count := -1
 
 	switch {
@@ -61,7 +60,7 @@ func Totals(album *sources.Album, list *List) (int, time.Duration) {
 // Returns:
 //   - media.Format: the shared format without a bitrate, or the zero format when there are
 //     no tracks.
-func SharedFormat(tracks []sources.Track) media.Format {
+func SharedFormat(tracks []media.Track) media.Format {
 	if len(tracks) == 0 {
 		return media.Format{}
 	}
@@ -97,7 +96,7 @@ func SharedFormat(tracks []sources.Track) media.Format {
 //
 // Returns:
 //   - string: the known parts, or "" when neither is known.
-func footer(album *sources.Album, list *List) string {
+func footer(album *media.Album, list *List) string {
 	count, length := Totals(album, list)
 
 	total := ""
@@ -117,7 +116,7 @@ func footer(album *sources.Album, list *List) string {
 //
 // Returns:
 //   - string: the known parts, joined by MetaSeparator.
-func meta(album *sources.Album, list *List) string {
+func meta(album *media.Album, list *List) string {
 	count, length := Totals(album, list)
 	parts := []string{format.Year(album.Year), album.Genre, trackCount(count), minutes(length)}
 

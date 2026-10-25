@@ -108,7 +108,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	assert.Equal(t, tabPlaylists, m.view.tab)
 	assert.Empty(t, lister.queries, "the Playlists view asks for no albums")
-	assert.Equal(t, []sources.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.pages)
+	assert.Equal(t, []media.ListQuery{{Offset: 0, Limit: paging.DefaultPageSize}}, lister.pages)
 
 	frame := plainFrame(m)
 	rows := splitFrame(m)

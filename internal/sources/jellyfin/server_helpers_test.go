@@ -581,7 +581,7 @@ func fakeCover(id string) []byte {
 //
 // Returns:
 //   - []string: the refs, empty when there are no albums.
-func refs(albums []sources.Album) []string {
+func refs(albums []media.Album) []string {
 	out := make([]string, 0, len(albums))
 
 	for i := range albums {
@@ -598,7 +598,7 @@ func refs(albums []sources.Album) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no artists.
-func artistRefs(artists []sources.Artist) []string {
+func artistRefs(artists []media.Artist) []string {
 	out := make([]string, 0, len(artists))
 
 	for i := range artists {
@@ -615,7 +615,7 @@ func artistRefs(artists []sources.Artist) []string {
 //
 // Returns:
 //   - []string: the refs, empty when there are no tracks.
-func trackRefs(tracks []sources.Track) []string {
+func trackRefs(tracks []media.Track) []string {
 	out := make([]string, 0, len(tracks))
 
 	for i := range tracks {

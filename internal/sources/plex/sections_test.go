@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
@@ -30,7 +30,7 @@ type sectionCall = func(server *MediaServer, ctx context.Context, sectionKey str
 func sectionCalls() map[string]sectionCall {
 	return map[string]sectionCall{
 		"albums": func(server *MediaServer, ctx context.Context, sectionKey string, start, size int) ([]Metadata, int, error) {
-			return server.Albums(ctx, sectionKey, sources.SortAdded, start, size)
+			return server.Albums(ctx, sectionKey, media.SortAdded, start, size)
 		},
 		"artists": (*MediaServer).Artists, "tracks": (*MediaServer).AllTracks,
 	}
@@ -47,17 +47,17 @@ func TestAlbumSorts(t *testing.T) {
 		// want is the sort parameter.
 		want string
 		// sort is the order asked for.
-		sort sources.AlbumSort
+		sort media.AlbumSort
 	}{
-		{sort: sources.SortAdded, want: "addedAt:desc"},
-		{sort: sources.SortName, want: "titleSort"},
+		{sort: media.SortAdded, want: "addedAt:desc"},
+		{sort: media.SortName, want: "titleSort"},
 		{
-			sort: sources.SortArtist,
+			sort: media.SortArtist,
 			want: "artist.titleSort,album.titleSort,album.index,album.id,album.originallyAvailableAt",
 		},
-		{sort: sources.SortYear, want: "year,titleSort"},
-		{sort: sources.SortPlays, want: "viewCount:desc"},
-		{sort: sources.SortRandom, want: "random"},
+		{sort: media.SortYear, want: "year,titleSort"},
+		{sort: media.SortPlays, want: "viewCount:desc"},
+		{sort: media.SortRandom, want: "random"},
 	}
 
 	for _, tt := range tests {
@@ -81,8 +81,8 @@ func TestAlbumSorts(t *testing.T) {
 	t.Run("unknown order", func(t *testing.T) {
 		t.Parallel()
 
-		albums, total, err := refusingServer(t).Albums(t.Context(), "12", sources.AlbumSort(99), 0, 20)
-		require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+		albums, total, err := refusingServer(t).Albums(t.Context(), "12", media.AlbumSort(99), 0, 20)
+		require.ErrorIs(t, err, media.ErrUnsupportedSort)
 		assert.Nil(t, albums)
 		assert.Zero(t, total)
 	})
@@ -96,12 +96,12 @@ func TestAlbumSortsFake(t *testing.T) {
 
 	server := newFakeServer(t, plextest.New(t, 0, [2]int{4, 0}))
 
-	played, _, err := server.Albums(t.Context(), "3", sources.SortPlays, 0, 10)
+	played, _, err := server.Albums(t.Context(), "3", media.SortPlays, 0, 10)
 	require.NoError(t, err)
 	require.Equal(t, []string{"322", "321", "320", "323"}, keysOf(played))
 	assert.Equal(t, []int{2, 1, 0}, []int{played[0].ViewCount, played[1].ViewCount, played[2].ViewCount})
 
-	shuffled, total, err := server.Albums(t.Context(), "3", sources.SortRandom, 0, 10)
+	shuffled, total, err := server.Albums(t.Context(), "3", media.SortRandom, 0, 10)
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{"320", "321", "322", "323"}, keysOf(shuffled))
 	assert.Equal(t, 4, total)
@@ -210,7 +210,7 @@ func TestSectionPageQuery(t *testing.T) {
 func TestAlbumFields(t *testing.T) {
 	t.Parallel()
 
-	albums, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Albums(t.Context(), "3", sources.SortAdded, 0, 1)
+	albums, _, err := newFakeServer(t, plextest.New(t, 0, [2]int{1, 0})).Albums(t.Context(), "3", media.SortAdded, 0, 1)
 	require.NoError(t, err)
 	require.Len(t, albums, 1)
 

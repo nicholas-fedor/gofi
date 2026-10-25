@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -216,7 +217,7 @@ func (s *State) fetch(pages []int) tea.Cmd {
 
 	cmds := make([]tea.Cmd, 0, len(pages))
 	for _, index := range pages {
-		query := sources.ListQuery{Offset: index * size, Limit: size}
+		query := media.ListQuery{Offset: index * size, Limit: size}
 
 		cmds = append(cmds, askPlaylists(ctx, gen, src.Lists, src.Key, index, query))
 	}

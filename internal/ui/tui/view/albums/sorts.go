@@ -6,7 +6,7 @@ package albums
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // ListFavorites lists the active source's favorite albums alone, from the top in a new
@@ -36,7 +36,7 @@ func (s *State) ListFavorites() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the first pages in the new order, or nil when the order in use
 //     stays the same.
-func (s *State) SortBy(chosen sources.AlbumSort) tea.Cmd {
+func (s *State) SortBy(chosen media.AlbumSort) tea.Cmd {
 	before, favored := s.order.inUse(s.artist), s.listsFavorites()
 
 	if s.artist.Ref != "" {

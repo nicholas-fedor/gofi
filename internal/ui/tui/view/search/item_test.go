@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/search/mocks"
@@ -28,20 +28,20 @@ const (
 )
 
 // previewGone reports the preview as held back and every other track as playing in full.
-func previewGone(_, ref string) sources.Availability {
+func previewGone(_, ref string) media.Availability {
 	if ref == previewRef {
-		return sources.PreviewOnly
+		return media.PreviewOnly
 	}
 
-	return sources.Available
+	return media.Available
 }
 
 // heldState returns a search of SoundCloud that found the preview and then a track that plays,
 // checked with gone, and with the controller and its calls deps gives.
-func heldState(t *testing.T, gone func(key, ref string) sources.Availability, deps Deps) *State {
+func heldState(t *testing.T, gone func(key, ref string) media.Availability, deps Deps) *State {
 	t.Helper()
 
-	found := sources.Results{Tracks: []sources.Track{
+	found := media.Results{Tracks: []media.Track{
 		{Source: soundcloudKey, Ref: previewRef, Title: "Teaser"},
 		{Source: soundcloudKey, Ref: playsRef, Title: "Night Drive"},
 	}}
@@ -71,7 +71,7 @@ func TestSearchCursorSkipsHeldBack(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "Night Drive", track.Title, "the cursor starts past the preview")
 
-	s.deps.Gone = func(string, string) sources.Availability { return sources.Unavailable }
+	s.deps.Gone = func(string, string) media.Availability { return media.Unavailable }
 
 	track, ok = s.FocusedTrack()
 	require.True(t, ok)
@@ -102,21 +102,21 @@ func TestSearchEnterHeldBack(t *testing.T) {
 func TestHeldBackText(t *testing.T) {
 	t.Parallel()
 
-	track := sources.Track{Source: soundcloudKey, Ref: previewRef, Duration: designtest.MinSec(5, 29)}
+	track := media.Track{Source: soundcloudKey, Ref: previewRef, Duration: designtest.MinSec(5, 29)}
 
-	length, label, held := heldBackText(&track, sources.Available)
+	length, label, held := heldBackText(&track, media.Available)
 	assert.Equal(t, "5:29", length)
 	assert.Empty(t, label)
 	assert.False(t, held)
 
-	length, label, held = heldBackText(&track, sources.PreviewOnly)
+	length, label, held = heldBackText(&track, media.PreviewOnly)
 	assert.Equal(t, "5:29", length)
-	assert.Equal(t, sources.PreviewOnly.String(), label)
+	assert.Equal(t, media.PreviewOnly.String(), label)
 	assert.True(t, held)
 
-	video := sources.Track{Source: designtest.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
+	video := media.Track{Source: designtest.YouTubeKey, Ref: "v1", Duration: designtest.MinSec(5, 29)}
 
-	length, label, held = heldBackText(&video, sources.Unavailable)
+	length, label, held = heldBackText(&video, media.Unavailable)
 	assert.Equal(t, table.Unavailable, length)
 	assert.Empty(t, label)
 	assert.True(t, held)

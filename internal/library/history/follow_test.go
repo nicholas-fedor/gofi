@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // errSubscribe is a subscription that fails.
@@ -98,7 +98,7 @@ func TestFollowLog(t *testing.T) {
 	close(ctrl.states)
 	<-done
 
-	page, err := NewLog(db).List(t.Context(), sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := NewLog(db).List(t.Context(), media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Angel", page.Items[0].Title)

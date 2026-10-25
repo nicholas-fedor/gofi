@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Searcher finds the artists, albums and tracks of one source that match a query. It stays
@@ -26,9 +26,9 @@ type Searcher interface {
 	//   - limit: the most artists, the most albums and the most tracks to return.
 	//
 	// Returns:
-	//   - sources.Results: the matches by kind.
+	//   - media.Results: the matches by kind.
 	//   - error: the failure to search.
-	Search(ctx context.Context, query string, limit int) (sources.Results, error)
+	Search(ctx context.Context, query string, limit int) (media.Results, error)
 }
 
 // Answer is one source's reply to a search.
@@ -38,7 +38,7 @@ type Answer struct {
 	// ended first. Any other error is the source's own.
 	Err error
 	// Results are the matches by kind. They are empty when Err is set.
-	Results sources.Results
+	Results media.Results
 	// Took is how long the source took to answer, or 0 when it was not asked.
 	Took time.Duration
 }
@@ -70,11 +70,11 @@ var ErrTimedOut = errors.New("search timed out")
 //   - Answer: the matches or the failure, and how long the source took.
 func Ask(ctx context.Context, src Searcher, query string, limit int, timeout time.Duration) Answer {
 	if strings.TrimSpace(query) == "" || limit <= 0 {
-		return Answer{Err: nil, Results: sources.Results{}, Took: 0}
+		return Answer{Err: nil, Results: media.Results{}, Took: 0}
 	}
 
 	if ctx.Err() != nil {
-		return Answer{Err: stopped(ctx), Results: sources.Results{}, Took: 0}
+		return Answer{Err: stopped(ctx), Results: media.Results{}, Took: 0}
 	}
 
 	if timeout <= 0 {
@@ -94,7 +94,7 @@ func Ask(ctx context.Context, src Searcher, query string, limit int, timeout tim
 
 	err = answerError(callCtx, timedOut, err)
 	if err != nil {
-		return Answer{Err: err, Results: sources.Results{}, Took: took}
+		return Answer{Err: err, Results: media.Results{}, Took: took}
 	}
 
 	return Answer{Err: nil, Results: results, Took: took}

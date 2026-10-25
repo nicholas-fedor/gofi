@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -27,7 +28,7 @@ import (
 // artistsPlaying returns the playback state of the Artists board: Dissolved Girl playing from
 // the local files.
 func artistsPlaying() playback.State {
-	item := designtest.MezzanineTracks()[5].Item()
+	item := playback.ItemOf(designtest.MezzanineTracks()[5])
 
 	return playback.State{
 		Queue:    []playback.Entry{{ID: 1, Item: item}},
@@ -69,22 +70,22 @@ const (
 )
 
 // Album reports no favorite.
-func (noFavorites) Album(*sources.Album) bool { return false }
+func (noFavorites) Album(*media.Album) bool { return false }
 
 // Artist reports no favorite.
-func (noFavorites) Artist(*sources.Artist) bool { return false }
+func (noFavorites) Artist(*media.Artist) bool { return false }
 
 // Track reports no favorite.
-func (noFavorites) Track(*sources.Track) bool { return false }
+func (noFavorites) Track(*media.Track) bool { return false }
 
 // Album reports whether the album's Ref is a favorite.
-func (f favoriteRefs) Album(album *sources.Album) bool { return f[album.Ref] }
+func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
 
 // Artist reports whether the artist's Ref is a favorite.
-func (f favoriteRefs) Artist(artist *sources.Artist) bool { return f[artist.Ref] }
+func (f favoriteRefs) Artist(artist *media.Artist) bool { return f[artist.Ref] }
 
 // Track reports whether the track's Ref is a favorite.
-func (f favoriteRefs) Track(track *sources.Track) bool { return f[track.Ref] }
+func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
 
 // boardMenus returns the source picker the caller draws in the board's top border: the local
 // files, named in the wide panel.
@@ -346,7 +347,7 @@ func TestArtistsTrackLine(t *testing.T) {
 	t.Parallel()
 
 	track := designtest.MezzanineTracks()[5]
-	playing := track.Item()
+	playing := playback.ItemOf(track)
 
 	line := trackLine("6", &track, &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, line.cells)
@@ -371,10 +372,10 @@ func TestArtistsTracksDiscNumbers(t *testing.T) {
 
 	s, _, _ := artistsBoardState(t)
 
-	tracks := make([]sources.Track, 0, 6)
+	tracks := make([]media.Track, 0, 6)
 	for disc := 1; disc <= 2; disc++ {
 		for number := 1; number <= 3; number++ {
-			tracks = append(tracks, sources.Track{
+			tracks = append(tracks, media.Track{
 				Source: sources.LocalKey, Ref: fmt.Sprintf("d%dt%d", disc, number), Title: fmt.Sprintf("Part %d", number),
 				Disc: disc, Number: number, Duration: 3 * time.Minute,
 			})

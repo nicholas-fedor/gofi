@@ -187,8 +187,8 @@ func soundcloudLineup() []menuEntry {
 // lengths.
 //
 // Returns:
-//   - []sources.Playlist: the playlists.
-func soundcloudPlaylistRows() []sources.Playlist {
+//   - []media.Playlist: the playlists.
+func soundcloudPlaylistRows() []media.Playlist {
 	// playlists lists the board's rows with their track counts and lengths.
 	playlists := []struct {
 		ref, title, owner string
@@ -203,10 +203,10 @@ func soundcloudPlaylistRows() []sources.Playlist {
 		{"soundcloud:playlists:804", "Ambient Mornings", "Field Notes", designtest.HMS(1, 22, 9), 18},
 	}
 
-	rows := make([]sources.Playlist, 0, len(playlists))
+	rows := make([]media.Playlist, 0, len(playlists))
 
 	for _, each := range playlists {
-		rows = append(rows, sources.Playlist{
+		rows = append(rows, media.Playlist{
 			Source: boardSoundCloudKey, Ref: each.ref, Title: each.title, Owner: each.owner, Count: each.tracks,
 			Duration: each.length,
 		})
@@ -247,11 +247,11 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	members := append(designtest.IdleSearchMembers(t), search.Participant{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
+		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
 		Key:      boardSoundCloudKey, Name: soundcloud.Name, InSearch: true,
 	})
 
-	teardrop := sources.Results{Tracks: []sources.Track{{
+	teardrop := media.Results{Tracks: []media.Track{{
 		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: designtest.MinSec(5, 29),
 	}}}
@@ -279,8 +279,8 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 // by their uploaders, and ten playlists, of which the board shows the first five.
 //
 // Returns:
-//   - sources.Results: the matches.
-func soundcloudResults() sources.Results {
+//   - media.Results: the matches.
+func soundcloudResults() media.Results {
 	// tracks lists the tracks in SoundCloud's order.
 	tracks := []struct {
 		title, uploader string
@@ -315,17 +315,17 @@ func soundcloudResults() sources.Results {
 		{"Piano Covers", "Keys & Covers", 21},
 	}
 
-	found := sources.Results{}
+	found := media.Results{}
 
 	for i, each := range tracks {
-		found.Tracks = append(found.Tracks, sources.Track{
+		found.Tracks = append(found.Tracks, media.Track{
 			Source: boardSoundCloudKey, Ref: fmt.Sprintf("soundcloud:tracks:%d", 901+i), Title: each.title,
 			Artist: each.uploader, Duration: each.length,
 		})
 	}
 
 	for i, each := range playlists {
-		found.Playlists = append(found.Playlists, sources.Playlist{
+		found.Playlists = append(found.Playlists, media.Playlist{
 			Source: boardSoundCloudKey, Ref: fmt.Sprintf("soundcloud:playlists:%d", 811+i), Title: each.title,
 			Owner: each.owner, Count: each.tracks,
 		})
@@ -342,15 +342,15 @@ func soundcloudResults() sources.Results {
 //   - ref: the track.
 //
 // Returns:
-//   - sources.Availability: the track's availability.
-func boardAvailability(_, ref string) sources.Availability {
+//   - media.Availability: the track's availability.
+func boardAvailability(_, ref string) media.Availability {
 	switch ref {
 	case boardPreviewRef:
-		return sources.PreviewOnly
+		return media.PreviewOnly
 	case boardBlockedRef:
-		return sources.Unavailable
+		return media.Unavailable
 	default:
-		return sources.Available
+		return media.Available
 	}
 }
 

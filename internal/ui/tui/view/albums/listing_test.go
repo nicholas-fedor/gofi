@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -33,14 +33,14 @@ func TestListing(t *testing.T) {
 	assert.False(t, more)
 
 	assert.Equal(t, "Local", s.Source())
-	assert.Equal(t, sources.SortAdded, s.Order())
-	assert.Equal(t, sources.SortYear, s.ArtistOrder())
+	assert.Equal(t, media.SortAdded, s.Order())
+	assert.Equal(t, media.SortYear, s.ArtistOrder())
 	assert.True(t, s.FavoritesOffered())
 	assert.False(t, s.FavoritesOnly())
 	assert.False(t, s.GridOn())
 
 	orders := s.Orders()
-	orders[0] = sources.SortRandom
+	orders[0] = media.SortRandom
 	assert.Equal(t, localSorts(), s.Orders(), "the orders are a copy")
 
 	s.Filter(Artist{Ref: "ar-1", Name: "Air"})

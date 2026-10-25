@@ -40,7 +40,7 @@ func TestDoubleClick(t *testing.T) {
 
 	state, browser, ctrl := shownTracks(t, 3, 3)
 
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{browser.Listing[2].Item()}, 0).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, []playback.Item{playback.ItemOf(browser.Listing[2])}, 0).Return(nil).Once()
 
 	cmd, ok := state.DoubleClick(RowZone{Index: 2}, lineupOf(state).active())
 	require.True(t, ok)

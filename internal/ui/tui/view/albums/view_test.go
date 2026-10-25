@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -27,10 +27,10 @@ type noFavorites struct{}
 type favoriteRefs map[string]bool
 
 // Album reports that no album is a favorite.
-func (noFavorites) Album(*sources.Album) bool { return false }
+func (noFavorites) Album(*media.Album) bool { return false }
 
 // Album reports whether the album's Ref is marked.
-func (f favoriteRefs) Album(album *sources.Album) bool { return f[album.Ref] }
+func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
 
 // boardMenus returns the pickers the boards show in the Albums panel's top border: the source and
 // the order, in the pickers' muted color, with their labels in a wide panel.
@@ -73,7 +73,7 @@ func boardMenus(pal *style.Palette, source, order string, wide bool) []style.Seg
 func boardLook(pal *style.Palette, width int) Look {
 	return Look{
 		Favorites: noFavorites{},
-		Cover:     func(*sources.Album) *artwork.Tile { return nil },
+		Cover:     func(*media.Album) *artwork.Tile { return nil },
 		Menus:     boardMenus(pal, "Local", "Recently added", layout.Wide(width)),
 	}
 }
@@ -161,11 +161,11 @@ func TestDrawZones(t *testing.T) {
 	assert.True(t, tags[ToggleZone{Grid: false}])
 	assert.True(t, tags[ToggleZone{Grid: true}])
 
-	for _, order := range []sources.AlbumSort{sources.SortName, sources.SortArtist, sources.SortYear, sources.SortAdded} {
+	for _, order := range []media.AlbumSort{media.SortName, media.SortArtist, media.SortYear, media.SortAdded} {
 		assert.True(t, tags[ColumnZone{Order: order}], order.String())
 	}
 
-	assert.False(t, tags[ColumnZone{Order: sources.SortPlays}], "the local files offer no play counts")
+	assert.False(t, tags[ColumnZone{Order: media.SortPlays}], "the local files offer no play counts")
 }
 
 // TestDrawGrid covers Draw showing the grid while it is on, with its toggle active.

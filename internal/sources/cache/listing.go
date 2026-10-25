@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -92,9 +93,9 @@ func Wrap(next sources.Browser, ttl time.Duration, size int) sources.Browser {
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the page, whose artists the caller may change.
+//   - media.Page[media.Artist]: the page, whose artists the caller may change.
 //   - error: the failure the browser behind the cache returned.
-func (c artistCache) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+func (c artistCache) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
 	return c.listArtists(ctx, c.artists, query)
 }
 
@@ -106,9 +107,9 @@ func (c artistCache) Artists(ctx context.Context, query sources.ListQuery) (sour
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the page, whose tracks the caller may change.
+//   - media.Page[media.Track]: the page, whose tracks the caller may change.
 //   - error: the failure the browser behind the cache returned.
-func (c trackCache) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func (c trackCache) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
 	return c.listTracks(ctx, c.tracks, query)
 }
 
@@ -120,9 +121,9 @@ func (c trackCache) Tracks(ctx context.Context, query sources.ListQuery) (source
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the page, whose artists the caller may change.
+//   - media.Page[media.Artist]: the page, whose artists the caller may change.
 //   - error: the failure the browser behind the cache returned.
-func (c listingCache) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
+func (c listingCache) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
 	return c.listArtists(ctx, c.artists, query)
 }
 
@@ -134,9 +135,9 @@ func (c listingCache) Artists(ctx context.Context, query sources.ListQuery) (sou
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the page, whose tracks the caller may change.
+//   - media.Page[media.Track]: the page, whose tracks the caller may change.
 //   - error: the failure the browser behind the cache returned.
-func (c listingCache) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func (c listingCache) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
 	return c.listTracks(ctx, c.tracks, query)
 }
 
@@ -149,12 +150,12 @@ func (c listingCache) Tracks(ctx context.Context, query sources.ListQuery) (sour
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the page, whose artists the caller may change.
+//   - media.Page[media.Artist]: the page, whose artists the caller may change.
 //   - error: the failure lister returned.
 func (b *Browser) listArtists(
-	ctx context.Context, lister sources.ArtistBrowser, query sources.ListQuery,
-) (sources.Page[sources.Artist], error) {
-	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: sources.SortAdded, kind: kindArtists}
+	ctx context.Context, lister sources.ArtistBrowser, query media.ListQuery,
+) (media.Page[media.Artist], error) {
+	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: media.SortAdded, kind: kindArtists}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -163,12 +164,12 @@ func (b *Browser) listArtists(
 
 	page, err := lister.Artists(ctx, query)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err //nolint:wrapcheck // The cache passes the error through.
+		return media.Page[media.Artist]{}, err //nolint:wrapcheck // The cache passes the error through.
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: sources.Page[sources.Album]{}, artists: page, trackPage: sources.Page[sources.Track]{},
-		playlists: sources.Page[sources.Playlist]{}, tracks: nil,
+		albums: media.Page[media.Album]{}, artists: page, trackPage: media.Page[media.Track]{},
+		playlists: media.Page[media.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil
@@ -183,12 +184,12 @@ func (b *Browser) listArtists(
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the page, whose tracks the caller may change.
+//   - media.Page[media.Track]: the page, whose tracks the caller may change.
 //   - error: the failure lister returned.
 func (b *Browser) listTracks(
-	ctx context.Context, lister sources.TrackBrowser, query sources.ListQuery,
-) (sources.Page[sources.Track], error) {
-	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: sources.SortAdded, kind: kindTracks}
+	ctx context.Context, lister sources.TrackBrowser, query media.ListQuery,
+) (media.Page[media.Track], error) {
+	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: media.SortAdded, kind: kindTracks}
 
 	held, gen, ok := b.lookup(req)
 	if ok {
@@ -197,12 +198,12 @@ func (b *Browser) listTracks(
 
 	page, err := lister.Tracks(ctx, query)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err //nolint:wrapcheck // The cache passes the error through.
+		return media.Page[media.Track]{}, err //nolint:wrapcheck // The cache passes the error through.
 	}
 
 	b.keep(ctx, req, gen, answer{
-		albums: sources.Page[sources.Album]{}, artists: sources.Page[sources.Artist]{}, trackPage: page,
-		playlists: sources.Page[sources.Playlist]{}, tracks: nil,
+		albums: media.Page[media.Album]{}, artists: media.Page[media.Artist]{}, trackPage: page,
+		playlists: media.Page[media.Playlist]{}, tracks: nil,
 	})
 
 	return page, nil

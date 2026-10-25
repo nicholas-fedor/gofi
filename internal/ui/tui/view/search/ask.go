@@ -11,7 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
@@ -80,7 +80,7 @@ func (s *State) restart() {
 		}
 
 		s.groups = append(s.groups, sourceGroup{
-			err: nil, source: member, results: sources.Results{}, took: 0, status: status,
+			err: nil, source: member, results: media.Results{}, took: 0, status: status,
 		})
 	}
 }
@@ -154,12 +154,12 @@ func askSource(
 // Returns:
 //   - sourceGroup: the group, holding a copy of the matches.
 func answered(source search.Participant, answer *search.Answer) sourceGroup {
-	group := sourceGroup{err: answer.Err, source: source, results: sources.Results{}, took: answer.Took, status: 0}
+	group := sourceGroup{err: answer.Err, source: source, results: media.Results{}, took: answer.Took, status: 0}
 
 	switch {
 	case answer.Err == nil:
 		group.status = statusDone
-		group.results = sources.Results{
+		group.results = media.Results{
 			Artists:   slices.Clone(answer.Results.Artists),
 			Albums:    slices.Clone(answer.Results.Albums),
 			Tracks:    slices.Clone(answer.Results.Tracks),

@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 )
 
@@ -26,7 +26,7 @@ import (
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg with the entries.
-func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *sources.Album) tea.Cmd {
+func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *media.Album) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {
@@ -34,9 +34,9 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *sources
 
 		id, err := gofi.ParseRef(ref)
 		if err == nil {
-			var page sources.Page[playlists.Entry]
+			var page media.Page[playlists.Entry]
 
-			page, err = lib.Entries(ctx, id, sources.ListQuery{Offset: 0, Limit: 0})
+			page, err = lib.Entries(ctx, id, media.ListQuery{Offset: 0, Limit: 0})
 			msg.entries = page.Items
 		}
 
@@ -47,7 +47,7 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *sources
 			return msg
 		}
 
-		msg.tracks = make([]sources.Track, 0, len(msg.entries))
+		msg.tracks = make([]media.Track, 0, len(msg.entries))
 		for i := range msg.entries {
 			msg.tracks = append(msg.tracks, gofi.Track(&msg.entries[i].Item))
 		}

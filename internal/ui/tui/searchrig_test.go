@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -30,8 +32,8 @@ const searchMarkCol = 25
 //
 // Returns:
 //   - *listsRig: the rig.
-//   - sources.Results: what the local files found.
-func favSearchRig(t *testing.T) (*listsRig, sources.Results) {
+//   - media.Results: what the local files found.
+func favSearchRig(t *testing.T) (*listsRig, media.Results) {
 	t.Helper()
 
 	r := newListsRig(t)
@@ -212,7 +214,7 @@ func TestSearchMarksLoad(t *testing.T) {
 
 	r.favor(t, favorites.FromAlbum(&found.Albums[2]))
 
-	item := found.Tracks[0].Item()
+	item := playback.ItemOf(found.Tracks[0])
 	fav, err := favorites.FromItem(&item, favorites.KindTrack)
 	require.NoError(t, err)
 	r.favor(t, fav)

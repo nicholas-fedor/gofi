@@ -112,13 +112,13 @@ func (m *Model) addRequest(row *actionRow) (playlistsview.AddRequest, bool) {
 	case row.play != nil:
 		return itemRequest(gofi.PlayItem(row.play)), true
 	case row.favorite != nil && row.kind == favorites.KindTrack:
-		return itemRequest(row.favorite.AsTrack().Item()), true
+		return itemRequest(playback.ItemOf(row.favorite.AsTrack())), true
 	case row.favorite != nil && row.kind == favorites.KindAlbum:
 		return m.albumRequest(row.favorite.Source, row.favorite.Ref, row.favorite.Title)
 	case row.kind == favorites.KindAlbum:
 		return m.albumRequest(row.album.Source, row.album.Ref, row.album.Title)
 	case row.kind == favorites.KindTrack:
-		return itemRequest(row.track.Item()), true
+		return itemRequest(playback.ItemOf(row.track)), true
 	default:
 		return playlistsview.AddRequest{Load: nil, Title: "", Artist: "", Album: false}, false
 	}

@@ -320,8 +320,8 @@ func clickPlaylists(t *testing.T, s *playlistsview.State, tag any) tea.Cmd {
 //   - m: the model.
 //
 // Returns:
-//   - sources.Track: the track.
-func focusedTrack(t *testing.T, m *Model) sources.Track {
+//   - media.Track: the track.
+func focusedTrack(t *testing.T, m *Model) media.Track {
 	t.Helper()
 
 	row, ok := m.view.lists.Focused()

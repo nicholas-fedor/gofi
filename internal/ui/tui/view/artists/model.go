@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -72,7 +73,7 @@ type Deps struct {
 	Ctrl Controls
 	// Order returns the order of one artist's albums, which the Albums column lists in, as the
 	// Albums tab's sort menu keeps it.
-	Order func() sources.AlbumSort
+	Order func() media.AlbumSort
 	// Call turns a controller call into a command that runs outside the update loop and reports
 	// its failure.
 	Call func(fn func(ctx context.Context) error) tea.Cmd
@@ -105,9 +106,9 @@ type State struct {
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
 	// artists holds the artists of the listed source that have loaded, sorted by name.
-	artists *paging.Window[sources.Artist]
+	artists *paging.Window[media.Artist]
 	// albums holds the albums of the picked artist that have loaded.
-	albums *paging.Window[sources.Album]
+	albums *paging.Window[media.Album]
 	// artist is the artist whose albums the Albums column lists.
 	artist pick
 	// album is the album whose tracks the Tracks column lists.
@@ -117,7 +118,7 @@ type State struct {
 	// source is the display name of the listed source, such as "Local".
 	source string
 	// tracks holds the tracks of the picked album, in disc and track order.
-	tracks []sources.Track
+	tracks []media.Track
 	// artistList is the cursor and scroll position of the Artists column.
 	artistList paging.Position
 	// albumList is the cursor and scroll position of the Albums column.
@@ -157,8 +158,8 @@ const (
 func New(deps Deps) *State {
 	return &State{
 		deps: deps, browser: nil, lister: nil, tracksErr: nil,
-		artists: paging.NewWindow[sources.Artist](paging.DefaultPageSize),
-		albums:  paging.NewWindow[sources.Album](paging.DefaultPageSize), sourceKey: "", source: "", tracks: nil,
+		artists: paging.NewWindow[media.Artist](paging.DefaultPageSize),
+		albums:  paging.NewWindow[media.Album](paging.DefaultPageSize), sourceKey: "", source: "", tracks: nil,
 		artist: pick{ctx: nil, cancel: nil, ref: "", seq: 0}, artistList: paging.Position{Cursor: 0, Offset: 0},
 		album: pick{ctx: nil, cancel: nil, ref: "", seq: 0}, albumList: paging.Position{Cursor: 0, Offset: 0},
 		trackList: paging.Position{Cursor: 0, Offset: 0}, gen: 0, rows: 0, focus: PaneArtists, tracksDone: false,

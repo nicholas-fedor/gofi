@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // fakeAlbums returns the fake library's albums, the most recently added first. Massive Attack
@@ -125,8 +125,8 @@ func TestAlbums(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			albums, total, err := client.Albums(t.Context(), testUserID, sources.AlbumQuery{
-				Artist: tt.artistID, Offset: tt.offset, Limit: tt.limit, Sort: sources.SortAdded,
+			albums, total, err := client.Albums(t.Context(), testUserID, media.AlbumQuery{
+				Artist: tt.artistID, Offset: tt.offset, Limit: tt.limit, Sort: media.SortAdded,
 			})
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, ids(albums))
@@ -149,8 +149,8 @@ func TestAlbumsDecode(t *testing.T) {
 			"TotalRecordCount":1,"StartIndex":0}`)
 	})
 
-	albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID, sources.AlbumQuery{
-		Artist: "", Offset: 0, Limit: 100, Sort: sources.SortAdded,
+	albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID, media.AlbumQuery{
+		Artist: "", Offset: 0, Limit: 100, Sort: media.SortAdded,
 	})
 	require.NoError(t, err)
 	require.Len(t, albums, 1)
@@ -176,14 +176,14 @@ func TestAlbumsSorts(t *testing.T) {
 		// sortBy and sortOrder are the parameters the server should see.
 		sortBy, sortOrder string
 		// sort is the order asked for.
-		sort sources.AlbumSort
+		sort media.AlbumSort
 	}{
-		{sort: sources.SortAdded, sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending"},
-		{sort: sources.SortName, sortBy: "SortName", sortOrder: "Ascending"},
-		{sort: sources.SortArtist, sortBy: "AlbumArtist,SortName", sortOrder: "Ascending,Ascending"},
-		{sort: sources.SortYear, sortBy: "ProductionYear,SortName", sortOrder: "Ascending,Ascending"},
-		{sort: sources.SortPlays, sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending"},
-		{sort: sources.SortRandom, sortBy: "Random", sortOrder: "Ascending"},
+		{sort: media.SortAdded, sortBy: "DateCreated,SortName", sortOrder: "Descending,Ascending"},
+		{sort: media.SortName, sortBy: "SortName", sortOrder: "Ascending"},
+		{sort: media.SortArtist, sortBy: "AlbumArtist,SortName", sortOrder: "Ascending,Ascending"},
+		{sort: media.SortYear, sortBy: "ProductionYear,SortName", sortOrder: "Ascending,Ascending"},
+		{sort: media.SortPlays, sortBy: "PlayCount,SortName", sortOrder: "Descending,Ascending"},
+		{sort: media.SortRandom, sortBy: "Random", sortOrder: "Ascending"},
 	}
 
 	for _, tt := range tests {
@@ -204,7 +204,7 @@ func TestAlbumsSorts(t *testing.T) {
 				})
 
 				albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID,
-					sources.AlbumQuery{Artist: artist, Offset: 4, Limit: 2, Sort: tt.sort})
+					media.AlbumQuery{Artist: artist, Offset: 4, Limit: 2, Sort: tt.sort})
 				require.NoError(t, err)
 				assert.Equal(t, []string{"al3"}, ids(albums))
 				assert.Equal(t, 5, total)
@@ -223,8 +223,8 @@ func TestAlbumsSorts(t *testing.T) {
 		})
 
 		albums, total, err := newClient(t, server, testToken).Albums(t.Context(), testUserID,
-			sources.AlbumQuery{Artist: "", Offset: 0, Limit: 2, Sort: sources.AlbumSort(99)})
-		require.ErrorIs(t, err, sources.ErrUnsupportedSort)
+			media.AlbumQuery{Artist: "", Offset: 0, Limit: 2, Sort: media.AlbumSort(99)})
+		require.ErrorIs(t, err, media.ErrUnsupportedSort)
 		assert.Nil(t, albums)
 		assert.Zero(t, total)
 		assert.Zero(t, calls.Load())
@@ -340,7 +340,7 @@ func TestBrowseErrors(t *testing.T) {
 
 			defer cancel()
 
-			_, _, err := client.Albums(ctx, testUserID, sources.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 100, Sort: sources.SortAdded})
+			_, _, err := client.Albums(ctx, testUserID, media.AlbumQuery{Artist: "ar1", Offset: 0, Limit: 100, Sort: media.SortAdded})
 			require.ErrorIs(t, err, tt.want)
 			require.ErrorContains(t, err, "albums: ")
 			assert.NotContains(t, err.Error(), testToken)

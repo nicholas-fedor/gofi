@@ -13,6 +13,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
@@ -63,9 +64,9 @@ type boardAlbum struct {
 //   - named: the albums the board names, in order.
 //
 // Returns:
-//   - []sources.Album: the listing.
-func boardListing(key string, length, at int, named []boardAlbum) []sources.Album {
-	albums := make([]sources.Album, 0, length)
+//   - []media.Album: the listing.
+func boardListing(key string, length, at int, named []boardAlbum) []media.Album {
+	albums := make([]media.Album, 0, length)
 
 	for i := range length {
 		album := boardAlbum{title: "Album", artist: "Artist", length: time.Hour, year: 2000}
@@ -73,7 +74,7 @@ func boardListing(key string, length, at int, named []boardAlbum) []sources.Albu
 			album = named[i-at]
 		}
 
-		albums = append(albums, sources.Album{
+		albums = append(albums, media.Album{
 			Source: key, Ref: strconv.Itoa(i), Title: album.title, Artist: album.artist, Year: album.year,
 			Tracks: 0, Duration: album.length,
 		})

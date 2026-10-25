@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -23,7 +23,7 @@ import (
 
 // tracksLoader lists the tracks of a playlist in playlist order, as
 // [sources.PlaylistBrowser.PlaylistTracks] does.
-type tracksLoader func(ctx context.Context, playlist string) ([]sources.Track, error)
+type tracksLoader func(ctx context.Context, playlist string) ([]media.Track, error)
 
 // detail is the state of the playlist detail: one playlist, shown as an album, its tracks or
 // videos once they load, and the cursor on them, or one of gofi's own lists and its entries. The
@@ -37,7 +37,7 @@ type detail struct {
 	// now reads the clock, which the Recently played detail's Played column counts from.
 	now func() time.Time
 	// gone reports which of a playlist's tracks their source found cannot play, or is nil.
-	gone func(key, ref string) sources.Availability
+	gone func(key, ref string) media.Availability
 	// plays are the plays the Recently played detail lists, one per track, with whether each can
 	// still play, or none for any other detail.
 	plays gofi.Plays
@@ -51,7 +51,7 @@ type detail struct {
 	// detail.
 	favorites []favorites.Favorite
 	// album is the playlist's row, which shows it as an album.
-	album sources.Album
+	album media.Album
 	// list holds the playlist's tracks in playlist order, once they have loaded, and the cursor
 	// on them.
 	list albumdetail.List
@@ -67,7 +67,7 @@ type detail struct {
 //
 // Returns:
 //   - *detail: the detail's state.
-func newDetail(playlist *sources.Album, deps *Deps) *detail {
+func newDetail(playlist *media.Album, deps *Deps) *detail {
 	return &detail{
 		list: albumdetail.List{
 			Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
@@ -307,7 +307,7 @@ func (s *detail) trackQueue() []playback.Item {
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg.
-func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *sources.Album) tea.Cmd {
+func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *media.Album) tea.Cmd {
 	key, ref := playlist.Source, playlist.Ref
 
 	return func() tea.Msg {

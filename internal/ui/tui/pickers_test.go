@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -89,7 +89,7 @@ func TestSortPicker(t *testing.T) {
 	assert.Equal(t, "Year ▾", albumsMenus(&compact, narrow.Width, pal)[2].Text)
 
 	compact.albums.Filter(albumsview.Artist{Ref: "", Name: ""})
-	compact.albums.SortBy(sources.SortRandom)
+	compact.albums.SortBy(media.SortRandom)
 	assert.Equal(t, "Recently added ▾", albumsMenus(&compact, narrow.Width, pal)[2].Text,
 		"the local files offer no random order")
 }

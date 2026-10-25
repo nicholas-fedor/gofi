@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
@@ -123,11 +124,11 @@ func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	members := append(designtest.IdleSearchMembers(t), search.Participant{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)}, Key: boardYouTubeKey,
+		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: boardYouTubeKey,
 		Name: youtube.Name, InSearch: true,
 	})
 
-	teardrop := sources.Results{Tracks: []sources.Track{{
+	teardrop := media.Results{Tracks: []media.Track{{
 		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: designtest.MinSec(5, 29),
 	}}}

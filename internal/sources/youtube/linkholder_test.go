@@ -12,7 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // fakeLinker reads every link as the same tracks.
@@ -20,7 +21,7 @@ type fakeLinker struct {
 	// err fails every link when set.
 	err error
 	// tracks are what every link names.
-	tracks []sources.Track
+	tracks []media.Track
 	// start is the index of the track to play first.
 	start int
 }
@@ -28,10 +29,10 @@ type fakeLinker struct {
 // Link returns the fake's tracks and start, or its error.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - int: the start.
 //   - error: err.
-func (f fakeLinker) Link(context.Context, string) ([]sources.Track, int, error) {
+func (f fakeLinker) Link(context.Context, string) ([]media.Track, int, error) {
 	return f.tracks, f.start, f.err
 }
 
@@ -70,7 +71,7 @@ func TestLinkHolder(t *testing.T) {
 func TestLinkHolderLinks(t *testing.T) {
 	t.Parallel()
 
-	tracks := []sources.Track{
+	tracks := []media.Track{
 		{Source: "youtube:4", Ref: "nTR4o5Qy9dk", Title: "Night Drive", AlbumRef: "nTR4o5Qy9dk", Duration: time.Minute},
 		{Source: "youtube:4", Ref: "Hw7-lights0", Title: "Highway Lights"},
 	}
@@ -82,7 +83,7 @@ func TestLinkHolderLinks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, start)
 	require.Len(t, items, 4)
-	assert.Equal(t, tracks[0].Item(), items[0])
+	assert.Equal(t, playback.ItemOf(tracks[0]), items[0])
 	assert.Equal(t, "Hw7-lights0", items[3].Ref)
 
 	_, _, err = (*LinkHolder)(nil).Links(t.Context(), []string{"https://a"})

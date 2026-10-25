@@ -7,6 +7,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -18,10 +19,10 @@ var errPageFailed = errors.New("page failed")
 // boards report.
 //
 // Returns:
-//   - []sources.Album: the albums.
+//   - []media.Album: the albums.
 //
 //nolint:mnd // The albums are the boards' data.
-func BoardAlbums() []sources.Album {
+func BoardAlbums() []media.Album {
 	named := []designAlbum{
 		{boardAlbum, boardArtist, "Trip hop", MinSec(63, 23), 150 * time.Minute, 1998, 11},
 		{boardDummy, boardPortishead, "Trip hop", MinSec(49, 16), 30 * time.Hour, 1994, 11},

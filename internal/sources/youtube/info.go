@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // entry is a video or a playlist as yt-dlp prints it: an entry of a flat listing, such as a
@@ -145,9 +144,9 @@ func (e *entry) isVideo(locked []string) bool {
 //   - key: the key of the source that lists the playlist.
 //
 // Returns:
-//   - sources.Playlist: the playlist, whose Ref is its ID.
-func (e *entry) playlist(key string) sources.Playlist {
-	return sources.Playlist{
+//   - media.Playlist: the playlist, whose Ref is its ID.
+func (e *entry) playlist(key string) media.Playlist {
+	return media.Playlist{
 		Source: key, Ref: e.ID, Title: e.Title, Owner: firstOf(owner(e.Channel), owner(e.Uploader)),
 		Count: e.PlaylistCount, Duration: 0,
 	}
@@ -161,12 +160,12 @@ func (e *entry) playlist(key string) sources.Playlist {
 //   - key: the key of the source the track plays from.
 //
 // Returns:
-//   - sources.Track: the track, whose Ref and AlbumRef are the video ID.
-func (e *entry) track(key string) sources.Track {
+//   - media.Track: the track, whose Ref and AlbumRef are the video ID.
+func (e *entry) track(key string) media.Track {
 	title := firstOf(e.Track, e.Title)
 	artist := firstOf(e.Artist, strings.Join(e.Artists, ", "), owner(e.Channel), owner(e.Uploader))
 
-	return sources.Track{
+	return media.Track{
 		Source: key, Ref: e.ID, Title: title, Artist: artist, Album: e.Album, AlbumRef: e.ID, Genre: "",
 		Format: media.Format{}, Gain: media.Gain{}, Year: e.ReleaseYear, Disc: 0, Number: 0,
 		Duration: seconds(e.Duration),
@@ -180,9 +179,9 @@ func (e *entry) track(key string) sources.Track {
 //   - locked: the availabilities the viewer cannot play.
 //
 // Returns:
-//   - []sources.Track: the tracks.
-func (e *entry) tracks(key string, locked []string) []sources.Track {
-	found := make([]sources.Track, 0, len(e.Entries))
+//   - []media.Track: the tracks.
+func (e *entry) tracks(key string, locked []string) []media.Track {
+	found := make([]media.Track, 0, len(e.Entries))
 
 	for i := range e.Entries {
 		if e.Entries[i].isVideo(locked) {

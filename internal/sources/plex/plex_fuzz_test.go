@@ -12,8 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
 
 // Fuzz limits.
@@ -124,12 +122,12 @@ func checkItems(t *testing.T, server *server, items []Metadata) {
 		}
 	}
 
-	listing.Convert(items, server.album)
-	listing.Convert(items, server.artist)
-	listing.Convert(items, server.playlist)
+	media.Convert(items, server.album)
+	media.Convert(items, server.artist)
+	media.Convert(items, server.playlist)
 	server.keepPlaylistArt(items)
 
-	for _, track := range listing.Playable(items, server.track) {
+	for _, track := range media.Playable(items, server.track) {
 		checkTrack(t, &track)
 	}
 }
@@ -140,7 +138,7 @@ func checkItems(t *testing.T, server *server, items []Metadata) {
 // Parameters:
 //   - t: the test.
 //   - track: the track.
-func checkTrack(t *testing.T, track *sources.Track) {
+func checkTrack(t *testing.T, track *media.Track) {
 	t.Helper()
 
 	if track.Ref == "" || track.Format.Bitrate < 0 {

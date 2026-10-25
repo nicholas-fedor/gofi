@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -101,31 +102,31 @@ func TestServerPlaylists(t *testing.T) {
 
 	server, count := connectedPlaylists(t, false)
 
-	page, err := server.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 1})
+	page, err := server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)
-	assert.Equal(t, sources.Page[sources.Playlist]{Items: []sources.Playlist{{
+	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{{
 		Source: serverKey, Ref: "pl0", Title: "Night", Owner: "nick", Count: 5, Duration: 4 * time.Minute,
 	}}, Total: 2}, page)
 
-	page, err = server.Playlists(t.Context(), sources.ListQuery{Offset: 1, Limit: 5})
+	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []sources.Playlist{{Source: serverKey, Ref: "pl1", Title: "Empty", Owner: "ann"}}, page.Items)
+	assert.Equal(t, []media.Playlist{{Source: serverKey, Ref: "pl1", Title: "Empty", Owner: "ann"}}, page.Items)
 
-	page, err = server.Playlists(t.Context(), sources.ListQuery{Offset: 5, Limit: 5})
+	page, err = server.Playlists(t.Context(), media.ListQuery{Offset: 5, Limit: 5})
 	require.NoError(t, err)
 	assert.Equal(t, 2, page.Total)
 	assert.Empty(t, page.Items)
 	assert.Equal(t, 3, count.calls("/rest/getPlaylists"))
 
-	_, err = server.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, sources.ErrBadListQuery)
+	_, err = server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 0})
+	require.ErrorIs(t, err, media.ErrBadListQuery)
 	assert.Equal(t, 3, count.total())
 
 	empty, _ := connectedPlaylists(t, true)
 
-	page, err = empty.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 5})
+	page, err = empty.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, sources.Page[sources.Playlist]{Items: []sources.Playlist{}, Total: 0}, page)
+	assert.Equal(t, media.Page[media.Playlist]{Items: []media.Playlist{}, Total: 0}, page)
 }
 
 // TestServerPlaylistTracks covers a playlist's songs in playlist order, carrying the same
@@ -166,7 +167,7 @@ func TestServerPlaylistArt(t *testing.T) {
 	checkArt(t, server, []artCase{{album: "pl0", wantErr: sources.ErrNoArt, noArt: true}})
 	assert.Equal(t, "pl0", sentID(t, count.sent("/rest/getCoverArt")[0]))
 
-	_, err := server.Playlists(t.Context(), sources.ListQuery{Offset: 0, Limit: 5})
+	_, err := server.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 5})
 	require.NoError(t, err)
 
 	checkArt(t, server, []artCase{

@@ -6,7 +6,7 @@ package local
 import (
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // The ORDER BY terms of the album orders, over the albums table. Each ends with
@@ -25,13 +25,13 @@ const (
 )
 
 // AlbumSorts returns the album orders [Catalog.Albums] supports, in menu order: recently
-// added, name, artist and year. The index keeps no play counts, so [sources.SortPlays] is not
-// among them, and neither is [sources.SortRandom].
+// added, name, artist and year. The index keeps no play counts, so [media.SortPlays] is not
+// among them, and neither is [media.SortRandom].
 //
 // Returns:
-//   - []sources.AlbumSort: the orders, in a new slice.
-func AlbumSorts() []sources.AlbumSort {
-	return []sources.AlbumSort{sources.SortAdded, sources.SortName, sources.SortArtist, sources.SortYear}
+//   - []media.AlbumSort: the orders, in a new slice.
+func AlbumSorts() []media.AlbumSort {
+	return []media.AlbumSort{media.SortAdded, media.SortName, media.SortArtist, media.SortYear}
 }
 
 // albumOrderBy returns the ORDER BY terms that list albums in sort, grouped by the artist they
@@ -42,18 +42,18 @@ func AlbumSorts() []sources.AlbumSort {
 //
 // Returns:
 //   - string: the terms.
-//   - error: [sources.ErrUnsupportedSort] for an order the catalog does not support.
-func albumOrderBy(sort sources.AlbumSort) (string, error) {
+//   - error: [media.ErrUnsupportedSort] for an order the catalog does not support.
+func albumOrderBy(sort media.AlbumSort) (string, error) {
 	switch sort {
-	case sources.SortAdded:
+	case media.SortAdded:
 		return addedOrder, nil
-	case sources.SortName:
+	case media.SortName:
 		return nameOrder, nil
-	case sources.SortArtist:
+	case media.SortArtist:
 		return artistOrder, nil
-	case sources.SortYear:
+	case media.SortYear:
 		return yearOrder, nil
 	default:
-		return "", fmt.Errorf("%w: local files have no %s order", sources.ErrUnsupportedSort, sort)
+		return "", fmt.Errorf("%w: local files have no %s order", media.ErrUnsupportedSort, sort)
 	}
 }

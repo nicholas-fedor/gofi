@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
 )
@@ -21,7 +22,7 @@ type Row struct {
 	// Play is the row of Recently played, or nil.
 	Play *history.Play
 	// Track is the row's track.
-	Track sources.Track
+	Track media.Track
 	// Kind is what the row is.
 	Kind favorites.Kind
 }
@@ -54,7 +55,7 @@ func (s *State) Detailed() bool {
 //   - Row: the row.
 //   - bool: whether the cursor is on a loaded row of the detail.
 func (s *State) Focused() (Row, bool) {
-	none := Row{Favorite: nil, Play: nil, Track: sources.Track{}, Kind: favorites.AnyKind}
+	none := Row{Favorite: nil, Play: nil, Track: media.Track{}, Kind: favorites.AnyKind}
 
 	if s.detail == nil {
 		return none, false
@@ -107,11 +108,11 @@ func (s *State) Loaded() bool {
 // Opened returns the playlist the detail shows, as the listing gives its row.
 //
 // Returns:
-//   - sources.Album: the playlist's row.
+//   - media.Album: the playlist's row.
 //   - bool: whether a detail shows.
-func (s *State) Opened() (sources.Album, bool) {
+func (s *State) Opened() (media.Album, bool) {
 	if s.detail == nil {
-		return sources.Album{}, false
+		return media.Album{}, false
 	}
 
 	return s.detail.album, true
@@ -125,10 +126,10 @@ func (s *State) Opened() (sources.Album, bool) {
 //   - height: the height of the panel, including its border.
 //
 // Returns:
-//   - []sources.Album: the loaded playlists in view.
-func (s *State) Shown(width, height int) []sources.Album {
+//   - []media.Album: the loaded playlists in view.
+func (s *State) Shown(width, height int) []media.Album {
 	first, cards := s.grid.Span(width, height, s.list.Cursor, s.playlists.Bound())
-	shown := make([]sources.Album, 0, cards)
+	shown := make([]media.Album, 0, cards)
 
 	for i := first; i < first+cards; i++ {
 		if playlist, ok := s.playlists.Row(i); ok {
@@ -158,10 +159,10 @@ func (s *State) SourceName() string {
 // Tracks returns the tracks of the playlist detail that have loaded.
 //
 // Returns:
-//   - [iter.Seq][sources.Track]: the tracks, in playlist order, or none while no detail shows.
-func (s *State) Tracks() iter.Seq[sources.Track] {
+//   - [iter.Seq][media.Track]: the tracks, in playlist order, or none while no detail shows.
+func (s *State) Tracks() iter.Seq[media.Track] {
 	if s.detail == nil {
-		return slices.Values([]sources.Track(nil))
+		return slices.Values([]media.Track(nil))
 	}
 
 	return slices.Values(s.detail.list.Tracks)

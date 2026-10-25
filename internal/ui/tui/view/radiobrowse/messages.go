@@ -6,7 +6,7 @@ package radiobrowse
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 )
 
@@ -94,7 +94,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 		return nil
 	}
 
-	s.results.Store(msg.index, sources.Page[browser.Station]{Items: msg.found, Total: sources.TotalUnknown})
+	s.results.Store(msg.index, media.Page[browser.Station]{Items: msg.found, Total: media.TotalUnknown})
 
 	return s.fetch()
 }

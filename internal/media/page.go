@@ -1,13 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package listing
+package media
 
 import (
 	"fmt"
 	"slices"
-
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // CheckAlbumQuery refuses an album page that starts before the first album or holds none, and
@@ -17,14 +15,14 @@ import (
 //   - query: the page.
 //
 // Returns:
-//   - error: [sources.ErrBadAlbumQuery], [sources.ErrUnsupportedSort], or nil.
-func CheckAlbumQuery(query sources.AlbumQuery) error {
+//   - error: [ErrBadAlbumQuery], [ErrUnsupportedSort], or nil.
+func CheckAlbumQuery(query AlbumQuery) error {
 	if query.Offset < 0 || query.Limit < 1 {
-		return fmt.Errorf("%w: offset %d, limit %d", sources.ErrBadAlbumQuery, query.Offset, query.Limit)
+		return fmt.Errorf("%w: offset %d, limit %d", ErrBadAlbumQuery, query.Offset, query.Limit)
 	}
 
 	if !slices.Contains(AlbumSorts(), query.Sort) {
-		return fmt.Errorf("%w: %s", sources.ErrUnsupportedSort, query.Sort)
+		return fmt.Errorf("%w: %s", ErrUnsupportedSort, query.Sort)
 	}
 
 	return nil
@@ -36,10 +34,10 @@ func CheckAlbumQuery(query sources.AlbumQuery) error {
 //   - query: the page.
 //
 // Returns:
-//   - error: [sources.ErrBadListQuery], or nil.
-func CheckListQuery(query sources.ListQuery) error {
+//   - error: [ErrBadListQuery], or nil.
+func CheckListQuery(query ListQuery) error {
 	if query.Offset < 0 || query.Limit < 1 {
-		return fmt.Errorf("%w: offset %d, limit %d", sources.ErrBadListQuery, query.Offset, query.Limit)
+		return fmt.Errorf("%w: offset %d, limit %d", ErrBadListQuery, query.Offset, query.Limit)
 	}
 
 	return nil
@@ -67,12 +65,12 @@ func Convert[From, To any](items []From, convert func(*From) To) []To {
 //
 // Parameters:
 //   - items: the tracks as the server sent them.
-//   - convert: turns one track into a [sources.Track], and reports whether it can be played.
+//   - convert: turns one track into a [Track], and reports whether it can be played.
 //
 // Returns:
-//   - []sources.Track: the playable tracks, in a new slice.
-func Playable[From any](items []From, convert func(*From) (sources.Track, bool)) []sources.Track {
-	tracks := make([]sources.Track, 0, len(items))
+//   - []Track: the playable tracks, in a new slice.
+func Playable[From any](items []From, convert func(*From) (Track, bool)) []Track {
+	tracks := make([]Track, 0, len(items))
 
 	for i := range items {
 		track, ok := convert(&items[i])

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -112,8 +112,8 @@ func singleState(t *testing.T, rows int) *State {
 	t.Helper()
 
 	board := designtest.SearchResults()
-	found := sources.Results{
-		Artists: []sources.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
+	found := media.Results{
+		Artists: []media.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums[:3]),
 		Tracks:  slices.Clone(board.Tracks[:12]),
 	}
@@ -240,18 +240,18 @@ func TestShowAndHide(t *testing.T) {
 func TestGone(t *testing.T) {
 	t.Parallel()
 
-	track := sources.Track{Source: "soundcloud:6", Ref: "t1"}
+	track := media.Track{Source: "soundcloud:6", Ref: "t1"}
 
 	assert.False(t, newState(t, nil).gone(&track))
 
-	held := newStateWith(t, nil, Deps{Gone: func(_, ref string) sources.Availability {
+	held := newStateWith(t, nil, Deps{Gone: func(_, ref string) media.Availability {
 		if ref == "t1" {
-			return sources.PreviewOnly
+			return media.PreviewOnly
 		}
 
-		return sources.Available
+		return media.Available
 	}})
 
 	assert.True(t, held.gone(&track))
-	assert.Equal(t, sources.PreviewOnly, held.availability(&track))
+	assert.Equal(t, media.PreviewOnly, held.availability(&track))
 }

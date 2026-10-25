@@ -8,7 +8,7 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -49,7 +49,7 @@ func (_m *MockFavorites) EXPECT() *MockFavorites_Expecter {
 }
 
 // Track provides a mock function for the type MockFavorites
-func (_mock *MockFavorites) Track(track *sources.Track) bool {
+func (_mock *MockFavorites) Track(track *media.Track) bool {
 	ret := _mock.Called(track)
 
 	if len(ret) == 0 {
@@ -57,7 +57,7 @@ func (_mock *MockFavorites) Track(track *sources.Track) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*sources.Track) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*media.Track) bool); ok {
 		r0 = returnFunc(track)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -71,16 +71,16 @@ type MockFavorites_Track_Call struct {
 }
 
 // Track is a helper method to define mock.On call
-//   - track *sources.Track
+//   - track *media.Track
 func (_e *MockFavorites_Expecter) Track(track any) *MockFavorites_Track_Call {
 	return &MockFavorites_Track_Call{Call: _e.mock.On("Track", track)}
 }
 
-func (_c *MockFavorites_Track_Call) Run(run func(track *sources.Track)) *MockFavorites_Track_Call {
+func (_c *MockFavorites_Track_Call) Run(run func(track *media.Track)) *MockFavorites_Track_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *sources.Track
+		var arg0 *media.Track
 		if args[0] != nil {
-			arg0 = args[0].(*sources.Track)
+			arg0 = args[0].(*media.Track)
 		}
 		run(
 			arg0,
@@ -94,7 +94,7 @@ func (_c *MockFavorites_Track_Call) Return(b bool) *MockFavorites_Track_Call {
 	return _c
 }
 
-func (_c *MockFavorites_Track_Call) RunAndReturn(run func(track *sources.Track) bool) *MockFavorites_Track_Call {
+func (_c *MockFavorites_Track_Call) RunAndReturn(run func(track *media.Track) bool) *MockFavorites_Track_Call {
 	_c.Call.Return(run)
 	return _c
 }

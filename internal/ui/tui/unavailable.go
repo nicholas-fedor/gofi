@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -66,15 +67,15 @@ func (m *Model) checker(key string) (sources.AvailabilityChecker, bool) {
 //   - ref: the track.
 //
 // Returns:
-//   - sources.Availability: [sources.Available] for a track not known to be held back.
-func (m *Model) unavailable(key, ref string) sources.Availability {
+//   - media.Availability: [media.Available] for a track not known to be held back.
+func (m *Model) unavailable(key, ref string) media.Availability {
 	if warmer, ok := m.warmer(key); ok && warmer.Unavailable(ref) {
-		return sources.Unavailable
+		return media.Unavailable
 	}
 
 	if checker, ok := m.checker(key); ok {
 		return checker.Availability(ref)
 	}
 
-	return sources.Available
+	return media.Available
 }

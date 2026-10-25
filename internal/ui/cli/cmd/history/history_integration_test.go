@@ -15,9 +15,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
@@ -144,7 +144,7 @@ func TestHistoryCommandsRunning(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Cleared 2 plays.\n", out)
 
-	page, err := history.NewLog(sess.Store).List(t.Context(), sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := history.NewLog(sess.Store).List(t.Context(), media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Zero(t, page.Total, "the running gofi cleared the plays")
 }

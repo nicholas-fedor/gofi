@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -55,9 +56,9 @@ func TestSoundCloudSource(t *testing.T) {
 	assert.True(t, src.PlaylistsOnly)
 	assert.Equal(t, soundcloudHost, src.Host)
 	assert.Equal(t, accounts.StatusUnchecked, src.Status)
-	assert.Equal(t, []sources.AlbumSort{sources.SortAdded}, src.Sorts)
+	assert.Equal(t, []media.AlbumSort{media.SortAdded}, src.Sorts)
 
-	page, err := src.Lists.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	page, err := src.Lists.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, 5, page.Total)
 
@@ -67,7 +68,7 @@ func TestSoundCloudSource(t *testing.T) {
 	require.ErrorIs(t, down.Err, sources.ErrSignIn)
 	assert.Nil(t, down.Art)
 
-	_, err = down.Lists.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 10})
+	_, err = down.Lists.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, sources.ErrSignIn)
 
 	assert.Equal(t, "work", SoundCloudName("work"))

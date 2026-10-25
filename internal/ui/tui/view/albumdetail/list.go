@@ -6,7 +6,7 @@ package albumdetail
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -20,7 +20,7 @@ type List struct {
 	Err error
 	// Tracks are the tracks in the order the detail lists them, once they have loaded: an album's
 	// in disc and track order, or a playlist's in playlist order.
-	Tracks []sources.Track
+	Tracks []media.Track
 	// Pos is the cursor and the first visible track.
 	Pos paging.Position
 	// Rows is how many tracks fit in the panel, or 0 until Resize gives the panel height.
@@ -38,7 +38,7 @@ type List struct {
 // Parameters:
 //   - tracks: the tracks, which Land copies.
 //   - err: why the tracks could not be loaded, or nil.
-func (l *List) Land(tracks []sources.Track, err error) {
+func (l *List) Land(tracks []media.Track, err error) {
 	l.Err = err
 	l.Tracks = slices.Clone(tracks)
 	l.Loaded = err == nil

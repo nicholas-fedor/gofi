@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -21,9 +22,9 @@ func TestMarks(t *testing.T) {
 
 	marks := New()
 
-	album := sources.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
-	artist := sources.Artist{Source: sources.LocalKey, Ref: "Massive Attack", Name: "Massive Attack"}
-	track := sources.Track{Source: sources.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	album := media.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
+	artist := media.Artist{Source: sources.LocalKey, Ref: "Massive Attack", Name: "Massive Attack"}
+	track := media.Track{Source: sources.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
 	stream := playback.Item{Source: sources.RadioKey, Ref: "https://groove.example/stream", Title: "Groove Salad"}
 
 	assert.False(t, marks.Album(&album))
@@ -37,7 +38,7 @@ func TestMarks(t *testing.T) {
 	assert.True(t, marks.Album(&album))
 	assert.True(t, marks.Artist(&artist))
 	assert.True(t, marks.Track(&track))
-	assert.True(t, marks.Queued(new(track.Item())))
+	assert.True(t, marks.Queued(new(playback.ItemOf(track))))
 	assert.True(t, marks.Queued(&stream))
 
 	marks.Set(favorites.TrackKey(track.Source, track.Ref), false)

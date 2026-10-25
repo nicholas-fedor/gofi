@@ -6,7 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
@@ -86,19 +86,19 @@ func (s *sortMenu) trackNames() []string {
 //
 // Returns:
 //   - string: the name, such as Recently added or Most played.
-func sortName(order sources.AlbumSort) string {
+func sortName(order media.AlbumSort) string {
 	switch order {
-	case sources.SortAdded:
+	case media.SortAdded:
 		return "Recently added"
-	case sources.SortName:
+	case media.SortName:
 		return "Name"
-	case sources.SortArtist:
+	case media.SortArtist:
 		return "Artist"
-	case sources.SortYear:
+	case media.SortYear:
 		return "Year"
-	case sources.SortPlays:
+	case media.SortPlays:
 		return "Most played"
-	case sources.SortRandom:
+	case media.SortRandom:
 		return "Random"
 	default:
 		return order.String()

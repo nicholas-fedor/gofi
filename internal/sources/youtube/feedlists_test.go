@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
 
@@ -27,17 +26,17 @@ func TestCookiePlaylists(t *testing.T) {
 	src := newCookieSource(t, yt, nil)
 	ctx := t.Context()
 
-	first, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 4})
+	first, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 4})
 	require.NoError(t, err)
 	assert.Equal(t, 7, first.Total)
-	assert.Equal(t, []sources.Playlist{
+	assert.Equal(t, []media.Playlist{
 		{Source: testKey, Ref: LikedMusic, Title: "Liked Music", Owner: "", Count: 412, Duration: 0},
 		{Source: testKey, Ref: LikedVideos, Title: "Liked Videos", Owner: "", Count: 1287, Duration: 0},
 		{Source: testKey, Ref: WatchLater, Title: "Watch later", Owner: "", Count: 5, Duration: 0},
 		{Source: testKey, Ref: History, Title: "History", Owner: "", Count: 0, Duration: 0},
 	}, first.Items)
 
-	second, err := src.Playlists(ctx, sources.ListQuery{Offset: 4, Limit: 4})
+	second, err := src.Playlists(ctx, media.ListQuery{Offset: 4, Limit: 4})
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"PLfakeLateNight00000000000000000001", "PLfakeKexp000000000000000000000002", "PLfakeWarp0000000000000000000000003",
@@ -46,14 +45,14 @@ func TestCookiePlaylists(t *testing.T) {
 	assert.Equal(t, 48, second.Items[0].Count)
 	assert.Equal(t, "Warp Records", second.Items[2].Owner)
 
-	past, err := src.Playlists(ctx, sources.ListQuery{Offset: 9, Limit: 3})
+	past, err := src.Playlists(ctx, media.ListQuery{Offset: 9, Limit: 3})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 	assert.Equal(t, 7, past.Total)
 
 	require.Len(t, yt.Runs(t), 1, "the later pages read the first page's listing")
 
-	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 3})
+	_, err = src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 3})
 	require.NoError(t, err)
 
 	runs := yt.Runs(t)
@@ -61,11 +60,11 @@ func TestCookiePlaylists(t *testing.T) {
 	assertCookies(t, runs[0], testCookies)
 	assert.Equal(t, Home+"/feed/playlists", runs[0][len(runs[0])-1])
 
-	_, err = src.Playlists(ctx, sources.ListQuery{Offset: -1, Limit: 3})
-	require.ErrorIs(t, err, sources.ErrBadListQuery)
+	_, err = src.Playlists(ctx, media.ListQuery{Offset: -1, Limit: 3})
+	require.ErrorIs(t, err, media.ErrBadListQuery)
 
-	_, err = src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
-	require.ErrorIs(t, err, sources.ErrBadListQuery)
+	_, err = src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
+	require.ErrorIs(t, err, media.ErrBadListQuery)
 }
 
 // TestCookieFeedPlaylists covers the videos of Watch later and History, which yt-dlp reads
@@ -90,7 +89,7 @@ func TestCookieFeedPlaylists(t *testing.T) {
 	watched, err := src.PlaylistTracks(ctx, History)
 	require.NoError(t, err)
 	require.Equal(t, []string{"nTR4o5Qy9dk", "sh0rtClip01", "Hw7-lights0"}, trackRefs(watched))
-	assert.Equal(t, sources.Track{
+	assert.Equal(t, media.Track{
 		Source: testKey, Ref: "nTR4o5Qy9dk", Title: "Night Drive (Official Video)", Artist: "The Coastals",
 		Album: "", AlbumRef: "nTR4o5Qy9dk", Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
 		Disc: 0, Number: 0, Duration: 213 * time.Second,

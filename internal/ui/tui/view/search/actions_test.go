@@ -74,7 +74,7 @@ func TestEnterAndAdd(t *testing.T) {
 	assert.Equal(t, AlbumAskMsg{Album: found.Albums[0], Action: ActionPlay}, run(t, s.enter()))
 	assert.Equal(t, AlbumAskMsg{Album: found.Albums[0], Action: ActionQueue}, run(t, s.add()))
 
-	items := []playback.Item{found.Tracks[1].Item()}
+	items := []playback.Item{playback.ItemOf(found.Tracks[1])}
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),

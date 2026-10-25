@@ -6,6 +6,7 @@ package favorites
 import (
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -28,7 +29,7 @@ func TrackKey(source, ref string) Key {
 //
 // Returns:
 //   - Key: the key.
-func AlbumKey(album *sources.Album) Key {
+func AlbumKey(album *media.Album) Key {
 	return Key{Source: album.Source, Ref: album.Ref, Kind: KindAlbum}
 }
 
@@ -39,7 +40,7 @@ func AlbumKey(album *sources.Album) Key {
 //
 // Returns:
 //   - Key: the key.
-func ArtistKey(artist *sources.Artist) Key {
+func ArtistKey(artist *media.Artist) Key {
 	return Key{Source: artist.Source, Ref: artist.Ref, Kind: KindArtist}
 }
 

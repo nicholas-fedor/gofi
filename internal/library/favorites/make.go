@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -126,7 +127,7 @@ func FromItem(item *playback.Item, kind Kind) (Favorite, error) {
 //
 // Returns:
 //   - Favorite: the favorite.
-func FromAlbum(album *sources.Album) Favorite {
+func FromAlbum(album *media.Album) Favorite {
 	return Favorite{
 		Added: time.Time{}, StationAdded: time.Time{}, Source: album.Source, Ref: album.Ref, Title: album.Title,
 		Artist: album.Artist, Album: album.Title, AlbumRef: album.Ref, Year: album.Year, Duration: album.Duration,
@@ -141,7 +142,7 @@ func FromAlbum(album *sources.Album) Favorite {
 //
 // Returns:
 //   - Favorite: the favorite.
-func FromArtist(artist *sources.Artist) Favorite {
+func FromArtist(artist *media.Artist) Favorite {
 	return Favorite{
 		Added: time.Time{}, StationAdded: time.Time{}, Source: artist.Source, Ref: artist.Ref, Title: artist.Name,
 		Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindArtist,

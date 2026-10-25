@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -120,7 +121,7 @@ func (m *Model) listArt() []artwork.Want {
 //
 // Returns:
 //   - []artwork.Want: one tile per card.
-func cardArt(shown []sources.Album) []artwork.Want {
+func cardArt(shown []media.Album) []artwork.Want {
 	wanted := make([]artwork.Want, 0, len(shown))
 
 	for i := range shown {

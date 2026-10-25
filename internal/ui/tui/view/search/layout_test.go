@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -58,7 +59,7 @@ func youtubeState(t *testing.T, rows int) *State {
 	t.Helper()
 
 	members := append(designtest.IdleSearchMembers(t), search.Participant{
-		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, sources.Results{}, nil)},
+		Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
 		Key:      designtest.YouTubeKey, Name: "YouTube", InSearch: true,
 	})
 
@@ -67,7 +68,7 @@ func youtubeState(t *testing.T, rows int) *State {
 	require.NotNil(t, s.setQuery("teardrop"))
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 4)
 
-	teardrop := sources.Results{Tracks: []sources.Track{{
+	teardrop := media.Results{Tracks: []media.Track{{
 		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack",
 		Album: "Mezzanine", Duration: designtest.MinSec(5, 29),
 	}}}

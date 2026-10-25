@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package sources
+package media
 
 import (
 	"errors"
@@ -10,8 +10,8 @@ import (
 )
 
 // AlbumSort is an order of an album listing, which [AlbumQuery.Sort] selects. Each source
-// lists the orders it supports, and [Browser.Albums] refuses the others with
-// [ErrUnsupportedSort]. Where gofi sorts albums itself, as the local catalog and an artist's
+// lists the orders it supports, and its album listing refuses the others
+// with [ErrUnsupportedSort]. Where gofi sorts albums itself, as the local catalog and an artist's
 // album listing that a server sends whole do, every tie is broken the same way on every page,
 // so pages never repeat or skip an album. Where a server sorts them, ties fall to the server's
 // own tiebreak, and to the album name where gofi asks the server for one. [SortRandom] pages as
@@ -44,7 +44,7 @@ const (
 	SortRandom
 )
 
-// ErrUnsupportedSort is returned by [Browser.Albums] for an order the source cannot list in,
+// ErrUnsupportedSort is returned by an album listing for an order its source cannot list in,
 // before any request. It matches [errors.ErrUnsupported].
 var ErrUnsupportedSort = fmt.Errorf("%w: album sort", errors.ErrUnsupported)
 

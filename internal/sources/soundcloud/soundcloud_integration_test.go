@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
@@ -73,7 +73,7 @@ func TestNoSecretsLeak(t *testing.T) {
 	src, err := soundcloud.Connect(ctx, creds, &acct, fake.Client(), "")
 	require.NoError(t, err)
 
-	lists, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})
+	lists, err := src.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 
 	handed = append(handed, fmt.Sprint(lists))

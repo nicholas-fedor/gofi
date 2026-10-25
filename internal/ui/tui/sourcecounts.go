@@ -4,6 +4,7 @@
 package tui
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
 )
@@ -159,9 +160,9 @@ func countsOf(totals sources.Totals) map[countKind]int {
 // Parameters:
 //   - counts: the counts to add to.
 //   - kind: what the listing lists.
-//   - total: the size it reported, or [sources.TotalUnknown].
+//   - total: the size it reported, or [media.TotalUnknown].
 func keepTotal(counts map[countKind]int, kind countKind, total int) {
-	if total != sources.TotalUnknown {
+	if total != media.TotalUnknown {
 		counts[kind] = total
 	}
 }

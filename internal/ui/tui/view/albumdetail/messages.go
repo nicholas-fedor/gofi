@@ -6,7 +6,7 @@ package albumdetail
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // tracksMsg delivers the tracks of the album the detail asked for, or why they could not be
@@ -19,7 +19,7 @@ type tracksMsg struct {
 	// ref is the Ref of the album.
 	ref string
 	// tracks are the album's tracks.
-	tracks []sources.Track
+	tracks []media.Track
 	// gen is the generation the tracks were asked for in.
 	gen uint64
 }

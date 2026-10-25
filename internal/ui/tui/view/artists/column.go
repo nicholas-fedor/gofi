@@ -4,8 +4,8 @@
 package artists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -254,7 +254,7 @@ func cellStyle(kind cellKind, line *columnLine, mark highlight, pal *style.Palet
 //
 // Returns:
 //   - columnLine: the line.
-func trackLine(number string, track *sources.Track, playing *playback.Item) columnLine {
+func trackLine(number string, track *media.Track, playing *playback.Item) columnLine {
 	length := ""
 	if track.Duration > 0 {
 		length = format.Clock(track.Duration)

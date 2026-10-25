@@ -14,14 +14,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
 // timedSource is a source that answers every search after a set delay, or never when it hangs.
 type timedSource struct {
 	// found is the answer to every search.
-	found sources.Results
+	found media.Results
 	// delay is how long the source takes to answer.
 	delay time.Duration
 	// asked counts the searches.
@@ -73,7 +73,7 @@ func TestSearchEverySource(t *testing.T) {
 		assert.Equal(t, "navidrome:3", got[1].key)
 		assert.Equal(t, search.DefaultTimeout, got[1].at)
 		require.ErrorIs(t, got[1].answer.Err, search.ErrTimedOut)
-		assert.Equal(t, sources.Results{}, got[1].answer.Results)
+		assert.Equal(t, media.Results{}, got[1].answer.Results)
 		assert.Equal(t, search.DefaultTimeout, got[1].answer.Took)
 
 		assert.Zero(t, plex.asked.Load())
@@ -101,9 +101,9 @@ func TestSearchEverySource(t *testing.T) {
 //   - _: unused.
 //
 // Returns:
-//   - sources.Results: the source's matches, or none on an error.
+//   - media.Results: the source's matches, or none on an error.
 //   - error: the context's error, or nil.
-func (s *timedSource) Search(ctx context.Context, _ string, _ int) (sources.Results, error) {
+func (s *timedSource) Search(ctx context.Context, _ string, _ int) (media.Results, error) {
 	s.asked.Add(1)
 
 	var answered <-chan time.Time
@@ -115,7 +115,7 @@ func (s *timedSource) Search(ctx context.Context, _ string, _ int) (sources.Resu
 	case <-answered:
 		return s.found, nil
 	case <-ctx.Done():
-		return sources.Results{}, ctx.Err()
+		return media.Results{}, ctx.Err()
 	}
 }
 
@@ -159,15 +159,15 @@ func askAll(ctx context.Context, targets []search.Participant, query string, lim
 //   - key: the source's key.
 //
 // Returns:
-//   - sources.Results: the matches.
-func kindOfBlue(key string) sources.Results {
-	return sources.Results{
-		Artists: []sources.Artist{{Source: key, Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
-		Albums: []sources.Album{{
+//   - media.Results: the matches.
+func kindOfBlue(key string) media.Results {
+	return media.Results{
+		Artists: []media.Artist{{Source: key, Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
+		Albums: []media.Album{{
 			Source: key, Ref: "al-1", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959, Tracks: 5,
 			Duration: 45*time.Minute + 44*time.Second,
 		}},
-		Tracks: []sources.Track{{
+		Tracks: []media.Track{{
 			Source: key, Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis", Album: "Kind of Blue",
 			Year: 1959, Duration: 5*time.Minute + 37*time.Second,
 		}},

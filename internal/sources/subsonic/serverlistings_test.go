@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -31,19 +32,19 @@ func TestServerArtists(t *testing.T) {
 		// want are the Refs of the artists on the page.
 		want []string
 		// query is the page asked for.
-		query sources.ListQuery
+		query media.ListQuery
 		// calls is how many getArtists calls the page should cost.
 		calls int
 	}{
-		{name: "first page", query: sources.ListQuery{Offset: 0, Limit: 2}, want: []string{"ar0", "ar1"}, calls: 1},
+		{name: "first page", query: media.ListQuery{Offset: 0, Limit: 2}, want: []string{"ar0", "ar1"}, calls: 1},
 		{
-			name: "page across index groups", query: sources.ListQuery{Offset: 1, Limit: 2},
+			name: "page across index groups", query: media.ListQuery{Offset: 1, Limit: 2},
 			want: []string{"ar1", "ar2"}, calls: 1,
 		},
-		{name: "short last page", query: sources.ListQuery{Offset: 2, Limit: 2}, want: []string{"ar2"}, calls: 1},
-		{name: "past the end", query: sources.ListQuery{Offset: 5, Limit: 2}, want: []string{}, calls: 1},
-		{name: "negative offset", query: sources.ListQuery{Offset: -1, Limit: 2}, wantErr: sources.ErrBadListQuery},
-		{name: "empty page", query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: sources.ErrBadListQuery},
+		{name: "short last page", query: media.ListQuery{Offset: 2, Limit: 2}, want: []string{"ar2"}, calls: 1},
+		{name: "past the end", query: media.ListQuery{Offset: 5, Limit: 2}, want: []string{}, calls: 1},
+		{name: "negative offset", query: media.ListQuery{Offset: -1, Limit: 2}, wantErr: media.ErrBadListQuery},
+		{name: "empty page", query: media.ListQuery{Offset: 0, Limit: 0}, wantErr: media.ErrBadListQuery},
 	}
 
 	for _, tt := range tests {
@@ -76,9 +77,9 @@ func TestServerArtistsCarryKey(t *testing.T) {
 
 	server, _ := connected(t, fakeCatalog{albums: 5, total: true, openSubsonic: false})
 
-	page, err := server.Artists(t.Context(), sources.ListQuery{Offset: 1, Limit: 5})
+	page, err := server.Artists(t.Context(), media.ListQuery{Offset: 1, Limit: 5})
 	require.NoError(t, err)
-	assert.Equal(t, []sources.Artist{
+	assert.Equal(t, []media.Artist{
 		{Source: serverKey, Ref: "ar1", Name: "Artist 1", Albums: 2},
 		{Source: serverKey, Ref: "ar2", Name: "Artist 2", Albums: 1},
 	}, page.Items)
@@ -100,34 +101,34 @@ func TestServerTracks(t *testing.T) {
 		// albums is how many albums the server holds, two songs to each.
 		albums int
 		// query is the page asked for.
-		query sources.ListQuery
+		query media.ListQuery
 		// size is how many tracks the page should hold.
 		size int
 		// calls is how many search3 calls the page should cost.
 		calls int
 	}{
 		{
-			name: "first page", albums: 3, query: sources.ListQuery{Offset: 0, Limit: 3},
+			name: "first page", albums: 3, query: media.ListQuery{Offset: 0, Limit: 3},
 			first: "s0-1", last: "s1-1", size: 3, calls: 1,
 		},
 		{
-			name: "short last page", albums: 3, query: sources.ListQuery{Offset: 4, Limit: 5},
+			name: "short last page", albums: 3, query: media.ListQuery{Offset: 4, Limit: 5},
 			first: "s2-1", last: "s2-2", size: 2, calls: 1,
 		},
-		{name: "past the end", albums: 3, query: sources.ListQuery{Offset: 9, Limit: 2}, calls: 1},
+		{name: "past the end", albums: 3, query: media.ListQuery{Offset: 9, Limit: 2}, calls: 1},
 		{
-			name: "page larger than one call", albums: 400, query: sources.ListQuery{Offset: 100, Limit: 600},
+			name: "page larger than one call", albums: 400, query: media.ListQuery{Offset: 100, Limit: 600},
 			first: "s50-1", last: "s349-2", size: 600, calls: 2,
 		},
 		{
-			name: "large page that ends early", albums: 260, query: sources.ListQuery{Offset: 0, Limit: 600},
+			name: "large page that ends early", albums: 260, query: media.ListQuery{Offset: 0, Limit: 600},
 			first: "s0-1", last: "s259-2", size: 520, calls: 2,
 		},
 		{
-			name: "negative offset", albums: 3, query: sources.ListQuery{Offset: -1, Limit: 2},
-			wantErr: sources.ErrBadListQuery,
+			name: "negative offset", albums: 3, query: media.ListQuery{Offset: -1, Limit: 2},
+			wantErr: media.ErrBadListQuery,
 		},
-		{name: "empty page", albums: 3, query: sources.ListQuery{Offset: 0, Limit: 0}, wantErr: sources.ErrBadListQuery},
+		{name: "empty page", albums: 3, query: media.ListQuery{Offset: 0, Limit: 0}, wantErr: media.ErrBadListQuery},
 	}
 
 	for _, tt := range tests {
@@ -148,7 +149,7 @@ func TestServerTracks(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Len(t, page.Items, tt.size)
-			assert.Equal(t, sources.TotalUnknown, page.Total)
+			assert.Equal(t, media.TotalUnknown, page.Total)
 
 			if tt.size > 0 {
 				assert.Equal(t, tt.first, page.Items[0].Ref)
@@ -166,7 +167,7 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 
 	server, count := connected(t, fakeCatalog{albums: 400, total: true, openSubsonic: true})
 
-	page, err := server.Tracks(t.Context(), sources.ListQuery{Offset: 100, Limit: 600})
+	page, err := server.Tracks(t.Context(), media.ListQuery{Offset: 100, Limit: 600})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 600)
 
@@ -181,7 +182,7 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 			[3]string{params.Get("query"), params.Get("artistCount"), params.Get("albumCount")})
 	}
 
-	assert.Equal(t, sources.Track{
+	assert.Equal(t, media.Track{
 		Source: serverKey, Ref: "s50-1", Title: "Song 50-1", Artist: "Artist 25", Album: "Album 50",
 		AlbumRef: "al50", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2000, Disc: 1, Number: 1, Duration: time.Minute,
 	}, page.Items[0])
@@ -194,7 +195,7 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Parallel()
 
-	page := sources.ListQuery{Offset: 0, Limit: 2}
+	page := media.ListQuery{Offset: 0, Limit: 2}
 
 	t.Run("plain Subsonic server", func(t *testing.T) {
 		t.Parallel()
@@ -252,11 +253,11 @@ func TestServerListingFailures(t *testing.T) {
 	count.refuse("/rest/search3")
 	count.refuse("/rest/getArtists")
 
-	_, err := server.Tracks(t.Context(), sources.ListQuery{Offset: 0, Limit: 2})
+	_, err := server.Tracks(t.Context(), media.ListQuery{Offset: 0, Limit: 2})
 	require.ErrorContains(t, err, "connection refused")
 	assert.Equal(t, 1, count.calls("/rest/search3"))
 
-	_, err = server.Artists(t.Context(), sources.ListQuery{Offset: 0, Limit: 2})
+	_, err = server.Artists(t.Context(), media.ListQuery{Offset: 0, Limit: 2})
 	require.ErrorContains(t, err, "connection refused")
 	assert.Equal(t, 1, count.calls("/rest/getArtists"))
 }

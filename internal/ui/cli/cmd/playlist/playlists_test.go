@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // failingWriter fails every write.
@@ -144,7 +143,7 @@ func TestEditAlone(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Night Drive")
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 
 	got := make([]string, 0, len(page.Items))

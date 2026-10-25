@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -17,8 +18,8 @@ import (
 func TestKeys(t *testing.T) {
 	t.Parallel()
 
-	album := sources.Album{Source: sources.LocalKey, Ref: "Air\x1fMoon Safari", Title: "Moon Safari"}
-	artist := sources.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air"}
+	album := media.Album{Source: sources.LocalKey, Ref: "Air\x1fMoon Safari", Title: "Moon Safari"}
+	artist := media.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air"}
 	angel := song("Angel")
 
 	track, err := FromItem(&angel, KindTrack)

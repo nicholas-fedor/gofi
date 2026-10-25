@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -43,21 +44,21 @@ func TestAlbumsBrowser(t *testing.T) {
 	t.Parallel()
 
 	files := &AlbumsBrowser{
-		Listing: AlbumListing(sources.LocalKey, 5), ByArtist: map[string][]sources.Album{AlbumsArtist: ArtistAlbums()},
+		Listing: AlbumListing(sources.LocalKey, 5), ByArtist: map[string][]media.Album{AlbumsArtist: ArtistAlbums()},
 		Tracks: DetailTracks(), Total: 5, FailFrom: 4,
 	}
 
-	page, err := files.Albums(t.Context(), sources.AlbumQuery{Offset: 1, Limit: 2})
+	page, err := files.Albums(t.Context(), media.AlbumQuery{Offset: 1, Limit: 2})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 2)
 	assert.Equal(t, 5, page.Total)
 
-	page, err = files.Albums(t.Context(), sources.AlbumQuery{Artist: AlbumsArtist, Offset: 0, Limit: 10})
+	page, err = files.Albums(t.Context(), media.AlbumQuery{Artist: AlbumsArtist, Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 6)
 	assert.Equal(t, 6, page.Total)
 
-	_, err = files.Albums(t.Context(), sources.AlbumQuery{Offset: 4, Limit: 2})
+	_, err = files.Albums(t.Context(), media.AlbumQuery{Offset: 4, Limit: 2})
 	require.ErrorIs(t, err, errPageFailed, "a page from FailFrom on fails")
 
 	tracks, err := files.AlbumTracks(t.Context(), "1")
@@ -69,7 +70,7 @@ func TestAlbumsBrowser(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err = files.Albums(ctx, sources.AlbumQuery{Offset: 0, Limit: 1})
+	_, err = files.Albums(ctx, media.AlbumQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, context.Canceled)
 
 	_, err = files.AlbumTracks(ctx, "1")
@@ -77,7 +78,7 @@ func TestAlbumsBrowser(t *testing.T) {
 
 	files.Err = errBoard
 
-	_, err = files.Albums(t.Context(), sources.AlbumQuery{Offset: 0, Limit: 1})
+	_, err = files.Albums(t.Context(), media.AlbumQuery{Offset: 0, Limit: 1})
 	require.ErrorIs(t, err, errBoard)
 
 	_, err = files.AlbumTracks(t.Context(), "1")

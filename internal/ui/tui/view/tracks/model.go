@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -88,7 +89,7 @@ type State struct {
 	// lister lists the source's tracks, or is nil when the source lists none.
 	lister sources.TrackBrowser
 	// tracks holds the tracks that have loaded, in the source's order.
-	tracks *paging.Window[sources.Track]
+	tracks *paging.Window[media.Track]
 	// sourceKey is the key of the source the view lists, or "" before the view lists any.
 	sourceKey string
 	// source is the display name of the source the view lists, such as "Local".
@@ -118,7 +119,7 @@ func New(deps Deps) *State {
 		deps:      deps,
 		down:      nil,
 		lister:    nil,
-		tracks:    paging.NewWindow[sources.Track](paging.DefaultPageSize),
+		tracks:    paging.NewWindow[media.Track](paging.DefaultPageSize),
 		sourceKey: "",
 		source:    "",
 		pos:       paging.Position{Cursor: 0, Offset: 0},
@@ -147,9 +148,9 @@ func (s *State) FavoritesOnly() bool {
 // Focused returns the track under the cursor.
 //
 // Returns:
-//   - sources.Track: the track.
+//   - media.Track: the track.
 //   - bool: whether the cursor is on a loaded track.
-func (s *State) Focused() (sources.Track, bool) {
+func (s *State) Focused() (media.Track, bool) {
 	return s.tracks.Row(s.pos.Cursor)
 }
 
@@ -231,8 +232,8 @@ func (s *State) Source() string {
 // Tracks returns the tracks that have loaded.
 //
 // Returns:
-//   - [iter.Seq][sources.Track]: the tracks, in the source's order.
-func (s *State) Tracks() iter.Seq[sources.Track] {
+//   - [iter.Seq][media.Track]: the tracks, in the source's order.
+func (s *State) Tracks() iter.Seq[media.Track] {
 	return s.tracks.All()
 }
 
@@ -246,7 +247,7 @@ func (s *State) Tracks() iter.Seq[sources.Track] {
 //   - tea.Cmd: the command, which delivers a pageMsg.
 func (s *State) ask(ctx context.Context, index int) tea.Cmd {
 	gen, key, lister := s.gen, s.sourceKey, s.lister
-	query := sources.ListQuery{Offset: index * s.tracks.Size(), Limit: s.tracks.Size()}
+	query := media.ListQuery{Offset: index * s.tracks.Size(), Limit: s.tracks.Size()}
 
 	return func() tea.Msg {
 		page, err := lister.Tracks(ctx, query)

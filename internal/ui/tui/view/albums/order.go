@@ -6,7 +6,7 @@ package albums
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // order is the order of the Albums view's listing, as its sort menu chooses it, and the orders the
@@ -15,11 +15,11 @@ import (
 // gofi keeps favorites.
 type order struct {
 	// offered are the orders the active source lists albums in, in menu order.
-	offered []sources.AlbumSort
+	offered []media.AlbumSort
 	// all is the order chosen for every album of a source.
-	all sources.AlbumSort
+	all media.AlbumSort
 	// artist is the order chosen for one artist's albums.
-	artist sources.AlbumSort
+	artist media.AlbumSort
 	// favorites reports whether Favorites only is chosen for every album of a source, rather than
 	// every album in the order chosen.
 	favorites bool
@@ -31,7 +31,7 @@ type order struct {
 // Returns:
 //   - order: the orders.
 func newOrder() order {
-	return order{offered: nil, all: sources.SortAdded, artist: sources.SortYear, favorites: false}
+	return order{offered: nil, all: media.SortAdded, artist: media.SortYear, favorites: false}
 }
 
 // chosen returns the order chosen for a listing, which stays for the session.
@@ -41,8 +41,8 @@ func newOrder() order {
 //     albums, which have an order of their own.
 //
 // Returns:
-//   - sources.AlbumSort: the order.
-func (o *order) chosen(filter Artist) sources.AlbumSort {
+//   - media.AlbumSort: the order.
+func (o *order) chosen(filter Artist) media.AlbumSort {
 	if filter.Ref != "" {
 		return o.artist
 	}
@@ -72,8 +72,8 @@ func (o *order) favoritesOnly(filter Artist, liked bool) bool {
 //     while it is set.
 //
 // Returns:
-//   - sources.AlbumSort: the order.
-func (o *order) inUse(filter Artist) sources.AlbumSort {
+//   - media.AlbumSort: the order.
+func (o *order) inUse(filter Artist) media.AlbumSort {
 	return o.supported(o.chosen(filter))
 }
 
@@ -82,10 +82,10 @@ func (o *order) inUse(filter Artist) sources.AlbumSort {
 //
 // Parameters:
 //   - orders: the source's orders, in menu order, which offer copies.
-func (o *order) offer(orders []sources.AlbumSort) {
+func (o *order) offer(orders []media.AlbumSort) {
 	o.offered = slices.Clone(orders)
 	if len(o.offered) == 0 {
-		o.offered = []sources.AlbumSort{sources.SortAdded}
+		o.offered = []media.AlbumSort{media.SortAdded}
 	}
 }
 
@@ -95,11 +95,11 @@ func (o *order) offer(orders []sources.AlbumSort) {
 //   - chosen: the chosen order.
 //
 // Returns:
-//   - sources.AlbumSort: the order to list in.
-func (o *order) supported(chosen sources.AlbumSort) sources.AlbumSort {
+//   - media.AlbumSort: the order to list in.
+func (o *order) supported(chosen media.AlbumSort) media.AlbumSort {
 	if slices.Contains(o.offered, chosen) {
 		return chosen
 	}
 
-	return sources.SortAdded
+	return media.SortAdded
 }

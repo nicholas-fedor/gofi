@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	confirmdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/confirm"
@@ -83,7 +83,7 @@ func (m *Model) openRename(name string) {
 //
 // Parameters:
 //   - playlist: the playlist's row.
-func (m *Model) openDelete(playlist *sources.Album) {
+func (m *Model) openDelete(playlist *media.Album) {
 	if m.opts.Playlists == nil {
 		return
 	}

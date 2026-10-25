@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -132,7 +133,7 @@ func TestRegisterModes(t *testing.T) {
 	assert.Equal(t, map[string]Mode{"Anon": ModeNone, "Browser": ModeCookies, "Google": ModeGoogle}, modes)
 	assert.Same(t, conns[0].Source, links.current(), "the first source plays links")
 
-	page, err := conns[2].Source.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})
+	page, err := conns[2].Source.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 50})
 	require.NoError(t, err)
 	assert.Equal(t, 4, page.Total, "Liked Music and Liked Videos, then the account's two playlists")
 	assert.Contains(t, api.Calls(), "GET /youtube/v3/playlists", "the library came through the API")

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // The getAlbumList2 lists, one for each album order, and the years that bound the byYear list.
@@ -42,22 +42,22 @@ const (
 //
 // Returns:
 //   - [url.Values]: the list type, and the years of the byYear list.
-//   - error: [sources.ErrUnsupportedSort] for a value that names no order.
-func listParams(sort sources.AlbumSort) (url.Values, error) {
+//   - error: [media.ErrUnsupportedSort] for a value that names no order.
+func listParams(sort media.AlbumSort) (url.Values, error) {
 	switch sort {
-	case sources.SortAdded:
+	case media.SortAdded:
 		return url.Values{typeParam: {ListNewest}}, nil
-	case sources.SortName:
+	case media.SortName:
 		return url.Values{typeParam: {ListByName}}, nil
-	case sources.SortArtist:
+	case media.SortArtist:
 		return url.Values{typeParam: {ListByArtist}}, nil
-	case sources.SortYear:
+	case media.SortYear:
 		return url.Values{typeParam: {ListByYear}, "fromYear": {firstYear}, "toYear": {lastYear}}, nil
-	case sources.SortPlays:
+	case media.SortPlays:
 		return url.Values{typeParam: {ListFrequent}}, nil
-	case sources.SortRandom:
+	case media.SortRandom:
 		return url.Values{typeParam: {ListRandom}}, nil
 	default:
-		return nil, fmt.Errorf("getAlbumList2: %w: %s", sources.ErrUnsupportedSort, sort)
+		return nil, fmt.Errorf("getAlbumList2: %w: %s", media.ErrUnsupportedSort, sort)
 	}
 }

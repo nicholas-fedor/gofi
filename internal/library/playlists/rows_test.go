@@ -91,7 +91,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	assert.Equal(t, want, items)
 	assert.Equal(t, want[0].From, Origin(playlist.ID))
 
-	page, err := lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 2)
 	assert.Equal(t, testNow.Unix(), page.Items[0].Added.Unix())
@@ -110,7 +110,7 @@ func TestEntriesPages(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Mix")
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 1, Limit: 2})
+	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 1, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, 5, page.Total)
 	require.Len(t, page.Items, 2)
@@ -118,15 +118,15 @@ func TestEntriesPages(t *testing.T) {
 	assert.Equal(t, 1, page.Items[0].Position)
 	assert.Equal(t, "C", page.Items[1].Item.Title)
 
-	page, err = lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 4, Limit: 2})
+	page, err = lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 4, Limit: 2})
 	require.NoError(t, err)
 	assert.Len(t, page.Items, 1, "a page shorter than its limit ends the listing")
 
-	page, err = lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 9, Limit: 2})
+	page, err = lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 9, Limit: 2})
 	require.NoError(t, err)
 	assert.Empty(t, page.Items)
 
-	_, err = lib.Entries(ctx, playlist.ID+1, sources.ListQuery{Offset: 0, Limit: 2})
+	_, err = lib.Entries(ctx, playlist.ID+1, media.ListQuery{Offset: 0, Limit: 2})
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
@@ -142,7 +142,7 @@ func TestItemsSkipUnavailable(t *testing.T) {
 	playlist, err := lib.Find(ctx, "Mix")
 	require.NoError(t, err)
 
-	page, err := lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 0, Limit: 10})
+	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, []Availability{Available, SourceGone, Available},
@@ -173,7 +173,7 @@ func TestEntriesCheckFails(t *testing.T) {
 
 	lib.UseChecker(gone{titles: nil, err: nil, short: true})
 
-	page, err := lib.Entries(ctx, playlist.ID, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, SourceGone, page.Items[1].Availability)
 }

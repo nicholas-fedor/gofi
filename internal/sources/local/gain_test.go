@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -250,7 +251,7 @@ func TestScanReadsGain(t *testing.T) {
 	found, err := NewCatalog(db, testKey).Search(t.Context(), "Gain", 10)
 	require.NoError(t, err)
 	require.Len(t, found.Tracks, 1)
-	assert.Equal(t, gainTagged, found.Tracks[0].Item().Gain)
+	assert.Equal(t, gainTagged, playback.ItemOf(found.Tracks[0]).Gain)
 }
 
 // TestRescanBackfillsGain covers the first scan of tracks indexed before gain data was recorded:

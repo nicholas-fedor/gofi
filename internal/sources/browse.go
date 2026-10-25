@@ -5,7 +5,8 @@ package sources
 
 import (
 	"context"
-	"errors"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Browser lists a source's albums and their tracks live, one page at a time. Every source that
@@ -27,7 +28,7 @@ type Browser interface {
 	//   - Page[Album]: the albums, with the full count of the listing or [TotalUnknown].
 	//   - error: [ErrUnsupportedSort] for an order the source does not support, or the failure
 	//     to list the albums.
-	Albums(ctx context.Context, q AlbumQuery) (Page[Album], error)
+	Albums(ctx context.Context, q media.AlbumQuery) (media.Page[media.Album], error)
 	// AlbumTracks returns the playable tracks of the album whose Ref is album, in disc and track
 	// order. Tracks the source cannot open are left out, unless the source is an
 	// [AvailabilityChecker], which keeps them and says how much of each it plays.
@@ -39,34 +40,5 @@ type Browser interface {
 	// Returns:
 	//   - []Track: the tracks.
 	//   - error: the failure to list the tracks.
-	AlbumTracks(ctx context.Context, album string) ([]Track, error)
+	AlbumTracks(ctx context.Context, album string) ([]media.Track, error)
 }
-
-// AlbumQuery selects one page of albums for [Browser.Albums].
-type AlbumQuery struct {
-	// Artist is the Ref of the artist whose albums to list, or "" for every album.
-	Artist string
-	// Offset is how many albums of the listing come before the page.
-	Offset int
-	// Limit is the most albums the page holds.
-	Limit int
-	// Sort is the order of the listing. The zero value, [SortAdded], lists the most recently
-	// added albums first.
-	Sort AlbumSort
-}
-
-// Page is one page of a listing, such as the albums [Browser.Albums] returns.
-type Page[T any] struct {
-	// Items are the page's entries in listing order. A page holds fewer than its query asked for
-	// only at the end of the listing.
-	Items []T
-	// Total is how many entries the whole listing holds, or [TotalUnknown] when the source does
-	// not say.
-	Total int
-}
-
-// TotalUnknown is the [Page.Total] of a listing whose source does not report its size.
-const TotalUnknown = -1
-
-// ErrBadAlbumQuery is returned by [Browser.Albums] for a negative offset or a limit below 1.
-var ErrBadAlbumQuery = errors.New("invalid album query")

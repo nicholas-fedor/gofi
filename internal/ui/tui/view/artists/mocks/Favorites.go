@@ -8,7 +8,7 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -49,7 +49,7 @@ func (_m *MockFavorites) EXPECT() *MockFavorites_Expecter {
 }
 
 // Album provides a mock function for the type MockFavorites
-func (_mock *MockFavorites) Album(album *sources.Album) bool {
+func (_mock *MockFavorites) Album(album *media.Album) bool {
 	ret := _mock.Called(album)
 
 	if len(ret) == 0 {
@@ -57,7 +57,7 @@ func (_mock *MockFavorites) Album(album *sources.Album) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*sources.Album) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*media.Album) bool); ok {
 		r0 = returnFunc(album)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -71,16 +71,16 @@ type MockFavorites_Album_Call struct {
 }
 
 // Album is a helper method to define mock.On call
-//   - album *sources.Album
+//   - album *media.Album
 func (_e *MockFavorites_Expecter) Album(album any) *MockFavorites_Album_Call {
 	return &MockFavorites_Album_Call{Call: _e.mock.On("Album", album)}
 }
 
-func (_c *MockFavorites_Album_Call) Run(run func(album *sources.Album)) *MockFavorites_Album_Call {
+func (_c *MockFavorites_Album_Call) Run(run func(album *media.Album)) *MockFavorites_Album_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *sources.Album
+		var arg0 *media.Album
 		if args[0] != nil {
-			arg0 = args[0].(*sources.Album)
+			arg0 = args[0].(*media.Album)
 		}
 		run(
 			arg0,
@@ -94,13 +94,13 @@ func (_c *MockFavorites_Album_Call) Return(b bool) *MockFavorites_Album_Call {
 	return _c
 }
 
-func (_c *MockFavorites_Album_Call) RunAndReturn(run func(album *sources.Album) bool) *MockFavorites_Album_Call {
+func (_c *MockFavorites_Album_Call) RunAndReturn(run func(album *media.Album) bool) *MockFavorites_Album_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Artist provides a mock function for the type MockFavorites
-func (_mock *MockFavorites) Artist(artist *sources.Artist) bool {
+func (_mock *MockFavorites) Artist(artist *media.Artist) bool {
 	ret := _mock.Called(artist)
 
 	if len(ret) == 0 {
@@ -108,7 +108,7 @@ func (_mock *MockFavorites) Artist(artist *sources.Artist) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*sources.Artist) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*media.Artist) bool); ok {
 		r0 = returnFunc(artist)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -122,16 +122,16 @@ type MockFavorites_Artist_Call struct {
 }
 
 // Artist is a helper method to define mock.On call
-//   - artist *sources.Artist
+//   - artist *media.Artist
 func (_e *MockFavorites_Expecter) Artist(artist any) *MockFavorites_Artist_Call {
 	return &MockFavorites_Artist_Call{Call: _e.mock.On("Artist", artist)}
 }
 
-func (_c *MockFavorites_Artist_Call) Run(run func(artist *sources.Artist)) *MockFavorites_Artist_Call {
+func (_c *MockFavorites_Artist_Call) Run(run func(artist *media.Artist)) *MockFavorites_Artist_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *sources.Artist
+		var arg0 *media.Artist
 		if args[0] != nil {
-			arg0 = args[0].(*sources.Artist)
+			arg0 = args[0].(*media.Artist)
 		}
 		run(
 			arg0,
@@ -145,13 +145,13 @@ func (_c *MockFavorites_Artist_Call) Return(b bool) *MockFavorites_Artist_Call {
 	return _c
 }
 
-func (_c *MockFavorites_Artist_Call) RunAndReturn(run func(artist *sources.Artist) bool) *MockFavorites_Artist_Call {
+func (_c *MockFavorites_Artist_Call) RunAndReturn(run func(artist *media.Artist) bool) *MockFavorites_Artist_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Track provides a mock function for the type MockFavorites
-func (_mock *MockFavorites) Track(track *sources.Track) bool {
+func (_mock *MockFavorites) Track(track *media.Track) bool {
 	ret := _mock.Called(track)
 
 	if len(ret) == 0 {
@@ -159,7 +159,7 @@ func (_mock *MockFavorites) Track(track *sources.Track) bool {
 	}
 
 	var r0 bool
-	if returnFunc, ok := ret.Get(0).(func(*sources.Track) bool); ok {
+	if returnFunc, ok := ret.Get(0).(func(*media.Track) bool); ok {
 		r0 = returnFunc(track)
 	} else {
 		r0 = ret.Get(0).(bool)
@@ -173,16 +173,16 @@ type MockFavorites_Track_Call struct {
 }
 
 // Track is a helper method to define mock.On call
-//   - track *sources.Track
+//   - track *media.Track
 func (_e *MockFavorites_Expecter) Track(track any) *MockFavorites_Track_Call {
 	return &MockFavorites_Track_Call{Call: _e.mock.On("Track", track)}
 }
 
-func (_c *MockFavorites_Track_Call) Run(run func(track *sources.Track)) *MockFavorites_Track_Call {
+func (_c *MockFavorites_Track_Call) Run(run func(track *media.Track)) *MockFavorites_Track_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *sources.Track
+		var arg0 *media.Track
 		if args[0] != nil {
-			arg0 = args[0].(*sources.Track)
+			arg0 = args[0].(*media.Track)
 		}
 		run(
 			arg0,
@@ -196,7 +196,7 @@ func (_c *MockFavorites_Track_Call) Return(b bool) *MockFavorites_Track_Call {
 	return _c
 }
 
-func (_c *MockFavorites_Track_Call) RunAndReturn(run func(track *sources.Track) bool) *MockFavorites_Track_Call {
+func (_c *MockFavorites_Track_Call) RunAndReturn(run func(track *media.Track) bool) *MockFavorites_Track_Call {
 	_c.Call.Return(run)
 	return _c
 }

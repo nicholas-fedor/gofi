@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
@@ -275,7 +276,7 @@ func landTrackPages(t *testing.T, state *State, cmd tea.Cmd) {
 }
 
 // noFavorite marks no track as a favorite.
-func noFavorite(*sources.Track) bool { return false }
+func noFavorite(*media.Track) bool { return false }
 
 // firstTrackRow returns the text of the first row the Tracks view shows at 120x36.
 func firstTrackRow(t *testing.T, state *State) string {
@@ -470,7 +471,7 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 func TestTrackLand(t *testing.T) {
 	t.Parallel()
 
-	page := sources.Page[sources.Track]{Items: designtest.TrackListing(sources.LocalKey, 3), Total: 3}
+	page := media.Page[media.Track]{Items: designtest.TrackListing(sources.LocalKey, 3), Total: 3}
 	unsupported := fmt.Errorf("load tracks: %w", errors.ErrUnsupported)
 
 	// tests lists the page that lands, the first row it leaves, the outcome the source set hears

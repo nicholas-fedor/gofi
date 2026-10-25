@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -72,9 +73,9 @@ func newFakeBrowser() *fakeBrowser {
 //   - album: the Ref of the album.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: the injected failure.
-func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]sources.Track, error) {
+func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]media.Track, error) {
 	req := tracksReq(album)
 
 	err := f.called(req)
@@ -92,14 +93,14 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]sources.Tr
 //   - q: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the page.
+//   - media.Page[media.Album]: the page.
 //   - error: the injected failure.
-func (f *fakeBrowser) Albums(_ context.Context, q sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (f *fakeBrowser) Albums(_ context.Context, q media.AlbumQuery) (media.Page[media.Album], error) {
 	req := request{ref: q.Artist, offset: q.Offset, limit: q.Limit, sort: q.Sort, kind: kindAlbums}
 
 	err := f.called(req)
 	if err != nil {
-		return sources.Page[sources.Album]{}, err
+		return media.Page[media.Album]{}, err
 	}
 
 	return answerTo(req).albums, nil
@@ -200,7 +201,7 @@ func (f *fakeBrowser) called(req request) error {
 // Returns:
 //   - request: the request.
 func albumsReq(artist string, offset, limit int) request {
-	return request{ref: artist, offset: offset, limit: limit, sort: sources.SortAdded, kind: kindAlbums}
+	return request{ref: artist, offset: offset, limit: limit, sort: media.SortAdded, kind: kindAlbums}
 }
 
 // tracksReq returns the request for the tracks of an album.
@@ -211,7 +212,7 @@ func albumsReq(artist string, offset, limit int) request {
 // Returns:
 //   - request: the request.
 func tracksReq(album string) request {
-	return request{ref: album, offset: 0, limit: 0, sort: sources.SortAdded, kind: kindAlbumTracks}
+	return request{ref: album, offset: 0, limit: 0, sort: media.SortAdded, kind: kindAlbumTracks}
 }
 
 // answerTo returns what the fake browser answers to req. A page of albums, artists or tracks
@@ -227,7 +228,7 @@ func tracksReq(album string) request {
 func answerTo(req request) answer {
 	switch req.kind {
 	case kindAlbumTracks:
-		return answer{albums: sources.Page[sources.Album]{}, tracks: []sources.Track{
+		return answer{albums: media.Page[media.Album]{}, tracks: []media.Track{
 			{
 				Source: "fake", Ref: req.ref + "/1", Title: "Side A", Artist: "Fake", Album: req.ref,
 				Year: 2001, Duration: 3 * time.Minute,
@@ -238,26 +239,26 @@ func answerTo(req request) answer {
 			},
 		}}
 	case kindArtists:
-		return answer{artists: fakePage(req, func(n int) sources.Artist {
-			return sources.Artist{
+		return answer{artists: fakePage(req, func(n int) media.Artist {
+			return media.Artist{
 				Source: "fake", Ref: "ar-" + strconv.Itoa(n), Name: "Artist " + strconv.Itoa(n), Albums: 1 + n%5,
 			}
 		})}
 	case kindTracks:
-		return answer{trackPage: fakePage(req, func(n int) sources.Track {
-			return sources.Track{
+		return answer{trackPage: fakePage(req, func(n int) media.Track {
+			return media.Track{
 				Source: "fake", Ref: "tr-" + strconv.Itoa(n), Title: "Track " + strconv.Itoa(n), Artist: "Fake",
 				Album: "Album " + strconv.Itoa(n/10), Year: 2000 + n%20, Duration: time.Duration(n) * time.Second,
 			}
 		})}
 	default:
 		order := ""
-		if req.sort != sources.SortAdded {
+		if req.sort != media.SortAdded {
 			order = " by " + req.sort.String()
 		}
 
-		return answer{albums: fakePage(req, func(n int) sources.Album {
-			return sources.Album{
+		return answer{albums: fakePage(req, func(n int) media.Album {
+			return media.Album{
 				Source: "fake", Ref: req.ref + "/" + strconv.Itoa(n), Title: "Album " + strconv.Itoa(n) + order,
 				Artist: req.ref, Year: 1990 + n%30, Tracks: 1 + n%12, Duration: time.Duration(n) * time.Second,
 			}
@@ -272,8 +273,8 @@ func answerTo(req request) answer {
 //   - entry: returns the entry numbered n.
 //
 // Returns:
-//   - sources.Page[T]: the page.
-func fakePage[T any](req request, entry func(n int) T) sources.Page[T] {
+//   - media.Page[T]: the page.
+func fakePage[T any](req request, entry func(n int) T) media.Page[T] {
 	end := min(req.offset+req.limit, fakeTotal)
 	items := make([]T, 0, max(end-req.offset, 0))
 
@@ -281,7 +282,7 @@ func fakePage[T any](req request, entry func(n int) T) sources.Page[T] {
 		items = append(items, entry(n))
 	}
 
-	return sources.Page[T]{Items: items, Total: fakeTotal}
+	return media.Page[T]{Items: items, Total: fakeTotal}
 }
 
 // ask makes the call req stands for on b.
@@ -297,20 +298,20 @@ func fakePage[T any](req request, entry func(n int) T) sources.Page[T] {
 func ask(ctx context.Context, b sources.Browser, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
-		page, err := b.Albums(ctx, sources.AlbumQuery{Artist: req.ref, Offset: req.offset, Limit: req.limit, Sort: req.sort})
+		page, err := b.Albums(ctx, media.AlbumQuery{Artist: req.ref, Offset: req.offset, Limit: req.limit, Sort: req.sort})
 
 		return answer{albums: page, tracks: nil}, err
 	case kindAlbumTracks:
 		tracks, err := b.AlbumTracks(ctx, req.ref)
 
-		return answer{albums: sources.Page[sources.Album]{}, tracks: tracks}, err
+		return answer{albums: media.Page[media.Album]{}, tracks: tracks}, err
 	case kindArtists:
 		lister, ok := b.(sources.ArtistBrowser)
 		if !ok {
 			return answer{}, errNoListing
 		}
 
-		page, err := lister.Artists(ctx, sources.ListQuery{Offset: req.offset, Limit: req.limit})
+		page, err := lister.Artists(ctx, media.ListQuery{Offset: req.offset, Limit: req.limit})
 
 		return answer{artists: page}, err
 	case kindTracks:
@@ -319,7 +320,7 @@ func ask(ctx context.Context, b sources.Browser, req request) (answer, error) {
 			return answer{}, errNoListing
 		}
 
-		page, err := lister.Tracks(ctx, sources.ListQuery{Offset: req.offset, Limit: req.limit})
+		page, err := lister.Tracks(ctx, media.ListQuery{Offset: req.offset, Limit: req.limit})
 
 		return answer{trackPage: page}, err
 	default:

@@ -6,8 +6,8 @@ package albums
 import (
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -19,7 +19,7 @@ import (
 // Favorites reports which of the albums the Albums view shows are favorites.
 type Favorites interface {
 	// Album reports whether an album is a favorite.
-	Album(album *sources.Album) bool
+	Album(album *media.Album) bool
 }
 
 // Look is what the Albums panel draws with beside the playback state and its own state: which
@@ -29,7 +29,7 @@ type Look struct {
 	// Favorites reports which albums are favorites.
 	Favorites Favorites
 	// Cover returns the cover of a card's album, or nil while the placeholder shows.
-	Cover func(album *sources.Album) *artwork.Tile
+	Cover func(album *media.Album) *artwork.Tile
 	// Menus are the source and sort pickers, and their labels in a wide panel, as the caller draws
 	// them in the top border, with the sort picker last.
 	Menus []style.Segment
@@ -91,7 +91,7 @@ func drawGrid(
 	inside := style.DrawPanel(cv, area, &spec, pal)
 
 	// No card shows the added time, so the grid reads no clock.
-	build := func(album *sources.Album) table.Row { return albumRow(album, playing, time.Time{}) }
+	build := func(album *media.Album) table.Row { return albumRow(album, playing, time.Time{}) }
 
 	DrawCards(cv, area, &inside, &Cards{
 		Rows: state.albums, Cover: look.Cover, Tag: func(index int) any { return CardZone{Index: index} },
@@ -134,7 +134,7 @@ func drawList(
 		now = state.deps.Now()
 	}
 
-	build := func(album *sources.Album) table.Row {
+	build := func(album *media.Album) table.Row {
 		row := albumRow(album, playing, now)
 
 		row.Favorite = look.Favorites.Album(album)

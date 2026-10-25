@@ -4,7 +4,7 @@
 package albums
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -18,9 +18,9 @@ import (
 // from, the cursor, and the cover and the zone of each card.
 type Cards struct {
 	// Rows is the listing the cards show.
-	Rows *paging.Window[sources.Album]
+	Rows *paging.Window[media.Album]
 	// Cover returns the cover of a card's album, or nil while the placeholder shows.
-	Cover func(album *sources.Album) *artwork.Tile
+	Cover func(album *media.Album) *artwork.Tile
 	// Tag returns the tag of a card's zone, by the card's place in the listing.
 	Tag func(index int) any
 	// Shown are the table rows of the cards in view, as [Rows] gives them, whose cells are the

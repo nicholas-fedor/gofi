@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,24 +51,24 @@ func (_m *MockTrackBrowser) EXPECT() *MockTrackBrowser_Expecter {
 }
 
 // Tracks provides a mock function for the type MockTrackBrowser
-func (_mock *MockTrackBrowser) Tracks(ctx context.Context, q sources.ListQuery) (sources.Page[sources.Track], error) {
+func (_mock *MockTrackBrowser) Tracks(ctx context.Context, q media.ListQuery) (media.Page[media.Track], error) {
 	ret := _mock.Called(ctx, q)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Tracks")
 	}
 
-	var r0 sources.Page[sources.Track]
+	var r0 media.Page[media.Track]
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.ListQuery) (sources.Page[sources.Track], error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) (media.Page[media.Track], error)); ok {
 		return returnFunc(ctx, q)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.ListQuery) sources.Page[sources.Track]); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) media.Page[media.Track]); ok {
 		r0 = returnFunc(ctx, q)
 	} else {
-		r0 = ret.Get(0).(sources.Page[sources.Track])
+		r0 = ret.Get(0).(media.Page[media.Track])
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, sources.ListQuery) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, media.ListQuery) error); ok {
 		r1 = returnFunc(ctx, q)
 	} else {
 		r1 = ret.Error(1)
@@ -83,20 +83,20 @@ type MockTrackBrowser_Tracks_Call struct {
 
 // Tracks is a helper method to define mock.On call
 //   - ctx context.Context
-//   - q sources.ListQuery
+//   - q media.ListQuery
 func (_e *MockTrackBrowser_Expecter) Tracks(ctx any, q any) *MockTrackBrowser_Tracks_Call {
 	return &MockTrackBrowser_Tracks_Call{Call: _e.mock.On("Tracks", ctx, q)}
 }
 
-func (_c *MockTrackBrowser_Tracks_Call) Run(run func(ctx context.Context, q sources.ListQuery)) *MockTrackBrowser_Tracks_Call {
+func (_c *MockTrackBrowser_Tracks_Call) Run(run func(ctx context.Context, q media.ListQuery)) *MockTrackBrowser_Tracks_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 sources.ListQuery
+		var arg1 media.ListQuery
 		if args[1] != nil {
-			arg1 = args[1].(sources.ListQuery)
+			arg1 = args[1].(media.ListQuery)
 		}
 		run(
 			arg0,
@@ -106,12 +106,12 @@ func (_c *MockTrackBrowser_Tracks_Call) Run(run func(ctx context.Context, q sour
 	return _c
 }
 
-func (_c *MockTrackBrowser_Tracks_Call) Return(page sources.Page[sources.Track], err error) *MockTrackBrowser_Tracks_Call {
+func (_c *MockTrackBrowser_Tracks_Call) Return(page media.Page[media.Track], err error) *MockTrackBrowser_Tracks_Call {
 	_c.Call.Return(page, err)
 	return _c
 }
 
-func (_c *MockTrackBrowser_Tracks_Call) RunAndReturn(run func(ctx context.Context, q sources.ListQuery) (sources.Page[sources.Track], error)) *MockTrackBrowser_Tracks_Call {
+func (_c *MockTrackBrowser_Tracks_Call) RunAndReturn(run func(ctx context.Context, q media.ListQuery) (media.Page[media.Track], error)) *MockTrackBrowser_Tracks_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -194,7 +195,7 @@ func TestDrawSearchNothingFound(t *testing.T) {
 	require.Len(t, answers, 3)
 
 	for i := range answers[:2] {
-		answers[i].answer = search.Answer{Results: sources.Results{}, Took: time.Millisecond}
+		answers[i].answer = search.Answer{Results: media.Results{}, Took: time.Millisecond}
 		s.answer(&answers[i])
 	}
 
@@ -296,8 +297,8 @@ func TestFavorite(t *testing.T) {
 	require.GreaterOrEqual(t, group, 0)
 
 	yes := Look{
-		Album: func(*sources.Album) bool { return true },
-		Track: func(*sources.Track) bool { return true },
+		Album: func(*media.Album) bool { return true },
+		Track: func(*media.Track) bool { return true },
 	}
 
 	for _, kind := range []resultKind{kindAlbum, kindTrack} {
@@ -323,8 +324,8 @@ func TestDrawMarks(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 17}
 
 	Draw(cv, &area, s, &Look{
-		Album: func(album *sources.Album) bool { return album.Title == "Geogaddi" },
-		Track: func(*sources.Track) bool { return false },
+		Album: func(album *media.Album) bool { return album.Title == "Geogaddi" },
+		Track: func(*media.Track) bool { return false },
 	}, pal)
 
 	for line := range strings.SplitSeq(cv.Plain(), "\n") {

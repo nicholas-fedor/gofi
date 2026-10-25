@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -24,8 +24,8 @@ func TestUpdate(t *testing.T) {
 	_, gen := r.s.generation()
 
 	rows := designtest.YouTubePlaylistRows()
-	full := slices.Repeat([]sources.Album{AlbumOf(&rows[0])}, paging.DefaultPageSize)
-	page := sources.Page[sources.Album]{Items: full, Total: 2 * paging.DefaultPageSize}
+	full := slices.Repeat([]media.Album{AlbumOf(&rows[0])}, paging.DefaultPageSize)
+	page := media.Page[media.Album]{Items: full, Total: 2 * paging.DefaultPageSize}
 
 	r.s.playlists.Request(0)
 	r.s.list.Cursor = 90

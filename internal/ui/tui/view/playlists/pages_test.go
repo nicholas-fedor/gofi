@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -18,12 +18,12 @@ import (
 func TestAlbumOf(t *testing.T) {
 	t.Parallel()
 
-	playlist := sources.Playlist{
+	playlist := media.Playlist{
 		Source: designtest.YouTubeKey, Ref: "PL1", Title: "Running", Owner: "nick", Count: 31,
 		Duration: designtest.HMS(1, 58, 44),
 	}
 
-	assert.Equal(t, sources.Album{
+	assert.Equal(t, media.Album{
 		Source: designtest.YouTubeKey, Ref: "PL1", Title: "Running", Artist: "nick", Tracks: 31,
 		Duration: designtest.HMS(1, 58, 44),
 	}, AlbumOf(&playlist))
@@ -36,7 +36,7 @@ func TestAskPlaylists(t *testing.T) {
 	t.Parallel()
 
 	lister := youtubeLister()
-	query := sources.ListQuery{Offset: 10, Limit: 10}
+	query := media.ListQuery{Offset: 10, Limit: 10}
 
 	msg, ok := askPlaylists(t.Context(), 7, lister, designtest.YouTubeKey, 1, query)().(pageMsg)
 	require.True(t, ok)
@@ -47,7 +47,7 @@ func TestAskPlaylists(t *testing.T) {
 	assert.Equal(t, 14, msg.page.Total)
 	require.Len(t, msg.page.Items, 4, "the last page is short")
 	assert.Equal(t, "Sunday Morning Jazz", msg.page.Items[0].Title)
-	assert.Equal(t, []sources.ListQuery{query}, lister.Pages)
+	assert.Equal(t, []media.ListQuery{query}, lister.Pages)
 
 	lister.Err = errRefused
 

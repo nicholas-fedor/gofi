@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // fakeDiscography returns the albums of a fake server whose dates, names, artists, years
@@ -64,7 +64,7 @@ func (c fakeCatalog) albumList(w http.ResponseWriter, query url.Values) {
 		w.Header().Set("X-Total-Count", strconv.Itoa(len(albums)))
 	}
 
-	writeReply(w, "albumList2", map[string]any{"album": listing.Window(albums, offset, min(size, subsonicPage))})
+	writeReply(w, "albumList2", map[string]any{"album": media.Window(albums, offset, min(size, subsonicPage))})
 }
 
 // all returns every album the server holds, the newest first.

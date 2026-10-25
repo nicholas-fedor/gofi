@@ -12,7 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestAsk covers Ask passing a source's matches through with how long it took, the source's own
@@ -29,7 +29,7 @@ func TestAsk(t *testing.T) {
 		// query is the query to ask.
 		query string
 		// reply scripts the source.
-		reply func(ctx context.Context) (sources.Results, error)
+		reply func(ctx context.Context) (media.Results, error)
 		// want is the answer and what the source should see.
 		want want
 		// limit is the limit to ask with.
@@ -50,7 +50,7 @@ func TestAsk(t *testing.T) {
 			query:   "zzz",
 			limit:   50,
 			timeout: 2 * time.Second,
-			reply:   respond(5*time.Millisecond, sources.Results{}),
+			reply:   respond(5*time.Millisecond, media.Results{}),
 			want:    want{took: 5 * time.Millisecond, budget: 2 * time.Second, asked: 1},
 		},
 		{
@@ -157,7 +157,7 @@ func TestAskCallerEnds(t *testing.T) {
 		// returned cancel releases it.
 		parent func(ctx context.Context) (context.Context, context.CancelFunc)
 		// reply scripts the source.
-		reply func(ctx context.Context) (sources.Results, error)
+		reply func(ctx context.Context) (media.Results, error)
 		// want is the answer and what the source should see.
 		want want
 		// timeout is the timeout to ask with.

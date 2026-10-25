@@ -7,24 +7,23 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Artists returns one page of the user's album artists, sorted by name. Each artist's Ref is
-// its item ID, which selects its albums through [sources.AlbumQuery.Artist].
+// its item ID, which selects its albums through [media.AlbumQuery.Artist].
 //
 // Parameters:
 //   - ctx: bounds the call, within the API timeout.
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Artist]: the artists, and how many the listing holds.
-//   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Artist], error) {
-	err := listing.CheckListQuery(query)
+//   - media.Page[media.Artist]: the artists, and how many the listing holds.
+//   - error: [media.ErrBadListQuery], or the call failure.
+func (s *server) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err
+		return media.Page[media.Artist]{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -32,10 +31,10 @@ func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.
 
 	items, total, err := s.client.AlbumArtists(ctx, s.userID, query.Offset, query.Limit)
 	if err != nil {
-		return sources.Page[sources.Artist]{}, err
+		return media.Page[media.Artist]{}, err
 	}
 
-	return sources.Page[sources.Artist]{Items: listing.Convert(items, s.artist), Total: total}, nil
+	return media.Page[media.Artist]{Items: media.Convert(items, s.artist), Total: total}, nil
 }
 
 // Tracks returns one page of the user's tracks, sorted by album artist, album, disc and track.
@@ -46,12 +45,12 @@ func (s *server) Artists(ctx context.Context, query sources.ListQuery) (sources.
 //   - query: the page.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the playable tracks, and how many the listing holds.
-//   - error: [sources.ErrBadListQuery], or the call failure.
-func (s *server) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
-	err := listing.CheckListQuery(query)
+//   - media.Page[media.Track]: the playable tracks, and how many the listing holds.
+//   - error: [media.ErrBadListQuery], or the call failure.
+func (s *server) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
+	err := media.CheckListQuery(query)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err
+		return media.Page[media.Track]{}, err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
@@ -59,8 +58,8 @@ func (s *server) Tracks(ctx context.Context, query sources.ListQuery) (sources.P
 
 	items, total, err := s.client.Tracks(ctx, s.userID, query.Offset, query.Limit)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err
+		return media.Page[media.Track]{}, err
 	}
 
-	return sources.Page[sources.Track]{Items: listing.Playable(items, s.track), Total: total}, nil
+	return media.Page[media.Track]{Items: media.Playable(items, s.track), Total: total}, nil
 }

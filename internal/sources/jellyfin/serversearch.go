@@ -7,8 +7,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
@@ -21,9 +20,9 @@ import (
 //   - limit: the most artists, albums and tracks to return. Below 1 sends no request.
 //
 // Returns:
-//   - sources.Results: the matches, in the server's order of relevance.
+//   - media.Results: the matches, in the server's order of relevance.
 //   - error: the first call failure.
-func (s *server) Search(ctx context.Context, query string, limit int) (sources.Results, error) {
+func (s *server) Search(ctx context.Context, query string, limit int) (media.Results, error) {
 	return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: limit, Tracks: limit})
 }
 
@@ -38,11 +37,11 @@ func (s *server) Search(ctx context.Context, query string, limit int) (sources.R
 //   - limit: the most matches to return. Below 1 sends no request.
 //
 // Returns:
-//   - sources.Results: the matches of kind, in the server's order of relevance.
+//   - media.Results: the matches of kind, in the server's order of relevance.
 //   - error: the call failure.
 func (s *server) SearchKind(
 	ctx context.Context, query string, kind search.Kind, limit int,
-) (sources.Results, error) {
+) (media.Results, error) {
 	switch kind {
 	case search.KindArtists:
 		return s.searchWithin(ctx, query, Limits{Artists: limit, Albums: 0, Tracks: 0})
@@ -66,23 +65,23 @@ func (s *server) SearchKind(
 //   - limits: the most matches of each kind, where 0 asks for none.
 //
 // Returns:
-//   - sources.Results: the matches, in the server's order of relevance.
+//   - media.Results: the matches, in the server's order of relevance.
 //   - error: the first call failure.
 func (s *server) searchWithin(
 	ctx context.Context, query string, limits Limits,
-) (sources.Results, error) {
+) (media.Results, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	artists, albums, tracks, err := s.client.SearchWithin(ctx, s.userID, query, limits)
 	if err != nil {
-		return sources.Results{}, err
+		return media.Results{}, err
 	}
 
-	return sources.Results{
-		Artists:   listing.Convert(artists, s.artist),
-		Albums:    listing.Convert(albums, s.album),
-		Tracks:    listing.Playable(tracks, s.track),
+	return media.Results{
+		Artists:   media.Convert(artists, s.artist),
+		Albums:    media.Convert(albums, s.album),
+		Tracks:    media.Playable(tracks, s.track),
 		Playlists: nil,
 	}, nil
 }

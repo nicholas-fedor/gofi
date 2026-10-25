@@ -9,14 +9,14 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // linker reads what a pasted link names, as [Source.Link] does.
 type linker interface {
 	// Link returns the tracks a link names and the index of the one to play first.
-	Link(ctx context.Context, raw string) ([]sources.Track, int, error)
+	Link(ctx context.Context, raw string) ([]media.Track, int, error)
 }
 
 // LinkHolder holds the YouTube source that reads the links remote commands name: the first one
@@ -75,7 +75,7 @@ func (h *LinkHolder) Links(ctx context.Context, links []string) ([]playback.Item
 		}
 
 		for j := range tracks {
-			items = append(items, tracks[j].Item())
+			items = append(items, playback.ItemOf(tracks[j]))
 		}
 	}
 

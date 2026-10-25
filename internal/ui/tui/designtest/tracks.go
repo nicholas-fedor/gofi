@@ -24,10 +24,10 @@ type TracksBrowser struct {
 	// Err fails every Tracks call when set.
 	Err error
 	// Listing holds the tracks, in listing order.
-	Listing []sources.Track
+	Listing []media.Track
 	// Queries records the track queries, in order.
-	Queries []sources.ListQuery
-	// Total is the total Tracks reports, or [sources.TotalUnknown].
+	Queries []media.ListQuery
+	// Total is the total Tracks reports, or [media.TotalUnknown].
 	Total int
 }
 
@@ -74,23 +74,23 @@ func (b *TracksBrowser) Offsets() []int {
 //   - query: the page, which is recorded.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the page, with Total as its total.
+//   - media.Page[media.Track]: the page, with Total as its total.
 //   - error: the context's error, or Err.
-func (b *TracksBrowser) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func (b *TracksBrowser) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
 	b.Queries = append(b.Queries, query)
 
 	if ctx.Err() != nil {
-		return sources.Page[sources.Track]{Items: nil, Total: 0}, fmt.Errorf("list tracks: %w", ctx.Err())
+		return media.Page[media.Track]{Items: nil, Total: 0}, fmt.Errorf("list tracks: %w", ctx.Err())
 	}
 
 	if b.Err != nil {
-		return sources.Page[sources.Track]{Items: nil, Total: 0}, b.Err
+		return media.Page[media.Track]{Items: nil, Total: 0}, b.Err
 	}
 
 	first := min(query.Offset, len(b.Listing))
 	last := min(first+query.Limit, len(b.Listing))
 
-	return sources.Page[sources.Track]{Items: b.Listing[first:last], Total: b.Total}, nil
+	return media.Page[media.Track]{Items: b.Listing[first:last], Total: b.Total}, nil
 }
 
 // BoardTracks returns the tracks the Tracks board lists from the local files, padded with
@@ -98,10 +98,10 @@ func (b *TracksBrowser) Tracks(ctx context.Context, query sources.ListQuery) (so
 // track's ref is its row.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //
 //nolint:mnd // The lengths are the board's data.
-func BoardTracks() []sources.Track {
+func BoardTracks() []media.Track {
 	named := []listedTrack{
 		{"Dissolved Girl", boardArtist, boardAlbum, MinSec(6, 5)},
 		{"Glory Box", boardPortishead, "Dummy", MinSec(5, 6)},
@@ -149,13 +149,13 @@ func BoardTracks() []sources.Track {
 //   - n: how many tracks.
 //
 // Returns:
-//   - []sources.Track: the tracks, three minutes each.
+//   - []media.Track: the tracks, three minutes each.
 //
 //nolint:mnd // The length is the listing's data.
-func TrackListing(key string, n int) []sources.Track {
-	tracks := make([]sources.Track, 0, n)
+func TrackListing(key string, n int) []media.Track {
+	tracks := make([]media.Track, 0, n)
 	for i := range n {
-		tracks = append(tracks, sources.Track{
+		tracks = append(tracks, media.Track{
 			Source: key, Ref: "track:" + strconv.Itoa(i), Title: "Track " + strconv.Itoa(i), Artist: "Artist",
 			Album: "Album", AlbumRef: "", Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: MinSec(3, 0),

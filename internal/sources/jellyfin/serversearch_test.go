@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 )
 
@@ -26,13 +26,13 @@ func TestServerSearch(t *testing.T) {
 
 	results, err := server.Search(ctx, "1", 2)
 	require.NoError(t, err)
-	assert.Equal(t, sources.Results{
-		Artists: []sources.Artist{{Source: serverKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
-		Albums: []sources.Album{{
+	assert.Equal(t, media.Results{
+		Artists: []media.Artist{{Source: serverKey, Ref: "r1", Name: "Artist 1", Albums: 0}},
+		Albums: []media.Album{{
 			Source: serverKey, Ref: "j1", Title: "Album 1", Artist: "Artist 0", Genre: "Trip Hop",
 			Added: fakeAdded, Year: 2001, Tracks: 0, Duration: 2 * time.Minute,
 		}},
-		Tracks: []sources.Track{
+		Tracks: []media.Track{
 			{
 				Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0",
 				AlbumRef: "j0", Genre: "Trip Hop", Format: fakeFormat, Gain: fakeGain, Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
@@ -43,7 +43,7 @@ func TestServerSearch(t *testing.T) {
 			},
 		},
 	}, results)
-	assert.Equal(t, 3, count.total(), "one request for listing.Convert kind")
+	assert.Equal(t, 3, count.total(), "one request for each kind")
 
 	results, err = server.Search(ctx, "  ", 2)
 	require.NoError(t, err)
@@ -115,7 +115,7 @@ func TestServerSearchKind(t *testing.T) {
 				assert.ElementsMatch(t, tt.sent[path], sent[path], "the requests to %s", path)
 			}
 
-			assert.Equal(t, requests, count.total(), "one request for listing.Convert kind asked")
+			assert.Equal(t, requests, count.total(), "one request for each kind asked")
 		})
 	}
 }

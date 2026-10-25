@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -127,7 +127,7 @@ func TestListsRows(t *testing.T) {
 
 	lists := NewLists(r.own, r.favs, r.plays)
 
-	page, err := lists.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := lists.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
 	assert.Equal(t, 3, page.Total)
@@ -135,7 +135,7 @@ func TestListsRows(t *testing.T) {
 	assert.Equal(t, builtInList(RecentRef, recentTitle, 1, 0), page.Items[1])
 	assert.Equal(t, "Late Night", page.Items[2].Title)
 
-	page, err = lists.Playlists(ctx, sources.ListQuery{Offset: 1, Limit: 1})
+	page, err = lists.Playlists(ctx, media.ListQuery{Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []string{recentTitle}, []string{page.Items[0].Title})
 
@@ -180,7 +180,7 @@ func TestListsWithout(t *testing.T) {
 
 	alone := NewLists(r.own, nil, nil)
 
-	page, err := alone.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := alone.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 1, page.Total)
 
@@ -201,10 +201,10 @@ func TestListsWithout(t *testing.T) {
 		require.Error(t, err, ref)
 	}
 
-	_, err = every.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	_, err = every.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.Error(t, err)
 
-	_, err = alone.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	_, err = alone.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.Error(t, err)
 
 	_, err = NewLists(r.own, nil, r.plays).builtIns(ctx)

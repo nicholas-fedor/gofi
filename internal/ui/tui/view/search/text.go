@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
@@ -87,7 +87,7 @@ func (s *State) nothingFound() bool {
 //
 // Returns:
 //   - int: the number of artists, albums, tracks and playlists together.
-func resultCount(results *sources.Results) int {
+func resultCount(results *media.Results) int {
 	return len(results.Artists) + len(results.Albums) + len(results.Tracks) + len(results.Playlists)
 }
 
@@ -101,7 +101,7 @@ func resultCount(results *sources.Results) int {
 //
 // Returns:
 //   - string: the album or the channel, or "" when unknown.
-func trackDetail(group *sourceGroup, track *sources.Track) string {
+func trackDetail(group *sourceGroup, track *media.Track) string {
 	if accounts.UserPosted(group.source.Key) {
 		return track.Artist
 	}

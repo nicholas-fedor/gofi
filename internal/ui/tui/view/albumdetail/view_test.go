@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -29,16 +30,16 @@ type noFavorites struct{}
 type favoriteRefs map[string]bool
 
 // Album reports that no album is a favorite.
-func (noFavorites) Album(*sources.Album) bool { return false }
+func (noFavorites) Album(*media.Album) bool { return false }
 
 // Track reports that no track is a favorite.
-func (noFavorites) Track(*sources.Track) bool { return false }
+func (noFavorites) Track(*media.Track) bool { return false }
 
 // Album reports whether the album's Ref is marked.
-func (f favoriteRefs) Album(album *sources.Album) bool { return f[album.Ref] }
+func (f favoriteRefs) Album(album *media.Album) bool { return f[album.Ref] }
 
 // Track reports whether the track's Ref is marked.
-func (f favoriteRefs) Track(track *sources.Track) bool { return f[track.Ref] }
+func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
 
 // boardState returns the album detail as the board shows it: the album's tracks loaded and the
 // cursor on Man Next Door.

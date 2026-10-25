@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -286,7 +287,7 @@ func drawPlaylistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, 
 	bg := pal.Theme.Color(theme.Background)
 	look := playlistsview.Look{
 		Favorites: &vw.marks,
-		Cover: func(album *sources.Album) *artwork.Tile {
+		Cover: func(album *media.Album) *artwork.Tile {
 			return vw.artwork.Cover(album.Source, album.Ref, albumsview.CardTile(), bg)
 		},
 		DetailCover: nil,
@@ -319,7 +320,7 @@ func drawPlaylistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, 
 //   - []style.Segment: the pickers.
 func playlistsMenus(vw *view, width int, pal *style.Palette) []style.Segment {
 	order := style.Segment{
-		Style: pal.Style(theme.TextMuted, theme.Background, false), Text: sortName(sources.SortAdded) + style.MenuArrow,
+		Style: pal.Style(theme.TextMuted, theme.Background, false), Text: sortName(media.SortAdded) + style.MenuArrow,
 	}
 
 	return listMenus(sourcePicker(vw.lists.SourceName(), &vw.menu, pal), order, width, pal)

@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -29,7 +29,7 @@ func TestRecordList(t *testing.T) {
 		record(t, plays, entry(uint64(i+1), title, 6*time.Minute).Item, i)
 	}
 
-	all, err := plays.List(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	all, err := plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 3, all.Total)
 	assert.Equal(t, []string{"Inertia Creeps", "Teardrop", "Angel"}, titles(all))
@@ -40,11 +40,11 @@ func TestRecordList(t *testing.T) {
 	assert.Equal(t, testStart.Add(2*time.Minute).Unix(), newest.Started.Unix())
 	assert.Equal(t, 30*time.Second, newest.Heard)
 
-	page, err := plays.List(ctx, sources.ListQuery{Offset: 1, Limit: 1})
+	page, err := plays.List(ctx, media.ListQuery{Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Teardrop"}, titles(page))
 
-	past, err := plays.List(ctx, sources.ListQuery{Offset: 9, Limit: 1})
+	past, err := plays.List(ctx, media.ListQuery{Offset: 9, Limit: 1})
 	require.NoError(t, err)
 	assert.Empty(t, past.Items)
 	assert.Equal(t, 3, past.Total)

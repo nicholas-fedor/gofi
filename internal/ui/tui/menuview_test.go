@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -230,7 +230,7 @@ func TestPickerAccent(t *testing.T) {
 }
 
 // orderNames returns the names the sort menu gives orders.
-func orderNames(orders []sources.AlbumSort) []string {
+func orderNames(orders []media.AlbumSort) []string {
 	names := make([]string, 0, len(orders))
 	for _, order := range orders {
 		names = append(names, sortName(order))

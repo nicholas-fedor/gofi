@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -203,7 +204,7 @@ func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 	bg := pal.Theme.Color(theme.Background)
 	look := albumsview.Look{
 		Favorites: &vw.marks,
-		Cover: func(album *sources.Album) *artwork.Tile {
+		Cover: func(album *media.Album) *artwork.Tile {
 			return vw.artwork.Cover(album.Source, album.Ref, albumsview.CardTile(), bg)
 		},
 		Menus: albumsMenus(vw, area.Width, pal),

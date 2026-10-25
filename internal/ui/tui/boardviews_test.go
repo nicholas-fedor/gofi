@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -63,13 +64,13 @@ func featureBoard(t *testing.T, vw *view, board string) bool {
 func findBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
-	found := sources.Results{
-		Artists: []sources.Artist{{Source: sources.LocalKey, Ref: "Blue", Name: "Blue", Albums: 1}},
-		Albums: []sources.Album{
+	found := media.Results{
+		Artists: []media.Artist{{Source: sources.LocalKey, Ref: "Blue", Name: "Blue", Albums: 1}},
+		Albums: []media.Album{
 			{Source: sources.LocalKey, Ref: "Massive Attack\x1fBlue Lines", Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
 			{Source: sources.LocalKey, Ref: "Miles Davis\x1fKind of Blue", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959},
 		},
-		Tracks: []sources.Track{{Source: sources.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: designtest.MinSec(3, 0)}},
+		Tracks: []media.Track{{Source: sources.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: designtest.MinSec(3, 0)}},
 	}
 
 	members := designtest.IdleSearchMembers(t)

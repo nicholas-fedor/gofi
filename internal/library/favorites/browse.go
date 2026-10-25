@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -69,9 +70,9 @@ func NewTrackBrowser(lib *Library, key string) TrackBrowser {
 //   - album: the Ref of the album.
 //
 // Returns:
-//   - []sources.Track: the tracks.
+//   - []media.Track: the tracks.
 //   - error: the source's failure.
-func (b AlbumBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.Track, error) {
+func (b AlbumBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Track, error) {
 	tracks, err := b.browser.AlbumTracks(ctx, album)
 	if err != nil {
 		return nil, fmt.Errorf("list album: %w", err)
@@ -89,17 +90,17 @@ func (b AlbumBrowser) AlbumTracks(ctx context.Context, album string) ([]sources.
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Album]: the albums, with how many favorite albums the source has as the
+//   - media.Page[media.Album]: the albums, with how many favorite albums the source has as the
 //     total.
 //   - error: the failure to list the favorites.
-func (b AlbumBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (sources.Page[sources.Album], error) {
+func (b AlbumBrowser) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
 	favs, err := b.lib.From(ctx, KindAlbum, b.key)
 	if err != nil {
-		return sources.Page[sources.Album]{}, err
+		return media.Page[media.Album]{}, err
 	}
 
 	page := pageOf(favs, query.Offset, query.Limit)
-	rows := make([]sources.Album, 0, len(page))
+	rows := make([]media.Album, 0, len(page))
 
 	for i := range page {
 		album := page[i].AsAlbum()
@@ -118,7 +119,7 @@ func (b AlbumBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (sou
 		rows = append(rows, album)
 	}
 
-	return sources.Page[sources.Album]{Items: rows, Total: len(favs)}, nil
+	return media.Page[media.Album]{Items: rows, Total: len(favs)}, nil
 }
 
 // Tracks returns one page of the source's favorite tracks, newest first.
@@ -128,23 +129,23 @@ func (b AlbumBrowser) Albums(ctx context.Context, query sources.AlbumQuery) (sou
 //   - query: the page to return.
 //
 // Returns:
-//   - sources.Page[sources.Track]: the tracks, with how many favorite tracks the source has as the
+//   - media.Page[media.Track]: the tracks, with how many favorite tracks the source has as the
 //     total.
 //   - error: the failure to list the favorites.
-func (b TrackBrowser) Tracks(ctx context.Context, query sources.ListQuery) (sources.Page[sources.Track], error) {
+func (b TrackBrowser) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
 	favs, err := b.lib.From(ctx, KindTrack, b.key)
 	if err != nil {
-		return sources.Page[sources.Track]{}, err
+		return media.Page[media.Track]{}, err
 	}
 
 	page := pageOf(favs, query.Offset, query.Limit)
-	rows := make([]sources.Track, 0, len(page))
+	rows := make([]media.Track, 0, len(page))
 
 	for i := range page {
 		rows = append(rows, page[i].AsTrack())
 	}
 
-	return sources.Page[sources.Track]{Items: rows, Total: len(favs)}, nil
+	return media.Page[media.Track]{Items: rows, Total: len(favs)}, nil
 }
 
 // From returns the favorites of a kind from one source, newest first.
@@ -158,7 +159,7 @@ func (b TrackBrowser) Tracks(ctx context.Context, query sources.ListQuery) (sour
 //   - []Favorite: the favorites.
 //   - error: the query failure.
 func (l *Library) From(ctx context.Context, kind Kind, key string) ([]Favorite, error) {
-	page, err := l.List(ctx, kind, sources.ListQuery{Offset: 0, Limit: 0})
+	page, err := l.List(ctx, kind, media.ListQuery{Offset: 0, Limit: 0})
 	if err != nil {
 		return nil, fmt.Errorf("list favorites: %w", err)
 	}

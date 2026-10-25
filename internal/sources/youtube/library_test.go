@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
@@ -120,7 +120,7 @@ func TestCookieViewer(t *testing.T) {
 //
 // Returns:
 //   - []string: their refs, in order.
-func trackRefs(tracks []sources.Track) []string {
+func trackRefs(tracks []media.Track) []string {
 	refs := make([]string, 0, len(tracks))
 	for i := range tracks {
 		refs = append(refs, tracks[i].Ref)
@@ -216,7 +216,7 @@ func TestCookiesEveryRun(t *testing.T) {
 //
 // Returns:
 //   - []string: their refs, in order.
-func refsOf(playlists []sources.Playlist) []string {
+func refsOf(playlists []media.Playlist) []string {
 	refs := make([]string, 0, len(playlists))
 	for i := range playlists {
 		refs = append(refs, playlists[i].Ref)

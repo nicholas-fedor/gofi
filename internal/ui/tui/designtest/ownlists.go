@@ -33,18 +33,18 @@ const (
 // counts 128 tracks, Recently played, which counts 1,204 plays, and the user's four playlists.
 //
 // Returns:
-//   - []sources.Playlist: the rows.
+//   - []media.Playlist: the rows.
 //
 //nolint:mnd // The counts, IDs and lengths are the boards' data.
-func OwnPlaylistRows() []sources.Playlist {
-	rows := make([]sources.Playlist, 0, OwnRows)
+func OwnPlaylistRows() []media.Playlist {
+	rows := make([]media.Playlist, 0, OwnRows)
 
 	rows = append(rows,
-		sources.Playlist{
+		media.Playlist{
 			Source: sources.PlaylistsKey, Ref: gofi.FavoritesRef, Title: "Favorites", Owner: gofi.Owner, Count: 128,
 			Duration: HMS(8, 41, 12),
 		},
-		sources.Playlist{
+		media.Playlist{
 			Source: sources.PlaylistsKey, Ref: gofi.RecentRef, Title: "Recently played", Owner: gofi.Owner,
 			Count: PlayCount, Duration: 0,
 		},
@@ -64,7 +64,7 @@ func OwnPlaylistRows() []sources.Playlist {
 	}
 
 	for _, each := range mine {
-		rows = append(rows, sources.Playlist{
+		rows = append(rows, media.Playlist{
 			Source: sources.PlaylistsKey, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner,
 			Count: each.tracks, Duration: each.length,
 		})

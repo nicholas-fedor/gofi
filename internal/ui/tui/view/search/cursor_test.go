@@ -10,7 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -22,7 +23,7 @@ func TestSearchMove(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 0)
-	navidrome := sources.Results{Tracks: []sources.Track{
+	navidrome := media.Results{Tracks: []media.Track{
 		{Source: "navidrome:1", Ref: "tr-1", Title: "Roygbiv", Album: "Music Has the Right to Children"},
 		{Source: "navidrome:1", Ref: "tr-2", Title: "Olson", Album: "Music Has the Right to Children"},
 	}}
@@ -39,7 +40,7 @@ func TestSearchMove(t *testing.T) {
 
 	album, ok := s.FocusedAlbum()
 	require.True(t, ok)
-	assert.Equal(t, sources.Album{
+	assert.Equal(t, media.Album{
 		Source: "local", Ref: "Boards of Canada\x1fMusic Has the Right to Children",
 		Title: "Music Has the Right to Children", Artist: "Boards of Canada", Year: 1998,
 	}, album)
@@ -51,7 +52,7 @@ func TestSearchMove(t *testing.T) {
 	track, ok := s.FocusedTrack()
 	require.True(t, ok, "the sixth album is not shown, so the cursor reaches the tracks")
 	assert.Equal(t, "Roygbiv", track.Title)
-	assert.Equal(t, "local", track.Item().Source)
+	assert.Equal(t, "local", playback.ItemOf(track).Source)
 
 	s.move("end")
 
@@ -82,8 +83,8 @@ func TestSearchNextGroup(t *testing.T) {
 	_, ok := s.FocusedArtist()
 	assert.True(t, ok, "with one group of rows, tab stays on it")
 
-	s.answer(&answerMsg{key: "navidrome:1", answer: search.Answer{Results: sources.Results{
-		Albums: []sources.Album{{Source: "navidrome:1", Ref: "al-1", Title: "Geogaddi"}},
+	s.answer(&answerMsg{key: "navidrome:1", answer: search.Answer{Results: media.Results{
+		Albums: []media.Album{{Source: "navidrome:1", Ref: "al-1", Title: "Geogaddi"}},
 	}}, gen: s.gen})
 
 	s.move("down")

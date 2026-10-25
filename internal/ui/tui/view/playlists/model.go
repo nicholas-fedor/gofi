@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -57,7 +58,7 @@ type Library interface {
 	// List returns every playlist, by name without case.
 	List(ctx context.Context) ([]playlists.Playlist, error)
 	// Entries returns one page of a playlist's entries, each with whether it can still play.
-	Entries(ctx context.Context, id int64, query sources.ListQuery) (sources.Page[playlists.Entry], error)
+	Entries(ctx context.Context, id int64, query media.ListQuery) (media.Page[playlists.Entry], error)
 	// Items returns the queue items that play the entries of a playlist that can still play.
 	Items(ctx context.Context, id int64) ([]playback.Item, int, error)
 	// Add appends items to a playlist.
@@ -97,7 +98,7 @@ type Deps struct {
 		act func(ctx context.Context, items []playback.Item) error,
 	) tea.Cmd
 	// Gone reports how much of a track its source lets gofi play, or is nil.
-	Gone func(key, ref string) sources.Availability
+	Gone func(key, ref string) media.Availability
 	// Now reads the clock, which the Recently played detail's Played column counts from.
 	Now func() time.Time
 	// SourceName names a source as the sidebar lists it, for the rows of gofi's own lists.
@@ -121,7 +122,7 @@ type State struct {
 	// cancel ends ctx.
 	cancel context.CancelFunc
 	// playlists holds the source's playlists that have loaded, which its rows hold as albums.
-	playlists *paging.Window[sources.Album]
+	playlists *paging.Window[media.Album]
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
 	detail *detail
@@ -159,7 +160,7 @@ func New(deps Deps) *State {
 
 	return &State{
 		deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
-		playlists: paging.NewWindow[sources.Album](paging.DefaultPageSize), source: "", grid: albumsview.NewGrid(),
+		playlists: paging.NewWindow[media.Album](paging.DefaultPageSize), source: "", grid: albumsview.NewGrid(),
 		list: paging.Position{Cursor: 0, Offset: 0}, rows: 0, height: 0, creates: false,
 	}
 }

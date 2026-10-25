@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestArt covers a podcast's cover art: the image its feed names, with its media type, and no
@@ -21,7 +21,7 @@ func TestArt(t *testing.T) {
 
 	source, _, _ := subscribed(t, newHost(t))
 
-	page, err := source.Albums(t.Context(), sources.AlbumQuery{Limit: 1})
+	page, err := source.Albums(t.Context(), media.AlbumQuery{Limit: 1})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 

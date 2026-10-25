@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // The playlists YouTube keeps for every signed-in account, which a listing of its playlists
@@ -47,9 +47,9 @@ const (
 //   - ctx: bounds the run.
 //
 // Returns:
-//   - []sources.Playlist: the playlists.
+//   - []media.Playlist: the playlists.
 //   - error: the run's failure.
-func (s *Source) feedPlaylists(ctx context.Context) ([]sources.Playlist, error) {
+func (s *Source) feedPlaylists(ctx context.Context) ([]media.Playlist, error) {
 	args, err := s.args()
 	if err != nil {
 		return nil, err
@@ -60,11 +60,11 @@ func (s *Source) feedPlaylists(ctx context.Context) ([]sources.Playlist, error) 
 		return nil, fmt.Errorf("list your playlists: %w", err)
 	}
 
-	kept := []sources.Playlist{
+	kept := []media.Playlist{
 		s.accountPlaylist(LikedMusic, ""), s.accountPlaylist(LikedVideos, ""),
 		s.accountPlaylist(WatchLater, ""), s.accountPlaylist(History, ""),
 	}
-	found := make([]sources.Playlist, 0, len(listing.Entries))
+	found := make([]media.Playlist, 0, len(listing.Entries))
 	seen := map[string]bool{}
 
 	for i := range listing.Entries {
@@ -82,7 +82,7 @@ func (s *Source) feedPlaylists(ctx context.Context) ([]sources.Playlist, error) 
 
 		playlist.Ref, playlist.Title = id, firstOf(playlist.Title, id)
 
-		if at := slices.IndexFunc(kept, func(one sources.Playlist) bool { return one.Ref == id }); at >= 0 {
+		if at := slices.IndexFunc(kept, func(one media.Playlist) bool { return one.Ref == id }); at >= 0 {
 			kept[at].Count, kept[at].Owner = playlist.Count, playlist.Owner
 
 			continue
@@ -101,9 +101,9 @@ func (s *Source) feedPlaylists(ctx context.Context) ([]sources.Playlist, error) 
 //   - owner: the account's name, or "".
 //
 // Returns:
-//   - sources.Playlist: the playlist, of unknown size.
-func (s *Source) accountPlaylist(id, owner string) sources.Playlist {
-	return sources.Playlist{Source: s.key, Ref: id, Title: accountTitle(id), Owner: owner, Count: 0, Duration: 0}
+//   - media.Playlist: the playlist, of unknown size.
+func (s *Source) accountPlaylist(id, owner string) media.Playlist {
+	return media.Playlist{Source: s.key, Ref: id, Title: accountTitle(id), Owner: owner, Count: 0, Duration: 0}
 }
 
 // feedID returns the ID of a playlist in the listing of the user's playlists, which may name it

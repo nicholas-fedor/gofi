@@ -11,11 +11,11 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/cache"
-	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/sources/search"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
@@ -56,46 +56,46 @@ var (
 // AlbumTracks fails with the reason the server could not be connected.
 //
 // Returns:
-//   - []sources.Track: nil.
+//   - []media.Track: nil.
 //   - error: the reason.
-func (u Unreachable) AlbumTracks(context.Context, string) ([]sources.Track, error) {
+func (u Unreachable) AlbumTracks(context.Context, string) ([]media.Track, error) {
 	return nil, u.Err
 }
 
 // Albums fails with the reason the server could not be connected.
 //
 // Returns:
-//   - sources.Page[sources.Album]: an empty page.
+//   - media.Page[media.Album]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Albums(context.Context, sources.AlbumQuery) (sources.Page[sources.Album], error) {
-	return sources.Page[sources.Album]{Items: nil, Total: 0}, u.Err
+func (u Unreachable) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
+	return media.Page[media.Album]{Items: nil, Total: 0}, u.Err
 }
 
 // PlaylistTracks fails with the reason the server could not be connected.
 //
 // Returns:
-//   - []sources.Track: nil.
+//   - []media.Track: nil.
 //   - error: the reason.
-func (u Unreachable) PlaylistTracks(context.Context, string) ([]sources.Track, error) {
+func (u Unreachable) PlaylistTracks(context.Context, string) ([]media.Track, error) {
 	return nil, u.Err
 }
 
 // Playlists fails with the reason the server could not be connected.
 //
 // Returns:
-//   - sources.Page[sources.Playlist]: an empty page.
+//   - media.Page[media.Playlist]: an empty page.
 //   - error: the reason.
-func (u Unreachable) Playlists(context.Context, sources.ListQuery) (sources.Page[sources.Playlist], error) {
-	return sources.Page[sources.Playlist]{Items: nil, Total: 0}, u.Err
+func (u Unreachable) Playlists(context.Context, media.ListQuery) (media.Page[media.Playlist], error) {
+	return media.Page[media.Playlist]{Items: nil, Total: 0}, u.Err
 }
 
 // Search fails with the reason the server could not be connected.
 //
 // Returns:
-//   - sources.Results: no matches.
+//   - media.Results: no matches.
 //   - error: the reason.
-func (u Unreachable) Search(context.Context, string, int) (sources.Results, error) {
-	return sources.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.Err
+func (u Unreachable) Search(context.Context, string, int) (media.Results, error) {
+	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, u.Err
 }
 
 // Sources returns the sources the TUI lists: the local files first, then the servers, the
@@ -208,7 +208,7 @@ func Local(db *store.Store, inSearch bool) Source {
 //   - Source: the source, registered under the account's [accounts.Account.Key].
 func Server(conn *accounts.Connection) Source {
 	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: listing.AlbumSorts(),
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: media.AlbumSorts(),
 		Key: conn.Acct.Key(), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
 		Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
 	}

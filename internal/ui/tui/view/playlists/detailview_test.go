@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -69,7 +68,7 @@ func TestTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := &detail{album: sources.Album{Source: designtest.YouTubeKey}}
+			s := &detail{album: media.Album{Source: designtest.YouTubeKey}}
 			tbl := trackTable(&tt.area, []string{"1", "412"}, s)
 
 			cols, widths := map[string]int{}, map[string]int{}
@@ -130,11 +129,11 @@ func TestDetailText(t *testing.T) {
 	assert.Equal(t, originOf(&s.album), items[0].From)
 	assert.Equal(t, s.list.Tracks[0].AlbumRef, items[0].AlbumRef, "a video keeps its own album")
 
-	searched := s.list.Tracks[designtest.PlayingVideo].Item()
+	searched := playback.ItemOf(s.list.Tracks[designtest.PlayingVideo])
 	assert.False(t, detailRow(s, designtest.PlayingVideo, "6", &searched).Playing,
 		"a video played from a search marks no playlist")
 
-	waiting := newDetail(&sources.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix"}, &Deps{})
+	waiting := newDetail(&media.Album{Source: designtest.YouTubeKey, Ref: "PLx", Title: "Mix"}, &Deps{})
 
 	assert.Empty(t, meta(waiting), "nothing is known before the videos load")
 	assert.Empty(t, footer(waiting, 15))

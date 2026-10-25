@@ -7,8 +7,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 )
@@ -118,7 +118,7 @@ func SoundCloudName(name string) string {
 //   - Source: the source the TUI lists.
 func soundcloudSource(conn *soundcloud.Connection) Source {
 	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: []sources.AlbumSort{sources.SortAdded},
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: []media.AlbumSort{media.SortAdded},
 		Key: conn.Acct.Key(), Name: SoundCloudName(conn.Acct.Name), Kind: conn.Acct.Kind, Host: soundcloudHost,
 		Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: true,
 	}

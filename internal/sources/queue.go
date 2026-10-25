@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -23,8 +24,8 @@ import (
 //
 // Returns:
 //   - []playback.Item: one item per track.
-func QueueItems(tracks []Track) []playback.Item {
-	discs := slices.ContainsFunc(tracks, func(track Track) bool { return track.Disc > 1 })
+func QueueItems(tracks []media.Track) []playback.Item {
+	discs := slices.ContainsFunc(tracks, func(track media.Track) bool { return track.Disc > 1 })
 	counts := make(map[int]int)
 	listed := make(map[int]int)
 
@@ -39,7 +40,7 @@ func QueueItems(tracks []Track) []playback.Item {
 	items := make([]playback.Item, 0, len(tracks))
 
 	for i := range tracks {
-		item, disc := tracks[i].Item(), max(tracks[i].Disc, 1)
+		item, disc := playback.ItemOf(tracks[i]), max(tracks[i].Disc, 1)
 
 		item.Disc, item.TrackCount = 0, counts[disc]
 		if discs {

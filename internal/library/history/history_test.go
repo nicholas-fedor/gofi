@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // testStart is when the tests' first play starts.
@@ -42,7 +42,7 @@ func record(t *testing.T, plays *Log, item playback.Item, n int) {
 //
 // Returns:
 //   - []string: the titles.
-func titles(page sources.Page[Play]) []string {
+func titles(page media.Page[Play]) []string {
 	found := make([]string, 0, len(page.Items))
 	for i := range page.Items {
 		found = append(found, page.Items[i].Title)
@@ -64,7 +64,7 @@ func TestRecordPrunes(t *testing.T) {
 		record(t, plays, entry(uint64(i+1), "Track "+strconv.Itoa(i+1), 0).Item, i)
 	}
 
-	all, err := plays.List(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	all, err := plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Equal(t, 3, all.Total)
 	assert.Equal(t, []string{"Track 5", "Track 4", "Track 3"}, titles(all))
@@ -93,7 +93,7 @@ func TestRecordStation(t *testing.T) {
 		Source: "youtube:2", Ref: "https://youtu.be/x?si=secret", Title: "Video", AlbumRef: "https://a.example/1",
 	}, 2)
 
-	all, err := plays.List(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	all, err := plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, all.Items, 3)
 
@@ -139,7 +139,7 @@ func TestLogFails(t *testing.T) {
 	_, err := plays.Clear(ctx)
 	require.Error(t, err)
 
-	_, err = plays.List(ctx, sources.ListQuery{Offset: 0, Limit: 0})
+	_, err = plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.Error(t, err)
 
 	_, err = plays.LastPlayed(ctx, []Key{{Source: "local", Ref: "/a"}})
