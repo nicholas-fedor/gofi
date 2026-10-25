@@ -236,7 +236,7 @@ func TestOpenAtDecodes(t *testing.T) {
 
 			stream, _, _ := openAt(t, name, 20*time.Second)
 
-			dec, err := ff.Decode(t.Context(), stream.Body, 0)
+			dec, err := ff.Decode(t.Context(), stream.Body, "", 0)
 			require.NoError(t, err)
 
 			t.Cleanup(func() { _ = dec.Stream.Close() })

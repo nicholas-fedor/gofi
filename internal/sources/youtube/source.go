@@ -231,7 +231,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 		}
 
 		return &media.Stream{
-			Body: readahead.New(body, 0), Redial: nil, Codec: file.codec(), Start: 0, Length: file.duration,
+			Body: readahead.New(body, 0), Redial: nil, Codec: file.codec(), Path: "", Start: 0, Length: file.duration,
 		}, nil
 	})
 }

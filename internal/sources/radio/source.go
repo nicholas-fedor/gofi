@@ -176,7 +176,7 @@ func (s *Source) connect(ctx context.Context, ref string) (*connection, error) {
 
 	ahead := readahead.New(stream{Reader: audio, Closer: guarded}, 0)
 	opened := &media.Stream{
-		Body: ahead, Codec: codec, Start: 0, Length: 0,
+		Body: ahead, Codec: codec, Path: "", Start: 0, Length: 0,
 		Redial: func(ctx context.Context) (*media.Stream, error) { return s.redial(ctx, ref) },
 	}
 

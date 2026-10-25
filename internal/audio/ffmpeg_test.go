@@ -94,6 +94,30 @@ func drainPeak(dec *Decoded) (int, float64) {
 	}
 }
 
+// TestFFmpegRootFile covers a file opened inside a root decoding from its path, which ffmpeg
+// reads in its place, with its length known.
+func TestFFmpegRootFile(t *testing.T) {
+	t.Parallel()
+
+	ff := ffmpegOrSkip(t)
+	path := makeAudio(t, ff, "tone.m4a")
+
+	root, err := os.OpenRoot(filepath.Dir(path))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = root.Close() })
+
+	file, err := root.Open(filepath.Base(path))
+	require.NoError(t, err)
+
+	dec, err := ff.Decode(t.Context(), file, path, 0)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = dec.Stream.Close() })
+
+	assert.True(t, dec.Seekable)
+	assert.InDelta(t, testFFmpegRate, dec.Frames, testFFmpegRate/10)
+}
+
 // TestFFmpegFile covers an M4A file decoding to about one second of tone with its length known,
 // seeking halfway, and the stream refusing use after Close.
 func TestFFmpegFile(t *testing.T) {
@@ -109,7 +133,7 @@ func TestFFmpegFile(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), file, 0)
+	dec, err := ff.Decode(t.Context(), file, file.Name(), 0)
 	require.NoError(t, err)
 	assert.True(t, dec.Seekable)
 	assert.InDelta(t, testFFmpegRate, dec.Frames, testFFmpegRate/10)
@@ -144,7 +168,7 @@ func TestFFmpegPipe(t *testing.T) {
 	raw, err := os.ReadFile(makeAudio(t, ff, "tone.aac"))
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), 0)
+	dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), "", 0)
 	require.NoError(t, err)
 	assert.False(t, dec.Seekable)
 	assert.Zero(t, dec.Frames)
@@ -180,8 +204,16 @@ func TestFFmpegOpensNothingElse(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	for _, src := range []io.ReadCloser{file, io.NopCloser(bytes.NewReader(playlist))} {
-		dec, err := ff.Decode(t.Context(), src, 0)
+	// inputs are the playlist read by its path and fed through stdin.
+	inputs := []struct {
+		// src is the input.
+		src io.ReadCloser
+		// path is its path, or "" for stdin.
+		path string
+	}{{src: file, path: path}, {src: io.NopCloser(bytes.NewReader(playlist)), path: ""}}
+
+	for _, in := range inputs {
+		dec, err := ff.Decode(t.Context(), in.src, in.path, 0)
 		require.NoError(t, err)
 
 		frames, _ := drainPeak(dec)
@@ -207,7 +239,7 @@ func TestFFmpegFailures(t *testing.T) {
 	file, err := os.Open(junk)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), file, 0)
+	dec, err := ff.Decode(t.Context(), file, file.Name(), 0)
 	require.NoError(t, err)
 	assert.False(t, dec.Seekable, "no length, no seeking")
 
@@ -272,7 +304,7 @@ func TestFFmpegResamples(t *testing.T) {
 		file, err := os.Open(path)
 		require.NoError(t, err)
 
-		dec, err := ff.Decode(t.Context(), file, 0)
+		dec, err := ff.Decode(t.Context(), file, file.Name(), 0)
 		require.NoError(t, err)
 
 		frames, peak := drainPeak(dec)
@@ -305,7 +337,7 @@ func TestFFmpegOwnRate(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	dec, err := ff.Decode(t.Context(), file, 0)
+	dec, err := ff.Decode(t.Context(), file, file.Name(), 0)
 	require.NoError(t, err)
 	assert.Equal(t, 96_000, int(dec.Format.SampleRate))
 	assert.InDelta(t, 96_000, dec.Frames, 96_000/10)
@@ -317,7 +349,7 @@ func TestFFmpegOwnRate(t *testing.T) {
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	piped, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), 0)
+	piped, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), "", 0)
 	require.NoError(t, err)
 	assert.Equal(t, DefaultSampleRate, int(piped.Format.SampleRate))
 	require.NoError(t, piped.Stream.Close())
@@ -342,7 +374,7 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 	require.NoError(t, err)
 
 	for hint, want := range map[int]int{96_000: 96_000, 0: DefaultSampleRate} {
-		dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), hint)
+		dec, err := ff.Decode(t.Context(), io.NopCloser(bytes.NewReader(raw)), "", hint)
 		require.NoError(t, err)
 		assert.Equal(t, want, int(dec.Format.SampleRate), "hint %d", hint)
 

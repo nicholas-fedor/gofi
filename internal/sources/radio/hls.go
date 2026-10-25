@@ -80,7 +80,7 @@ func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response
 
 	ahead := readahead.New(stream, 0)
 	opened := &media.Stream{
-		Body: ahead, Codec: stream.Encoding(), Start: 0, Length: 0,
+		Body: ahead, Codec: stream.Encoding(), Path: "", Start: 0, Length: 0,
 		Redial: func(ctx context.Context) (*media.Stream, error) {
 			if stream.Ended() {
 				return nil, ErrEnded

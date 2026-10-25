@@ -97,13 +97,14 @@ func FindFFmpeg(ctx context.Context, rate int) (*FFmpeg, error) {
 	return ff, nil
 }
 
-// Decode starts decoding src. A file is read by path, so formats that keep their index at the
-// end, such as M4A, work and seeking is possible. Anything else is fed through stdin and cannot
-// seek. Decode takes ownership of src.
+// Decode starts decoding src. A local file is read by its path, so formats that keep their index
+// at the end, such as M4A, work and seeking is possible. Anything else is fed through stdin and
+// cannot seek. Decode takes ownership of src.
 //
 // Parameters:
 //   - ctx: bounds ffmpeg for as long as the stream plays.
-//   - src: the input, an [*os.File] for a local file.
+//   - src: the input.
+//   - path: the local file src reads, which ffmpeg reads in its place, or "" for a stream.
 //   - rate: the input's sample rate when the caller knows it, such as a server track's, or 0. A
 //     decoder of each file's own rate decodes a stream on stdin at it, since ffmpeg cannot read
 //     a stream's rate ahead, or at [DefaultSampleRate] without it.
@@ -111,7 +112,7 @@ func FindFFmpeg(ctx context.Context, rate int) (*FFmpeg, error) {
 // Returns:
 //   - *Decoded: the decoded stream, with its length when ffmpeg reports one for a file.
 //   - error: the failure starting ffmpeg.
-func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, rate int) (*Decoded, error) {
+func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rate int) (*Decoded, error) {
 	stream := &ffmpegStream{
 		ctx: ctx, err: nil, src: src, proc: nil, ff: f, path: "", rate: f.rate, pos: 0, frames: 0, ended: false,
 	}
@@ -123,9 +124,9 @@ func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, rate int) (*Deco
 		}
 	}
 
-	if file, ok := src.(*os.File); ok {
-		stream.path, stream.src = file.Name(), nil
-		_ = file.Close()
+	if path != "" {
+		stream.path, stream.src = path, nil
+		_ = src.Close()
 
 		length, rate, err := f.probe(ctx, stream.path)
 		if f.rate == 0 && rate > 0 {

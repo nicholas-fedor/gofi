@@ -181,7 +181,7 @@ func decode(ctx context.Context, stream *media.Stream, ff *audio.FFmpeg, rate in
 	)
 
 	if codec != media.CodecUnknown && !audio.Native(codec) && ff != nil {
-		decoded, err = ff.Decode(ctx, body, rate)
+		decoded, err = ff.Decode(ctx, body, stream.Path, rate)
 	} else {
 		decoded, err = audio.Decode(ctx, body, codec)
 	}
