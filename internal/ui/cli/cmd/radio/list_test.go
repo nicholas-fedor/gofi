@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 )
@@ -37,11 +38,11 @@ func TestListStations(t *testing.T) {
 	sess := openSession(t, data)
 	require.NoError(t, stations.Fill(ctx, sess.Store, "https://ice.somafm.com/groovesalad-128-mp3", playback.Stream{
 		Name: "", Genre: "Chill", Description: "", Variable: false, ICY: true,
-		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	}))
 	require.NoError(t, stations.Fill(ctx, sess.Store, "https://radio.example/flac", playback.Stream{
 		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
-		Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900},
+		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900},
 	}))
 	require.NoError(t, sess.Close())
 

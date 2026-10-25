@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -209,7 +210,7 @@ func MezzanineTracks() []sources.Track {
 	for i, track := range lengths {
 		tracks = append(tracks, sources.Track{
 			Source: sources.LocalKey, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.title, Artist: boardArtist,
-			Album: boardAlbum, AlbumRef: "", Genre: "", Format: playback.Format{}, Gain: playback.Gain{},
+			Album: boardAlbum, AlbumRef: "", Genre: "", Format: media.Format{}, Gain: media.Gain{},
 			Year: boardYear, Disc: 1, Number: i + 1, Duration: track.length,
 		})
 	}

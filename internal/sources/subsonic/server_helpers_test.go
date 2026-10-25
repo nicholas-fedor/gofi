@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -49,9 +49,9 @@ var (
 	fakeAdded = time.Date(2024, time.May, 1, 10, 0, 0, 0, time.UTC)
 	// fakeFormat is the format of every song on the fake server, a 16-bit FLAC at 44.1 kHz
 	// and 1,011 kbps.
-	fakeFormat = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	fakeFormat = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	// fakeGain is the gain data of every song on the fake server, from its replayGain.
-	fakeGain = playback.Gain{
+	fakeGain = media.Gain{
 		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}

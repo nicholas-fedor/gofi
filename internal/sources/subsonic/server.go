@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -287,10 +287,10 @@ func (s *server) track(song *Song) (sources.Track, bool) {
 	return sources.Track{
 		Source: s.key, Ref: song.ID, Title: song.Title, Artist: song.Artist, Album: song.Album,
 		AlbumRef: song.AlbumID, Genre: song.Genre,
-		Format: playback.Format{
+		Format: media.Format{
 			Codec: song.Codec(), BitDepth: song.BitDepth, SampleRate: song.SamplingRate, Bitrate: max(song.BitRate, 0),
 		},
-		Gain: playback.NewGain(song.ReplayGain.TrackGain, song.ReplayGain.TrackPeak, song.ReplayGain.AlbumGain,
+		Gain: media.NewGain(song.ReplayGain.TrackGain, song.ReplayGain.TrackPeak, song.ReplayGain.AlbumGain,
 			song.ReplayGain.AlbumPeak),
 		Year: song.Year, Disc: song.DiscNumber, Number: song.Track, Duration: song.Length(),
 	}, song.ID != ""

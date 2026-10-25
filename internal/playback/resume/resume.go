@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -203,7 +204,7 @@ func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 		}
 
 		item.Ref = string(ref)
-		item.Gain = playback.NewGain(store.GainColumns(gain))
+		item.Gain = media.NewGain(store.GainColumns(gain))
 		item.Duration = time.Duration(durationMS) * time.Millisecond
 		saved.Items = append(saved.Items, item)
 		playPos = append(playPos, pos)

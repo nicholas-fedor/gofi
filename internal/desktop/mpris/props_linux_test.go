@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -122,7 +123,7 @@ func TestMetadata(t *testing.T) {
 	radio := song(playback.StatusPlaying, 0)
 	radio.Queue[0].Item = playback.Item{
 		Source: "radio", Ref: "groove", Title: "Groove Salad", Artist: "", Album: "",
-		Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
+		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 	}
 	radio.StreamTitle, radio.Duration = "Boards of Canada - Dayvan Cowboy", 0
 

@@ -8,6 +8,8 @@ import (
 	"math/rand/v2"
 	"testing"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // benchQueues are the queue lengths the benchmarks use: an album, a long playlist and a whole
@@ -38,7 +40,7 @@ func benchItems(n int) []Item {
 			Disc:     1,
 			Number:   i%10 + 1,
 			Duration: 4 * time.Minute,
-			Format:   Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, Bitrate: 0},
+			Format:   media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44_100, Bitrate: 0},
 		})
 	}
 

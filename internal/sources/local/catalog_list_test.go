@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -171,7 +171,7 @@ func TestCatalogTracksFields(t *testing.T) {
 		Album:    "Mezzanine",
 		AlbumRef: "Massive Attack\x1fMezzanine",
 		Genre:    "Trip Hop",
-		Format:   playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
+		Format:   media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
 		Year:     1998,
 		Disc:     1,
 		Number:   2,

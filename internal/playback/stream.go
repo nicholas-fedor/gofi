@@ -6,6 +6,8 @@ package playback
 import (
 	"context"
 	"maps"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Stream is what a live stream, such as an internet radio station, says about itself when it
@@ -18,7 +20,7 @@ type Stream struct {
 	// Description is the stream's description, such as Ambient beats & grooves.
 	Description string
 	// Format is how the stream is encoded. A stream reports its codec and bitrate.
-	Format Format
+	Format media.Format
 	// Variable reports whether the bitrate follows the music, as a lossless stream's does, so
 	// Format.Bitrate is only approximate.
 	Variable bool

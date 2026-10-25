@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
@@ -40,7 +41,7 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 	key, own := src.Key, s.own(src)
 
 	return s.deps.Load(key, gen, func(ctx context.Context) ([]playback.Item, error) {
-		return itemsOf(ctx, lister, own, playback.Origin{Source: key, Ref: ref})
+		return itemsOf(ctx, lister, own, media.Origin{Source: key, Ref: ref})
 	}, act)
 }
 
@@ -116,7 +117,7 @@ func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
 //   - []playback.Item: the items, in playlist order.
 //   - error: the failure to load them.
 func itemsOf(
-	ctx context.Context, lister sources.PlaylistBrowser, own Library, from playback.Origin,
+	ctx context.Context, lister sources.PlaylistBrowser, own Library, from media.Origin,
 ) ([]playback.Item, error) {
 	if own != nil && !gofi.BuiltIn(from.Ref) {
 		id, err := gofi.ParseRef(from.Ref)
@@ -150,9 +151,9 @@ func itemsOf(
 //   - playlist: the playlist's row.
 //
 // Returns:
-//   - playback.Origin: the key of the playlist's source and its Ref.
-func originOf(playlist *sources.Album) playback.Origin {
-	return playback.Origin{Source: playlist.Source, Ref: playlist.Ref}
+//   - media.Origin: the key of the playlist's source and its Ref.
+func originOf(playlist *sources.Album) media.Origin {
+	return media.Origin{Source: playlist.Source, Ref: playlist.Ref}
 }
 
 // playsFrom reports whether the current item plays from a playlist: it names the playlist as
@@ -180,7 +181,7 @@ func playsFrom(item *playback.Item, playlist *sources.Album) bool {
 //
 // Returns:
 //   - []playback.Item: one item per track.
-func queueOf(tracks []sources.Track, from playback.Origin) []playback.Item {
+func queueOf(tracks []sources.Track, from media.Origin) []playback.Item {
 	items := make([]playback.Item, 0, len(tracks))
 
 	for i := range tracks {

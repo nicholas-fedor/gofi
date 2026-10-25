@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -30,7 +31,7 @@ func TestItem(t *testing.T) {
 
 	assert.Equal(t, playback.Item{
 		Source: sources.PodcastKey, Ref: "17", Title: "Bonobo - Kerala", Artist: "Hrishikesh Hirway", Album: "Song Exploder",
-		AlbumRef: "4", Format: playback.Format{Codec: "MP3"}, Year: 2026, Duration: 18 * time.Minute,
+		AlbumRef: "4", Format: media.Format{Codec: "MP3"}, Year: 2026, Duration: 18 * time.Minute,
 	}, item)
 
 	unknown := Item(&podcast, &Episode{ID: 18, Title: "Untyped"})

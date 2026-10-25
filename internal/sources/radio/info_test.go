@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -31,14 +32,14 @@ func TestStreamInfo(t *testing.T) {
 		Name:        "SomaFM: Groove Salad",
 		Genre:       "Ambient Chill",
 		Description: "A nicely chilled plate of ambient beats and grooves.",
-		Format:      playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable:    false,
 		ICY:         true,
 	}, streamInfo(header, "station.mp3", 16000))
 
 	assert.Equal(t, playback.Stream{
 		Name: "", Genre: "", Description: "",
-		Format:   playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Format:   media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Variable: true,
 		ICY:      false,
 	}, streamInfo(http.Header{}, "station.flac", 0))

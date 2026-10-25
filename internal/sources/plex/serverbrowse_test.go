@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -269,13 +269,13 @@ func TestServerFormat(t *testing.T) {
 
 	stream := Stream{Codec: "alac", StreamType: 2, BitDepth: 24, SamplingRate: 48000, Bitrate: 2116}
 	track := Metadata{Media: []Media{{Part: []Part{{Key: "/p", Container: "m4a", Stream: []Stream{stream}}}}}}
-	assert.Equal(t, playback.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 48000, Bitrate: 2116}, plexFormat(&track))
+	assert.Equal(t, media.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 48000, Bitrate: 2116}, plexFormat(&track))
 
 	track.Media[0].Bitrate = 2120
 	assert.Equal(t, 2120, plexFormat(&track).Bitrate, "the encoding's bitrate comes first")
 
 	track.Media[0].Bitrate = -5
 	track.Media[0].Part[0].Stream = nil
-	assert.Equal(t, playback.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0, Bitrate: 0}, plexFormat(&track))
-	assert.Equal(t, playback.Format{}, plexFormat(&Metadata{}))
+	assert.Equal(t, media.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0, Bitrate: 0}, plexFormat(&track))
+	assert.Equal(t, media.Format{}, plexFormat(&Metadata{}))
 }

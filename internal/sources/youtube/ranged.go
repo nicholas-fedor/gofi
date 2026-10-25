@@ -27,7 +27,7 @@ type rangedReader struct {
 	// src requests the ranges and renews the URL.
 	src *Source
 	// file is the format, whose URL a renewal replaces.
-	file *media
+	file *resolvedAudio
 	// body is the response of the range being read, or nil between ranges. Close closes it from
 	// another goroutine, to end a read that waits on the network.
 	body io.ReadCloser
@@ -69,7 +69,7 @@ var _ io.ReadCloser = (*rangedReader)(nil)
 //
 // Returns:
 //   - *rangedReader: the reader, which the caller closes.
-func newRangedReader(ctx context.Context, src *Source, ref string, file *media, first int64) *rangedReader {
+func newRangedReader(ctx context.Context, src *Source, ref string, file *resolvedAudio, first int64) *rangedReader {
 	ctx, cancel := context.WithCancel(ctx)
 
 	return &rangedReader{

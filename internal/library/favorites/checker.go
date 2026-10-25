@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -132,8 +133,8 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 		if favs[i].Kind == KindTrack {
 			items = append(items, playback.Item{
 				Source: favs[i].Source, Ref: favs[i].Ref, Title: favs[i].Title, Artist: favs[i].Artist,
-				Album: favs[i].Album, AlbumRef: favs[i].AlbumRef, From: playback.Origin{Source: "", Ref: ""},
-				Format: playback.Format{}, Gain: playback.Gain{},
+				Album: favs[i].Album, AlbumRef: favs[i].AlbumRef, From: media.Origin{Source: "", Ref: ""},
+				Format: media.Format{}, Gain: media.Gain{},
 				Year: favs[i].Year, Disc: 0, Number: 0, TrackCount: 0, Duration: favs[i].Duration,
 			})
 			places = append(places, i)

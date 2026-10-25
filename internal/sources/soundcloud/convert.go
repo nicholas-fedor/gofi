@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -53,7 +53,7 @@ func (s *Source) trackOf(item *track) sources.Track {
 
 	return sources.Track{
 		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, Album: "", AlbumRef: item.URN,
-		Genre: item.Genre, Format: playback.Format{}, Gain: playback.Gain{}, Year: item.ReleaseYear, Disc: 0,
+		Genre: item.Genre, Format: media.Format{}, Gain: media.Gain{}, Year: item.ReleaseYear, Disc: 0,
 		Number: 0, Duration: length,
 	}
 }

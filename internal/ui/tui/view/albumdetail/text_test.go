@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -67,12 +67,12 @@ func TestText(t *testing.T) {
 func TestSharedFormat(t *testing.T) {
 	t.Parallel()
 
-	flac := playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}
-	hires := playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000}
-	mp3 := playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100}
+	flac := media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}
+	hires := media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000}
+	mp3 := media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100}
 
 	// album builds the tracks of an album in the formats.
-	album := func(formats ...playback.Format) []sources.Track {
+	album := func(formats ...media.Format) []sources.Track {
 		tracks := make([]sources.Track, 0, len(formats))
 		for _, encoding := range formats {
 			tracks = append(tracks, sources.Track{Format: encoding})
@@ -82,12 +82,12 @@ func TestSharedFormat(t *testing.T) {
 	}
 
 	assert.Equal(t, flac, SharedFormat(album(flac, flac)))
-	assert.Equal(t, playback.Format{Codec: "FLAC"}, SharedFormat(album(flac, hires)))
-	assert.Equal(t, playback.Format{SampleRate: 44100}, SharedFormat(album(flac, mp3)))
-	assert.Equal(t, playback.Format{}, SharedFormat(nil))
+	assert.Equal(t, media.Format{Codec: "FLAC"}, SharedFormat(album(flac, hires)))
+	assert.Equal(t, media.Format{SampleRate: 44100}, SharedFormat(album(flac, mp3)))
+	assert.Equal(t, media.Format{}, SharedFormat(nil))
 
-	cbr := playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
-	vbr := playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	cbr := media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
+	vbr := media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	assert.Equal(t, mp3, SharedFormat(album(cbr, cbr)), "the album line names no bitrate")
 	assert.Equal(t, flac, SharedFormat(album(vbr)), "a single track's bitrate is left out too")
 	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", format.Encoding(SharedFormat(album(vbr, flac))))

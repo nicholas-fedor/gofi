@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
@@ -51,7 +52,7 @@ func TestAddFromList(t *testing.T) {
 	lister := youtubeLister()
 	r := newRig(t, nil, youtubeSource(lister))
 	row := designtest.YouTubePlaylistRows()[1]
-	items := queueOf(lister.Tracks, playback.Origin{Source: row.Source, Ref: row.Ref})
+	items := queueOf(lister.Tracks, media.Origin{Source: row.Source, Ref: row.Ref})
 
 	r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
@@ -104,7 +105,7 @@ func TestLoadFrom(t *testing.T) {
 	lister.Tracks = designtest.LikedTracks()[:2]
 	settle(t, r.s, r.s.LoadFrom(&src, gofi.FavoritesRef, act))
 	assert.Equal(t, []string{gofi.FavoritesRef}, lister.Asked)
-	assert.Equal(t, queueOf(lister.Tracks, playback.Origin{Source: sources.PlaylistsKey, Ref: gofi.FavoritesRef}), acted)
+	assert.Equal(t, queueOf(lister.Tracks, media.Origin{Source: sources.PlaylistsKey, Ref: gofi.FavoritesRef}), acted)
 }
 
 // TestItemsOf covers the failures to load a playlist's items, a Ref that names no playlist of
@@ -114,9 +115,9 @@ func TestItemsOf(t *testing.T) {
 	t.Parallel()
 
 	lister, lib := youtubeLister(), ownLibrary()
-	own := playback.Origin{Source: sources.PlaylistsKey, Ref: gofi.Ref(designtest.LateNightID)}
+	own := media.Origin{Source: sources.PlaylistsKey, Ref: gofi.Ref(designtest.LateNightID)}
 
-	_, err := itemsOf(t.Context(), lister, lib, playback.Origin{Source: sources.PlaylistsKey, Ref: "nope"})
+	_, err := itemsOf(t.Context(), lister, lib, media.Origin{Source: sources.PlaylistsKey, Ref: "nope"})
 	require.Error(t, err, "the Ref names no playlist")
 
 	lib.Err = errRefused
@@ -124,14 +125,14 @@ func TestItemsOf(t *testing.T) {
 	require.ErrorIs(t, err, errRefused)
 
 	lister.Err = errRefused
-	_, err = itemsOf(t.Context(), lister, nil, playback.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	_, err = itemsOf(t.Context(), lister, nil, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 	require.ErrorIs(t, err, errRefused)
 
 	lister.Err = nil
 	tracks := designtest.LikedTracks()[:3]
 	lister.Tracks = tracks
 	warm := warmLister{PlaylistLister: lister, gone: map[string]bool{tracks[1].Ref: true}}
-	from := playback.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
+	from := media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
 
 	items, err := itemsOf(t.Context(), warm, nil, from)
 	require.NoError(t, err)
@@ -158,7 +159,7 @@ func TestAddAll(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t, nil)
-	items := queueOf(designtest.LikedTracks()[:1], playback.Origin{Source: designtest.YouTubeKey, Ref: "PL1"})
+	items := queueOf(designtest.LikedTracks()[:1], media.Origin{Source: designtest.YouTubeKey, Ref: "PL1"})
 
 	r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
 	r.ctrl.EXPECT().Add(mock.Anything, []playback.Item(nil)).Return(errRefused).Once()
@@ -181,7 +182,7 @@ func TestQueueOf(t *testing.T) {
 	items := queueOf(videos, originOf(&row))
 	require.Len(t, items, 2)
 	assert.Equal(t, videos[1].Ref, items[1].Ref)
-	assert.Equal(t, playback.Origin{Source: designtest.YouTubeKey, Ref: "PL1"}, items[1].From)
+	assert.Equal(t, media.Origin{Source: designtest.YouTubeKey, Ref: "PL1"}, items[1].From)
 	assert.Equal(t, videos[1].AlbumRef, items[1].AlbumRef)
 	assert.True(t, playsFrom(&items[0], &row))
 

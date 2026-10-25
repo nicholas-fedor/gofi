@@ -9,11 +9,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // tagged is gain data with every value given: a track gain of -7 dB at a peak of 0.5, and an
 // album gain of -5 dB at a peak of 0.8.
-var tagged = Gain{
+var tagged = media.Gain{
 	TrackGain: -7, TrackPeak: 0.5, AlbumGain: -5, AlbumPeak: 0.8,
 	TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 }
@@ -27,27 +29,6 @@ var tagged = Gain{
 //   - float64: the limit in dB.
 func limitFor(peak float64) float64 {
 	return -20 * math.Log10(peak)
-}
-
-// TestNewGain covers keeping the values a source gives and flagging them, and treating values
-// that are not finite, gains beyond 50 dB, and peaks that are not positive or above 10 as not
-// given.
-func TestNewGain(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, tagged, NewGain(new(-7.0), new(0.5), new(-5.0), new(0.8)))
-	assert.Equal(t, Gain{}, NewGain(nil, nil, nil, nil))
-	assert.Equal(t, Gain{TrackGain: 0, TrackGainKnown: true}, NewGain(new(0.0), nil, nil, nil), "0 dB is a gain")
-	assert.Equal(t, Gain{TrackGain: 50, TrackPeak: 10, TrackGainKnown: true, TrackPeakKnown: true},
-		NewGain(new(50.0), new(10.0), nil, nil), "the bounds are included")
-
-	for _, bad := range []float64{math.NaN(), math.Inf(1), math.Inf(-1), 50.5, -51} {
-		assert.Equal(t, Gain{}, NewGain(&bad, nil, &bad, nil), "gain %v", bad)
-	}
-
-	for _, bad := range []float64{math.NaN(), math.Inf(1), 0, -0.5, 10.5, 32767} {
-		assert.Equal(t, Gain{}, NewGain(nil, &bad, nil, &bad), "peak %v", bad)
-	}
 }
 
 // TestParseGainMode covers each mode's name reading back as the mode, and a name that is not a
@@ -96,9 +77,9 @@ func TestMultiplier(t *testing.T) {
 func TestApplied(t *testing.T) {
 	t.Parallel()
 
-	trackOnly := Gain{TrackGain: -3, TrackGainKnown: true}
-	albumOnly := Gain{AlbumGain: -4, AlbumPeak: 0.9, AlbumGainKnown: true, AlbumPeakKnown: true}
-	trackPeakOnly := Gain{AlbumGain: -2, TrackPeak: 0.5, AlbumGainKnown: true, TrackPeakKnown: true}
+	trackOnly := media.Gain{TrackGain: -3, TrackGainKnown: true}
+	albumOnly := media.Gain{AlbumGain: -4, AlbumPeak: 0.9, AlbumGainKnown: true, AlbumPeakKnown: true}
+	trackPeakOnly := media.Gain{AlbumGain: -2, TrackPeak: 0.5, AlbumGainKnown: true, TrackPeakKnown: true}
 
 	// tests lists the settings, the gain data and the gain the track plays at.
 	tests := []struct {
@@ -107,7 +88,7 @@ func TestApplied(t *testing.T) {
 		// settings are the ReplayGain settings.
 		settings GainSettings
 		// gain is the track's gain data.
-		gain Gain
+		gain media.Gain
 		// prefer is the gain the mode prefers for the track.
 		prefer GainMode
 		// want is the applied gain.
@@ -129,7 +110,7 @@ func TestApplied(t *testing.T) {
 			want: AppliedGain{DB: -4, Peak: 0.9, Source: GainFromAlbum},
 		},
 		{
-			name: "fallback", settings: GainSettings{Preamp: 6, Fallback: -8}, gain: Gain{}, prefer: GainTrack,
+			name: "fallback", settings: GainSettings{Preamp: 6, Fallback: -8}, gain: media.Gain{}, prefer: GainTrack,
 			want: AppliedGain{DB: -8, Source: GainFromFallback},
 		},
 		{
@@ -150,7 +131,7 @@ func TestApplied(t *testing.T) {
 		},
 		{
 			name: "clip limit on the fallback", settings: GainSettings{Fallback: 9, Clip: true},
-			gain: Gain{TrackPeak: 0.5, TrackPeakKnown: true}, prefer: GainTrack,
+			gain: media.Gain{TrackPeak: 0.5, TrackPeakKnown: true}, prefer: GainTrack,
 			want: AppliedGain{DB: limitFor(0.5), Peak: 0.5, Source: GainFromFallback, Limited: true},
 		},
 		{

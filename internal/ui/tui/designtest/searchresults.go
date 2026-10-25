@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -73,7 +73,7 @@ func SearchResults() sources.Results {
 		track := sources.Track{
 			Source: sources.LocalKey, Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1),
 			Title: fmt.Sprintf("Track %d", i+1), Artist: SearchArtist, Album: albums[0].title, AlbumRef: "", Genre: "",
-			Format: playback.Format{}, Gain: playback.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: MinSec(4, 0),
+			Format: media.Format{}, Gain: media.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: MinSec(4, 0),
 		}
 
 		if i < len(tracks) {
@@ -99,7 +99,7 @@ func NavidromeSearchResults() sources.Results {
 	for i, title := range []string{"Music Is Math", "Dawn Chorus"} {
 		tracks = append(tracks, sources.Track{
 			Source: SearchNavidromeKey, Ref: fmt.Sprintf("tr-%d", i+1), Title: title, Artist: SearchArtist,
-			Album: geogaddi, AlbumRef: "", Genre: "", Format: playback.Format{}, Gain: playback.Gain{}, Year: 0,
+			Album: geogaddi, AlbumRef: "", Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
 			Disc: 0, Number: 0, Duration: 0,
 		})
 	}
@@ -164,7 +164,7 @@ func YouTubeSearchResults() sources.Results {
 
 		found.Tracks = append(found.Tracks, sources.Track{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref, Genre: "",
-			Format: playback.Format{}, Gain: playback.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
+			Format: media.Format{}, Gain: media.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
 		})
 	}
 

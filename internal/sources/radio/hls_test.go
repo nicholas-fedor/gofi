@@ -22,6 +22,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
@@ -175,7 +176,7 @@ func TestOpenHLS(t *testing.T) {
 	_, info, ok := streams.Next(t.Context())
 	require.True(t, ok)
 	assert.Equal(t, playback.Stream{
-		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, ICY: false,
+		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, ICY: false,
 	}, info)
 
 	_, err = stream.Redial(t.Context())

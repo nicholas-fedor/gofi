@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -21,8 +22,8 @@ func TestItem(t *testing.T) {
 
 	assert.Equal(t, playback.Item{
 		Source: sources.RadioKey, Ref: "https://fip.example/fip.aac", Title: "FIP", Artist: "", Album: "",
-		AlbumRef: "", From: playback.Origin{Source: "", Ref: ""},
-		Format: playback.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 192}, Gain: playback.Gain{},
+		AlbumRef: "", From: media.Origin{Source: "", Ref: ""},
+		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 192}, Gain: media.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}, item)
 }

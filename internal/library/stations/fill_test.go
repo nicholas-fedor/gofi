@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/mocks"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
@@ -28,7 +29,7 @@ var grooveReport = playback.Stream{
 	Name:        "SomaFM: Groove Salad",
 	Genre:       "Ambient Chill",
 	Description: "Ambient beats & grooves",
-	Format:      playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+	Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	Variable:    false,
 	ICY:         true,
 }
@@ -86,7 +87,7 @@ func TestFillUnknownStaysUnknown(t *testing.T) {
 
 	silent := playback.Stream{
 		Name: "", Genre: "", Description: "", Variable: true, ICY: false,
-		Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: -5},
+		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: -5},
 	}
 	require.NoError(t, Fill(ctx, db, "https://radio.example/flac", silent))
 

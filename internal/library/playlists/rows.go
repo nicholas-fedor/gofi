@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -71,9 +72,9 @@ func (l *Library) Entries(ctx context.Context, id int64, query sources.ListQuery
 //   - id: the playlist's ID.
 //
 // Returns:
-//   - playback.Origin: the origin.
-func Origin(id int64) playback.Origin {
-	return playback.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
+//   - media.Origin: the origin.
+func Origin(id int64) media.Origin {
+	return media.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
 }
 
 // Items returns the items that play the playlist whose ID is id, in playlist order, each under
@@ -216,7 +217,7 @@ func scanEntry(rows *sql.Rows) (Entry, error) {
 
 	item.Ref = string(ref)
 	item.Duration = time.Duration(durationMS) * time.Millisecond
-	item.Gain = playback.NewGain(store.GainColumns(gain))
+	item.Gain = media.NewGain(store.GainColumns(gain))
 	entry.Added = time.Unix(added, 0)
 
 	return entry, nil

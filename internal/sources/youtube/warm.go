@@ -86,7 +86,7 @@ func (s *Source) Unavailable(ref string) bool {
 //   - *media: the format, which no one changes.
 //   - bool: whether it came from the cache, so YouTube may refuse its URL.
 //   - error: [ErrBadRef], the cause of ctx, or the resolve's failure.
-func (s *Source) media(ctx context.Context, ref string) (*media, bool, error) {
+func (s *Source) media(ctx context.Context, ref string) (*resolvedAudio, bool, error) {
 	for {
 		kept, run, leads := s.cache.begin(ref)
 
@@ -134,7 +134,7 @@ func (s *Source) media(ctx context.Context, ref string) (*media, bool, error) {
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable] for a video marked unavailable, or the resolve or
 //     start failure.
 func (s *Source) play(
-	ctx context.Context, ref string, direct func(file *media) (*sources.Stream, error),
+	ctx context.Context, ref string, direct func(file *resolvedAudio) (*sources.Stream, error),
 ) (*sources.Stream, error) {
 	if s.cache.isGone(ref) {
 		return nil, fmt.Errorf("open %s: %w", ref, ytdlp.ErrUnavailable)
@@ -179,7 +179,7 @@ func (s *Source) play(
 //   - *media: the format it resolved.
 //   - error: errAbandoned when its own caller stopped waiting while this one waits still, which
 //     then resolves the video itself, the cause of ctx, or the resolve's failure.
-func await(ctx context.Context, ref string, run *flight) (*media, error) {
+func await(ctx context.Context, ref string, run *flight) (*resolvedAudio, error) {
 	select {
 	case <-run.done:
 	case <-ctx.Done():
@@ -206,7 +206,9 @@ func await(ctx context.Context, ref string, run *flight) (*media, error) {
 //   - *sources.Stream: the stream.
 //   - error: [errNotDirect] for a format gofi does not fetch itself, or the first request's
 //     failure.
-func fetchDirect(file *media, direct func(file *media) (*sources.Stream, error)) (*sources.Stream, error) {
+func fetchDirect(
+	file *resolvedAudio, direct func(file *resolvedAudio) (*sources.Stream, error),
+) (*sources.Stream, error) {
 	if !file.fetchable() {
 		return nil, errNotDirect
 	}

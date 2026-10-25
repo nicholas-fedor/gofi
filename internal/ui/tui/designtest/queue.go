@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -75,8 +76,8 @@ func QueueState() playback.State {
 	for i, track := range tracks {
 		queue = append(queue, playback.Entry{ID: uint64(QueueFirstID + i), Item: playback.Item{
 			Source: ServerKey, Ref: "song-" + strconv.Itoa(i+1), Title: track.title, Artist: track.artist,
-			Album: track.album, AlbumRef: "", From: playback.Origin{}, Format: playback.Format{},
-			Gain: playback.Gain{}, Year: boardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
+			Album: track.album, AlbumRef: "", From: media.Origin{}, Format: media.Format{},
+			Gain: media.Gain{}, Year: boardYear, Disc: 0, Number: 0, TrackCount: 0, Duration: track.length,
 		}})
 	}
 

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp/ytdlptest"
 )
@@ -92,7 +92,7 @@ func TestCookieFeedPlaylists(t *testing.T) {
 	require.Equal(t, []string{"nTR4o5Qy9dk", "sh0rtClip01", "Hw7-lights0"}, trackRefs(watched))
 	assert.Equal(t, sources.Track{
 		Source: testKey, Ref: "nTR4o5Qy9dk", Title: "Night Drive (Official Video)", Artist: "The Coastals",
-		Album: "", AlbumRef: "nTR4o5Qy9dk", Genre: "", Format: playback.Format{}, Gain: playback.Gain{}, Year: 0,
+		Album: "", AlbumRef: "nTR4o5Qy9dk", Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
 		Disc: 0, Number: 0, Duration: 213 * time.Second,
 	}, watched[0])
 	assert.Equal(t, "Synth riff in 30 seconds", watched[1].Title)

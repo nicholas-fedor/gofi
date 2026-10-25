@@ -26,9 +26,9 @@ const testChunk = 16 << 10
 //   - sig: the URL's sig value.
 //
 // Returns:
-//   - *media: the format.
-func testMedia(data []byte, sig string) *media {
-	return &media{
+//   - *resolvedAudio: the format.
+func testMedia(data []byte, sig string) *resolvedAudio {
+	return &resolvedAudio{
 		header: http.Header{"User-Agent": {"Mozilla/5.0 (fake)"}}, formatID: "251", ext: "webm", protocol: "https",
 		url: "https://rr1---sn-fake.googlevideo.com/videoplayback?expire=1&sig=" + sig, size: int64(len(data)),
 		chunk: testChunk,

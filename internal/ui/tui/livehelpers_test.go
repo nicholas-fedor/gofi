@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -30,7 +31,7 @@ const (
 func radioScreenStream() playback.Stream {
 	return playback.Stream{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
-		Format:   playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
 	}
 }

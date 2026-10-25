@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -37,7 +38,7 @@ const (
 //
 // Returns:
 //   - string: the known parts joined by separator, or "" when none is known.
-func Encoding(encoding playback.Format) string {
+func Encoding(encoding media.Format) string {
 	return strings.Join(formatParts(encoding, ""), Separator)
 }
 
@@ -137,7 +138,7 @@ func Codec(label string) string {
 //
 // Returns:
 //   - []string: the parts.
-func formatParts(encoding playback.Format, mark string) []string {
+func formatParts(encoding media.Format, mark string) []string {
 	var parts []string
 
 	if encoding.Codec != "" {

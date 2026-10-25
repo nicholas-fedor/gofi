@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -123,7 +124,7 @@ func TestRadioViewInModel(t *testing.T) {
 	m, ctrl, db := radioModel(t)
 	station := playback.Item{
 		Source: sources.RadioKey, Ref: "https://fip.example/stream.mp3", Title: "FIP", Artist: "", Album: "",
-		Format: playback.Format{}, Year: 0, Duration: 0,
+		Format: media.Format{}, Year: 0, Duration: 0,
 	}
 
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()

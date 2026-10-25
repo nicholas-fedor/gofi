@@ -18,7 +18,7 @@ import (
 	"github.com/dhowden/tag"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Limits of the tag fuzz targets.
@@ -42,7 +42,7 @@ var errTagPanicked = errors.New("the tag reader panicked")
 // of the tags fails the run.
 //
 // A track keeps a title, its file name when the tags name none, and every text field it takes
-// from the tags is trimmed. Gain data passes only values [playback.NewGain] keeps: gains within
+// from the tags is trimmed. Gain data passes only values [media.NewGain] keeps: gains within
 // 50 dB and peaks above 0 and up to 10.
 //
 // The seed corpus holds the first 16 KiB of each tagged fixture, which covers ID3v2, Vorbis
@@ -208,12 +208,12 @@ func checkTagged(t *testing.T, track *Track) {
 	}
 }
 
-// checkGain fails the run for gain data that holds a value [playback.NewGain] does not keep.
+// checkGain fails the run for gain data that holds a value [media.NewGain] does not keep.
 //
 // Parameters:
 //   - t: the fuzz run.
 //   - gain: the gain data.
-func checkGain(t *testing.T, gain playback.Gain) {
+func checkGain(t *testing.T, gain media.Gain) {
 	t.Helper()
 
 	const (

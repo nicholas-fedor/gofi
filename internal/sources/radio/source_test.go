@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -181,7 +182,7 @@ func TestOpenReportsStream(t *testing.T) {
 			server: describedStation(t, audio),
 			want: playback.Stream{
 				Name: "SomaFM: Groove Salad", Genre: "Ambient Chill", Description: "Ambient beats & grooves",
-				Format:   playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+				Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 				Variable: false, ICY: true,
 			},
 		},
@@ -190,7 +191,7 @@ func TestOpenReportsStream(t *testing.T) {
 			server: silentStation(t, audio),
 			want: playback.Stream{
 				Name: "", Genre: "", Description: "",
-				Format:   playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+				Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 				Variable: false, ICY: false,
 			},
 		},

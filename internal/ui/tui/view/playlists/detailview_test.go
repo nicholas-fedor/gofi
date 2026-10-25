@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -108,7 +109,7 @@ func TestDetailText(t *testing.T) {
 	t.Parallel()
 
 	s := likedRig(t).s.detail
-	from := playback.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
+	from := media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
 	playing := queueOf(s.list.Tracks, from)[designtest.PlayingVideo]
 
 	row := detailRow(s, designtest.PlayingVideo, "6", &playing)

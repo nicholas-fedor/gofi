@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -33,7 +34,7 @@ func TestAvailableQueue(t *testing.T) {
 	t.Parallel()
 
 	tracks := soundCloudDetail(t).list.Tracks
-	items := queueOf(tracks, playback.Origin{Source: designtest.SoundCloudKey, Ref: "likes"})
+	items := queueOf(tracks, media.Origin{Source: designtest.SoundCloudKey, Ref: "likes"})
 
 	// tests lists the cursors with the start each gives.
 	tests := []struct {

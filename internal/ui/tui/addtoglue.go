@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
@@ -156,7 +157,7 @@ func (m *Model) albumRequest(key, ref, title string) (playlistsview.AddRequest, 
 // Returns:
 //   - playlistsview.AddRequest: the request.
 func itemRequest(item playback.Item) playlistsview.AddRequest {
-	item.From = playback.Origin{Source: "", Ref: ""}
+	item.From = media.Origin{Source: "", Ref: ""}
 
 	return playlistsview.AddRequest{
 		Load:  func(context.Context) ([]playback.Item, error) { return []playback.Item{item}, nil },

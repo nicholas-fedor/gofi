@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
@@ -370,11 +371,11 @@ func TestRadioRows(t *testing.T) {
 
 	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", playback.Stream{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
-		Format: playback.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
+		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
 	}))
 	require.NoError(t, stations.Fill(t.Context(), db, "https://rp.example/flac", playback.Stream{
 		Name: "", Genre: "", Description: "",
-		Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
+		Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Variable: true, ICY: false,
 	}))
 
 	rows, err := list(t.Context())

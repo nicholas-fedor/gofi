@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -227,10 +228,10 @@ func TestNowPlayingViewStates(t *testing.T) {
 
 	unknown := designtest.NowPlayingState()
 	unknown.Queue[5].Item.Source = "jellyfin:9"
-	unknown.Queue[5].Item.Format = playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0}
+	unknown.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0}
 
 	bare := designtest.NowPlayingState()
-	bare.Queue[5].Item.Format = playback.Format{Codec: "", BitDepth: 0, SampleRate: 0}
+	bare.Queue[5].Item.Format = media.Format{Codec: "", BitDepth: 0, SampleRate: 0}
 
 	discs := designtest.NowPlayingState()
 	discs.Queue[5].Item.Disc, discs.Queue[5].Item.Number, discs.Queue[5].Item.TrackCount = 2, 3, 9

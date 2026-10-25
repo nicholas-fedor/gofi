@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // TestScanFFmpegFormats covers an M4A file being skipped without ffmpeg, then indexed with its
@@ -48,7 +48,7 @@ func TestScanFFmpegFormats(t *testing.T) {
 	tracks := indexedTracks(t, db)
 	require.Len(t, tracks, 1)
 	assert.Equal(t, "ffmpeg", tracks[0].Codec)
-	assert.Equal(t, playback.Format{Codec: "AAC", BitDepth: 0, SampleRate: 44_100}, tracks[0].Format())
+	assert.Equal(t, media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 44_100}, tracks[0].Format())
 	assert.InDelta(t, (500 * time.Millisecond).Seconds(), tracks[0].Duration.Seconds(), 0.1)
 }
 

@@ -175,7 +175,7 @@ func TestWarmSlots(t *testing.T) {
 
 	go func() { joined <- src.Warm(t.Context(), testVideo) }()
 
-	file := &media{url: signedURL(time.Now().Add(time.Hour))}
+	file := &resolvedAudio{url: signedURL(time.Now().Add(time.Hour))}
 	src.cache.finish(testVideo, run, file, nil, false)
 
 	require.NoError(t, <-joined)

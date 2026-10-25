@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -63,7 +64,7 @@ type Track struct {
 	// SampleRate is the number of samples per second the header declares, or 0 when unknown.
 	SampleRate int
 	// Gain is the ReplayGain data the tags give, with the values they do not give flagged.
-	Gain playback.Gain
+	Gain media.Gain
 }
 
 // AlbumRef returns the ref of the album the catalog groups the track under, which
@@ -84,14 +85,14 @@ func (t *Track) AlbumRef() string {
 // header declares, or a name from its decoder or extension when the header was not recognized.
 //
 // Returns:
-//   - playback.Format: the format, with the bit depth and sample rate at 0 when unknown.
-func (t *Track) Format() playback.Format {
+//   - media.Format: the format, with the bit depth and sample rate at 0 when unknown.
+func (t *Track) Format() media.Format {
 	codec := t.StreamCodec
 	if codec == "" {
 		codec = codecName(t)
 	}
 
-	return playback.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
+	return media.Format{Codec: codec, BitDepth: t.BitDepth, SampleRate: t.SampleRate, Bitrate: 0}
 }
 
 // Item returns the queue item that plays the track's file from its path, with the track's
@@ -158,7 +159,7 @@ func readTrack(ctx context.Context, file *os.File, path string, info os.FileInfo
 		Year:        0,
 		BitDepth:    format.BitDepth,
 		SampleRate:  format.SampleRate,
-		Gain:        playback.Gain{},
+		Gain:        media.Gain{},
 	}
 
 	// Missing or unreadable tags only lose the tags. Tag parsers reject some valid audio.

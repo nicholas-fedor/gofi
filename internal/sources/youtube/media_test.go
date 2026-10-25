@@ -93,11 +93,11 @@ func TestFetchable(t *testing.T) {
 	for _, raw := range []string{
 		"https://rr1---sn-fake.googlevideo.com/videoplayback", "https://www.youtube.com/a", "https://youtube.com/a",
 	} {
-		file := media{url: raw, protocol: "https"}
+		file := resolvedAudio{url: raw, protocol: "https"}
 		assert.True(t, file.fetchable(), raw)
 	}
 
-	for _, other := range []media{
+	for _, other := range []resolvedAudio{
 		{url: "https://rr1.googlevideo.com/v", protocol: "m3u8_native"},
 		{url: "", protocol: "https"},
 		{url: "http://rr1.googlevideo.com/v", protocol: "http"},
@@ -121,7 +121,7 @@ func TestGetRange(t *testing.T) {
 	server.refuse("busy", http.StatusTooManyRequests)
 
 	src := newTestSource(t, ytdlptest.New(t), server)
-	file := &media{url: "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=ok", header: http.Header{}}
+	file := &resolvedAudio{url: "https://rr1---sn-fake.googlevideo.com/videoplayback?sig=ok", header: http.Header{}}
 
 	resp, err := src.getRange(t.Context(), file, 2, 4)
 	require.NoError(t, err)

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
@@ -224,7 +225,7 @@ func soundcloudBoardPlayback() playback.State {
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Source = boardSoundCloudKey
-		st.Queue[i].Item.From = playback.Origin{Source: boardSoundCloudKey, Ref: soundcloud.LikesRef}
+		st.Queue[i].Item.From = media.Origin{Source: boardSoundCloudKey, Ref: soundcloud.LikesRef}
 	}
 
 	return st

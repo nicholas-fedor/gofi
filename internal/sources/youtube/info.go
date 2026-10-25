@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -168,7 +168,7 @@ func (e *entry) track(key string) sources.Track {
 
 	return sources.Track{
 		Source: key, Ref: e.ID, Title: title, Artist: artist, Album: e.Album, AlbumRef: e.ID, Genre: "",
-		Format: playback.Format{}, Gain: playback.Gain{}, Year: e.ReleaseYear, Disc: 0, Number: 0,
+		Format: media.Format{}, Gain: media.Gain{}, Year: e.ReleaseYear, Disc: 0, Number: 0,
 		Duration: seconds(e.Duration),
 	}
 }

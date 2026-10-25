@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -26,7 +27,7 @@ func flacState() playback.State {
 	st := designtest.HistoryState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.Format = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
+		st.Queue[i].Item.Format = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0}
 	}
 
 	return st

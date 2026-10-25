@@ -6,6 +6,7 @@ package sources
 import (
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -65,10 +66,10 @@ type Track struct {
 	// Genre is the track's genre, or "" when unknown.
 	Genre string
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
-	Format playback.Format
+	Format media.Format
 	// Gain is the track's ReplayGain data, as its tags or its server give it, with the values
 	// they do not give flagged.
-	Gain playback.Gain
+	Gain media.Gain
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Disc is the disc number, or 0 when unknown.
@@ -115,7 +116,7 @@ func (t Track) Item() playback.Item {
 		Artist:     t.Artist,
 		Album:      t.Album,
 		AlbumRef:   t.AlbumRef,
-		From:       playback.Origin{Source: "", Ref: ""},
+		From:       media.Origin{Source: "", Ref: ""},
 		Format:     t.Format,
 		Gain:       t.Gain,
 		Year:       t.Year,

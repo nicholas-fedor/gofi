@@ -22,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -85,7 +86,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	addressed.Source, addressed.Ref = "youtube:4", host.URL+"/audio/1.mp3?sig="+token
 	radio := playback.Item{
 		Source: "radio", Ref: host.URL + "/live?token=" + token, Title: "Live", Artist: "", Album: "", AlbumRef: "",
-		Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: playback.Gain{}, Year: 0,
+		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: media.Gain{}, Year: 0,
 		Disc: 0, Number: 0, TrackCount: 0, Duration: 0,
 	}
 

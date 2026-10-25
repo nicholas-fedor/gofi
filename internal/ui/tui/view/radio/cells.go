@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -185,7 +186,7 @@ func streamFormat(stream *playback.Stream) string {
 func stationStream(station *Station) playback.Stream {
 	return playback.Stream{
 		Name: station.Name, Genre: station.Genre, Description: "",
-		Format:   playback.Format{Codec: station.Codec, BitDepth: 0, SampleRate: 0, Bitrate: station.Kbps},
+		Format:   media.Format{Codec: station.Codec, BitDepth: 0, SampleRate: 0, Bitrate: station.Kbps},
 		Variable: station.Variable, ICY: false,
 	}
 }

@@ -30,9 +30,9 @@ const botPause = 10 * time.Minute
 //   - selector: the format selector.
 //
 // Returns:
-//   - *media: the format.
+//   - *resolvedAudio: the format.
 //   - error: [ErrBadRef], [ErrBadOutput], the cookies' failure, or the run's failure.
-func (s *Source) resolvePlay(ctx context.Context, ref, selector string) (*media, error) {
+func (s *Source) resolvePlay(ctx context.Context, ref, selector string) (*resolvedAudio, error) {
 	file, err := s.resolveWay(ctx, ref, selector)
 	if err == nil {
 		return file, nil
@@ -54,9 +54,9 @@ func (s *Source) resolvePlay(ctx context.Context, ref, selector string) (*media,
 //   - selector: the format selector.
 //
 // Returns:
-//   - *media: the format.
+//   - *resolvedAudio: the format.
 //   - error: the last run's failure, or the cookies' failure.
-func (s *Source) resolveWay(ctx context.Context, ref, selector string) (*media, error) {
+func (s *Source) resolveWay(ctx context.Context, ref, selector string) (*resolvedAudio, error) {
 	anonymous := runArgs{cookies: nil}
 	if s.login.Cookies == nil {
 		return s.resolve(ctx, ref, selector, anonymous)

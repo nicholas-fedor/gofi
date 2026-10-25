@@ -4,6 +4,7 @@
 package player
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -45,7 +46,7 @@ func liveStream(st *playback.State) (playback.Stream, bool) {
 	}
 
 	stream := st.Stream
-	if stream.Format == (playback.Format{}) {
+	if stream.Format == (media.Format{}) {
 		stream.Format = item.Format
 	}
 

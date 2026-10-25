@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -34,9 +35,9 @@ func Item(path string) playback.Item {
 		Artist:     "",
 		Album:      "",
 		AlbumRef:   "",
-		From:       playback.Origin{Source: "", Ref: ""},
-		Format:     playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
-		Gain:       playback.Gain{},
+		From:       media.Origin{Source: "", Ref: ""},
+		Format:     media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Gain:       media.Gain{},
 		Year:       0,
 		Disc:       0,
 		Number:     0,

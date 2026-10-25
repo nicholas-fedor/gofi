@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -197,7 +198,7 @@ func TestDrawRadioStreamReport(t *testing.T) {
 
 	st.Stream = playback.Stream{
 		Name: "", Genre: "", Description: "",
-		Format:   playback.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 0, Bitrate: 1411},
+		Format:   media.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 0, Bitrate: 1411},
 		Variable: true, ICY: true,
 	}
 

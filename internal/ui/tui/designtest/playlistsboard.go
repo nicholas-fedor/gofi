@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -150,7 +151,7 @@ func LikedTracks() []sources.Track {
 
 		videos = append(videos, sources.Track{
 			Source: YouTubeKey, Ref: ref, Title: each.title, Artist: each.channel, Album: "", AlbumRef: ref, Genre: "",
-			Format: playback.Format{}, Gain: playback.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
+			Format: media.Format{}, Gain: media.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: each.length,
 		})
 	}
 
@@ -168,7 +169,7 @@ func YouTubePlayback() playback.State {
 
 	for i := range st.Queue {
 		st.Queue[i].Item.Source = YouTubeKey
-		st.Queue[i].Item.From = playback.Origin{Source: YouTubeKey, Ref: LikedRef}
+		st.Queue[i].Item.From = media.Origin{Source: YouTubeKey, Ref: LikedRef}
 
 		if st.Queue[i].ID == st.Current {
 			st.Queue[i].Item.Ref = LikedTracks()[PlayingVideo].Ref
@@ -231,7 +232,7 @@ func ServerPlaylistPlayback() playback.State {
 	st := ServerState()
 
 	for i := range st.Queue {
-		st.Queue[i].Item.From = playback.Origin{Source: ServerKey, Ref: TripHopRef}
+		st.Queue[i].Item.From = media.Origin{Source: ServerKey, Ref: TripHopRef}
 	}
 
 	return st

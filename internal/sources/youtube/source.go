@@ -219,7 +219,7 @@ func (s *Source) Login() Login {
 //   - *sources.Stream: the audio, read ahead, named by its format so ffmpeg decodes it.
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) Open(ctx context.Context, ref string) (*sources.Stream, error) {
-	return s.play(ctx, ref, func(file *media) (*sources.Stream, error) {
+	return s.play(ctx, ref, func(file *resolvedAudio) (*sources.Stream, error) {
 		body := newRangedReader(ctx, s, ref, file, 0)
 
 		err := body.request()

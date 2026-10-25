@@ -11,6 +11,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -92,7 +93,7 @@ func (s *Source) connectHLS(ctx context.Context, ref string, resp *http.Response
 
 	info := playback.Stream{
 		Name: "", Genre: "", Description: "",
-		Format: playback.Format{
+		Format: media.Format{
 			Codec: stream.Codec(), BitDepth: 0, SampleRate: 0, Bitrate: hlsKbps(stream.Bandwidth()),
 		},
 		Variable: false, ICY: false,

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -80,7 +81,7 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 
 	want := playback.Item{
 		Source: sources.RadioKey, Ref: boardStations()[1].URL, Title: "Radio Paradise · Main Mix", Artist: "",
-		Album: "", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Year: 0,
+		Album: "", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Year: 0,
 		Duration: 0,
 	}
 

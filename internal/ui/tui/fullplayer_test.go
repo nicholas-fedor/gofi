@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -126,12 +127,12 @@ func TestNowPlayingFormat(t *testing.T) {
 	long.Queue[5].Item.Format.Codec = strings.Repeat("X", 100)
 
 	server, station, live := designtest.ServerState(), designtest.HistoryState(), flacState()
-	server.Queue[5].Item.Format = playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
+	server.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
 	station.Queue[5].Item.Source = sources.RadioKey
-	station.Queue[5].Item.Format = playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
+	station.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
 	live.Stream = playback.Stream{
 		Name: "SomaFM", Genre: "", Description: "", Variable: false, ICY: true,
-		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	}
 
 	// tests lists a window size and a state with how the source line should end.

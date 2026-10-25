@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -351,7 +352,7 @@ func ownEntries() []playback.Item {
 //
 // Returns:
 //   - []playback.Item: one item per track.
-func playlistItems(tracks []sources.Track, from playback.Origin) []playback.Item {
+func playlistItems(tracks []sources.Track, from media.Origin) []playback.Item {
 	items := make([]playback.Item, 0, len(tracks))
 
 	for i := range tracks {

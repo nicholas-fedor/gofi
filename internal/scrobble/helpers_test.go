@@ -16,6 +16,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm/lastfmtest"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz/listenbrainztest"
@@ -249,7 +250,7 @@ var angel = Track{
 func entry(id uint64, title string, length time.Duration) playback.Entry {
 	return playback.Entry{ID: id, Item: playback.Item{
 		Source: "local", Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
-		Album: "Mezzanine", Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Album: "Mezzanine", Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Year: 1998, Duration: length,
 	}}
 }
@@ -264,7 +265,7 @@ func entry(id uint64, title string, length time.Duration) playback.Entry {
 func station(id uint64) playback.Entry {
 	return playback.Entry{ID: id, Item: playback.Item{
 		Source: "radio", Ref: "https://radio.example/stream", Title: "Groove Salad", Artist: "", Album: "",
-		Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
+		Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 	}}
 }
 

@@ -97,6 +97,13 @@ linters:
             - pkg: os/exec$
               desc: external tools only in internal/audio/ffmpeg*.go and internal/sources/youtube/ytdlp
         # The layering of internal/, one rule per boundary.
+        media-leaf:
+          list-mode: lax
+          files:
+            - "**/internal/media/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: internal/media is the shared vocabulary and imports nothing of gofi's own
         tui-transport:
           list-mode: lax
           files:

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playback
+package media
 
 // Format describes how a track's file is encoded, as its source reports it, for display. A
 // source may transcode the file for playback, so the audio heard can differ. Each field is its

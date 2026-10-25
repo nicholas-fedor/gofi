@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -153,23 +153,23 @@ func TestScanReadsTags(t *testing.T) {
 	assert.Equal(t, 1998, angel.Year)
 	assert.Equal(t, "flac", angel.Codec)
 	assert.Equal(t, fixtureDuration, angel.Duration)
-	assert.Equal(t, playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44_100}, angel.Format())
+	assert.Equal(t, media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44_100}, angel.Format())
 
 	teardrop := byTitle(t, db, "Teardrop")
 	assert.Equal(t, 3, teardrop.TrackNo)
 	assert.InDelta(t, fixtureDuration, teardrop.Duration, float64(100*time.Millisecond),
 		"mp3 keeps encoder padding")
-	assert.Equal(t, playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100}, teardrop.Format())
+	assert.Equal(t, media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100}, teardrop.Format())
 
 	joga := byTitle(t, db, "Jóga")
 	assert.Equal(t, "Björk", joga.Artist)
 	assert.Equal(t, 2, joga.TrackNo)
-	assert.Equal(t, playback.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100}, joga.Format())
+	assert.Equal(t, media.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100}, joga.Format())
 
 	wav := byTitle(t, db, "untagged demo")
 	assert.Empty(t, wav.Artist, "a wav without tags is titled by its file name")
 	assert.Equal(t, fixtureDuration, wav.Duration)
-	assert.Equal(t, playback.Format{Codec: "WAV", BitDepth: 16, SampleRate: 44_100}, wav.Format())
+	assert.Equal(t, media.Format{Codec: "WAV", BitDepth: 16, SampleRate: 44_100}, wav.Format())
 
 	assert.Equal(t, map[string]formatRow{
 		"Angel":         {codec: "FLAC", bitDepth: 16, sampleRate: 44_100, probed: true},

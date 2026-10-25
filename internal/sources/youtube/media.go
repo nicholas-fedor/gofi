@@ -18,12 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 )
 
-// media is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it lives
-// in memory only, in the open that uses it and in the resolve cache until a margin before it
-// expires, and is never written to disk, logged, sent over IPC or passed in argv. Only the
+// resolvedAudio is a video's chosen audio format as yt-dlp resolved it. Its URL is signed, so it
+// lives in memory only, in the open that uses it and in the resolve cache until a margin before
+// it expires, and is never written to disk, logged, sent over IPC or passed in argv. Only the
 // yt-dlp download that takes over from gofi's fetch reads it back, on its stdin. No one changes
-// a media once it is resolved, so the opens of a video share it.
-type media struct {
+// it once it is resolved, so the opens of a video share it.
+type resolvedAudio struct {
 	// header holds the request headers yt-dlp gives for the URL, which the requests repeat.
 	header http.Header
 	// url is the signed media URL, or "" for a format yt-dlp gives none for.
@@ -124,7 +124,7 @@ var (
 //
 // Returns:
 //   - bool: whether the direct path plays it.
-func (m *media) fetchable() bool {
+func (m *resolvedAudio) fetchable() bool {
 	if m.url == "" || !containsString(direct, m.protocol) {
 		return false
 	}
@@ -138,7 +138,7 @@ func (m *media) fetchable() bool {
 //
 // Returns:
 //   - string: such as youtube.webm.
-func (m *media) name() string {
+func (m *resolvedAudio) name() string {
 	ext := m.ext
 	if ext == "" {
 		ext = defaultExt
@@ -157,9 +157,9 @@ func (m *media) name() string {
 //   - args: the run's arguments, with the source's cookie pair or without one.
 //
 // Returns:
-//   - *media: the format.
+//   - *resolvedAudio: the format.
 //   - error: [ErrBadRef], [ErrBadOutput], or the run's failure.
-func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs) (*media, error) {
+func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs) (*resolvedAudio, error) {
 	page, err := videoPage(ref)
 	if err != nil {
 		return nil, err
@@ -207,7 +207,7 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 		size = -1
 	}
 
-	return &media{
+	return &resolvedAudio{
 		header: header, url: chosen.URL, formatID: chosen.FormatID, ext: chosen.Ext, protocol: chosen.Protocol,
 		size: size, chunk: chunk, duration: seconds(chosen.Duration), info: downloadInfo(&found, header),
 		ends: s.ends,
@@ -227,7 +227,7 @@ func (s *Source) resolve(ctx context.Context, ref, selector string, args runArgs
 //     the caller closes.
 //   - error: [ErrRefused] with the status, [httpx.ErrNoRanges], or the request failure, with
 //     the URL cut to its host.
-func (s *Source) getRange(ctx context.Context, file *media, first, last int64) (*http.Response, error) {
+func (s *Source) getRange(ctx context.Context, file *resolvedAudio, first, last int64) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, file.url, http.NoBody)
 	if err != nil {
 		return nil, fmt.Errorf("request audio: %w", httpx.RedactHost(err))

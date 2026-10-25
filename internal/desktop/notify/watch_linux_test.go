@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify/mocks"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -172,7 +173,7 @@ func TestWatchRadioTitles(t *testing.T) {
 		station := queue(playback.StatusPlaying, 1)
 		station.Queue[0].Item = playback.Item{
 			Source: "radio", Ref: "groove", Title: "Groove Salad", Artist: "", Album: "",
-			Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
+			Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Year: 0, Duration: 0,
 		}
 		states <- *station
 

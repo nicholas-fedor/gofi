@@ -41,7 +41,7 @@ type cacheEntry struct {
 	// expires is when the signed URL stops working.
 	expires time.Time
 	// file is the format, which no one changes once it is kept.
-	file *media
+	file *resolvedAudio
 	// seq is when the entry was kept, in the cache's numbering.
 	seq uint64
 }
@@ -53,7 +53,7 @@ type flight struct {
 	// done closes once the resolve ends.
 	done chan struct{}
 	// file is the resolved format, set before done closes.
-	file *media
+	file *resolvedAudio
 	// abandoned reports whether the resolve ended because its own caller stopped waiting, so a
 	// caller still waiting resolves again itself.
 	abandoned bool
@@ -95,7 +95,7 @@ func newResolveCache(now func() time.Time) *resolveCache {
 //   - *media: the fresh format, or nil.
 //   - *flight: the resolve to wait for or to run, or nil with a fresh format.
 //   - bool: whether the caller runs the resolve.
-func (c *resolveCache) begin(ref string) (*media, *flight, bool) {
+func (c *resolveCache) begin(ref string) (*resolvedAudio, *flight, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -120,7 +120,7 @@ func (c *resolveCache) begin(ref string) (*media, *flight, bool) {
 // Parameters:
 //   - ref: the video ID.
 //   - file: the format whose URL was refused.
-func (c *resolveCache) drop(ref string, file *media) {
+func (c *resolveCache) drop(ref string, file *resolvedAudio) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -137,7 +137,7 @@ func (c *resolveCache) drop(ref string, file *media) {
 //   - file: the format, or nil.
 //   - err: why the resolve failed, or nil.
 //   - abandoned: whether it failed because its caller stopped waiting.
-func (c *resolveCache) finish(ref string, run *flight, file *media, err error, abandoned bool) {
+func (c *resolveCache) finish(ref string, run *flight, file *resolvedAudio, err error, abandoned bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -160,9 +160,9 @@ func (c *resolveCache) finish(ref string, run *flight, file *media, err error, a
 //   - ref: the video ID.
 //
 // Returns:
-//   - *media: the format.
+//   - *resolvedAudio: the format.
 //   - bool: whether a fresh one is kept.
-func (c *resolveCache) fresh(ref string) (*media, bool) {
+func (c *resolveCache) fresh(ref string) (*resolvedAudio, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -175,9 +175,9 @@ func (c *resolveCache) fresh(ref string) (*media, bool) {
 //   - ref: the video ID.
 //
 // Returns:
-//   - *media: the format.
+//   - *resolvedAudio: the format.
 //   - bool: whether a fresh one is kept.
-func (c *resolveCache) freshLocked(ref string) (*media, bool) {
+func (c *resolveCache) freshLocked(ref string) (*resolvedAudio, bool) {
 	kept, ok := c.entries[ref]
 	if !ok {
 		return nil, false
@@ -211,7 +211,7 @@ func (c *resolveCache) isGone(ref string) bool {
 // Parameters:
 //   - ref: the video ID.
 //   - file: the format.
-func (c *resolveCache) keep(ref string, file *media) {
+func (c *resolveCache) keep(ref string, file *resolvedAudio) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -225,7 +225,7 @@ func (c *resolveCache) keep(ref string, file *media) {
 // Parameters:
 //   - ref: the video ID.
 //   - file: the format.
-func (c *resolveCache) keepLocked(ref string, file *media) {
+func (c *resolveCache) keepLocked(ref string, file *resolvedAudio) {
 	expires, ok := urlExpiry(file.url)
 	if !ok || !c.now().Add(freshMargin).Before(expires) {
 		return

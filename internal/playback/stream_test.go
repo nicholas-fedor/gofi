@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // grooveSalad is what a station's stream says about itself.
@@ -17,7 +19,7 @@ var grooveSalad = Stream{
 	Name:        "SomaFM: Groove Salad",
 	Genre:       "Ambient",
 	Description: "Ambient beats & grooves",
-	Format:      Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+	Format:      media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 	Variable:    false,
 	ICY:         true,
 }
@@ -70,7 +72,7 @@ func TestSetStream(t *testing.T) {
 	assert.Greater(t, st.Version, before.Version, "taking the details publishes a snapshot")
 
 	lossless := Stream{
-		Name: "", Genre: "", Description: "", Format: Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Name: "", Genre: "", Description: "", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 		Variable: true, ICY: false,
 	}
 	require.NoError(t, h.c.SetStream(ctx, "test", "next", lossless))

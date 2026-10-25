@@ -64,7 +64,7 @@ const (
 //   - *sources.Stream: the audio, read ahead, starting at or before offset.
 //   - error: [ErrBadRef], [ytdlp.ErrUnavailable], or the resolve or start failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*sources.Stream, error) {
-	return s.play(ctx, ref, func(file *media) (*sources.Stream, error) {
+	return s.play(ctx, ref, func(file *resolvedAudio) (*sources.Stream, error) {
 		head, err := s.fetch(ctx, file, 0, headBytes)
 		if err != nil {
 			return nil, err
@@ -104,7 +104,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 //
 // Returns:
 //   - cut: the header and the point to start at, or the file's start when it has no index.
-func (s *Source) findCut(ctx context.Context, file *media, head []byte, offset time.Duration) cut {
+func (s *Source) findCut(ctx context.Context, file *resolvedAudio, head []byte, offset time.Duration) cut {
 	whole := cut{header: nil, pos: 0, start: 0}
 
 	index, ok := cues.Read(head)
@@ -163,7 +163,7 @@ func pick(points []cues.Point, header []byte, offset time.Duration, whole cut) c
 // Returns:
 //   - []byte: the bytes, fewer than limit at the end of the file.
 //   - error: the request or read failure.
-func (s *Source) fetch(ctx context.Context, file *media, first, limit int64) ([]byte, error) {
+func (s *Source) fetch(ctx context.Context, file *resolvedAudio, first, limit int64) ([]byte, error) {
 	last := first + limit - 1
 	if file.size >= 0 {
 		last = min(last, file.size-1)

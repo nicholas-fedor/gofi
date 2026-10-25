@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
@@ -142,7 +142,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistItems(lister.videos, playback.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
+	items := playlistItems(lister.videos, media.Origin{Source: boardYouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),
@@ -260,7 +260,7 @@ func TestFoundPlaylist(t *testing.T) {
 
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
-	items := playlistItems(lister.videos, playback.Origin{Source: boardYouTubeKey, Ref: "PL1"})
+	items := playlistItems(lister.videos, media.Origin{Source: boardYouTubeKey, Ref: "PL1"})
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
 

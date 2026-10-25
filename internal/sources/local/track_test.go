@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -100,27 +100,27 @@ func TestTrackFormat(t *testing.T) {
 		// track is the indexed track.
 		track Track
 		// want is the format.
-		want playback.Format
+		want media.Format
 	}{
 		{
 			name:  "header codec",
 			track: Track{Path: "/music/a.m4a", Codec: "ffmpeg", StreamCodec: "ALAC", BitDepth: 24, SampleRate: 96_000},
-			want:  playback.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 96_000},
+			want:  media.Format{Codec: "ALAC", BitDepth: 24, SampleRate: 96_000},
 		},
 		{
 			name:  "no bit depth",
 			track: Track{Path: "/music/a.mp3", Codec: "mp3", StreamCodec: "MP3", SampleRate: 44_100},
-			want:  playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100},
+			want:  media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100},
 		},
 		{
 			name:  "decoder name",
 			track: Track{Path: "/music/a.flac", Codec: "flac"},
-			want:  playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
+			want:  media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
 		},
 		{
 			name:  "extension",
 			track: Track{Path: "/music/a.wv", Codec: "ffmpeg"},
-			want:  playback.Format{Codec: "WV", BitDepth: 0, SampleRate: 0},
+			want:  media.Format{Codec: "WV", BitDepth: 0, SampleRate: 0},
 		},
 	}
 
@@ -141,7 +141,7 @@ func TestTrackItem(t *testing.T) {
 	track := Track{
 		Path: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel", Artist: "Massive Attack",
 		Album: "Mezzanine", Year: 1998, Duration: 6 * time.Minute, StreamCodec: "FLAC", BitDepth: 16,
-		SampleRate: 44_100, Gain: playback.NewGain(new(-6.5), nil, nil, nil),
+		SampleRate: 44_100, Gain: media.NewGain(new(-6.5), nil, nil, nil),
 	}
 
 	item := track.Item()

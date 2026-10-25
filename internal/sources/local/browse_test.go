@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -27,7 +27,7 @@ func TestTrackAt(t *testing.T) {
 	found, err := TrackAt(t.Context(), db, want.Path)
 	require.NoError(t, err)
 	assert.Equal(t, want, found)
-	assert.Equal(t, playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100}, found.Format())
+	assert.Equal(t, media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44_100}, found.Format())
 
 	_, err = TrackAt(t.Context(), db, filepath.Join(root, "missing.flac"))
 	require.ErrorIs(t, err, ErrNoTrack)

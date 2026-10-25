@@ -6,6 +6,8 @@ package playback
 import (
 	"slices"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Status is the transport status.
@@ -33,11 +35,11 @@ type Item struct {
 	AlbumRef string
 	// From names the list the item was queued from, such as a playlist, so that list's views can
 	// mark the item while it plays. It is the zero Origin for an item queued from anything else.
-	From Origin
+	From media.Origin
 	// Format is how the track's file is encoded, with unknown fields at their zero values.
-	Format Format
+	Format media.Format
 	// Gain is the track's ReplayGain data, with unknown values flagged as such.
-	Gain Gain
+	Gain media.Gain
 	// Year is the release year, or 0 when unknown.
 	Year int
 	// Disc is the item's disc on an album of several discs, or 0 on an album of one disc and

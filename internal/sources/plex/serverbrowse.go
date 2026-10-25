@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
@@ -177,17 +177,17 @@ func (s *server) track(track *Metadata) (sources.Track, bool) {
 //   - track: the track.
 //
 // Returns:
-//   - playback.Gain: the gain data, with every value missing for a track without an analyzed
+//   - media.Gain: the gain data, with every value missing for a track without an analyzed
 //     audio stream.
-func plexGain(track *Metadata) playback.Gain {
+func plexGain(track *Metadata) media.Gain {
 	part, ok := track.File()
 	if !ok {
-		return playback.Gain{}
+		return media.Gain{}
 	}
 
 	stream := part.AudioStream()
 
-	return playback.NewGain(stream.Gain.Get(), stream.Peak.Get(), stream.AlbumGain.Get(), stream.AlbumPeak.Get())
+	return media.NewGain(stream.Gain.Get(), stream.Peak.Get(), stream.AlbumGain.Get(), stream.AlbumPeak.Get())
 }
 
 // plexFormat returns how a track's first file is encoded: the codec its encoding names, or else
@@ -200,19 +200,19 @@ func plexGain(track *Metadata) playback.Gain {
 //   - track: the track.
 //
 // Returns:
-//   - playback.Format: the format, or the zero format for a track without a file.
-func plexFormat(track *Metadata) playback.Format {
-	media, ok := track.FileMedia()
+//   - media.Format: the format, or the zero format for a track without a file.
+func plexFormat(track *Metadata) media.Format {
+	file, ok := track.FileMedia()
 	if !ok {
-		return playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
+		return media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0}
 	}
 
-	part := media.Part[0]
+	part := file.Part[0]
 	stream := part.AudioStream()
 
-	return playback.Format{
-		Codec:    strings.ToUpper(cmp.Or(media.AudioCodec, stream.Codec, part.Container)),
+	return media.Format{
+		Codec:    strings.ToUpper(cmp.Or(file.AudioCodec, stream.Codec, part.Container)),
 		BitDepth: stream.BitDepth, SampleRate: stream.SamplingRate,
-		Bitrate: max(cmp.Or(media.Bitrate, stream.Bitrate), 0),
+		Bitrate: max(cmp.Or(file.Bitrate, stream.Bitrate), 0),
 	}
 }

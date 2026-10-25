@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
@@ -123,8 +124,8 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 				Artist:   "Air",
 				Album:    "Moon Safari",
 				AlbumRef: "Air\x1fMoon Safari",
-				Format:   playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 4608},
-				Gain: playback.Gain{
+				Format:   media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 4608},
+				Gain: media.Gain{
 					TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 					TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 				},
@@ -135,9 +136,9 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 			{Source: "local", Ref: "/music/\xff\xfe-not-utf8.flac", Title: "b"},
 			{
 				Source: "navidrome:3", Ref: "song-9", Title: "d", AlbumRef: "al-42", Disc: 2, Number: 3,
-				From: playback.Origin{Source: "navidrome:3", Ref: "pl-7"}, TrackCount: 9, Gain: playback.Gain{AlbumGain: 0, AlbumGainKnown: true},
+				From: media.Origin{Source: "navidrome:3", Ref: "pl-7"}, TrackCount: 9, Gain: media.Gain{AlbumGain: 0, AlbumGainKnown: true},
 			},
-			{Source: "radio", Ref: "station-7", Title: "c", Format: playback.Format{Codec: "MP3", Bitrate: 128}},
+			{Source: "radio", Ref: "station-7", Title: "c", Format: media.Format{Codec: "MP3", Bitrate: 128}},
 		},
 		Order:    []int{2, 0, 3, 1},
 		Current:  1,

@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -45,18 +45,18 @@ const (
 var (
 	// plexListed is a track's format as listings give it: the codec and the bitrate, without the
 	// streams that carry the bit depth and sample rate.
-	plexListed = playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 1011}
+	plexListed = media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 1011}
 	// plexStreamed is a track's format as the track's own metadata gives it, with its streams.
-	plexStreamed = playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
+	plexStreamed = media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	// plexAnalyzed is the gain data of an album's first track as the loudness analysis on its
 	// streams gives it, which the fake sends as text.
-	plexAnalyzed = playback.Gain{
+	plexAnalyzed = media.Gain{
 		TrackGain: -7.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}
 	// plexAnalyzedSecond is the gain data of an album's second track, whose track gain the fake
 	// sets 1 dB lower than the first's, so each track's details are its own.
-	plexAnalyzedSecond = playback.Gain{
+	plexAnalyzedSecond = media.Gain{
 		TrackGain: -8.1, TrackPeak: 0.98, AlbumGain: -6.5, AlbumPeak: 1,
 		TrackGainKnown: true, TrackPeakKnown: true, AlbumGainKnown: true, AlbumPeakKnown: true,
 	}

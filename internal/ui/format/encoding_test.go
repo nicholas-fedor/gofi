@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -20,23 +21,23 @@ func TestEncoding(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		format playback.Format
+		format media.Format
 		want   string
 	}{
-		{"CD", playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}, "FLAC · 16-bit · 44.1 kHz"},
-		{"hi-res", playback.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000}, "FLAC · 24-bit · 96 kHz"},
-		{"lossy", playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 48000}, "MP3 · 48 kHz"},
-		{"odd rate", playback.Format{Codec: "", BitDepth: 0, SampleRate: 22050}, "22.05 kHz"},
-		{"codec only", playback.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0}, "M4A"},
+		{"CD", media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100}, "FLAC · 16-bit · 44.1 kHz"},
+		{"hi-res", media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000}, "FLAC · 24-bit · 96 kHz"},
+		{"lossy", media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 48000}, "MP3 · 48 kHz"},
+		{"odd rate", media.Format{Codec: "", BitDepth: 0, SampleRate: 22050}, "22.05 kHz"},
+		{"codec only", media.Format{Codec: "M4A", BitDepth: 0, SampleRate: 0}, "M4A"},
 		{
 			"bitrate",
-			playback.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011},
+			media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011},
 			"FLAC · 16-bit · 44.1 kHz · 1,011 kbps",
 		},
-		{"bitrate only", playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 320}, "320 kbps"},
-		{"negative bitrate", playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: -1}, "MP3"},
-		{"word codec", playback.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44100}, "Vorbis · 44.1 kHz"},
-		{"unknown", playback.Format{}, ""},
+		{"bitrate only", media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 320}, "320 kbps"},
+		{"negative bitrate", media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: -1}, "MP3"},
+		{"word codec", media.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44100}, "Vorbis · 44.1 kHz"},
+		{"unknown", media.Format{}, ""},
 	}
 
 	for _, tt := range tests {
@@ -58,15 +59,15 @@ func TestStreamEncoding(t *testing.T) {
 		stream playback.Stream
 		want   string
 	}{
-		{"board", playback.Stream{Format: playback.Format{Codec: "MP3", Bitrate: 128}, ICY: true}, "MP3 · 128 kbps · ICY"},
+		{"board", playback.Stream{Format: media.Format{Codec: "MP3", Bitrate: 128}, ICY: true}, "MP3 · 128 kbps · ICY"},
 		{
 			"variable",
-			playback.Stream{Format: playback.Format{Codec: "FLAC", Bitrate: 900}, Variable: true, ICY: true},
+			playback.Stream{Format: media.Format{Codec: "FLAC", Bitrate: 900}, Variable: true, ICY: true},
 			"FLAC · ~900 kbps · ICY",
 		},
-		{"no metadata", playback.Stream{Format: playback.Format{Codec: "AAC", Bitrate: 1411}}, "AAC · 1,411 kbps"},
+		{"no metadata", playback.Stream{Format: media.Format{Codec: "AAC", Bitrate: 1411}}, "AAC · 1,411 kbps"},
 		{"metadata only", playback.Stream{ICY: true}, "ICY"},
-		{"variable without bitrate", playback.Stream{Format: playback.Format{Codec: "FLAC"}, Variable: true}, "FLAC"},
+		{"variable without bitrate", playback.Stream{Format: media.Format{Codec: "FLAC"}, Variable: true}, "FLAC"},
 		{"nothing", playback.Stream{}, ""},
 	}
 

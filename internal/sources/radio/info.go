@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -38,7 +39,7 @@ func streamInfo(header http.Header, name string, metaint int) playback.Stream {
 		Name:        CleanText(header.Get("Icy-Name")),
 		Genre:       CleanText(header.Get("Icy-Genre")),
 		Description: CleanText(header.Get("Icy-Description")),
-		Format: playback.Format{
+		Format: media.Format{
 			Codec: audio.CodecLabel(name), BitDepth: 0, SampleRate: 0, Bitrate: bitrate(header.Get("Icy-Br")),
 		},
 		Variable: audio.CodecForName(name) == audio.CodecFLAC,

@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -74,11 +75,11 @@ func TestKeeperStation(t *testing.T) {
 	assert.Equal(t, sources.RadioKey, item.Source)
 	assert.Equal(t, groove, item.Ref)
 	assert.Equal(t, "Groove Salad", item.Title)
-	assert.Equal(t, playback.Format{}, item.Format, "nothing is known of the stream before it plays")
+	assert.Equal(t, media.Format{}, item.Format, "nothing is known of the stream before it plays")
 
 	require.NoError(t, Fill(t.Context(), db, groove, playback.Stream{
 		Name: "", Genre: "", Description: "",
-		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, Variable: false, ICY: true,
+		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, Variable: false, ICY: true,
 	}))
 
 	item, err = keeper.Station(t.Context(), "Groove Salad")

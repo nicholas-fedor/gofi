@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -323,7 +324,7 @@ func TestSearchPlaylists(t *testing.T) {
 	assert.Contains(t, frame, "Chill Nation · 50 videos")
 	assert.NotContains(t, frame, "Trip Hop Essentials", "a search of every source shows five playlists")
 
-	items := playlistItems(lister.videos, playback.Origin{Source: boardYouTubeKey, Ref: found.Playlists[2].Ref})
+	items := playlistItems(lister.videos, media.Origin{Source: boardYouTubeKey, Ref: found.Playlists[2].Ref})
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once(),

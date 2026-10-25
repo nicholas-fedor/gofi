@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -169,7 +169,7 @@ func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 		track.Path = string(path)
 		track.ModTime = time.Unix(0, mtime)
 		track.Duration = time.Duration(duration) * time.Millisecond
-		track.Gain = playback.NewGain(store.GainColumns(gain))
+		track.Gain = media.NewGain(store.GainColumns(gain))
 		tracks = append(tracks, track)
 	}
 

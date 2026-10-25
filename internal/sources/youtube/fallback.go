@@ -29,7 +29,7 @@ import (
 // Returns:
 //   - *sources.Stream: the audio, read ahead.
 //   - error: [ErrBadRef], or the start failure.
-func (s *Source) openPipe(ctx context.Context, ref string, file *media) (*sources.Stream, error) {
+func (s *Source) openPipe(ctx context.Context, ref string, file *resolvedAudio) (*sources.Stream, error) {
 	page, err := videoPage(ref)
 	if err != nil {
 		return nil, err

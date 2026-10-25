@@ -9,7 +9,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/listing"
 )
@@ -83,7 +83,7 @@ func FuzzDecode(f *testing.F) {
 }
 
 // checkTrack fails the test for a converted track gofi could not open or play: one without a
-// ref, with a negative bitrate, or with gain data past what [playback.NewGain] keeps.
+// ref, with a negative bitrate, or with gain data past what [media.NewGain] keeps.
 //
 // Parameters:
 //   - t: the test.
@@ -100,7 +100,7 @@ func checkTrack(t *testing.T, track *sources.Track) {
 	}
 }
 
-// plausibleGain reports whether gain data holds only values [playback.NewGain] keeps: a known
+// plausibleGain reports whether gain data holds only values [media.NewGain] keeps: a known
 // gain within 50 dB either way, a known peak above 0 and at most 10, and zero for the rest.
 //
 // Parameters:
@@ -108,7 +108,7 @@ func checkTrack(t *testing.T, track *sources.Track) {
 //
 // Returns:
 //   - bool: true when every value is one a source may give.
-func plausibleGain(gain *playback.Gain) bool {
+func plausibleGain(gain *media.Gain) bool {
 	gainOK := func(value float64, known bool) bool {
 		return (known && !math.IsNaN(value) && math.Abs(value) <= 50) || (!known && value == 0)
 	}

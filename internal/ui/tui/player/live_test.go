@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -26,7 +27,7 @@ import (
 func stationStream() playback.Stream {
 	return playback.Stream{
 		Name: "SomaFM: Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
-		Format:   playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
 	}
 }
@@ -80,11 +81,11 @@ func TestLiveStream(t *testing.T) {
 
 	quiet := stationState()
 	quiet.Stream = playback.Stream{Description: "Ambient beats & grooves"}
-	quiet.Queue[len(quiet.Queue)-1].Item.Format = playback.Format{Codec: "AAC", Bitrate: 64}
+	quiet.Queue[len(quiet.Queue)-1].Item.Format = media.Format{Codec: "AAC", Bitrate: 64}
 
 	stream, ok = liveStream(&quiet)
 	require.True(t, ok)
-	assert.Equal(t, playback.Format{Codec: "AAC", Bitrate: 64}, stream.Format, "the item's format stands in")
+	assert.Equal(t, media.Format{Codec: "AAC", Bitrate: 64}, stream.Format, "the item's format stands in")
 	assert.Equal(t, "Ambient beats & grooves", stream.Description)
 
 	track := designState()

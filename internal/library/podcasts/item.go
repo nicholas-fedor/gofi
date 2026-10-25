@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -39,9 +40,9 @@ func Item(podcast *Podcast, episode *Episode) playback.Item {
 
 	return playback.Item{
 		Source: sources.PodcastKey, Ref: Ref(episode.ID), Title: episode.Title, Artist: podcast.Author,
-		Album: podcast.Title, AlbumRef: Ref(podcast.ID), From: playback.Origin{Source: "", Ref: ""},
-		Format: playback.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0},
-		Gain:   playback.Gain{}, Year: year, Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,
+		Album: podcast.Title, AlbumRef: Ref(podcast.ID), From: media.Origin{Source: "", Ref: ""},
+		Format: media.Format{Codec: codec, BitDepth: 0, SampleRate: 0, Bitrate: 0},
+		Gain:   media.Gain{}, Year: year, Disc: 0, Number: 0, TrackCount: 0, Duration: episode.Duration,
 	}
 }
 

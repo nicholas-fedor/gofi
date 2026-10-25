@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
 )
@@ -194,7 +194,7 @@ func (s *Source) googlePlaylist(found *google.Playlist) sources.Playlist {
 func (s *Source) googleTrack(item *google.Item, length time.Duration) sources.Track {
 	return sources.Track{
 		Source: s.key, Ref: item.Video, Title: firstOf(item.Title, item.Video), Artist: owner(item.Channel),
-		Album: "", AlbumRef: item.Video, Genre: "", Format: playback.Format{}, Gain: playback.Gain{}, Year: 0,
+		Album: "", AlbumRef: item.Video, Genre: "", Format: media.Format{}, Gain: media.Gain{}, Year: 0,
 		Disc: 0, Number: 0, Duration: length,
 	}
 }

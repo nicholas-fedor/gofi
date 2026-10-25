@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -113,7 +113,7 @@ func TestServerListingsCarryKey(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []sources.Track{{
 		Source: serverKey, Ref: "t0-1", Title: "Song 0-1", Artist: "Artist 0", Album: "Album 0", Genre: "Trip Hop",
-		AlbumRef: "j0", Format: playback.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
+		AlbumRef: "j0", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 0}, Gain: fakeGain,
 		Year: 2001, Disc: 1, Number: 1, Duration: time.Minute,
 	}}, tracks.Items)
 }

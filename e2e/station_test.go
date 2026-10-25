@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
 )
@@ -123,7 +124,7 @@ func TestStationThroughRadioSource(t *testing.T) {
 	assert.Equal(t, station.URL(), ref)
 	assert.Equal(t, playback.Stream{
 		Name: "Groove Salad", Genre: "Ambient", Description: "Ambient beats & grooves",
-		Format:   playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
+		Format:   media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128},
 		Variable: false, ICY: true,
 	}, stream)
 

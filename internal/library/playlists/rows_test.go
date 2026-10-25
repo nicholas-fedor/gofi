@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
@@ -70,7 +71,7 @@ func TestItemsRoundTrip(t *testing.T) {
 
 	file := song("File")
 	file.Source, file.Ref = "local", "/music/caf\xe9.flac"
-	file.Gain = playback.Gain{}
+	file.Gain = media.Gain{}
 
 	want := []playback.Item{song("Full"), file}
 
@@ -81,7 +82,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 
 	for i := range want {
-		want[i].From = playback.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(playlist.ID, 10)}
+		want[i].From = media.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(playlist.ID, 10)}
 	}
 
 	items, skipped, err := lib.Items(ctx, playlist.ID)

@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -271,7 +272,7 @@ func queue(status playback.Status, current uint64) *playback.State {
 	for id := range uint64(5) {
 		entries = append(entries, playback.Entry{ID: id + 1, Item: playback.Item{
 			Source: "local", Ref: "/music/track.flac", Title: "Track " + string(rune('1'+id)), Artist: "Artist",
-			Album: "Album", Format: playback.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
+			Album: "Album", Format: media.Format{Codec: "", BitDepth: 0, SampleRate: 0, Bitrate: 0},
 			Year: 2001, Duration: time.Minute,
 		}})
 	}

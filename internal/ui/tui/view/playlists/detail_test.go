@@ -14,6 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -158,7 +159,7 @@ func TestDetailKeys(t *testing.T) {
 
 	r := likedRig(t)
 	detail := r.s.detail
-	items := queueOf(detail.list.Tracks, playback.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	items := queueOf(detail.list.Tracks, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),

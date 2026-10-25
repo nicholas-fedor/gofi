@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -75,7 +76,7 @@ func TestLibraryStations(t *testing.T) {
 
 	require.NoError(t, Fill(t.Context(), db, "https://kexp.example/stream", playback.Stream{
 		Name: "KEXP", Genre: "Eclectic", Description: "Where the music matters",
-		Format: playback.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
+		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 160}, Variable: false, ICY: true,
 	}))
 
 	rows, err := lib.Stations(t.Context())

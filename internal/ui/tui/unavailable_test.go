@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/roster"
@@ -47,7 +47,7 @@ func TestUnavailableRows(t *testing.T) {
 	assert.Nil(t, send(m, warmDueMsg{gen: m.view.warm.gen}), "an unavailable video never warms")
 
 	kept := slices.Concat(videos[:1], videos[3:])
-	items := playlistItems(kept, playback.Origin{Source: boardYouTubeKey, Ref: playlist.Ref})
+	items := playlistItems(kept, media.Origin{Source: boardYouTubeKey, Ref: playlist.Ref})
 
 	ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once()
 

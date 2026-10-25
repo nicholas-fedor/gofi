@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -24,7 +25,7 @@ import (
 func mp3Stream(kbps int) playback.Stream {
 	return playback.Stream{
 		Name: "", Genre: "", Description: "", Variable: false, ICY: true,
-		Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: kbps},
+		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: kbps},
 	}
 }
 

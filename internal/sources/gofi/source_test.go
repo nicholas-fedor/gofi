@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -55,8 +56,8 @@ func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]playlists
 func songItem(title string) playback.Item {
 	return playback.Item{
 		Source: "navidrome:3", Ref: "tr-" + title, Title: title, Artist: "Portishead", Album: "Dummy",
-		AlbumRef: "al-9", Format: playback.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320},
-		Gain: playback.NewGain(new(-4.0), nil, nil, nil), Year: 1994, Disc: 2, Number: 4, TrackCount: 11,
+		AlbumRef: "al-9", Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320},
+		Gain: media.NewGain(new(-4.0), nil, nil, nil), Year: 1994, Disc: 2, Number: 4, TrackCount: 11,
 		Duration: 4 * time.Minute,
 	}
 }
