@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -153,5 +153,5 @@ func TestSourceOpenAt(t *testing.T) {
 	assert.Equal(t, []string{"bytes=0-65535", "bytes=1544-5043"}, ranges)
 
 	_, err = source.OpenAt(t.Context(), "/library/parts/9/1/file.ogg", time.Second)
-	require.ErrorIs(t, err, audio.ErrNotSeekable)
+	require.ErrorIs(t, err, decode.ErrNotSeekable)
 }

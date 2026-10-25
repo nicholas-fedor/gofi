@@ -1,12 +1,11 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"testing"
 
-	"github.com/gopxl/beep/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -44,31 +43,12 @@ func (*brokenDecoder) Seek(int) error {
 	panic("negative chunk size")
 }
 
-// panicTrack returns a track whose decoder panics after a number of frames.
-//
-// Parameters:
-//   - after: the frames before the panic.
-//
-// Returns:
-//   - *Track: the track.
-func panicTrack(after int) *Track {
-	stream := &brokenDecoder{id: 9, frames: 10 * after, after: after}
-	dec := &Decoded{
-		Stream:   stream,
-		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
-		Frames:   10 * after,
-		Seekable: true,
-	}
-
-	return NewTrack(dec, 1)
-}
-
 // TestGuardedStream covers a decoder that panics: the guard gives nothing more and reports the
 // panic as its failure, while a decoder that does not panic passes through as it is.
 func TestGuardedStream(t *testing.T) {
 	t.Parallel()
 
-	guard := &guarded{src: &brokenDecoder{id: 1, frames: 100, after: 0}, err: nil}
+	guard := Guard(&brokenDecoder{id: 1, frames: 100, after: 0})
 	samples := make([][2]float64, 8)
 
 	for range 2 {
@@ -78,7 +58,7 @@ func TestGuardedStream(t *testing.T) {
 		require.ErrorIs(t, guard.Err(), ErrDecoderPanic)
 	}
 
-	plain := &guarded{src: &seqStream{id: 1, frames: 4, failAt: 2}, err: nil}
+	plain := Guard(&seqStream{id: 1, frames: 4, failAt: 2})
 	filled, ok := plain.Stream(samples)
 	assert.Equal(t, 2, filled)
 	assert.True(t, ok)
@@ -86,33 +66,4 @@ func TestGuardedStream(t *testing.T) {
 	_, ok = plain.Stream(samples)
 	assert.False(t, ok)
 	require.ErrorIs(t, plain.Err(), errBroken, "the decoder's own failure passes through")
-}
-
-// TestEngineDecoderPanic covers a track whose decoder panics mid-track: the track ends with the
-// panic as its failure, the next track plays on, the engine streams on afterwards, and a seek
-// that panics fails rather than taking the controller down.
-func TestEngineDecoderPanic(t *testing.T) {
-	t.Parallel()
-
-	e := NewEngine(testRate)
-	broken := panicTrack(300)
-	next, _ := seqTrack(2, 200, testRate)
-
-	e.Load(broken, 0)
-	e.Enqueue(next)
-
-	out := pull(e, 1000)
-	assert.Equal(t, [2]float64{299, 9}, out[299])
-	assert.Equal(t, [2]float64{0, 2}, out[300], "the next track starts where the broken one ended")
-
-	done := e.TakeFinished()
-	require.NotEmpty(t, done)
-	assert.Same(t, broken, done[0].Track)
-	require.ErrorIs(t, done[0].Err, ErrDecoderPanic)
-
-	seeking := panicTrack(1000)
-	e.Load(seeking, 0)
-	require.ErrorIs(t, e.Seek(seeking, ms(10)), ErrDecoderPanic)
-
-	pull(e, 100)
 }

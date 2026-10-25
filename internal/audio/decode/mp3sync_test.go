@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"bytes"
@@ -48,7 +48,7 @@ func (streamBody) Close() error {
 func mp3Frames(t *testing.T, name string) []byte {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join("testdata", name))
+	data, err := os.ReadFile(filepath.Join("..", "testdata", name))
 	require.NoError(t, err)
 	require.True(t, bytes.HasPrefix(data, []byte(id3Magic)))
 
@@ -105,7 +105,7 @@ func TestSyncMP3Unchanged(t *testing.T) {
 	t.Parallel()
 
 	frames := mp3Frames(t, "cbr-22k-mono.mp3")
-	tagged, err := os.ReadFile(filepath.Join("testdata", "vbr-art.mp3"))
+	tagged, err := os.ReadFile(filepath.Join("..", "testdata", "vbr-art.mp3"))
 	require.NoError(t, err)
 
 	noise := bytes.Repeat([]byte{0x01, 0x02, 0x03}, mp3SyncWindow)

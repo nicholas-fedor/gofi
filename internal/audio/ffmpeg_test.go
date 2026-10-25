@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -76,7 +77,7 @@ func makeAudio(t *testing.T, ff *FFmpeg, name string) string {
 // Returns:
 //   - int: the frame count.
 //   - float64: the largest absolute sample.
-func drainPeak(dec *Decoded) (int, float64) {
+func drainPeak(dec *decode.Decoded) (int, float64) {
 	buf := make([][2]float64, 1024)
 	total, peak := 0, 0.0
 
@@ -176,7 +177,7 @@ func TestFFmpegPipe(t *testing.T) {
 	frames, peak := drainPeak(dec)
 	assert.InDelta(t, testFFmpegRate, frames, testFFmpegRate/5)
 	assert.Greater(t, peak, 0.05)
-	require.ErrorIs(t, dec.Stream.Seek(10), ErrNotSeekable)
+	require.ErrorIs(t, dec.Stream.Seek(10), decode.ErrNotSeekable)
 	require.NoError(t, dec.Stream.Close())
 }
 
@@ -234,7 +235,7 @@ func TestFFmpegFailures(t *testing.T) {
 	require.NoError(t, os.WriteFile(junk, []byte("not audio at all"), 0o600))
 
 	_, err := ff.Length(t.Context(), junk)
-	require.ErrorIs(t, err, ErrUnsupportedCodec)
+	require.ErrorIs(t, err, decode.ErrUnsupportedCodec)
 
 	file, err := os.Open(junk)
 	require.NoError(t, err)
@@ -415,9 +416,9 @@ func TestFFmpegCodecs(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{"a.m4a", "b.OPUS", "c.aac", "d.webm", "e.wma"} {
-		assert.False(t, Native(codecs.ForName(name)), name)
+		assert.False(t, decode.Native(codecs.ForName(name)), name)
 	}
 
-	_, err := Decode(t.Context(), io.NopCloser(bytes.NewReader(nil)), media.CodecM4A)
-	require.ErrorIs(t, err, ErrNeedsFFmpeg)
+	_, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(nil)), media.CodecM4A)
+	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 }

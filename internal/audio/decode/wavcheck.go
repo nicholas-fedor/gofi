@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"bytes"
@@ -259,7 +259,7 @@ func (w *wavWalk) next() (bool, error) {
 	return false, err
 }
 
-// checkWAVFormat checks a fmt chunk's body: that it names channels, a sample rate, a sample size
+// checkWAVFormat checks a fmt chunk's body: that it names Channels, a sample rate, a sample size
 // the decoder plays, and a block that holds the samples the decoder reads of a frame, one
 // channel's or the first two's.
 //
@@ -282,12 +282,12 @@ func checkWAVFormat(peek wavPeek, off int64) error {
 
 	switch {
 	case channelCount == 0:
-		return fmt.Errorf("%w: no channels", errBadWAV)
+		return fmt.Errorf("%w: no Channels", errBadWAV)
 	case !playsRate(int(rate)):
 		return fmt.Errorf("%w: a sample rate of %d Hz", errBadWAV, rate)
 	case !slices.Contains(wavSampleBits, bits):
 		return fmt.Errorf("%w: %d-bit samples", errBadWAV, bits)
-	case int(block) < int(min(channelCount, channels))*int(bits)/8:
+	case int(block) < int(min(channelCount, Channels))*int(bits)/8:
 		return fmt.Errorf("%w: a block of %d bytes", errBadWAV, block)
 	default:
 		return nil

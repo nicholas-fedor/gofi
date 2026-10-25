@@ -85,7 +85,7 @@ func answerLogin(w http.ResponseWriter, r *http.Request) {
 		Pw       string `json:"Pw"`       //nolint:tagliatelle // The Jellyfin wire format.
 	}
 
-	err := decode(r.Body, "login", &body)
+	err := decodeResponse(r.Body, "login", &body)
 	if err != nil || body.Username != testUser || body.Pw != testPassword {
 		w.WriteHeader(http.StatusUnauthorized)
 

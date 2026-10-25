@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -259,7 +260,7 @@ func TestHLSStationReconnects(t *testing.T) {
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
 
-	live, ok := dec.Stream.(*audio.Live)
+	live, ok := dec.Stream.(*decode.Live)
 	require.True(t, ok, "an HLS station plays through the live decode ring")
 
 	out := make([][2]float64, 4096)
@@ -315,7 +316,7 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 
 			t.Cleanup(func() { _ = dec.Stream.Close() })
 
-			live, ok := dec.Stream.(*audio.Live)
+			live, ok := dec.Stream.(*decode.Live)
 			require.True(t, ok)
 			assert.Equal(t, audio.DefaultSampleRate, int(dec.Format.SampleRate))
 

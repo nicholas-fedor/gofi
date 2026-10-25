@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // TestClosedController covers that a stopped controller closes subscriptions, stops the device
@@ -61,7 +61,7 @@ type delayOpener struct {
 }
 
 // Open opens item after the delay.
-func (d *delayOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, error) {
+func (d *delayOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, error) {
 	select {
 	case <-time.After(d.delay):
 	case <-ctx.Done():

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -50,7 +51,7 @@ func registered(src *Source, id int) (*sources.Registry, *playback.Item) {
 //
 // Returns:
 //   - [time.Duration]: how long it played.
-func played(t *testing.T, dec *audio.Decoded) time.Duration {
+func played(t *testing.T, dec *decode.Decoded) time.Duration {
 	t.Helper()
 
 	defer func() { _ = dec.Stream.Close() }()

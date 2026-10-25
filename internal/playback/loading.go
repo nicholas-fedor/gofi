@@ -8,7 +8,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // failLoad records why the current entry failed to open and opens the entry after it in play
@@ -68,7 +68,7 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 //   - pending: the open.
 //   - dec: the decoder it opened.
 //   - start: where dec starts in the track.
-func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *audio.Decoded, start time.Duration) {
+func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *decode.Decoded, start time.Duration) {
 	id := pending.entry.ID
 	track := c.newTrack(id, dec, pending.cancel)
 

@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/gopxl/beep/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // testRate makes one frame one millisecond.
@@ -83,7 +85,7 @@ func (s *seqStream) Seek(p int) error {
 // seqTrack returns a seekable track with the given length in frames at rate.
 func seqTrack(id float64, frames, rate int) (*Track, *seqStream) {
 	stream := &seqStream{id: id, frames: frames}
-	dec := &Decoded{
+	dec := &decode.Decoded{
 		Stream:   stream,
 		Format:   beep.Format{SampleRate: beep.SampleRate(rate), NumChannels: 2, Precision: 2},
 		Frames:   frames,
@@ -110,27 +112,4 @@ func pull(e *Engine, total int) [][2]float64 {
 // ms converts a frame count at testRate to a duration.
 func ms(frames int) time.Duration {
 	return time.Duration(frames) * time.Millisecond
-}
-
-// drainAll reads a stream to its end in reads of size frames.
-//
-// Parameters:
-//   - s: the stream.
-//   - size: the frames a read asks for.
-//
-// Returns:
-//   - [][2]float64: every frame.
-func drainAll(s beep.Streamer, size int) [][2]float64 {
-	var out [][2]float64
-
-	buf := make([][2]float64, size)
-
-	for {
-		n, ok := s.Stream(buf)
-		out = append(out, buf[:n]...)
-
-		if !ok {
-			return out
-		}
-	}
 }

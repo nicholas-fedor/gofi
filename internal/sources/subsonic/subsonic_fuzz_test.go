@@ -50,7 +50,7 @@ func FuzzDecode(f *testing.F) {
 			return
 		}
 
-		resp, err := decode(bytes.NewReader(data), "fuzz")
+		resp, err := decodeResponse(bytes.NewReader(data), "fuzz")
 		if err != nil {
 			if _, sent := errors.AsType[*APIError](err); !sent && !errors.Is(err, ErrBadResponse) {
 				t.Fatalf("failed without an API error or ErrBadResponse: %v", err)

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 )
@@ -40,7 +41,7 @@ func TestFailure(t *testing.T) {
 	}{
 		{name: "no failure", err: nil},
 		{name: "nothing playing", err: fmt.Errorf("seek: %w", playback.ErrNothingPlaying)},
-		{name: "not seekable", err: fmt.Errorf("seek: %w", audio.ErrNotSeekable)},
+		{name: "not seekable", err: fmt.Errorf("seek: %w", decode.ErrNotSeekable)},
 		{name: "not current", err: fmt.Errorf("seek: %w", audio.ErrNotCurrent)},
 		{name: "entry gone", err: fmt.Errorf("remove: %w", playback.ErrNotFound)},
 		{name: "closed", err: fmt.Errorf("play: %w", playback.ErrClosed)},
@@ -50,7 +51,7 @@ func TestFailure(t *testing.T) {
 			title: DeviceTitle, body: DeviceBody,
 		},
 		{
-			name: "ffmpeg", err: fmt.Errorf("play %q: %w", "Song", audio.ErrNeedsFFmpeg),
+			name: "ffmpeg", err: fmt.Errorf("play %q: %w", "Song", decode.ErrNeedsFFmpeg),
 			title: FFmpegTitle, body: FFmpegBody,
 		},
 		{name: "anything else", err: errRefused, title: PlayTitle, body: LogBody},

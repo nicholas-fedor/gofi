@@ -94,7 +94,7 @@ func (c *Client) FinishQuickConnect(ctx context.Context, qc *QuickConnectCode) (
 
 	var result authResult
 
-	err = decode(resp.Body, quickConnectAuthPath, &result)
+	err = decodeResponse(resp.Body, quickConnectAuthPath, &result)
 	if err != nil {
 		return Auth{}, err
 	}
@@ -142,7 +142,7 @@ func (c *Client) StartQuickConnect(ctx context.Context) (QuickConnectCode, error
 
 	var started quickConnectResult
 
-	err = decode(resp.Body, quickConnectInitiatePath, &started)
+	err = decodeResponse(resp.Body, quickConnectInitiatePath, &started)
 	if err != nil {
 		return QuickConnectCode{}, err
 	}

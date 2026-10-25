@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"context"
@@ -37,15 +37,26 @@ type Decoded struct {
 
 // Decode warnings.
 const (
-	// WarnFrontChannelsOnly means a surround file plays its front left and right channels only.
+	// WarnFrontChannelsOnly means a surround file plays its front left and right Channels only.
 	WarnFrontChannelsOnly Warning = iota + 1
 	// WarnUnknownLength means the stream does not declare its length, so it cannot be sought.
 	WarnUnknownLength
 )
 
+// Channels is how many channels every decoded stream gives: stereo, with a mono source on both.
+const Channels = 2
+
+// chunkFrames bounds how many frames the live decoder moves under its lock at a time, as the
+// audio thread rules ask.
+const chunkFrames = 1024
+
 // maxSampleRate is the highest sample rate a stream may declare: twice DXD's 352.8 kHz and then
 // some, past any audio, so a malformed header's rate never sizes a resampler.
 const maxSampleRate = 768_000
+
+// ErrNotSeekable is returned for a stream that cannot seek, such as by a seek of a live stream
+// or of a track the engine plays.
+var ErrNotSeekable = errors.New("track is not seekable")
 
 // ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
 var ErrUnsupportedCodec = errors.New("unsupported codec")
@@ -128,7 +139,7 @@ func Decode(ctx context.Context, src io.ReadCloser, codec media.Codec) (*Decoded
 
 	dec.Seekable = isSeeker && dec.Frames > 0
 
-	if format.NumChannels > channels {
+	if format.NumChannels > Channels {
 		dec.Warnings = append(dec.Warnings, WarnFrontChannelsOnly)
 	}
 
@@ -201,5 +212,21 @@ func checkHeaders(src io.ReadCloser, codec media.Codec) (io.ReadCloser, error) {
 		return checkOgg(src)
 	default:
 		return src, nil
+	}
+}
+
+// Native reports whether gofi decodes a codec itself, rather than through ffmpeg.
+//
+// Parameters:
+//   - codec: the codec.
+//
+// Returns:
+//   - bool: whether the codec is MP3, FLAC, Vorbis in Ogg or WAV.
+func Native(codec media.Codec) bool {
+	switch codec {
+	case media.CodecMP3, media.CodecFLAC, media.CodecOgg, media.CodecVorbis, media.CodecWAV:
+		return true
+	default:
+		return false
 	}
 }

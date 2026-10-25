@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -265,7 +265,7 @@ func TestStationDropsAndRecovers(t *testing.T) {
 
 	t.Cleanup(func() { _ = dec.Stream.Close() })
 
-	live, ok := dec.Stream.(*audio.Live)
+	live, ok := dec.Stream.(*decode.Live)
 	require.True(t, ok)
 
 	_, title, ok := titles.Next(t.Context())

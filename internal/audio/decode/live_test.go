@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"context"
@@ -283,23 +283,5 @@ func TestLiveFixedAnswers(t *testing.T) {
 		assert.Zero(t, live.Position())
 		require.ErrorIs(t, live.Seek(10), ErrNotSeekable)
 		require.NoError(t, live.Close())
-	})
-}
-
-// TestTrackReconnecting covers that a track reports reconnecting only for a live stream that is
-// redialing.
-func TestTrackReconnecting(t *testing.T) {
-	t.Parallel()
-
-	synctest.Test(t, func(t *testing.T) {
-		first, _ := seqFeed(1, 0, testRate)
-		live := NewTrack(NewLive(t.Context(), first, newFakeRedialer()), 1)
-
-		synctest.Wait()
-		assert.True(t, live.Reconnecting())
-		require.NoError(t, live.Close())
-
-		plain, _ := seqTrack(1, 10, testRate)
-		assert.False(t, plain.Reconnecting())
 	})
 }

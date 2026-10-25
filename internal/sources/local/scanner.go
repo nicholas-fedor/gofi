@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -213,7 +214,7 @@ func (s *Scanner) playable(name string) bool {
 	switch {
 	case codec == media.CodecUnknown:
 		return false
-	case !audio.Native(codec):
+	case !decode.Native(codec):
 		return s.ffmpeg != nil
 	default:
 		return true

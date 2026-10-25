@@ -217,7 +217,7 @@ func errorBody(contentType string) bool {
 func failure(body io.ReadCloser, method string) error {
 	defer func() { _ = body.Close() }()
 
-	_, err := decode(body, method)
+	_, err := decodeResponse(body, method)
 	if err == nil {
 		err = fmt.Errorf("%s: %w", method, ErrBadResponse)
 	}

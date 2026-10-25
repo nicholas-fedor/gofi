@@ -211,7 +211,7 @@ func (c *Client) call(ctx context.Context, method string, params url.Values) (*r
 
 	defer func() { _ = resp.Body.Close() }()
 
-	decoded, err := decode(resp.Body, method)
+	decoded, err := decodeResponse(resp.Body, method)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +307,7 @@ func (c *Client) sendWith(
 	return resp, nil
 }
 
-// decode reads a Subsonic JSON response.
+// decodeResponse reads a Subsonic JSON response.
 //
 // Parameters:
 //   - body: the response body.
@@ -316,7 +316,7 @@ func (c *Client) sendWith(
 // Returns:
 //   - *response: the response.
 //   - error: an [*APIError] when the server reported one, or [ErrBadResponse].
-func decode(body io.Reader, method string) (*response, error) {
+func decodeResponse(body io.Reader, method string) (*response, error) {
 	var env envelope
 
 	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(&env)
@@ -349,7 +349,7 @@ func decode(body io.Reader, method string) (*response, error) {
 func statusFailure(resp *http.Response, method string) error {
 	defer func() { _ = resp.Body.Close() }()
 
-	_, err := decode(resp.Body, method)
+	_, err := decodeResponse(resp.Body, method)
 
 	apiErr, sent := errors.AsType[*APIError](err)
 	if sent {

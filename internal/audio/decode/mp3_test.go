@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"os"
@@ -24,7 +24,7 @@ func TestMP3MatchesBeep(t *testing.T) {
 				t.Parallel()
 
 				open := func() *os.File {
-					file, err := os.Open(filepath.Join("testdata", name))
+					file, err := os.Open(filepath.Join("..", "testdata", name))
 					require.NoError(t, err)
 
 					return file
@@ -60,7 +60,7 @@ func TestMP3MatchesBeep(t *testing.T) {
 func TestMP3Failures(t *testing.T) {
 	t.Parallel()
 
-	file, err := os.Open(filepath.Join("testdata", "not-audio.mp3"))
+	file, err := os.Open(filepath.Join("..", "testdata", "not-audio.mp3"))
 	require.NoError(t, err)
 
 	defer file.Close()
@@ -68,7 +68,7 @@ func TestMP3Failures(t *testing.T) {
 	_, _, err = decodeMP3(file)
 	require.ErrorContains(t, err, "mp3: ")
 
-	good, err := os.Open(filepath.Join("testdata", "vbr-art.mp3"))
+	good, err := os.Open(filepath.Join("..", "testdata", "vbr-art.mp3"))
 	require.NoError(t, err)
 
 	stream, _, err := decodeMP3(good)

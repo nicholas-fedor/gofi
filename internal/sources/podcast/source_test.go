@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -92,7 +92,7 @@ func TestOpenAt(t *testing.T) {
 
 	for _, title := range []string{"Apple", "Whole"} {
 		_, err = source.OpenAt(t.Context(), podcasts.Ref(episodes[title].ID), 10*time.Second)
-		require.ErrorIs(t, err, audio.ErrNotSeekable, title)
+		require.ErrorIs(t, err, decode.ErrNotSeekable, title)
 		assert.NotContains(t, err.Error(), "secret", title)
 	}
 

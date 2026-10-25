@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -171,7 +171,7 @@ func TestToastsInModel(t *testing.T) {
 	assert.Equal(t, []string{toast.PlayTitle}, titlesOf(&m.view.toasts))
 
 	st := designtest.QueueState()
-	st.Err = fmt.Errorf("play %q: %w", "Angel", audio.ErrNeedsFFmpeg)
+	st.Err = fmt.Errorf("play %q: %w", "Angel", decode.ErrNeedsFFmpeg)
 
 	m.Update(stateMsg(st))
 	m.Update(stateMsg(st))

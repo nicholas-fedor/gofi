@@ -11,6 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -52,23 +53,23 @@ func (_m *MockDecodingOpener) EXPECT() *MockDecodingOpener_Expecter {
 }
 
 // Open provides a mock function for the type MockDecodingOpener
-func (_mock *MockDecodingOpener) Open(ctx context.Context, item *playback.Item) (*audio.Decoded, error) {
+func (_mock *MockDecodingOpener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
 	ret := _mock.Called(ctx, item)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Open")
 	}
 
-	var r0 *audio.Decoded
+	var r0 *decode.Decoded
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) (*audio.Decoded, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) (*decode.Decoded, error)); ok {
 		return returnFunc(ctx, item)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) *audio.Decoded); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item) *decode.Decoded); ok {
 		r0 = returnFunc(ctx, item)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*audio.Decoded)
+			r0 = ret.Get(0).(*decode.Decoded)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *playback.Item) error); ok {
@@ -109,12 +110,12 @@ func (_c *MockDecodingOpener_Open_Call) Run(run func(ctx context.Context, item *
 	return _c
 }
 
-func (_c *MockDecodingOpener_Open_Call) Return(decoded *audio.Decoded, err error) *MockDecodingOpener_Open_Call {
+func (_c *MockDecodingOpener_Open_Call) Return(decoded *decode.Decoded, err error) *MockDecodingOpener_Open_Call {
 	_c.Call.Return(decoded, err)
 	return _c
 }
 
-func (_c *MockDecodingOpener_Open_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item) (*audio.Decoded, error)) *MockDecodingOpener_Open_Call {
+func (_c *MockDecodingOpener_Open_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item) (*decode.Decoded, error)) *MockDecodingOpener_Open_Call {
 	_c.Call.Return(run)
 	return _c
 }

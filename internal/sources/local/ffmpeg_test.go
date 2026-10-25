@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -63,5 +64,5 @@ func TestFFmpegLengthNeedsFFmpeg(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = ffmpegLength(t.Context(), file, &Track{Path: path}, nil)
-	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)
+	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 }

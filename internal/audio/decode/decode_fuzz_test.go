@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"bytes"
@@ -289,7 +289,7 @@ func checkDecoded(t *testing.T, dec *Decoded, codec media.Codec, seekable bool) 
 	case !playsRate(int(dec.Format.SampleRate)):
 		t.Fatalf("a %s open passed a sample rate of %d Hz", codec, dec.Format.SampleRate)
 	case dec.Format.NumChannels <= 0:
-		t.Fatalf("a %s open passed %d channels", codec, dec.Format.NumChannels)
+		t.Fatalf("a %s open passed %d Channels", codec, dec.Format.NumChannels)
 	case dec.Frames < 0:
 		t.Fatalf("a %s open passed a length of %d frames", codec, dec.Frames)
 	case dec.Seekable && !seekable:
@@ -307,7 +307,7 @@ func checkDecoded(t *testing.T, dec *Decoded, codec media.Codec, seekable bool) 
 func playDecoded(t *testing.T, dec *Decoded) {
 	t.Helper()
 
-	stream := &guarded{src: dec.Stream, err: nil}
+	stream := Guard(dec.Stream)
 	buf := make([][2]float64, fuzzFrames)
 
 	for range fuzzReads {
@@ -327,7 +327,7 @@ func playDecoded(t *testing.T, dec *Decoded) {
 		return
 	}
 
-	if seekGuarded(dec.Stream, dec.Frames/2) != nil {
+	if SeekGuarded(dec.Stream, dec.Frames/2) != nil {
 		return
 	}
 

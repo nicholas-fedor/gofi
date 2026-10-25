@@ -135,7 +135,7 @@ func (c *Client) getJSON(ctx context.Context, path string, query url.Values, res
 
 	defer func() { _ = resp.Body.Close() }()
 
-	return decode(resp.Body, path, result)
+	return decodeResponse(resp.Body, path, result)
 }
 
 // send sends one request and returns the response for the caller to read and close.
@@ -197,7 +197,7 @@ func (c *Client) send(
 	return resp, nil
 }
 
-// decode reads a JSON response.
+// decodeResponse reads a JSON response.
 //
 // Parameters:
 //   - body: the response body.
@@ -206,7 +206,7 @@ func (c *Client) send(
 //
 // Returns:
 //   - error: [ErrBadResponse] when the body is not the expected JSON.
-func decode(body io.Reader, path string, result any) error {
+func decodeResponse(body io.Reader, path string, result any) error {
 	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(result)
 	if err != nil {
 		return fmt.Errorf("%s: %w", path, ErrBadResponse)

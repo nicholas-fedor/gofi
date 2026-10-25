@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // Reopener opens queue items partway through, for seeking in a track that cannot seek in place,
@@ -22,7 +23,7 @@ type Reopener interface {
 	// OpenAt returns a decoder for item that starts at offset, or as near it as the stream
 	// allows, with its read-ahead filled, and the position in the track it starts at. The
 	// controller closes the decoder when done.
-	OpenAt(ctx context.Context, item *Item, offset time.Duration) (*audio.Decoded, time.Duration, error)
+	OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
 }
 
 // reopen is a seek waiting for its track to open at the new position on a goroutine of its own.
@@ -44,7 +45,7 @@ type reopen struct {
 // reopenResult is what a reopen's goroutine opened.
 type reopenResult struct {
 	// dec is the decoder at the new position, or nil on failure.
-	dec *audio.Decoded
+	dec *decode.Decoded
 	// err is the failure.
 	err error
 	// seq names the seek the result is for.
@@ -98,7 +99,7 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 
 		// Nobody waits for a restart's answer, so a failure other than a stream that cannot seek
 		// shows in the state.
-		if pending.reply == nil && !errors.Is(res.err, audio.ErrNotSeekable) {
+		if pending.reply == nil && !errors.Is(res.err, decode.ErrNotSeekable) {
 			c.state.Err = err
 		}
 
@@ -144,7 +145,7 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 //
 // Returns:
 //   - *audio.Track: the track.
-func (c *Controller) newTrack(id uint64, dec *audio.Decoded, cancel context.CancelFunc) *audio.Track {
+func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.CancelFunc) *audio.Track {
 	gain := c.gainFor(id)
 	track := audio.NewTrack(dec, gain.Multiplier())
 
@@ -168,7 +169,7 @@ func (c *Controller) newTrack(id uint64, dec *audio.Decoded, cancel context.Canc
 //
 // Returns:
 //   - error: [errDeferred] when reply will get the result, nil when nobody waits, or
-//     [audio.ErrNotSeekable] and [ErrNotFound] at once.
+//     [decode.ErrNotSeekable] and [ErrNotFound] at once.
 func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos time.Duration, reply chan error) error {
 	id := c.loaded[heard]
 
@@ -178,7 +179,7 @@ func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos ti
 	}
 
 	if !c.reopener.Reopens(&entry.Item) {
-		return audio.ErrNotSeekable
+		return decode.ErrNotSeekable
 	}
 
 	c.cancelReopen(nil)
@@ -224,7 +225,7 @@ func (r *reopen) answer(err error) {
 //
 // Parameters:
 //   - dec: the decoder, or nil.
-func closeDecoded(dec *audio.Decoded) {
+func closeDecoded(dec *decode.Decoded) {
 	if dec != nil {
 		// Nothing played from the decoder, so a failed close leaves nothing to recover.
 		_ = dec.Stream.Close()
@@ -241,14 +242,14 @@ func closeDecoded(dec *audio.Decoded) {
 //   - pos: where to start.
 //
 // Returns:
-//   - *audio.Decoded: the decoder, or nil on failure.
+//   - *decode.Decoded: the decoder, or nil on failure.
 //   - [time.Duration]: where the decoder starts.
 //   - error: an error wrapping [ErrOpenPanic], or the open's failure.
 //
 //nolint:nonamedreturns // The deferred recover sets them.
 func reopenGuarded(
 	ctx context.Context, reopener Reopener, item *Item, pos time.Duration,
-) (dec *audio.Decoded, start time.Duration, err error) {
+) (dec *decode.Decoded, start time.Duration, err error) {
 	defer func() {
 		failure := openPanic(recover())
 		if failure != nil {

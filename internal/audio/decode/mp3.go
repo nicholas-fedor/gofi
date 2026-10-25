@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"encoding/binary"
@@ -31,7 +31,7 @@ type mp3Stream struct {
 
 // Layout of go-mp3's output.
 const (
-	// mp3Channels is how many channels go-mp3 gives, whatever the file holds.
+	// mp3Channels is how many Channels go-mp3 gives, whatever the file holds.
 	mp3Channels = 2
 	// mp3SampleBytes is the size of one sample.
 	mp3SampleBytes = 2

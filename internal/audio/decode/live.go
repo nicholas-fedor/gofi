@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"context"
@@ -353,15 +353,4 @@ func (l *Live) use(ctx context.Context, feed Feed) bool {
 	}
 
 	return !closing
-}
-
-// Reconnecting reports whether the track is a live stream whose connection ended and which is
-// being redialed while it plays silence.
-//
-// Returns:
-//   - bool: true while the track's stream redials.
-func (t *Track) Reconnecting() bool {
-	live, ok := t.dec.Stream.(*Live)
-
-	return ok && live.Reconnecting()
 }

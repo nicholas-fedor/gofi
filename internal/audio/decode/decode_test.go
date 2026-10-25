@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"bytes"
@@ -45,7 +45,7 @@ func (streamOnly) Close() error { return nil }
 func fixture(tb testing.TB, name string) []byte {
 	tb.Helper()
 
-	data, err := os.ReadFile(filepath.Join("testdata", name))
+	data, err := os.ReadFile(filepath.Join("..", "testdata", name))
 	require.NoError(tb, err)
 
 	return data

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // collect closes tracks the engine finished with and records the failures of streams that
@@ -180,7 +181,7 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 //
 // Returns:
 //   - error: the seek failure, [errDeferred] when reply will get the result of a reopen, or
-//     [audio.ErrNotSeekable].
+//     [decode.ErrNotSeekable].
 func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply chan error) error {
 	if c.loading != nil {
 		c.seekLoading(pos)
@@ -235,9 +236,9 @@ func (c *Controller) stopPlayback() {
 }
 
 // seekDecoded moves a decoder that is not yet playing to offset.
-func seekDecoded(dec *audio.Decoded, offset time.Duration) error {
+func seekDecoded(dec *decode.Decoded, offset time.Duration) error {
 	if !dec.Seekable {
-		return audio.ErrNotSeekable
+		return decode.ErrNotSeekable
 	}
 
 	frame := min(dec.Format.SampleRate.N(offset), dec.Frames)

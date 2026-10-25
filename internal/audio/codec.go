@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -44,22 +45,6 @@ func (d Decoder) String() string {
 	}
 }
 
-// Native reports whether gofi decodes a codec itself, rather than through ffmpeg.
-//
-// Parameters:
-//   - codec: the codec.
-//
-// Returns:
-//   - bool: whether the codec is MP3, FLAC, Vorbis in Ogg or WAV.
-func Native(codec media.Codec) bool {
-	switch codec {
-	case media.CodecMP3, media.CodecFLAC, media.CodecOgg, media.CodecVorbis, media.CodecWAV:
-		return true
-	default:
-		return false
-	}
-}
-
 // DecoderFor reports what decodes the codec a label names, such as a station's stored codec or a
 // track's format.
 //
@@ -75,7 +60,7 @@ func DecoderFor(label string, ff *FFmpeg) Decoder {
 	switch {
 	case codec == media.CodecUnknown:
 		return DecoderUnknown
-	case Native(codec):
+	case decode.Native(codec):
 		return DecoderNative
 	case ff == nil:
 		return DecoderNeedsFFmpeg

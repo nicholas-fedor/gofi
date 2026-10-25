@@ -4,12 +4,17 @@
 package audio
 
 import (
+	"context"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"github.com/gopxl/beep/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // TestEngineIdleIsSilent covers that an engine with no track writes silence and reports no
@@ -199,7 +204,7 @@ func TestEngineSeek(t *testing.T) {
 		trackA.dec.Seekable = false
 
 		e.Load(trackA, 0)
-		require.ErrorIs(t, e.Seek(trackA, 0), ErrNotSeekable)
+		require.ErrorIs(t, e.Seek(trackA, 0), decode.ErrNotSeekable)
 	})
 }
 
@@ -356,4 +361,120 @@ func TestEngineStreamHoldsNoLockWhileDecoding(t *testing.T) {
 
 	cur, _ := e.Tracks()
 	assert.Same(t, track, cur)
+}
+
+// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks, as a
+// decoder of a malformed file may.
+type brokenDecoder struct {
+	seqStream
+
+	// after is how many frames it gives before it panics.
+	after int
+}
+
+// Stream gives frames until after, then panics.
+//
+// Parameters:
+//   - samples: where the frames go.
+//
+// Returns:
+//   - int: how many frames were filled.
+//   - bool: whether the stream goes on.
+func (p *brokenDecoder) Stream(samples [][2]float64) (int, bool) {
+	if p.pos >= p.after {
+		panic("block size 0")
+	}
+
+	return p.seqStream.Stream(samples[:min(len(samples), p.after-p.pos)])
+}
+
+// Seek panics.
+//
+// Returns:
+//   - error: never.
+func (*brokenDecoder) Seek(int) error {
+	panic("negative chunk size")
+}
+
+// panicTrack returns a track whose decoder panics after a number of frames.
+//
+// Parameters:
+//   - after: the frames before the panic.
+//
+// Returns:
+//   - *Track: the track.
+func panicTrack(after int) *Track {
+	stream := &brokenDecoder{id: 9, frames: 10 * after, after: after}
+	dec := &decode.Decoded{
+		Stream:   stream,
+		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
+		Frames:   10 * after,
+		Seekable: true,
+	}
+
+	return NewTrack(dec, 1)
+}
+
+// TestEngineDecoderPanic covers a track whose decoder panics mid-track: the track ends with the
+// panic as its failure, the next track plays on, the engine streams on afterwards, and a seek
+// that panics fails rather than taking the controller down.
+func TestEngineDecoderPanic(t *testing.T) {
+	t.Parallel()
+
+	e := NewEngine(testRate)
+	broken := panicTrack(300)
+	next, _ := seqTrack(2, 200, testRate)
+
+	e.Load(broken, 0)
+	e.Enqueue(next)
+
+	out := pull(e, 1000)
+	assert.Equal(t, [2]float64{299, 9}, out[299])
+	assert.Equal(t, [2]float64{0, 2}, out[300], "the next track starts where the broken one ended")
+
+	done := e.TakeFinished()
+	require.NotEmpty(t, done)
+	assert.Same(t, broken, done[0].Track)
+	require.ErrorIs(t, done[0].Err, decode.ErrDecoderPanic)
+
+	seeking := panicTrack(1000)
+	e.Load(seeking, 0)
+	require.ErrorIs(t, e.Seek(seeking, ms(10)), decode.ErrDecoderPanic)
+
+	pull(e, 100)
+}
+
+// waitingRedialer redials a live stream only once its context ends, so the stream stays
+// reconnecting.
+type waitingRedialer struct{}
+
+// Redial waits for ctx to end.
+func (waitingRedialer) Redial(ctx context.Context) (decode.Feed, error) {
+	<-ctx.Done()
+
+	return decode.Feed{}, ctx.Err()
+}
+
+// TestTrackReconnecting covers that a track reports reconnecting only for a live stream that is
+// redialing.
+func TestTrackReconnecting(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		ended := &seqStream{id: 1, frames: 0}
+		first := decode.Feed{
+			Decoded: &decode.Decoded{
+				Stream: ended, Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
+			},
+			Stop: nil,
+		}
+		live := NewTrack(decode.NewLive(t.Context(), first, waitingRedialer{}), 1)
+
+		synctest.Wait()
+		assert.True(t, live.Reconnecting())
+		require.NoError(t, live.Close())
+
+		plain, _ := seqTrack(1, 10, testRate)
+		assert.False(t, plain.Reconnecting())
+	})
 }

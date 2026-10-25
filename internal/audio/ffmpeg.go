@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"github.com/gopxl/beep/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // FFmpeg decodes the formats gofi has no native decoder for by running ffmpeg, which turns
@@ -112,7 +114,7 @@ func FindFFmpeg(ctx context.Context, rate int) (*FFmpeg, error) {
 // Returns:
 //   - *Decoded: the decoded stream, with its length when ffmpeg reports one for a file.
 //   - error: the failure starting ffmpeg.
-func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rate int) (*Decoded, error) {
+func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rate int) (*decode.Decoded, error) {
 	stream := &ffmpegStream{
 		ctx: ctx, err: nil, src: src, proc: nil, ff: f, path: "", rate: f.rate, pos: 0, frames: 0, ended: false,
 	}
@@ -145,7 +147,7 @@ func (f *FFmpeg) Decode(ctx context.Context, src io.ReadCloser, path string, rat
 		return nil, err
 	}
 
-	return &Decoded{
+	return &decode.Decoded{
 		Stream:   stream,
 		Warnings: nil,
 		Format: beep.Format{
@@ -260,7 +262,7 @@ func (f *FFmpeg) probe(ctx context.Context, path string) (time.Duration, int, er
 
 	match := durationLine.FindSubmatch(stderr.Bytes())
 	if match == nil {
-		return 0, rate, fmt.Errorf("read length of %s: %w", path, ErrUnsupportedCodec)
+		return 0, rate, fmt.Errorf("read length of %s: %w", path, decode.ErrUnsupportedCodec)
 	}
 
 	length, err := clockLength(match[1], match[2], match[3])

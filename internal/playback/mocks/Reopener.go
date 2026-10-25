@@ -11,7 +11,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -53,24 +53,24 @@ func (_m *MockReopener) EXPECT() *MockReopener_Expecter {
 }
 
 // OpenAt provides a mock function for the type MockReopener
-func (_mock *MockReopener) OpenAt(ctx context.Context, item *playback.Item, offset time.Duration) (*audio.Decoded, time.Duration, error) {
+func (_mock *MockReopener) OpenAt(ctx context.Context, item *playback.Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
 	ret := _mock.Called(ctx, item, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for OpenAt")
 	}
 
-	var r0 *audio.Decoded
+	var r0 *decode.Decoded
 	var r1 time.Duration
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) (*audio.Decoded, time.Duration, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) (*decode.Decoded, time.Duration, error)); ok {
 		return returnFunc(ctx, item, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) *audio.Decoded); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *playback.Item, time.Duration) *decode.Decoded); ok {
 		r0 = returnFunc(ctx, item, offset)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*audio.Decoded)
+			r0 = ret.Get(0).(*decode.Decoded)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, *playback.Item, time.Duration) time.Duration); ok {
@@ -122,12 +122,12 @@ func (_c *MockReopener_OpenAt_Call) Run(run func(ctx context.Context, item *play
 	return _c
 }
 
-func (_c *MockReopener_OpenAt_Call) Return(decoded *audio.Decoded, duration time.Duration, err error) *MockReopener_OpenAt_Call {
+func (_c *MockReopener_OpenAt_Call) Return(decoded *decode.Decoded, duration time.Duration, err error) *MockReopener_OpenAt_Call {
 	_c.Call.Return(decoded, duration, err)
 	return _c
 }
 
-func (_c *MockReopener_OpenAt_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item, offset time.Duration) (*audio.Decoded, time.Duration, error)) *MockReopener_OpenAt_Call {
+func (_c *MockReopener_OpenAt_Call) RunAndReturn(run func(ctx context.Context, item *playback.Item, offset time.Duration) (*decode.Decoded, time.Duration, error)) *MockReopener_OpenAt_Call {
 	_c.Call.Return(run)
 	return _c
 }

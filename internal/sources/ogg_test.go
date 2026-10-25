@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -65,6 +65,6 @@ func TestDecodeOpusInOgg(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "audio", "testdata", "opus-44k.opus"))
 	require.NoError(t, err)
 
-	_, err = decode(t.Context(), &media.Stream{Body: io.NopCloser(bytes.NewReader(data)), Codec: media.CodecOgg}, nil, 0)
-	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)
+	_, err = decodeStream(t.Context(), &media.Stream{Body: io.NopCloser(bytes.NewReader(data)), Codec: media.CodecOgg}, nil, 0)
+	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 }

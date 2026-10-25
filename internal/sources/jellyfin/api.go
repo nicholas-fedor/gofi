@@ -185,7 +185,7 @@ func (c *Client) Login(ctx context.Context, user string, password secrets.Secret
 
 	var result authResult
 
-	err = decode(resp.Body, "/Users/AuthenticateByName", &result)
+	err = decodeResponse(resp.Body, "/Users/AuthenticateByName", &result)
 	if err != nil {
 		return Auth{}, err
 	}

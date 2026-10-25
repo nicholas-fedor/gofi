@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package audio
+package decode
 
 import (
 	"bytes"
@@ -211,7 +211,7 @@ func vorbisStream(serial uint32, setup []byte) []byte {
 func fixtureOgg(t *testing.T) []byte {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join("testdata", "vorbis-44k.ogg"))
+	data, err := os.ReadFile(filepath.Join("..", "testdata", "vorbis-44k.ogg"))
 	require.NoError(t, err)
 
 	return data

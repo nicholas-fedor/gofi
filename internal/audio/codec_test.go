@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
@@ -18,18 +19,18 @@ func TestNative(t *testing.T) {
 	t.Parallel()
 
 	for _, ext := range []string{".mp3", ".MP3", ".flac", ".FLAC", ".ogg", ".oga", ".wav"} {
-		assert.True(t, Native(codecs.ForExtension(ext)), ext)
+		assert.True(t, decode.Native(codecs.ForExtension(ext)), ext)
 	}
 
 	for _, ext := range []string{
 		".m4a", ".m4b", ".mp4", ".aac", ".opus", ".webm", ".mka", ".wma", ".aif", ".aiff", ".ape", ".wv", ".xyz", "",
 	} {
-		assert.False(t, Native(codecs.ForExtension(ext)), ext)
+		assert.False(t, decode.Native(codecs.ForExtension(ext)), ext)
 	}
 
-	assert.True(t, Native(media.CodecVorbis))
-	assert.False(t, Native(media.CodecOpus))
-	assert.False(t, Native(media.CodecOggFLAC))
+	assert.True(t, decode.Native(media.CodecVorbis))
+	assert.False(t, decode.Native(media.CodecOpus))
+	assert.False(t, decode.Native(media.CodecOggFLAC))
 }
 
 // TestDecoderFor covers each label with ffmpeg installed and without it: gofi's own codecs decode

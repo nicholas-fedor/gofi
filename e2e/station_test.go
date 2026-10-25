@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio"
@@ -56,7 +56,7 @@ func TestSilentFrames(t *testing.T) {
 
 	frames := bytes.Repeat(silentFrame(), 40)
 
-	decoded, err := audio.Decode(t.Context(), io.NopCloser(bytes.NewReader(frames)), media.CodecMP3)
+	decoded, err := decode.Decode(t.Context(), io.NopCloser(bytes.NewReader(frames)), media.CodecMP3)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = decoded.Stream.Close() })
@@ -127,7 +127,7 @@ func TestStationThroughRadioSource(t *testing.T) {
 		Variable: false, ICY: true,
 	}, stream)
 
-	decoded, err := audio.Decode(t.Context(), opened.Body, media.CodecMP3)
+	decoded, err := decode.Decode(t.Context(), opened.Body, media.CodecMP3)
 	require.NoError(t, err)
 
 	samples := make([][2]float64, 2*stationMetaint)

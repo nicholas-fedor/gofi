@@ -19,6 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/header"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -197,7 +198,7 @@ func readLength(ctx context.Context, file *os.File, track *Track, format header.
 	codec, path := codecs.ForName(track.Path), track.Path
 
 	// ffmpeg reports the length from the file's header, so nothing is decoded.
-	if codec != media.CodecUnknown && !audio.Native(codec) {
+	if codec != media.CodecUnknown && !decode.Native(codec) {
 		return ffmpegLength(ctx, file, track, ff)
 	}
 
@@ -222,7 +223,7 @@ func readLength(ctx context.Context, file *os.File, track *Track, format header.
 	}
 
 	// Decode takes ownership of file and closes it on error.
-	dec, err := audio.Decode(ctx, file, codec)
+	dec, err := decode.Decode(ctx, file, codec)
 	if err != nil {
 		return Track{}, readError(path, err)
 	}
@@ -273,7 +274,7 @@ func headerLength(codec media.Codec, format header.Info) (time.Duration, bool) {
 //
 // Returns:
 //   - Track: the track with its length.
-//   - error: [audio.ErrNeedsFFmpeg], or the length failure.
+//   - error: [decode.ErrNeedsFFmpeg], or the length failure.
 func ffmpegLength(ctx context.Context, file *os.File, track *Track, ff *audio.FFmpeg) (Track, error) {
 	err := file.Close()
 	if err != nil {
@@ -281,7 +282,7 @@ func ffmpegLength(ctx context.Context, file *os.File, track *Track, ff *audio.FF
 	}
 
 	if ff == nil {
-		return Track{}, readError(track.Path, audio.ErrNeedsFFmpeg)
+		return Track{}, readError(track.Path, decode.ErrNeedsFFmpeg)
 	}
 
 	track.Duration, err = ff.Length(ctx, track.Path)
@@ -376,7 +377,7 @@ func indexCodec(codec media.Codec) string {
 	switch {
 	case codec == media.CodecUnknown:
 		return indexUnknown
-	case audio.Native(codec):
+	case decode.Native(codec):
 		return strings.ToLower(codec.String())
 	default:
 		return indexFFmpeg

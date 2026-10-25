@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // eventually is how long a test waits for the controller to act on a reopen's result.
@@ -58,7 +59,7 @@ func newRemote(frames map[string]int) *remoteOpener {
 func (r *remoteOpener) Reopens(*Item) bool { return !r.refuse }
 
 // OpenAt opens item with its stream moved to offset, after the gate when there is one.
-func (r *remoteOpener) OpenAt(ctx context.Context, item *Item, offset time.Duration) (*audio.Decoded, time.Duration, error) {
+func (r *remoteOpener) OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error) {
 	r.started <- offset
 
 	if r.gate != nil {
@@ -202,7 +203,7 @@ func TestSeekReopenFails(t *testing.T) {
 		// err is the failure.
 		err error
 	}{
-		{name: "server cannot seek", err: audio.ErrNotSeekable},
+		{name: "server cannot seek", err: decode.ErrNotSeekable},
 		{name: "request failed", err: errMissing},
 	}
 
@@ -232,7 +233,7 @@ func TestSeekNotReopenable(t *testing.T) {
 	remote.refuse = true
 	h := startRemote(t, remote)
 
-	require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), audio.ErrNotSeekable)
+	require.ErrorIs(t, h.c.Seek(t.Context(), 2*time.Second), decode.ErrNotSeekable)
 	assert.Empty(t, remote.started)
 }
 
@@ -357,10 +358,10 @@ func (panicReopener) Reopens(*Item) bool { return true }
 // OpenAt panics.
 //
 // Returns:
-//   - *audio.Decoded: never.
+//   - *decode.Decoded: never.
 //   - [time.Duration]: never.
 //   - error: never.
-func (panicReopener) OpenAt(context.Context, *Item, time.Duration) (*audio.Decoded, time.Duration, error) {
+func (panicReopener) OpenAt(context.Context, *Item, time.Duration) (*decode.Decoded, time.Duration, error) {
 	panic("negative chunk size")
 }
 

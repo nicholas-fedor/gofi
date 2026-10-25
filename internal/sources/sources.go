@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -64,7 +65,7 @@ func NewRegistry() *Registry {
 
 // Open opens item through its source and decodes it. A live stream, such as an internet radio
 // station's, redials when its connection ends and plays silence meanwhile.
-func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decoded, error) {
+func (r *Registry) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
 	src, ff, err := r.lookup(item.Source)
 	if err != nil {
 		return nil, err
@@ -75,7 +76,7 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	decoded, err := decode(ctx, stream, ff, item.Format.SampleRate)
+	decoded, err := decodeStream(ctx, stream, ff, item.Format.SampleRate)
 	if err != nil {
 		return nil, err
 	}
@@ -85,9 +86,9 @@ func (r *Registry) Open(ctx context.Context, item *playback.Item) (*audio.Decode
 	}
 
 	// A live stream outlasts its connections: it redials when one ends.
-	feed := audio.Feed{Decoded: decoded, Stop: stream.Body}
+	feed := decode.Feed{Decoded: decoded, Stop: stream.Body}
 
-	return audio.NewLive(ctx, feed, &redialer{redial: stream.Redial, ff: ff}), nil
+	return decode.NewLive(ctx, feed, &redialer{redial: stream.Redial, ff: ff}), nil
 }
 
 // Register adds src under name, replacing any source with the same name. A source that is an
@@ -104,7 +105,7 @@ func (r *Registry) Register(name string, src Source) {
 }
 
 // UseFFmpeg decodes the formats gofi has no native decoder for, such as AAC and Opus, through
-// ffmpeg. Without it, those items fail with [audio.ErrNeedsFFmpeg].
+// ffmpeg. Without it, those items fail with [decode.ErrNeedsFFmpeg].
 func (r *Registry) UseFFmpeg(ff *audio.FFmpeg) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -141,19 +142,19 @@ func (r *Registry) lookup(name string) (Source, *audio.FFmpeg, error) {
 	return src, r.ffmpeg, nil
 }
 
-// decode decodes a stream by its codec.
+// decodeStream decodes a stream by its codec.
 //
 // Parameters:
-//   - ctx: bounds an ffmpeg decode for as long as it plays.
+//   - ctx: bounds an ffmpeg decodeStream for as long as it plays.
 //   - stream: the stream, whose body the decoder takes over.
 //   - ff: the ffmpeg decoder, or nil.
 //   - rate: the stream's sample rate when its item says, which ffmpeg decodes a stream at when
 //     the output follows the tracks' rates, or 0.
 //
 // Returns:
-//   - *audio.Decoded: the decoder.
-//   - error: the decode failure.
-func decode(ctx context.Context, stream *media.Stream, ff *audio.FFmpeg, rate int) (*audio.Decoded, error) {
+//   - *decode.Decoded: the decoder.
+//   - error: the decodeStream failure.
+func decodeStream(ctx context.Context, stream *media.Stream, ff *audio.FFmpeg, rate int) (*decode.Decoded, error) {
 	codec := stream.Codec
 	body := stream.Body
 
@@ -176,14 +177,14 @@ func decode(ctx context.Context, stream *media.Stream, ff *audio.FFmpeg, rate in
 	}
 
 	var (
-		decoded *audio.Decoded
+		decoded *decode.Decoded
 		err     error
 	)
 
-	if codec != media.CodecUnknown && !audio.Native(codec) && ff != nil {
+	if codec != media.CodecUnknown && !decode.Native(codec) && ff != nil {
 		decoded, err = ff.Decode(ctx, body, stream.Path, rate)
 	} else {
-		decoded, err = audio.Decode(ctx, body, codec)
+		decoded, err = decode.Decode(ctx, body, codec)
 	}
 
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -17,7 +18,7 @@ import (
 // stream forward only and so seek by opening again at the new position.
 type Seeker interface {
 	// OpenAt returns ref's stream from offset, or from a point before it the stream allows,
-	// with [Stream.Start] saying where. It fails with an error wrapping [audio.ErrNotSeekable]
+	// with [Stream.Start] saying where. It fails with an error wrapping [decode.ErrNotSeekable]
 	// when the item cannot open partway through. The caller closes the stream.
 	OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error)
 }
@@ -51,7 +52,7 @@ const (
 
 var (
 	_ playback.Reopener = (*Registry)(nil)
-	_ audio.Redialer    = (*redialer)(nil)
+	_ decode.Redialer   = (*redialer)(nil)
 )
 
 // OpenAt opens item partway through, at offset, for a seek in a track that cannot seek in
@@ -65,13 +66,13 @@ var (
 //   - offset: where to start.
 //
 // Returns:
-//   - *audio.Decoded: the decoder, whose length is the whole track's when the stream says it.
+//   - *decode.Decoded: the decoder, whose length is the whole track's when the stream says it.
 //   - [time.Duration]: where the decoder starts in the track.
-//   - error: an error wrapping [audio.ErrNotSeekable] for a source or item that cannot open
+//   - error: an error wrapping [decode.ErrNotSeekable] for a source or item that cannot open
 //     partway through, or the open failure.
 func (r *Registry) OpenAt(
 	ctx context.Context, item *playback.Item, offset time.Duration,
-) (*audio.Decoded, time.Duration, error) {
+) (*decode.Decoded, time.Duration, error) {
 	src, ff, err := r.lookup(item.Source)
 	if err != nil {
 		return nil, 0, err
@@ -79,7 +80,7 @@ func (r *Registry) OpenAt(
 
 	seeker, ok := src.(Seeker)
 	if !ok {
-		return nil, 0, fmt.Errorf("%s source: %w", item.Source, audio.ErrNotSeekable)
+		return nil, 0, fmt.Errorf("%s source: %w", item.Source, decode.ErrNotSeekable)
 	}
 
 	if offset <= 0 {
@@ -96,7 +97,7 @@ func (r *Registry) OpenAt(
 		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 	}
 
-	dec, err := decode(ctx, stream, ff, item.Format.SampleRate)
+	dec, err := decodeStream(ctx, stream, ff, item.Format.SampleRate)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -148,23 +149,23 @@ func (r *Registry) Reopens(item *playback.Item) bool {
 //   - ctx: bounds the redial, and the connection for as long as it plays.
 //
 // Returns:
-//   - audio.Feed: the new connection.
+//   - decode.Feed: the new connection.
 //   - error: the redial failure, or the last decode failure.
-func (d *redialer) Redial(ctx context.Context) (audio.Feed, error) {
+func (d *redialer) Redial(ctx context.Context) (decode.Feed, error) {
 	for try := 1; ; try++ {
 		stream, err := d.redial(ctx)
 		if err != nil {
-			return audio.Feed{}, err
+			return decode.Feed{}, err
 		}
 
 		// A station's stream says nothing of its rate ahead.
-		dec, err := decode(ctx, stream, d.ff, 0)
+		dec, err := decodeStream(ctx, stream, d.ff, 0)
 		if err == nil {
-			return audio.Feed{Decoded: dec, Stop: stream.Body}, nil
+			return decode.Feed{Decoded: dec, Stop: stream.Body}, nil
 		}
 
 		if try >= redialDecodes || ctx.Err() != nil {
-			return audio.Feed{}, err
+			return decode.Feed{}, err
 		}
 	}
 }
@@ -180,7 +181,7 @@ func (d *redialer) Redial(ctx context.Context) (audio.Feed, error) {
 //   - [time.Duration]: where the decoder now is, offset unless the stream ended first or started
 //     after it.
 //   - error: the decode failure.
-func skipTo(dec *audio.Decoded, start, offset time.Duration) (time.Duration, error) {
+func skipTo(dec *decode.Decoded, start, offset time.Duration) (time.Duration, error) {
 	rate := dec.Format.SampleRate
 	left := rate.N(offset - start)
 

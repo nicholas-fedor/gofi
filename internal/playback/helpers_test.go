@@ -17,6 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // Timing of the fake device.
@@ -110,7 +111,7 @@ func (s *seqStream) Close() error {
 
 // Open returns a seekable seqStream for the item's ref, or errMissing for an unknown ref. A held
 // ref answers once the test lets it go.
-func (f *fakeOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, error) {
+func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, error) {
 	f.mu.Lock()
 	gate, starts := f.held[item.Ref], f.starts
 	f.mu.Unlock()
@@ -155,7 +156,7 @@ func (f *fakeOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, erro
 		length = 0
 	}
 
-	return &audio.Decoded{
+	return &decode.Decoded{
 		Stream:   &seqStream{opener: f, frames: frames},
 		Format:   beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		Frames:   length,

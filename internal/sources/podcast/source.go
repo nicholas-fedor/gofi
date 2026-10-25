@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -143,7 +143,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 //
 // Returns:
 //   - *media.Stream: the stream, read ahead, with where it starts.
-//   - error: an error wrapping [audio.ErrNotSeekable] for an episode that cannot start partway
+//   - error: an error wrapping [decode.ErrNotSeekable] for an episode that cannot start partway
 //     through, or the lookup or request failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	episode, err := s.episode(ctx, ref)
@@ -162,7 +162,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 	case err == nil:
 		return stream, nil
 	case errors.Is(err, splice.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
-		return nil, fmt.Errorf("%w: %w", audio.ErrNotSeekable, err)
+		return nil, fmt.Errorf("%w: %w", decode.ErrNotSeekable, err)
 	default:
 		return nil, fmt.Errorf("open at %s: %w", offset, err)
 	}

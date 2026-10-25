@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,22 +51,22 @@ func (_m *MockRedialer) EXPECT() *MockRedialer_Expecter {
 }
 
 // Redial provides a mock function for the type MockRedialer
-func (_mock *MockRedialer) Redial(ctx context.Context) (audio.Feed, error) {
+func (_mock *MockRedialer) Redial(ctx context.Context) (decode.Feed, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Redial")
 	}
 
-	var r0 audio.Feed
+	var r0 decode.Feed
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (audio.Feed, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (decode.Feed, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) audio.Feed); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) decode.Feed); ok {
 		r0 = returnFunc(ctx)
 	} else {
-		r0 = ret.Get(0).(audio.Feed)
+		r0 = ret.Get(0).(decode.Feed)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
 		r1 = returnFunc(ctx)
@@ -100,12 +100,12 @@ func (_c *MockRedialer_Redial_Call) Run(run func(ctx context.Context)) *MockRedi
 	return _c
 }
 
-func (_c *MockRedialer_Redial_Call) Return(feed audio.Feed, err error) *MockRedialer_Redial_Call {
+func (_c *MockRedialer_Redial_Call) Return(feed decode.Feed, err error) *MockRedialer_Redial_Call {
 	_c.Call.Return(feed, err)
 	return _c
 }
 
-func (_c *MockRedialer_Redial_Call) RunAndReturn(run func(ctx context.Context) (audio.Feed, error)) *MockRedialer_Redial_Call {
+func (_c *MockRedialer_Redial_Call) RunAndReturn(run func(ctx context.Context) (decode.Feed, error)) *MockRedialer_Redial_Call {
 	_c.Call.Return(run)
 	return _c
 }

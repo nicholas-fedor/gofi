@@ -59,7 +59,7 @@ func FuzzDecode(f *testing.F) {
 
 		var result itemsResult
 
-		err := decode(bytes.NewReader(data), "/Items", &result)
+		err := decodeResponse(bytes.NewReader(data), "/Items", &result)
 		if err != nil {
 			if !errors.Is(err, ErrBadResponse) {
 				t.Fatalf("failed without ErrBadResponse: %v", err)

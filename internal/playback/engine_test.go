@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // TestSeekAfterEngineMovedOn covers seeking in the heard track after the engine has already
@@ -106,12 +106,12 @@ func TestOpenSeekErrors(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	dec := &audio.Decoded{
+	dec := &decode.Decoded{
 		Stream: &seqStream{opener: h.opener, frames: 10},
 		Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		Frames: 10,
 	}
-	require.ErrorIs(t, seekDecoded(dec, 0), audio.ErrNotSeekable)
+	require.ErrorIs(t, seekDecoded(dec, 0), decode.ErrNotSeekable)
 }
 
 // TestUnknownLengthUsesMetadata covers a stream that reports no length, such as a remote MP3,
@@ -143,7 +143,7 @@ type liveOpener struct {
 	*fakeOpener
 
 	// redialer reopens the streams.
-	redialer audio.Redialer
+	redialer decode.Redialer
 }
 
 // waitingRedialer redials until ctx ends, so a stream stays reconnecting.
@@ -153,32 +153,32 @@ type waitingRedialer struct{}
 type failingRedialer struct{}
 
 // Open returns a live stream whose first connection holds no frames.
-func (l *liveOpener) Open(ctx context.Context, _ *Item) (*audio.Decoded, error) {
+func (l *liveOpener) Open(ctx context.Context, _ *Item) (*decode.Decoded, error) {
 	l.mu.Lock()
 	l.opened++
 	l.mu.Unlock()
 
-	feed := audio.Feed{
-		Decoded: &audio.Decoded{
+	feed := decode.Feed{
+		Decoded: &decode.Decoded{
 			Stream: &seqStream{opener: l.fakeOpener, frames: 0},
 			Format: beep.Format{SampleRate: testRate, NumChannels: 2, Precision: 2},
 		},
 		Stop: nil,
 	}
 
-	return audio.NewLive(ctx, feed, l.redialer), nil
+	return decode.NewLive(ctx, feed, l.redialer), nil
 }
 
 // Redial gives up.
-func (failingRedialer) Redial(context.Context) (audio.Feed, error) {
-	return audio.Feed{}, errMissing
+func (failingRedialer) Redial(context.Context) (decode.Feed, error) {
+	return decode.Feed{}, errMissing
 }
 
 // Redial waits until ctx ends.
-func (waitingRedialer) Redial(ctx context.Context) (audio.Feed, error) {
+func (waitingRedialer) Redial(ctx context.Context) (decode.Feed, error) {
 	<-ctx.Done()
 
-	return audio.Feed{}, ctx.Err()
+	return decode.Feed{}, ctx.Err()
 }
 
 // TestReconnectingState covers a live stream whose connection ended: the state reports it as

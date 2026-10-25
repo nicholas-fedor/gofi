@@ -33,7 +33,7 @@ gofi is a terminal music player for any music source: local files, media servers
 
 ### 1. No `init()` Functions
 
-Registration uses explicit calls. `internal/app` registers the sources and builds the table of music server openers, `cmd.NewRootCmd` registers the commands, and `audio.Decode` picks a decoder by codec.
+Registration uses explicit calls. `internal/app` registers the sources and builds the table of music server openers, `cmd.NewRootCmd` registers the commands, and `decode.Decode` picks a decoder by codec.
 
 ### 2. Go 1.26+ Idioms
 

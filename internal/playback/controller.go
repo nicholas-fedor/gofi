@@ -12,13 +12,14 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Opener opens a queue item for decoding.
 type Opener interface {
 	// Open returns a decoder for item. The controller closes it when done.
-	Open(ctx context.Context, item *Item) (*audio.Decoded, error)
+	Open(ctx context.Context, item *Item) (*decode.Decoded, error)
 }
 
 // Options configures a [Controller].

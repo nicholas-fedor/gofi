@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // opening is an entry opening on a goroutine of its own, so the controller keeps answering
@@ -51,7 +51,7 @@ type openJob struct {
 // openResult is what an open's goroutine opened.
 type openResult struct {
 	// dec is the decoder, or nil on failure.
-	dec *audio.Decoded
+	dec *decode.Decoded
 	// err is the failure, a [*PlayError].
 	err error
 	// gen names the open the result is for.
@@ -161,10 +161,10 @@ func (c *Controller) startOpen(ctx context.Context, entry *Entry, offset time.Du
 //   - offset: where to start.
 //
 // Returns:
-//   - *audio.Decoded: the decoder, or nil on failure.
+//   - *decode.Decoded: the decoder, or nil on failure.
 //   - [time.Duration]: where the decoder starts, offset or 0.
 //   - error: the open failure as a [*PlayError].
-func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*audio.Decoded, time.Duration, error) {
+func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*decode.Decoded, time.Duration, error) {
 	dec, err := j.opener.Open(ctx, &j.entry.Item)
 	if err != nil {
 		return nil, 0, openError(&j.entry, err)
@@ -179,7 +179,7 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*audio.Deco
 	switch {
 	case err == nil:
 		return dec, offset, nil
-	case errors.Is(err, audio.ErrNotSeekable):
+	case errors.Is(err, decode.ErrNotSeekable):
 		// The decoder never moved, so it plays from its start.
 		return dec, 0, nil
 	default:
@@ -200,14 +200,14 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*audio.Deco
 //   - ctx: bounds the lookup and the open, and the stream for as long as it plays.
 //
 // Returns:
-//   - *audio.Decoded: the decoder, or nil on failure.
+//   - *decode.Decoded: the decoder, or nil on failure.
 //   - [time.Duration]: where the decoder starts: the offset, where its stream starts when
 //     that lies too far from the offset to decode up to it, or 0 when the entry cannot start
 //     there.
 //   - error: the open failure as a [*PlayError].
 //
 //nolint:nonamedreturns // The deferred recover sets them.
-func (j *openJob) run(ctx context.Context) (dec *audio.Decoded, start time.Duration, err error) {
+func (j *openJob) run(ctx context.Context) (dec *decode.Decoded, start time.Duration, err error) {
 	defer func() {
 		failure := openPanic(recover())
 		if failure != nil {
@@ -231,7 +231,7 @@ func (j *openJob) run(ctx context.Context) (dec *audio.Decoded, start time.Durat
 	switch {
 	case err == nil:
 		return dec, start, nil
-	case errors.Is(err, audio.ErrNotSeekable):
+	case errors.Is(err, decode.ErrNotSeekable):
 		return j.openAt(ctx, 0)
 	default:
 		return nil, 0, openError(&j.entry, err)

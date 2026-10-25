@@ -11,12 +11,13 @@ import (
 
 	"github.com/gopxl/beep/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/resample"
 )
 
 // Track is an open track handed to the [Engine]. Its identity is the pointer.
 type Track struct {
-	dec      *Decoded
+	dec      *decode.Decoded
 	streamer beep.Streamer
 	// level is the gain stage the track's frames pass through. The engine lock guards it once
 	// the track is handed to the engine.
@@ -81,13 +82,9 @@ type Engine struct {
 // engine's position bookkeeping.
 const chunkFrames = 1024
 
-var (
-	// ErrNotSeekable is returned by [Engine.Seek] for a track that cannot seek.
-	ErrNotSeekable = errors.New("track is not seekable")
-	// ErrNotCurrent is returned by [Engine.Seek] when the track is no longer the one being
-	// decoded, because it finished while the seek was in flight.
-	ErrNotCurrent = errors.New("track is not current")
-)
+// ErrNotCurrent is returned by [Engine.Seek] when the track is no longer the one being
+// decoded, because it finished while the seek was in flight.
+var ErrNotCurrent = errors.New("track is not current")
 
 var _ FrameSource = (*Engine)(nil)
 
@@ -100,7 +97,7 @@ var _ FrameSource = (*Engine)(nil)
 //
 // Returns:
 //   - *Track: the track, which plays at gain from its first frame.
-func NewTrack(dec *Decoded, gain float64) *Track {
+func NewTrack(dec *decode.Decoded, gain float64) *Track {
 	return &Track{dec: dec, streamer: nil, level: level{gain: gain, target: gain, step: 0, left: 0}, rate: 0}
 }
 
@@ -115,7 +112,7 @@ func (t *Track) Close() error {
 }
 
 // Decoded returns the track's decoder.
-func (t *Track) Decoded() *Decoded {
+func (t *Track) Decoded() *decode.Decoded {
 	return t.dec
 }
 
@@ -212,12 +209,12 @@ func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	}
 
 	if !track.dec.Seekable {
-		return ErrNotSeekable
+		return decode.ErrNotSeekable
 	}
 
 	frame := min(max(track.dec.Format.SampleRate.N(pos), 0), track.dec.Frames)
 
-	err := seekGuarded(track.dec.Stream, frame)
+	err := decode.SeekGuarded(track.dec.Stream, frame)
 	if err != nil {
 		return fmt.Errorf("seek: %w", err)
 	}
@@ -365,7 +362,7 @@ func (e *Engine) prepare(track *Track) {
 //   - track: the track, whose rate is set.
 func resampleTrack(track *Track) {
 	from := track.dec.Format.SampleRate
-	decoder := &guarded{src: track.dec.Stream, err: nil}
+	decoder := decode.Guard(track.dec.Stream)
 
 	if int(from) == track.rate {
 		track.streamer = decoder
@@ -374,4 +371,15 @@ func resampleTrack(track *Track) {
 	}
 
 	track.streamer = resample.New(from, beep.SampleRate(track.rate), decoder)
+}
+
+// Reconnecting reports whether the track is a live stream whose connection ended and which is
+// being redialed while it plays silence.
+//
+// Returns:
+//   - bool: true while the track's stream redials.
+func (t *Track) Reconnecting() bool {
+	live, ok := t.dec.Stream.(*decode.Live)
+
+	return ok && live.Reconnecting()
 }

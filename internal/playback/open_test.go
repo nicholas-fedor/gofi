@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
 // atOnce bounds a call that must answer while an open is under way, far below how long the
@@ -239,7 +239,7 @@ type seekFailOpener struct {
 }
 
 // Open returns a seekable stream whose seeks fail.
-func (s *seekFailOpener) Open(ctx context.Context, item *Item) (*audio.Decoded, error) {
+func (s *seekFailOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, error) {
 	dec, err := s.fakeOpener.Open(ctx, item)
 	if err != nil {
 		return nil, err

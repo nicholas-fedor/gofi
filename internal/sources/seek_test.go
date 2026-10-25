@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -234,7 +234,7 @@ func TestRegistryOpenAtRefuses(t *testing.T) {
 	assert.False(t, reg.Reopens(plain))
 
 	_, _, err := reg.OpenAt(t.Context(), plain, time.Second)
-	require.ErrorIs(t, err, audio.ErrNotSeekable)
+	require.ErrorIs(t, err, decode.ErrNotSeekable)
 
 	unknown := &playback.Item{Source: "nowhere", Ref: "x"}
 	assert.False(t, reg.Reopens(unknown))

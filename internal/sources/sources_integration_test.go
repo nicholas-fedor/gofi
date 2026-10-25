@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
+	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
@@ -86,7 +87,7 @@ func TestRegistryOpen(t *testing.T) {
 		t.Parallel()
 
 		_, err := reg.Open(t.Context(), new(local.Item(fixture(t, "generate.sh"))))
-		require.ErrorIs(t, err, audio.ErrUnsupportedCodec)
+		require.ErrorIs(t, err, decode.ErrUnsupportedCodec)
 	})
 }
 
@@ -128,7 +129,7 @@ func TestRegistryOpenFFmpeg(t *testing.T) {
 	registry.Register(sources.LocalKey, &local.Source{})
 
 	_, err := registry.Open(t.Context(), &item)
-	require.ErrorIs(t, err, audio.ErrNeedsFFmpeg)
+	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
 
 	ff, err := audio.FindFFmpeg(t.Context(), audio.DefaultSampleRate)
 	if err != nil {
