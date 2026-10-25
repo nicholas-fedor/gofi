@@ -4,14 +4,18 @@
 package tray
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/rs/zerolog"
@@ -426,6 +430,69 @@ func TestTrayFollows(t *testing.T) {
 
 	r.startWatcher(t)
 	r.waitRegistered(t, 3)
+}
+
+// TestTrayUpdateClosed covers a snapshot that reaches a tray whose connection closed, as when the
+// bus daemon stopped: the new menu and tooltip cannot be signaled, which is logged, and setting
+// the tooltip, which emits nothing itself, does not panic.
+func TestTrayUpdateClosed(t *testing.T) {
+	t.Parallel()
+
+	conn := sessionbustest.Dial(t, sessionbustest.Start(t))
+	first := playingState(playback.StatusPlaying)
+
+	var buf bytes.Buffer
+
+	log := zerolog.New(&buf).Level(zerolog.DebugLevel)
+	ctrl := &fakeCtrl{latest: first, subs: map[chan playback.State]struct{}{}, calls: nil, mu: sync.Mutex{}}
+
+	icon, err := newTray(t.Context(), conn, ctrl, &fakeApp{calls: nil, mu: sync.Mutex{}}, &log, &first)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
+
+	paused := playingState(playback.StatusPaused)
+
+	assert.NotPanics(t, func() { icon.update(&paused) })
+	assert.Contains(t, buf.String(), "could not signal the tray")
+}
+
+// TestTrayLostBus covers a connection that closes under the tray, as when the bus daemon stops:
+// serve returns an error, so that its supervisor connects again.
+func TestTrayLostBus(t *testing.T) {
+	t.Parallel()
+
+	address := sessionbustest.Start(t)
+	conn := sessionbustest.Dial(t, address)
+	client := sessionbustest.Dial(t, address)
+	first := playingState(playback.StatusPlaying)
+	log := zerolog.Nop()
+	ctrl := &fakeCtrl{latest: first, subs: map[chan playback.State]struct{}{}, calls: nil, mu: sync.Mutex{}}
+	icon := New(ctrl, &fakeApp{calls: nil, mu: sync.Mutex{}}, &log)
+	states := make(chan playback.State, 1)
+	done := make(chan error, 1)
+
+	states <- first
+
+	go func() { done <- icon.serve(t.Context(), conn, states) }()
+
+	name := "org.kde.StatusNotifierItem-" + strconv.Itoa(os.Getpid()) + "-1"
+
+	require.Eventually(t, func() bool {
+		var has bool
+
+		err := client.BusObject().Call("org.freedesktop.DBus.NameHasOwner", 0, name).Store(&has)
+
+		return err == nil && has
+	}, waitTimeout, 5*time.Millisecond, "the item shows")
+
+	require.NoError(t, conn.Close())
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, sessionbus.ErrLost)
+	case <-time.After(waitTimeout):
+		require.FailNow(t, "the tray went on without its bus")
+	}
 }
 
 // TestWireSignatures covers the D-Bus signatures of the item's and the menu's structs, which

@@ -122,7 +122,11 @@ func (i *Icon) serve(ctx context.Context, conn *dbus.Conn, states <-chan playbac
 	defer icon.hide()
 
 	icon.show(ctx)
-	icon.loop(ctx, states, owners)
+
+	err = icon.loop(ctx, states, owners)
+	if err != nil {
+		return fmt.Errorf("tray icon: %w", err)
+	}
 
 	return nil
 }
@@ -267,21 +271,28 @@ func (t *tray) layout() (uint32, []menuItem) {
 	return t.revision, t.items
 }
 
-// loop follows the snapshots and the tray's owner until the subscription ends or ctx is
-// canceled.
+// loop follows the snapshots and the tray's owner until the subscription or the connection ends,
+// or ctx is canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the loop.
 //   - states: the snapshots.
 //   - owners: the changes of the tray's owner.
-func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-chan *dbus.Signal) {
+//
+// Returns:
+//   - error: [sessionbus.ErrLost] when the connection closed first.
+func (t *tray) loop(ctx context.Context, states <-chan playback.State, owners <-chan *dbus.Signal) error {
+	lost := t.conn.Context().Done()
+
 	for {
 		select {
 		case <-ctx.Done():
-			return
+			return nil
+		case <-lost:
+			return sessionbus.ErrLost
 		case st, ok := <-states:
 			if !ok {
-				return
+				return nil
 			}
 
 			t.update(&st)
