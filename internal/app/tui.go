@@ -55,7 +55,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.links, Poll: 0,
 			Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 		}),
-		SoundCloud: soundcloud.NewManager(keep.accounts, soundcloud.ListenAddress),
+		SoundCloud: soundcloud.NewManager(keep.accounts, soundcloud.ListenAddress, over.SoundCloud),
 		Secrets:    keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
 		FFmpeg: devices.FFmpeg, Settings: sess.Settings, Output: devices.Output,
 		Playlists: keep.playlists.Library, Favorites: keep.favorites.Library, History: keep.history.Log,

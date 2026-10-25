@@ -39,14 +39,14 @@ func editSoundCloud(
 		return "", err
 	}
 
-	link, err := soundcloud.StartAgain(ctx, opts.HTTP, store, acct)
+	link, err := soundcloud.StartAgain(ctx, opts.HTTP, opts.Overrides.SoundCloud, store, acct)
 	if err != nil {
 		id, secret, askErr := askClient(ctx, opts)
 		if askErr != nil {
 			return "", askErr
 		}
 
-		link, err = soundcloud.Start(ctx, opts.HTTP, id, secret)
+		link, err = soundcloud.Start(ctx, opts.HTTP, opts.Overrides.SoundCloud, id, secret)
 		if err != nil {
 			return "", fmt.Errorf("sign in to SoundCloud: %w", err)
 		}

@@ -86,14 +86,16 @@ var _ oauth.Keeper = (*memoryKeeper)(nil)
 // Parameters:
 //   - ctx: bounds binding the address.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+//     fake, or "" for SoundCloud.
 //   - id: the client ID.
 //   - secret: the client secret.
 //
 // Returns:
 //   - *Link: the sign-in, whose link the user opens, and which the caller closes.
 //   - error: [ErrNoClient].
-func Start(ctx context.Context, client *http.Client, id, secret secrets.Secret) (*Link, error) {
-	return StartAt(ctx, client, id, secret, ListenAddress)
+func Start(ctx context.Context, client *http.Client, base string, id, secret secrets.Secret) (*Link, error) {
+	return StartAt(ctx, client, base, id, secret, ListenAddress)
 }
 
 // StartAt starts a sign-in as [Start] does, listening on another loopback address, such as
@@ -102,6 +104,8 @@ func Start(ctx context.Context, client *http.Client, id, secret secrets.Secret) 
 // Parameters:
 //   - ctx: bounds binding the address.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+//     fake, or "" for SoundCloud.
 //   - id: the client ID.
 //   - secret: the client secret.
 //   - listen: the loopback address to listen on.
@@ -109,7 +113,9 @@ func Start(ctx context.Context, client *http.Client, id, secret secrets.Secret) 
 // Returns:
 //   - *Link: the sign-in, which the caller closes.
 //   - error: [ErrNoClient].
-func StartAt(ctx context.Context, client *http.Client, id, secret secrets.Secret, listen string) (*Link, error) {
+func StartAt(
+	ctx context.Context, client *http.Client, base string, id, secret secrets.Secret, listen string,
+) (*Link, error) {
 	id, secret = secrets.New(strings.TrimSpace(id.Reveal())), secrets.New(strings.TrimSpace(secret.Reveal()))
 	if id.Empty() || secret.Empty() {
 		return nil, ErrNoClient
@@ -131,9 +137,9 @@ func StartAt(ctx context.Context, client *http.Client, id, secret secrets.Secret
 		link.redirect = link.listener.Redirect()
 	}
 
-	endpoints, base := addresses()
+	endpoints, api := addresses(base)
 
-	link.base = base
+	link.base = api
 	link.app = oauth.NewClient(client, endpoints, id, secret, link.redirect.String())
 
 	return link, nil

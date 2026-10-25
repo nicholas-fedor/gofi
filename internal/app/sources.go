@@ -89,7 +89,7 @@ func registerSources(
 		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
 		Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 	}, log)
-	tracks := soundcloud.Register(ctx, sess.Store, registry, creds, client, log)
+	tracks := soundcloud.Register(ctx, sess.Store, registry, creds, client, over.SoundCloud, log)
 	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
 		Creds: creds, OpenNow: sess.SecretsOnTerminal, OpenLater: sess.SecretsWithoutPrompt, HTTP: client,
 	}, log)

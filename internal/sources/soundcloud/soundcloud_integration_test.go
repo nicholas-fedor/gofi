@@ -39,7 +39,7 @@ func TestNoSecretsLeak(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	link, err := soundcloud.StartAt(ctx, fake.Client(), secrets.New(soundcloudtest.ClientID),
+	link, err := soundcloud.StartAt(ctx, fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
 	require.NoError(t, err)
 
@@ -70,7 +70,7 @@ func TestNoSecretsLeak(t *testing.T) {
 	handed = append(handed, fmt.Sprint(found))
 	assert.Len(t, creds.Items(), 3, "the client ID, the client secret and the refresh token")
 
-	src, err := soundcloud.Connect(ctx, creds, &acct, fake.Client())
+	src, err := soundcloud.Connect(ctx, creds, &acct, fake.Client(), "")
 	require.NoError(t, err)
 
 	lists, err := src.Playlists(ctx, sources.ListQuery{Offset: 0, Limit: 50})

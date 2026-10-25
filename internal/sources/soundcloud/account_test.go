@@ -24,17 +24,17 @@ func TestConnect(t *testing.T) {
 	fake := soundcloudtest.New(t, nil)
 	acct := testAccount()
 
-	src, err := Connect(t.Context(), signedIn(t, fake), &acct, fake.Client())
+	src, err := Connect(t.Context(), signedIn(t, fake), &acct, fake.Client(), "")
 	require.NoError(t, err)
 	assert.Equal(t, "soundcloud:7", src.key)
 	assert.Empty(t, fake.Calls())
 	assert.Zero(t, fake.Refreshes())
 
-	_, err = Connect(t.Context(), secretstest.NewMemory(), &acct, fake.Client())
+	_, err = Connect(t.Context(), secretstest.NewMemory(), &acct, fake.Client(), "")
 	require.ErrorIs(t, err, sources.ErrSignIn)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 
-	_, err = Connect(t.Context(), nil, &acct, fake.Client())
+	_, err = Connect(t.Context(), nil, &acct, fake.Client(), "")
 	require.ErrorIs(t, err, secrets.ErrUnavailable)
 }
 

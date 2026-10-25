@@ -51,7 +51,7 @@ func addSoundCloud(
 		return err
 	}
 
-	link, err := soundcloud.StartAt(ctx, opts.HTTP, id, secret, listenOf(login))
+	link, err := soundcloud.StartAt(ctx, opts.HTTP, opts.Overrides.SoundCloud, id, secret, listenOf(login))
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}

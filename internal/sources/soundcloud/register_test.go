@@ -51,7 +51,7 @@ func TestRegister(t *testing.T) {
 	log := zerolog.Nop()
 	registry := sources.NewRegistry()
 
-	conns := Register(ctx, db, registry, creds, fake.Client(), &log)
+	conns := Register(ctx, db, registry, creds, fake.Client(), "", &log)
 	require.Len(t, conns, 1, "the YouTube source is left out")
 
 	conn := conns[0]
@@ -65,7 +65,7 @@ func TestRegister(t *testing.T) {
 	_, err = registry.Open(ctx, &playback.Item{Source: added.Key(), Ref: ""})
 	require.NotErrorIs(t, err, sources.ErrUnknownSource)
 
-	down := Register(ctx, db, sources.NewRegistry(), nil, fake.Client(), &log)
+	down := Register(ctx, db, sources.NewRegistry(), nil, fake.Client(), "", &log)
 	require.Len(t, down, 1)
 	assert.Nil(t, down[0].Source)
 	assert.Equal(t, accounts.StatusSignIn, accounts.StatusOf(down[0].Err))
@@ -83,6 +83,6 @@ func TestRegisterListFails(t *testing.T) {
 
 	log := zerolog.New(&logged)
 
-	assert.Empty(t, Register(t.Context(), db, sources.NewRegistry(), nil, nil, &log))
+	assert.Empty(t, Register(t.Context(), db, sources.NewRegistry(), nil, nil, "", &log))
 	assert.Contains(t, logged.String(), "SoundCloud is off")
 }

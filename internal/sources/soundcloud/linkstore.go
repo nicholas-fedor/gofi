@@ -21,13 +21,17 @@ import (
 // Parameters:
 //   - ctx: bounds the reads and binding the address.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+//     fake, or "" for SoundCloud.
 //   - creds: the secrets store with the account's app.
 //   - acct: the account.
 //
 // Returns:
 //   - *Link: the sign-in, which the caller closes.
 //   - error: [secrets.ErrNotFound] for an app the store does not hold, or as [StartAt] returns.
-func StartAgain(ctx context.Context, client *http.Client, creds secrets.Store, acct *accounts.Account) (*Link, error) {
+func StartAgain(
+	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
+) (*Link, error) {
 	id, err := creds.Get(ctx, secrets.Item(acct.ID, FieldClientID))
 	if err != nil {
 		return nil, fmt.Errorf("read the app of %s: %w", acct.Name, err)
@@ -45,7 +49,7 @@ func StartAgain(ctx context.Context, client *http.Client, creds secrets.Store, a
 		listen = redirect.Host
 	}
 
-	return StartAt(ctx, client, id, secret, listen)
+	return StartAt(ctx, client, base, id, secret, listen)
 }
 
 // Add records a SoundCloud source of the approved account. The client ID, the client secret and

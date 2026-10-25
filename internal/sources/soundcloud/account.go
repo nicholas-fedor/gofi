@@ -53,12 +53,16 @@ var _ oauth.Keeper = storeKeeper{creds: nil, item: ""}
 //   - creds: the secrets store, which also keeps the refresh tokens renewals give.
 //   - acct: the SoundCloud account.
 //   - client: the HTTP client, usually [httpx.NewClient].
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+//     fake, or "" for SoundCloud.
 //
 // Returns:
 //   - *Source: the source.
 //   - error: [secrets.ErrUnavailable] for a nil store, or the credential read's failure, which
 //     matches [sources.ErrSignIn] when signing in again fixes it, such as a missing credential.
-func Connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client) (*Source, error) {
+func Connect(
+	ctx context.Context, creds secrets.Store, acct *accounts.Account, client *http.Client, base string,
+) (*Source, error) {
 	if creds == nil {
 		return nil, fmt.Errorf("connect %s: read the SoundCloud sign-in: %w", acct.Name, secrets.ErrUnavailable)
 	}
@@ -74,12 +78,12 @@ func Connect(ctx context.Context, creds secrets.Store, acct *accounts.Account, c
 		values[field] = value
 	}
 
-	endpoints, base := addresses()
+	endpoints, api := addresses(base)
 	app := oauth.NewClient(client, endpoints, values[FieldClientID], values[FieldClientSecret], redirectOf(acct))
 	keeper := storeKeeper{creds: creds, item: secrets.Item(acct.ID, FieldRefreshToken)}
 	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
 
-	return newSource(client, app.Session(keeper, token), base, acct.Key())
+	return newSource(client, app.Session(keeper, token), api, acct.Key())
 }
 
 // Keep stores the refresh token that replaced the one a renewal spent.

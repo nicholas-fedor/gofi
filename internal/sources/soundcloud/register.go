@@ -37,15 +37,18 @@ type Connection struct {
 //   - acct: the account.
 //   - creds: the secrets store, or nil when none was opened.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+//     fake, or "" for SoundCloud.
 //   - registrar: receives the source.
 //
 // Returns:
 //   - Connection: the account's connection, whose Err says why its source could not be built,
 //     such as a sign-in the store does not hold. Nothing registers then.
 func Enlist(
-	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client, registrar accounts.Registrar,
+	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client, base string,
+	registrar accounts.Registrar,
 ) Connection {
-	src, err := Connect(ctx, creds, acct, client)
+	src, err := Connect(ctx, creds, acct, client, base)
 	if err != nil {
 		return Connection{Source: nil, Err: err, Acct: *acct}
 	}
@@ -65,13 +68,15 @@ func Enlist(
 //   - registrar: receives the sources.
 //   - creds: the secrets store startup opened, or nil.
 //   - client: the HTTP client.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+//     fake, or "" for SoundCloud.
 //   - log: the logger for an account list that cannot be read.
 //
 // Returns:
 //   - []Connection: the SoundCloud accounts' connections, in the order of the accounts.
 func Register(
 	ctx context.Context, db *store.Store, registrar accounts.Registrar, creds secrets.Store, client *http.Client,
-	log *zerolog.Logger,
+	base string, log *zerolog.Logger,
 ) []Connection {
 	all, err := accounts.List(ctx, db)
 	if err != nil {
@@ -84,7 +89,7 @@ func Register(
 
 	conns := make([]Connection, 0, len(all))
 	for i := range all {
-		conns = append(conns, Enlist(ctx, &all[i], creds, client, registrar))
+		conns = append(conns, Enlist(ctx, &all[i], creds, client, base, registrar))
 	}
 
 	return conns

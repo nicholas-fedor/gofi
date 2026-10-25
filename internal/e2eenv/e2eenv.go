@@ -17,6 +17,9 @@ type Overrides struct {
 	// Google is the base URL of a fake Google, which serves the sign-in and the YouTube Data API
 	// on Google's paths.
 	Google string
+	// SoundCloud is the base URL of a fake SoundCloud, which serves the sign-in, the API and the
+	// streams on SoundCloud's paths.
+	SoundCloud string
 	// LoopbackMedia lets YouTube fetch media over plain http from the loopback address, where
 	// the tests' fake media server listens. Only the e2e build sets it, always.
 	LoopbackMedia bool
@@ -34,4 +37,6 @@ const (
 	RadioBrowserEnv = "GOFI_E2E_RADIO_BROWSER"
 	// GoogleEnv names the base URL of a fake Google.
 	GoogleEnv = "GOFI_E2E_GOOGLE"
+	// SoundCloudEnv names the base URL of a fake SoundCloud.
+	SoundCloudEnv = "GOFI_E2E_SOUNDCLOUD"
 )

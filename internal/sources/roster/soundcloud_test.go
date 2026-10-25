@@ -45,7 +45,7 @@ func TestSoundCloudSource(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	list := soundcloudSources(soundcloud.Register(ctx, db, sources.NewRegistry(), creds, fake.Client(), &log))
+	list := soundcloudSources(soundcloud.Register(ctx, db, sources.NewRegistry(), creds, fake.Client(), "", &log))
 	require.Len(t, list, 1)
 
 	src := list[0]
@@ -85,7 +85,7 @@ func TestSoundCloudAdmin(t *testing.T) {
 		Registry: sources.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
 		HTTP: fake.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
 	})
-	admin := SoundCloudAdmin{SoundCloudManager: soundcloud.NewManager(accts, "127.0.0.1:0")}
+	admin := SoundCloudAdmin{SoundCloudManager: soundcloud.NewManager(accts, "127.0.0.1:0", "")}
 
 	link, err := admin.StartSoundCloud(ctx, secrets.New(soundcloudtest.ClientID), secrets.New(soundcloudtest.ClientSecret))
 	require.NoError(t, err)

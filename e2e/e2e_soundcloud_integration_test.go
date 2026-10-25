@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
 )
@@ -27,7 +28,7 @@ func TestSoundCloud(t *testing.T) {
 	t.Parallel()
 
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Direct: true})
-	env := []string{soundcloud.BaseEnv + "=" + fake.URL()}
+	env := []string{e2eenv.SoundCloudEnv + "=" + fake.URL()}
 
 	var added string
 
@@ -87,7 +88,7 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	t.Parallel()
 
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Direct: true})
-	tui := startSecrets(t, soundcloud.BaseEnv+"="+fake.URL())
+	tui := startSecrets(t, e2eenv.SoundCloudEnv+"="+fake.URL())
 
 	tui.Press(e2e.ViewSources, "n")
 	tui.WaitFor(t, "│ SoundCloud ", screenTimeout)

@@ -41,7 +41,7 @@ func TestLinkAdd(t *testing.T) {
 	_, err = link.Add(t.Context(), db, creds, "Other")
 	require.ErrorIs(t, err, ErrNotApproved, "the link forgets the refresh token once stored")
 
-	src, err := Connect(t.Context(), creds, &added, fake.Client())
+	src, err := Connect(t.Context(), creds, &added, fake.Client(), "")
 	require.NoError(t, err)
 
 	summary, err := src.Summary(t.Context())
@@ -66,7 +66,7 @@ func TestLinkRelink(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, first.Close())
 
-	again, err := StartAgain(t.Context(), fake.Client(), creds, &added)
+	again, err := StartAgain(t.Context(), fake.Client(), "", creds, &added)
 	require.NoError(t, err)
 
 	t.Cleanup(func() { _ = again.Close() })
@@ -79,7 +79,7 @@ func TestLinkRelink(t *testing.T) {
 	assert.Equal(t, added.ID, relinked.ID)
 	assert.Equal(t, fake.Refresh(), storedRefreshOf(t, creds, &relinked))
 
-	_, err = StartAgain(t.Context(), fake.Client(), secretstest.NewMemory(), &added)
+	_, err = StartAgain(t.Context(), fake.Client(), "", secretstest.NewMemory(), &added)
 	require.ErrorIs(t, err, secrets.ErrNotFound)
 }
 

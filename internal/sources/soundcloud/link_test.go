@@ -30,7 +30,7 @@ import (
 func startLink(t *testing.T, fake *soundcloudtest.Fake) *Link {
 	t.Helper()
 
-	link, err := StartAt(t.Context(), fake.Client(), secrets.New(soundcloudtest.ClientID),
+	link, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
 	require.NoError(t, err)
 
@@ -138,7 +138,7 @@ func TestLinkPasteAlone(t *testing.T) {
 	held := startLink(t, fake)
 	address := mustURL(t, held.Redirect()).Host
 
-	link, err := StartAt(t.Context(), fake.Client(), secrets.New(soundcloudtest.ClientID),
+	link, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), address)
 	require.NoError(t, err)
 
@@ -159,7 +159,7 @@ func TestLinkPasteAlone(t *testing.T) {
 func TestLinkRefusals(t *testing.T) {
 	t.Parallel()
 
-	_, err := Start(t.Context(), http.DefaultClient, secrets.New(" "), secrets.New("secret"))
+	_, err := Start(t.Context(), http.DefaultClient, "", secrets.New(" "), secrets.New("secret"))
 	require.ErrorIs(t, err, ErrNoClient)
 
 	fake := soundcloudtest.New(t, &soundcloudtest.Options{Deny: true})
@@ -173,7 +173,7 @@ func TestLinkRefusals(t *testing.T) {
 	_, err = link.Relink(t.Context(), openDB(t), secretstest.NewMemory(), new(testAccount()))
 	require.ErrorIs(t, err, ErrNotApproved)
 
-	alone, err := StartAt(t.Context(), fake.Client(), secrets.New(soundcloudtest.ClientID),
+	alone, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
 		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
 	require.NoError(t, err)
 	require.NoError(t, alone.Close())

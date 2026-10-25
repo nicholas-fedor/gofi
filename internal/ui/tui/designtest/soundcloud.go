@@ -218,7 +218,7 @@ func (f *SoundCloud[S]) start(ctx context.Context, id, secret secrets.Secret) (*
 		return nil, f.StartErr
 	}
 
-	link, err := soundcloud.StartAt(ctx, f.Fake.Client(), id, secret, f.Listen)
+	link, err := soundcloud.StartAt(ctx, f.Fake.Client(), "", id, secret, f.Listen)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The fake hands back the start's failure, as the manager does.
 	}

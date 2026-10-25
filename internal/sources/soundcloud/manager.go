@@ -18,6 +18,8 @@ type Manager struct {
 	// listen is the loopback address a new sign-in listens on for the browser, such as
 	// [ListenAddress].
 	listen string
+	// base is the base URL of a server with SoundCloud's paths, or "" for SoundCloud.
+	base string
 }
 
 // NewManager returns the manager of the SoundCloud sources.
@@ -25,11 +27,13 @@ type Manager struct {
 // Parameters:
 //   - accts: the manager of the running gofi's sources.
 //   - listen: the loopback address a new sign-in listens on for the browser.
+//   - base: the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+//     fake, or "" for SoundCloud.
 //
 // Returns:
 //   - *Manager: the manager.
-func NewManager(accts *accounts.Manager, listen string) *Manager {
-	return &Manager{accounts: accts, listen: listen}
+func NewManager(accts *accounts.Manager, listen, base string) *Manager {
+	return &Manager{accounts: accts, listen: listen, base: base}
 }
 
 // AddSoundCloud waits for the user to approve the SoundCloud sign-in, in the browser or by the
@@ -69,7 +73,7 @@ func (m *Manager) AddSoundCloud(ctx context.Context, link *Link) (Connection, er
 		return Connection{}, err
 	}
 
-	return Enlist(ctx, &added, creds, m.accounts.Client(), m.accounts), nil
+	return Enlist(ctx, &added, creds, m.accounts.Client(), m.base, m.accounts), nil
 }
 
 // RelinkSoundCloud waits for the user to approve the SoundCloud sign-in, then keeps the new
@@ -110,7 +114,7 @@ func (m *Manager) RelinkSoundCloud(ctx context.Context, key string, link *Link) 
 		return Connection{}, err
 	}
 
-	return Enlist(ctx, &stored, creds, m.accounts.Client(), m.accounts), nil
+	return Enlist(ctx, &stored, creds, m.accounts.Client(), m.base, m.accounts), nil
 }
 
 // RenameSoundCloud gives the source with key a new name, once the name is free. Its sign-in and
@@ -147,7 +151,7 @@ func (m *Manager) StartSoundCloud(ctx context.Context, id, secret secrets.Secret
 		return nil, err
 	}
 
-	return StartAt(ctx, m.accounts.Client(), id, secret, m.listen)
+	return StartAt(ctx, m.accounts.Client(), m.base, id, secret, m.listen)
 }
 
 // StartSoundCloudAgain starts a new SoundCloud sign-in for the source with key, with the app the
@@ -171,5 +175,5 @@ func (m *Manager) StartSoundCloudAgain(ctx context.Context, key string) (*Link, 
 		return nil, err
 	}
 
-	return StartAgain(ctx, m.accounts.Client(), creds, &acct)
+	return StartAgain(ctx, m.accounts.Client(), m.base, creds, &acct)
 }

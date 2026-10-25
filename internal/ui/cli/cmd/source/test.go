@@ -250,7 +250,7 @@ func testSoundCloud(ctx context.Context, out io.Writer, acct *accounts.Account, 
 		return err
 	}
 
-	src, err := soundcloud.Connect(ctx, store, acct, opts.HTTP)
+	src, err := soundcloud.Connect(ctx, store, acct, opts.HTTP, opts.Overrides.SoundCloud)
 	if err == nil {
 		var summary soundcloud.Summary
 
