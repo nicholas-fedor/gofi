@@ -11,7 +11,8 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/notify/mocks"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
 
 // TestRunOther covers the systems without desktop notifications, where Run returns at once and
@@ -21,7 +22,7 @@ func TestRunOther(t *testing.T) {
 
 	log := zerolog.Nop()
 
-	require.NoError(t, Run(t.Context(), mocks.NewMockSubscriber(t), mocks.NewMockSettingReader(t), &log))
+	require.NoError(t, New(mocks.NewMockReader(t), &log).Run(t.Context(), make(chan playback.State)))
 
 	_, err := Probe(t.Context())
 	require.ErrorIs(t, err, ErrUnsupported)

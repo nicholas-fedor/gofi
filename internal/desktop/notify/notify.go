@@ -4,22 +4,21 @@
 package notify
 
 import (
-	"context"
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// Subscriber streams playback snapshots.
-type Subscriber interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
-}
-
-// SettingReader reads boolean settings.
-type SettingReader interface {
-	// Bool returns the value of the boolean setting key.
-	Bool(ctx context.Context, key string) (bool, error)
+// Notifier shows a desktop notification for each new track, while the notifications.enabled
+// setting is on.
+type Notifier struct {
+	// cfg holds the notifications.enabled setting, read before each notification.
+	cfg settings.Reader
+	// log receives the failures to show a notification.
+	log *zerolog.Logger
 }
 
 var (
@@ -28,3 +27,26 @@ var (
 	// ErrUnsupported is returned by [Probe] on systems without desktop notifications.
 	ErrUnsupported = errors.New("desktop notifications are not supported on this system")
 )
+
+// The notifications follow playback.
+var _ followers.Follower = (*Notifier)(nil)
+
+// New returns a Notifier.
+//
+// Parameters:
+//   - cfg: holds the notifications.enabled setting, read before each notification.
+//   - log: receives the failures to show a notification.
+//
+// Returns:
+//   - *Notifier: the notifier, which [followers.Supervise] runs.
+func New(cfg settings.Reader, log *zerolog.Logger) *Notifier {
+	return &Notifier{cfg: cfg, log: log}
+}
+
+// Name names the notifications in the log.
+//
+// Returns:
+//   - string: notifications.
+func (n *Notifier) Name() string {
+	return "notifications"
+}

@@ -8,20 +8,18 @@ package notify
 import (
 	"context"
 
-	"github.com/rs/zerolog"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Run returns at once, because desktop notifications are a Linux desktop service.
 //
 // Parameters:
 //   - _: the context, unused.
-//   - _: the controller, unused.
-//   - _: the settings, unused.
-//   - _: the logger, unused.
+//   - _: the snapshots, unused.
 //
 // Returns:
 //   - error: always nil.
-func Run(context.Context, Subscriber, SettingReader, *zerolog.Logger) error {
+func (n *Notifier) Run(context.Context, <-chan playback.State) error {
 	return nil
 }
 

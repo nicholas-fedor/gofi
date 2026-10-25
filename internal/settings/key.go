@@ -53,6 +53,8 @@ var (
 	ReplayGainFallback = Key[float64]{name: ReplayGainFallbackKey}
 	// Autostart is whether gofi starts in the background at login, as its systemd user service.
 	Autostart = Key[bool]{name: AutostartKey}
+	// Notifications is whether gofi shows a desktop notification for each new track.
+	Notifications = Key[bool]{name: NotificationsKey}
 )
 
 // Name returns the setting's key.

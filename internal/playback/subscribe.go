@@ -8,6 +8,16 @@ import (
 	"slices"
 )
 
+// Subscriber streams playback snapshots, as [Controller.Subscribe] does.
+type Subscriber interface {
+	// Subscribe delivers the latest snapshot, the current one first, until ctx is canceled,
+	// then closes the channel.
+	Subscribe(ctx context.Context) (<-chan State, error)
+}
+
+// The controller is what its followers subscribe to.
+var _ Subscriber = (*Controller)(nil)
+
 // Subscribe returns a channel that always holds the latest snapshot. Intermediate snapshots are
 // dropped for slow readers. The channel is closed after ctx is canceled or the controller stops.
 func (c *Controller) Subscribe(ctx context.Context) (<-chan State, error) {

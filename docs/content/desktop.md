@@ -150,4 +150,4 @@ gofi config set notifications.enabled false
 
 ## Without a session bus
 
-gofi finds the session bus through `DBUS_SESSION_BUS_ADDRESS`, or `$XDG_RUNTIME_DIR/bus`, and never starts one. Without it, as over a plain SSH login or on a console, media controls and notifications are off, gofi logs `desktop integration is off`, and playback is unaffected. The [remote control commands](/remote-control/) work without a bus.
+gofi finds the session bus through `DBUS_SESSION_BUS_ADDRESS`, or `$XDG_RUNTIME_DIR/bus`, and never starts one. Without it, as over a plain SSH login or on a console, media controls and notifications are off, gofi logs `integration is off`, and playback is unaffected. The [remote control commands](/remote-control/) work without a bus.

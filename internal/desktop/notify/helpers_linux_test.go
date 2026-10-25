@@ -10,17 +10,21 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
 
 // notification is one Notify call the fake service received.
@@ -281,4 +285,37 @@ func queue(status playback.Status, current uint64) *playback.State {
 		Err: nil, StreamTitle: "", Queue: entries, Stream: media.Live{}, Version: 1, Current: current,
 		Position: 0, Duration: time.Minute, Volume: 1, Status: status, Repeat: playback.RepeatOff, Shuffle: false,
 	}
+}
+
+// enabled returns the notifications.enabled setting with a value.
+//
+// Parameters:
+//   - t: the test.
+//   - on: the value.
+//
+// Returns:
+//   - settings.Value: the setting.
+func enabled(t *testing.T, on bool) settings.Value {
+	t.Helper()
+
+	def, err := settings.Builtin().Lookup(settings.NotificationsKey)
+	require.NoError(t, err)
+
+	return settings.Value{Text: strconv.FormatBool(on), Def: def, Default: false}
+}
+
+// notificationsOn returns settings with notifications on.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *mocks.MockReader: the settings.
+func notificationsOn(t *testing.T) *mocks.MockReader {
+	t.Helper()
+
+	cfg := mocks.NewMockReader(t)
+	cfg.EXPECT().Get(mock.Anything, settings.NotificationsKey).Return(enabled(t, true), nil).Maybe()
+
+	return cfg
 }

@@ -38,7 +38,7 @@ type watcher struct {
 	// out shows the notifications.
 	out sender
 	// cfg holds the setting that turns notifications on and off.
-	cfg SettingReader
+	cfg settings.Reader
 	// log receives the failures.
 	log *zerolog.Logger
 	// shown is the track last shown, or the one on when the watch began.
@@ -63,7 +63,7 @@ const (
 //
 // Returns:
 //   - *watcher: the watcher.
-func newWatcher(out sender, cfg SettingReader, log *zerolog.Logger) *watcher {
+func newWatcher(out sender, cfg settings.Reader, log *zerolog.Logger) *watcher {
 	return &watcher{sentAt: time.Time{}, out: out, cfg: cfg, log: log, shown: track{title: "", id: 0}, failed: false}
 }
 
@@ -97,7 +97,7 @@ func (w *watcher) offer(ctx context.Context, st *playback.State) <-chan time.Tim
 func (w *watcher) show(ctx context.Context, st *playback.State) {
 	w.shown = trackOf(st)
 
-	on, err := w.cfg.Bool(ctx, settings.NotificationsKey)
+	on, err := settings.Get(ctx, w.cfg, settings.Notifications)
 	if err != nil {
 		w.log.Debug().Err(err).Msg("could not read whether notifications are on")
 

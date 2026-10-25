@@ -19,10 +19,10 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/desktop/notify/mocks"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
 
 // watching runs a watcher in the test's bubble, with notifications on unless cfg says otherwise.
@@ -37,14 +37,12 @@ import (
 //   - chan playback.State: the subscription, which the test fills and closes.
 //   - chan struct{}: closed when the watch returns.
 func watching(
-	t *testing.T, out sender, cfg SettingReader, log *zerolog.Logger,
+	t *testing.T, out sender, cfg settings.Reader, log *zerolog.Logger,
 ) (chan playback.State, chan struct{}) {
 	t.Helper()
 
 	if cfg == nil {
-		on := mocks.NewMockSettingReader(t)
-		on.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(true, nil).Maybe()
-		cfg = on
+		cfg = notificationsOn(t)
 	}
 
 	states, done := make(chan playback.State), make(chan struct{})
@@ -209,10 +207,11 @@ func TestWatchSetting(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		cfg := mocks.NewMockSettingReader(t)
-		cfg.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(false, nil).Once()
-		cfg.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(false, errors.New("database is locked")).Once()
-		cfg.EXPECT().Bool(mock.Anything, settings.NotificationsKey).Return(true, nil).Once()
+		cfg := mocks.NewMockReader(t)
+		cfg.EXPECT().Get(mock.Anything, settings.NotificationsKey).Return(enabled(t, false), nil).Once()
+		cfg.EXPECT().Get(mock.Anything, settings.NotificationsKey).
+			Return(settings.Value{}, errors.New("database is locked")).Once()
+		cfg.EXPECT().Get(mock.Anything, settings.NotificationsKey).Return(enabled(t, true), nil).Once()
 
 		out := &fakeSender{err: nil, list: nil}
 		states, done := watching(t, out, cfg, nopLog())
@@ -270,7 +269,7 @@ func TestWatchEnds(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		out := &fakeSender{err: nil, list: nil}
-		w := newWatcher(out, mocks.NewMockSettingReader(t), nopLog())
+		w := newWatcher(out, mocks.NewMockReader(t), nopLog())
 
 		closed := make(chan playback.State)
 		close(closed)

@@ -9,23 +9,20 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/rs/zerolog"
-
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Run shows a desktop notification for each new track until ctx is canceled.
+// Run shows a desktop notification for each new track of states until it closes or ctx is
+// canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the notifications.
-//   - ctrl: the controller to watch.
-//   - cfg: holds the notifications.enabled setting, read before each notification.
-//   - log: receives the failures to show a notification.
+//   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus, or the
-//     subscription failure.
-func Run(ctx context.Context, ctrl Subscriber, cfg SettingReader, log *zerolog.Logger) error {
+//   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus.
+func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error {
 	conn, err := sessionbus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("notifications: %w", err)
@@ -33,12 +30,7 @@ func Run(ctx context.Context, ctrl Subscriber, cfg SettingReader, log *zerolog.L
 
 	defer func() { _ = conn.Close() }()
 
-	states, err := ctrl.Subscribe(ctx)
-	if err != nil {
-		return fmt.Errorf("notifications: %w", err)
-	}
-
-	newWatcher(newDesktop(conn), cfg, log).watch(ctx, states)
+	newWatcher(newDesktop(conn), n.cfg, n.log).watch(ctx, states)
 
 	return nil
 }
