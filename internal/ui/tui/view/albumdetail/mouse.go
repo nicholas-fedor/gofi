@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // RowZone is a track row of a detail. A click selects it, a double-click plays from it, and the
@@ -89,7 +88,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		return zone.Play(s.deps.Call, s.deps.Ctrl, sources.QueueItems(s.list.Tracks)), true
+		return zone.Play(s.deps.Call, s.deps.Ctrl, playback.QueueOf(s.list.Tracks)), true
 	case AddZone:
 		return s.addAlbum(), true
 	case BackZone:

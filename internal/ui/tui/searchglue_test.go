@@ -214,7 +214,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	send(m, keyCode(tea.KeyDown))
 
 	track := []playback.Item{playback.ItemOf(designtest.SearchResults().Tracks[0])}
-	album := sources.QueueItems(navidrome.tracks)
+	album := playback.QueueOf(navidrome.tracks)
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, track, 0).Return(nil).Once(),

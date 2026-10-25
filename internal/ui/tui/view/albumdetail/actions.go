@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
 // addAlbum appends every track of the album to the queue.
@@ -22,7 +21,7 @@ func (s *State) addAlbum() tea.Cmd {
 		return nil
 	}
 
-	return s.add(sources.QueueItems(s.list.Tracks))
+	return s.add(playback.QueueOf(s.list.Tracks))
 }
 
 // addTrack appends the track under the cursor to the queue.
@@ -36,7 +35,7 @@ func (s *State) addTrack() tea.Cmd {
 
 	at := s.list.Pos.Cursor
 
-	return s.add(sources.QueueItems(s.list.Tracks)[at : at+1])
+	return s.add(playback.QueueOf(s.list.Tracks)[at : at+1])
 }
 
 // add appends items to the queue.
@@ -68,7 +67,7 @@ func (s *State) play() tea.Cmd {
 		return nil
 	}
 
-	items, start, ctrl := sources.QueueItems(s.list.Tracks), s.list.Pos.Cursor, s.deps.Ctrl
+	items, start, ctrl := playback.QueueOf(s.list.Tracks), s.list.Pos.Cursor, s.deps.Ctrl
 
 	return s.deps.Call(func(ctx context.Context) error {
 		err := ctrl.Play(ctx, items, start)

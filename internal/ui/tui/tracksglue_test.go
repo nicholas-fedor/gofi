@@ -293,7 +293,7 @@ func TestTracksAddAlbum(t *testing.T) {
 	_, cmd := m.Update(keyRune('A'))
 	assert.Nil(t, cmd, "the first track names no album")
 
-	want := sources.QueueItems(albums.tracks)
+	want := playback.QueueOf(albums.tracks)
 	require.Equal(t, 2, want[1].TrackCount)
 
 	ctrl.EXPECT().Add(mock.Anything, want).Return(nil).Once()

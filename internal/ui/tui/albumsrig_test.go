@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -202,7 +203,7 @@ func TestAlbumActions(t *testing.T) {
 		Source: sources.LocalKey, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
 		Year: 1998, Duration: designtest.MinSec(7, 11),
 	}}
-	items := sources.QueueItems(files.tracks)
+	items := playback.QueueOf(files.tracks)
 
 	drain(t, m, clickAlbums(t, m.view.albums, albumsview.RowZone{Index: 2}))
 

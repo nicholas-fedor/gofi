@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
@@ -22,7 +22,7 @@ import (
 func TestClick(t *testing.T) {
 	t.Parallel()
 
-	items := sources.QueueItems(designtest.DetailTracks())
+	items := playback.QueueOf(designtest.DetailTracks())
 	ctrl := mocks.NewMockControls(t)
 	s := loaded(t, ctrl, 15)
 
@@ -109,7 +109,7 @@ func TestScroll(t *testing.T) {
 func TestPlayZonePlay(t *testing.T) {
 	t.Parallel()
 
-	items := sources.QueueItems(designtest.DetailTracks())
+	items := playback.QueueOf(designtest.DetailTracks())
 	ctrl := mocks.NewMockControls(t)
 
 	mock.InOrder(

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/sources/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -203,7 +202,7 @@ func TestArtistsInModel(t *testing.T) {
 
 	require.Equal(t, artists.PaneTracks, m.view.artists.Focus())
 
-	ctrl.EXPECT().Play(mock.Anything, sources.QueueItems(designtest.MezzanineTracks()), 1).Return(nil).Once()
+	ctrl.EXPECT().Play(mock.Anything, playback.QueueOf(designtest.MezzanineTracks()), 1).Return(nil).Once()
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))

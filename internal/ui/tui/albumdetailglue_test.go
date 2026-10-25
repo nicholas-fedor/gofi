@@ -59,7 +59,7 @@ func TestAlbumDetailInModel(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, files := detailModel(t)
-	items := sources.QueueItems(designtest.DetailTracks())
+	items := playback.QueueOf(designtest.DetailTracks())
 
 	mock.InOrder(
 		ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),

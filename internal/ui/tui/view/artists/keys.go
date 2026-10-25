@@ -172,7 +172,7 @@ func (s *State) trackAction(key string) tea.Cmd {
 		return nil
 	}
 
-	items, ctrl, start := sources.QueueItems(s.tracks), s.deps.Ctrl, s.trackList.Cursor
+	items, ctrl, start := playback.QueueOf(s.tracks), s.deps.Ctrl, s.trackList.Cursor
 
 	switch key {
 	case keymap.Enter:

@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -20,7 +19,7 @@ import (
 // artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each
 // knowing where it sits on the album.
 func artistsMezzanineItems() []playback.Item {
-	return sources.QueueItems(designtest.MezzanineTracks())
+	return playback.QueueOf(designtest.MezzanineTracks())
 }
 
 // TestArtistsKeyClaims covers the view taking the list keys and the arrows, and leaving the

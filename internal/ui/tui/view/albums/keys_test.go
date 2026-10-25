@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -101,7 +102,7 @@ func TestKeyAdds(t *testing.T) {
 
 	ctrl := mocks.NewMockControls(t)
 	s.deps.Ctrl = ctrl
-	items := sources.QueueItems(designtest.DetailTracks())
+	items := playback.QueueOf(designtest.DetailTracks())
 
 	ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 	ctrl.EXPECT().Add(mock.Anything, items).Return(errRefused).Once()
