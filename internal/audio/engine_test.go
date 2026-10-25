@@ -96,7 +96,6 @@ func TestEnginePosition(t *testing.T) {
 	e.Enqueue(trackB)
 	pull(e, 2000)
 
-	// Positions are queried in playback order, as the controller does.
 	// tests lists buffered frame counts in playback order and the position each maps to.
 	tests := []struct {
 		want     Position
@@ -106,7 +105,7 @@ func TestEnginePosition(t *testing.T) {
 		{name: "first track", buffered: 600, want: Position{Track: trackA, Elapsed: ms(1400)}},
 		{name: "boundary", buffered: 500, want: Position{Track: trackB, Elapsed: 0}},
 		{name: "second track", buffered: 400, want: Position{Track: trackB, Elapsed: ms(100)}},
-		{name: "buffered beyond written", buffered: 5000, want: Position{Track: trackB}},
+		{name: "buffered beyond written", buffered: 5000, want: Position{Track: trackA, Elapsed: 0}},
 	}
 
 	for _, tt := range tests {
@@ -115,6 +114,25 @@ func TestEnginePosition(t *testing.T) {
 
 	pull(e, 500)
 	assert.Equal(t, Position{}, e.Position(0), "nothing is heard after the last track")
+}
+
+// TestEnginePositionStaleBuffered covers a position asked with a buffered count read before the
+// sink pulled more frames, which puts the boundary between two tracks behind it for one call: the
+// next call, with the count as it is, still finds the first track being heard.
+func TestEnginePositionStaleBuffered(t *testing.T) {
+	t.Parallel()
+
+	e := NewEngine(testRate)
+	trackA, _ := seqTrack(1, 1500, testRate)
+	trackB, _ := seqTrack(2, 700, testRate)
+
+	e.Load(trackA, 0)
+	e.Enqueue(trackB)
+	pull(e, 2000)
+
+	assert.Equal(t, Position{Track: trackA, Elapsed: ms(1400)}, e.Position(600), "the sink holds 600 frames")
+	assert.Equal(t, Position{Track: trackB, Elapsed: ms(100)}, e.Position(400), "a count read before a pull")
+	assert.Equal(t, Position{Track: trackA, Elapsed: ms(1400)}, e.Position(600), "the count as it is")
 }
 
 // TestEngineLoadReplaces covers that Load finishes the current and queued tracks, starts the

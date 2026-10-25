@@ -72,6 +72,9 @@ type Engine struct {
 	nextOffset time.Duration
 	// rate is the output's rate.
 	rate int
+	// held is the most frames the sink has said it holds, which [Engine.Position] keeps the
+	// segments of.
+	held int
 	// want is the rate the output must switch to before the current track plays, or 0.
 	want int
 	mu   sync.Mutex
@@ -130,6 +133,7 @@ func NewEngine(rate int) *Engine {
 		nextOffset: 0,
 		rate:       rate,
 		want:       0,
+		held:       0,
 		mu:         sync.Mutex{},
 		follow:     false,
 	}
@@ -173,6 +177,9 @@ func (e *Engine) Position(buffered int) Position {
 		return Position{}
 	}
 
+	e.held = max(e.held, buffered)
+	e.pruneLocked()
+
 	played := max(e.written-int64(buffered), 0)
 
 	idx := 0
@@ -183,10 +190,7 @@ func (e *Engine) Position(buffered int) Position {
 		}
 	}
 
-	// Segments before the one being heard are no longer needed.
-	e.segments = e.segments[idx:]
-
-	seg := e.segments[0]
+	seg := e.segments[idx]
 
 	if seg.track == nil {
 		return Position{}
@@ -383,4 +387,21 @@ func (t *Track) Reconnecting() bool {
 	live, ok := t.dec.Stream.(*decode.Live)
 
 	return ok && live.Reconnecting()
+}
+
+// pruneLocked drops the segments the sink can no longer be playing: those the next segment
+// started after, at least as long ago as the most frames the sink has said it holds. A count
+// read before the sink pulled more frames may put a boundary behind what is heard for one call,
+// so the segments are kept until no count could reach them. Call it with mu held.
+func (e *Engine) pruneLocked() {
+	heard := e.written - int64(e.held)
+	keep := 0
+
+	for i := 1; i < len(e.segments); i++ {
+		if e.segments[i].start <= heard {
+			keep = i
+		}
+	}
+
+	e.segments = e.segments[keep:]
 }

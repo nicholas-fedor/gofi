@@ -33,6 +33,7 @@ func NewFollowingEngine(rate int) *Engine {
 		nextOffset: 0,
 		rate:       rate,
 		want:       0,
+		held:       0,
 		mu:         sync.Mutex{},
 		follow:     true,
 	}
