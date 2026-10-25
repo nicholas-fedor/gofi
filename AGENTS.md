@@ -70,6 +70,9 @@ task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), bett
 - Commands are method calls that send on a command channel and wait for a reply.
 - State goes out as versioned, immutable snapshots. `Subscribe(ctx)` delivers the latest snapshot only (1-slot, drops stale).
 - The TUI, IPC server and integrations (MPRIS, the tray icon, the Plasma widget, scrobbling, notifications) are subscribers. They never mutate playback state directly, and no other package keeps its own copy of it.
+- Subscribers take `playback.Subscriber`. The desktop integrations implement `followers.Follower` and run under `followers.Supervise`. Each run gets its own subscription, and a failed run is retried. A setting that turns an integration on and off is its `followers.Gate`.
+- The controller opens items through its one `playback.Opener`, which `internal/playback/open` implements. Sources hand out encoded streams in `internal/media` types and never import the audio engine, `audio/decode`, `audio/output` or `audio/ffmpeg`. A live stream's titles and details reach the controller only through the stream's `media.LiveFeed`.
+- Rules that count plays measure snapshots through `playback/plays` and keep their own thresholds.
 
 ### 7. Audio Thread Rules
 
