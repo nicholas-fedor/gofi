@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 	"testing/synctest"
 
@@ -17,7 +18,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	settingsmocks "github.com/nicholas-fedor/gofi/internal/settings/mocks"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -93,7 +96,7 @@ func TestSendClicks(t *testing.T) {
 
 	close(states)
 
-	player := mocks.NewMockSubscriber(t)
+	player := playbackmocks.NewMockSubscriber(t)
 	player.EXPECT().Subscribe(mock.Anything).Return((<-chan playback.State)(states), nil).Once()
 
 	clicker := mocks.NewMockClicker(t)
@@ -135,7 +138,7 @@ func TestSendClicksWhileClicking(t *testing.T) {
 			synctest.Wait()
 		}
 
-		player := mocks.NewMockSubscriber(t)
+		player := playbackmocks.NewMockSubscriber(t)
 		player.EXPECT().Subscribe(mock.Anything).Return((<-chan playback.State)(states), nil).Once()
 
 		release := make(chan struct{})
@@ -147,10 +150,11 @@ func TestSendClicksWhileClicking(t *testing.T) {
 		}).Times(2)
 
 		log := zerolog.Nop()
+		cfg := clicksOn(t)
 		done := make(chan struct{})
 
 		go func() {
-			SendClicks(t.Context(), db, player, clicker, nil, clicksOn(t), &log)
+			SendClicks(t.Context(), db, player, clicker, nil, cfg, &log)
 			close(done)
 		}()
 
@@ -170,12 +174,12 @@ func TestSendClicksWhileClicking(t *testing.T) {
 func TestSendClicksOff(t *testing.T) {
 	t.Parallel()
 
-	tests := map[string]func(cfg *mocks.MockSettingReader){
-		"off": func(cfg *mocks.MockSettingReader) {
-			cfg.EXPECT().Bool(mock.Anything, settings.ReportClicksKey).Return(false, nil)
+	tests := map[string]func(cfg *settingsmocks.MockReader){
+		"off": func(cfg *settingsmocks.MockReader) {
+			cfg.EXPECT().Get(mock.Anything, settings.ReportClicksKey).Return(clicksSetting(t, false), nil)
 		},
-		"unreadable": func(cfg *mocks.MockSettingReader) {
-			cfg.EXPECT().Bool(mock.Anything, settings.ReportClicksKey).Return(false, errClick)
+		"unreadable": func(cfg *settingsmocks.MockReader) {
+			cfg.EXPECT().Get(mock.Anything, settings.ReportClicksKey).Return(settings.Value{}, errClick)
 		},
 	}
 
@@ -198,10 +202,10 @@ func TestSendClicksOff(t *testing.T) {
 
 			close(states)
 
-			player := mocks.NewMockSubscriber(t)
+			player := playbackmocks.NewMockSubscriber(t)
 			player.EXPECT().Subscribe(mock.Anything).Return((<-chan playback.State)(states), nil).Once()
 
-			cfg := mocks.NewMockSettingReader(t)
+			cfg := settingsmocks.NewMockReader(t)
 			setup(cfg)
 
 			log := zerolog.Nop()
@@ -216,12 +220,29 @@ func TestSendClicksOff(t *testing.T) {
 func TestSendClicksStopped(t *testing.T) {
 	t.Parallel()
 
-	player := mocks.NewMockSubscriber(t)
+	player := playbackmocks.NewMockSubscriber(t)
 	player.EXPECT().Subscribe(mock.Anything).Return(nil, errors.New("controller stopped")).Once()
 
 	log := zerolog.Nop()
 
-	SendClicks(t.Context(), openStore(t), player, mocks.NewMockClicker(t), nil, mocks.NewMockSettingReader(t), &log)
+	SendClicks(t.Context(), openStore(t), player, mocks.NewMockClicker(t), nil, settingsmocks.NewMockReader(t), &log)
+}
+
+// clicksSetting returns the radio.report_clicks setting with a value.
+//
+// Parameters:
+//   - t: the test.
+//   - on: the value.
+//
+// Returns:
+//   - settings.Value: the setting.
+func clicksSetting(t *testing.T, on bool) settings.Value {
+	t.Helper()
+
+	def, err := settings.Builtin().Lookup(settings.ReportClicksKey)
+	require.NoError(t, err)
+
+	return settings.Value{Text: strconv.FormatBool(on), Def: def, Default: false}
 }
 
 // clicksOn returns settings whose radio.report_clicks reads as on, as it does by default.
@@ -230,12 +251,12 @@ func TestSendClicksStopped(t *testing.T) {
 //   - t: the test.
 //
 // Returns:
-//   - *mocks.MockSettingReader: the settings.
-func clicksOn(t *testing.T) *mocks.MockSettingReader {
+//   - *settingsmocks.MockReader: the settings.
+func clicksOn(t *testing.T) *settingsmocks.MockReader {
 	t.Helper()
 
-	cfg := mocks.NewMockSettingReader(t)
-	cfg.EXPECT().Bool(mock.Anything, settings.ReportClicksKey).Return(true, nil)
+	cfg := settingsmocks.NewMockReader(t)
+	cfg.EXPECT().Get(mock.Anything, settings.ReportClicksKey).Return(clicksSetting(t, true), nil)
 
 	return cfg
 }

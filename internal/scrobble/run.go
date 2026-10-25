@@ -35,7 +35,7 @@ type mailbox struct {
 //
 // Returns:
 //   - error: the subscription failure.
-func Run(ctx context.Context, ctrl Subscriber, deps *Deps) error {
+func Run(ctx context.Context, ctrl playback.Subscriber, deps *Deps) error {
 	states, err := ctrl.Subscribe(ctx)
 	if err != nil {
 		return fmt.Errorf("scrobble: %w", err)

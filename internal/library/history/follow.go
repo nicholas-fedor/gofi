@@ -12,12 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Subscriber streams playback snapshots.
-type Subscriber interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
-}
-
 // Recorder keeps the plays that count.
 type Recorder interface {
 	// Record keeps a play.
@@ -31,11 +25,8 @@ type Recorder interface {
 	Record(ctx context.Context, heard *Heard) error
 }
 
-// The playback controller streams the snapshots, and the log keeps the plays.
-var (
-	_ Subscriber = (*playback.Controller)(nil)
-	_ Recorder   = (*Log)(nil)
-)
+// The log keeps the plays.
+var _ Recorder = (*Log)(nil)
 
 // Follow records the plays that count, as [counter] applies the play rule to the controller's
 // snapshots, until ctx is canceled. It only reads the snapshots, never changes playback, and
@@ -46,7 +37,7 @@ var (
 //   - sub: the playback controller.
 //   - rec: keeps the plays.
 //   - log: receives the failures.
-func Follow(ctx context.Context, sub Subscriber, rec Recorder, log *zerolog.Logger) {
+func Follow(ctx context.Context, sub playback.Subscriber, rec Recorder, log *zerolog.Logger) {
 	states, err := sub.Subscribe(ctx)
 	if err != nil {
 		if ctx.Err() == nil {

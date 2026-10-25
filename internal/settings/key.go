@@ -57,6 +57,9 @@ var (
 	Notifications = Key[bool]{name: NotificationsKey}
 	// Tray is whether gofi shows its tray icon.
 	Tray = Key[bool]{name: TrayKey}
+	// ReportClicks is whether playing a station from radio-browser.info tells it the station
+	// started.
+	ReportClicks = Key[bool]{name: ReportClicksKey}
 )
 
 // Name returns the setting's key.

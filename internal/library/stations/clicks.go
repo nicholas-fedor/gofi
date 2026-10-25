@@ -26,29 +26,12 @@ type Clicker interface {
 	Click(ctx context.Context, id string) error
 }
 
-// Subscriber streams playback snapshots.
-type Subscriber interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
-}
-
-// SettingReader reads whether the clicks are on.
-type SettingReader interface {
-	// Bool returns a boolean setting's value.
-	Bool(ctx context.Context, key string) (bool, error)
-}
-
 // clickTimeout bounds telling the directory of one start, so a slow directory does not hold up
 // the next.
 const clickTimeout = 10 * time.Second
 
-// The radio-browser.info client counts the starts, the playback controller shows them, and the
-// settings say whether they are counted.
-var (
-	_ Clicker       = (*browser.Client)(nil)
-	_ Subscriber    = (*playback.Controller)(nil)
-	_ SettingReader = (*settings.Settings)(nil)
-)
+// The radio-browser.info client counts the starts.
+var _ Clicker = (*browser.Client)(nil)
 
 // SendClicks tells radio-browser.info each time the user starts a station added from there, or
 // one played straight from it that picks remembers, as the directory asks, until ctx ends or
@@ -71,8 +54,8 @@ var (
 //   - cfg: the settings, whose radio.report_clicks says whether to tell the directory.
 //   - log: the logger for clicks that fail.
 func SendClicks(
-	ctx context.Context, db *store.Store, player Subscriber, clicker Clicker, picks *Picks, cfg SettingReader,
-	log *zerolog.Logger,
+	ctx context.Context, db *store.Store, player playback.Subscriber, clicker Clicker, picks *Picks,
+	cfg settings.Reader, log *zerolog.Logger,
 ) {
 	states, err := player.Subscribe(ctx)
 	if err != nil {
@@ -146,14 +129,14 @@ func UUIDOf(ctx context.Context, db *store.Store, rawURL string) (string, error)
 // Returns:
 //   - error: the read, lookup or click failure.
 func click(
-	ctx context.Context, db *store.Store, clicker Clicker, picks *Picks, cfg SettingReader, state *playback.State,
+	ctx context.Context, db *store.Store, clicker Clicker, picks *Picks, cfg settings.Reader, state *playback.State,
 ) error {
 	i := state.Index()
 	if i < 0 || state.Queue[i].Item.Source != sources.RadioKey {
 		return nil
 	}
 
-	on, err := cfg.Bool(ctx, settings.ReportClicksKey)
+	on, err := settings.Get(ctx, cfg, settings.ReportClicks)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", settings.ReportClicksKey, err)
 	}

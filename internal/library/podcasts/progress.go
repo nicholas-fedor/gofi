@@ -15,12 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Subscriber streams playback snapshots.
-type Subscriber interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
-}
-
 // progress follows the episode being heard and records how far it played. It keeps only what it
 // needs to save, never a copy of the playback state.
 type progress struct {
@@ -62,9 +56,6 @@ const (
 	finalTimeout = 2 * time.Second
 )
 
-// The playback controller streams the snapshots.
-var _ Subscriber = (*playback.Controller)(nil)
-
 // FollowProgress records how far each episode plays until ctx ends, so it resumes there: every
 // [ProgressInterval] while it plays, at once when it pauses, and when playback leaves it. An
 // episode heard to within 30 seconds of its end, or a tenth of a short one, or one the queue ran
@@ -76,7 +67,7 @@ var _ Subscriber = (*playback.Controller)(nil)
 //   - sub: the playback controller.
 //   - db: the database.
 //   - log: receives the failures.
-func FollowProgress(ctx context.Context, sub Subscriber, db *store.Store, log *zerolog.Logger) {
+func FollowProgress(ctx context.Context, sub playback.Subscriber, db *store.Store, log *zerolog.Logger) {
 	states, err := sub.Subscribe(ctx)
 	if err != nil {
 		if ctx.Err() == nil {

@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
@@ -41,8 +42,8 @@ var ErrLocked = errors.New("the secrets file is locked (restart gofi to enter it
 // Returns:
 //   - func(): runs the scrobbler until ctx is canceled, and logs why it stopped if it failed.
 func Start(
-	ctx context.Context, ctrl Subscriber, sess *session.Session, creds secrets.Store, connector accounts.Connector,
-	ends Endpoints, feed *Feed, log *zerolog.Logger,
+	ctx context.Context, ctrl playback.Subscriber, sess *session.Session, creds secrets.Store,
+	connector accounts.Connector, ends Endpoints, feed *Feed, log *zerolog.Logger,
 ) func() {
 	deps := &Deps{
 		Store: sess.Store, Settings: sess.Settings, Secrets: sessionSecrets(ctx, sess, creds, log),

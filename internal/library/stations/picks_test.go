@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 )
 
 // TestPicksNote covers remembering a pick in lower case, leaving out an ID that is not a UUID
@@ -73,7 +74,7 @@ func TestSendClicksPicks(t *testing.T) {
 
 	close(states)
 
-	player := mocks.NewMockSubscriber(t)
+	player := playbackmocks.NewMockSubscriber(t)
 	player.EXPECT().Subscribe(mock.Anything).Return((<-chan playback.State)(states), nil).Once()
 
 	clicker := mocks.NewMockClicker(t)

@@ -14,13 +14,7 @@ import (
 type Controller interface {
 	Player
 	Queuer
-	Subscriber
-}
-
-// Subscriber streams playback snapshots.
-type Subscriber interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
+	playback.Subscriber
 }
 
 // Player is the transport part of the playback controller.
