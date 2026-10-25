@@ -4,6 +4,7 @@
 package plex
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -138,12 +139,7 @@ func newServer(
 		return nil, fmt.Errorf("%s: %w", acct.Name, accounts.ErrMissingDetails)
 	}
 
-	tvURL := acct.Extra[ExtraTV]
-	if tvURL == "" {
-		tvURL = TVBase()
-	}
-
-	tv, err := NewTV(client, tvURL, clientID)
+	tv, err := NewTV(client, cmp.Or(acct.Extra[ExtraTV], DefaultTV), clientID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}

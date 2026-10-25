@@ -11,6 +11,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -21,7 +22,7 @@ import (
 type plexLogin struct {
 	// Server names the server to add when the account has several, or "".
 	Server string
-	// TV is plex.tv's address, or "" for [plex.TVBase].
+	// TV is plex.tv's address, or "" for [plex.DefaultTV] or the end-to-end fake's.
 	TV string
 	// Poll is how often to check for approval, or 0 for a second.
 	Poll time.Duration
@@ -108,7 +109,7 @@ func addPlex(
 func signInPlex(
 	ctx context.Context, out io.Writer, clientID string, login *plexLogin, opts *options,
 ) (*plex.Link, error) {
-	link, err := plex.StartAuth(ctx, opts.HTTP, cmp.Or(login.TV, plex.TVBase()), clientID)
+	link, err := plex.StartAuth(ctx, opts.HTTP, cmp.Or(login.TV, e2eenv.Read().PlexTV, plex.DefaultTV), clientID)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // plex errors already say what failed.
 	}

@@ -15,5 +15,6 @@ func Read() Overrides {
 	return Overrides{
 		ListenBrainz: os.Getenv(ListenBrainzEnv),
 		Lastfm:       os.Getenv(LastfmEnv),
+		PlexTV:       os.Getenv(PlexTVEnv),
 	}
 }

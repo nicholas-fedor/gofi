@@ -4,9 +4,12 @@
 package app
 
 import (
+	"cmp"
+
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex"
@@ -46,7 +49,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		Subsonic: subsonic.NewManager(keep.accounts), Jellyfin: jellyfin.NewManager(keep.accounts),
-		Plex: plex.NewManager(keep.accounts, plex.TVBase()),
+		Plex: plex.NewManager(keep.accounts, cmp.Or(e2eenv.Read().PlexTV, plex.DefaultTV)),
 		YouTube: youtube.NewManager(keep.accounts, &youtube.ManagerOptions{
 			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.links, Poll: 0,
 		}),

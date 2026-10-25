@@ -10,6 +10,8 @@ type Overrides struct {
 	ListenBrainz string
 	// Lastfm is the API root of a fake Last.fm.
 	Lastfm string
+	// PlexTV is the address of a fake plex.tv.
+	PlexTV string
 }
 
 // The variables a gofi built for the end-to-end tests reads.
@@ -18,4 +20,6 @@ const (
 	ListenBrainzEnv = "GOFI_E2E_LISTENBRAINZ_URL"
 	// LastfmEnv names the API root of a fake Last.fm.
 	LastfmEnv = "GOFI_E2E_LASTFM_URL"
+	// PlexTVEnv names the address of a fake plex.tv.
+	PlexTVEnv = "GOFI_E2E_PLEX_TV"
 )

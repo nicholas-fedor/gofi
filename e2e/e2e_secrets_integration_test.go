@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
@@ -73,7 +73,7 @@ func TestFirstRunNoKeyring(t *testing.T) {
 	server := e2e.NewJellyfin(e2e.RemoteLibrary())
 	t.Cleanup(server.Close)
 
-	tui := startFirstRun(t, []string{plex.TVEnv + "=http://127.0.0.1:1"}, nil)
+	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=http://127.0.0.1:1"}, nil)
 
 	tui.ClickText("+ Plex")
 	tui.WaitForFunc(t, "the No keyring available dialog", containsAll("╭─ No keyring available ─",
@@ -160,7 +160,7 @@ func TestFirstRunUnlocksFile(t *testing.T) {
 	fake := plextest.New(t, 0, [2]int{2, 0})
 	fake.Hold(math.MaxInt)
 
-	tui := startFirstRun(t, []string{plex.TVEnv + "=" + fake.URL()}, func(ctx context.Context, sb *e2e.Sandbox) error {
+	tui := startFirstRun(t, []string{e2eenv.PlexTVEnv + "=" + fake.URL()}, func(ctx context.Context, sb *e2e.Sandbox) error {
 		return sb.InitSecrets(ctx, passphrase)
 	})
 

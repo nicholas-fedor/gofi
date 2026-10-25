@@ -53,7 +53,7 @@ var (
 // Parameters:
 //   - ctx: bounds the call.
 //   - client: the HTTP client.
-//   - base: plex.tv's address, usually [TVBase].
+//   - base: plex.tv's address, usually [DefaultTV].
 //   - clientID: the client identifier, which names gofi among the account's devices.
 //
 // Returns:
@@ -81,7 +81,7 @@ func StartLink(ctx context.Context, client *http.Client, base, clientID string) 
 // Parameters:
 //   - ctx: bounds the call.
 //   - client: the HTTP client.
-//   - base: plex.tv's address, usually [TVBase].
+//   - base: plex.tv's address, usually [DefaultTV].
 //   - clientID: the client identifier, which names gofi among the account's devices.
 //
 // Returns:

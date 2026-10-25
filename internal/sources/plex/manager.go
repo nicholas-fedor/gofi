@@ -32,7 +32,7 @@ var ErrServerGone = errors.New("the Plex server is not on this account")
 //
 // Parameters:
 //   - accts: the manager of the running gofi's sources.
-//   - tv: plex.tv's address, such as [TVBase].
+//   - tv: plex.tv's address, such as [DefaultTV].
 //
 // Returns:
 //   - *Manager: the manager.

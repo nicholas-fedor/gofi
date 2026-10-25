@@ -22,6 +22,9 @@ func TestReadEnvironment(t *testing.T) {
 
 	t.Setenv(ListenBrainzEnv, "http://127.0.0.1:1")
 	t.Setenv(LastfmEnv, "http://127.0.0.1:2")
+	t.Setenv(PlexTVEnv, "http://127.0.0.1:3")
 
-	assert.Equal(t, Overrides{ListenBrainz: "http://127.0.0.1:1", Lastfm: "http://127.0.0.1:2"}, Read())
+	assert.Equal(t, Overrides{
+		ListenBrainz: "http://127.0.0.1:1", Lastfm: "http://127.0.0.1:2", PlexTV: "http://127.0.0.1:3",
+	}, Read())
 }

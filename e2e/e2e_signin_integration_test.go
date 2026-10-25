@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
 )
 
@@ -45,7 +45,7 @@ func TestLinkPlex(t *testing.T) {
 
 			return err
 		},
-		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{plex.TVEnv + "=" + fake.URL()},
+		Binary: binary, Passphrase: passphrase, Args: nil, Env: []string{e2eenv.PlexTVEnv + "=" + fake.URL()},
 		Width: fullWidth, Height: fullHeight, Keep: false,
 	})
 	tui.WaitFor(t, "Mezzanine", startTimeout)
