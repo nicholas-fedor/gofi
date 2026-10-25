@@ -31,7 +31,8 @@ type Feeds struct {
 	States StateSubscriber
 	// Reports are the scrobbler's reports, such as [scrobble.Feed.Reports] gives them.
 	Reports <-chan scrobble.Report
-	// Events tell the TUI of the changes made outside it, once Run attaches the program.
+	// Events tell the TUI of the changes made outside it, and keep those told before Run
+	// attaches the program until it runs.
 	Events *changes.Hub
 }
 
@@ -104,6 +105,7 @@ func runProgram(ctx context.Context, model *Model, feeds *Feeds, term *tty.Termi
 	wg.Go(func() { forwardResizes(ctx, resized, program.Send) })
 	wg.Go(func() { endOnDone(ctx, running, program.Send, kill) })
 	wg.Go(func() { sendAll(kept, program.Send) })
+	wg.Go(feeds.Events.Replay)
 
 	_, err := program.Run()
 

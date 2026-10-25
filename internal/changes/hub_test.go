@@ -4,8 +4,8 @@
 package changes
 
 import (
-	"sync"
 	"testing"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 
@@ -24,6 +24,7 @@ func TestHub(t *testing.T) {
 	var sent []Change
 
 	hub.Attach(func(c Change) { sent = append(sent, c) })
+	hub.Replay()
 
 	hub.StationsChanged()
 	hub.PlaylistsChanged()
@@ -52,22 +53,53 @@ func TestHub(t *testing.T) {
 	}, sent)
 }
 
-// TestHubWaits covers a change told before the TUI runs, which waits for the TUI to attach
-// rather than being lost.
-func TestHubWaits(t *testing.T) {
+// TestReplay covers the changes told before the TUI runs: kept rather than lost, the latest of
+// each kind and of each source's search, a scan that changed the index staying changed, handed
+// over in order by Replay ahead of a change told meanwhile, and later changes going straight to
+// the TUI.
+func TestReplay(t *testing.T) {
 	t.Parallel()
 
 	hub := NewHub()
-	sent := make(chan Change, 1)
 
-	var wg sync.WaitGroup
+	hub.StationsChanged()
+	hub.ScanProgress(10, true)
+	hub.Scanned(true)
+	hub.SearchChanged("local", false)
+	hub.SearchChanged("jellyfin:1", true)
+	hub.ScanProgress(90, true)
+	hub.Scanned(false)
+	hub.SearchChanged("local", true)
 
-	wg.Go(hub.StationsChanged)
+	var sent []Change
 
-	hub.Attach(func(c Change) { sent <- c })
-	wg.Wait()
+	hub.Attach(func(c Change) {
+		sent = append(sent, c)
+		if len(sent) == 1 {
+			hub.HistoryChanged()
+		}
+	})
+	assert.Empty(t, sent, "nothing goes out before the replay")
 
-	assert.Equal(t, change(KindStations), <-sent)
+	hub.Replay()
+	hub.FavoritesChanged()
+	hub.Replay()
+
+	progress := change(KindProgress)
+	progress.Percent, progress.Running = 90, true
+
+	scanned := change(KindScanned)
+	scanned.Changed = true
+
+	local := change(KindSearch)
+	local.Key, local.On = "local", true
+
+	server := change(KindSearch)
+	server.Key, server.On = "jellyfin:1", true
+
+	assert.Equal(t, []Change{
+		change(KindStations), progress, scanned, local, server, change(KindHistory), change(KindFavorites),
+	}, sent)
 }
 
 // TestDetachedHub covers the hub of gofi serve, which drops each change at once while no TUI is
@@ -91,4 +123,29 @@ func TestDetachedHub(t *testing.T) {
 	progress.Percent, progress.Running = 10, true
 
 	assert.Equal(t, []Change{progress}, sent)
+}
+
+// TestTellNeverWaits covers a change told before any TUI attaches, as the folder watcher's first
+// report is: the call returns at once, so a TUI that never starts leaves no producer waiting.
+func TestTellNeverWaits(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		hub := NewHub()
+		told := make(chan struct{})
+
+		go func() {
+			defer close(told)
+
+			hub.WatchStatus(watch.Status{Folders: nil, PollEvery: 0, Watching: true})
+		}()
+
+		synctest.Wait()
+
+		select {
+		case <-told:
+		default:
+			t.Fatal("telling a change waited for a TUI to attach")
+		}
+	})
 }

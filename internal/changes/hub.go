@@ -10,18 +10,19 @@ import (
 )
 
 // Hub hands the changes made outside the TUI to the TUI attached to it. The keepers of what gofi
-// keeps take its methods as the calls they make after each change. A change told before the
-// first TUI is attached waits for it, as a TUI program's Send waits for the program to run.
-// While no TUI is attached after that, a change is dropped.
+// keeps take its methods as the calls they make after each change, and no call ever waits. A
+// change told before the first TUI runs is kept for it, the latest of each kind, and
+// [Hub.Replay] hands the kept changes over once the TUI runs. While no TUI is attached after
+// that, a change is dropped.
 type Hub struct {
-	// ready closes once the first TUI is attached.
-	ready chan struct{}
 	// send hands a change to the attached TUI, or is nil while none is attached.
 	send func(Change)
-	// once closes ready.
-	once sync.Once
-	// mu guards send.
+	// kept are the changes told before the first replay, the latest of each kind, in order.
+	kept []Change
+	// mu guards send, kept and keeping.
 	mu sync.Mutex
+	// keeping reports whether changes are kept for a TUI that has not run yet.
+	keeping bool
 }
 
 // NewDetachedHub returns the hub of gofi serve, which runs a TUI only while a terminal is
@@ -30,10 +31,7 @@ type Hub struct {
 // Returns:
 //   - *Hub: the hub, which never waits.
 func NewDetachedHub() *Hub {
-	hub := NewHub()
-	hub.once.Do(func() { close(hub.ready) })
-
-	return hub
+	return &Hub{send: nil, kept: nil, mu: sync.Mutex{}, keeping: false}
 }
 
 // NewHub returns the hub of a TUI that is not running yet.
@@ -41,7 +39,7 @@ func NewDetachedHub() *Hub {
 // Returns:
 //   - *Hub: the hub, which waits for the first TUI to attach.
 func NewHub() *Hub {
-	return &Hub{ready: make(chan struct{}), send: nil, once: sync.Once{}, mu: sync.Mutex{}}
+	return &Hub{send: nil, kept: nil, mu: sync.Mutex{}, keeping: true}
 }
 
 // Attach hands the hub a TUI's send, before the TUI runs.
@@ -50,11 +48,9 @@ func NewHub() *Hub {
 //   - send: hands a change to the TUI.
 func (h *Hub) Attach(send func(Change)) {
 	h.mu.Lock()
+	defer h.mu.Unlock()
 
 	h.send = send
-	h.mu.Unlock()
-
-	h.once.Do(func() { close(h.ready) })
 }
 
 // Detach takes the TUI away once it has stopped, so later changes are dropped.
@@ -79,6 +75,32 @@ func (h *Hub) HistoryChanged() {
 // PlaylistsChanged tells the TUI that a gofi playlist command changed gofi's own playlists.
 func (h *Hub) PlaylistsChanged() {
 	h.tell(change(KindPlaylists))
+}
+
+// Replay hands the changes kept before the TUI ran to the attached TUI, in order and ahead of
+// any change told meanwhile, then lets later changes go straight to it. It is for the TUI's
+// first run, once its program takes messages, and does nothing after that.
+func (h *Hub) Replay() {
+	for {
+		h.mu.Lock()
+
+		kept, send := h.kept, h.send
+
+		h.kept = nil
+
+		if len(kept) == 0 || send == nil {
+			h.keeping = false
+			h.mu.Unlock()
+
+			return
+		}
+
+		h.mu.Unlock()
+
+		for _, told := range kept {
+			send(told)
+		}
+	}
 }
 
 // ScanProgress tells the TUI how far a whole scan of the music folders has come.
@@ -136,22 +158,55 @@ func (h *Hub) WatchStatus(status watch.Status) {
 	h.tell(watched)
 }
 
-// tell hands a change to the attached TUI, once the first TUI is attached, or drops it while
-// none is.
+// tell hands a change to the attached TUI, keeps it while the first TUI has not run yet, or
+// drops it while none is attached.
 //
 // Parameters:
-//   - change: the change.
-func (h *Hub) tell(change Change) {
-	<-h.ready
-
+//   - told: the change.
+func (h *Hub) tell(told Change) {
 	h.mu.Lock()
+
+	if h.keeping {
+		h.kept = keep(h.kept, told)
+		h.mu.Unlock()
+
+		return
+	}
 
 	send := h.send
 	h.mu.Unlock()
 
 	if send != nil {
-		send(change)
+		send(told)
 	}
+}
+
+// keep adds a change to the kept ones, in place of a kept change it makes stale: one of the same
+// kind, or of the same source for a search change. A scan that changed the index stays changed
+// when a later scan did not.
+//
+// Parameters:
+//   - kept: the changes kept so far.
+//   - newest: the newest change.
+//
+// Returns:
+//   - []Change: the kept changes.
+func keep(kept []Change, newest Change) []Change {
+	for i := range kept {
+		if kept[i].Kind != newest.Kind || kept[i].Key != newest.Key {
+			continue
+		}
+
+		if newest.Kind == KindScanned {
+			newest.Changed = newest.Changed || kept[i].Changed
+		}
+
+		kept[i] = newest
+
+		return kept
+	}
+
+	return append(kept, newest)
 }
 
 // change returns a change of a kind, with no value in its other fields.
