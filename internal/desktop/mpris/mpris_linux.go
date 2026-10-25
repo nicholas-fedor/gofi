@@ -25,7 +25,7 @@ import (
 // server exports one player on a bus connection.
 type server struct {
 	// ctrl receives the commands.
-	ctrl Controller
+	ctrl Player
 	// conn is the bus connection.
 	conn *dbus.Conn
 	// log receives the failures no client hears of.
@@ -61,19 +61,17 @@ const (
 // ErrNameTaken is returned when other players own both the bus name and the instance name.
 var ErrNameTaken = errors.New("the MPRIS bus name is taken")
 
-// Run puts gofi in the desktop's media controls until ctx is canceled, then releases the bus
-// name.
+// Run puts gofi in the desktop's media controls until states closes or ctx is canceled, then
+// releases the bus name.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
-//   - ctrl: the controller to watch and drive.
-//   - art: finds the file of the current entry's cover, or nil to show none.
-//   - log: receives the failures no client hears of.
+//   - states: the snapshots, the current one first.
 //
 // Returns:
 //   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus, or the
-//     export or subscription failure.
-func Run(ctx context.Context, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) error {
+//     export failure.
+func (m *MediaControls) Run(ctx context.Context, states <-chan playback.State) error {
 	conn, err := sessionbus.Connect(ctx)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
@@ -81,42 +79,31 @@ func Run(ctx context.Context, ctrl Controller, art ArtFinder, app App, log *zero
 
 	defer func() { _ = conn.Close() }()
 
-	return serve(ctx, conn, ctrl, art, app, log)
+	return m.serve(ctx, conn, states)
 }
 
-// serve exports the player on conn and follows the controller until ctx is canceled or the
-// controller stops.
+// serve exports the player on conn and follows states until it closes or ctx is canceled.
 //
 // Parameters:
 //   - ctx: cancellation for the player.
 //   - conn: the bus connection.
-//   - ctrl: the controller to watch and drive.
-//   - art: finds the file of the current entry's cover, or nil to show none.
-//   - log: receives the failures no client hears of.
+//   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the export or subscription failure.
-func serve(ctx context.Context, conn *dbus.Conn, ctrl Controller, art ArtFinder, app App, log *zerolog.Logger) error {
-	// Ending the context on return ends the subscription when the player fails to start.
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	states, err := ctrl.Subscribe(ctx)
-	if err != nil {
-		return fmt.Errorf("media controls: %w", err)
-	}
-
+//   - error: the export failure.
+func (m *MediaControls) serve(ctx context.Context, conn *dbus.Conn, states <-chan playback.State) error {
 	first, ok := <-states
 	if !ok {
 		return nil
 	}
 
 	srv := &server{
-		ctrl: ctrl, conn: conn, log: log, app: app, art: art, now: time.Now, latest: atomic.Pointer[playback.State]{},
+		ctrl: m.ctrl, conn: conn, log: m.log, app: m.app, art: m.art, now: time.Now,
+		latest: atomic.Pointer[playback.State]{},
 	}
 	srv.latest.Store(&first)
 
-	err = srv.export(ctx)
+	err := srv.export(ctx)
 	if err != nil {
 		return fmt.Errorf("media controls: %w", err)
 	}

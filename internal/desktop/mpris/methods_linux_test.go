@@ -28,15 +28,15 @@ func TestTransportMethods(t *testing.T) {
 
 	// tests lists each method with the command it expects.
 	tests := []struct {
-		expect func(*mocks.MockController_Expecter)
+		expect func(*mocks.MockPlayer_Expecter)
 		method string
 	}{
-		{method: "Next", expect: func(e *mocks.MockController_Expecter) { e.Next(mock.Anything).Return(nil) }},
-		{method: "Previous", expect: func(e *mocks.MockController_Expecter) { e.Prev(mock.Anything).Return(nil) }},
-		{method: "Pause", expect: func(e *mocks.MockController_Expecter) { e.Pause(mock.Anything).Return(nil) }},
-		{method: "PlayPause", expect: func(e *mocks.MockController_Expecter) { e.Toggle(mock.Anything).Return(nil) }},
-		{method: "Stop", expect: func(e *mocks.MockController_Expecter) { e.Stop(mock.Anything).Return(nil) }},
-		{method: "Play", expect: func(e *mocks.MockController_Expecter) { e.Resume(mock.Anything).Return(nil) }},
+		{method: "Next", expect: func(e *mocks.MockPlayer_Expecter) { e.Next(mock.Anything).Return(nil) }},
+		{method: "Previous", expect: func(e *mocks.MockPlayer_Expecter) { e.Prev(mock.Anything).Return(nil) }},
+		{method: "Pause", expect: func(e *mocks.MockPlayer_Expecter) { e.Pause(mock.Anything).Return(nil) }},
+		{method: "PlayPause", expect: func(e *mocks.MockPlayer_Expecter) { e.Toggle(mock.Anything).Return(nil) }},
+		{method: "Stop", expect: func(e *mocks.MockPlayer_Expecter) { e.Stop(mock.Anything).Return(nil) }},
+		{method: "Play", expect: func(e *mocks.MockPlayer_Expecter) { e.Resume(mock.Anything).Return(nil) }},
 	}
 
 	for _, tt := range tests {
@@ -120,21 +120,21 @@ func TestSeek(t *testing.T) {
 	// tests lists each offset with the command it expects, or none.
 	tests := []struct {
 		st     *playback.State
-		expect func(*mocks.MockController_Expecter)
+		expect func(*mocks.MockPlayer_Expecter)
 		name   string
 		offset int64
 	}{
 		{
 			name: "forward", st: song(playback.StatusPlaying, time.Minute), offset: 5_000_000,
-			expect: func(e *mocks.MockController_Expecter) { e.Seek(mock.Anything, 65*time.Second).Return(nil) },
+			expect: func(e *mocks.MockPlayer_Expecter) { e.Seek(mock.Anything, 65*time.Second).Return(nil) },
 		},
 		{
 			name: "before the start", st: song(playback.StatusPaused, time.Minute), offset: -90_000_000,
-			expect: func(e *mocks.MockController_Expecter) { e.Seek(mock.Anything, time.Duration(0)).Return(nil) },
+			expect: func(e *mocks.MockPlayer_Expecter) { e.Seek(mock.Anything, time.Duration(0)).Return(nil) },
 		},
 		{
 			name: "past the end", st: song(playback.StatusPlaying, time.Minute), offset: 600_000_000,
-			expect: func(e *mocks.MockController_Expecter) { e.Next(mock.Anything).Return(nil) },
+			expect: func(e *mocks.MockPlayer_Expecter) { e.Next(mock.Anything).Return(nil) },
 		},
 		{name: "live stream", st: radio, offset: 5_000_000, expect: nil},
 		{name: "stopped", st: song(playback.StatusStopped, 0), offset: 5_000_000, expect: nil},
@@ -226,7 +226,7 @@ func TestSetProperties(t *testing.T) {
 	// tests lists each write with the command it expects, or the error it gets.
 	tests := []struct {
 		value   any
-		expect  func(*mocks.MockController_Expecter)
+		expect  func(*mocks.MockPlayer_Expecter)
 		name    string
 		iface   string
 		prop    string
@@ -234,33 +234,33 @@ func TestSetProperties(t *testing.T) {
 	}{
 		{
 			name: "volume", iface: ifacePlayer, prop: "Volume", value: 0.25,
-			expect: func(e *mocks.MockController_Expecter) { e.SetVolume(mock.Anything, 0.25).Return(nil) },
+			expect: func(e *mocks.MockPlayer_Expecter) { e.SetVolume(mock.Anything, 0.25).Return(nil) },
 		},
 		{
 			name: "shuffle", iface: ifacePlayer, prop: "Shuffle", value: true,
-			expect: func(e *mocks.MockController_Expecter) { e.SetShuffle(mock.Anything, true).Return(nil) },
+			expect: func(e *mocks.MockPlayer_Expecter) { e.SetShuffle(mock.Anything, true).Return(nil) },
 		},
 		{
 			name: "loop track", iface: ifacePlayer, prop: "LoopStatus", value: "Track",
-			expect: func(e *mocks.MockController_Expecter) {
+			expect: func(e *mocks.MockPlayer_Expecter) {
 				e.SetRepeat(mock.Anything, playback.RepeatOne).Return(nil)
 			},
 		},
 		{
 			name: "loop playlist", iface: ifacePlayer, prop: "LoopStatus", value: "Playlist",
-			expect: func(e *mocks.MockController_Expecter) {
+			expect: func(e *mocks.MockPlayer_Expecter) {
 				e.SetRepeat(mock.Anything, playback.RepeatAll).Return(nil)
 			},
 		},
 		{
 			name: "loop none", iface: ifacePlayer, prop: "LoopStatus", value: "None",
-			expect: func(e *mocks.MockController_Expecter) {
+			expect: func(e *mocks.MockPlayer_Expecter) {
 				e.SetRepeat(mock.Anything, playback.RepeatOff).Return(nil)
 			},
 		},
 		{
 			name: "rate zero", iface: ifacePlayer, prop: "Rate", value: 0.0,
-			expect: func(e *mocks.MockController_Expecter) { e.Pause(mock.Anything).Return(nil) },
+			expect: func(e *mocks.MockPlayer_Expecter) { e.Pause(mock.Anything).Return(nil) },
 		},
 		{name: "rate", iface: ifacePlayer, prop: "Rate", value: 2.0},
 		{name: "read-only", iface: ifacePlayer, prop: "PlaybackStatus", value: "Paused", wantErr: errReadOnly},

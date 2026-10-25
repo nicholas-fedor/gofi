@@ -26,6 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/playback/replaygain"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
@@ -142,7 +143,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	}
 
 	follow(ctx, &wg, sess, ctrl, srcs, feed, log)
-	wg.Go(func() { mpris.Follow(ctx, ctrl, art.Path, app, log) })
+	wg.Go(func() { followers.Supervise(ctx, ctrl, mpris.New(ctrl, art.Path, app, log), log) })
 	wg.Go(func() { widget.Follow(ctx, ctrl, art.Path, app, log) })
 
 	started := &player{

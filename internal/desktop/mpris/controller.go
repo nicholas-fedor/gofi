@@ -31,19 +31,7 @@ type App interface {
 	Quit()
 }
 
-// Controller is the part of the playback controller the media controls watch and drive.
-type Controller interface {
-	Player
-	Subscriber
-}
-
-// Subscriber streams playback snapshots.
-type Subscriber interface {
-	// Subscribe delivers the latest snapshot until ctx is canceled, then closes the channel.
-	Subscribe(ctx context.Context) (<-chan playback.State, error)
-}
-
-// Player is the transport part of the playback controller.
+// Player is the transport part of the playback controller, which the media controls drive.
 type Player interface {
 	// Toggle pauses when playing and resumes otherwise.
 	Toggle(ctx context.Context) error

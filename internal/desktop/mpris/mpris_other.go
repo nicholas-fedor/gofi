@@ -8,20 +8,17 @@ package mpris
 import (
 	"context"
 
-	"github.com/rs/zerolog"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Run returns at once, because MPRIS is a Linux desktop interface.
 //
 // Parameters:
 //   - _: the context, unused.
-//   - _: the controller, unused.
-//   - _: the cover finder, unused.
-//   - _: the app, unused.
-//   - _: the logger, unused.
+//   - _: the snapshots, unused.
 //
 // Returns:
 //   - error: always nil.
-func Run(context.Context, Controller, ArtFinder, App, *zerolog.Logger) error {
+func (m *MediaControls) Run(context.Context, <-chan playback.State) error {
 	return nil
 }

@@ -12,7 +12,6 @@ import (
 
 	"github.com/godbus/dbus/v5"
 	"github.com/rs/zerolog"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
@@ -24,8 +23,8 @@ import (
 // fixture is a player served on a private bus for a mock controller, with a client to call it.
 type fixture struct {
 	// ctrl is the controller the player drives.
-	ctrl *mocks.MockController
-	// states is the subscription, which the test fills and the mock closes when the player's
+	ctrl *mocks.MockPlayer
+	// states is the subscription, which the test fills and the fixture closes when the player's
 	// context ends.
 	states chan playback.State
 	// client is a connection of the test's own on the bus.
@@ -80,7 +79,7 @@ func startApp(t *testing.T, first *playback.State, app App) *fixture {
 	conn := sessionbustest.Dial(t, address)
 
 	go func() {
-		f.result = serve(ctx, conn, f.ctrl, nil, f.app, nopLog())
+		f.result = New(f.ctrl, nil, f.app, nopLog()).serve(ctx, conn, f.states)
 		close(f.done)
 	}()
 
@@ -111,7 +110,7 @@ func newFixture(t *testing.T, address string, first *playback.State) (*fixture, 
 	client := sessionbustest.Dial(t, address)
 
 	f := &fixture{
-		ctrl:    mocks.NewMockController(t),
+		ctrl:    mocks.NewMockPlayer(t),
 		states:  make(chan playback.State, 1),
 		client:  client,
 		player:  client.Object(busName, objectPath),
@@ -123,14 +122,8 @@ func newFixture(t *testing.T, address string, first *playback.State) (*fixture, 
 
 	f.states <- *first
 
-	f.ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(
-		func(subCtx context.Context) (<-chan playback.State, error) {
-			// Like the controller, close the subscription once its context ends.
-			context.AfterFunc(subCtx, func() { close(f.states) })
-
-			return f.states, nil
-		},
-	).Maybe()
+	// Like the supervisor, end the subscription once the player's context ends.
+	context.AfterFunc(ctx, func() { close(f.states) })
 
 	require.NoError(t, client.AddMatchSignal(dbus.WithMatchObjectPath(objectPath)))
 	client.Signal(f.signals)

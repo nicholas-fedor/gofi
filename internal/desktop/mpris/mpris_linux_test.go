@@ -13,7 +13,6 @@ import (
 
 	"github.com/godbus/dbus/v5"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/mpris/mocks"
@@ -22,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/followers"
 )
 
 // TestMain runs the tests away from the real home directory and the desktop's session bus.
@@ -102,7 +102,7 @@ func TestServeInstanceName(t *testing.T) {
 
 	done := make(chan error, 1)
 
-	go func() { done <- serve(ctx, sessionbustest.Dial(t, address), f.ctrl, nil, nil, nopLog()) }()
+	go func() { done <- New(f.ctrl, nil, nil, nopLog()).serve(ctx, sessionbustest.Dial(t, address), f.states) }()
 
 	instance := busName + ".instance" + strconv.Itoa(os.Getpid())
 	f.waitOwner(t, instance)
@@ -114,22 +114,12 @@ func TestServeInstanceName(t *testing.T) {
 	require.NoError(t, <-done)
 }
 
-// TestServeFailures covers a player that cannot start: the subscription fails, the controller
-// has stopped, or the connection is closed.
+// TestServeFailures covers a player that cannot start or has nothing to follow: a subscription
+// that closed at once, and a closed connection.
 func TestServeFailures(t *testing.T) {
 	t.Parallel()
 
 	address := sessionbustest.Start(t)
-
-	t.Run("subscribe", func(t *testing.T) {
-		t.Parallel()
-
-		ctrl := mocks.NewMockController(t)
-		ctrl.EXPECT().Subscribe(mock.Anything).Return(nil, playback.ErrClosed)
-
-		err := serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nil, nil, nopLog())
-		require.ErrorIs(t, err, playback.ErrClosed)
-	})
 
 	t.Run("controller stopped", func(t *testing.T) {
 		t.Parallel()
@@ -137,10 +127,8 @@ func TestServeFailures(t *testing.T) {
 		states := make(chan playback.State)
 		close(states)
 
-		ctrl := mocks.NewMockController(t)
-		ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil)
-
-		require.NoError(t, serve(t.Context(), sessionbustest.Dial(t, address), ctrl, nil, nil, nopLog()))
+		controls := New(mocks.NewMockPlayer(t), nil, nil, nopLog())
+		require.NoError(t, controls.serve(t.Context(), sessionbustest.Dial(t, address), states))
 	})
 
 	t.Run("closed connection", func(t *testing.T) {
@@ -151,14 +139,7 @@ func TestServeFailures(t *testing.T) {
 		conn := sessionbustest.Dial(t, address)
 		require.NoError(t, conn.Close())
 
-		require.Error(t, serve(ctx, conn, f.ctrl, nil, nil, nopLog()))
-
-		select {
-		case _, open := <-f.states:
-			assert.False(t, open, "a player that fails to start ends its subscription")
-		case <-time.After(waitTimeout):
-			require.FailNow(t, "the subscription stayed open")
-		}
+		require.Error(t, New(f.ctrl, nil, nil, nopLog()).serve(ctx, conn, f.states))
 	})
 }
 
@@ -169,10 +150,11 @@ func TestRun(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", address)
 
 	f, ctx := newFixture(t, address, song(playback.StatusPlaying, 0))
+	controls := New(f.ctrl, nil, nil, nopLog())
 
 	done := make(chan error, 1)
 
-	go func() { done <- Run(ctx, f.ctrl, nil, nil, nopLog()) }()
+	go func() { done <- controls.Run(ctx, f.states) }()
 
 	f.waitOwner(t, busName)
 	assert.Equal(t, "gofi", f.get(t, ifaceRoot, "Identity"))
@@ -192,6 +174,7 @@ func TestRun(t *testing.T) {
 func TestRunNoBus(t *testing.T) {
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+t.TempDir()+"/bus")
 
-	err := Run(t.Context(), mocks.NewMockController(t), nil, nil, nopLog())
+	err := New(mocks.NewMockPlayer(t), nil, nil, nopLog()).Run(t.Context(), make(chan playback.State))
 	require.ErrorIs(t, err, sessionbus.ErrUnreachable)
+	require.ErrorIs(t, err, followers.ErrUnavailable)
 }
