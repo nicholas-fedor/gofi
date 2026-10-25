@@ -6,7 +6,7 @@
 package e2e
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 )
 
 // RadioBrowserEnv returns the variable that points a gofi built with the e2e tag at a fake
@@ -19,5 +19,5 @@ import (
 // Returns:
 //   - string: the KEY=value entry.
 func RadioBrowserEnv(url string) string {
-	return browser.ServersEnv + "=" + url
+	return e2eenv.RadioBrowserEnv + "=" + url
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
@@ -28,6 +29,6 @@ func newFinder(rootFlags *root.Flags) (browser.Finder, error) {
 	}
 
 	return browser.Finder{
-		Client: browser.NewDefault(build.UserAgent()), Memory: resolved.RadioSearch(),
+		Client: browser.NewDefault(build.UserAgent(), e2eenv.Read().RadioBrowser), Memory: resolved.RadioSearch(),
 	}, nil
 }

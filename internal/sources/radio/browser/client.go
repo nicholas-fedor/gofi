@@ -134,19 +134,26 @@ func New(opts Options) *Client {
 	return client
 }
 
-// NewDefault returns the client gofi uses: the shared HTTP client, the system's resolver, and
-// the servers the end-to-end build names, if any.
+// NewDefault returns the client gofi uses: the shared HTTP client and the system's resolver.
 //
 // Parameters:
 //   - userAgent: the User-Agent that names gofi and its version, as radio-browser asks of every
 //     client, such as gofi/0.1.0.
+//   - server: the base URL of a server to use in place of the ones DNS names, such as the
+//     end-to-end tests' fake, or "" to find the servers through DNS.
 //
 // Returns:
 //   - *Client: the client.
-func NewDefault(userAgent string) *Client {
+func NewDefault(userAgent, server string) *Client {
+	var servers []string
+
+	if server != "" {
+		servers = []string{server}
+	}
+
 	return New(Options{
 		HTTP: httpx.NewClient(), Resolver: net.DefaultResolver, Shuffle: nil, UserAgent: userAgent,
-		Servers: defaultServers(),
+		Servers: servers,
 	})
 }
 

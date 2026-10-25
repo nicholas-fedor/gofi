@@ -10,6 +10,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/build"
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
@@ -93,7 +94,7 @@ func registerSources(
 
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links, titles: titles, streams: streams,
-		directory: browser.NewDefault(build.UserAgent()), picks: stations.NewPicks(),
+		directory: browser.NewDefault(build.UserAgent(), e2eenv.Read().RadioBrowser), picks: stations.NewPicks(),
 		conns:     roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks, DB: sess.Store},
 		connector: connector, http: client,
 	}

@@ -5,5 +5,5 @@ package e2eenv
 
 // variables lists every variable the end-to-end build reads.
 func variables() []string {
-	return []string{ListenBrainzEnv, LastfmEnv, PlexTVEnv}
+	return []string{ListenBrainzEnv, LastfmEnv, PlexTVEnv, RadioBrowserEnv}
 }

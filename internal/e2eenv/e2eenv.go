@@ -12,6 +12,8 @@ type Overrides struct {
 	Lastfm string
 	// PlexTV is the address of a fake plex.tv.
 	PlexTV string
+	// RadioBrowser is the base URL of a fake radio-browser.info server.
+	RadioBrowser string
 }
 
 // The variables a gofi built for the end-to-end tests reads.
@@ -22,4 +24,6 @@ const (
 	LastfmEnv = "GOFI_E2E_LASTFM_URL"
 	// PlexTVEnv names the address of a fake plex.tv.
 	PlexTVEnv = "GOFI_E2E_PLEX_TV"
+	// RadioBrowserEnv names the base URL of a fake radio-browser.info server.
+	RadioBrowserEnv = "GOFI_E2E_RADIO_BROWSER"
 )

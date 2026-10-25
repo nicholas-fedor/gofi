@@ -312,9 +312,12 @@ func TestNew(t *testing.T) {
 	client.shuffle(servers)
 	assert.ElementsMatch(t, []string{"a", "b", "c"}, servers)
 
-	def := NewDefault("gofi/0.1.0")
+	def := NewDefault("gofi/0.1.0", "")
 	assert.Equal(t, "gofi/0.1.0", def.userAgent)
 	assert.Empty(t, def.fixed, "the default client finds the servers through DNS")
+
+	fixed := NewDefault("gofi/0.1.0", "http://127.0.0.1:9")
+	assert.Equal(t, []string{"http://127.0.0.1:9"}, fixed.fixed, "a named server replaces DNS")
 }
 
 // TestClientBadServer covers a server address that does not make a request failing that server.
