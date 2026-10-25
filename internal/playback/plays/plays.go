@@ -102,13 +102,13 @@ func snapshotOf(st *playback.State) Snapshot {
 
 	if snap.Index >= 0 {
 		snap.Item = st.Queue[snap.Index].Item
-		snap.Length = LengthOf(st, &snap.Item)
+		snap.Length = lengthOf(st, &snap.Item)
 	}
 
 	return snap
 }
 
-// LengthOf returns the length of the current entry: the decoder's, or the item's when the
+// lengthOf returns the length of the current entry: the decoder's, or the item's when the
 // decoder does not know it yet.
 //
 // Parameters:
@@ -117,7 +117,7 @@ func snapshotOf(st *playback.State) Snapshot {
 //
 // Returns:
 //   - [time.Duration]: the length, or 0 when neither knows it.
-func LengthOf(st *playback.State, item *playback.Item) time.Duration {
+func lengthOf(st *playback.State, item *playback.Item) time.Duration {
 	if st.Duration > 0 {
 		return st.Duration
 	}

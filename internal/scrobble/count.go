@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/plays"
 	"github.com/nicholas-fedor/gofi/internal/sources"
 )
 
@@ -35,8 +36,6 @@ type event struct {
 type play struct {
 	// started is when the play first played, or the zero time before.
 	started time.Time
-	// seen is when the last snapshot came.
-	seen time.Time
 	// stream is the stream title the play is for, or "" for a track.
 	stream string
 	// track is the play's track.
@@ -60,6 +59,8 @@ type play struct {
 type counter struct {
 	// cur is the play on now, or nil.
 	cur *play
+	// steps measures each snapshot against the one before.
+	steps plays.Observer
 }
 
 // Event kinds.
@@ -78,8 +79,8 @@ const (
 	minPlayed = 30 * time.Second
 	// capPlayed is how long a play plays before it counts, however long its track.
 	capPlayed = 4 * time.Minute
-	// seekTolerance is how far the position may move beyond the time between two snapshots
-	// before the move counts as a seek, as the media controls tell seeks.
+	// seekTolerance is how far back the position must jump for a new play to begin, so a
+	// position that wavers never starts the track over.
 	seekTolerance = time.Second
 	// share is the part of a track a play must play to count: one over share, half of it.
 	share = 2
@@ -100,55 +101,57 @@ const (
 func (c *counter) observe(st *playback.State, now time.Time) []event {
 	var events []event
 
-	if c.cur != nil && !c.cur.shows(st) {
-		events = c.cur.leave(st)
+	step := c.steps.Observe(st, now)
+	snap := &step.Now
+
+	if c.cur != nil && !c.cur.shows(snap) {
+		events = c.cur.leave(snap)
 		c.cur = nil
 	}
 
-	idx := st.Index()
-	if idx < 0 {
+	if snap.Index < 0 {
 		return events
 	}
 
 	if c.cur == nil {
-		c.cur = newPlay(st, idx, now)
+		c.cur = newPlay(snap)
 		if c.cur == nil {
 			return events
 		}
-	} else if c.cur.restarted(st) {
+	} else if c.cur.restarted(snap) {
 		// The track started over, as repeat one and going back to the start do.
 		events = append(events, c.cur.stop()...)
-		c.cur = newPlay(st, idx, now)
-	} else {
-		c.cur.advance(st, now)
+		c.cur = newPlay(snap)
+	} else if c.cur.heard {
+		// The time the position moved is played when the snapshot before was heard playing and
+		// the move is no seek. The time its entry took to open never counts.
+		c.cur.played += step.Moved
 	}
 
-	return append(events, c.cur.update(st, idx, now)...)
+	return append(events, c.cur.update(snap, now)...)
 }
 
-// newPlay returns a play of the current entry of st, or nil for a live stream whose title does
-// not name an artist and a title, and for a podcast episode, which is no music play.
+// newPlay returns a play of the current entry of a snapshot, or nil for a live stream whose
+// title does not name an artist and a title, and for a podcast episode, which is no music play.
 //
 // Parameters:
-//   - st: the snapshot.
-//   - idx: the queue position of the current entry.
-//   - now: when the snapshot came.
+//   - snap: the snapshot, with a current entry.
 //
 // Returns:
 //   - *play: the play, which has not begun.
-func newPlay(st *playback.State, idx int, now time.Time) *play {
-	item := &st.Queue[idx].Item
+func newPlay(snap *plays.Snapshot) *play {
+	item := &snap.Item
 	if item.Source == sources.PodcastKey {
 		return nil
 	}
 
 	track := Track{
 		Source: item.Source, Ref: item.Ref, Artist: item.Artist, Title: item.Title, Album: item.Album,
-		Length: lengthOf(st, item), Radio: item.Source == sources.RadioKey,
+		Length: snap.Length, Radio: item.Source == sources.RadioKey,
 	}
 
 	if track.Radio {
-		artist, title, ok := strings.Cut(st.StreamTitle, titleSeparator)
+		artist, title, ok := strings.Cut(snap.StreamTitle, titleSeparator)
 
 		track.Artist, track.Title, track.Album = strings.TrimSpace(artist), strings.TrimSpace(title), ""
 		if !ok || track.Artist == "" || track.Title == "" {
@@ -157,22 +160,8 @@ func newPlay(st *playback.State, idx int, now time.Time) *play {
 	}
 
 	return &play{
-		started: time.Time{}, seen: now, track: track, stream: st.StreamTitle, entry: st.Current, played: 0,
-		position: st.Position, heard: st.Heard(), begun: false, counted: false,
-	}
-}
-
-// advance adds the time the play played since the last snapshot: the position's move, when
-// the play was heard playing then and the move is no seek. The time its entry took to open
-// never counts.
-//
-// Parameters:
-//   - st: the snapshot.
-//   - now: when the snapshot came.
-func (p *play) advance(st *playback.State, now time.Time) {
-	moved := st.Position - p.position
-	if p.heard && moved > 0 && moved-now.Sub(p.seen) <= seekTolerance {
-		p.played += moved
+		started: time.Time{}, track: track, stream: snap.StreamTitle, entry: snap.Entry, played: 0,
+		position: snap.Position, heard: snap.Heard, begun: false, counted: false,
 	}
 }
 
@@ -193,14 +182,14 @@ func (p *play) event(kind eventKind) event {
 // station replaced was heard to its end, so it counts then once it played long enough.
 //
 // Parameters:
-//   - st: the snapshot that shows something else.
+//   - snap: the snapshot that shows something else.
 //
 // Returns:
 //   - []event: the play's last events.
-func (p *play) leave(st *playback.State) []event {
+func (p *play) leave(snap *plays.Snapshot) []event {
 	var events []event
 
-	if p.track.Radio && p.begun && !p.counted && st.Current == p.entry && p.played >= minPlayed {
+	if p.track.Radio && p.begun && !p.counted && snap.Entry == p.entry && p.played >= minPlayed {
 		p.counted = true
 		events = append(events, p.event(eventCounted))
 	}
@@ -230,24 +219,24 @@ func (p *play) reached() bool {
 // the play goes on.
 //
 // Parameters:
-//   - st: the snapshot.
+//   - snap: the snapshot.
 //
 // Returns:
 //   - bool: whether a new play begins.
-func (p *play) restarted(st *playback.State) bool {
-	return p.counted && st.Position < restartWindow && st.Position < p.position-seekTolerance
+func (p *play) restarted(snap *plays.Snapshot) bool {
+	return p.counted && snap.Position < restartWindow && snap.Position < p.position-seekTolerance
 }
 
 // shows reports whether a snapshot shows this play: the same entry, and on a live stream the
 // same title.
 //
 // Parameters:
-//   - st: the snapshot.
+//   - snap: the snapshot.
 //
 // Returns:
-//   - bool: whether st shows the play.
-func (p *play) shows(st *playback.State) bool {
-	return st.Current == p.entry && (!p.track.Radio || st.StreamTitle == p.stream)
+//   - bool: whether snap shows the play.
+func (p *play) shows(snap *plays.Snapshot) bool {
+	return snap.Entry == p.entry && (!p.track.Radio || snap.StreamTitle == p.stream)
 }
 
 // stop ends the play's stretch of playing, if it began.
@@ -267,25 +256,24 @@ func (p *play) stop() []event {
 // update records a snapshot of the play and returns what it started, stopped or counted.
 //
 // Parameters:
-//   - st: the snapshot.
-//   - idx: the queue position of the current entry.
+//   - snap: the snapshot, of the current entry.
 //   - now: when the snapshot came.
 //
 // Returns:
 //   - []event: the events, in order.
-func (p *play) update(st *playback.State, idx int, now time.Time) []event {
+func (p *play) update(snap *plays.Snapshot, now time.Time) []event {
 	var events []event
 
 	if !p.track.Radio {
-		p.track.Length = lengthOf(st, &st.Queue[idx].Item)
+		p.track.Length = snap.Length
 	}
 
-	p.position, p.heard, p.seen = st.Position, st.Heard(), now
+	p.position, p.heard = snap.Position, snap.Heard
 
 	switch {
-	case st.Status == playback.StatusStopped:
+	case snap.Stopped:
 		events = p.stop()
-	case st.Heard() && !p.begun:
+	case snap.Heard && !p.begun:
 		p.begun = true
 
 		if p.started.IsZero() {
@@ -302,21 +290,4 @@ func (p *play) update(st *playback.State, idx int, now time.Time) []event {
 	}
 
 	return events
-}
-
-// lengthOf returns the length of the current entry: the decoder's, or the item's when the
-// decoder does not know it yet.
-//
-// Parameters:
-//   - st: the snapshot.
-//   - item: the current entry's item.
-//
-// Returns:
-//   - [time.Duration]: the length, or 0 when unknown.
-func lengthOf(st *playback.State, item *playback.Item) time.Duration {
-	if st.Duration > 0 {
-		return st.Duration
-	}
-
-	return item.Duration
 }

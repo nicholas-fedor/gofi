@@ -76,6 +76,6 @@ func TestLengthOf(t *testing.T) {
 
 	item := playback.Item{Duration: time.Minute}
 
-	assert.Equal(t, time.Minute, LengthOf(&playback.State{}, &item))
-	assert.Equal(t, 2*time.Minute, LengthOf(&playback.State{Duration: 2 * time.Minute}, &item))
+	assert.Equal(t, time.Minute, lengthOf(&playback.State{}, &item))
+	assert.Equal(t, 2*time.Minute, lengthOf(&playback.State{Duration: 2 * time.Minute}, &item))
 }
