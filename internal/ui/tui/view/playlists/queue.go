@@ -12,8 +12,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // Act hands the items that play a playlist to the controller, such as playing them or adding
@@ -55,7 +55,7 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 //
 //nolint:ireturn // gofi's own playlists are read through the contract the view consumes.
 func (s *State) own(src *Source) Library {
-	if src.Key != sources.PlaylistsKey {
+	if src.Key != source.PlaylistsKey {
 		return nil
 	}
 
@@ -117,7 +117,7 @@ func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
 //   - []playback.Item: the items, in playlist order.
 //   - error: the failure to load them.
 func itemsOf(
-	ctx context.Context, lister sources.PlaylistBrowser, own Library, from media.Origin,
+	ctx context.Context, lister source.PlaylistBrowser, own Library, from media.Origin,
 ) ([]playback.Item, error) {
 	if own != nil && !gofi.BuiltIn(from.Ref) {
 		id, err := gofi.ParseRef(from.Ref)
@@ -138,7 +138,7 @@ func itemsOf(
 		return nil, fmt.Errorf("load playlist: %w", err)
 	}
 
-	if warmer, ok := lister.(sources.Warmer); ok {
+	if warmer, ok := lister.(source.Warmer); ok {
 		tracks = slices.DeleteFunc(tracks, func(track media.Track) bool { return warmer.Unavailable(track.Ref) })
 	}
 

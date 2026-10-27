@@ -14,10 +14,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -70,7 +70,7 @@ func designView(t *testing.T, file string) view {
 	board := strings.TrimSuffix(filepath.Base(file), ".txt")
 	width, height := boardSize(board)
 	src := albumsview.Source{
-		Browser: &designtest.AlbumsBrowser{}, Key: sources.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
+		Browser: &designtest.AlbumsBrowser{}, Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
 	}
 
 	if strings.HasPrefix(board, "albums-80x24-") {
@@ -109,7 +109,7 @@ func designView(t *testing.T, file string) view {
 			ByArtist: map[string][]media.Album{designtest.AlbumsArtist: designtest.ArtistAlbums()},
 		}
 
-		src.Browser, src.Key, src.Name = files, sources.LocalKey, localName
+		src.Browser, src.Key, src.Name = files, source.LocalKey, localName
 		vw.albums = newBoardAlbums(t, &src, width, height)
 		vw.albums.Filter(albumsview.Artist{Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist})
 		vw.albums.Show()
@@ -232,7 +232,7 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 // and Plex waiting to be signed in to.
 func designMenu() []menuEntry {
 	return []menuEntry{
-		{key: sources.LocalKey, name: localName, count: menuLocalCount, status: accounts.StatusConnected, counted: true},
+		{key: source.LocalKey, name: localName, count: menuLocalCount, status: accounts.StatusConnected, counted: true},
 		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: accounts.StatusUnchecked, counted: false},
 		{
 			key: designtest.ServerKey, name: boardServerName, host: boardServerHost, count: menuServerCount,
@@ -258,8 +258,8 @@ func compactSearchState(t *testing.T, rows int) *searchview.State {
 		members: designtest.IdleSearchMembers(t), query: "boards", rows: rows,
 		asker: designtest.SearchAsker{
 			Answers: map[string]search.Answer{
-				sources.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
-				jellyfinKey:      {Err: designtest.ErrHTTP500, Took: 30 * time.Millisecond},
+				source.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
+				jellyfinKey:     {Err: designtest.ErrHTTP500, Took: 30 * time.Millisecond},
 			},
 			Pending: []string{navidromeKey},
 		},
@@ -282,8 +282,8 @@ func wideSearchState(t *testing.T, rows int) *searchview.State {
 		members: designtest.IdleSearchMembers(t), query: "boards", rows: rows,
 		asker: designtest.SearchAsker{
 			Answers: map[string]search.Answer{
-				sources.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
-				navidromeKey:     {Err: search.ErrTimedOut, Took: 5 * time.Second},
+				source.LocalKey: {Results: designtest.SearchResults(), Took: 18 * time.Millisecond},
+				navidromeKey:    {Err: search.ErrTimedOut, Took: 5 * time.Second},
 			},
 			Pending: []string{jellyfinKey},
 		},

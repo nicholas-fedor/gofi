@@ -13,15 +13,15 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // Source is a source the Tracks view lists: its key, its display name, its browser, and why it
 // could not be connected.
 type Source struct {
-	// Browser lists the source's albums, and its tracks when it is a [sources.TrackBrowser].
-	Browser sources.Browser
+	// Browser lists the source's albums, and its tracks when it is a [source.TrackBrowser].
+	Browser source.Browser
 	// Err is why the source could not be connected, or nil.
 	Err error
 	// Key is the source's key, such as "local".
@@ -58,7 +58,7 @@ type Deps struct {
 	Ctrl Controls
 	// Favorites returns what lists the favorite tracks of the source with key, for Favorites
 	// only, or is nil while gofi keeps no favorites.
-	Favorites func(key string) sources.TrackBrowser
+	Favorites func(key string) source.TrackBrowser
 	// Call turns a controller call into a command that runs outside the update loop and reports
 	// its failure.
 	Call func(fn func(ctx context.Context) error) tea.Cmd
@@ -87,7 +87,7 @@ type State struct {
 	// down is why the source could not be connected, or nil.
 	down error
 	// lister lists the source's tracks, or is nil when the source lists none.
-	lister sources.TrackBrowser
+	lister source.TrackBrowser
 	// tracks holds the tracks that have loaded, in the source's order.
 	tracks *paging.Window[media.Track]
 	// sourceKey is the key of the source the view lists, or "" before the view lists any.
@@ -305,7 +305,7 @@ func (s *State) stale(msg *pageMsg) bool {
 
 // sync makes the view list the active source under the current generation. A new source or
 // generation empties the list and starts it from the first track. A source that could not be
-// connected shows the failure, and one whose browser is no [sources.TrackBrowser] shows the
+// connected shows the failure, and one whose browser is no [source.TrackBrowser] shows the
 // note that it lists no tracks. While Favorites only lists them, the favorites list the source's
 // favorite tracks in its place.
 //
@@ -322,7 +322,7 @@ func (s *State) sync(src *Source) bool {
 		return false
 	}
 
-	lister, lists := src.Browser.(sources.TrackBrowser)
+	lister, lists := src.Browser.(source.TrackBrowser)
 	if s.favorites && s.deps.Favorites != nil {
 		lister, lists = s.deps.Favorites(src.Key), true
 	}

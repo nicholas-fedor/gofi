@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
 // TestSearch covers printing matches, no matches and a failed search or write.

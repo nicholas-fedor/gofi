@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"

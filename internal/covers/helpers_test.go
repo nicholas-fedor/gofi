@@ -15,7 +15,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // fakeFetcher is a source whose covers a test sets. It counts its fetches, and holds each one
@@ -39,7 +39,7 @@ type fakeFetcher struct {
 // The source key the tests give the albums.
 const testKey = "navidrome:3"
 
-var _ sources.ArtFetcher = (*fakeFetcher)(nil)
+var _ source.ArtFetcher = (*fakeFetcher)(nil)
 
 // Art counts the fetch, waits for the gate, and returns the album's cover.
 //
@@ -50,7 +50,7 @@ var _ sources.ArtFetcher = (*fakeFetcher)(nil)
 // Returns:
 //   - io.ReadCloser: the cover.
 //   - string: image/png, whatever the cover's format, as servers mislabel images.
-//   - error: the context's end, err, or [sources.ErrNoArt] for an album without a cover.
+//   - error: the context's end, err, or [source.ErrNoArt] for an album without a cover.
 func (f *fakeFetcher) Art(ctx context.Context, album string) (io.ReadCloser, string, error) {
 	f.calls.Add(1)
 
@@ -74,7 +74,7 @@ func (f *fakeFetcher) Art(ctx context.Context, album string) (io.ReadCloser, str
 
 	cover, ok := f.covers[album]
 	if !ok {
-		return nil, "", sources.ErrNoArt
+		return nil, "", source.ErrNoArt
 	}
 
 	return io.NopCloser(bytes.NewReader(cover)), "image/png", nil

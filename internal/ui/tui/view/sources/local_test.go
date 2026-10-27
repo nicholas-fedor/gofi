@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 

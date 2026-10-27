@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
@@ -70,7 +70,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 
 	if vw.search.Showing() {
 		// The search counts albums, which YouTube lists none of.
-		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
+		vw.lineup = withCounts(vw.lineup, map[string]int{source.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 	}
 	if board == "playlists-120x36-source-menu" {
 		vw.menu = sourceMenu{entries: boardPlaylistMenu(), cursor: len(boardPlaylistMenu()) - 1, open: true}
@@ -96,7 +96,7 @@ func playlistsLineup() []menuEntry {
 func boardPlaylistMenu() []menuEntry {
 	lineup := playlistsLineup()
 	menu := make([]menuEntry, 0, len(lineup))
-	menu = append(menu, menuEntry{key: sources.PlaylistsKey, name: ownName, count: 0, status: accounts.StatusConnected, counted: false})
+	menu = append(menu, menuEntry{key: source.PlaylistsKey, name: ownName, count: 0, status: accounts.StatusConnected, counted: false})
 
 	for _, entry := range lineup[1:] {
 		entry.count, entry.counted = 0, false
@@ -129,7 +129,7 @@ func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 	})
 
 	teardrop := media.Results{Tracks: []media.Track{{
-		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
+		Source: source.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: designtest.MinSec(5, 29),
 	}}}
 
@@ -137,9 +137,9 @@ func youtubeSearchState(t *testing.T, rows int) *searchview.State {
 		members: members, query: "teardrop", rows: rows,
 		asker: designtest.SearchAsker{
 			Answers: map[string]search.Answer{
-				sources.LocalKey: {Results: teardrop, Took: 18 * time.Millisecond},
-				navidromeKey:     {Err: search.ErrTimedOut, Took: 5 * time.Second},
-				boardYouTubeKey:  {Results: designtest.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
+				source.LocalKey: {Results: teardrop, Took: 18 * time.Millisecond},
+				navidromeKey:    {Err: search.ErrTimedOut, Took: 5 * time.Second},
+				boardYouTubeKey: {Results: designtest.YouTubeSearchResults(), Took: 2800 * time.Millisecond},
 			},
 			Pending: []string{jellyfinKey},
 		},

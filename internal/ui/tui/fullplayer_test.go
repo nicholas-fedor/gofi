@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -128,7 +128,7 @@ func TestNowPlayingFormat(t *testing.T) {
 
 	server, station, live := designtest.ServerState(), designtest.HistoryState(), flacState()
 	server.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320}
-	station.Queue[5].Item.Source = sources.RadioKey
+	station.Queue[5].Item.Source = source.RadioKey
 	station.Queue[5].Item.Format = media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 128}
 	live.Stream = media.Live{
 		Name: "SomaFM", Genre: "", Description: "", Variable: false, ICY: true,

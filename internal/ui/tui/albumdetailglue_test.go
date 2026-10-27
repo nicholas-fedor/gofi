@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
@@ -41,7 +41,7 @@ import (
 func detailModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	files := listingBrowser(sources.LocalKey, 0, designtest.AlbumsCount)
+	files := listingBrowser(source.LocalKey, 0, designtest.AlbumsCount)
 	files.listing = designtest.BoardAlbums()
 	files.tracks = designtest.DetailTracks()
 

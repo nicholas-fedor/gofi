@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -24,9 +24,9 @@ func TestNowViewSource(t *testing.T) {
 
 	tests := map[string]string{
 		designtest.ServerKey: "Navidrome · music.home.lan",
-		sources.LocalKey:     "Local",
+		source.LocalKey:      "Local",
 		"jellyfin:1":         "Jellyfin",
-		sources.RadioKey:     "Internet radio",
+		source.RadioKey:      "Internet radio",
 		"plex:9":             "Plex",
 	}
 

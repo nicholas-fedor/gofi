@@ -17,16 +17,16 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/podcast"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/podcast"
+	"github.com/nicholas-fedor/gofi/internal/source/radio"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // playerSources are what the player plays from, registered before the TUI takes the terminal,
@@ -35,7 +35,7 @@ type playerSources struct {
 	// creds is the secrets store startup opened, or nil.
 	creds secrets.Store
 	// registry opens the queue's items from every source.
-	registry *sources.Registry
+	registry *source.Registry
 	// pods are the podcasts.
 	pods *podcasts.Library
 	// links holds the YouTube source that plays the links the commands name.
@@ -69,10 +69,10 @@ func registerSources(
 	ctx context.Context, sess *session.Session, connector accounts.Connector, log *zerolog.Logger,
 ) *playerSources {
 	over := e2eenv.Read()
-	registry, client := sources.NewRegistry(), httpx.NewClient()
+	registry, client := source.NewRegistry(), httpx.NewClient()
 
-	registry.Register(sources.LocalKey, &local.Source{})
-	registry.Register(sources.RadioKey, radio.NewSource(client))
+	registry.Register(source.LocalKey, &local.Source{})
+	registry.Register(source.RadioKey, radio.NewSource(client))
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
 	conns, creds := connector.Start(ctx, sess.Store, onTerminal, registry, client, log)

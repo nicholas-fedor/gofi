@@ -17,14 +17,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
 // fixtureDir is the tagged library fixture shared with the library package.
-const fixtureDir = "../../../../sources/local/testdata/music"
+const fixtureDir = "../../../../source/local/testdata/music"
 
 // errWrite is returned by failWriter.
 var errWrite = errors.New("write refused")

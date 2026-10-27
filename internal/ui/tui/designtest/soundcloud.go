@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
 // SoundCloud starts real sign-ins against a fake SoundCloud, each listening on a free loopback

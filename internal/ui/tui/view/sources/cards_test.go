@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -67,13 +67,13 @@ func TestServerCard(t *testing.T) {
 			status: Badge{Mark: style.GlyphFailed, Word: OfflineCopy, Tone: theme.Error},
 		},
 		{
-			name: "sign in", kind: accounts.KindJellyfin, state: accounts.StatusSignIn, err: sources.ErrSignIn,
+			name: "sign in", kind: accounts.KindJellyfin, state: accounts.StatusSignIn, err: source.ErrSignIn,
 			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy,
 			button: signin.SignInCopy, status: Badge{Mark: style.GlyphSignIn, Word: SignInCopy, Tone: theme.Warning},
 		},
 		{
 			name: "plex not linked", kind: accounts.KindPlex, state: accounts.StatusSignIn,
-			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
+			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			details: "Not linked · in search", stored: noCredentialsCopy, button: signin.SignInCopy,
 			status: Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning},
 		},
@@ -142,7 +142,7 @@ func TestLocalCard(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
-	src, ok := s.byKey(sources.LocalKey)
+	src, ok := s.byKey(source.LocalKey)
 	require.True(t, ok)
 
 	assert.Equal(t, card{
@@ -212,7 +212,7 @@ func TestLocalCardStates(t *testing.T) {
 			s.details.folders = []string{filepath.Join(xdg.Home, "Music")}
 			s.local = tt.local
 
-			src, ok := s.byKey(sources.LocalKey)
+			src, ok := s.byKey(source.LocalKey)
 			require.True(t, ok)
 
 			shown := s.localCard(&src)

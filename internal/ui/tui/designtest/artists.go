@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // ArtistsBrowser is a source's browser that lists artists, their albums and the albums' tracks
@@ -57,7 +57,7 @@ const (
 )
 
 // ArtistsBrowser serves the Artists view's tests.
-var _ sources.ArtistBrowser = (*ArtistsBrowser)(nil)
+var _ source.ArtistBrowser = (*ArtistsBrowser)(nil)
 
 // AlbumTracks records the call and returns the album's tracks.
 //
@@ -158,7 +158,7 @@ func ArtistsBoard() *ArtistsBrowser {
 		}
 
 		artists = append(artists, media.Artist{
-			Source: sources.LocalKey, Ref: "artist-" + strconv.Itoa(i), Name: name, Albums: 0,
+			Source: source.LocalKey, Ref: "artist-" + strconv.Itoa(i), Name: name, Albums: 0,
 		})
 	}
 
@@ -170,7 +170,7 @@ func ArtistsBoard() *ArtistsBrowser {
 	albums := make([]media.Album, 0, len(named))
 	for i, album := range named {
 		albums = append(albums, media.Album{
-			Source: sources.LocalKey, Ref: "album-" + strconv.Itoa(i), Title: album.title, Artist: boardArtist,
+			Source: source.LocalKey, Ref: "album-" + strconv.Itoa(i), Title: album.title, Artist: boardArtist,
 			Genre: "", Year: album.year, Tracks: 0, Duration: 0, Added: time.Time{},
 		})
 	}
@@ -209,7 +209,7 @@ func MezzanineTracks() []media.Track {
 	tracks := make([]media.Track, 0, len(lengths))
 	for i, track := range lengths {
 		tracks = append(tracks, media.Track{
-			Source: sources.LocalKey, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.title, Artist: boardArtist,
+			Source: source.LocalKey, Ref: "mezzanine-" + strconv.Itoa(i+1), Title: track.title, Artist: boardArtist,
 			Album: boardAlbum, AlbumRef: "", Genre: "", Format: media.Format{}, Gain: media.Gain{},
 			Year: boardYear, Disc: 1, Number: i + 1, Duration: track.length,
 		})

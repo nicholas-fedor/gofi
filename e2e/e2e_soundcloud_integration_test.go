@@ -15,8 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
 // TestSoundCloud covers SoundCloud added headless with gofi source add soundcloud against a fake

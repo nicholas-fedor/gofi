@@ -18,10 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 

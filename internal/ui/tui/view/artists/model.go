@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -37,8 +37,8 @@ type pick struct {
 // Source is a source the Artists view lists: its key, its display name and its browser.
 type Source struct {
 	// Browser lists the source's albums and their tracks, and its artists when it is a
-	// [sources.ArtistBrowser].
-	Browser sources.Browser
+	// [source.ArtistBrowser].
+	Browser source.Browser
 	// Key is the source's key, such as "local".
 	Key string
 	// Name is the source's display name, such as "Local".
@@ -100,9 +100,9 @@ type State struct {
 	// deps is what the view lists from and drives.
 	deps Deps
 	// browser is the browser of the listed source, or nil before the view first opens.
-	browser sources.Browser
+	browser source.Browser
 	// lister lists the artists of the listed source, or is nil when the source cannot.
-	lister sources.ArtistBrowser
+	lister source.ArtistBrowser
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
 	// artists holds the artists of the listed source that have loaded, sorted by name.
@@ -312,7 +312,7 @@ func (s *State) reset(src *Source, gen uint64) {
 	s.clearTracks()
 
 	s.browser, s.lister = src.Browser, nil
-	if lister, ok := src.Browser.(sources.ArtistBrowser); ok {
+	if lister, ok := src.Browser.(source.ArtistBrowser); ok {
 		s.lister = lister
 	}
 
@@ -324,7 +324,7 @@ func (s *State) reset(src *Source, gen uint64) {
 // unlisted reports whether the listed source cannot list its artists.
 //
 // Returns:
-//   - bool: whether the view has opened on a source that is no [sources.ArtistBrowser].
+//   - bool: whether the view has opened on a source that is no [source.ArtistBrowser].
 func (s *State) unlisted() bool {
 	return s.gen != 0 && s.lister == nil
 }

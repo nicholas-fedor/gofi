@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -96,7 +96,7 @@ func builtinRow(detail *detail, at int, number string, raw *playback.Item) table
 		row.Cells[len(row.Cells)-1] = format.PlayedAgo(play.Started, detail.now())
 		row.Pending = at < len(detail.plays.Found) && detail.plays.Found[at] != playlists.Available
 		row.Playing = at == 0 && raw.Source == play.Source &&
-			(raw.Ref == play.Ref || (play.Source == sources.RadioKey && raw.Title == play.Title))
+			(raw.Ref == play.Ref || (play.Source == source.RadioKey && raw.Title == play.Title))
 	default:
 		// The row's list has not loaded with it.
 	}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -190,7 +190,7 @@ func (s *State) pickArtist() tea.Cmd {
 //   - []playback.Item: the artist's tracks.
 //   - error: the failure to list the albums or their tracks.
 func allItems(
-	ctx context.Context, browser sources.Browser, artist string, order media.AlbumSort,
+	ctx context.Context, browser source.Browser, artist string, order media.AlbumSort,
 ) ([]playback.Item, error) {
 	var items []playback.Item
 
@@ -203,7 +203,7 @@ func allItems(
 		}
 
 		for i := range page.Items {
-			tracks, err := sources.AlbumItems(ctx, browser, page.Items[i].Ref)
+			tracks, err := source.AlbumItems(ctx, browser, page.Items[i].Ref)
 			if err != nil {
 				return nil, err //nolint:wrapcheck // AlbumItems says which album failed to load.
 			}

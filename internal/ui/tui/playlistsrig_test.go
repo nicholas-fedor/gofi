@@ -16,9 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -124,7 +124,7 @@ func TestPlaylistsView(t *testing.T) {
 	assert.Contains(t, rows[fullTop+10], "         3 │", "the sidebar counts the playlists")
 
 	src, _ := m.lineup.active()
-	assert.Equal(t, sources.LocalKey, src.Key, "the active source stays the local files")
+	assert.Equal(t, source.LocalKey, src.Key, "the active source stays the local files")
 
 	pressAndLoad(t, m, keyRune('j'))
 	pressAndLoad(t, m, keyRune('a'))
@@ -140,7 +140,7 @@ func TestPlaylistsView(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 	src, _ = m.lineup.active()
-	assert.Equal(t, sources.LocalKey, src.Key, "] passes over YouTube, which lists no albums")
+	assert.Equal(t, source.LocalKey, src.Key, "] passes over YouTube, which lists no albums")
 }
 
 // TestPlaylistsEmptyAndFailed covers a source with no playlists, which reads No playlists yet,
@@ -214,12 +214,12 @@ func TestPlaylistSources(t *testing.T) {
 	assert.Equal(t, "subsonic:1", m.view.lists.SourceKey())
 
 	pressAndLoad(t, m, keyRune('['))
-	assert.Equal(t, sources.PlaylistsKey, m.view.lists.SourceKey())
+	assert.Equal(t, source.PlaylistsKey, m.view.lists.SourceKey())
 	pressAndLoad(t, m, keyRune('['))
 	assert.Equal(t, boardYouTubeKey, m.view.lists.SourceKey(), "[ wraps around to the last source")
 
 	src, _ := m.lineup.active()
-	assert.Equal(t, sources.LocalKey, src.Key, "the Albums tab's source stays")
+	assert.Equal(t, source.LocalKey, src.Key, "the Albums tab's source stays")
 }
 
 // ownModel builds the playlists tests' model with gofi's own playlists, one named Late Night

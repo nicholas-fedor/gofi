@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 )
 
@@ -26,7 +26,7 @@ func TestQueueSummary(t *testing.T) {
 	idle := playback.State{Queue: st.Queue}
 	assert.Equal(t, "13 · 71 min", QueueSummary(idle.UpNext()))
 
-	station := playback.Entry{Item: playback.Item{Source: sources.RadioKey, Title: "Dead Air"}, ID: 99}
+	station := playback.Entry{Item: playback.Item{Source: source.RadioKey, Title: "Dead Air"}, ID: 99}
 	assert.Equal(t, "1 · live", QueueSummary([]playback.Entry{station}), "live entries alone read as live")
 	assert.Equal(t, "2 · 6 min", QueueSummary([]playback.Entry{st.Queue[0], station}), "live entries count, untimed")
 }
@@ -36,11 +36,11 @@ func TestQueueSummary(t *testing.T) {
 func TestEntryLength(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, LiveLength, EntryLength(&playback.Item{Source: sources.RadioKey}))
-	assert.Equal(t, "6:05", EntryLength(&playback.Item{Source: sources.LocalKey, Duration: mmss(6, 5)}))
-	assert.Equal(t, "0:00", EntryLength(&playback.Item{Source: sources.LocalKey}))
-	assert.True(t, IsLive(&playback.Item{Source: sources.RadioKey}))
-	assert.False(t, IsLive(&playback.Item{Source: sources.LocalKey}))
+	assert.Equal(t, LiveLength, EntryLength(&playback.Item{Source: source.RadioKey}))
+	assert.Equal(t, "6:05", EntryLength(&playback.Item{Source: source.LocalKey, Duration: mmss(6, 5)}))
+	assert.Equal(t, "0:00", EntryLength(&playback.Item{Source: source.LocalKey}))
+	assert.True(t, IsLive(&playback.Item{Source: source.RadioKey}))
+	assert.False(t, IsLive(&playback.Item{Source: source.LocalKey}))
 }
 
 // TestDrawQueueArea covers the mini player's up next list over a divider labeled at both ends:

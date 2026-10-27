@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 

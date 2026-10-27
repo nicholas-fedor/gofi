@@ -11,9 +11,9 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	mock "github.com/stretchr/testify/mock"
 )
 

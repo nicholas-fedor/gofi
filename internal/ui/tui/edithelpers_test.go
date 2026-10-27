@@ -6,7 +6,7 @@ package tui
 import (
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 
 	tea "charm.land/bubbletea/v2"

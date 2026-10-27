@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -23,13 +23,13 @@ import (
 func artistModel(t *testing.T, count int) (*Model, *fakeBrowser, *fakeBrowser) {
 	t.Helper()
 
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
-	files.byArtist = map[string][]media.Album{designtest.AlbumsArtist: boardListing(sources.LocalKey, count, 0, nil)}
+	files, server := listingBrowser(source.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
+	files.byArtist = map[string][]media.Album{designtest.AlbumsArtist: boardListing(source.LocalKey, count, 0, nil)}
 
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))
-	drain(t, m, m.openArtist(&media.Artist{Source: sources.LocalKey, Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist, Albums: count}))
+	drain(t, m, m.openArtist(&media.Artist{Source: source.LocalKey, Ref: designtest.AlbumsArtist, Name: designtest.AlbumsArtist, Albums: count}))
 
 	return m, files, server
 }
@@ -67,7 +67,7 @@ func TestArtistViewPaging(t *testing.T) {
 	assert.Equal(t, 0, m.view.albums.Cursor())
 	assert.Equal(t, []int{0, 1000}, artistOffsets(files), "the first page stays loaded")
 
-	total, ok := m.lineup.total(sources.LocalKey)
+	total, ok := m.lineup.total(source.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 40, total, "the artist's total does not count the source")
 }
@@ -139,11 +139,11 @@ func TestArtistViewSourceKeys(t *testing.T) {
 func TestOpenArtistNeedsSource(t *testing.T) {
 	t.Parallel()
 
-	m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
+	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 	_, gen := m.lineup.generation()
 
 	assert.Nil(t, m.openArtist(&media.Artist{Source: "gone:9", Ref: "ar-1", Name: designtest.AlbumsArtist, Albums: 0}))
-	assert.Nil(t, m.openArtist(&media.Artist{Source: sources.LocalKey, Ref: "", Name: designtest.AlbumsArtist, Albums: 0}))
+	assert.Nil(t, m.openArtist(&media.Artist{Source: source.LocalKey, Ref: "", Name: designtest.AlbumsArtist, Albums: 0}))
 	assert.Empty(t, m.view.albums.Artist().Ref)
 
 	_, after := m.lineup.generation()
@@ -157,12 +157,12 @@ func TestCrumbsOf(t *testing.T) {
 
 	artist := albumsview.Artist{Ref: "ar-1", Name: designtest.AlbumsArtist}
 	filtered := newBoardAlbums(t, &albumsview.Source{
-		Browser: listingBrowser(sources.LocalKey, 0, 0), Key: sources.LocalKey, Name: localName, Sorts: nil,
+		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: nil,
 	}, 120, 36)
 	filtered.Filter(artist)
 
 	every := newBoardAlbums(t, &albumsview.Source{
-		Browser: listingBrowser(sources.LocalKey, 0, 0), Key: sources.LocalKey, Name: localName, Sorts: nil,
+		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: nil,
 	}, 120, 36)
 
 	// tests lists each view with its breadcrumb.

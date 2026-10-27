@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -205,7 +205,7 @@ func ownLibrary() *designtest.PlaylistLibrary {
 
 // ownSource returns the source of gofi's own lists, which lists them through lister.
 func ownSource(lister *designtest.PlaylistLister) Source {
-	return Source{Lists: lister, Key: sources.PlaylistsKey, Name: "gofi"}
+	return Source{Lists: lister, Key: source.PlaylistsKey, Name: "gofi"}
 }
 
 // ownRig returns the view open on gofi's own lists, with Late Night's entries in its library.
@@ -222,9 +222,9 @@ func ownRig(t *testing.T) (*rig, *designtest.PlaylistLister, *designtest.Playlis
 // sourceName names a source as the sidebar lists it.
 func sourceName(key string) string {
 	switch kind, _, _ := strings.Cut(key, ":"); kind {
-	case sources.LocalKey:
+	case source.LocalKey:
 		return "Local"
-	case sources.RadioKey:
+	case source.RadioKey:
 		return "Internet radio"
 	case "youtube":
 		return "YouTube"
@@ -358,7 +358,7 @@ func TestShow(t *testing.T) {
 	require.ErrorIs(t, before.Err(), context.Canceled)
 	require.NoError(t, after.Err())
 
-	r.s.show(&Source{Key: sources.PlaylistsKey, Name: "gofi"})
+	r.s.show(&Source{Key: source.PlaylistsKey, Name: "gofi"})
 	assert.True(t, r.s.creates, "gofi's own playlists end with the row that creates one")
 }
 

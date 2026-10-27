@@ -12,10 +12,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud/soundcloudtest"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
 // TestAddSoundCloud covers adding a SoundCloud account with a pasted address: the command
@@ -70,7 +70,7 @@ func TestAddSoundCloud(t *testing.T) {
 	fake.DropAccess()
 
 	err = testAccount(t.Context(), &out, sess, soundcloud.Name, opts)
-	require.ErrorIs(t, err, sources.ErrSignIn)
+	require.ErrorIs(t, err, source.ErrSignIn)
 	assert.Contains(t, err.Error(), "gofi source edit SoundCloud --sign-in")
 	assertNoSoundCloudSecrets(t, err.Error())
 }

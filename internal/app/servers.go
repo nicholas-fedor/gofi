@@ -4,10 +4,10 @@
 package app
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
 // servers returns the connector with the opener of every kind of music server gofi plays from.

@@ -1,0 +1,394 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package local
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+)
+
+// mezzanineRefs returns the refs of the local tracks of Mezzanine in [catalogRows], in disc and
+// track order.
+//
+// Returns:
+//   - []string: the refs.
+func mezzanineRefs() []string {
+	return []string{
+		"/music/Massive Attack/Mezzanine/1-01 Angel.flac",
+		"/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
+		"/music/Massive Attack/Mezzanine/1-03 Teardrop.flac",
+		"/music/Massive Attack/Mezzanine/2-01 Angel (Mad Professor Remix).flac",
+	}
+}
+
+// searchArtist returns an artist the catalog finds, with its album count.
+//
+// Parameters:
+//   - name: the artist's name, which is also its Ref.
+//   - albums: how many albums the artist has.
+//
+// Returns:
+//   - media.Artist: the artist.
+func searchArtist(name string, albums int) media.Artist {
+	return media.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
+}
+
+// TestCatalogSearch covers Search over [catalogRows]: prefix, multi-word and case-blind
+// matches, diacritic folding, the substring fallback for CJK text with its wildcards escaped,
+// which tags find each kind of result, artists without albums left out, album counts that
+// cover every track of the album, FTS5 syntax in queries, and blank queries.
+func TestCatalogSearch(t *testing.T) {
+	t.Parallel()
+
+	catalog := fixtureCatalog(t)
+	massiveAttack := append(mezzanineRefs(),
+		"/music/Massive Attack/Protection/01 Protection.flac",
+		"/music/Massive Attack/Blue Lines/01 Safe from Harm.flac",
+		"/music/Massive Attack/Blue Lines/02 One Love.flac",
+	)
+
+	// tests lists each query and the results it should find.
+	tests := []struct {
+		// name names the case.
+		name string
+		// query is the search text.
+		query string
+		// artists lists the artists, in order.
+		artists []media.Artist
+		// albums lists the album titles, in any order.
+		albums []string
+		// tracks lists the track refs, in any order.
+		tracks []string
+	}{
+		{
+			name:    "prefix",
+			query:   "mass",
+			artists: []media.Artist{searchArtist("Massive Attack", 3)},
+			albums:  []string{"Mezzanine", "Blue Lines", "Protection"},
+			tracks:  massiveAttack,
+		},
+		{
+			name:    "every word, any case",
+			query:   "ATTACK massive",
+			artists: []media.Artist{searchArtist("Massive Attack", 3)},
+			albums:  []string{"Mezzanine", "Blue Lines", "Protection"},
+			tracks:  massiveAttack,
+		},
+		{
+			name:    "diacritics fold",
+			query:   "bjork",
+			artists: []media.Artist{searchArtist("Björk", 1)},
+			albums:  []string{"Homogenic"},
+			tracks:  []string{"/music/Björk/Homogenic/02 Jóga.ogg"},
+		},
+		{
+			name:   "title only finds tracks",
+			query:  "joga",
+			tracks: []string{"/music/Björk/Homogenic/02 Jóga.ogg"},
+		},
+		{
+			name:   "album title",
+			query:  "mezz",
+			albums: []string{"Mezzanine"},
+			tracks: mezzanineRefs(),
+		},
+		{
+			name:   "guest artist finds the album, not an artist",
+			query:  "elizabeth",
+			albums: []string{"Mezzanine"},
+			tracks: []string{"/music/Massive Attack/Mezzanine/1-02 Black Milk.flac"},
+		},
+		{
+			name:   "words across tags",
+			query:  "massive tear",
+			tracks: []string{"/music/Massive Attack/Mezzanine/1-03 Teardrop.flac"},
+		},
+		{
+			name:   "genre finds tracks",
+			query:  "trip",
+			tracks: mezzanineRefs(),
+		},
+		{
+			name:   "artist without albums",
+			query:  "session",
+			tracks: []string{"/music/Loose/jam.flac"},
+		},
+		{
+			name:   "FTS5 syntax is literal",
+			query:  `"angel`,
+			tracks: []string{mezzanineRefs()[0], mezzanineRefs()[3]},
+		},
+		{
+			name:   "CJK title",
+			query:  "夜に",
+			tracks: []string{"/music/YOASOBI/THE BOOK/01 夜に駆ける.flac"},
+		},
+		{
+			name:    "CJK artist",
+			query:   "宇多田",
+			artists: []media.Artist{searchArtist("宇多田ヒカル", 1)},
+			albums:  []string{"First Love"},
+			tracks:  []string{"/music/宇多田ヒカル/First Love/01 Automatic.flac"},
+		},
+		{
+			name:   "CJK with a Latin word",
+			query:  "駆け yoasobi",
+			tracks: []string{"/music/YOASOBI/THE BOOK/01 夜に駆ける.flac"},
+		},
+		{
+			name:  "CJK wildcards are literal",
+			query: "夜%",
+		},
+		{
+			name:  "punctuation only",
+			query: "%",
+		},
+		{
+			name:  "blank",
+			query: "   ",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			res, err := catalog.Search(t.Context(), tt.query, 10)
+			require.NoError(t, err)
+			assert.Equal(t, tt.artists, res.Artists)
+			assert.ElementsMatch(t, tt.albums, albumTitles(res.Albums))
+			assert.ElementsMatch(t, tt.tracks, trackRefs(res.Tracks))
+
+			want := catalogAlbums()
+			for _, album := range res.Albums {
+				assert.Equal(t, want[album.Title], album, "counts cover every track of the album")
+			}
+
+			for _, track := range res.Tracks {
+				assert.Equal(t, testKey, track.Source)
+			}
+		})
+	}
+}
+
+// TestCatalogSearchKind covers SearchKind finding the matches of one kind as Search does, with
+// the other kinds empty, every kind for [search.KindAll], and nothing for a blank query.
+func TestCatalogSearchKind(t *testing.T) {
+	t.Parallel()
+
+	catalog := fixtureCatalog(t)
+
+	all, err := catalog.Search(t.Context(), "massive", 10)
+	require.NoError(t, err)
+	require.NotEmpty(t, all.Artists)
+	require.NotEmpty(t, all.Albums)
+	require.NotEmpty(t, all.Tracks)
+
+	// tests lists each kind and query with the matches the search should find.
+	tests := []struct {
+		name, query string
+		kind        search.Kind
+		want        media.Results
+	}{
+		{name: "artists", query: "massive", kind: search.KindArtists, want: media.Results{Artists: all.Artists}},
+		{name: "albums", query: "massive", kind: search.KindAlbums, want: media.Results{Albums: all.Albums}},
+		{name: "tracks", query: "massive", kind: search.KindTracks, want: media.Results{Tracks: all.Tracks}},
+		{name: "every kind", query: "massive", kind: search.KindAll, want: all},
+		{name: "blank", query: "  ", kind: search.KindAlbums, want: media.Results{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := catalog.SearchKind(t.Context(), tt.query, tt.kind, 10)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestCatalogSearchLimit covers the limit applying to each kind of result on its own, through
+// the full-text index and the CJK substring fallback alike, and a limit below 1 finding
+// nothing.
+func TestCatalogSearchLimit(t *testing.T) {
+	t.Parallel()
+
+	db := newStore(t)
+	insertRows(t, db, []indexRow{
+		{
+			path: "/music/Alpha/Alpha Hits/01.flac", title: "Alpha One", artist: "Alpha",
+			album: "Alpha Hits", albumArtist: "Alpha", mtime: 1,
+		},
+		{
+			path: "/music/Alphaville/Forever Young/01.flac", title: "Alpha Two", artist: "Alphaville",
+			album: "Forever Young", albumArtist: "Alphaville", mtime: 2,
+		},
+		{
+			path: "/music/東京事変/教育/01.flac", title: "群青日和", artist: "東京事変", album: "教育",
+			albumArtist: "東京事変", mtime: 3,
+		},
+		{
+			path: "/music/東京スカパラダイスオーケストラ/東京ストーリー/01.flac", title: "東京ストーリー",
+			artist: "東京スカパラダイスオーケストラ", album: "東京ストーリー",
+			albumArtist: "東京スカパラダイスオーケストラ", mtime: 4,
+		},
+	})
+
+	catalog := NewCatalog(db, testKey)
+
+	// tests lists each search and how many results of each kind it should find.
+	tests := []struct {
+		// name names the case.
+		name string
+		// query is the search text.
+		query string
+		// limit is the most results of each kind.
+		limit int
+		// want is how many artists, albums and tracks the search should find.
+		want int
+	}{
+		{name: "under the limit", query: "alpha", limit: 10, want: 2},
+		{name: "at the limit", query: "alpha", limit: 1, want: 1},
+		{name: "CJK under the limit", query: "東京", limit: 10, want: 2},
+		{name: "CJK at the limit", query: "東京", limit: 1, want: 1},
+		{name: "zero", query: "alpha", limit: 0, want: 0},
+		{name: "negative", query: "東京", limit: -1, want: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			res, err := catalog.Search(t.Context(), tt.query, tt.limit)
+			require.NoError(t, err)
+			assert.Len(t, res.Artists, tt.want)
+			assert.Len(t, res.Albums, tt.want)
+			assert.Len(t, res.Tracks, tt.want)
+		})
+	}
+}
+
+// TestCatalogSearchRanking covers the order of results: artists with more albums first, album
+// title matches before albums found through their artist, and title matches before tracks
+// found through another tag.
+func TestCatalogSearchRanking(t *testing.T) {
+	t.Parallel()
+
+	db := newStore(t)
+	insertRows(t, db, []indexRow{
+		{
+			path: "/music/BOC/Agents of Fortune/01 Reaper.flac", title: "(Don't Fear) The Reaper",
+			artist: "Blue Öyster Cult", album: "Agents of Fortune", albumArtist: "Blue Öyster Cult",
+			mtime: 1,
+		},
+		{
+			path: "/music/BOC/Fire of Unknown Origin/01 Burnin.flac", title: "Burnin' for You",
+			artist: "Blue Öyster Cult", album: "Fire of Unknown Origin", albumArtist: "Blue Öyster Cult",
+			mtime: 1,
+		},
+		{
+			path: "/music/Blue Nile/Hats/01 Lights.flac", title: "The Downtown Lights",
+			artist: "The Blue Nile", album: "Hats", albumArtist: "The Blue Nile", mtime: 1,
+		},
+		{
+			path: "/music/Joni Mitchell/Blue/01 River.flac", title: "River", artist: "Joni Mitchell",
+			album: "Blue", albumArtist: "Joni Mitchell", mtime: 1,
+		},
+		{
+			path: "/music/Joni Mitchell/Blue/02 Blue.flac", title: "Blue", artist: "Joni Mitchell",
+			album: "Blue", albumArtist: "Joni Mitchell", mtime: 1,
+		},
+	})
+
+	res, err := NewCatalog(db, testKey).Search(t.Context(), "blue", 10)
+	require.NoError(t, err)
+	assert.Equal(t, []media.Artist{searchArtist("Blue Öyster Cult", 2), searchArtist("The Blue Nile", 1)},
+		res.Artists, "the artist with more albums comes first, and Joni Mitchell is not named for the query")
+	require.Len(t, res.Albums, 4)
+	assert.Equal(t, "Blue", res.Albums[0].Title, "the album named for the query comes first")
+	require.Len(t, res.Tracks, 5)
+	assert.Equal(t, "Blue", res.Tracks[0].Title, "the track named for the query comes first")
+}
+
+// TestCatalogSearchRefs covers the refs a search returns opening what they name: an artist's
+// ref lists its albums, an album's ref lists its tracks, and a track's album ref lists the
+// tracks of the album it is filed under, itself among them.
+func TestCatalogSearchRefs(t *testing.T) {
+	t.Parallel()
+
+	catalog := fixtureCatalog(t)
+
+	res, err := catalog.Search(t.Context(), "mass", 10)
+	require.NoError(t, err)
+	require.Len(t, res.Artists, 1)
+
+	page, err := catalog.Albums(t.Context(), media.AlbumQuery{Artist: res.Artists[0].Ref, Offset: 0, Limit: 10})
+	require.NoError(t, err)
+	assert.Equal(t, res.Artists[0].Albums, page.Total)
+	assert.ElementsMatch(t, albumTitles(res.Albums), albumTitles(page.Items))
+
+	for _, album := range res.Albums {
+		tracks, err := catalog.AlbumTracks(t.Context(), album.Ref)
+		require.NoError(t, err)
+		assert.Len(t, tracks, album.Tracks, album.Title)
+	}
+
+	require.NotEmpty(t, res.Tracks)
+
+	for _, track := range res.Tracks {
+		tracks, err := catalog.AlbumTracks(t.Context(), track.AlbumRef)
+		require.NoError(t, err, track.Title)
+		assert.Contains(t, tracks, track, track.Title)
+	}
+}
+
+// TestCatalogSearchFormats covers the formats of the tracks a search finds: one whose header
+// gave a bit depth, one whose codec has none, and one recorded without a format, which falls
+// back to its decoder's name.
+func TestCatalogSearchFormats(t *testing.T) {
+	t.Parallel()
+
+	catalog := fixtureCatalog(t)
+
+	// tests lists each query, the track it finds first and that track's format.
+	tests := []struct {
+		// query is the search text.
+		query string
+		// ref is the first track found.
+		ref string
+		// want is its format.
+		want media.Format
+	}{
+		{
+			query: "black milk", ref: "/music/Massive Attack/Mezzanine/1-02 Black Milk.flac",
+			want: media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96_000},
+		},
+		{
+			query: "joga", ref: "/music/Björk/Homogenic/02 Jóga.ogg",
+			want: media.Format{Codec: "VORBIS", BitDepth: 0, SampleRate: 44_100},
+		},
+		{
+			query: "jam", ref: "/music/Loose/jam.flac",
+			want: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			t.Parallel()
+
+			results, err := catalog.Search(t.Context(), tt.query, 10)
+			require.NoError(t, err)
+			require.NotEmpty(t, results.Tracks)
+			assert.Equal(t, tt.ref, results.Tracks[0].Ref)
+			assert.Equal(t, tt.want, results.Tracks[0].Format)
+		})
+	}
+}

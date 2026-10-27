@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
@@ -91,7 +91,7 @@ func gofiTheme(t *testing.T) *theme.Theme {
 // Returns:
 //   - []Want: the tile.
 func playerWant(album string) []Want {
-	return []Want{{Source: sources.LocalKey, Album: album, BG: theme.Surface, Size: playerSize}}
+	return []Want{{Source: source.LocalKey, Album: album, BG: theme.Surface, Size: playerSize}}
 }
 
 // localFetcher returns a fetcher that knows the covers of the local files alone.
@@ -100,10 +100,10 @@ func playerWant(album string) []Want {
 //   - src: the local files' covers.
 //
 // Returns:
-//   - func(string) sources.ArtFetcher: the fetcher.
-func localFetcher(src sources.ArtFetcher) func(string) sources.ArtFetcher {
-	return func(key string) sources.ArtFetcher {
-		if key == sources.LocalKey {
+//   - func(string) source.ArtFetcher: the fetcher.
+func localFetcher(src source.ArtFetcher) func(string) source.ArtFetcher {
+	return func(key string) source.ArtFetcher {
+		if key == source.LocalKey {
 			return src
 		}
 
@@ -120,7 +120,7 @@ func TestArtworkLoad(t *testing.T) {
 	covers := knownCovers()
 	a := truecolorArt(t, covers)
 	src := sourcemocks.NewMockArtFetcher(t)
-	key, ok := a.key(sources.LocalKey, coverRef, nowViewSize, panelColor)
+	key, ok := a.key(source.LocalKey, coverRef, nowViewSize, panelColor)
 	require.True(t, ok)
 
 	cmd := a.load(key, src)
@@ -136,7 +136,7 @@ func TestArtworkLoad(t *testing.T) {
 	assert.Empty(t, msg.upload)
 	assert.Zero(t, msg.image)
 	assert.Equal(t, []string{"local/" + coverRef}, covers.loads)
-	assert.Equal(t, []sources.ArtFetcher{src}, covers.srcs)
+	assert.Equal(t, []source.ArtFetcher{src}, covers.srcs)
 
 	covers.err = errOffline
 
@@ -175,7 +175,7 @@ func TestArtworkLand(t *testing.T) {
 
 	bare := memoKey(2)
 
-	assert.True(t, taken(a.land(&CoverMsg{err: sources.ErrNoArt, tile: nil, upload: "", key: bare, gen: a.gen, image: 0})))
+	assert.True(t, taken(a.land(&CoverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: bare, gen: a.gen, image: 0})))
 
 	_, ok = a.memo.get(bare)
 	assert.True(t, ok, "an album without a cover is not asked again")
@@ -221,12 +221,12 @@ func TestArtworkKittyLoad(t *testing.T) {
 	a.gfx.protocol = graphics.Kitty
 	src := sourcemocks.NewMockArtFetcher(t)
 
-	key, ok := a.key(sources.LocalKey, coverRef, playerSize, panelColor)
+	key, ok := a.key(source.LocalKey, coverRef, playerSize, panelColor)
 	require.True(t, ok)
 	assert.Equal(t, defaultCell, key.cell)
 
 	a.gfx.answers.CellSize(9, 19)
-	key, _ = a.key(sources.LocalKey, coverRef, playerSize, panelColor)
+	key, _ = a.key(source.LocalKey, coverRef, playerSize, panelColor)
 	assert.Equal(t, graphics.Size{Width: 9, Height: 19}, key.cell)
 
 	msg, isCover := a.load(key, src)().(CoverMsg)
@@ -261,7 +261,7 @@ func TestArtworkKittyLoad(t *testing.T) {
 		narrow.images.live[id] = true
 	}
 
-	key, _ = narrow.key(sources.LocalKey, coverRef, playerSize, panelColor)
+	key, _ = narrow.key(source.LocalKey, coverRef, playerSize, panelColor)
 	assert.Nil(t, narrow.load(key, src), "no 8-bit ID is free")
 	assert.NotContains(t, narrow.pending, key)
 }
@@ -357,7 +357,7 @@ func TestFetchNewTheme(t *testing.T) {
 	surface, ok := themes[1].RGB(theme.Surface)
 	require.True(t, ok)
 
-	key, ok := a.key(sources.LocalKey, coverRef, playerSize, surface)
+	key, ok := a.key(source.LocalKey, coverRef, playerSize, surface)
 	require.True(t, ok)
 
 	_, drawn := a.memo.get(key)

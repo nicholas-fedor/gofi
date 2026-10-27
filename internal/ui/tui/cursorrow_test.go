@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -79,7 +79,7 @@ func TestActionRow(t *testing.T) {
 	row, ok = r.m.actionRow()
 	require.True(t, ok)
 	assert.Equal(t, favorites.KindStation, row.kind)
-	assert.Equal(t, sources.RadioKey, row.item.Source)
+	assert.Equal(t, source.RadioKey, row.item.Source)
 }
 
 // TestListsActionRow covers the rows of Favorites and Recently played: a favorite of any kind,

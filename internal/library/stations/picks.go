@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 )
 
 // Picks remembers the radio-browser.info IDs of the stations played straight from the

@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 )
 
 // TestBrowseSorts covers each sort's name and how the directory orders it, an unknown sort

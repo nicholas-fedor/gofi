@@ -1,0 +1,209 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package soundcloud
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
+)
+
+// startLink starts a sign-in to the fake's app on a free loopback port.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake SoundCloud.
+//
+// Returns:
+//   - *Link: the sign-in, closed when the test ends.
+func startLink(t *testing.T, fake *soundcloudtest.Fake) *Link {
+	t.Helper()
+
+	link, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
+		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = link.Close() })
+
+	return link
+}
+
+// browse plays the user's browser: it opens the sign-in link on the fake and reads the address
+// the approval sends it to, without following it.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake SoundCloud.
+//   - link: the sign-in.
+//
+// Returns:
+//   - string: the address the browser ends on.
+func browse(t *testing.T, fake *soundcloudtest.Fake, link *Link) string {
+	t.Helper()
+
+	browser := fake.Client()
+	browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, link.URL(), http.NoBody)
+	require.NoError(t, err)
+
+	resp, err := browser.Do(req)
+	require.NoError(t, err)
+
+	defer func() { _ = resp.Body.Close() }()
+
+	location, err := resp.Location()
+	require.NoError(t, err)
+
+	return location.String()
+}
+
+// TestLinkWait covers the browser on the same machine reaching the loopback listener: the wait
+// trades the code, reads the username, and a paste after it changes nothing.
+func TestLinkWait(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	link := startLink(t, fake)
+
+	require.NoError(t, link.Listening())
+	assert.Equal(t, link.Redirect(), mustQuery(t, link.URL()).Get("redirect_uri"))
+
+	done := make(chan error, 1)
+
+	go func() { done <- link.Wait(t.Context()) }()
+
+	back := browse(t, fake, link)
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, back, http.NoBody)
+	require.NoError(t, err)
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+
+	require.NoError(t, <-done)
+	assert.Equal(t, "nick", link.User())
+	require.NoError(t, link.Paste(t.Context(), back), "a paste after approval changes nothing")
+}
+
+// TestLinkPaste covers the browser on another machine: a pasted address from another sign-in or
+// without a code is refused, and the right one approves the sign-in while a wait runs, which
+// then ends without an error.
+func TestLinkPaste(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	link := startLink(t, fake)
+	waiting := make(chan error, 1)
+
+	go func() { waiting <- link.Wait(t.Context()) }()
+
+	back := browse(t, fake, link)
+
+	require.ErrorIs(t, link.Paste(t.Context(), link.Redirect()+"?code=x&state=other"), oauth.ErrState)
+	require.ErrorIs(t, link.Paste(t.Context(), link.Redirect()+"?state="+mustQuery(t, back).Get("state")),
+		oauth.ErrNoCode)
+	require.ErrorIs(t, link.Paste(t.Context(), "http://127.0.0.1:1/elsewhere"), oauth.ErrNotRedirect)
+
+	require.NoError(t, link.Paste(t.Context(), back))
+
+	select {
+	case err := <-waiting:
+		require.NoError(t, err, "the paste ends the wait")
+	case <-time.After(5 * time.Second):
+		t.Fatal("the wait did not end")
+	}
+
+	assert.Equal(t, "nick", link.User())
+}
+
+// TestLinkPasteAlone covers a sign-in whose redirect address another program holds: it says so,
+// a wait waits for the paste alone, and the paste approves it.
+func TestLinkPasteAlone(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	held := startLink(t, fake)
+	address := mustURL(t, held.Redirect()).Host
+
+	link, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
+		secrets.New(soundcloudtest.ClientSecret), address)
+	require.NoError(t, err)
+
+	require.Error(t, link.Listening())
+	assert.Equal(t, held.Redirect(), link.Redirect())
+
+	waiting := make(chan error, 1)
+
+	go func() { waiting <- link.Wait(t.Context()) }()
+
+	require.NoError(t, link.Paste(t.Context(), browse(t, fake, link)))
+	require.NoError(t, <-waiting)
+	require.NoError(t, link.Close())
+}
+
+// TestLinkRefusals covers a sign-in without an app, one the user refuses, and a wait whose
+// context ends.
+func TestLinkRefusals(t *testing.T) {
+	t.Parallel()
+
+	_, err := Start(t.Context(), http.DefaultClient, "", secrets.New(" "), secrets.New("secret"))
+	require.ErrorIs(t, err, ErrNoClient)
+
+	fake := soundcloudtest.New(t, &soundcloudtest.Options{Deny: true})
+	link := startLink(t, fake)
+
+	require.ErrorIs(t, link.Paste(t.Context(), browse(t, fake, link)), oauth.ErrDenied)
+
+	_, err = link.Add(t.Context(), openDB(t), secretstest.NewMemory(), "SoundCloud")
+	require.ErrorIs(t, err, ErrNotApproved)
+
+	_, err = link.Relink(t.Context(), openDB(t), secretstest.NewMemory(), new(testAccount()))
+	require.ErrorIs(t, err, ErrNotApproved)
+
+	alone, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),
+		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
+	require.NoError(t, err)
+	require.NoError(t, alone.Close())
+
+	alone.listener = nil
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	require.ErrorIs(t, alone.Wait(ctx), context.Canceled)
+
+	listening := startLink(t, fake)
+
+	ctx, cancel = context.WithCancel(t.Context())
+	cancel()
+	require.ErrorIs(t, listening.Wait(ctx), context.Canceled)
+}
+
+// mustQuery parses an address and returns its query.
+func mustQuery(t *testing.T, raw string) url.Values {
+	t.Helper()
+
+	return mustURL(t, raw).Query()
+}
+
+// mustURL parses an address.
+func mustURL(t *testing.T, raw string) *url.URL {
+	t.Helper()
+
+	parsed, err := url.Parse(raw)
+	require.NoError(t, err)
+
+	return parsed
+}

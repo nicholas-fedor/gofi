@@ -6,7 +6,7 @@ package changes
 import (
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 )
 
 // Hub hands the changes made outside the TUI to the TUI attached to it. The keepers of what gofi

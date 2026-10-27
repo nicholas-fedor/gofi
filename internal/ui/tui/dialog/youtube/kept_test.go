@@ -8,8 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"

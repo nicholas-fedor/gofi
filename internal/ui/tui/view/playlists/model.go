@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
@@ -21,7 +21,7 @@ import (
 // Source is a source the Playlists view lists: its key, its display name and its playlists.
 type Source struct {
 	// Lists lists the source's playlists and their tracks.
-	Lists sources.PlaylistBrowser
+	Lists source.PlaylistBrowser
 	// Key is the source's key, such as "gofi" or "youtube:4".
 	Key string
 	// Name is the source's display name, such as "Navidrome".
@@ -202,7 +202,7 @@ func (s *State) noted(key string, err error) {
 // Parameters:
 //   - src: the source.
 func (s *State) show(src *Source) {
-	s.key, s.source, s.creates = src.Key, src.Name, src.Key == sources.PlaylistsKey
+	s.key, s.source, s.creates = src.Key, src.Name, src.Key == source.PlaylistsKey
 	s.playlists.Reset()
 
 	s.list = paging.Position{Cursor: 0, Offset: 0}

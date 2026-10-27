@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/covers"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // fileSource serves covers from files, by album ref, as a local source would.
@@ -30,11 +30,11 @@ type fileSource map[string]string
 // Returns:
 //   - io.ReadCloser: the cover.
 //   - string: the media type, which is left out.
-//   - error: [sources.ErrNoArt] for an album without a file, or the read failure.
+//   - error: [source.ErrNoArt] for an album without a file, or the read failure.
 func (s fileSource) Art(_ context.Context, album string) (io.ReadCloser, string, error) {
 	path, ok := s[album]
 	if !ok {
-		return nil, "", sources.ErrNoArt
+		return nil, "", source.ErrNoArt
 	}
 
 	data, err := os.ReadFile(path)
@@ -61,7 +61,7 @@ func TestCacheAcrossRuns(t *testing.T) {
 	assert.Equal(t, image.Pt(600, 450), img.Bounds().Size())
 
 	_, err = first.Load(t.Context(), src, "local", "Homogenic")
-	require.ErrorIs(t, err, sources.ErrNoArt)
+	require.ErrorIs(t, err, source.ErrNoArt)
 
 	first.Wait()
 
@@ -75,8 +75,8 @@ func TestCacheAcrossRuns(t *testing.T) {
 	assert.Equal(t, image.Pt(600, 450), img.Bounds().Size())
 
 	_, err = later.Load(t.Context(), src, "local", "Homogenic")
-	require.ErrorIs(t, err, sources.ErrNoArt, "the album without a cover is remembered")
+	require.ErrorIs(t, err, source.ErrNoArt, "the album without a cover is remembered")
 
 	_, err = later.Load(t.Context(), none, "navidrome:3", "Mezzanine")
-	require.ErrorIs(t, err, sources.ErrNoArt, "another source's album of the same ref is its own")
+	require.ErrorIs(t, err, source.ErrNoArt, "another source's album of the same ref is its own")
 }

@@ -15,8 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // Asker asks one source for the matches of a query, within the source's own timeout. Its calls
@@ -292,7 +292,7 @@ func compareParticipants(left, right search.Participant) int {
 // Returns:
 //   - int: 0 for Local and 1 for any other source.
 func localRank(member search.Participant) int {
-	if member.Key == sources.LocalKey {
+	if member.Key == source.LocalKey {
 		return 0
 	}
 

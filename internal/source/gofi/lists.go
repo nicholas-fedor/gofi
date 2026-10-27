@@ -1,0 +1,235 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package gofi
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/history"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
+
+// Lists lists gofi's own lists as a source's playlists: Favorites and Recently played first,
+// while gofi keeps them, and then the user's playlists, as [Source] lists them.
+type Lists struct {
+	// own keeps the user's playlists, and tells which plays can still play as it tells it of
+	// their entries.
+	own *playlists.Library
+	// lists are the user's playlists, as the source lists them from own.
+	lists *Source
+	// favs are the favorites, or nil to list no Favorites.
+	favs *favorites.Library
+	// plays are the plays, or nil to list no Recently played.
+	plays *history.Log
+}
+
+// Refs and names of gofi's built-in lists, which no playlist of the user's takes, since those
+// refs are numbers.
+const (
+	// FavoritesRef is the Ref of Favorites.
+	FavoritesRef = "favorites"
+	// RecentRef is the Ref of Recently played.
+	RecentRef = "recent"
+	// favoritesTitle names Favorites, from the gofi Playlists board.
+	favoritesTitle = "Favorites"
+	// recentTitle names Recently played, from the gofi Playlists board.
+	recentTitle = "Recently played"
+)
+
+// gofi's own lists are a source's playlists.
+var _ source.PlaylistBrowser = (*Lists)(nil)
+
+// NewLists returns gofi's own lists.
+//
+// Parameters:
+//   - own: the user's playlists.
+//   - favs: the favorites, or nil to list no Favorites.
+//   - plays: the plays, or nil to list no Recently played.
+//
+// Returns:
+//   - *Lists: the lists.
+func NewLists(own *playlists.Library, favs *favorites.Library, plays *history.Log) *Lists {
+	return &Lists{own: own, lists: NewSource(own), favs: favs, plays: plays}
+}
+
+// Favorites returns every favorite, newest first, each with whether it can still play, as the
+// Favorites detail lists them.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//
+// Returns:
+//   - []favorites.Favorite: the favorites, or none while gofi keeps no favorites.
+//   - error: the failure to list them.
+func (l *Lists) Favorites(ctx context.Context) ([]favorites.Favorite, error) {
+	if l.favs == nil {
+		return nil, nil
+	}
+
+	page, err := l.favs.List(ctx, favorites.AnyKind, media.ListQuery{Offset: 0, Limit: 0})
+	if err != nil {
+		return nil, fmt.Errorf("list favorites: %w", err)
+	}
+
+	return page.Items, nil
+}
+
+// PlaylistTracks returns the tracks that play one of gofi's own lists: the favorite tracks that
+// can still play, newest first, the tracks of the plays that can still play, newest first, or the
+// entries of one of the user's playlists that can.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - playlist: the Ref of the list.
+//
+// Returns:
+//   - []media.Track: the tracks.
+//   - error: the failure to list them.
+func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+	switch playlist {
+	case FavoritesRef:
+		favs, err := l.Favorites(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		return playableFavorites(favs), nil
+	case RecentRef:
+		plays, err := l.Recent(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		return playTracks(plays.Plays, plays.Found), nil
+	default:
+		tracks, err := l.lists.PlaylistTracks(ctx, playlist)
+		if err != nil {
+			return nil, fmt.Errorf("list playlist: %w", err)
+		}
+
+		return tracks, nil
+	}
+}
+
+// Playlists returns one page of gofi's own lists: Favorites, which counts the favorite tracks and
+// their length, Recently played, which counts the plays, and the user's playlists after them.
+//
+// Parameters:
+//   - ctx: bounds the queries.
+//   - query: the page to return. A limit of 0 or less returns every list from the offset.
+//
+// Returns:
+//   - media.Page[media.Playlist]: the lists, with how many there are as the total.
+//   - error: the failure to count or list them.
+func (l *Lists) Playlists(ctx context.Context, query media.ListQuery) (media.Page[media.Playlist], error) {
+	built, err := l.builtIns(ctx)
+	if err != nil {
+		return media.Page[media.Playlist]{}, err
+	}
+
+	mine, err := l.lists.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 0})
+	if err != nil {
+		return media.Page[media.Playlist]{}, fmt.Errorf("list playlists: %w", err)
+	}
+
+	all := slices.Concat(built, mine.Items)
+	start := min(max(query.Offset, 0), len(all))
+	end := len(all)
+
+	if query.Limit > 0 {
+		end = min(start+query.Limit, end)
+	}
+
+	return media.Page[media.Playlist]{Items: all[start:end], Total: len(all)}, nil
+}
+
+// builtIns returns the rows of Favorites and Recently played, for the lists gofi keeps.
+//
+// Parameters:
+//   - ctx: bounds the counts.
+//
+// Returns:
+//   - []media.Playlist: the rows.
+//   - error: the failure to count them.
+func (l *Lists) builtIns(ctx context.Context) ([]media.Playlist, error) {
+	var rows []media.Playlist
+
+	if l.favs != nil {
+		page, err := l.favs.List(ctx, favorites.KindTrack, media.ListQuery{Offset: 0, Limit: 0})
+		if err != nil {
+			return nil, fmt.Errorf("list favorites: %w", err)
+		}
+
+		var length time.Duration
+
+		for i := range page.Items {
+			length += page.Items[i].Duration
+		}
+
+		rows = append(rows, builtInList(FavoritesRef, favoritesTitle, page.Total, length))
+	}
+
+	if l.plays != nil {
+		page, err := l.plays.List(ctx, media.ListQuery{Offset: 0, Limit: 1})
+		if err != nil {
+			return nil, fmt.Errorf("list plays: %w", err)
+		}
+
+		rows = append(rows, builtInList(RecentRef, recentTitle, page.Total, 0))
+	}
+
+	return rows, nil
+}
+
+// BuiltIn reports whether a Ref names one of gofi's built-in lists.
+//
+// Parameters:
+//   - ref: the Ref.
+//
+// Returns:
+//   - bool: whether it is Favorites' or Recently played's.
+func BuiltIn(ref string) bool {
+	return ref == FavoritesRef || ref == RecentRef
+}
+
+// builtInList returns the row of one of gofi's built-in lists.
+//
+// Parameters:
+//   - ref: the list's Ref.
+//   - title: the list's name.
+//   - count: how many tracks or plays it holds.
+//   - length: the length of its tracks, or 0 for none shown.
+//
+// Returns:
+//   - media.Playlist: the row, owned by gofi.
+func builtInList(ref, title string, count int, length time.Duration) media.Playlist {
+	return media.Playlist{
+		Source: source.PlaylistsKey, Ref: ref, Title: title, Owner: Owner, Count: count, Duration: length,
+	}
+}
+
+// playableFavorites returns the tracks of the favorite tracks that can still play, in order.
+//
+// Parameters:
+//   - favs: the favorites, of every kind.
+//
+// Returns:
+//   - []media.Track: the tracks.
+func playableFavorites(favs []favorites.Favorite) []media.Track {
+	tracks := make([]media.Track, 0, len(favs))
+
+	for i := range favs {
+		if favs[i].Kind == favorites.KindTrack && favs[i].Availability == playlists.Available {
+			tracks = append(tracks, favs[i].AsTrack())
+		}
+	}
+
+	return tracks
+}

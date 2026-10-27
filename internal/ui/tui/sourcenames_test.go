@@ -9,8 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
@@ -27,8 +27,8 @@ func TestClock(t *testing.T) {
 func TestUnlistedStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, accounts.StatusConnected, unlistedStatus(sources.RadioKey))
-	assert.Equal(t, accounts.StatusUnchecked, unlistedStatus(sources.LocalKey))
+	assert.Equal(t, accounts.StatusConnected, unlistedStatus(source.RadioKey))
+	assert.Equal(t, accounts.StatusUnchecked, unlistedStatus(source.LocalKey))
 	assert.Equal(t, accounts.StatusUnchecked, unlistedStatus("navidrome:9"))
 }
 
@@ -40,5 +40,5 @@ func TestSidebarName(t *testing.T) {
 	lineup := []menuEntry{{key: "navidrome:3", name: "Home server", status: accounts.StatusConnected}}
 
 	assert.Equal(t, "Home server", sidebarName(lineup, "navidrome:3"))
-	assert.Equal(t, "Podcast", sidebarName(lineup, sources.PodcastKey))
+	assert.Equal(t, "Podcast", sidebarName(lineup, source.PodcastKey))
 }

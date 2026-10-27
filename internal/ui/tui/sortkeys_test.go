@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -79,12 +79,12 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(sources.LocalKey, 40, 40)
+	files := listingBrowser(source.LocalKey, 40, 40)
 	server := &sampleBrowser{fakeBrowser: listingBrowser("server:1", 150, 150), sample: paging.DefaultPageSize, refreshes: 0}
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: []roster.Source{
 			{
-				Browser: files, Sorts: local.AlbumSorts(), Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
+				Browser: files, Sorts: local.AlbumSorts(), Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 				Status: accounts.StatusConnected, InSearch: true,
 			},
 			{
@@ -238,8 +238,8 @@ func TestSortArtist(t *testing.T) {
 	t.Parallel()
 
 	m, files, _ := sortModel(t)
-	files.byArtist = map[string][]media.Album{"ar-1": boardListing(sources.LocalKey, 5, 0, nil)}
-	artist := media.Artist{Source: sources.LocalKey, Ref: "ar-1", Name: designtest.AlbumsArtist}
+	files.byArtist = map[string][]media.Album{"ar-1": boardListing(source.LocalKey, 5, 0, nil)}
+	artist := media.Artist{Source: source.LocalKey, Ref: "ar-1", Name: designtest.AlbumsArtist}
 
 	drain(t, m, m.openArtist(&artist))
 	assert.Equal(t, media.SortYear, lastQuery(t, files).Sort)

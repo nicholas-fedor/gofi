@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestKeeperChanges covers adding a station with its details, importing a playlist with a
@@ -71,7 +71,7 @@ func TestKeeperStation(t *testing.T) {
 
 	item, err := keeper.Station(t.Context(), "Groove Salad")
 	require.NoError(t, err)
-	assert.Equal(t, sources.RadioKey, item.Source)
+	assert.Equal(t, source.RadioKey, item.Source)
 	assert.Equal(t, groove, item.Ref)
 	assert.Equal(t, "Groove Salad", item.Title)
 	assert.Equal(t, media.Format{}, item.Format, "nothing is known of the stream before it plays")

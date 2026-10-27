@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
 // fastPlex returns a sign-in against the fake that polls fast.

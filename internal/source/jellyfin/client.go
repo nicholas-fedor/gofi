@@ -1,0 +1,236 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package jellyfin
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
+
+// Client calls one Jellyfin server as one device.
+type Client struct {
+	// http sends the requests.
+	http *http.Client
+	// base is the server URL.
+	base *url.URL
+	// token is the access token, empty before login.
+	token secrets.Secret
+	// deviceID identifies this gofi to the server, which ties the token to it.
+	deviceID string
+}
+
+// Protocol constants.
+const (
+	// clientName identifies gofi to the server.
+	clientName = "gofi"
+	// clientVersion is the client version the server sees.
+	clientVersion = "0.1.0"
+	// maxResponse bounds an API response body, which is JSON and never audio.
+	maxResponse = 64 << 20
+	// maxValues bounds the objects and arrays an API response may open, since a body of empty
+	// objects would decode each 3 bytes into a whole item. Every listing comes in pages of at
+	// most 500 items of a few dozen objects each, far under it.
+	maxValues = 256 << 10
+	// jsonType is the media type of API requests and responses.
+	jsonType = "application/json"
+)
+
+var (
+	// ErrBadURL is returned by [New] for a server URL that is not http or https.
+	ErrBadURL = errors.New("server URL must start with http:// or https://")
+	// ErrBadCredentials is returned when the server refuses the login or the token. It matches
+	// [source.ErrSignIn].
+	ErrBadCredentials = source.SignInError("the server refused the user name, password or token")
+	// ErrNotFound is returned for an item the server does not have.
+	ErrNotFound = errors.New("not found on the server")
+	// ErrBadResponse is returned for a response that is not what Jellyfin sends.
+	ErrBadResponse = errors.New("not a Jellyfin server response")
+)
+
+// New returns a client for the server at rawURL.
+//
+// Parameters:
+//   - rawURL: the server address, such as https://jellyfin.example.com.
+//   - deviceID: a stable ID for this gofi, kept with the source.
+//   - token: the access token, or the zero Secret before login.
+//   - client: the HTTP client, usually [httpx.NewClient]. The client keeps a copy from
+//     [httpx.Guard], because requests carry the token, a password or a Quick Connect secret.
+//
+// Returns:
+//   - *Client: the client.
+//   - error: [ErrBadURL].
+func New(rawURL, deviceID string, token secrets.Secret, client *http.Client) (*Client, error) {
+	base, err := url.Parse(rawURL)
+	if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" {
+		return nil, ErrBadURL
+	}
+
+	base.RawQuery, base.Fragment, base.User = "", "", nil
+	base.Path = strings.TrimRight(base.Path, "/")
+
+	return &Client{http: httpx.Guard(client), base: base, deviceID: deviceID, token: token}, nil
+}
+
+// authorization builds the Authorization header Jellyfin expects from clients.
+//
+// Returns:
+//   - string: the header value, with the token when there is one.
+func (c *Client) authorization() string {
+	header := fmt.Sprintf(`MediaBrowser Client=%q, Device=%q, DeviceId=%q, Version=%q`,
+		clientName, clientName, c.deviceID, clientVersion)
+
+	if !c.token.Empty() {
+		header += fmt.Sprintf(`, Token=%q`, c.token.Reveal())
+	}
+
+	return header
+}
+
+// do sends one request that asks for JSON and returns the response for the caller to read and
+// close.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the HTTP method.
+//   - path: the API path, such as /System/Info.
+//   - query: the query parameters, or nil.
+//   - body: a value to send as JSON, or nil.
+//
+// Returns:
+//   - *[http.Response]: the response, with a 2xx status.
+//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
+//     failure.
+func (c *Client) do(ctx context.Context, method, path string, query url.Values, body any) (*http.Response, error) {
+	return c.send(ctx, method, path, query, body, http.Header{"Accept": {jsonType}})
+}
+
+// getJSON sends a GET and decodes the JSON response into result.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - path: the API path.
+//   - query: the query parameters, or nil.
+//   - result: where the response is decoded.
+//
+// Returns:
+//   - error: the request or decode failure.
+func (c *Client) getJSON(ctx context.Context, path string, query url.Values, result any) error {
+	resp, err := c.do(ctx, http.MethodGet, path, query, nil)
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	return decodeResponse(resp.Body, path, result)
+}
+
+// send sends one request and returns the response for the caller to read and close.
+//
+// Parameters:
+//   - ctx: bounds the request.
+//   - method: the HTTP method.
+//   - path: the API path, such as /System/Info.
+//   - query: the query parameters, or nil.
+//   - body: a value to send as JSON, or nil.
+//   - header: the headers to add, such as Accept with the media types the response may have.
+//
+// Returns:
+//   - *[http.Response]: the response, with a 2xx status.
+//   - error: [ErrBadCredentials], [ErrNotFound], [ErrBadResponse], or the redacted transport
+//     failure.
+func (c *Client) send(
+	ctx context.Context, method, path string, query url.Values, body any, header http.Header,
+) (*http.Response, error) {
+	target := c.base.JoinPath(path)
+
+	target.RawQuery = query.Encode()
+
+	var reader io.Reader
+
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return nil, fmt.Errorf("encode request: %w", err)
+		}
+
+		reader = bytes.NewReader(raw)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, target.String(), reader)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
+	}
+
+	maps.Copy(req.Header, header)
+	req.Header.Set("Authorization", c.authorization())
+
+	if body != nil {
+		req.Header.Set("Content-Type", jsonType)
+	}
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, httpx.Redact(err))
+	}
+
+	err = statusError(resp.StatusCode)
+	if err != nil {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+
+	return resp, nil
+}
+
+// decodeResponse reads a JSON response.
+//
+// Parameters:
+//   - body: the response body.
+//   - path: the API path, for errors.
+//   - result: where the response is decoded.
+//
+// Returns:
+//   - error: [ErrBadResponse] when the body is not the expected JSON.
+func decodeResponse(body io.Reader, path string, result any) error {
+	err := json.NewDecoder(httpx.LimitJSON(io.LimitReader(body, maxResponse), maxValues)).Decode(result)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, ErrBadResponse)
+	}
+
+	return nil
+}
+
+// statusError maps an HTTP status to a package error.
+//
+// Parameters:
+//   - status: the HTTP status code.
+//
+// Returns:
+//   - error: nil for 2xx, [ErrBadCredentials], [ErrNotFound], or [ErrBadResponse].
+func statusError(status int) error {
+	switch {
+	case status >= http.StatusOK && status < http.StatusMultipleChoices:
+		return nil
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return ErrBadCredentials
+	case status == http.StatusNotFound:
+		return ErrNotFound
+	default:
+		return fmt.Errorf("%w: HTTP %d", ErrBadResponse, status)
+	}
+}

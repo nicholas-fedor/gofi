@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // resultKind is a kind of match.

@@ -16,10 +16,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -29,7 +29,7 @@ import (
 )
 
 // trackSource returns a connected source with key and name that browses through browser.
-func trackSource(key, name string, browser sources.Browser) roster.Source {
+func trackSource(key, name string, browser source.Browser) roster.Source {
 	return roster.Source{
 		Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key, Status: accounts.StatusConnected,
 		InSearch: true,
@@ -61,7 +61,7 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 //   - *tracks.State: the view.
 //   - *sourceSet: the source set it lists under.
 //   - *mocks.MockControls: the controller mock.
-func newGlueTracks(t *testing.T, rows int, liked sources.TrackBrowser, srcs ...roster.Source) (
+func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...roster.Source) (
 	*tracks.State, *sourceSet, *mocks.MockControls,
 ) {
 	t.Helper()
@@ -70,9 +70,9 @@ func newGlueTracks(t *testing.T, rows int, liked sources.TrackBrowser, srcs ...r
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 
-	var favs func(key string) sources.TrackBrowser
+	var favs func(key string) source.TrackBrowser
 	if liked != nil {
-		favs = func(string) sources.TrackBrowser { return liked }
+		favs = func(string) source.TrackBrowser { return liked }
 	}
 
 	state := tracks.New(tracks.Deps{
@@ -158,7 +158,7 @@ func boardTrackView(t *testing.T) *tracks.State {
 		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
 		Total: designtest.TracksTotal,
 	}
-	state, set, _ := newGlueTracks(t, listRows(36), nil, trackSource(sources.LocalKey, localName, browser))
+	state, set, _ := newGlueTracks(t, listRows(36), nil, trackSource(source.LocalKey, localName, browser))
 
 	cmd := state.Open(glueTracksSource(set))
 	require.NotNil(t, cmd)
@@ -235,7 +235,7 @@ func TestTracksInModel(t *testing.T) {
 	const total = 150
 
 	files := &designtest.TracksBrowser{
-		Browser: listingBrowser(sources.LocalKey, 3, 3), Err: nil, Listing: designtest.TrackListing(sources.LocalKey, total),
+		Browser: listingBrowser(source.LocalKey, 3, 3), Err: nil, Listing: designtest.TrackListing(source.LocalKey, total),
 		Queries: nil, Total: total,
 	}
 	server := &designtest.TracksBrowser{
@@ -276,12 +276,12 @@ func TestTracksInModel(t *testing.T) {
 func TestTracksAddAlbum(t *testing.T) {
 	t.Parallel()
 
-	albums := listingBrowser(sources.LocalKey, 3, 3)
-	albums.tracks = designtest.TrackListing(sources.LocalKey, 2)
+	albums := listingBrowser(source.LocalKey, 3, 3)
+	albums.tracks = designtest.TrackListing(source.LocalKey, 2)
 	albums.tracks[0].Number, albums.tracks[1].Number = 1, 2
 
 	files := &designtest.TracksBrowser{
-		Browser: albums, Err: nil, Listing: designtest.TrackListing(sources.LocalKey, 3), Queries: nil, Total: 3,
+		Browser: albums, Err: nil, Listing: designtest.TrackListing(source.LocalKey, 3), Queries: nil, Total: 3,
 	}
 	files.Listing[1].AlbumRef = "al-1"
 
@@ -311,7 +311,7 @@ func TestTrackRowZones(t *testing.T) {
 	t.Parallel()
 
 	r := rigOver(t, 120, 36, &designtest.TracksBrowser{
-		Browser: listingBrowser(sources.LocalKey, 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
+		Browser: listingBrowser(source.LocalKey, 30, 30), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
 		Total: designtest.TracksTotal,
 	}, nil)
 

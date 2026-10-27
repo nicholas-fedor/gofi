@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestBuiltinLists covers the boards of Favorites and Recently played: the counts of each kind of
@@ -37,7 +37,7 @@ func TestBuiltinLists(t *testing.T) {
 	require.Len(t, plays.Plays, PlayCount)
 	require.Len(t, plays.Found, PlayCount)
 	assert.True(t, plays.Plays[0].Started.After(plays.Plays[1].Started), "newest first")
-	assert.Equal(t, sources.RadioKey, plays.Plays[2].Source)
+	assert.Equal(t, source.RadioKey, plays.Plays[2].Source)
 	assert.Equal(t, "Bonobo - Kerala", plays.Plays[2].StreamTitle)
 	assert.Equal(t, playlists.SourceGone, plays.Found[12])
 	assert.True(t, RecentNow().After(plays.Plays[0].Started))

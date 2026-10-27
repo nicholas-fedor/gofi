@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // Toast copy, from the notifications and toast component boards. It is fixed, and never the

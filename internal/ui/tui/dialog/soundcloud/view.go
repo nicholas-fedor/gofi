@@ -4,7 +4,7 @@
 package soundcloud
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"

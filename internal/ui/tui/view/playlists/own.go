@@ -7,8 +7,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
@@ -28,7 +28,7 @@ const (
 // Returns:
 //   - string: [gofi.FavoritesRef], [gofi.RecentRef], or "" for any other playlist.
 func (s *detail) builtin() string {
-	if s.album.Source == sources.PlaylistsKey && gofi.BuiltIn(s.album.Ref) {
+	if s.album.Source == source.PlaylistsKey && gofi.BuiltIn(s.album.Ref) {
 		return s.album.Ref
 	}
 
@@ -159,7 +159,7 @@ func (s *detail) numbers() []string {
 // Returns:
 //   - bool: whether it does.
 func (s *detail) own() bool {
-	return s.album.Source == sources.PlaylistsKey && !gofi.BuiltIn(s.album.Ref)
+	return s.album.Source == source.PlaylistsKey && !gofi.BuiltIn(s.album.Ref)
 }
 
 // playPlays reports whether the play of Recently played at a place is of a track that can still
@@ -175,7 +175,7 @@ func (s *detail) playPlays(at int) bool {
 		return false
 	}
 
-	return s.plays.Plays[at].Source != sources.RadioKey && s.plays.Found[at] == playlists.Available
+	return s.plays.Plays[at].Source != source.RadioKey && s.plays.Found[at] == playlists.Available
 }
 
 // sourced reports whether the detail's rows name their sources, as the rows of gofi's own lists

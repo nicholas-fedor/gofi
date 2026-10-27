@@ -3,7 +3,7 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/sources/roster"
+import "github.com/nicholas-fedor/gofi/internal/source/roster"
 
 // playlistSources returns the sources the Playlists view lists, in the order of its source menu:
 // gofi's own playlists first, then the sources that list albums as well, which are the servers,

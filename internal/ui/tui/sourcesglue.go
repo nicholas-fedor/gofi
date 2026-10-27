@@ -10,8 +10,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -166,7 +166,7 @@ func cardSources(set *sourceSet) []sourcesview.Source {
 
 		shown = append(shown, sourcesview.Source{
 			Searcher: src.Searcher, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Host: src.Host,
-			Status: src.Status, InSearch: src.InSearch, Local: src.Key == sources.LocalKey,
+			Status: src.Status, InSearch: src.InSearch, Local: src.Key == source.LocalKey,
 		})
 	}
 

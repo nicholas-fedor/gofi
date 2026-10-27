@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -78,10 +78,10 @@ func (l albumsSourceSet) Tallied(key string, total int) {
 // Returns:
 //   - *albumsview.State: the view, before it lists a source.
 func newAlbumsView(model *Model) *albumsview.State {
-	var favs func(browser sources.Browser, key string) sources.Browser
+	var favs func(browser source.Browser, key string) source.Browser
 
 	if lib := model.opts.Favorites; lib != nil {
-		favs = func(browser sources.Browser, key string) sources.Browser {
+		favs = func(browser source.Browser, key string) source.Browser {
 			return favorites.NewAlbumBrowser(lib, browser, key)
 		}
 	}

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists/mocks"
@@ -67,7 +67,7 @@ func TestBuiltinRows(t *testing.T) {
 	assert.True(t, builtinRow(favs, 2, numbers[2], &playing).Playing)
 	assert.True(t, builtinRow(favs, 5, numbers[5], &playing).Pending, "a favorite whose source is gone is dim")
 
-	station := playback.Item{Source: sources.RadioKey, Ref: "https://groove.example", Title: "SomaFM · Groove Salad"}
+	station := playback.Item{Source: source.RadioKey, Ref: "https://groove.example", Title: "SomaFM · Groove Salad"}
 	assert.True(t, builtinRow(favs, 3, numbers[3], &station).Playing, "the station that plays is marked")
 	assert.Equal(t, "Internet radio", builtinRow(favs, 3, numbers[3], &station).Cells[3])
 

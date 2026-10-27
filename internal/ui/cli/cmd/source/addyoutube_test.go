@@ -13,9 +13,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // TestYouTubeLifecycle covers turning YouTube on, which checks yt-dlp and records a source with

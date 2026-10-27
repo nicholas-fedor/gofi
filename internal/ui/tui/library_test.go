@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
@@ -32,7 +32,7 @@ import (
 func browsingModel(t *testing.T, browsers ...*fakeBrowser) (*Model, *mocks.MockControls) {
 	t.Helper()
 
-	all := make([]sources.Browser, 0, len(browsers))
+	all := make([]source.Browser, 0, len(browsers))
 	for _, browser := range browsers {
 		all = append(all, browser)
 	}
@@ -115,7 +115,7 @@ func TestTrackReports(t *testing.T) {
 			toasts: []string{toast.PlayTitle},
 		},
 		{
-			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), want: accounts.StatusSignIn,
+			name: "refused credentials", loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), want: accounts.StatusSignIn,
 			toasts: []string{toast.AlbumTitle, localName + toast.SignInSuffix},
 		},
 		{
@@ -130,14 +130,14 @@ func TestTrackReports(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
+			m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 
 			_, gen := m.lineup.generation()
 			if tt.stale {
 				m.lineup.bump()
 			}
 
-			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: sources.LocalKey, gen: gen})
+			_, cmd := m.Update(tracksMsg{loadErr: tt.loadErr, playErr: tt.playErr, key: source.LocalKey, gen: gen})
 			assert.Equal(t, tt.want == accounts.StatusSignIn, cmd != nil, "only the warning has a timer")
 			assert.Equal(t, tt.toasts, titlesOf(&m.view.toasts))
 

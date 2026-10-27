@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Added is what adding items to a playlist did.
@@ -238,7 +238,7 @@ func (l *Library) room(at, count, adding int) (int, error) {
 //   - bool: whether the item is kept.
 func keeps(item *playback.Item) bool {
 	switch item.Source {
-	case "", sources.RadioKey, sources.PlaylistsKey:
+	case "", source.RadioKey, source.PlaylistsKey:
 		return false
 	default:
 		return item.Ref != "" && !strings.Contains(item.Ref, "://")

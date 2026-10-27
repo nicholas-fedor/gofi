@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -219,7 +219,7 @@ func availability(fav *Favorite, keys map[string]bool, added map[string]int64) p
 
 		return playlists.Missing
 	case KindAlbum, KindArtist:
-		if fav.Source == sources.LocalKey || keys[fav.Source] {
+		if fav.Source == source.LocalKey || keys[fav.Source] {
 			return playlists.Available
 		}
 

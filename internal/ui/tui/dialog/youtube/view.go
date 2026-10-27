@@ -6,7 +6,7 @@ package youtube
 import (
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"

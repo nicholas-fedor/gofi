@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // Row is the row under the cursor of the playlist detail, which the favorite and add to playlist
@@ -78,7 +78,7 @@ func (s *State) Focused() (Row, bool) {
 	case gofi.RecentRef:
 		if at < len(detail.plays.Plays) {
 			row.Play = &detail.plays.Plays[at]
-			if row.Play.Source == sources.RadioKey {
+			if row.Play.Source == source.RadioKey {
 				row.Kind = favorites.KindStation
 			}
 		}

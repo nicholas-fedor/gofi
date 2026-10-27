@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -39,7 +39,7 @@ func TestStationBrowsePlay(t *testing.T) {
 
 	require.Len(t, r.player.played, 1)
 	item := r.player.played[0][0]
-	assert.Equal(t, sources.RadioKey, item.Source)
+	assert.Equal(t, source.RadioKey, item.Source)
 	assert.Equal(t, "https://stream.radioparadise.com/aac-320", item.Ref, "the resolved stream plays")
 	assert.Equal(t, "Radio Paradise Main Mix (EU) 320k AAC", item.Title)
 	assert.Equal(t, "AAC", item.Format.Codec)

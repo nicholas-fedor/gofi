@@ -11,7 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	mock "github.com/stretchr/testify/mock"
 )
 

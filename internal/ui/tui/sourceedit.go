@@ -6,8 +6,8 @@ package tui
 import (
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
 // add puts a server the user added into the set, after the local files and among the other
@@ -69,7 +69,7 @@ func (s *sourceSet) replace(src roster.Source) bool {
 //   - int: the position.
 func (s *sourceSet) place(src *roster.Source) int {
 	for i := range s.list {
-		if s.list[i].Key != sources.LocalKey && roster.CompareServers(*src, s.list[i]) < 0 {
+		if s.list[i].Key != source.LocalKey && roster.CompareServers(*src, s.list[i]) < 0 {
 			return i
 		}
 	}

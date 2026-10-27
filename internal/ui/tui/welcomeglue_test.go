@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
@@ -124,7 +124,7 @@ func TestWelcomeStartScans(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, true)
-	browser := listingBrowser(sources.LocalKey, 3, 3)
+	browser := listingBrowser(source.LocalKey, 3, 3)
 	rig.model.lineup.list[0].Browser = browser
 
 	focusWelcome(t, rig.model.view.welcome, welcomedialog.Start)
@@ -141,7 +141,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	assert.Nil(t, rig.model.landScan(&libraryScannedMsg{err: nil, changed: false}), "a scan that changed nothing")
 
-	rig.model.lineup.choose(sources.LocalKey)
+	rig.model.lineup.choose(source.LocalKey)
 	rig.model.lineup.add(roster.Source{Key: "zed:9", Name: "Zed"})
 	rig.model.lineup.choose("zed:9")
 
@@ -153,7 +153,7 @@ func TestWelcomeStartScans(t *testing.T) {
 
 	assert.Len(t, browser.queries, before+1, "a server that is active lists nothing, and the files are counted")
 
-	total, ok := rig.model.lineup.total(sources.LocalKey)
+	total, ok := rig.model.lineup.total(source.LocalKey)
 	require.True(t, ok)
 	assert.Equal(t, 3, total, "the sidebar counts the local files")
 }

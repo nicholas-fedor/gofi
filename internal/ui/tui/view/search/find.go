@@ -4,7 +4,7 @@
 package search
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // Find starts a find: an empty search scoped to one source that asks it for one kind of match.

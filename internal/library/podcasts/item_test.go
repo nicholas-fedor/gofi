@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestItem covers the queue item of an episode: the podcast source with the episode's ID as its
@@ -30,7 +30,7 @@ func TestItem(t *testing.T) {
 	item := Item(&podcast, &episode)
 
 	assert.Equal(t, playback.Item{
-		Source: sources.PodcastKey, Ref: "17", Title: "Bonobo - Kerala", Artist: "Hrishikesh Hirway", Album: "Song Exploder",
+		Source: source.PodcastKey, Ref: "17", Title: "Bonobo - Kerala", Artist: "Hrishikesh Hirway", Album: "Song Exploder",
 		AlbumRef: "4", Format: media.Format{Codec: "MP3"}, Year: 2026, Duration: 18 * time.Minute,
 	}, item)
 

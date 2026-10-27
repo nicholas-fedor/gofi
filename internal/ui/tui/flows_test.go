@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -50,8 +50,8 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 	}
 	srcs := []roster.Source{
 		{
-			Browser: listingBrowser(sources.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
-			Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+			Browser: listingBrowser(source.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,
+			Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: listingBrowser("zed:9", 0, 0), Searcher: nil, Err: nil, Key: "zed:9", Name: "Zed",

@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -80,7 +80,7 @@ func TestRadioKeysPlayAndAdd(t *testing.T) {
 	assert.Nil(t, cmd())
 
 	want := playback.Item{
-		Source: sources.RadioKey, Ref: boardStations()[1].URL, Title: "Radio Paradise · Main Mix", Artist: "",
+		Source: source.RadioKey, Ref: boardStations()[1].URL, Title: "Radio Paradise · Main Mix", Artist: "",
 		Album: "", Format: media.Format{Codec: "FLAC", BitDepth: 0, SampleRate: 0, Bitrate: 900}, Year: 0,
 		Duration: 0,
 	}

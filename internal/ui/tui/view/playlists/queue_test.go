@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -31,7 +31,7 @@ type warmLister struct {
 }
 
 // The fake finds tracks unavailable as YouTube does.
-var _ sources.Warmer = warmLister{}
+var _ source.Warmer = warmLister{}
 
 // Warm readies nothing.
 func (warmLister) Warm(context.Context, string) error {
@@ -92,7 +92,7 @@ func TestLoadFrom(t *testing.T) {
 		return nil
 	}
 
-	assert.Nil(t, r.s.LoadFrom(&Source{Key: sources.LocalKey, Name: "Local"}, "x", act))
+	assert.Nil(t, r.s.LoadFrom(&Source{Key: source.LocalKey, Name: "Local"}, "x", act))
 
 	src := ownSource(lister)
 	settle(t, r.s, r.s.LoadFrom(&src, gofi.Ref(designtest.LateNightID), act))
@@ -105,7 +105,7 @@ func TestLoadFrom(t *testing.T) {
 	lister.Tracks = designtest.LikedTracks()[:2]
 	settle(t, r.s, r.s.LoadFrom(&src, gofi.FavoritesRef, act))
 	assert.Equal(t, []string{gofi.FavoritesRef}, lister.Asked)
-	assert.Equal(t, queueOf(lister.Tracks, media.Origin{Source: sources.PlaylistsKey, Ref: gofi.FavoritesRef}), acted)
+	assert.Equal(t, queueOf(lister.Tracks, media.Origin{Source: source.PlaylistsKey, Ref: gofi.FavoritesRef}), acted)
 }
 
 // TestItemsOf covers the failures to load a playlist's items, a Ref that names no playlist of
@@ -115,9 +115,9 @@ func TestItemsOf(t *testing.T) {
 	t.Parallel()
 
 	lister, lib := youtubeLister(), ownLibrary()
-	own := media.Origin{Source: sources.PlaylistsKey, Ref: gofi.Ref(designtest.LateNightID)}
+	own := media.Origin{Source: source.PlaylistsKey, Ref: gofi.Ref(designtest.LateNightID)}
 
-	_, err := itemsOf(t.Context(), lister, lib, media.Origin{Source: sources.PlaylistsKey, Ref: "nope"})
+	_, err := itemsOf(t.Context(), lister, lib, media.Origin{Source: source.PlaylistsKey, Ref: "nope"})
 	require.Error(t, err, "the Ref names no playlist")
 
 	lib.Err = errRefused
@@ -190,7 +190,7 @@ func TestQueueOf(t *testing.T) {
 	other.From.Source = "youtube:6"
 	assert.False(t, playsFrom(&other, &row), "another account's playlist is not the one playing")
 	assert.False(t, playsFrom(&playback.Item{}, &media.Album{}), "nothing plays from no playlist")
-	assert.Equal(t, playlists.Origin(3), originOf(&media.Album{Source: sources.PlaylistsKey, Ref: gofi.Ref(3)}))
+	assert.Equal(t, playlists.Origin(3), originOf(&media.Album{Source: source.PlaylistsKey, Ref: gofi.Ref(3)}))
 }
 
 // toAny returns the messages as values of any, for comparing them with a literal list.

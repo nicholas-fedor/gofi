@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // details is what the cards show beyond the source list.

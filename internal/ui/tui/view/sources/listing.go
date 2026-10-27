@@ -4,7 +4,7 @@
 package sources
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // Cursor returns the place of the focused card in the list.

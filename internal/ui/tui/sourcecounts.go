@@ -5,8 +5,8 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
 // countKind is what a source's count counts: its albums, artists, tracks or playlists.
@@ -145,7 +145,7 @@ func (vw *view) countKind() countKind {
 // Returns:
 //   - map[countKind]int: how many of each kind the source holds, for each listing that reported
 //     its size.
-func countsOf(totals sources.Totals) map[countKind]int {
+func countsOf(totals source.Totals) map[countKind]int {
 	counts := make(map[countKind]int)
 
 	keepTotal(counts, kindAlbums, totals.Albums)

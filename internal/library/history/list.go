@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -84,7 +84,7 @@ func (l *Log) LastPlayed(ctx context.Context, keys []Key) (map[Key]time.Time, er
 		WHERE ref != X'' AND (source, ref) IN (SELECT value ->> 0, unhex(value ->> 1) FROM json_each(?1))
 			AND (source != ?2 OR EXISTS (SELECT 1 FROM radio_stations r
 				WHERE CAST(r.id AS TEXT) = CAST(plays.ref AS TEXT) AND r.added <= plays.started))
-		GROUP BY source, ref`, string(list), sources.RadioKey)
+		GROUP BY source, ref`, string(list), source.RadioKey)
 	if err != nil {
 		return nil, fmt.Errorf("find plays: %w", err)
 	}

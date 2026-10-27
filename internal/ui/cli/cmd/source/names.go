@@ -9,7 +9,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // checkNewName refuses a name no new source may take before anything is asked, for the add

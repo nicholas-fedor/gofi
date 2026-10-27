@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // cachedFile is one file of the cache, as eviction sees it.
@@ -62,7 +62,7 @@ const (
 // Returns:
 //   - string: the name, in hexadecimal, without an extension.
 func fileName(key, album string) string {
-	data := binary.AppendUvarint(nil, sources.ArtSize)
+	data := binary.AppendUvarint(nil, source.ArtSize)
 
 	data = binary.AppendUvarint(data, uint64(len(key)))
 
@@ -105,14 +105,14 @@ func (c *Cache) Path(key, album string) (string, bool) {
 //
 // Returns:
 //   - [image.Image]: the kept cover.
-//   - error: [sources.ErrNoArt] for an album remembered as having no cover, or errNotCached
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, or errNotCached
 //     when the cache holds no answer.
 func (c *Cache) lookup(name string) (image.Image, error) {
 	path := filepath.Join(c.dir, name+pngExt)
 
 	data, err := os.ReadFile(path)
 	if err == nil {
-		img, decodeErr := decodeImage(data, sources.ArtLimit)
+		img, decodeErr := decodeImage(data, source.ArtLimit)
 		if decodeErr == nil {
 			touch(path)
 
@@ -130,7 +130,7 @@ func (c *Cache) lookup(name string) (image.Image, error) {
 	}
 
 	if time.Since(info.ModTime()) < c.missTTL {
-		return nil, fmt.Errorf("cached cover: %w", sources.ErrNoArt)
+		return nil, fmt.Errorf("cached cover: %w", source.ErrNoArt)
 	}
 
 	_ = os.Remove(marker)

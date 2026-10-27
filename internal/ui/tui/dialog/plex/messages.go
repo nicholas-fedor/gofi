@@ -4,7 +4,7 @@
 package plex
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 

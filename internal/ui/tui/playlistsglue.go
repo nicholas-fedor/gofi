@@ -11,10 +11,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -41,7 +41,7 @@ type historyChangedMsg struct{}
 
 // ownName is what the Playlists view's source picker and source menu call gofi's own playlists,
 // which no board shows.
-const ownName = sources.PlaylistsKey
+const ownName = source.PlaylistsKey
 
 // The source set serves the Playlists view.
 var _ playlistsview.Lineup = playlistsSourceSet{set: nil}
@@ -143,7 +143,7 @@ func ownSource(opts *modelOptions) *roster.Source {
 
 	return &roster.Source{
 		Browser: nil, Lists: gofi.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Err: nil,
-		Key: sources.PlaylistsKey, Name: ownName, Kind: sources.PlaylistsKey, Host: "", Sorts: nil,
+		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Host: "", Sorts: nil,
 		Status: accounts.StatusConnected, InSearch: false, PlaylistsOnly: true,
 	}
 }

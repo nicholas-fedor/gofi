@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
 
 // jellyfinClient starts a fake Jellyfin server with [RemoteLibrary], closed when the test ends,

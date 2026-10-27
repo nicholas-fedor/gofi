@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // errMixedArgs is returned by [play] for files and links together.

@@ -5,7 +5,7 @@ package tui
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // warmer returns the source with key when it warms its items and knows which cannot play.
@@ -14,18 +14,18 @@ import (
 //   - key: the source's key.
 //
 // Returns:
-//   - sources.Warmer: the source.
+//   - source.Warmer: the source.
 //   - bool: whether it is one.
 //
 //nolint:ireturn // The source is found by the optional interface it implements.
-func (m *Model) warmer(key string) (sources.Warmer, bool) {
+func (m *Model) warmer(key string) (source.Warmer, bool) {
 	src, ok := m.lineup.byKey(key)
 	if !ok {
 		return nil, false
 	}
 
 	for _, part := range []any{src.Searcher, src.Lists} {
-		if warmer, is := part.(sources.Warmer); is {
+		if warmer, is := part.(source.Warmer); is {
 			return warmer, true
 		}
 	}
@@ -39,18 +39,18 @@ func (m *Model) warmer(key string) (sources.Warmer, bool) {
 //   - key: the source's key.
 //
 // Returns:
-//   - sources.AvailabilityChecker: the source.
+//   - source.AvailabilityChecker: the source.
 //   - bool: whether it is one.
 //
 //nolint:ireturn // The source is found by the optional interface it implements.
-func (m *Model) checker(key string) (sources.AvailabilityChecker, bool) {
+func (m *Model) checker(key string) (source.AvailabilityChecker, bool) {
 	src, ok := m.lineup.byKey(key)
 	if !ok {
 		return nil, false
 	}
 
 	for _, part := range []any{src.Searcher, src.Lists} {
-		if checker, is := part.(sources.AvailabilityChecker); is {
+		if checker, is := part.(source.AvailabilityChecker); is {
 			return checker, true
 		}
 	}

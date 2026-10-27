@@ -15,14 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
 
 // tracksLoader lists the tracks of a playlist in playlist order, as
-// [sources.PlaylistBrowser.PlaylistTracks] does.
+// [source.PlaylistBrowser.PlaylistTracks] does.
 type tracksLoader func(ctx context.Context, playlist string) ([]media.Track, error)
 
 // detail is the state of the playlist detail: one playlist, shown as an album, its tracks or

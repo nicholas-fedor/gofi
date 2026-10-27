@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -40,7 +40,7 @@ func TestSourcesLines(t *testing.T) {
 
 	msgs := runCmds(lines[6].act.press(0))
 	require.Len(t, msgs, 1)
-	assert.Equal(t, sourcesview.SearchMsg{Err: nil, Key: sources.LocalKey, On: false}, msgs[0])
+	assert.Equal(t, sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false}, msgs[0])
 }
 
 // TestSourcesLinesWithoutView covers a view that has no Sources view to read: the section lists

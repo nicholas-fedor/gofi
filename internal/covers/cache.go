@@ -15,10 +15,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Cache keeps album covers on disk, scaled down to at most [sources.ArtSize] pixels a side. It
+// Cache keeps album covers on disk, scaled down to at most [source.ArtSize] pixels a side. It
 // fetches a cover once however many callers ask for it at the same time, and remembers the
 // albums without a cover for [Options.MissTTL]. A Cache is safe for concurrent use.
 type Cache struct {
@@ -92,7 +92,7 @@ var (
 	ErrNoDir = errors.New("the art cache has no directory")
 	// ErrBadImage is returned for a cover that is not a PNG, JPEG, GIF or WebP image gofi can
 	// decode, or one too large to decode. [Cache.Load] returns it wrapped with
-	// [sources.ErrNoArt] and remembers the album as one without a cover, because fetching it
+	// [source.ErrNoArt] and remembers the album as one without a cover, because fetching it
 	// again gives the same bytes.
 	ErrBadImage = errors.New("the cover is not an image gofi decodes")
 	// errPanic is returned when a fetch panics, so its waiters still get an answer.
@@ -143,11 +143,11 @@ func New(opts Options) (*Cache, error) {
 //   - album: the album's Ref in its source.
 //
 // Returns:
-//   - [image.Image]: the cover, an [*image.RGBA] at most [sources.ArtSize] pixels a side. The
+//   - [image.Image]: the cover, an [*image.RGBA] at most [source.ArtSize] pixels a side. The
 //     callers that share a fetch share the image, so none may change it.
-//   - error: [sources.ErrNoArt] for an album without a cover, also matching [ErrBadImage] for
+//   - error: [source.ErrNoArt] for an album without a cover, also matching [ErrBadImage] for
 //     one whose image does not decode, the context's end, or the source's failure.
-func (c *Cache) Load(ctx context.Context, src sources.ArtFetcher, key, album string) (image.Image, error) {
+func (c *Cache) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
 	name := fileName(key, album)
 
 	img, err := c.lookup(name)
@@ -200,7 +200,7 @@ func (c *Cache) decode(ctx context.Context, data []byte) (image.Image, error) {
 
 	defer func() { <-c.decodes }()
 
-	img, err := decodeImage(data, sources.ArtLimit)
+	img, err := decodeImage(data, source.ArtLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -220,11 +220,11 @@ func (c *Cache) decode(ctx context.Context, data []byte) (image.Image, error) {
 //
 // Returns:
 //   - [image.Image]: the scaled cover.
-//   - error: [sources.ErrNoArt], [ErrBadImage], or the fetch failure.
-func (c *Cache) fetch(ctx context.Context, src sources.ArtFetcher, name, album string) (image.Image, error) {
+//   - error: [source.ErrNoArt], [ErrBadImage], or the fetch failure.
+func (c *Cache) fetch(ctx context.Context, src source.ArtFetcher, name, album string) (image.Image, error) {
 	body, mediaType, err := src.Art(ctx, album)
 	if err != nil {
-		if errors.Is(err, sources.ErrNoArt) {
+		if errors.Is(err, source.ErrNoArt) {
 			c.remember(name)
 		}
 
@@ -233,7 +233,7 @@ func (c *Cache) fetch(ctx context.Context, src sources.ArtFetcher, name, album s
 
 	defer func() { _ = body.Close() }()
 
-	data, err := io.ReadAll(io.LimitReader(body, sources.ArtLimit+1))
+	data, err := io.ReadAll(io.LimitReader(body, source.ArtLimit+1))
 	if err != nil {
 		return nil, fmt.Errorf("read cover: %w", err)
 	}
@@ -242,7 +242,7 @@ func (c *Cache) fetch(ctx context.Context, src sources.ArtFetcher, name, album s
 	if errors.Is(err, ErrBadImage) {
 		c.remember(name)
 
-		return nil, fmt.Errorf("%w: %w (%q)", sources.ErrNoArt, err, mediaType)
+		return nil, fmt.Errorf("%w: %w (%q)", source.ErrNoArt, err, mediaType)
 	}
 
 	if err != nil {
@@ -266,7 +266,7 @@ func (c *Cache) fetch(ctx context.Context, src sources.ArtFetcher, name, album s
 //
 // Returns:
 //   - *flight: the fetch to wait on.
-func (c *Cache) join(ctx context.Context, src sources.ArtFetcher, name, album string) *flight {
+func (c *Cache) join(ctx context.Context, src source.ArtFetcher, name, album string) *flight {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -318,7 +318,7 @@ func (c *Cache) leave(name string, fetch *flight) {
 //   - src: the album's source.
 //   - name: the cache file name.
 //   - album: the album's Ref.
-func (c *Cache) run(ctx context.Context, fetch *flight, src sources.ArtFetcher, name, album string) {
+func (c *Cache) run(ctx context.Context, fetch *flight, src source.ArtFetcher, name, album string) {
 	defer func() {
 		if r := recover(); r != nil {
 			fetch.img, fetch.err = nil, fmt.Errorf("%w: %v", errPanic, r)

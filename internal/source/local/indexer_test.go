@@ -1,0 +1,251 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package local
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/adrg/xdg"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// indexerHeard is what the hooks of an indexer heard, in order.
+type indexerHeard struct {
+	// progress are the percentages Progress heard, each with whether the scan ran.
+	progress []meterReport
+	// scanned are the changes Scanned heard.
+	scanned []bool
+}
+
+// meterReport is one report of how far a scan has come.
+type meterReport struct {
+	// percent is how far the scan has come.
+	percent int
+	// running reports whether the scan runs.
+	running bool
+}
+
+// indexerFixture returns an indexer over a fresh database, which records what its hooks hear,
+// and a music folder in the test home holding the fixture tree, removed when the test ends. It
+// is called once per top-level test.
+//
+// Parameters:
+//   - t: the test.
+//   - opts: changes the indexer's options before it is made, or nil.
+//
+// Returns:
+//   - *Indexer: the indexer.
+//   - *indexerHeard: what its hooks heard.
+//   - *store.Store: the database.
+//   - string: the music folder.
+func indexerFixture(t *testing.T, opts func(*IndexerOptions)) (*Indexer, *indexerHeard, *store.Store, string) {
+	t.Helper()
+
+	db, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gofi.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+
+	// The folder sits in the test home, where t.TempDir does not, so a ~ path names it. Each test
+	// gets its own.
+	music := filepath.Join(xdg.Home, "music-"+t.Name())
+	t.Cleanup(func() { _ = os.RemoveAll(music) })
+
+	tree := filepath.Join(music, "tree")
+	require.NoError(t, os.CopyFS(tree, os.DirFS(filepath.Join("testdata", "music"))))
+
+	heard := &indexerHeard{progress: nil, scanned: nil}
+	options := IndexerOptions{
+		DB: db, Settings: settings.New(db, settings.Builtin()), FFmpeg: nil, Log: nil,
+		Progress: func(percent int, running bool) {
+			heard.progress = append(heard.progress, meterReport{percent: percent, running: running})
+		},
+		Scanned: func(changed bool) { heard.scanned = append(heard.scanned, changed) },
+	}
+
+	if opts != nil {
+		opts(&options)
+	}
+
+	return NewIndexer(&options), heard, db, tree
+}
+
+// homePath returns path with ~ in place of the test home, as the first run shows a folder.
+//
+// Parameters:
+//   - t: the test.
+//   - path: a path under the test home.
+//
+// Returns:
+//   - string: the path from ~.
+func homePath(t *testing.T, path string) string {
+	t.Helper()
+
+	rest, err := filepath.Rel(xdg.Home, path)
+	require.NoError(t, err)
+
+	return filepath.Join("~", rest)
+}
+
+// TestIndexerCountFiles covers counting a folder given under ~, as the first run shows it, and
+// a folder that is not there counting as missing.
+func TestIndexerCountFiles(t *testing.T) {
+	t.Parallel()
+
+	indexer, _, _, tree := indexerFixture(t, nil)
+	short := homePath(t, tree)
+
+	found, err := indexer.CountFiles(t.Context(), []string{short, "/no/such/folder", ""})
+	require.NoError(t, err)
+	assert.Equal(t, 5, found.Files)
+	assert.Equal(t, []string{"", "/no/such/folder"}, found.Missing)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err = indexer.CountFiles(ctx, []string{short})
+	require.ErrorIs(t, err, context.Canceled)
+}
+
+// TestIndexerKeepAndScan covers keeping the folders, which the setting stores expanded and
+// Folders reads back, and the first run's scan of them, which indexes their albums for the local files and which no hook
+// hears.
+func TestIndexerKeepAndScan(t *testing.T) {
+	t.Parallel()
+
+	indexer, heard, db, tree := indexerFixture(t, nil)
+	ctx := t.Context()
+
+	require.NoError(t, indexer.KeepFolders(ctx, []string{homePath(t, tree)}))
+
+	kept, err := indexer.Folders(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, []string{tree}, kept)
+
+	res, err := indexer.Scan(ctx)
+	require.NoError(t, err)
+	assert.Positive(t, res.Added)
+	assert.Empty(t, heard.progress)
+	assert.Empty(t, heard.scanned)
+
+	page, err := NewCatalog(db, source.LocalKey).Albums(ctx, media.AlbumQuery{
+		Sort: media.SortAdded, Artist: "", Offset: 0, Limit: 10,
+	})
+	require.NoError(t, err)
+	assert.NotEmpty(t, page.Items)
+
+	require.Error(t, indexer.KeepFolders(ctx, []string{""}))
+
+	require.NoError(t, db.Close())
+
+	_, err = indexer.Scan(ctx)
+	require.Error(t, err)
+
+	_, err = indexer.Folders(ctx)
+	require.Error(t, err)
+}
+
+// TestIndexerScanLibrary covers the scan gofi library scan asks for: its progress counted
+// against the files the count found, which Progress hears from 0 to 100 percent before Scanned
+// hears the scan changed the index, a second scan that finds nothing new, a scan refused while
+// one runs, which nothing hears, the first run's scan refused alike, and no music folders to
+// scan when none are set and the OS music folder is not there.
+func TestIndexerScanLibrary(t *testing.T) {
+	t.Parallel()
+
+	indexer, heard, _, tree := indexerFixture(t, nil)
+	ctx := t.Context()
+
+	require.NoError(t, indexer.KeepFolders(ctx, []string{tree}))
+
+	var found, total, reports int
+
+	res, err := indexer.ScanLibrary(ctx, func(at, of int) { found, total, reports = at, of, reports+1 })
+	require.NoError(t, err)
+	assert.Positive(t, res.Added)
+	assert.Positive(t, total)
+	assert.Equal(t, total, found, "the scan came to every file the count found")
+	assert.Equal(t, res.Added+res.Failed, reports, "one report per audio file")
+	require.GreaterOrEqual(t, len(heard.progress), 2)
+	assert.Equal(t, meterReport{percent: 0, running: true}, heard.progress[0])
+	assert.Equal(t, meterReport{percent: fullPercent, running: false}, heard.progress[len(heard.progress)-1])
+	assert.Equal(t, []bool{true}, heard.scanned)
+	require.True(t, indexer.turn.take(), "the scan let go of its turn")
+	indexer.turn.done()
+
+	_, err = indexer.ScanLibrary(ctx, nil)
+	require.NoError(t, err)
+	assert.Equal(t, []bool{true, false}, heard.scanned, "the files are indexed already")
+
+	require.True(t, indexer.turn.take())
+
+	heard.progress, heard.scanned = nil, nil
+
+	_, err = indexer.ScanLibrary(ctx, nil)
+	require.ErrorIs(t, err, ErrScanning)
+	assert.Empty(t, heard.progress)
+	assert.Empty(t, heard.scanned)
+
+	_, err = indexer.Scan(ctx)
+	require.ErrorIs(t, err, ErrScanning)
+
+	indexer.turn.done()
+
+	res, err = indexer.Scan(ctx)
+	require.NoError(t, err)
+	assert.Positive(t, res.Unchanged, "the first run's scan counts nothing first")
+
+	require.NoError(t, indexer.KeepFolders(ctx, nil))
+
+	_, err = indexer.ScanLibrary(ctx, nil)
+	require.ErrorIs(t, err, ErrNoFolders, "the test's OS music folder is not there")
+}
+
+// TestIndexerQuiet covers an indexer with no hooks and no logger, as gofi library scan builds
+// it without a running gofi, which scans all the same.
+func TestIndexerQuiet(t *testing.T) {
+	t.Parallel()
+
+	indexer, _, _, tree := indexerFixture(t, func(opts *IndexerOptions) { opts.Progress, opts.Scanned = nil, nil })
+	require.NoError(t, indexer.KeepFolders(t.Context(), []string{tree}))
+
+	res, err := indexer.ScanLibrary(t.Context(), nil)
+	require.NoError(t, err)
+	assert.Positive(t, res.Added)
+
+	missing, err := indexer.ScanAll(t.Context(), []string{tree})
+	require.NoError(t, err)
+	assert.Empty(t, missing)
+}
+
+// TestMusicRoots covers the folders a scan covers: the ones the settings hold, no folders when
+// they hold none and the OS music folder is not there, and settings that cannot be read.
+func TestMusicRoots(t *testing.T) {
+	t.Parallel()
+
+	indexer, _, db, tree := indexerFixture(t, nil)
+	ctx := t.Context()
+
+	_, err := MusicRoots(ctx, indexer.cfg)
+	require.ErrorIs(t, err, ErrNoFolders)
+
+	require.NoError(t, indexer.KeepFolders(ctx, []string{tree}))
+
+	roots, err := MusicRoots(ctx, indexer.cfg)
+	require.NoError(t, err)
+	assert.Equal(t, []string{tree}, roots)
+
+	require.NoError(t, db.Close())
+
+	_, err = MusicRoots(ctx, indexer.cfg)
+	require.ErrorContains(t, err, "read library folders")
+}

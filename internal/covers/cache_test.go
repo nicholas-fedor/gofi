@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // errOffline is the failure of a source that cannot be reached.
@@ -119,19 +119,19 @@ func TestLoadRemembersNoArt(t *testing.T) {
 		src := &fakeFetcher{}
 
 		_, err := cache.Load(t.Context(), src, testKey, "al-2")
-		require.ErrorIs(t, err, sources.ErrNoArt)
+		require.ErrorIs(t, err, source.ErrNoArt)
 		assert.True(t, exists(filepath.Join(dir, fileName(testKey, "al-2")+missExt)))
 
 		time.Sleep(59 * time.Minute)
 
 		_, err = cache.Load(t.Context(), src, testKey, "al-2")
-		require.ErrorIs(t, err, sources.ErrNoArt)
+		require.ErrorIs(t, err, source.ErrNoArt)
 		assert.Equal(t, int32(1), src.calls.Load(), "a fresh miss answers without asking")
 
 		time.Sleep(2 * time.Minute)
 
 		_, err = cache.Load(t.Context(), src, testKey, "al-2")
-		require.ErrorIs(t, err, sources.ErrNoArt)
+		require.ErrorIs(t, err, source.ErrNoArt)
 		assert.Equal(t, int32(2), src.calls.Load(), "a stale miss asks again")
 	})
 }
@@ -146,10 +146,10 @@ func TestLoadBadImage(t *testing.T) {
 
 	_, err := cache.Load(t.Context(), src, testKey, "al-3")
 	require.ErrorIs(t, err, ErrBadImage)
-	require.ErrorIs(t, err, sources.ErrNoArt)
+	require.ErrorIs(t, err, source.ErrNoArt)
 
 	_, err = cache.Load(t.Context(), src, testKey, "al-3")
-	require.ErrorIs(t, err, sources.ErrNoArt)
+	require.ErrorIs(t, err, source.ErrNoArt)
 	assert.Equal(t, int32(1), src.calls.Load())
 }
 
@@ -164,7 +164,7 @@ func TestLoadFailureNotRemembered(t *testing.T) {
 	for range 2 {
 		_, err := cache.Load(t.Context(), src, testKey, "al-4")
 		require.ErrorIs(t, err, errOffline)
-		require.NotErrorIs(t, err, sources.ErrNoArt)
+		require.NotErrorIs(t, err, source.ErrNoArt)
 	}
 
 	assert.Equal(t, int32(2), src.calls.Load())
@@ -318,7 +318,7 @@ func TestLoadCorruptCachedFile(t *testing.T) {
 	kept, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	_, err = decodeImage(kept, sources.ArtLimit)
+	_, err = decodeImage(kept, source.ArtLimit)
 	require.NoError(t, err, "the cover was replaced")
 }
 

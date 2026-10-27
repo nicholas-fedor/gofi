@@ -6,7 +6,7 @@ package playlists
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -67,7 +67,7 @@ func favoritePlays(fav *favorites.Favorite, raw *playback.Item) bool {
 	case favorites.KindTrack:
 		return raw.Ref != "" && raw.Source == fav.Source && raw.Ref == fav.Ref
 	case favorites.KindStation:
-		return raw.Source == sources.RadioKey && raw.Title == fav.Title
+		return raw.Source == source.RadioKey && raw.Title == fav.Title
 	case favorites.AnyKind, favorites.KindAlbum, favorites.KindArtist:
 		return false
 	default:

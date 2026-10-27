@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // boardFavorite is one favorite the Favorites board shows.
@@ -66,24 +66,24 @@ func RecentNow() time.Time {
 //nolint:mnd // The counts, ages and lengths are the boards' data.
 func BoardFavorites() []favorites.Favorite {
 	shown := []boardFavorite{
-		{"Reckoner", boardRadiohead, sources.LocalKey, MinSec(4, 50), favorites.KindTrack, playlists.Available},
-		{"In Rainbows", boardRadiohead, sources.LocalKey, MinSec(42, 39), favorites.KindAlbum, playlists.Available},
+		{"Reckoner", boardRadiohead, source.LocalKey, MinSec(4, 50), favorites.KindTrack, playlists.Available},
+		{"In Rainbows", boardRadiohead, source.LocalKey, MinSec(42, 39), favorites.KindAlbum, playlists.Available},
 		{boardDissolvedGirl, boardArtist, YouTubeKey, MinSec(6, 5), favorites.KindTrack, playlists.Available},
-		{boardGrooveSalad, "", sources.RadioKey, 0, favorites.KindStation, playlists.Available},
+		{boardGrooveSalad, "", source.RadioKey, 0, favorites.KindStation, playlists.Available},
 		{boardArtist, "", ServerKey, 0, favorites.KindArtist, playlists.Available},
 		{boardTeardrop, boardArtist, GoneServerKey, MinSec(5, 29), favorites.KindTrack, playlists.SourceGone},
 		{"Mezzanine", boardArtist, ServerKey, MinSec(63, 23), favorites.KindAlbum, playlists.Available},
 		{"Hyperballad", boardBjork, YouTubeKey, MinSec(5, 21), favorites.KindTrack, playlists.Available},
-		{SearchArtist, "", sources.LocalKey, 0, favorites.KindArtist, playlists.Available},
+		{SearchArtist, "", source.LocalKey, 0, favorites.KindArtist, playlists.Available},
 		{boardGloryBox, boardPortishead, ServerKey, MinSec(5, 6), favorites.KindTrack, playlists.Available},
 		{
-			"Selected Ambient Works 85–92", boardAphexTwin, sources.LocalKey, MinSec(74, 26), favorites.KindAlbum,
+			"Selected Ambient Works 85–92", boardAphexTwin, source.LocalKey, MinSec(74, 26), favorites.KindAlbum,
 			playlists.Available,
 		},
-		{boardRoygbiv, SearchArtist, sources.LocalKey, MinSec(2, 31), favorites.KindTrack, playlists.Available},
-		{"NTS Radio 1", "", sources.RadioKey, 0, favorites.KindStation, playlists.Available},
-		{"Unfinished Sympathy", boardArtist, sources.LocalKey, MinSec(5, 8), favorites.KindTrack, playlists.Available},
-		{"Svefn-g-englar", boardSigurRos, sources.LocalKey, MinSec(10, 4), favorites.KindTrack, playlists.Missing},
+		{boardRoygbiv, SearchArtist, source.LocalKey, MinSec(2, 31), favorites.KindTrack, playlists.Available},
+		{"NTS Radio 1", "", source.RadioKey, 0, favorites.KindStation, playlists.Available},
+		{"Unfinished Sympathy", boardArtist, source.LocalKey, MinSec(5, 8), favorites.KindTrack, playlists.Available},
+		{"Svefn-g-englar", boardSigurRos, source.LocalKey, MinSec(10, 4), favorites.KindTrack, playlists.Missing},
 	}
 
 	// rest counts the favorites of each kind after the board's, to the board's totals.
@@ -97,7 +97,7 @@ func BoardFavorites() []favorites.Favorite {
 			title := fmt.Sprintf("%s %d", each.kind, i)
 
 			shown = append(shown, boardFavorite{
-				title, "Artist", sources.LocalKey, MinSec(3, 0), each.kind, playlists.Available,
+				title, "Artist", source.LocalKey, MinSec(3, 0), each.kind, playlists.Available,
 			})
 		}
 	}
@@ -134,25 +134,25 @@ func BoardPlays() gofi.Plays {
 	shown := []boardPlay{
 		{boardDissolvedGirl, boardArtist, YouTubeKey, 2 * time.Minute, playlists.Available},
 		{boardTeardrop, boardArtist, YouTubeKey, 8 * time.Minute, playlists.Available},
-		{"Bonobo - Kerala", boardGrooveSalad, sources.RadioKey, hour + 5*time.Minute, playlists.Available},
-		{"Tycho - Awake", boardGrooveSalad, sources.RadioKey, hour + 20*time.Minute, playlists.Available},
-		{"Reckoner", boardRadiohead, sources.LocalKey, 3*hour + 5*time.Minute, playlists.Available},
+		{"Bonobo - Kerala", boardGrooveSalad, source.RadioKey, hour + 5*time.Minute, playlists.Available},
+		{"Tycho - Awake", boardGrooveSalad, source.RadioKey, hour + 20*time.Minute, playlists.Available},
+		{"Reckoner", boardRadiohead, source.LocalKey, 3*hour + 5*time.Minute, playlists.Available},
 		{boardGloryBox, boardPortishead, ServerKey, 3*hour + 40*time.Minute, playlists.Available},
-		{boardRoygbiv, SearchArtist, sources.LocalKey, day, playlists.Available},
-		{"Svefn-g-englar", boardSigurRos, sources.LocalKey, day + 2*hour, playlists.Available},
-		{"Four Tet - Baby", "NTS Radio 1", sources.RadioKey, day + 4*hour, playlists.Available},
+		{boardRoygbiv, SearchArtist, source.LocalKey, day, playlists.Available},
+		{"Svefn-g-englar", boardSigurRos, source.LocalKey, day + 2*hour, playlists.Available},
+		{"Four Tet - Baby", "NTS Radio 1", source.RadioKey, day + 4*hour, playlists.Available},
 		{"Hyperballad", boardBjork, YouTubeKey, 2 * day, playlists.Available},
 		{"Kiara", "Bonobo", YouTubeKey, 2*day + hour, playlists.Available},
-		{"Unfinished Sympathy", boardArtist, sources.LocalKey, 4 * day, playlists.Available},
+		{"Unfinished Sympathy", boardArtist, source.LocalKey, 4 * day, playlists.Available},
 		{boardTeardrop, boardArtist, GoneServerKey, 11 * day, playlists.SourceGone},
 		{"Archangel", boardBurial, ServerKey, 15 * day, playlists.Available},
-		{"So What", "Miles Davis", sources.LocalKey, 425 * day, playlists.Available},
+		{"So What", "Miles Davis", source.LocalKey, 425 * day, playlists.Available},
 	}
 
 	for i := len(shown); i < PlayCount; i++ {
 		age := 430*day + time.Duration(i)*hour
 
-		shown = append(shown, boardPlay{"Track", "Artist", sources.LocalKey, age, playlists.Available})
+		shown = append(shown, boardPlay{"Track", "Artist", source.LocalKey, age, playlists.Available})
 	}
 
 	plays := gofi.Plays{
@@ -167,7 +167,7 @@ func BoardPlays() gofi.Plays {
 		}
 
 		switch {
-		case each.source == sources.RadioKey:
+		case each.source == source.RadioKey:
 			play.Title, play.Artist, play.StreamTitle, play.Duration = each.artist, "", each.title, 0
 		case i == 0:
 			play.Ref = LikedTracks()[PlayingVideo].Ref

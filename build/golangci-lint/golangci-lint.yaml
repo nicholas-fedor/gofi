@@ -89,13 +89,13 @@ linters:
             - $all
             - "!**/internal/audio/ffmpeg/*.go"
             # yt-dlp resolves and downloads YouTube's audio, and only its runner and the runner's fake run it.
-            - "!**/internal/sources/youtube/ytdlp/*.go"
-            - "!**/internal/sources/youtube/ytdlp/ytdlptest/*.go"
+            - "!**/internal/source/youtube/ytdlp/*.go"
+            - "!**/internal/source/youtube/ytdlp/ytdlptest/*.go"
             # The test helper runs a private dbus-daemon, so no test reaches the desktop's bus.
             - "!**/internal/desktop/sessionbus/sessionbustest/*.go"
           deny:
             - pkg: os/exec$
-              desc: external tools only in internal/audio/ffmpeg and internal/sources/youtube/ytdlp
+              desc: external tools only in internal/audio/ffmpeg and internal/source/youtube/ytdlp
         # The layering of internal/, one rule per boundary.
         media-leaf:
           list-mode: lax
@@ -120,33 +120,33 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/playback
               desc: the stream readers sit below playback and the sources and know neither
-            - pkg: github.com/nicholas-fedor/gofi/internal/sources
+            - pkg: github.com/nicholas-fedor/gofi/internal/source
               desc: the stream readers sit below playback and the sources and know neither
             - pkg: github.com/nicholas-fedor/gofi/internal/audio
               desc: the stream readers hand bytes to a decoder and never decode
         drivers-below-playback:
           list-mode: lax
           files:
-            - "**/internal/sources/subsonic/**/*.go"
-            - "**/internal/sources/subsonic/*.go"
-            - "**/internal/sources/jellyfin/**/*.go"
-            - "**/internal/sources/jellyfin/*.go"
-            - "**/internal/sources/plex/**/*.go"
-            - "**/internal/sources/plex/*.go"
-            - "**/internal/sources/radio/**/*.go"
-            - "**/internal/sources/radio/*.go"
-            - "**/internal/sources/podcast/**/*.go"
-            - "**/internal/sources/podcast/*.go"
-            - "**/internal/sources/soundcloud/**/*.go"
-            - "**/internal/sources/soundcloud/*.go"
-            - "**/internal/sources/splice/**/*.go"
-            - "**/internal/sources/splice/*.go"
-            - "**/internal/sources/cache/**/*.go"
-            - "**/internal/sources/cache/*.go"
-            - "**/internal/sources/search/**/*.go"
-            - "**/internal/sources/search/*.go"
-            - "**/internal/sources/roster/**/*.go"
-            - "**/internal/sources/roster/*.go"
+            - "**/internal/source/subsonic/**/*.go"
+            - "**/internal/source/subsonic/*.go"
+            - "**/internal/source/jellyfin/**/*.go"
+            - "**/internal/source/jellyfin/*.go"
+            - "**/internal/source/plex/**/*.go"
+            - "**/internal/source/plex/*.go"
+            - "**/internal/source/radio/**/*.go"
+            - "**/internal/source/radio/*.go"
+            - "**/internal/source/podcast/**/*.go"
+            - "**/internal/source/podcast/*.go"
+            - "**/internal/source/soundcloud/**/*.go"
+            - "**/internal/source/soundcloud/*.go"
+            - "**/internal/source/splice/**/*.go"
+            - "**/internal/source/splice/*.go"
+            - "**/internal/source/cache/**/*.go"
+            - "**/internal/source/cache/*.go"
+            - "**/internal/source/search/**/*.go"
+            - "**/internal/source/search/*.go"
+            - "**/internal/source/roster/**/*.go"
+            - "**/internal/source/roster/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/playback
@@ -154,9 +154,9 @@ linters:
         sources-below-audio:
           list-mode: lax
           files:
-            - "**/internal/sources/**/*.go"
-            - "**/internal/sources/*.go"
-            - "!**/internal/sources/local/*.go"
+            - "**/internal/source/**/*.go"
+            - "**/internal/source/*.go"
+            - "!**/internal/source/local/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio$
@@ -3850,15 +3850,15 @@ linters:
         - .WithMessage(
         - .WithMessagef(
         - .WithStack(
-        # sources.SignInError makes a source's sentinel errors, as errors.New does.
+        # source.SignInError makes a source's sentinel errors, as errors.New does.
         - .SignInError(
         # secrets.Holder hands back the secrets store's own errors, which say what failed.
         - secrets.Holder).Open(
         # accounts.Manager hands back the accounts and secrets errors, which say what failed, and the
         # errors of the kind's own calls it makes.
         - accounts.Manager).
-        # sources.UnknownTrack marks a server's own report failure, which already says what failed.
-        - sources.UnknownTrack(
+        # source.UnknownTrack marks a server's own report failure, which already says what failed.
+        - source.UnknownTrack(
       # An array of strings that specify regular expressions of signatures to ignore.
       # Default: []
       # ignore-sig-regexps:

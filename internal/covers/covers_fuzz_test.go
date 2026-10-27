@@ -7,12 +7,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // FuzzDecodeImage feeds corrupt bytes to the decode path a fetched cover takes, and checks that
 // nothing panics: every input either fails with [ErrBadImage] or decodes to an image within
-// the decoding limits, which then shrinks to at most [sources.ArtSize] pixels a side.
+// the decoding limits, which then shrinks to at most [source.ArtSize] pixels a side.
 //
 // The seed corpus holds the PNG, JPEG and WebP fixtures, each cut short and with its body
 // flipped, a GIF, the bare signature of each format, and a PNG header that claims a huge size.
@@ -41,7 +41,7 @@ func FuzzDecodeImage(f *testing.F) {
 	f.Add([]byte(pngMagic + "\x00\x00\x00\x0dIHDR\x7f\xff\xff\xff\x7f\xff\xff\xff\x08\x06\x00\x00\x00"))
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		img, err := decodeImage(data, sources.ArtLimit)
+		img, err := decodeImage(data, source.ArtLimit)
 		if err != nil {
 			if !errors.Is(err, ErrBadImage) {
 				t.Fatalf("decode failed without ErrBadImage: %v", err)
@@ -56,7 +56,7 @@ func FuzzDecodeImage(f *testing.F) {
 		}
 
 		small := shrink(img).Bounds()
-		if small.Empty() || small.Dx() > sources.ArtSize || small.Dy() > sources.ArtSize {
+		if small.Empty() || small.Dx() > source.ArtSize || small.Dy() > source.ArtSize {
 			t.Fatalf("shrank %v to %v", bounds, small)
 		}
 	})

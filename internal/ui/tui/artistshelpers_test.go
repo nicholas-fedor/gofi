@@ -14,9 +14,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -38,13 +38,13 @@ import (
 //   - *sourceSet: the source set it lists under.
 //   - *mocks.MockControls: the controller mock.
 func newGlueArtists(
-	t *testing.T, rows int, browsers ...sources.Browser,
+	t *testing.T, rows int, browsers ...source.Browser,
 ) (*artists.State, *sourceSet, *mocks.MockControls) {
 	t.Helper()
 
 	list := make([]roster.Source, 0, len(browsers))
 	for i, browser := range browsers {
-		key, name := sources.LocalKey, localName
+		key, name := source.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}

@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
@@ -32,7 +32,7 @@ import (
 func newCompactModel(t *testing.T) (*Model, *mocks.MockControls, *fakeBrowser) {
 	t.Helper()
 
-	files := listingBrowser(sources.LocalKey, 0, designtest.AlbumsCount)
+	files := listingBrowser(source.LocalKey, 0, designtest.AlbumsCount)
 	files.listing = designtest.BoardAlbums()
 
 	m, ctrl := browsingModel(t, files, listingBrowser("server:1", 30, 30))
@@ -105,7 +105,7 @@ func TestSwitchSource(t *testing.T) {
 	pressAndLoad(t, m, keyRune('['))
 	assert.Equal(t, localName, m.view.albums.Source())
 
-	alone, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
+	alone, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 	_, gen := alone.lineup.generation()
 
 	assert.Nil(t, alone.browse("]"))
@@ -120,7 +120,7 @@ func TestSwitchSource(t *testing.T) {
 func TestRefreshSource(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(sources.LocalKey, 40, 40)
+	files := listingBrowser(source.LocalKey, 40, 40)
 	cached := &refreshingBrowser{fakeBrowser: files, refreshes: 0}
 	m, _ := browsingModel(t, files)
 	m.lineup.list[0].Browser = cached
@@ -162,7 +162,7 @@ func TestRefreshSource(t *testing.T) {
 func TestRefreshRetriesFailure(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
+	files, server := listingBrowser(source.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
 	server.err = errRefused
 
 	m, _ := browsingModel(t, files, server)

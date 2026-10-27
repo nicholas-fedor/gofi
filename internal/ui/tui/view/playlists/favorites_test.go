@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -34,14 +34,14 @@ func TestFavoriteLength(t *testing.T) {
 func TestFavoritePlays(t *testing.T) {
 	t.Parallel()
 
-	track := favorites.Favorite{Source: sources.LocalKey, Ref: "/a.flac", Kind: favorites.KindTrack}
-	album := favorites.Favorite{Source: sources.LocalKey, Ref: "al", Kind: favorites.KindAlbum}
-	station := favorites.Favorite{Source: sources.RadioKey, Title: "NTS Radio 1", Kind: favorites.KindStation}
+	track := favorites.Favorite{Source: source.LocalKey, Ref: "/a.flac", Kind: favorites.KindTrack}
+	album := favorites.Favorite{Source: source.LocalKey, Ref: "al", Kind: favorites.KindAlbum}
+	station := favorites.Favorite{Source: source.RadioKey, Title: "NTS Radio 1", Kind: favorites.KindStation}
 
-	assert.True(t, favoritePlays(&track, &playback.Item{Source: sources.LocalKey, Ref: "/a.flac"}))
+	assert.True(t, favoritePlays(&track, &playback.Item{Source: source.LocalKey, Ref: "/a.flac"}))
 	assert.False(t, favoritePlays(&track, &playback.Item{}), "nothing plays")
-	assert.True(t, favoritePlays(&station, &playback.Item{Source: sources.RadioKey, Title: "NTS Radio 1"}))
-	assert.False(t, favoritePlays(&album, &playback.Item{Source: sources.LocalKey, Ref: "al"}))
+	assert.True(t, favoritePlays(&station, &playback.Item{Source: source.RadioKey, Title: "NTS Radio 1"}))
+	assert.False(t, favoritePlays(&album, &playback.Item{Source: source.LocalKey, Ref: "al"}))
 	assert.False(t, favoritePlays(&favorites.Favorite{Kind: favorites.Kind(9)}, &playback.Item{}))
 }
 
@@ -62,10 +62,10 @@ func TestFavoriteOrigins(t *testing.T) {
 	t.Parallel()
 
 	favs := []favorites.Favorite{
-		{Source: sources.LocalKey, Availability: playlists.Available},
-		{Source: sources.RadioKey, Availability: playlists.Available},
+		{Source: source.LocalKey, Availability: playlists.Available},
+		{Source: source.RadioKey, Availability: playlists.Available},
 		{Source: designtest.GoneServerKey, Availability: playlists.SourceGone},
-		{Source: sources.LocalKey, Availability: playlists.Missing},
+		{Source: source.LocalKey, Availability: playlists.Missing},
 	}
 
 	assert.Equal(t, []string{"Local", "Internet radio", "source removed", "missing"}, favoriteOrigins(favs, sourceName))

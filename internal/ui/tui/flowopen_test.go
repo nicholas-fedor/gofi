@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -78,7 +78,7 @@ func TestOpenSignIn(t *testing.T) {
 	assert.Equal(t, subsonicdialog.PasswordControl, subsonicDlg.Focus())
 
 	rig.model.closeDialog()
-	rig.send(t, signin.AgainMsg{Key: sources.LocalKey})
+	rig.send(t, signin.AgainMsg{Key: source.LocalKey})
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.send(t, signin.AgainMsg{Key: "nowhere:1"})

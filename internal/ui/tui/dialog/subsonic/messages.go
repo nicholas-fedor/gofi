@@ -4,7 +4,7 @@
 package subsonic
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 

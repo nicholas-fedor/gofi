@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
@@ -93,7 +93,7 @@ func TestWriteQueue(t *testing.T) {
 	assert.Equal(t, "   9  Angel · Massive Attack · Mezzanine  6:19\n▶ 10  untitled  1:02:05\n", out.String())
 
 	live := designQueue()
-	live.Entries = append(live.Entries, ipc.Entry{Source: sources.RadioKey, Title: "Groove Salad", ID: 11})
+	live.Entries = append(live.Entries, ipc.Entry{Source: source.RadioKey, Title: "Groove Salad", ID: 11})
 	out.Reset()
 	require.NoError(t, writeQueue(&out, &live))
 	assert.Contains(t, out.String(), "  11  Groove Salad  live\n")

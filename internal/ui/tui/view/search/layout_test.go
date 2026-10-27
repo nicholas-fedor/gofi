@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -69,12 +69,12 @@ func youtubeState(t *testing.T, rows int) *State {
 	require.Len(t, s.tick(tickMsg{gen: s.gen}), 4)
 
 	teardrop := media.Results{Tracks: []media.Track{{
-		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack",
+		Source: source.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack",
 		Album: "Mezzanine", Duration: designtest.MinSec(5, 29),
 	}}}
 
 	for _, msg := range []answerMsg{
-		{key: sources.LocalKey, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
+		{key: source.LocalKey, answer: search.Answer{Results: teardrop, Took: 18 * time.Millisecond}, gen: s.gen},
 		{key: designtest.SearchNavidromeKey, answer: search.Answer{Err: search.ErrTimedOut, Took: 5 * time.Second}, gen: s.gen},
 		{
 			key: designtest.YouTubeKey, gen: s.gen,

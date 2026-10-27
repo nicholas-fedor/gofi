@@ -15,8 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 

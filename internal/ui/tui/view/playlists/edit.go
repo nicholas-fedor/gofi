@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -173,7 +173,7 @@ func (s *State) listKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether it does.
 func (s *State) editsList() bool {
-	return s.key == sources.PlaylistsKey && s.detail == nil && s.deps.Library != nil
+	return s.key == source.PlaylistsKey && s.detail == nil && s.deps.Library != nil
 }
 
 // ownRow returns the playlist of the user's under the cursor of the list of gofi's own lists.

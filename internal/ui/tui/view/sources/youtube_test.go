@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -49,7 +49,7 @@ func TestYouTubeCards(t *testing.T) {
 		},
 		{
 			name: "google without its credentials", known: true, kept: true, login: youtube.Login{Google: true},
-			err:     fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound),
+			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			details: "youtube.com · Google account · 14 playlists · in search", stored: noCredentialsCopy,
 			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
 		},

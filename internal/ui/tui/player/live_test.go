@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
@@ -41,7 +41,7 @@ func stationState() playback.State {
 	return playback.State{
 		StreamTitle: "Bonobo - Kerala",
 		Queue: []playback.Entry{{Item: playback.Item{
-			Source: sources.RadioKey, Ref: "https://ice.somafm.com/groovesalad", Title: "SomaFM · Groove Salad",
+			Source: source.RadioKey, Ref: "https://ice.somafm.com/groovesalad", Title: "SomaFM · Groove Salad",
 		}, ID: 1}},
 		Current: 1, Position: time.Hour + 12*time.Minute + 4*time.Second, Volume: 0.72,
 		Status: playback.StatusPlaying, Stream: stationStream(),

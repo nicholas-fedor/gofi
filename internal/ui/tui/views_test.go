@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -123,7 +123,7 @@ func TestRadioViewInModel(t *testing.T) {
 
 	m, ctrl, db := radioModel(t)
 	station := playback.Item{
-		Source: sources.RadioKey, Ref: "https://fip.example/stream.mp3", Title: "FIP", Artist: "", Album: "",
+		Source: source.RadioKey, Ref: "https://fip.example/stream.mp3", Title: "FIP", Artist: "", Album: "",
 		Format: media.Format{}, Year: 0, Duration: 0,
 	}
 
@@ -179,8 +179,8 @@ func sourcesModel(t *testing.T) (*Model, *designtest.SourceAdmin) {
 	admin.Setting, admin.Music = secrets.BackendKeyring, []string{"/music"}
 	lineup := []roster.Source{
 		{
-			Browser: listingBrowser(sources.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName,
-			Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+			Browser: listingBrowser(source.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,
+			Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: designtest.ServerKey,

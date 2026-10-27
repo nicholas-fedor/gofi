@@ -18,10 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -141,7 +141,7 @@ func TestNewSources(t *testing.T) {
 	first, err := New(t.Context(), nil, alone)
 	require.NoError(t, err)
 	require.Len(t, first.opts.Sources, 1)
-	assert.Equal(t, sources.LocalKey, first.opts.Sources[0].Key)
+	assert.Equal(t, source.LocalKey, first.opts.Sources[0].Key)
 	assert.True(t, first.opts.Welcome, "a gofi with no folders and no servers shows the first run")
 	assert.NotNil(t, first.view.welcome)
 

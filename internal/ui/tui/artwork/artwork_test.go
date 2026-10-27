@@ -21,7 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
@@ -70,7 +70,7 @@ type fakeCovers struct {
 	// loads records each load as its source key, a slash and its album ref, in order.
 	loads []string
 	// srcs records the fetcher each load was given, in order.
-	srcs []sources.ArtFetcher
+	srcs []source.ArtFetcher
 	// ctxErrs records the error of each load's context when it ran, in order.
 	ctxErrs []error
 }
@@ -96,8 +96,8 @@ var _ CoverLoader = (*fakeCovers)(nil)
 //
 // Returns:
 //   - [image.Image]: the cover.
-//   - error: the context's error, err, or [sources.ErrNoArt] for an album without a cover.
-func (f *fakeCovers) Load(ctx context.Context, src sources.ArtFetcher, key, album string) (image.Image, error) {
+//   - error: the context's error, err, or [source.ErrNoArt] for an album without a cover.
+func (f *fakeCovers) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
 	f.loads = append(f.loads, key+"/"+album)
 	f.srcs = append(f.srcs, src)
 	f.ctxErrs = append(f.ctxErrs, ctx.Err())
@@ -112,7 +112,7 @@ func (f *fakeCovers) Load(ctx context.Context, src sources.ArtFetcher, key, albu
 
 	img, ok := f.covers[album]
 	if !ok {
-		return nil, sources.ErrNoArt
+		return nil, source.ErrNoArt
 	}
 
 	return img, nil
@@ -153,15 +153,15 @@ func quadrants() *image.RGBA {
 // playingAlbum returns a playback state with one track of an album of a source current.
 //
 // Parameters:
-//   - source: the key of the track's source.
+//   - key: the key of the track's source.
 //   - album: the ref of the track's album, or "".
 //
 // Returns:
 //   - playback.State: the state.
-func playingAlbum(source, album string) playback.State {
+func playingAlbum(key, album string) playback.State {
 	return playback.State{
 		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
-			Source: source, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
+			Source: key, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
 			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Year: 1998, Duration: 6*time.Minute + 19*time.Second,
 		}}},
 		Current: 1, Position: time.Second, Duration: 6*time.Minute + 19*time.Second, Volume: 1, Status: playback.StatusPlaying,
@@ -276,13 +276,13 @@ func TestArtworkKey(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			key, ok := tt.covers.key(sources.LocalKey, tt.album, cardSize, tt.bg)
+			key, ok := tt.covers.key(source.LocalKey, tt.album, cardSize, tt.bg)
 			assert.Equal(t, tt.ok, ok)
-			assert.Nil(t, tt.covers.Cover(sources.LocalKey, tt.album, cardSize, tt.bg), "nothing is drawn yet")
+			assert.Nil(t, tt.covers.Cover(source.LocalKey, tt.album, cardSize, tt.bg), "nothing is drawn yet")
 
 			if tt.ok {
 				assert.Equal(t, tileKey{
-					source: sources.LocalKey, album: coverRef, size: cardSize, profile: TrueColor, bg: panelColor,
+					source: source.LocalKey, album: coverRef, size: cardSize, profile: TrueColor, bg: panelColor,
 					protocol: graphics.Blocks, cell: graphics.Size{Width: 0, Height: 0},
 				}, key)
 			}
@@ -390,8 +390,8 @@ func TestArtworkPlaying(t *testing.T) {
 	t.Parallel()
 
 	a := truecolorArt(t, knownCovers())
-	st := playingAlbum(sources.LocalKey, coverRef)
-	key, ok := a.key(sources.LocalKey, coverRef, playerSize, panelColor)
+	st := playingAlbum(source.LocalKey, coverRef)
+	key, ok := a.key(source.LocalKey, coverRef, playerSize, panelColor)
 	require.True(t, ok)
 
 	assert.Nil(t, a.Playing(&st, playerSize, panelColor), "nothing is drawn before the cover loads")
@@ -418,7 +418,7 @@ func TestTake(t *testing.T) {
 
 	gen := a.gen
 
-	assert.True(t, taken(a.Take(CoverMsg{err: sources.ErrNoArt, tile: nil, upload: "", key: memoKey(1), gen: gen, image: 0})))
+	assert.True(t, taken(a.Take(CoverMsg{err: source.ErrNoArt, tile: nil, upload: "", key: memoKey(1), gen: gen, image: 0})))
 	assert.Empty(t, logs.String(), "an album without a cover is not a failure")
 
 	assert.True(t, taken(a.Take(CoverMsg{err: errOffline, tile: nil, upload: "", key: memoKey(2), gen: gen, image: 0})))

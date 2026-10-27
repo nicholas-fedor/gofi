@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // The recorder is what the open path records live streams through.
@@ -153,13 +153,13 @@ func TestRecorderRecord(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, station.Codec, "a stream of another source fills no station")
 
-	recorder.Record(ctx, &playback.Item{Source: sources.RadioKey, Ref: grooveURL}, grooveReport)
+	recorder.Record(ctx, &playback.Item{Source: source.RadioKey, Ref: grooveURL}, grooveReport)
 
 	station, err = Find(ctx, db, "Groove Salad")
 	require.NoError(t, err)
 	assert.Equal(t, "MP3", station.Codec)
 
 	require.NoError(t, db.Close())
-	recorder.Record(ctx, &playback.Item{Source: sources.RadioKey, Ref: grooveURL}, grooveReport)
+	recorder.Record(ctx, &playback.Item{Source: source.RadioKey, Ref: grooveURL}, grooveReport)
 	assert.Contains(t, logged.String(), "could not record what the station's stream reported")
 }

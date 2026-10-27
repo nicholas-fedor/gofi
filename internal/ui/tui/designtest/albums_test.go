@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -44,7 +44,7 @@ func TestAlbumsBrowser(t *testing.T) {
 	t.Parallel()
 
 	files := &AlbumsBrowser{
-		Listing: AlbumListing(sources.LocalKey, 5), ByArtist: map[string][]media.Album{AlbumsArtist: ArtistAlbums()},
+		Listing: AlbumListing(source.LocalKey, 5), ByArtist: map[string][]media.Album{AlbumsArtist: ArtistAlbums()},
 		Tracks: DetailTracks(), Total: 5, FailFrom: 4,
 	}
 

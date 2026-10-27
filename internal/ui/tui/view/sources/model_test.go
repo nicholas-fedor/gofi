@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -173,7 +173,7 @@ func testState(t *testing.T, list []Source) *State {
 func boardList(server *designtest.TestedServer) []Source {
 	return []Source{
 		{
-			Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Host: "",
+			Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 			Status: accounts.StatusConnected, InSearch: true, Local: true,
 		},
 		{
@@ -185,7 +185,7 @@ func boardList(server *designtest.TestedServer) []Source {
 			Host: "music.home.lan", Status: accounts.StatusConnected, InSearch: true, Local: false,
 		},
 		{
-			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound),
+			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: accounts.StatusSignIn,
 			InSearch: false, Local: false,
 		},
@@ -200,7 +200,7 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 
 	s, lineup, admin, _ := newTestState(t, boardList(&designtest.TestedServer{Err: nil, Tests: 0}))
 
-	lineup.albums[sources.LocalKey] = designtest.LocalAlbums
+	lineup.albums[source.LocalKey] = designtest.LocalAlbums
 	lineup.albums[designtest.JellyfinKey] = designtest.JellyfinAlbums
 	lineup.albums[designtest.ServerKey] = designtest.ServerAlbums
 

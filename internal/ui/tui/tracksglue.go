@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -66,10 +66,10 @@ func (l tracksSourceSet) Tallied(key string, total int) {
 // Returns:
 //   - *tracks.State: the view, before it first opens.
 func newTracksView(model *Model) *tracks.State {
-	var favs func(key string) sources.TrackBrowser
+	var favs func(key string) source.TrackBrowser
 
 	if lib := model.opts.Favorites; lib != nil {
-		favs = func(key string) sources.TrackBrowser { return favorites.NewTrackBrowser(lib, key) }
+		favs = func(key string) source.TrackBrowser { return favorites.NewTrackBrowser(lib, key) }
 	}
 
 	return tracks.New(tracks.Deps{

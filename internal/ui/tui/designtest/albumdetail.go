@@ -9,7 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 )
 
@@ -51,7 +51,7 @@ func DetailPanel() layout.Rect {
 //nolint:mnd // The length is the board's data.
 func DetailAlbum() media.Album {
 	return media.Album{
-		Added: time.Time{}, Source: sources.LocalKey, Ref: "mezzanine", Title: boardAlbum, Artist: boardArtist,
+		Added: time.Time{}, Source: source.LocalKey, Ref: "mezzanine", Title: boardAlbum, Artist: boardArtist,
 		Genre: detailGenre, Year: boardYear, Tracks: detailTracks, Duration: MinSec(63, 23),
 	}
 }

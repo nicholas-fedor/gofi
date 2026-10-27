@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
@@ -147,7 +147,7 @@ func (m *Model) loadAlbum(src *roster.Source, ref string, fn albumAction) tea.Cm
 	browser, key, ctrl := src.Browser, src.Key, m.ctrl
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		items, err := sources.AlbumItems(ctx, browser, ref)
+		items, err := source.AlbumItems(ctx, browser, ref)
 		if err != nil {
 			return tracksMsg{loadErr: err, playErr: nil, key: key, gen: gen, playlist: false}
 		}

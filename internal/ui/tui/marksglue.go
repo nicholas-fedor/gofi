@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // loadMarks asks the favorites which of the rows the views hold are, for the rows not asked
@@ -78,7 +78,7 @@ func queueKeys(keys []favorites.Key, vw *view, st *playback.State) []favorites.K
 	}
 
 	for i := range st.Queue {
-		if item := &st.Queue[i].Item; item.Source != sources.RadioKey {
+		if item := &st.Queue[i].Item; item.Source != source.RadioKey {
 			keys = append(keys, favorites.TrackKey(item.Source, item.Ref))
 		}
 	}
@@ -103,7 +103,7 @@ func queuedStreams(vw *view, st *playback.State) []string {
 	var urls []string
 
 	for i := range st.Queue {
-		if item := &st.Queue[i].Item; item.Source == sources.RadioKey {
+		if item := &st.Queue[i].Item; item.Source == source.RadioKey {
 			urls = append(urls, item.Ref)
 		}
 	}

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -46,5 +46,5 @@ func TestTracksBrowser(t *testing.T) {
 	item, ok := st.NowPlaying()
 	require.True(t, ok)
 	assert.Equal(t, page.Items[0].Ref, item.Ref)
-	assert.Equal(t, "track:3", TrackListing(sources.LocalKey, 4)[3].Ref)
+	assert.Equal(t, "track:3", TrackListing(source.LocalKey, 4)[3].Ref)
 }

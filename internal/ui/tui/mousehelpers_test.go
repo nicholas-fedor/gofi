@@ -12,10 +12,10 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -93,7 +93,7 @@ func newMouseRig(t *testing.T, width, height int) *mouseRig {
 //
 // Returns:
 //   - *mouseRig: the rig.
-func rigOver(t *testing.T, width, height int, browser sources.Browser, files *fakeBrowser) *mouseRig {
+func rigOver(t *testing.T, width, height int, browser source.Browser, files *fakeBrowser) *mouseRig {
 	t.Helper()
 
 	themes, err := theme.Builtin()
@@ -107,7 +107,7 @@ func rigOver(t *testing.T, width, height int, browser sources.Browser, files *fa
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Sources: []roster.Source{
 			{
-				Browser: browser, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
+				Browser: browser, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 				Sorts: local.AlbumSorts(), Status: accounts.StatusConnected, InSearch: true,
 			},
 			{

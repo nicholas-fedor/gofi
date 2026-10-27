@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // albumsFake is a source's browser that lists no albums and gives every album the same tracks, or
@@ -26,7 +26,7 @@ type albumsFake struct {
 }
 
 // albumsFake serves the album browser's tests.
-var _ sources.Browser = (*albumsFake)(nil)
+var _ source.Browser = (*albumsFake)(nil)
 
 // AlbumTracks returns the tracks, or the failure.
 //
@@ -67,7 +67,7 @@ func TestAlbumBrowser(t *testing.T) {
 	}}
 
 	for _, title := range []string{"Mezzanine", "Protection", "Blue Lines"} {
-		fav := FromAlbum(&media.Album{Source: sources.LocalKey, Ref: title, Title: title, Duration: time.Hour})
+		fav := FromAlbum(&media.Album{Source: source.LocalKey, Ref: title, Title: title, Duration: time.Hour})
 
 		_, err := lib.Add(ctx, &fav)
 		require.NoError(t, err)
@@ -77,7 +77,7 @@ func TestAlbumBrowser(t *testing.T) {
 	_, err := lib.Add(ctx, &other)
 	require.NoError(t, err)
 
-	listing := NewAlbumBrowser(lib, files, sources.LocalKey)
+	listing := NewAlbumBrowser(lib, files, source.LocalKey)
 
 	page, err := listing.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 1, Limit: 1})
 	require.NoError(t, err)
@@ -119,7 +119,7 @@ func TestTrackBrowser(t *testing.T) {
 	added(t, lib, song("Teardrop"), KindTrack)
 	added(t, lib, song("Angel"), KindAlbum)
 
-	listing := NewTrackBrowser(lib, sources.LocalKey)
+	listing := NewTrackBrowser(lib, source.LocalKey)
 
 	page, err := listing.Tracks(ctx, media.ListQuery{Offset: 0, Limit: 1})
 	require.NoError(t, err)

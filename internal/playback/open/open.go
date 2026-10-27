@@ -11,13 +11,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Sources look up the source registered under a key, as the source registry does.
 type Sources interface {
 	// Lookup returns the source registered under key.
-	Lookup(key string) (sources.Source, error)
+	Lookup(key string) (source.Source, error)
 }
 
 // Recorder keeps what a live stream said about itself as it opened, such as the details of the
@@ -73,7 +73,7 @@ func (o *Opener) CanOpenAt(item *playback.Item) bool {
 		return false
 	}
 
-	_, ok := src.(sources.Seeker)
+	_, ok := src.(source.Seeker)
 
 	return ok
 }
@@ -116,7 +116,7 @@ func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded
 	return decoded, nil
 }
 
-// Unavailable reports whether item's source found it cannot play, as a [sources.Warmer] reports it, so
+// Unavailable reports whether item's source found it cannot play, as a [source.Warmer] reports it, so
 // the controller passes over it. It sends no request.
 //
 // Parameters:
@@ -130,7 +130,7 @@ func (o *Opener) Unavailable(item *playback.Item) bool {
 		return false
 	}
 
-	warmer, ok := src.(sources.Warmer)
+	warmer, ok := src.(source.Warmer)
 
 	return ok && warmer.Unavailable(item.Ref)
 }

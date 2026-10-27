@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -50,7 +50,7 @@ func TestTrackRow(t *testing.T) {
 	playing.Source = "navidrome:3"
 	assert.False(t, TrackRow("6", &track, &playing).Playing, "another source's track is not marked")
 	assert.False(t, TrackRow("6", &track, &playback.Item{}).Playing)
-	assert.False(t, plays(&playback.Item{Source: sources.LocalKey}, &track), "an item with no Ref plays no track")
+	assert.False(t, plays(&playback.Item{Source: source.LocalKey}, &track), "an item with no Ref plays no track")
 }
 
 // TestTrackStyles covers the styles of a row away from the cursor: the playing title, and a row

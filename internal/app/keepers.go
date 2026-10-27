@@ -17,10 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
 // keepers change what the running gofi keeps, for the TUI's views and flows and for the
@@ -83,7 +83,7 @@ func newKeepers(
 		history:   history.NewKeeper(history.NewLog(sess.Store), events.HistoryChanged),
 	}
 
-	srcs.registry.Register(sources.PlaylistsKey, gofi.NewSource(keep.playlists.Library))
+	srcs.registry.Register(source.PlaylistsKey, gofi.NewSource(keep.playlists.Library))
 
 	return keep
 }

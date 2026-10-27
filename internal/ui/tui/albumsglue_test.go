@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -31,7 +31,7 @@ import (
 func TestAlbumsSourceSet(t *testing.T) {
 	t.Parallel()
 
-	m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 3, 3))
+	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 3, 3))
 	set := albumsSourceSet{set: m.lineup}
 
 	_, gen := set.Generation()
@@ -40,14 +40,14 @@ func TestAlbumsSourceSet(t *testing.T) {
 	_, after := set.Generation()
 	assert.Equal(t, gen+1, after)
 
-	set.Report(after, sources.LocalKey, nil)
-	set.Tallied(sources.LocalKey, 3)
+	set.Report(after, source.LocalKey, nil)
+	set.Tallied(source.LocalKey, 3)
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
 	assert.Equal(t, accounts.StatusConnected, src.Status)
 
-	count, counted := m.lineup.total(sources.LocalKey)
+	count, counted := m.lineup.total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 3, count)
 }
@@ -56,11 +56,11 @@ func TestAlbumsSourceSet(t *testing.T) {
 func TestAlbumsSource(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(sources.LocalKey, 3, 3)
+	files := listingBrowser(source.LocalKey, 3, 3)
 	m, _ := browsingModel(t, files)
 	m.lineup.list[0].Sorts = local.AlbumSorts()
 
-	assert.Equal(t, &albumsview.Source{Browser: files, Key: sources.LocalKey, Name: localName, Sorts: local.AlbumSorts()},
+	assert.Equal(t, &albumsview.Source{Browser: files, Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts()},
 		m.albumsSource())
 
 	none, _ := browsingModel(t)
@@ -72,7 +72,7 @@ func TestAlbumsSource(t *testing.T) {
 func TestAlbumsKey(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tabsModel(t, 80, 24, listingBrowser(sources.LocalKey, 30, 30))
+	m, _ := tabsModel(t, 80, 24, listingBrowser(source.LocalKey, 30, 30))
 
 	assert.Nil(t, m.albumsKey(keymap.Esc), "every album lists already")
 	assert.Nil(t, m.albumsKey(keymap.SortMenu))
@@ -90,7 +90,7 @@ func TestAlbumsKey(t *testing.T) {
 func TestAlbumsMsg(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(sources.LocalKey, 30, 30)
+	files := listingBrowser(source.LocalKey, 30, 30)
 	files.tracks = designtest.DetailTracks()
 	m, _ := tabsModel(t, 80, 24, files)
 
@@ -176,7 +176,7 @@ func TestDrawAlbumsTab(t *testing.T) {
 func TestAlbumsForwarders(t *testing.T) {
 	t.Parallel()
 
-	m, _ := tabsModel(t, 80, 24, listingBrowser(sources.LocalKey, 30, 30))
+	m, _ := tabsModel(t, 80, 24, listingBrowser(source.LocalKey, 30, 30))
 
 	_, ok := m.albumsClick(albumsview.RowZone{Index: 3})
 	assert.True(t, ok)

@@ -10,7 +10,7 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 

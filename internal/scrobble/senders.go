@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // outcome is what became of one queued play after a submission.
@@ -49,7 +49,7 @@ type lastfmSender struct {
 // serverSender reports to the music server the plays of its own tracks.
 type serverSender struct {
 	// server is the server.
-	server sources.Reporter
+	server source.Reporter
 }
 
 // Outcomes.
@@ -220,7 +220,7 @@ func (s lastfmSender) submit(ctx context.Context, plays []row) ([]outcome, error
 // Returns:
 //   - error: the call failure.
 func (s serverSender) playing(ctx context.Context, ev *event) error {
-	err := s.server.ReportPlaying(ctx, &sources.Play{
+	err := s.server.ReportPlaying(ctx, &source.Play{
 		At: ev.at, Ref: ev.track.Ref, Title: ev.track.Title, Position: 0, Length: ev.track.Length,
 	})
 	if err != nil {
@@ -239,7 +239,7 @@ func (s serverSender) playing(ctx context.Context, ev *event) error {
 // Returns:
 //   - error: the call failure.
 func (s serverSender) stopped(ctx context.Context, ev *event) error {
-	err := s.server.ReportStopped(ctx, &sources.Play{
+	err := s.server.ReportStopped(ctx, &source.Play{
 		At: ev.at, Ref: ev.track.Ref, Title: ev.track.Title, Position: ev.position, Length: ev.track.Length,
 	})
 	if err != nil {
@@ -263,13 +263,13 @@ func (s serverSender) submit(ctx context.Context, plays []row) ([]outcome, error
 	outcomes := make([]outcome, 0, len(plays))
 
 	for i := range plays {
-		err := s.server.ReportPlayed(ctx, &sources.Play{
+		err := s.server.ReportPlayed(ctx, &source.Play{
 			At: plays[i].at, Ref: plays[i].track.Ref, Title: plays[i].track.Title, Position: 0,
 			Length: plays[i].track.Length,
 		})
 
 		switch {
-		case errors.Is(err, sources.ErrUnknownTrack):
+		case errors.Is(err, source.ErrUnknownTrack):
 			outcomes = append(outcomes, outcomeDropped)
 		case err != nil:
 			return outcomes, err //nolint:wrapcheck // The server names the call.

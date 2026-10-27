@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -30,20 +30,20 @@ func TestLoadEntries(t *testing.T) {
 	require.True(t, ok)
 	require.NoError(t, msg.err)
 	assert.Equal(t, uint64(4), msg.gen)
-	assert.Equal(t, sources.PlaylistsKey, msg.key)
+	assert.Equal(t, source.PlaylistsKey, msg.key)
 	assert.Equal(t, late.Ref, msg.ref)
 	require.Len(t, msg.entries, designtest.LateNightTracks)
 	require.Len(t, msg.tracks, designtest.LateNightTracks)
 	assert.Equal(t, gofi.Track(&msg.entries[3].Item), msg.tracks[3])
 
-	bad := media.Album{Source: sources.PlaylistsKey, Ref: "nope"}
+	bad := media.Album{Source: source.PlaylistsKey, Ref: "nope"}
 
 	msg, ok = loadEntries(t.Context(), 4, lib, &bad)().(tracksMsg)
 	require.True(t, ok)
 	require.Error(t, msg.err)
 	assert.Nil(t, msg.entries)
 
-	other := media.Album{Source: sources.PlaylistsKey, Ref: gofi.Ref(99)}
+	other := media.Album{Source: source.PlaylistsKey, Ref: gofi.Ref(99)}
 
 	msg, ok = loadEntries(t.Context(), 4, lib, &other)().(tracksMsg)
 	require.True(t, ok)
@@ -59,17 +59,17 @@ func TestEntryOrigins(t *testing.T) {
 	t.Parallel()
 
 	// entry builds an entry of a source with an availability.
-	entry := func(source string, found playlists.Availability) playlists.Entry {
-		return playlists.Entry{Item: playback.Item{Source: source}, Availability: found}
+	entry := func(key string, found playlists.Availability) playlists.Entry {
+		return playlists.Entry{Item: playback.Item{Source: key}, Availability: found}
 	}
 
 	origins := entryOrigins([]playlists.Entry{
-		entry(sources.LocalKey, playlists.Available), entry(designtest.GoneServerKey, playlists.SourceGone),
-		entry(sources.LocalKey, playlists.Missing), entry(designtest.YouTubeKey, playlists.Available),
+		entry(source.LocalKey, playlists.Available), entry(designtest.GoneServerKey, playlists.SourceGone),
+		entry(source.LocalKey, playlists.Missing), entry(designtest.YouTubeKey, playlists.Available),
 	}, sourceName)
 
 	assert.Equal(t, []string{"Local", "source removed", "missing", "YouTube"}, origins)
-	assert.Empty(t, originName(playlists.Availability(9), sources.LocalKey, nil))
+	assert.Empty(t, originName(playlists.Availability(9), source.LocalKey, nil))
 }
 
 // TestOwnQueue covers the queue items of a gofi playlist's entries that can still play, from the

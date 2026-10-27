@@ -13,8 +13,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -115,11 +115,11 @@ func (c *StoreChecker) Check(ctx context.Context, items []playback.Item) ([]Avai
 		item := &items[i]
 
 		switch {
-		case item.Source == sources.LocalKey:
+		case item.Source == source.LocalKey:
 			found = append(found, c.file(item.Ref))
-		case item.Source == sources.PodcastKey && episodes[item.Ref]:
+		case item.Source == source.PodcastKey && episodes[item.Ref]:
 			found = append(found, Available)
-		case item.Source == sources.PodcastKey:
+		case item.Source == source.PodcastKey:
 			found = append(found, Missing)
 		case keys[item.Source]:
 			found = append(found, Available)
@@ -167,7 +167,7 @@ func (c *StoreChecker) episodes(ctx context.Context, items []playback.Item) (map
 	ids := make([]string, 0, len(items))
 
 	for i := range items {
-		if items[i].Source != sources.PodcastKey {
+		if items[i].Source != source.PodcastKey {
 			continue
 		}
 

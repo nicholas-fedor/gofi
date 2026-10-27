@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -94,7 +94,7 @@ func (s *State) addAlbum(src *Source) tea.Cmd {
 	browser, ref, ctrl := src.Browser, track.AlbumRef, s.deps.Ctrl
 
 	return s.deps.Load(src.Key, gen, func(ctx context.Context) ([]playback.Item, error) {
-		return sources.AlbumItems(ctx, browser, ref)
+		return source.AlbumItems(ctx, browser, ref)
 	}, func(ctx context.Context, items []playback.Item) error {
 		return addAll(ctx, ctrl, items)
 	})

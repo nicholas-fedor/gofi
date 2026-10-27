@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -165,7 +165,7 @@ func TestDeletedPlaylist(t *testing.T) {
 	reports := len(r.lineup.reports)
 	_, gen := r.s.generation()
 
-	msg := emptyTracks(sources.PlaylistsKey, gofi.Ref(designtest.LateNightID), gen)
+	msg := emptyTracks(source.PlaylistsKey, gofi.Ref(designtest.LateNightID), gen)
 	msg.err = playlists.ErrNoPlaylist
 
 	r.s.landDetail(&msg)

@@ -18,10 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -80,8 +80,8 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: []roster.Source{{
-			Browser: &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}, Key: sources.LocalKey,
-			Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+			Browser: &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}, Key: source.LocalKey,
+			Name: localName, Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 		}},
 		Favorites: favs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 		Radio: RadioOptions{

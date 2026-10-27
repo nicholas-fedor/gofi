@@ -16,11 +16,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -87,7 +87,7 @@ func TestSourcesSourceSet(t *testing.T) {
 	plex, _ := set.byKey(designtest.PlexKey)
 	assert.True(t, plex.InSearch)
 
-	lineup.Report(designtest.JellyfinKey, fmt.Errorf("log in: %w", sources.ErrSignIn))
+	lineup.Report(designtest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
 
 	jellyfin, _ := set.byKey(designtest.JellyfinKey)
 	assert.Equal(t, accounts.StatusSignIn, jellyfin.Status)
@@ -119,7 +119,7 @@ func TestSourcesTestStatus(t *testing.T) {
 		{name: "connected", err: nil, key: designtest.ServerKey, want: accounts.StatusConnected},
 		{name: "unreachable", err: errUnreachable, key: designtest.ServerKey, want: accounts.StatusOffline},
 		{
-			name: "refused", err: fmt.Errorf("log in: %w", sources.ErrSignIn), key: designtest.JellyfinKey,
+			name: "refused", err: fmt.Errorf("log in: %w", source.ErrSignIn), key: designtest.JellyfinKey,
 			want: accounts.StatusSignIn,
 		},
 		{name: "not built", err: nil, key: designtest.PlexKey, want: accounts.StatusSignIn},

@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -69,7 +69,7 @@ func (m *Model) toggleFavorite() tea.Cmd {
 	}
 
 	kept, stream := m.opts.Radio.Stations, ""
-	if row.item != nil && row.item.Source == sources.RadioKey {
+	if row.item != nil && row.item.Source == source.RadioKey {
 		stream = row.item.Ref
 	}
 

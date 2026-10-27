@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -74,7 +74,7 @@ func TestDrawSortMenuFavorites(t *testing.T) {
 	menu := newSortMenu()
 	menu.liked, menu.cursor, menu.open = true, 4, true
 	albums := newBoardAlbums(t, &albumsview.Source{
-		Browser: listingBrowser(sources.LocalKey, 0, 0), Key: sources.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
+		Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName, Sorts: local.AlbumSorts(),
 	}, layout.FullMinWidth, 36)
 
 	cv := canvas.New(24, 10, pal.Base)

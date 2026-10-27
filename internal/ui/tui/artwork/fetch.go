@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
@@ -61,7 +61,7 @@ const coverRetryWait = 30 * time.Second
 // Returns:
 //   - tea.Cmd: one command per cover to load, and the deletes of the images the memo dropped,
 //     or nil.
-func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(source string) sources.ArtFetcher) tea.Cmd {
+func (a *Artwork) Fetch(th *theme.Theme, wanted []Want, fetcher func(key string) source.ArtFetcher) tea.Cmd {
 	if !a.Loads() {
 		return nil
 	}
@@ -110,7 +110,7 @@ func (a *Artwork) land(msg *CoverMsg) (tea.Cmd, bool) {
 	delete(a.pending, msg.key)
 
 	album := coverAlbum{source: msg.key.source, album: msg.key.album}
-	if msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
+	if msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
 		a.images.free(msg.image)
 
 		a.waits[album] = a.now().Add(coverRetryWait)
@@ -143,7 +143,7 @@ func (a *Artwork) land(msg *CoverMsg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the command, whose message is a CoverMsg, or nil when no image ID is free for a
 //     kitty graphics tile.
-func (a *Artwork) load(key tileKey, src sources.ArtFetcher) tea.Cmd {
+func (a *Artwork) load(key tileKey, src source.ArtFetcher) tea.Cmd {
 	ctx, gen, loader, term := a.ctx, a.gen, a.loader, a.gfx.term
 
 	var id graphics.ID

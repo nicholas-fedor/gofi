@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )

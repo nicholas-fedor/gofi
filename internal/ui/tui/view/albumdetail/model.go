@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -123,7 +123,7 @@ func (s *State) Focused() (media.Track, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers the tracks to Update.
-func (s *State) Load(browser sources.Browser) tea.Cmd {
+func (s *State) Load(browser source.Browser) tea.Cmd {
 	ctx, gen := s.deps.Lineup.Generation()
 	key, ref := s.album.Source, s.album.Ref
 

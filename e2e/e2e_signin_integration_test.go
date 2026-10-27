@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
 // TestLinkPlex covers signing in to a Plex server again through the Link Plex dialog, once

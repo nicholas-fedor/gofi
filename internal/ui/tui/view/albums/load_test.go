@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -21,21 +21,21 @@ import (
 func TestAskAlbums(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(sources.LocalKey, 250), Total: 250}
+	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(source.LocalKey, 250), Total: 250}
 	third := media.AlbumQuery{Artist: "", Offset: 200, Limit: 100, Sort: media.SortAdded}
 
-	msg, ok := askAlbums(t.Context(), 7, files, sources.LocalKey, 2, third)().(pageMsg)
+	msg, ok := askAlbums(t.Context(), 7, files, source.LocalKey, 2, third)().(pageMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.err)
 	assert.Equal(t, uint64(7), msg.gen)
-	assert.Equal(t, sources.LocalKey, msg.key)
+	assert.Equal(t, source.LocalKey, msg.key)
 	assert.Equal(t, 2, msg.index)
 	assert.Len(t, msg.page.Items, 50, "the last page is short")
 	assert.Equal(t, []media.AlbumQuery{third}, files.Queries)
 
 	files.Err = errRefused
 
-	msg, ok = askAlbums(t.Context(), 7, files, sources.LocalKey, 0, media.AlbumQuery{Offset: 0, Limit: 100})().(pageMsg)
+	msg, ok = askAlbums(t.Context(), 7, files, source.LocalKey, 0, media.AlbumQuery{Offset: 0, Limit: 100})().(pageMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errRefused)
 }
@@ -115,7 +115,7 @@ func TestLoadReadsOrder(t *testing.T) {
 	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
 	sorts := localSorts()
 	s, _ := newState(t, files, nil)
-	s.deps.Active = func() *Source { return &Source{Browser: files, Key: sources.LocalKey, Name: "Local", Sorts: sorts} }
+	s.deps.Active = func() *Source { return &Source{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: sorts} }
 
 	// asked lists the source again from the top and returns the order its first page was asked in.
 	asked := func() media.AlbumSort {

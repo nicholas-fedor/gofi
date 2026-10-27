@@ -4,21 +4,21 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // unlistedStatus returns the status of a source the sidebar does not list, such as internet
 // radio.
 //
 // Parameters:
-//   - source: the source name.
+//   - key: the source name.
 //
 // Returns:
 //   - Status: [accounts.StatusConnected] for internet radio, whose station plays, so it is reachable,
 //     and [accounts.StatusUnchecked] for any other source.
-func unlistedStatus(source string) accounts.Status {
-	if source == sources.RadioKey {
+func unlistedStatus(key string) accounts.Status {
+	if key == source.RadioKey {
 		return accounts.StatusConnected
 	}
 

@@ -13,12 +13,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -89,7 +89,7 @@ func loggedSources(
 func boardLineup(server *designtest.TestedServer) []roster.Source {
 	return []roster.Source{
 		{
-			Browser: nil, Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey,
+			Browser: nil, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 			Status: accounts.StatusConnected, InSearch: true,
 		},
 		{
@@ -102,7 +102,7 @@ func boardLineup(server *designtest.TestedServer) []roster.Source {
 		},
 		{
 			Browser: roster.Unreachable{Err: nil}, Searcher: roster.Unreachable{Err: nil},
-			Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
+			Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
 			Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusSignIn, InSearch: false,
 		},
 	}
@@ -130,7 +130,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 		admin.Listed = append(admin.Listed, each.acct)
 	}
 
-	set.tallied(sources.LocalKey, kindAlbums, designtest.LocalAlbums)
+	set.tallied(source.LocalKey, kindAlbums, designtest.LocalAlbums)
 	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
 	set.tallied(designtest.ServerKey, kindAlbums, designtest.ServerAlbums)
 

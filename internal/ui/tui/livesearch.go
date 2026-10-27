@@ -9,7 +9,7 @@ import (
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // localSearchMsg reports whether a search of every source asks the music folders, as the
@@ -52,10 +52,10 @@ func readLocalSearch(ctx context.Context, cfg settingReader) (bool, error) {
 // Parameters:
 //   - msg: whether a search of every source asks the music folders.
 func (m *Model) followLocalSearch(msg *localSearchMsg) {
-	src, ok := m.lineup.byKey(sources.LocalKey)
+	src, ok := m.lineup.byKey(source.LocalKey)
 	if !ok || src.InSearch == msg.on {
 		return
 	}
 
-	m.lineup.markInSearch(sources.LocalKey, msg.on)
+	m.lineup.markInSearch(source.LocalKey, msg.on)
 }

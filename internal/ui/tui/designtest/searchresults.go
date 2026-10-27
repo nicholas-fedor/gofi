@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // What the search boards find for "boards".
@@ -56,7 +56,7 @@ func SearchResults() media.Results {
 	}
 
 	found := media.Results{
-		Artists:   []media.Artist{{Source: sources.LocalKey, Ref: SearchArtist, Name: SearchArtist, Albums: 6}},
+		Artists:   []media.Artist{{Source: source.LocalKey, Ref: SearchArtist, Name: SearchArtist, Albums: 6}},
 		Albums:    nil,
 		Tracks:    nil,
 		Playlists: nil,
@@ -64,14 +64,14 @@ func SearchResults() media.Results {
 
 	for _, album := range albums {
 		found.Albums = append(found.Albums, media.Album{
-			Added: time.Time{}, Source: sources.LocalKey, Ref: SearchArtist + "\x1f" + album.title, Title: album.title,
+			Added: time.Time{}, Source: source.LocalKey, Ref: SearchArtist + "\x1f" + album.title, Title: album.title,
 			Artist: SearchArtist, Genre: "", Year: album.year, Tracks: 0, Duration: 0,
 		})
 	}
 
 	for i := range 36 {
 		track := media.Track{
-			Source: sources.LocalKey, Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1),
+			Source: source.LocalKey, Ref: fmt.Sprintf("/music/boc/%02d.flac", i+1),
 			Title: fmt.Sprintf("Track %d", i+1), Artist: SearchArtist, Album: albums[0].title, AlbumRef: "", Genre: "",
 			Format: media.Format{}, Gain: media.Gain{}, Year: 0, Disc: 0, Number: 0, Duration: MinSec(4, 0),
 		}

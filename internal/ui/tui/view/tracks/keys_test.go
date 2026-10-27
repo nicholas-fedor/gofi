@@ -14,8 +14,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -169,7 +169,7 @@ func TestTrackNothingToPlay(t *testing.T) {
 	t.Parallel()
 
 	loading, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
-		trackSource(sources.LocalKey, localName, listingTracks(t, sources.LocalKey, 250, 250)))
+		trackSource(source.LocalKey, localName, listingTracks(t, source.LocalKey, 250, 250)))
 	require.NotNil(t, openActive(loading), "the first page is in flight")
 
 	unlisted, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
@@ -191,10 +191,10 @@ func TestTrackNothingToPlay(t *testing.T) {
 func TestTrackKeyFollowsSource(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, sources.LocalKey, 250, 250)
+	browser := listingTracks(t, source.LocalKey, 250, 250)
 	other := listingTracks(t, designtest.ServerKey, 10, 10)
 	state, lineup, _ := newTestTracks(t, boardRows, &bytes.Buffer{},
-		trackSource(sources.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
+		trackSource(source.LocalKey, localName, browser), trackSource(designtest.ServerKey, serverName, other))
 
 	landTrackPages(t, state, openActive(state))
 	require.True(t, lineup.next())

@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -97,7 +97,7 @@ func TestAddSourceFlow(t *testing.T) {
 		keys = append(keys, src.Key)
 	}
 
-	assert.Equal(t, []string{sources.LocalKey, "navidrome:4", "zed:9"}, keys)
+	assert.Equal(t, []string{source.LocalKey, "navidrome:4", "zed:9"}, keys)
 
 	total, ok := rig.model.lineup.total("navidrome:4")
 	assert.True(t, ok)

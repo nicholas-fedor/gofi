@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
@@ -180,7 +180,7 @@ func TestKittyCovers(t *testing.T) {
 	upload := collect(t, a, a.Fetch(th, playerWant(coverRef), fetcher))
 	require.Contains(t, upload, "a=T")
 
-	key, ok := a.key(sources.LocalKey, coverRef, playerSize, surface)
+	key, ok := a.key(source.LocalKey, coverRef, playerSize, surface)
 	require.True(t, ok)
 	assert.Equal(t, graphics.Size{Width: 10, Height: 20}, key.cell)
 
@@ -192,7 +192,7 @@ func TestKittyCovers(t *testing.T) {
 	placeholder := canvas.Style{FG: nil, BG: th.Color(theme.ArtPlaceholder)}
 	cv := canvas.New(playerSize.Cols, playerSize.Rows, placeholder)
 	DrawTile(cv, &layout.Rect{Col: 0, Row: 0, Width: playerSize.Cols, Height: playerSize.Rows}, a.Cover(
-		sources.LocalKey, coverRef, playerSize, surface,
+		source.LocalKey, coverRef, playerSize, surface,
 	))
 
 	assert.Equal(t, graphics.Placeholder(0, 0), textAt(t, cv, 0, 0))
@@ -229,7 +229,7 @@ func TestKittyEviction(t *testing.T) {
 
 	collect(t, a, a.Fetch(th, playerWant(coverRef), localFetcher(sourcemocks.NewMockArtFetcher(t))))
 
-	key, ok := a.key(sources.LocalKey, coverRef, playerSize, th.Color(theme.Surface))
+	key, ok := a.key(source.LocalKey, coverRef, playerSize, th.Color(theme.Surface))
 	require.True(t, ok)
 
 	tile, _ := a.memo.get(key)

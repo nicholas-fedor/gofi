@@ -8,7 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // boardTrack is a track as a board lists it.
@@ -131,7 +131,7 @@ func ServerState() playback.State {
 //   - playback.Item: the item, with no Ref.
 func localItem(track *boardTrack) playback.Item {
 	return playback.Item{
-		Source: sources.LocalKey, Ref: "", Title: track.title, Artist: boardArtist, Album: boardAlbum, AlbumRef: "",
+		Source: source.LocalKey, Ref: "", Title: track.title, Artist: boardArtist, Album: boardAlbum, AlbumRef: "",
 		Genre: "", From: media.Origin{}, Format: media.Format{}, Gain: media.Gain{}, Year: boardYear, Disc: 0,
 		Number: 0, TrackCount: 0, Duration: track.length,
 	}

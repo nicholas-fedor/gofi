@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -144,7 +144,7 @@ func (m *Model) albumRequest(key, ref, title string) (playlistsview.AddRequest, 
 	browser := src.Browser
 
 	return playlistsview.AddRequest{
-		Load:  func(ctx context.Context) ([]playback.Item, error) { return sources.AlbumItems(ctx, browser, ref) },
+		Load:  func(ctx context.Context) ([]playback.Item, error) { return source.AlbumItems(ctx, browser, ref) },
 		Title: title, Artist: "", Album: true,
 	}, true
 }

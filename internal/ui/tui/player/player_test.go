@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -107,7 +107,7 @@ func designState() playback.State {
 	queue := make([]playback.Entry, 0, len(tracks))
 	for i, t := range tracks {
 		queue = append(queue, playback.Entry{ID: uint64(i + 1), Item: playback.Item{
-			Source: sources.LocalKey, Title: t.title, Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
+			Source: source.LocalKey, Title: t.title, Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
 			Duration: t.length,
 		}})
 	}
@@ -138,7 +138,7 @@ func historyState() playback.State {
 
 	for _, track := range played {
 		queue = append(queue, playback.Entry{Item: playback.Item{
-			Source: sources.LocalKey, Title: track.title, Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
+			Source: source.LocalKey, Title: track.title, Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
 			Duration: track.length,
 		}})
 	}

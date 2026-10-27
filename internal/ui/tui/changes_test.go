@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/changes"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -35,7 +35,7 @@ func TestSendChanges(t *testing.T) {
 	hub.HistoryChanged()
 	hub.ScanProgress(40, true)
 	hub.Scanned(true)
-	hub.SearchChanged(sources.LocalKey, false)
+	hub.SearchChanged(source.LocalKey, false)
 	hub.WatchStatus(status)
 
 	assert.Equal(t, []tea.Msg{
@@ -45,7 +45,7 @@ func TestSendChanges(t *testing.T) {
 		historyChangedMsg{},
 		scanProgressMsg{percent: 40, running: true},
 		libraryScannedMsg{err: nil, changed: true},
-		sourcesview.SearchMsg{Err: nil, Key: sources.LocalKey, On: false},
+		sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false},
 		libraryWatchMsg{status: status},
 	}, sent)
 

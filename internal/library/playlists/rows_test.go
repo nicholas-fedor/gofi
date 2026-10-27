@@ -14,7 +14,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // gone answers that the items titled in titles cannot play, as their source is gone.
@@ -82,7 +82,7 @@ func TestItemsRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 
 	for i := range want {
-		want[i].From = media.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(playlist.ID, 10)}
+		want[i].From = media.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(playlist.ID, 10)}
 	}
 
 	items, skipped, err := lib.Items(ctx, playlist.ID)

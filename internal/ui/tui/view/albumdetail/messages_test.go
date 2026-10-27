@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
 )
@@ -31,11 +31,11 @@ func TestUpdateLandsTheOpenAlbum(t *testing.T) {
 		msg  tracksMsg
 		want bool
 	}{
-		{"older generation", tracksMsg{err: nil, key: sources.LocalKey, ref: "mezzanine", tracks: nil, gen: 1}, false},
-		{"other album", tracksMsg{err: nil, key: sources.LocalKey, ref: "dummy", tracks: nil, gen: 2}, false},
+		{"older generation", tracksMsg{err: nil, key: source.LocalKey, ref: "mezzanine", tracks: nil, gen: 1}, false},
+		{"other album", tracksMsg{err: nil, key: source.LocalKey, ref: "dummy", tracks: nil, gen: 2}, false},
 		{"other source", tracksMsg{err: nil, key: "navidrome:3", ref: "mezzanine", tracks: nil, gen: 2}, false},
 		{"open album", tracksMsg{
-			err: nil, key: sources.LocalKey, ref: "mezzanine", tracks: designtest.DetailTracks(), gen: 2,
+			err: nil, key: source.LocalKey, ref: "mezzanine", tracks: designtest.DetailTracks(), gen: 2,
 		}, true},
 	}
 
@@ -49,7 +49,7 @@ func TestUpdateLandsTheOpenAlbum(t *testing.T) {
 
 	assert.True(t, s.list.Loaded)
 	assert.Len(t, s.list.Tracks, 11)
-	assert.Equal(t, []report{{err: nil, key: sources.LocalKey, gen: 2}}, lineup.reports)
+	assert.Equal(t, []report{{err: nil, key: source.LocalKey, gen: 2}}, lineup.reports)
 }
 
 // TestUpdateLandsFailure covers a failed load keeping the detail out of its loaded state with the
@@ -88,7 +88,7 @@ func TestUpdateOthers(t *testing.T) {
 
 	var closed *State
 
-	cmd, ok := closed.Update(tracksMsg{err: nil, key: sources.LocalKey, ref: "mezzanine", tracks: nil, gen: 1})
+	cmd, ok := closed.Update(tracksMsg{err: nil, key: source.LocalKey, ref: "mezzanine", tracks: nil, gen: 1})
 	assert.True(t, ok, "the tracks of a closed detail are still the detail's")
 	assert.Nil(t, cmd)
 

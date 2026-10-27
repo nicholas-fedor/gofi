@@ -13,10 +13,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -200,7 +200,7 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 //   - opts: builds the source, and opens the secrets store for a Google account.
 //
 // Returns:
-//   - error: [ytdlp.ErrNoYtdlp], a failure matching [sources.ErrSignIn] that names the commands
+//   - error: [ytdlp.ErrNoYtdlp], a failure matching [source.ErrSignIn] that names the commands
 //     that sign in again, or the check's failure.
 func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opts *options) error {
 	var creds secrets.Store
@@ -224,7 +224,7 @@ func testYouTube(ctx context.Context, out io.Writer, acct *accounts.Account, opt
 		}
 	}
 
-	if errors.Is(err, sources.ErrSignIn) {
+	if errors.Is(err, source.ErrSignIn) {
 		return fmt.Errorf("test %s: %w (sign in again on its card in gofi's Sources view, or run gofi "+
 			"source edit %s --google)", acct.Name, err, acct.Name)
 	}
@@ -260,7 +260,7 @@ func testSoundCloud(ctx context.Context, out io.Writer, acct *accounts.Account, 
 		}
 	}
 
-	if errors.Is(err, sources.ErrSignIn) {
+	if errors.Is(err, source.ErrSignIn) {
 		return fmt.Errorf("test %s: %w (sign in again with gofi source edit %s --sign-in)", acct.Name, err,
 			acct.Name)
 	}

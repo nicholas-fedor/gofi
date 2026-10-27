@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -21,7 +21,7 @@ import (
 )
 
 // A connected server's searcher is what the card's test asks to describe it.
-var _ describer = sources.Server(nil)
+var _ describer = source.Server(nil)
 
 // Failures of the admin and the servers in the tests.
 var (
@@ -49,7 +49,7 @@ func landed(t *testing.T, s *State, cmd tea.Cmd) tea.Cmd {
 func TestSourcesTest(t *testing.T) {
 	t.Parallel()
 
-	signIn := fmt.Errorf("log in: %w", sources.ErrSignIn)
+	signIn := fmt.Errorf("log in: %w", source.ErrSignIn)
 
 	// tests lists each server and test outcome with the outcome reported for it.
 	tests := []struct {
@@ -66,7 +66,7 @@ func TestSourcesTest(t *testing.T) {
 	}{
 		{name: "connected", err: nil, want: nil, cursor: 2, requests: 1},
 		{name: "unreachable", err: errUnreachable, want: errUnreachable, cursor: 2, requests: 1},
-		{name: "refused", err: signIn, want: sources.ErrSignIn, cursor: 1, requests: 1},
+		{name: "refused", err: signIn, want: source.ErrSignIn, cursor: 1, requests: 1},
 		{name: "not built", err: nil, want: secrets.ErrNotFound, cursor: 3, requests: 0},
 	}
 
@@ -164,7 +164,7 @@ func TestSourcesToggle(t *testing.T) {
 	require.NotNil(t, next)
 	assert.Equal(t, ChangedMsg{Switched: false}, next())
 
-	src, _ := s.byKey(sources.LocalKey)
+	src, _ := s.byKey(source.LocalKey)
 	assert.False(t, src.InSearch)
 
 	s.cursor = 3
@@ -203,7 +203,7 @@ func TestSourcesRemove(t *testing.T) {
 		// switched is whether the active source changes.
 		switched bool
 	}{
-		{name: "another source", confirm: keymap.Confirm, active: sources.LocalKey, switched: false},
+		{name: "another source", confirm: keymap.Confirm, active: source.LocalKey, switched: false},
 		{name: "the active source", confirm: keymap.Enter, active: designtest.PlexKey, switched: true},
 	}
 
@@ -230,7 +230,7 @@ func TestSourcesRemove(t *testing.T) {
 			assert.False(t, ok)
 			assert.Len(t, s.cards(), 3)
 			assert.Equal(t, 2, s.cursor)
-			assert.Equal(t, sources.LocalKey, lineup.active)
+			assert.Equal(t, source.LocalKey, lineup.active)
 		})
 	}
 
@@ -265,7 +265,7 @@ func TestSourcesButtons(t *testing.T) {
 	cmd, ok := s.Key(editSourceKey)
 	assert.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, EditAskMsg{Key: sources.LocalKey}, cmd(), "the local files' Edit")
+	assert.Equal(t, EditAskMsg{Key: source.LocalKey}, cmd(), "the local files' Edit")
 	assert.Nil(t, s.pressButton(dialog.RemoveCopy), "the local files cannot be removed")
 
 	s.cursor = 2

@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
 // LibraryScanner indexes the music folders of the instance.

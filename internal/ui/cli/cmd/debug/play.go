@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
@@ -102,8 +102,8 @@ func playFiles(ctx context.Context, opts playOptions) error {
 		return fmt.Errorf("debug play: %w", err)
 	}
 
-	registry := sources.NewRegistry()
-	registry.Register(sources.LocalKey, &local.Source{})
+	registry := source.NewRegistry()
+	registry.Register(source.LocalKey, &local.Source{})
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

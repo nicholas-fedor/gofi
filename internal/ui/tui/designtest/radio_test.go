@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestRadioStations covers the Radio board's stations: nine, Groove Salad streaming from the
@@ -57,7 +57,7 @@ func TestRadioPlayback(t *testing.T) {
 	st := RadioPlayback()
 	item, ok := st.CurrentItem()
 	require.True(t, ok)
-	assert.Equal(t, sources.RadioKey, item.Source)
+	assert.Equal(t, source.RadioKey, item.Source)
 	assert.Equal(t, RadioStream, item.Ref)
 	assert.Equal(t, RadioOnAir, st.StreamTitle)
 	assert.Equal(t, playback.StatusPlaying, st.Status)

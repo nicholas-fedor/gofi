@@ -5,9 +5,9 @@ package app
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
@@ -29,7 +29,7 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 	keep, srcs := started.keep, started.srcs
 
 	items := ipc.Resolvers{
-		PathResolver: local.NewCatalog(started.sess.Store, sources.LocalKey), StationResolver: keep.stations,
+		PathResolver: local.NewCatalog(started.sess.Store, source.LocalKey), StationResolver: keep.stations,
 		LinkResolver: srcs.links,
 	}
 	changes := ipc.Keepers{

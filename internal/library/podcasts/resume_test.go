@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestResumeAt covers where items resume: an episode stopped partway through resumes where it
@@ -43,8 +43,8 @@ func TestResumeAt(t *testing.T) {
 
 	// others lists items that start from their start whatever was saved.
 	others := []playback.Item{
-		{Source: sources.PodcastKey, Ref: Ref(id + 100), Title: "Gone"},
-		{Source: sources.PodcastKey, Ref: "not-an-id", Title: "Bad"},
+		{Source: source.PodcastKey, Ref: Ref(id + 100), Title: "Gone"},
+		{Source: source.PodcastKey, Ref: "not-an-id", Title: "Bad"},
 		{Source: "local", Ref: item.Ref, Title: "Song"},
 	}
 

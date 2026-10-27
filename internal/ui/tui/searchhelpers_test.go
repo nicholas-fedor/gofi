@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	tuimocks "github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -244,7 +244,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 		// inSearch is whether a search of every source asks it.
 		inSearch bool
 	}{
-		{sources.LocalKey, localName, true},
+		{source.LocalKey, localName, true},
 		{jellyfinKey, "Jellyfin", true},
 		{navidromeKey, "Navidrome", true},
 		{plexKey, "Plex", false},

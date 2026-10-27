@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/mocks"
@@ -111,7 +111,7 @@ func TestKeyAdds(t *testing.T) {
 		cmd, ok := s.Key(key)
 		require.True(t, ok)
 		require.NotNil(t, cmd)
-		assert.Equal(t, loadedMsg{err: nil, actErr: nil, key: sources.LocalKey, gen: lineup.gen}, cmd())
+		assert.Equal(t, loadedMsg{err: nil, actErr: nil, key: source.LocalKey, gen: lineup.gen}, cmd())
 	}
 
 	cmd, _ := s.Key(keymap.AddAlbumShift)

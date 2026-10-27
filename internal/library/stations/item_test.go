@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestItem covers a station's queue item: played by the radio source from its stream URL, titled
@@ -21,7 +21,7 @@ func TestItem(t *testing.T) {
 	item := Item("FIP", "https://fip.example/fip.aac", "AAC", 192)
 
 	assert.Equal(t, playback.Item{
-		Source: sources.RadioKey, Ref: "https://fip.example/fip.aac", Title: "FIP", Artist: "", Album: "",
+		Source: source.RadioKey, Ref: "https://fip.example/fip.aac", Title: "FIP", Artist: "", Album: "",
 		AlbumRef: "", Genre: "", From: media.Origin{Source: "", Ref: ""},
 		Format: media.Format{Codec: "AAC", BitDepth: 0, SampleRate: 0, Bitrate: 192}, Gain: media.Gain{},
 		Year: 0, Disc: 0, Number: 0, TrackCount: 0, Duration: 0,

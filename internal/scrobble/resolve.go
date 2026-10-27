@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // resolver finds the sender of each service, with its credentials read afresh each time.
@@ -25,7 +25,7 @@ type resolver struct {
 	// opened is the secrets store once opened, or nil before.
 	opened secrets.Store
 	// servers holds the servers connected so far, by source key.
-	servers map[string]sources.Server
+	servers map[string]source.Server
 }
 
 var (
@@ -44,7 +44,7 @@ var (
 // Returns:
 //   - *resolver: the resolver.
 func newResolver(deps *Deps) *resolver {
-	return &resolver{deps: deps, opened: nil, servers: map[string]sources.Server{}}
+	return &resolver{deps: deps, opened: nil, servers: map[string]source.Server{}}
 }
 
 // credentials reads a linked service's credentials.
@@ -258,12 +258,12 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 // hears of no plays.
 //
 // Parameters:
-//   - source: the track's source.
+//   - key: the track's source.
 //
 // Returns:
 //   - bool: whether the source is a music server.
-func isServer(source string) bool {
-	kind, _, keyed := strings.Cut(source, ":")
+func isServer(key string) bool {
+	kind, _, keyed := strings.Cut(key, ":")
 
 	return keyed && !accounts.IsService(kind)
 }

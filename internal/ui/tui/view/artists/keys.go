@@ -10,13 +10,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // loader loads the tracks of what a key acts on, such as an album, as queue items.
-type loader func(ctx context.Context, browser sources.Browser) ([]playback.Item, error)
+type loader func(ctx context.Context, browser source.Browser) ([]playback.Item, error)
 
 // actFunc hands the items a key loaded to the controller, such as to play them.
 type actFunc func(ctx context.Context, items []playback.Item) error
@@ -204,8 +204,8 @@ func (s *State) withAlbum(act actFunc) tea.Cmd {
 		return nil
 	}
 
-	return s.load(func(ctx context.Context, browser sources.Browser) ([]playback.Item, error) {
-		return sources.AlbumItems(ctx, browser, album.Ref)
+	return s.load(func(ctx context.Context, browser source.Browser) ([]playback.Item, error) {
+		return source.AlbumItems(ctx, browser, album.Ref)
 	}, act)
 }
 
@@ -225,7 +225,7 @@ func (s *State) withArtist(act actFunc) tea.Cmd {
 
 	order := s.deps.Order()
 
-	return s.load(func(ctx context.Context, browser sources.Browser) ([]playback.Item, error) {
+	return s.load(func(ctx context.Context, browser source.Browser) ([]playback.Item, error) {
 		return allItems(ctx, browser, artist.Ref, order)
 	}, act)
 }

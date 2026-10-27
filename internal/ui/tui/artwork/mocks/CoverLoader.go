@@ -11,7 +11,7 @@ import (
 	"context"
 	"image"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,7 +52,7 @@ func (_m *MockCoverLoader) EXPECT() *MockCoverLoader_Expecter {
 }
 
 // Load provides a mock function for the type MockCoverLoader
-func (_mock *MockCoverLoader) Load(ctx context.Context, src sources.ArtFetcher, key string, album string) (image.Image, error) {
+func (_mock *MockCoverLoader) Load(ctx context.Context, src source.ArtFetcher, key string, album string) (image.Image, error) {
 	ret := _mock.Called(ctx, src, key, album)
 
 	if len(ret) == 0 {
@@ -61,17 +61,17 @@ func (_mock *MockCoverLoader) Load(ctx context.Context, src sources.ArtFetcher, 
 
 	var r0 image.Image
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.ArtFetcher, string, string) (image.Image, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, source.ArtFetcher, string, string) (image.Image, error)); ok {
 		return returnFunc(ctx, src, key, album)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, sources.ArtFetcher, string, string) image.Image); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, source.ArtFetcher, string, string) image.Image); ok {
 		r0 = returnFunc(ctx, src, key, album)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(image.Image)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, sources.ArtFetcher, string, string) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, source.ArtFetcher, string, string) error); ok {
 		r1 = returnFunc(ctx, src, key, album)
 	} else {
 		r1 = ret.Error(1)
@@ -86,22 +86,22 @@ type MockCoverLoader_Load_Call struct {
 
 // Load is a helper method to define mock.On call
 //   - ctx context.Context
-//   - src sources.ArtFetcher
+//   - src source.ArtFetcher
 //   - key string
 //   - album string
 func (_e *MockCoverLoader_Expecter) Load(ctx any, src any, key any, album any) *MockCoverLoader_Load_Call {
 	return &MockCoverLoader_Load_Call{Call: _e.mock.On("Load", ctx, src, key, album)}
 }
 
-func (_c *MockCoverLoader_Load_Call) Run(run func(ctx context.Context, src sources.ArtFetcher, key string, album string)) *MockCoverLoader_Load_Call {
+func (_c *MockCoverLoader_Load_Call) Run(run func(ctx context.Context, src source.ArtFetcher, key string, album string)) *MockCoverLoader_Load_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 sources.ArtFetcher
+		var arg1 source.ArtFetcher
 		if args[1] != nil {
-			arg1 = args[1].(sources.ArtFetcher)
+			arg1 = args[1].(source.ArtFetcher)
 		}
 		var arg2 string
 		if args[2] != nil {
@@ -126,7 +126,7 @@ func (_c *MockCoverLoader_Load_Call) Return(image1 image.Image, err error) *Mock
 	return _c
 }
 
-func (_c *MockCoverLoader_Load_Call) RunAndReturn(run func(ctx context.Context, src sources.ArtFetcher, key string, album string) (image.Image, error)) *MockCoverLoader_Load_Call {
+func (_c *MockCoverLoader_Load_Call) RunAndReturn(run func(ctx context.Context, src source.ArtFetcher, key string, album string) (image.Image, error)) *MockCoverLoader_Load_Call {
 	_c.Call.Return(run)
 	return _c
 }

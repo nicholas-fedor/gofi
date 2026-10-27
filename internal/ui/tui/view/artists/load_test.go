@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -49,7 +49,7 @@ func TestArtistsAsk(t *testing.T) {
 	require.True(t, ok)
 	require.NoError(t, page.err)
 	assert.Equal(t, "Artist 100", page.page.Items[0].Name)
-	assert.Equal(t, pageMsg{err: nil, key: sources.LocalKey, page: page.page, index: 1, gen: s.gen}, page)
+	assert.Equal(t, pageMsg{err: nil, key: source.LocalKey, page: page.page, index: 1, gen: s.gen}, page)
 	assert.Equal(t, media.ListQuery{Offset: paging.DefaultPageSize, Limit: paging.DefaultPageSize}, files.ArtistQueries[1])
 
 	albums, ok := s.askAlbums(0)().(albumsMsg)

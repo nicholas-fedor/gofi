@@ -17,10 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -47,7 +47,7 @@ type fakePlaylists struct {
 }
 
 // fakePlaylists lists playlists as YouTube does.
-var _ sources.PlaylistBrowser = (*fakePlaylists)(nil)
+var _ source.PlaylistBrowser = (*fakePlaylists)(nil)
 
 // errPlaylists fails the fake's playlist calls.
 var errPlaylists = errors.New("fake: playlists unavailable")
@@ -120,12 +120,12 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...roster.Sou
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
-	files := listingBrowser(sources.LocalKey, 0, designtest.AlbumsCount)
+	files := listingBrowser(source.LocalKey, 0, designtest.AlbumsCount)
 	files.listing = designtest.BoardAlbums()
 
 	srcs := append([]roster.Source{{
-		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: sources.LocalKey,
-		Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: source.LocalKey,
+		Name: localName, Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 	}}, more...)
 
 	ctrl := mocks.NewMockControls(t)
@@ -331,15 +331,15 @@ func ownTestLibrary(t *testing.T) *playlists.Library {
 // server is gone, one whose file is missing, and another local track.
 func ownEntries() []playback.Item {
 	// entry builds an entry's item.
-	entry := func(source, ref, title string) playback.Item {
-		return playback.Item{Source: source, Ref: ref, Title: title, Artist: "Massive Attack", Album: "Mezzanine"}
+	entry := func(key, ref, title string) playback.Item {
+		return playback.Item{Source: key, Ref: ref, Title: title, Artist: "Massive Attack", Album: "Mezzanine"}
 	}
 
 	return []playback.Item{
-		entry(sources.LocalKey, "/music/angel.flac", "Angel"),
+		entry(source.LocalKey, "/music/angel.flac", "Angel"),
 		entry("navidrome:9", "gone-1", "Risingson"),
-		entry(sources.LocalKey, "missing-1", "Teardrop"),
-		entry(sources.LocalKey, "/music/dissolved.flac", "Dissolved Girl"),
+		entry(source.LocalKey, "missing-1", "Teardrop"),
+		entry(source.LocalKey, "/music/dissolved.flac", "Dissolved Girl"),
 	}
 }
 

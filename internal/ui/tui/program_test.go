@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // forwardRate is the sample rate of the forwarding tests' controller.
@@ -40,7 +40,7 @@ func runController(t *testing.T) (*playback.Controller, func()) {
 
 	engine := audio.NewEngine(forwardRate)
 	sink := audiotest.NewSink(engine, forwardRate, 0)
-	ctrl := playback.New(sink, engine, open.New(sources.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
+	ctrl := playback.New(sink, engine, open.New(source.NewRegistry(), nil, nil), playback.Options{Rand: nil, Tick: time.Hour})
 
 	ctx, cancel := context.WithCancel(t.Context())
 

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 )
@@ -21,7 +21,7 @@ func TestText(t *testing.T) {
 	t.Parallel()
 
 	board := designtest.QueueState()
-	station := playback.Item{Source: sources.RadioKey, Ref: "http://radio.example/groove", Title: "Groove Salad"}
+	station := playback.Item{Source: source.RadioKey, Ref: "http://radio.example/groove", Title: "Groove Salad"}
 	stations := []playback.Entry{{Item: station, ID: 1}, {Item: station, ID: 2}}
 	mixed := []playback.Entry{board.Queue[0], {Item: station, ID: 99}, board.Queue[1]}
 

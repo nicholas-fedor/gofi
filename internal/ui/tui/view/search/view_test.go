@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -293,7 +293,7 @@ func TestFavorite(t *testing.T) {
 	t.Parallel()
 
 	s := boardState(t, 0)
-	group := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == sources.LocalKey })
+	group := slices.IndexFunc(s.groups, func(group sourceGroup) bool { return group.source.Key == source.LocalKey })
 	require.GreaterOrEqual(t, group, 0)
 
 	yes := Look{

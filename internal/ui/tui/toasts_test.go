@@ -16,8 +16,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -248,13 +248,13 @@ func TestSignInToasts(t *testing.T) {
 	_, gen := m.lineup.generation()
 
 	_, cmd := m.Update(tracksMsg{
-		loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
+		loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
 	})
 	assert.NotNil(t, cmd, "the new warning has a timer")
 	assert.Equal(t, []string{toast.PlexTitle, toast.AlbumTitle, "server 2" + toast.SignInSuffix}, titlesOf(&m.view.toasts))
 
 	_, cmd = m.Update(tracksMsg{
-		loadErr: fmt.Errorf("load album: %w", sources.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
+		loadErr: fmt.Errorf("load album: %w", source.ErrSignIn), playErr: nil, key: "server:2", gen: gen,
 	})
 	assert.Nil(t, cmd, "a server that still needs signing in to is not warned of again")
 }

@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // warmingSource is a source that knows which of its items cannot play, as the YouTube source
@@ -26,7 +26,7 @@ type warmingSource struct {
 }
 
 // The warming source warms and knows its unavailable items.
-var _ sources.Warmer = warmingSource{}
+var _ source.Warmer = warmingSource{}
 
 // Warm readies nothing.
 //
@@ -53,7 +53,7 @@ func (s warmingSource) Unavailable(ref string) bool {
 func TestOpenerUnavailable(t *testing.T) {
 	t.Parallel()
 
-	reg := sources.NewRegistry()
+	reg := source.NewRegistry()
 	reg.Register("youtube", warmingSource{plainSource: plainSource{}, gone: map[string]bool{"removed": true}})
 	reg.Register("local", plainSource{})
 
@@ -99,7 +99,7 @@ func TestOpenerRecordsLive(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		feed := &media.LiveFeed{Info: media.Live{Name: "SomaFM: Groove Salad"}}
-		reg := sources.NewRegistry()
+		reg := source.NewRegistry()
 		reg.Register("radio", &liveSource{redials: make(chan []byte), first: wavFrom(0, 50), feed: feed})
 		reg.Register("plain", plainSource{})
 

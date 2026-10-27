@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/source/search/mocks"
 )
 
 // Searcher is a scripted source that records the searches it is asked.
@@ -171,7 +171,7 @@ func SearchMembers(local, jellyfin, navidrome, plex search.Searcher) []search.Pa
 	return []search.Participant{
 		{Searcher: plex, Key: SearchPlexKey, Name: "Plex", InSearch: false},
 		{Searcher: navidrome, Key: SearchNavidromeKey, Name: "Navidrome", InSearch: true},
-		{Searcher: local, Key: sources.LocalKey, Name: "Local", InSearch: true},
+		{Searcher: local, Key: source.LocalKey, Name: "Local", InSearch: true},
 		{Searcher: jellyfin, Key: JellyfinKey, Name: "Jellyfin", InSearch: true},
 	}
 }

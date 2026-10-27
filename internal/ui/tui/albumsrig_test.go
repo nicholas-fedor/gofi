@@ -15,8 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -30,14 +30,14 @@ import (
 func TestNoLoadBeforeResize(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(sources.LocalKey, 10, 10), listingBrowser("server:1", 10, 10)
+	files, server := listingBrowser(source.LocalKey, 10, 10), listingBrowser("server:1", 10, 10)
 	m, _ := browsingModel(t, files, server)
 
 	drain(t, m, m.Init())
 	assert.Equal(t, []media.AlbumQuery{{Artist: "", Offset: 0, Limit: 1, Sort: media.SortAdded}}, files.queries)
 	assert.Empty(t, server.queries)
 
-	count, counted := m.lineup.total(sources.LocalKey)
+	count, counted := m.lineup.total(source.LocalKey)
 	assert.True(t, counted)
 	assert.Equal(t, 10, count, "the local files count their albums from the start")
 
@@ -53,7 +53,7 @@ func TestNoLoadBeforeResize(t *testing.T) {
 func TestResizeLoadsFirstPage(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 10, 10)
+	files, server := listingBrowser(source.LocalKey, 40, 40), listingBrowser("server:1", 10, 10)
 	m, _ := browsingModel(t, files, server)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -80,7 +80,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 func TestScrollPrefetches(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(sources.LocalKey, 450, 450)
+	files := listingBrowser(source.LocalKey, 450, 450)
 	m, _ := browsingModel(t, files)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -102,7 +102,7 @@ func TestScrollPrefetches(t *testing.T) {
 func TestSwitchDropsStalePages(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
+	files, server := listingBrowser(source.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
 	m, _ := browsingModel(t, files, server)
 
 	_, old := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -139,7 +139,7 @@ func TestSwitchDropsStalePages(t *testing.T) {
 func TestLoadFailure(t *testing.T) {
 	t.Parallel()
 
-	files, server := listingBrowser(sources.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
+	files, server := listingBrowser(source.LocalKey, 40, 40), listingBrowser("server:1", 30, 30)
 	server.err = errRefused
 
 	m, _ := browsingModel(t, files, server)
@@ -174,7 +174,7 @@ func TestNoSources(t *testing.T) {
 func TestEndKeyLoadsLastPage(t *testing.T) {
 	t.Parallel()
 
-	files := listingBrowser(sources.LocalKey, 1090, 1090)
+	files := listingBrowser(source.LocalKey, 1090, 1090)
 	m, _ := browsingModel(t, files)
 
 	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
@@ -200,7 +200,7 @@ func TestAlbumActions(t *testing.T) {
 
 	m, ctrl, files := newCompactModel(t)
 	files.tracks = []media.Track{{
-		Source: sources.LocalKey, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
+		Source: source.LocalKey, Ref: "/m/1.flac", Title: "La femme d'argent", Artist: "Air", Album: "Moon Safari",
 		Year: 1998, Duration: designtest.MinSec(7, 11),
 	}}
 	items := playback.QueueOf(files.tracks)
@@ -218,7 +218,7 @@ func TestAlbumActions(t *testing.T) {
 
 	pressAndLoad(t, m, keyRune(']'))
 
-	done := tracksMsg{loadErr: nil, playErr: nil, key: sources.LocalKey, gen: gen}
+	done := tracksMsg{loadErr: nil, playErr: nil, key: source.LocalKey, gen: gen}
 	assert.Equal(t, done, play())
 	assert.Equal(t, done, add())
 	assert.Equal(t, []string{"2", "2"}, files.refs, "Moon Safari is the third album")
@@ -240,7 +240,7 @@ func TestAlbumActions(t *testing.T) {
 func TestAlbumActionsNeedAnAlbum(t *testing.T) {
 	t.Parallel()
 
-	m, _ := browsingModel(t, listingBrowser(sources.LocalKey, 5, 5))
+	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 5, 5))
 
 	assert.Nil(t, m.albumsKey(keymap.Enter))
 	assert.Nil(t, m.albumsKey(keymap.Add))

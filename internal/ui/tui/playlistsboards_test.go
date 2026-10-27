@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
@@ -114,7 +114,7 @@ func discsDetail(t *testing.T) *albumdetail.State {
 	for disc, songs := range discs {
 		for i, song := range songs {
 			tracks = append(tracks, media.Track{
-				Source: sources.LocalKey, Ref: fmt.Sprintf("/music/oknotok/%d-%02d.flac", disc+1, i+1), Title: song.title,
+				Source: source.LocalKey, Ref: fmt.Sprintf("/music/oknotok/%d-%02d.flac", disc+1, i+1), Title: song.title,
 				Artist: "Radiohead", Album: "OK Computer OKNOTOK 1997 2017", AlbumRef: boardDiscsRef, Format: encoding,
 				Year: 2017, Disc: disc + 1, Number: i + 1, Duration: song.length,
 			})
@@ -123,7 +123,7 @@ func discsDetail(t *testing.T) *albumdetail.State {
 	}
 
 	album := media.Album{
-		Source: sources.LocalKey, Ref: boardDiscsRef, Title: "OK Computer OKNOTOK 1997 2017", Artist: "Radiohead",
+		Source: source.LocalKey, Ref: boardDiscsRef, Title: "OK Computer OKNOTOK 1997 2017", Artist: "Radiohead",
 		Genre: "Art rock", Year: 2017, Tracks: len(tracks), Duration: length,
 	}
 

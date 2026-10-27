@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -133,7 +133,7 @@ func TestSearchKeys(t *testing.T) {
 	vw := view{search: boardSearch(t, &searchBoard{
 		members: designtest.IdleSearchMembers(t), query: "boards", rows: 0,
 		asker: designtest.SearchAsker{
-			Answers: map[string]search.Answer{sources.LocalKey: {Results: found}},
+			Answers: map[string]search.Answer{source.LocalKey: {Results: found}},
 			Pending: []string{jellyfinKey, navidromeKey},
 		},
 	})}
@@ -147,5 +147,5 @@ func TestSearchKeys(t *testing.T) {
 	assert.Len(t, keys, len(found.Albums)+len(found.Tracks))
 	assert.Contains(t, keys, favorites.AlbumKey(&found.Albums[0]))
 	assert.Contains(t, keys, favorites.TrackKey(found.Tracks[0].Source, found.Tracks[0].Ref))
-	assert.NotContains(t, keys, favorites.Key{Source: sources.LocalKey, Ref: found.Artists[0].Ref, Kind: favorites.KindArtist})
+	assert.NotContains(t, keys, favorites.Key{Source: source.LocalKey, Ref: found.Artists[0].Ref, Kind: favorites.KindArtist})
 }

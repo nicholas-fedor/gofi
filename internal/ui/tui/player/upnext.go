@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -208,5 +208,5 @@ func EntryLength(item *playback.Item) string {
 // Returns:
 //   - bool: whether the item comes from internet radio.
 func IsLive(item *playback.Item) bool {
-	return item.Source == sources.RadioKey
+	return item.Source == source.RadioKey
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
@@ -249,7 +249,7 @@ func TestLiveEntryLength(t *testing.T) {
 
 	st := designtest.State()
 	station := playback.Entry{
-		Item: playback.Item{Source: sources.RadioKey, Ref: "http://radio.example", Title: "Dead Air"}, ID: 99,
+		Item: playback.Item{Source: source.RadioKey, Ref: "http://radio.example", Title: "Dead Air"}, ID: 99,
 	}
 	st.Queue = append(st.Queue[:st.Index()+1:st.Index()+1], station)
 	pal := designtest.Palette(t)

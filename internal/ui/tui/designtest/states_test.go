@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestState covers the design state: thirteen local tracks with the first playing.
@@ -21,7 +21,7 @@ func TestState(t *testing.T) {
 	require.Len(t, st.Queue, 13)
 	assert.Equal(t, 0, st.Index())
 	assert.Equal(t, "Dissolved Girl", st.Queue[0].Item.Title)
-	assert.Equal(t, sources.LocalKey, st.Queue[0].Item.Source)
+	assert.Equal(t, source.LocalKey, st.Queue[0].Item.Source)
 	assert.Equal(t, MinSec(6, 5), st.Duration)
 }
 

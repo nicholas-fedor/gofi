@@ -3,7 +3,7 @@
 
 package changes
 
-import "github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+import "github.com/nicholas-fedor/gofi/internal/source/local/watch"
 
 // Kind is what changed.
 type Kind int

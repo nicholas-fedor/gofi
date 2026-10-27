@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // TestYouTubeClicks covers clicks on the form and the code step: a click on a row checks or

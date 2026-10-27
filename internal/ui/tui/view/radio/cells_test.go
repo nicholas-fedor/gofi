@@ -10,7 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -73,7 +73,7 @@ func TestRadioStyles(t *testing.T) {
 	pal := designtest.Palette(t)
 	station := boardStations()[0]
 	playing := playback.Item{
-		Source: sources.RadioKey, Ref: station.URL, Title: station.Name, Artist: "", Album: "", Year: 0, Duration: 0,
+		Source: source.RadioKey, Ref: station.URL, Title: station.Name, Artist: "", Album: "", Year: 0, Duration: 0,
 	}
 	none := playback.Item{}
 
@@ -122,7 +122,7 @@ func TestRadioPlays(t *testing.T) {
 
 	listed := boardStations()
 	playing := playback.Item{
-		Source: sources.RadioKey, Ref: designtest.RadioStream, Title: "", Artist: "", Album: "", Year: 0, Duration: 0,
+		Source: source.RadioKey, Ref: designtest.RadioStream, Title: "", Artist: "", Album: "", Year: 0, Duration: 0,
 	}
 
 	assert.True(t, plays(&playing, &listed[0]))

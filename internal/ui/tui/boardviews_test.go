@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
@@ -65,23 +65,23 @@ func findBoardState(t *testing.T, rows int) *searchview.State {
 	t.Helper()
 
 	found := media.Results{
-		Artists: []media.Artist{{Source: sources.LocalKey, Ref: "Blue", Name: "Blue", Albums: 1}},
+		Artists: []media.Artist{{Source: source.LocalKey, Ref: "Blue", Name: "Blue", Albums: 1}},
 		Albums: []media.Album{
-			{Source: sources.LocalKey, Ref: "Massive Attack\x1fBlue Lines", Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
-			{Source: sources.LocalKey, Ref: "Miles Davis\x1fKind of Blue", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959},
+			{Source: source.LocalKey, Ref: "Massive Attack\x1fBlue Lines", Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
+			{Source: source.LocalKey, Ref: "Miles Davis\x1fKind of Blue", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959},
 		},
-		Tracks: []media.Track{{Source: sources.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: designtest.MinSec(3, 0)}},
+		Tracks: []media.Track{{Source: source.LocalKey, Ref: "/music/blue.flac", Title: "Blue", Duration: designtest.MinSec(3, 0)}},
 	}
 
 	members := designtest.IdleSearchMembers(t)
 	for i := range members {
-		if members[i].Key == sources.LocalKey {
+		if members[i].Key == source.LocalKey {
 			members[i].Searcher = &designtest.Searcher{Reply: designtest.AnswerWith(0, found, nil)}
 		}
 	}
 
 	return boardSearch(t, &searchBoard{
-		members: members, query: "blue", findScope: sources.LocalKey, findKind: search.KindAlbums, rows: rows,
-		asker: designtest.SearchAsker{Took: map[string]time.Duration{sources.LocalKey: 18 * time.Millisecond}},
+		members: members, query: "blue", findScope: source.LocalKey, findKind: search.KindAlbums, rows: rows,
+		asker: designtest.SearchAsker{Took: map[string]time.Duration{source.LocalKey: 18 * time.Millisecond}},
 	})
 }

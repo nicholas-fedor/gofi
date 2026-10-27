@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -218,7 +218,7 @@ func TestOwnSource(t *testing.T) {
 	lib := ownTestLibrary(t)
 	src := ownSource(&modelOptions{Playlists: lib})
 	require.NotNil(t, src)
-	assert.Equal(t, sources.PlaylistsKey, src.Key)
+	assert.Equal(t, source.PlaylistsKey, src.Key)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Nil(t, src.Browser)
 	assert.NotNil(t, src.Lists)
@@ -276,7 +276,7 @@ func TestFoundPlaylist(t *testing.T) {
 	require.ErrorIs(t, failed.loadErr, errPlaylists)
 
 	assert.Nil(t, m.foundPlaylist("gone:1", "PL1", addAll), "no source has the key")
-	assert.Nil(t, m.foundPlaylist(sources.LocalKey, "PL1", addAll), "the local files list no playlists")
+	assert.Nil(t, m.foundPlaylist(source.LocalKey, "PL1", addAll), "the local files list no playlists")
 }
 
 // TestPlaylistsMsgs covers the view's asks and outcomes the model routes: a message no part of the

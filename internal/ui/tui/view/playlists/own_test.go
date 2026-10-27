@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
@@ -63,7 +63,7 @@ func TestBuiltinQueue(t *testing.T) {
 	item, ok := favs.builtinItem(0)
 	require.True(t, ok)
 	assert.Equal(t, "Reckoner", item.Title)
-	assert.Equal(t, media.Origin{Source: sources.PlaylistsKey, Ref: gofi.FavoritesRef}, item.From)
+	assert.Equal(t, media.Origin{Source: source.PlaylistsKey, Ref: gofi.FavoritesRef}, item.From)
 
 	for _, at := range []int{1, 3, 5, -1, len(favs.list.Tracks)} {
 		_, ok = favs.builtinItem(at)

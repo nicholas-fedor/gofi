@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // fakeLookup answers from the favorites it holds, finds a favorite of every track and of no
@@ -72,7 +72,7 @@ func (f *fakeLookup) Is(_ context.Context, keys []favorites.Key) (map[favorites.
 //   - favorites.Favorite: the favorite.
 //   - error: for a stream.
 func (*fakeLookup) Current(_ context.Context, item *playback.Item, kind favorites.Kind) (favorites.Favorite, error) {
-	if item.Source == sources.RadioKey {
+	if item.Source == source.RadioKey {
 		return favorites.Favorite{}, errors.New("no station")
 	}
 
@@ -128,7 +128,7 @@ func runNow(t *testing.T) Run {
 func TestAsk(t *testing.T) {
 	t.Parallel()
 
-	track := media.Track{Source: sources.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	track := media.Track{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
 	key := favorites.TrackKey(track.Source, track.Ref)
 	lib := &fakeLookup{favs: map[favorites.Key]bool{key: true}}
 	marks := New()
@@ -171,8 +171,8 @@ func TestAsk(t *testing.T) {
 func TestAskPlaying(t *testing.T) {
 	t.Parallel()
 
-	item := playback.Item{Source: sources.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
-	other := playback.Item{Source: sources.LocalKey, Ref: "/music/Teardrop.flac", Title: "Teardrop"}
+	item := playback.Item{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	other := playback.Item{Source: source.LocalKey, Ref: "/music/Teardrop.flac", Title: "Teardrop"}
 	lib := &fakeLookup{favs: map[favorites.Key]bool{favorites.TrackKey(item.Source, item.Ref): true}}
 	marks := New()
 	st := playback.State{Queue: []playback.Entry{{Item: item, ID: 1}, {Item: other, ID: 2}}, Current: 1}
@@ -201,7 +201,7 @@ func TestAskPlaying(t *testing.T) {
 	marks.Update(marks.AskPlaying(lib, &st, runNow(t))())
 	assert.True(t, marks.PlayingIs(&item), "a failed answer keeps the mark")
 
-	stream := playback.Item{Source: sources.RadioKey, Ref: "https://dead.example/air", Title: "Dead Air"}
+	stream := playback.Item{Source: source.RadioKey, Ref: "https://dead.example/air", Title: "Dead Air"}
 	st = playback.State{Queue: []playback.Entry{{Item: stream, ID: 1}}, Current: 1}
 	marks.Update(marks.AskPlaying(lib, &st, runNow(t))())
 	assert.False(t, marks.PlayingIs(&stream), "a stream of no station is no favorite")

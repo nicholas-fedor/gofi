@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex/plextest"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 
 	"github.com/stretchr/testify/assert"

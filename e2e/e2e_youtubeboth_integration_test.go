@@ -17,7 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/e2e"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
 // TestYouTubeBoth covers a YouTube source with browser cookies and a Google account together,

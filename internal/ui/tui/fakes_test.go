@@ -7,7 +7,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
@@ -37,7 +37,7 @@ type fakeBrowser struct {
 }
 
 // fakeBrowser serves the browsing tests.
-var _ sources.Browser = (*fakeBrowser)(nil)
+var _ source.Browser = (*fakeBrowser)(nil)
 
 // AlbumTracks records the call and returns the tracks.
 //

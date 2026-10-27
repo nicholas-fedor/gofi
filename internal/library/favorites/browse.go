@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // AlbumBrowser lists the favorite albums of one source, newest first, as the source lists its own
@@ -18,7 +18,7 @@ type AlbumBrowser struct {
 	// lib keeps the favorites.
 	lib *Library
 	// browser lists the source's albums, whose tracks count each favorite album's.
-	browser sources.Browser
+	browser source.Browser
 	// key is the key of the source.
 	key string
 }
@@ -34,8 +34,8 @@ type TrackBrowser struct {
 
 // The favorites list albums and tracks as a source lists its own.
 var (
-	_ sources.Browser      = AlbumBrowser{lib: nil, browser: nil, key: ""}
-	_ sources.TrackBrowser = TrackBrowser{lib: nil, key: ""}
+	_ source.Browser      = AlbumBrowser{lib: nil, browser: nil, key: ""}
+	_ source.TrackBrowser = TrackBrowser{lib: nil, key: ""}
 )
 
 // NewAlbumBrowser returns what lists the favorite albums of the source with key.
@@ -47,7 +47,7 @@ var (
 //
 // Returns:
 //   - AlbumBrowser: the listing.
-func NewAlbumBrowser(lib *Library, browser sources.Browser, key string) AlbumBrowser {
+func NewAlbumBrowser(lib *Library, browser source.Browser, key string) AlbumBrowser {
 	return AlbumBrowser{lib: lib, browser: browser, key: key}
 }
 

@@ -9,8 +9,8 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
 
 // editSoundCloud signs a SoundCloud source in again with the app it keeps, or with one asked for

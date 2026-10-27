@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // reporter is a music server whose play reports fail with the errors it is given, one per
@@ -36,7 +36,7 @@ var errDown = errors.New("server down")
 //
 // Returns:
 //   - error: the next error, or nil.
-func (r *reporter) ReportPlayed(_ context.Context, play *sources.Play) error {
+func (r *reporter) ReportPlayed(_ context.Context, play *source.Play) error {
 	return r.next(play)
 }
 
@@ -47,7 +47,7 @@ func (r *reporter) ReportPlayed(_ context.Context, play *sources.Play) error {
 //
 // Returns:
 //   - error: the next error, or nil.
-func (r *reporter) ReportPlaying(_ context.Context, play *sources.Play) error {
+func (r *reporter) ReportPlaying(_ context.Context, play *source.Play) error {
 	return r.next(play)
 }
 
@@ -58,7 +58,7 @@ func (r *reporter) ReportPlaying(_ context.Context, play *sources.Play) error {
 //
 // Returns:
 //   - error: the next error, or nil.
-func (r *reporter) ReportStopped(_ context.Context, play *sources.Play) error {
+func (r *reporter) ReportStopped(_ context.Context, play *source.Play) error {
 	return r.next(play)
 }
 
@@ -69,7 +69,7 @@ func (r *reporter) ReportStopped(_ context.Context, play *sources.Play) error {
 //
 // Returns:
 //   - error: the next error, or nil.
-func (r *reporter) next(play *sources.Play) error {
+func (r *reporter) next(play *source.Play) error {
 	r.refs = append(r.refs, play.Ref)
 
 	if len(r.errs) == 0 {
@@ -87,7 +87,7 @@ func (r *reporter) next(play *sources.Play) error {
 func TestServerSender(t *testing.T) {
 	t.Parallel()
 
-	server := &reporter{errs: []error{nil, fmt.Errorf("%w: gone", sources.ErrUnknownTrack), errDown}, refs: nil}
+	server := &reporter{errs: []error{nil, fmt.Errorf("%w: gone", source.ErrUnknownTrack), errDown}, refs: nil}
 	send := serverSender{server: server}
 	plays := make([]row, 4)
 

@@ -7,19 +7,19 @@ import (
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TrackKey returns the key of a track.
 //
 // Parameters:
-//   - source: the key of the track's source.
+//   - key: the key of the track's source.
 //   - ref: the track's Ref.
 //
 // Returns:
 //   - Key: the key.
-func TrackKey(source, ref string) Key {
-	return Key{Source: source, Ref: ref, Kind: KindTrack}
+func TrackKey(key, ref string) Key {
+	return Key{Source: key, Ref: ref, Kind: KindTrack}
 }
 
 // AlbumKey returns the key of an album.
@@ -52,5 +52,5 @@ func ArtistKey(artist *media.Artist) Key {
 // Returns:
 //   - Key: the key.
 func StationKey(id int64) Key {
-	return Key{Source: sources.RadioKey, Ref: strconv.FormatInt(id, 10), Kind: KindStation}
+	return Key{Source: source.RadioKey, Ref: strconv.FormatInt(id, 10), Kind: KindStation}
 }

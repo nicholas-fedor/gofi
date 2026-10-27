@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -75,7 +75,7 @@ func TestDrawMatchesBoard(t *testing.T) {
 
 	panel := designtest.DetailPanel()
 	want := designtest.Region(t, designtest.DetailBoard, &panel)
-	st := designtest.DetailPlayback(sources.LocalKey)
+	st := designtest.DetailPlayback(source.LocalKey)
 	s := boardState(t)
 
 	t.Run("at the origin", func(t *testing.T) {
@@ -118,7 +118,7 @@ func TestDrawStyles(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	panel := designtest.DetailPanel()
-	st := designtest.DetailPlayback(sources.LocalKey)
+	st := designtest.DetailPlayback(source.LocalKey)
 	rows := strings.Split(detailCanvas(t, boardState(t), &st, panel.Width, panel.Height).Render(), "\n")
 
 	header := pal.Style(theme.TextMuted, theme.Background, true)
@@ -169,7 +169,7 @@ func TestDrawMarksOnlyThePlayingSource(t *testing.T) {
 		source string
 		marked bool
 	}{
-		{"same source", sources.LocalKey, true},
+		{"same source", source.LocalKey, true},
 		{"another source", "navidrome:3", false},
 	}
 
@@ -239,7 +239,7 @@ func TestDrawStaysInside(t *testing.T) {
 			t.Parallel()
 
 			pal := designtest.Palette(t)
-			st := designtest.DetailPlayback(sources.LocalKey)
+			st := designtest.DetailPlayback(source.LocalKey)
 			cv := canvas.New(size.width+4, size.height+4, pal.Base)
 			area := layout.Rect{Col: 2, Row: 2, Width: size.width, Height: size.height}
 
@@ -269,7 +269,7 @@ func TestDrawNarrow(t *testing.T) {
 	t.Parallel()
 
 	height := designtest.DetailPanel().Height
-	st := designtest.DetailPlayback(sources.LocalKey)
+	st := designtest.DetailPlayback(source.LocalKey)
 	narrowest := minWidth + style.BorderCells
 
 	rows := strings.Split(detailCanvas(t, boardState(t), &st, narrowest, height).Plain(), "\n")

@@ -13,7 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -76,7 +76,7 @@ func (l *Library) Entries(ctx context.Context, id int64, query media.ListQuery) 
 // Returns:
 //   - media.Origin: the origin.
 func Origin(id int64) media.Origin {
-	return media.Origin{Source: sources.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
+	return media.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
 }
 
 // Items returns the items that play the playlist whose ID is id, in playlist order, each under

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -30,16 +30,16 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		msg  tea.Msg
 	}{
 		{name: "older generation", msg: pageMsg{
-			err: errWindowLoad, key: sources.LocalKey, page: media.Page[media.Artist]{}, index: 0, gen: gen - 1,
+			err: errWindowLoad, key: source.LocalKey, page: media.Page[media.Artist]{}, index: 0, gen: gen - 1,
 		}},
 		{name: "other source", msg: pageMsg{
 			err: errWindowLoad, key: "server:1", page: media.Page[media.Artist]{}, index: 0, gen: gen,
 		}},
 		{name: "earlier artist pick", msg: albumsMsg{
-			err: nil, key: sources.LocalKey, page: page, index: 0, gen: gen, seq: s.artist.seq - 1,
+			err: nil, key: source.LocalKey, page: page, index: 0, gen: gen, seq: s.artist.seq - 1,
 		}},
 		{name: "earlier album pick", msg: tracksMsg{
-			err: errWindowLoad, key: sources.LocalKey, tracks: nil, gen: gen, seq: s.album.seq - 1,
+			err: errWindowLoad, key: source.LocalKey, tracks: nil, gen: gen, seq: s.album.seq - 1,
 		}},
 	}
 
@@ -64,7 +64,7 @@ func TestArtistsStaleAnswers(t *testing.T) {
 	assert.Nil(t, s.loadArtists(), "a listing from an older generation asks for nothing")
 
 	cmd, _ := s.Update(pageMsg{
-		err: errWindowLoad, key: sources.LocalKey, page: media.Page[media.Artist]{}, index: 2, gen: gen,
+		err: errWindowLoad, key: source.LocalKey, page: media.Page[media.Artist]{}, index: 2, gen: gen,
 	})
 	assert.Nil(t, cmd)
 	assert.NoError(t, s.artists.Err(), "the answer for the listing's own generation is dropped once it is old")
@@ -116,8 +116,8 @@ func TestArtistsFailures(t *testing.T) {
 	require.ErrorIs(t, s.artists.Err(), errWindowLoad)
 	assert.Nil(t, s.loadArtists(), "a failed listing asks for nothing more")
 
-	require.Contains(t, lineupOf(s).reports, sources.LocalKey)
-	require.ErrorIs(t, lineupOf(s).reports[sources.LocalKey], errWindowLoad, "the source is offline")
+	require.Contains(t, lineupOf(s).reports, source.LocalKey)
+	require.ErrorIs(t, lineupOf(s).reports[source.LocalKey], errWindowLoad, "the source is offline")
 
 	s, _, files = artistsBoardState(t)
 	files.Err = errWindowLoad

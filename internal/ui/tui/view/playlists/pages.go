@@ -11,7 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // AlbumOf returns the row the Playlists view and the playlist detail show a playlist as: its
@@ -43,7 +43,7 @@ func AlbumOf(playlist *media.Playlist) media.Album {
 // Returns:
 //   - tea.Cmd: the command, which delivers a pageMsg.
 func askPlaylists(
-	ctx context.Context, gen uint64, lister sources.PlaylistBrowser, key string, index int, query media.ListQuery,
+	ctx context.Context, gen uint64, lister source.PlaylistBrowser, key string, index int, query media.ListQuery,
 ) tea.Cmd {
 	return func() tea.Msg {
 		page, err := lister.Playlists(ctx, query)

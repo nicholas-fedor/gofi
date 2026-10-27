@@ -7,7 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -59,7 +59,7 @@ func New() Marks {
 // Returns:
 //   - favorites.Key: the key.
 func Stream(rawURL string) favorites.Key {
-	return favorites.Key{Source: sources.RadioKey, Ref: rawURL, Kind: favorites.KindStation}
+	return favorites.Key{Source: source.RadioKey, Ref: rawURL, Kind: favorites.KindStation}
 }
 
 // Album reports whether an album is a favorite, as last answered.
@@ -141,7 +141,7 @@ func (m *Marks) PlayingIs(item *playback.Item) bool {
 // Returns:
 //   - bool: whether it is.
 func (m *Marks) Queued(item *playback.Item) bool {
-	if item.Source == sources.RadioKey {
+	if item.Source == source.RadioKey {
 		return m.Is(Stream(item.Ref))
 	}
 

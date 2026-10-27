@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
@@ -30,9 +30,9 @@ type countedBrowser struct {
 
 // The counted browser lists albums, artists and tracks.
 var (
-	_ sources.Browser       = (*countedBrowser)(nil)
-	_ sources.ArtistBrowser = (*countedBrowser)(nil)
-	_ sources.TrackBrowser  = (*countedBrowser)(nil)
+	_ source.Browser       = (*countedBrowser)(nil)
+	_ source.ArtistBrowser = (*countedBrowser)(nil)
+	_ source.TrackBrowser  = (*countedBrowser)(nil)
 )
 
 // Albums reports the album count.
@@ -226,9 +226,9 @@ func TestCountsOf(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, map[countKind]int{kindAlbums: 1046, kindArtists: 336, kindTracks: 8412},
-		countsOf(sources.Totals{Albums: 1046, Artists: 336, Tracks: 8412}))
+		countsOf(source.Totals{Albums: 1046, Artists: 336, Tracks: 8412}))
 	assert.Equal(t, map[countKind]int{kindAlbums: 2},
-		countsOf(sources.Totals{Albums: 2, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}))
+		countsOf(source.Totals{Albums: 2, Artists: media.TotalUnknown, Tracks: media.TotalUnknown}))
 }
 
 // TestSidebarCountsFollowTheView covers the sidebar's counts following the open view through
@@ -242,7 +242,7 @@ func TestSidebarCountsFollowTheView(t *testing.T) {
 
 	drain(t, m, m.Init())
 
-	_, counted := m.lineup.tally(sources.LocalKey, kindTracks)
+	_, counted := m.lineup.tally(source.LocalKey, kindTracks)
 	require.True(t, counted, "the local files are counted before any view lists them")
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
@@ -307,10 +307,10 @@ func TestArtistListingCounts(t *testing.T) {
 
 			settleGlueArtists(t, s, first)
 
-			_, albums := set.total(sources.LocalKey)
+			_, albums := set.total(source.LocalKey)
 			assert.False(t, albums, "the source counts albums, not artists")
 
-			count, counted := set.tally(sources.LocalKey, kindArtists)
+			count, counted := set.tally(source.LocalKey, kindArtists)
 			if !counted {
 				count = -1
 			}
@@ -326,21 +326,21 @@ func TestArtistListingCounts(t *testing.T) {
 func TestTrackListingCounts(t *testing.T) {
 	t.Parallel()
 
-	browser := listingTracks(t, sources.LocalKey, 30, media.TotalUnknown)
-	liked := listingTracks(t, sources.LocalKey, 3, 3)
-	state, lineup, _ := newGlueTracks(t, listRows(36), liked, trackSource(sources.LocalKey, localName, browser))
+	browser := listingTracks(t, source.LocalKey, 30, media.TotalUnknown)
+	liked := listingTracks(t, source.LocalKey, 3, 3)
+	state, lineup, _ := newGlueTracks(t, listRows(36), liked, trackSource(source.LocalKey, localName, browser))
 
 	landGlueTrackPages(t, state, state.Open(glueTracksSource(lineup)))
 
-	count, counted := lineup.tally(sources.LocalKey, kindTracks)
+	count, counted := lineup.tally(source.LocalKey, kindTracks)
 	require.True(t, counted)
 	assert.Equal(t, 30, count)
 
-	lineup.forget(sources.LocalKey)
+	lineup.forget(source.LocalKey)
 
 	landGlueTrackPages(t, state, state.ListFavorites(glueTracksSource(lineup)))
 	require.True(t, state.FavoritesOnly())
 
-	_, counted = lineup.tally(sources.LocalKey, kindTracks)
+	_, counted = lineup.tally(source.LocalKey, kindTracks)
 	assert.False(t, counted, "the favorites alone are no track count")
 }

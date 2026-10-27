@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -36,7 +36,7 @@ type warmLister struct {
 }
 
 // The fake warms as the YouTube source does.
-var _ sources.Warmer = (*warmLister)(nil)
+var _ source.Warmer = (*warmLister)(nil)
 
 // Warm records the warm, and while held, waits for its context to end.
 //

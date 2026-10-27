@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -28,7 +28,7 @@ func (m *Model) loadArt() tea.Cmd {
 		return nil
 	}
 
-	return covers.Fetch(m.palette.Theme, m.wantedArt(), func(key string) sources.ArtFetcher {
+	return covers.Fetch(m.palette.Theme, m.wantedArt(), func(key string) source.ArtFetcher {
 		src, found := m.lineup.byKey(key)
 		if !found {
 			return nil

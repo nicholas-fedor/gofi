@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -36,11 +36,11 @@ func TestPageReports(t *testing.T) {
 		lands   bool
 		counted bool
 	}{
-		{name: "success with a total", key: sources.LocalKey, total: 30, lands: true, counted: true},
-		{name: "success without a total", key: sources.LocalKey, total: media.TotalUnknown, lands: true},
-		{name: "failure", key: sources.LocalKey, err: refused, lands: true},
-		{name: "canceled", key: sources.LocalKey, err: canceled, lands: true},
-		{name: "old generation", key: sources.LocalKey, total: 30, stale: true},
+		{name: "success with a total", key: source.LocalKey, total: 30, lands: true, counted: true},
+		{name: "success without a total", key: source.LocalKey, total: media.TotalUnknown, lands: true},
+		{name: "failure", key: source.LocalKey, err: refused, lands: true},
+		{name: "canceled", key: source.LocalKey, err: canceled, lands: true},
+		{name: "old generation", key: source.LocalKey, total: 30, stale: true},
 		{name: "another source", key: "server:1", total: 30},
 	}
 
@@ -56,14 +56,14 @@ func TestPageReports(t *testing.T) {
 				gen--
 			}
 
-			page := listingPage(designtest.AlbumListing(sources.LocalKey, 150), 0, tt.total)
+			page := listingPage(designtest.AlbumListing(source.LocalKey, 150), 0, tt.total)
 			cmd, ok := s.Update(pageMsg{err: tt.err, key: tt.key, page: page, index: 0, gen: gen})
 
 			require.True(t, ok)
 			assert.Nil(t, cmd)
 			assert.Equal(t, tt.lands, len(lineup.reports) == 1)
 
-			count, counted := lineup.tallies[sources.LocalKey]
+			count, counted := lineup.tallies[source.LocalKey]
 			assert.Equal(t, tt.counted, counted)
 
 			if tt.counted {
@@ -95,7 +95,7 @@ func TestPageCounts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			listing := designtest.AlbumListing(sources.LocalKey, 30)
+			listing := designtest.AlbumListing(source.LocalKey, 30)
 			files := &designtest.AlbumsBrowser{Listing: listing, ByArtist: map[string][]media.Album{"ar-1": listing}, Total: 30}
 			s, lineup := newState(t, files, files)
 			tt.ready(s)
@@ -128,7 +128,7 @@ func TestPageFailure(t *testing.T) {
 	s.Show()
 	s.albums.Missing(0, compactRows)
 
-	_, ok := s.Update(pageMsg{err: nil, key: sources.LocalKey, page: listingPage(nil, 0, 0), index: 0, gen: 1})
+	_, ok := s.Update(pageMsg{err: nil, key: source.LocalKey, page: listingPage(nil, 0, 0), index: 0, gen: 1})
 	require.True(t, ok)
 
 	length, more := s.Length()
@@ -141,7 +141,7 @@ func TestPageFailure(t *testing.T) {
 func TestPageKeepsAlbum(t *testing.T) {
 	t.Parallel()
 
-	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(sources.LocalKey, 30), Total: 30}
+	files := &designtest.AlbumsBrowser{Listing: designtest.AlbumListing(source.LocalKey, 30), Total: 30}
 	s, _ := newState(t, files, nil)
 	s.held = "7"
 

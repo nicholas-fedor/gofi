@@ -13,7 +13,7 @@ import (
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
@@ -155,7 +155,7 @@ func writeQueue(out io.Writer, queue *ipc.QueuePage) error {
 		}
 
 		length := format.Clock(msDuration(entry.DurationMs))
-		if entry.Source == sources.RadioKey {
+		if entry.Source == source.RadioKey {
 			length = liveLength
 		}
 

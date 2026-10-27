@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // TestSearcher covers the scripted source: it answers with its reply and records each search's
@@ -47,7 +47,7 @@ func TestSearchAsker(t *testing.T) {
 	t.Parallel()
 
 	asker := SearchAsker{
-		Answers: map[string]search.Answer{sources.LocalKey: {Results: SearchResults(), Took: 18 * time.Millisecond}},
+		Answers: map[string]search.Answer{source.LocalKey: {Results: SearchResults(), Took: 18 * time.Millisecond}},
 		Took:    map[string]time.Duration{SearchNavidromeKey: 41 * time.Millisecond},
 		Pending: []string{JellyfinKey},
 	}
@@ -59,7 +59,7 @@ func TestSearchAsker(t *testing.T) {
 		byKey[member.Key] = member
 	}
 
-	answer := asker.Ask(t.Context(), byKey[sources.LocalKey], "boards", 10)
+	answer := asker.Ask(t.Context(), byKey[source.LocalKey], "boards", 10)
 	assert.Equal(t, 18*time.Millisecond, answer.Took)
 	assert.Equal(t, SearchResults(), answer.Results)
 

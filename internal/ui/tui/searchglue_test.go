@@ -16,9 +16,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -121,7 +121,7 @@ func TestModelSearchDebounce(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		m, _, fakes := searchModel(t)
-		fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(18*time.Millisecond, designtest.SearchResults(), nil)
+		fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(18*time.Millisecond, designtest.SearchResults(), nil)
 		fakes.searchers[jellyfinKey].Reply = designtest.AnswerWith(30*time.Millisecond, media.Results{}, designtest.ErrHTTP500)
 		fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(41*time.Millisecond, designtest.NavidromeSearchResults(), nil)
 
@@ -143,7 +143,7 @@ func TestModelSearchDebounce(t *testing.T) {
 		drain(t, m, last)
 
 		// Each source in search is asked once, with the last query.
-		for _, key := range []string{sources.LocalKey, jellyfinKey, navidromeKey} {
+		for _, key := range []string{source.LocalKey, jellyfinKey, navidromeKey} {
 			queries, limits := fakes.searchers[key].Asked()
 			assert.Equal(t, []string{"boards"}, queries, key)
 			assert.Equal(t, []int{allLimit}, limits, key)
@@ -152,7 +152,7 @@ func TestModelSearchDebounce(t *testing.T) {
 		queries, _ := fakes.searchers[plexKey].Asked()
 		assert.Empty(t, queries, "Plex is not in search")
 
-		assert.Equal(t, accounts.StatusConnected, statusOfSource(t, m, sources.LocalKey))
+		assert.Equal(t, accounts.StatusConnected, statusOfSource(t, m, source.LocalKey))
 		assert.Equal(t, accounts.StatusOffline, statusOfSource(t, m, jellyfinKey))
 		assert.Equal(t, accounts.StatusConnected, statusOfSource(t, m, navidromeKey))
 		assert.Equal(t, accounts.StatusUnchecked, statusOfSource(t, m, plexKey))
@@ -204,7 +204,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 
 	// Local finds two tracks only, so every kind of Navidrome's matches fits the panel.
 	found := media.Results{Artists: nil, Albums: nil, Tracks: designtest.SearchResults().Tracks[:2]}
-	fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(0, found, nil)
+	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, found, nil)
 	fakes.searchers[navidromeKey].Reply = designtest.AnswerWith(0, designtest.NavidromeSearchResults(), nil)
 
 	navidrome := fakes.browsers[navidromeKey]
@@ -225,7 +225,7 @@ func TestSearchPlayAndAdd(t *testing.T) {
 
 	focused, ok := m.view.search.FocusedTrack()
 	require.True(t, ok)
-	require.Equal(t, sources.LocalKey, focused.Source)
+	require.Equal(t, source.LocalKey, focused.Source)
 
 	assert.Nil(t, press(t, m, keyCode(tea.KeyEnter)))
 	assert.Nil(t, press(t, m, keyRune('a')))
@@ -248,14 +248,14 @@ func TestSearchPlayAndAdd(t *testing.T) {
 	assert.Equal(t, done, pressAsk(t, m, keyCode(tea.KeyEnter)))
 	assert.Equal(t, done, pressAsk(t, m, keyRune('a')))
 	assert.Equal(t, []string{"al-1", "al-1"}, navidrome.refs)
-	assert.Empty(t, fakes.browsers[sources.LocalKey].refs)
+	assert.Empty(t, fakes.browsers[source.LocalKey].refs)
 
 	send(m, keyCode(tea.KeyUp))
 	assert.Nil(t, send(m, keyRune('a')), "an artist adds nothing")
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, sources.LocalKey, src.Key)
+	assert.Equal(t, source.LocalKey, src.Key)
 	assert.True(t, m.view.search.Showing())
 }
 

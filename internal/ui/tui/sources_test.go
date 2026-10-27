@@ -14,12 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
 // TestSourceSetStep covers next and previous moving the active source by one place and
@@ -214,7 +214,7 @@ func TestSourceSetReport(t *testing.T) {
 	}{
 		{name: "success", key: "s1", err: nil, want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusConnected}},
 		{
-			name: "refused credentials", key: "s1", err: fmt.Errorf("albums: %w: %w", sources.ErrSignIn, subsonic.ErrBadCredentials),
+			name: "refused credentials", key: "s1", err: fmt.Errorf("albums: %w: %w", source.ErrSignIn, subsonic.ErrBadCredentials),
 			want: []accounts.Status{accounts.StatusUnchecked, accounts.StatusSignIn},
 		},
 		{

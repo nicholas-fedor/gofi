@@ -31,7 +31,7 @@ const (
 	favoritesOnlyCopy = "Favorites only"
 	// trackSortLabel names the order of the Tracks view's listing: the local files by each track's
 	// own artist, as the Artist column shows it, and a server's tracks in the server's own order,
-	// as [sources.TrackBrowser] describes.
+	// as [source.TrackBrowser] describes.
 	trackSortLabel = "Artist"
 )
 

@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -90,7 +90,7 @@ func NewRecorder(db *store.Store, log *zerolog.Logger) *Recorder {
 //   - item: the item whose stream opened.
 //   - live: what the stream said about itself.
 func (r *Recorder) Record(ctx context.Context, item *playback.Item, live media.Live) {
-	if item.Source != sources.RadioKey {
+	if item.Source != source.RadioKey {
 		return
 	}
 

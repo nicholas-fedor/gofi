@@ -10,7 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Load asks the active source for the pages of albums missing around the cursor, under the
@@ -81,7 +81,7 @@ func (s *State) fetch(pages []int) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, which delivers a pageMsg.
 func askAlbums(
-	ctx context.Context, gen uint64, browser sources.Browser, key string, index int, query media.AlbumQuery,
+	ctx context.Context, gen uint64, browser source.Browser, key string, index int, query media.AlbumQuery,
 ) tea.Cmd {
 	return func() tea.Msg {
 		page, err := browser.Albums(ctx, query)

@@ -18,8 +18,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
 // errOffline is the error failingSource returns.
@@ -48,8 +48,8 @@ func fixture(t *testing.T, name string) string {
 func TestOpenerOpen(t *testing.T) {
 	t.Parallel()
 
-	reg := sources.NewRegistry()
-	reg.Register(sources.LocalKey, &local.Source{})
+	reg := source.NewRegistry()
+	reg.Register(source.LocalKey, &local.Source{})
 	reg.Register("remote", failingSource{})
 
 	t.Run("decodes a local file", func(t *testing.T) {
@@ -68,7 +68,7 @@ func TestOpenerOpen(t *testing.T) {
 		t.Parallel()
 
 		_, err := open.New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "nowhere", Ref: "x"})
-		require.ErrorIs(t, err, sources.ErrUnknownSource)
+		require.ErrorIs(t, err, source.ErrUnknownSource)
 	})
 
 	t.Run("source error", func(t *testing.T) {
@@ -99,7 +99,7 @@ func TestOpenerOpen(t *testing.T) {
 func TestOpenerRegisterWhileOpening(t *testing.T) {
 	t.Parallel()
 
-	reg := sources.NewRegistry()
+	reg := source.NewRegistry()
 	done := make(chan struct{})
 
 	go func() {
@@ -127,8 +127,8 @@ func TestOpenerOpenFFmpeg(t *testing.T) {
 
 	item := local.Item(fixture(t, "aac-44k.m4a"))
 
-	registry := sources.NewRegistry()
-	registry.Register(sources.LocalKey, &local.Source{})
+	registry := source.NewRegistry()
+	registry.Register(source.LocalKey, &local.Source{})
 
 	_, err := open.New(registry, nil, nil).Open(t.Context(), &item)
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)

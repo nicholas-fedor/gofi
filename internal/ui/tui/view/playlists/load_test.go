@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -57,7 +57,7 @@ func TestChoose(t *testing.T) {
 	r.open(t)
 
 	assert.Nil(t, r.s.Choose(designtest.YouTubeKey), "the view lists it already")
-	assert.Nil(t, r.s.Choose(sources.LocalKey), "the local files list no playlists")
+	assert.Nil(t, r.s.Choose(source.LocalKey), "the local files list no playlists")
 
 	r.s.list.Cursor = 4
 	settle(t, r.s, r.s.Choose(designtest.ServerKey))
@@ -76,7 +76,7 @@ func TestStep(t *testing.T) {
 	r := newRig(t, ownLibrary(), ownSource(ownLister()),
 		serverSource(&designtest.PlaylistLister{Listing: designtest.ServerPlaylistRows()}), youtubeSource(youtubeLister()))
 	r.open(t)
-	require.Equal(t, sources.PlaylistsKey, r.s.SourceKey(), "gofi's own playlists come first")
+	require.Equal(t, source.PlaylistsKey, r.s.SourceKey(), "gofi's own playlists come first")
 
 	settle(t, r.s, r.s.Step(1))
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
@@ -86,7 +86,7 @@ func TestStep(t *testing.T) {
 	assert.Equal(t, designtest.YouTubeKey, r.s.SourceKey(), "[ wraps around to the last source")
 
 	settle(t, r.s, r.s.Step(1))
-	assert.Equal(t, sources.PlaylistsKey, r.s.SourceKey(), "] wraps around to the first source")
+	assert.Equal(t, source.PlaylistsKey, r.s.SourceKey(), "] wraps around to the first source")
 
 	r.listed = r.listed[:1]
 	assert.Nil(t, r.s.Step(1), "one source steps nowhere")

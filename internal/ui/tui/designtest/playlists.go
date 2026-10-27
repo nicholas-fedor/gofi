@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // PlaylistLister is a source's playlists served from memory, as a server's or YouTube's are, which
@@ -60,7 +60,7 @@ type PlaylistLibrary struct {
 }
 
 // The fakes serve as a source's playlists and as gofi's own.
-var _ sources.PlaylistBrowser = (*PlaylistLister)(nil)
+var _ source.PlaylistBrowser = (*PlaylistLister)(nil)
 
 // Favorites returns the favorites.
 //

@@ -15,7 +15,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 )
@@ -33,8 +33,8 @@ type CoverLoader interface {
 	//
 	// Returns:
 	//   - [image.Image]: the cover, which the caller must not change.
-	//   - error: [sources.ErrNoArt] for an album without a cover, or the failure to load it.
-	Load(ctx context.Context, src sources.ArtFetcher, key, album string) (image.Image, error)
+	//   - error: [source.ErrNoArt] for an album without a cover, or the failure to load it.
+	Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error)
 }
 
 // Artwork holds the covers the TUI draws in its art tiles: the tiles drawn so far, the loads in
@@ -117,7 +117,7 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 // Cover returns a cover tile drawn so far, for drawing. It changes nothing.
 //
 // Parameters:
-//   - source: the key of the album's source.
+//   - sourceKey: the key of the album's source.
 //   - album: the album's Ref, or "" when unknown.
 //   - size: the tile's size.
 //   - bg: the color of the panel behind the tile.
@@ -125,8 +125,8 @@ func New(ctx context.Context, loader CoverLoader, mode string, log *zerolog.Logg
 // Returns:
 //   - *Tile: the tile, or nil while the placeholder shows: before the cover loads, for an album
 //     without one, wherever key keeps the placeholder, and for a nil Artwork.
-func (a *Artwork) Cover(source, album string, size TileSize, bg color.Color) *Tile {
-	key, ok := a.key(source, album, size, bg)
+func (a *Artwork) Cover(sourceKey, album string, size TileSize, bg color.Color) *Tile {
+	key, ok := a.key(sourceKey, album, size, bg)
 	if !ok {
 		return nil
 	}
@@ -197,7 +197,7 @@ func (a *Artwork) Take(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case CoverMsg:
 		upload, taken := a.land(&msg)
-		if taken && msg.err != nil && !errors.Is(msg.err, sources.ErrNoArt) {
+		if taken && msg.err != nil && !errors.Is(msg.err, source.ErrNoArt) {
 			a.log.Debug().Err(msg.err).Str("source", msg.key.source).Msg("could not load a cover")
 		}
 
@@ -260,7 +260,7 @@ func (a *Artwork) follow(th *theme.Theme) {
 // keeps the placeholder. A kitty graphics or sixel tile is drawn for the terminal's cell size.
 //
 // Parameters:
-//   - source: the key of the album's source.
+//   - sourceKey: the key of the album's source.
 //   - album: the album's Ref, or "" when unknown.
 //   - size: the tile's size.
 //   - bg: the color of the panel behind the tile.
@@ -268,7 +268,7 @@ func (a *Artwork) follow(th *theme.Theme) {
 // Returns:
 //   - tileKey: the key.
 //   - bool: false when the tile keeps the placeholder.
-func (a *Artwork) key(source, album string, size TileSize, bg color.Color) (tileKey, bool) {
+func (a *Artwork) key(sourceKey, album string, size TileSize, bg color.Color) (tileKey, bool) {
 	back, fixed := bg.(color.RGBA)
 	if a == nil || a.loader == nil || album == "" || !fixed {
 		return tileKey{}, false
@@ -279,7 +279,7 @@ func (a *Artwork) key(source, album string, size TileSize, bg color.Color) (tile
 	}
 
 	key := tileKey{
-		source: source, album: album, size: size, profile: a.profile, bg: back, protocol: a.gfx.protocol,
+		source: sourceKey, album: album, size: size, profile: a.profile, bg: back, protocol: a.gfx.protocol,
 		cell: graphics.Size{Width: 0, Height: 0},
 	}
 

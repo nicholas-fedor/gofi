@@ -24,9 +24,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
@@ -166,7 +166,7 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 func boardSources() []sourcesview.Source {
 	return []sourcesview.Source{
 		{
-			Searcher: nil, Err: nil, Key: sources.LocalKey, Name: localName, Kind: sources.LocalKey, Host: "",
+			Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 			Status: accounts.StatusConnected, InSearch: true, Local: true,
 		},
 		{
@@ -178,7 +178,7 @@ func boardSources() []sourcesview.Source {
 			Host: "", Status: accounts.StatusConnected, InSearch: true, Local: false,
 		},
 		{
-			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", sources.ErrSignIn, secrets.ErrNotFound),
+			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "", Status: accounts.StatusSignIn,
 			InSearch: false, Local: false,
 		},

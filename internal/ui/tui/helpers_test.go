@@ -14,11 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	searchmocks "github.com/nicholas-fedor/gofi/internal/sources/search/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	searchmocks "github.com/nicholas-fedor/gofi/internal/source/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -111,7 +111,7 @@ func lineup(t *testing.T, n int) []roster.Source {
 // Returns:
 //   - *Model: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func modelOver(tb testing.TB, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
+func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockControls) {
 	tb.Helper()
 
 	themes, err := theme.Builtin()
@@ -119,7 +119,7 @@ func modelOver(tb testing.TB, browsers ...sources.Browser) (*Model, *mocks.MockC
 
 	srcs := make([]roster.Source, 0, len(browsers))
 	for i, browser := range browsers {
-		key, name := sources.LocalKey, localName
+		key, name := source.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
@@ -150,7 +150,7 @@ func modelOver(tb testing.TB, browsers ...sources.Browser) (*Model, *mocks.MockC
 // Returns:
 //   - *Model: the model.
 //   - *mocks.MockControls: the controller mock, for setting expectations.
-func tabsModel(tb testing.TB, width, height int, browsers ...sources.Browser) (*Model, *mocks.MockControls) {
+func tabsModel(tb testing.TB, width, height int, browsers ...source.Browser) (*Model, *mocks.MockControls) {
 	tb.Helper()
 
 	m, ctrl := modelOver(tb, browsers...)

@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -356,7 +356,7 @@ func TestArtistsTrackLine(t *testing.T) {
 	other := playback.Item{Source: "server:1", Ref: track.Ref}
 	assert.False(t, trackLine("6", &track, &other).playing, "the same Ref on another source")
 
-	untagged := playback.Item{Source: sources.LocalKey, Ref: ""}
+	untagged := playback.Item{Source: source.LocalKey, Ref: ""}
 	track.Duration, track.Ref = 0, ""
 
 	line = trackLine("6", &track, &untagged)
@@ -376,7 +376,7 @@ func TestArtistsTracksDiscNumbers(t *testing.T) {
 	for disc := 1; disc <= 2; disc++ {
 		for number := 1; number <= 3; number++ {
 			tracks = append(tracks, media.Track{
-				Source: sources.LocalKey, Ref: fmt.Sprintf("d%dt%d", disc, number), Title: fmt.Sprintf("Part %d", number),
+				Source: source.LocalKey, Ref: fmt.Sprintf("d%dt%d", disc, number), Title: fmt.Sprintf("Part %d", number),
 				Disc: disc, Number: number, Duration: 3 * time.Minute,
 			})
 		}

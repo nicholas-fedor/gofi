@@ -20,10 +20,10 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -42,7 +42,7 @@ type fakeCovers struct {
 	// loads records each load as its source key, a slash and its album ref, in order.
 	loads []string
 	// srcs records the fetcher each load was given, in order.
-	srcs []sources.ArtFetcher
+	srcs []source.ArtFetcher
 	// ctxErrs records the error of each load's context when it ran, in order.
 	ctxErrs []error
 }
@@ -68,8 +68,8 @@ var _ artwork.CoverLoader = (*fakeCovers)(nil)
 //
 // Returns:
 //   - [image.Image]: the cover.
-//   - error: the context's error, err, or [sources.ErrNoArt] for an album without a cover.
-func (f *fakeCovers) Load(ctx context.Context, src sources.ArtFetcher, key, album string) (image.Image, error) {
+//   - error: the context's error, err, or [source.ErrNoArt] for an album without a cover.
+func (f *fakeCovers) Load(ctx context.Context, src source.ArtFetcher, key, album string) (image.Image, error) {
 	f.loads = append(f.loads, key+"/"+album)
 	f.srcs = append(f.srcs, src)
 	f.ctxErrs = append(f.ctxErrs, ctx.Err())
@@ -84,7 +84,7 @@ func (f *fakeCovers) Load(ctx context.Context, src sources.ArtFetcher, key, albu
 
 	img, ok := f.covers[album]
 	if !ok {
-		return nil, sources.ErrNoArt
+		return nil, source.ErrNoArt
 	}
 
 	return img, nil
@@ -137,8 +137,8 @@ func coverSource(t *testing.T, albums []media.Album) roster.Source {
 	browser := &fakeBrowser{listing: albums, total: len(albums)}
 
 	return roster.Source{
-		Browser: browser, Searcher: nil, Art: sourcemocks.NewMockArtFetcher(t), Err: nil, Key: sources.LocalKey,
-		Name: localName, Kind: sources.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+		Browser: browser, Searcher: nil, Art: sourcemocks.NewMockArtFetcher(t), Err: nil, Key: source.LocalKey,
+		Name: localName, Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
 	}
 }
 
@@ -153,13 +153,13 @@ func coverSource(t *testing.T, albums []media.Album) roster.Source {
 func coverAlbums(n int) []media.Album {
 	albums := make([]media.Album, 0, 2+n)
 	albums = append(albums,
-		media.Album{Source: sources.LocalKey, Ref: coverRef, Title: "Mezzanine", Artist: "Massive Attack", Year: 1998},
-		media.Album{Source: sources.LocalKey, Ref: bareRef, Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
+		media.Album{Source: source.LocalKey, Ref: coverRef, Title: "Mezzanine", Artist: "Massive Attack", Year: 1998},
+		media.Album{Source: source.LocalKey, Ref: bareRef, Title: "Blue Lines", Artist: "Massive Attack", Year: 1991},
 	)
 
 	for i := range n {
 		albums = append(albums, media.Album{
-			Source: sources.LocalKey, Ref: "Filler\x1f" + strings.Repeat("x", i+1), Title: "Filler", Artist: "Filler",
+			Source: source.LocalKey, Ref: "Filler\x1f" + strings.Repeat("x", i+1), Title: "Filler", Artist: "Filler",
 		})
 	}
 
@@ -229,15 +229,15 @@ func truecolor(t *testing.T, m *Model) {
 // playingAlbum returns a playback state with one track of an album of a source current.
 //
 // Parameters:
-//   - source: the key of the track's source.
+//   - key: the key of the track's source.
 //   - album: the ref of the track's album, or "".
 //
 // Returns:
 //   - playback.State: the state.
-func playingAlbum(source, album string) playback.State {
+func playingAlbum(key, album string) playback.State {
 	return playback.State{
 		Queue: []playback.Entry{{ID: 1, Item: playback.Item{
-			Source: source, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
+			Source: key, Ref: "/music/Massive Attack/Mezzanine/01 Angel.flac", Title: "Angel",
 			Artist: "Massive Attack", Album: "Mezzanine", AlbumRef: album, Year: 1998, Duration: designtest.MinSec(6, 19),
 		}}},
 		Current: 1, Position: time.Second, Duration: designtest.MinSec(6, 19), Volume: 1, Status: playback.StatusPlaying,

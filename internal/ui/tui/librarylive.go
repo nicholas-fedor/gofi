@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 )
 
 // scanProgressMsg tells the model how far a whole scan of the music folders has come, which the
@@ -45,7 +45,7 @@ type localCountMsg struct {
 // Returns:
 //   - tea.Cmd: the count, which delivers a localCountMsg, or nil when there are no local files.
 func (m *Model) countLocal() tea.Cmd {
-	src, ok := m.lineup.byKey(sources.LocalKey)
+	src, ok := m.lineup.byKey(source.LocalKey)
 	if !ok || src.Browser == nil {
 		return nil
 	}
@@ -53,7 +53,7 @@ func (m *Model) countLocal() tea.Cmd {
 	browser := src.Browser
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		totals, err := sources.CountListings(ctx, browser)
+		totals, err := source.CountListings(ctx, browser)
 		if err != nil {
 			return localCountMsg{err: fmt.Errorf("count local files: %w", err), counts: nil}
 		}
@@ -84,7 +84,7 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 		}
 
 		for kind, total := range msg.counts {
-			m.lineup.tallied(sources.LocalKey, kind, total)
+			m.lineup.tallied(source.LocalKey, kind, total)
 		}
 	default:
 		return false
@@ -103,7 +103,7 @@ func (m *Model) landLibrary(msg tea.Msg) bool {
 //     while the local files are not the active source.
 func (m *Model) relistLocal() tea.Cmd {
 	src, ok := m.lineup.active()
-	if !ok || src.Key != sources.LocalKey {
+	if !ok || src.Key != source.LocalKey {
 		return nil
 	}
 

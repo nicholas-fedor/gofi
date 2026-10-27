@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -67,7 +67,7 @@ func TestSearchStatusReports(t *testing.T) {
 	}{
 		{name: "matches", reports: true},
 		{name: "failed", err: designtest.ErrHTTP500, reports: true},
-		{name: "refused credentials", err: fmt.Errorf("search3: %w", sources.ErrSignIn), reports: true},
+		{name: "refused credentials", err: fmt.Errorf("search3: %w", source.ErrSignIn), reports: true},
 		{name: "timed out", err: timedOut},
 		{name: "canceled", err: fmt.Errorf("search: %w", context.Canceled)},
 		{name: "older query", err: designtest.ErrHTTP500, stale: true},

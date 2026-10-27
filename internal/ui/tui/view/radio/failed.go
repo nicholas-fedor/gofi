@@ -8,7 +8,7 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 )
 
@@ -28,7 +28,7 @@ func FailedStations(st *playback.State) ([]string, bool) {
 
 	for _, id := range ids {
 		at := slices.IndexFunc(st.Queue, func(entry playback.Entry) bool { return entry.ID == id })
-		if at >= 0 && st.Queue[at].Item.Source == sources.RadioKey {
+		if at >= 0 && st.Queue[at].Item.Source == source.RadioKey {
 			streams = append(streams, st.Queue[at].Item.Ref)
 		}
 	}

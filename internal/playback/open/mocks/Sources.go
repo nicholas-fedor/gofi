@@ -8,7 +8,7 @@
 package mocks
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -49,23 +49,23 @@ func (_m *MockSources) EXPECT() *MockSources_Expecter {
 }
 
 // Lookup provides a mock function for the type MockSources
-func (_mock *MockSources) Lookup(key string) (sources.Source, error) {
+func (_mock *MockSources) Lookup(key string) (source.Source, error) {
 	ret := _mock.Called(key)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Lookup")
 	}
 
-	var r0 sources.Source
+	var r0 source.Source
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (sources.Source, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(string) (source.Source, error)); ok {
 		return returnFunc(key)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) sources.Source); ok {
+	if returnFunc, ok := ret.Get(0).(func(string) source.Source); ok {
 		r0 = returnFunc(key)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(sources.Source)
+			r0 = ret.Get(0).(source.Source)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
@@ -100,12 +100,12 @@ func (_c *MockSources_Lookup_Call) Run(run func(key string)) *MockSources_Lookup
 	return _c
 }
 
-func (_c *MockSources_Lookup_Call) Return(source sources.Source, err error) *MockSources_Lookup_Call {
-	_c.Call.Return(source, err)
+func (_c *MockSources_Lookup_Call) Return(source1 source.Source, err error) *MockSources_Lookup_Call {
+	_c.Call.Return(source1, err)
 	return _c
 }
 
-func (_c *MockSources_Lookup_Call) RunAndReturn(run func(key string) (sources.Source, error)) *MockSources_Lookup_Call {
+func (_c *MockSources_Lookup_Call) RunAndReturn(run func(key string) (source.Source, error)) *MockSources_Lookup_Call {
 	_c.Call.Return(run)
 	return _c
 }

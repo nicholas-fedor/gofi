@@ -8,7 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
@@ -146,7 +146,7 @@ func queueRow(st *playback.State, cursor *queue.State) (actionRow, bool) {
 //   - actionRow: the row.
 func itemRow(item *playback.Item) actionRow {
 	kind := favorites.KindTrack
-	if item.Source == sources.RadioKey {
+	if item.Source == source.RadioKey {
 		kind = favorites.KindStation
 	}
 

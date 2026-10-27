@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -59,7 +59,7 @@ func TestSoundCloudCards(t *testing.T) {
 	lineup.playlists[designtest.SoundCloudKey] = 4
 	assert.Equal(t, "soundcloud.com · nick · 4 playlists · in search", s.soundcloudCard(&src).details)
 
-	src.Err = fmt.Errorf("%w: %w", sources.ErrSignIn, secrets.ErrNotFound)
+	src.Err = fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound)
 	assert.Equal(t, noCredentialsCopy, s.soundcloudCard(&src).stored)
 
 	cards := s.cards()
@@ -88,7 +88,7 @@ func TestSoundCloudTest(t *testing.T) {
 	assert.Zero(t, server.Tests, "the summary is the test")
 	assert.Equal(t, "soundcloud.com · sarah · 1 playlist · in search", s.soundcloudCard(&src).details)
 
-	server.Err = sources.ErrSignIn
+	server.Err = source.ErrSignIn
 	msg, _ = s.Test(designtest.SoundCloudKey)().(testedMsg)
 	s.landTest(&msg)
 	assert.Equal(t, soundcloud.Summary{User: "sarah", Playlists: 1}, s.summaries[designtest.SoundCloudKey])

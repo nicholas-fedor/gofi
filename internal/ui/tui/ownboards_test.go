@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -88,7 +88,7 @@ func ownBoardLists(t *testing.T, width, height, cursor int) *playlistsview.State
 		Lists: &designtest.PlaylistLister{
 			Listing: designtest.OwnPlaylistRows(), Favs: designtest.BoardFavorites(), Plays: designtest.BoardPlays(),
 		},
-		Key: sources.PlaylistsKey, Name: ownName,
+		Key: source.PlaylistsKey, Name: ownName,
 	}
 	lib := &designtest.PlaylistLibrary{
 		Rows: map[int64][]playlists.Entry{designtest.LateNightID: designtest.LateNightEntries()},
@@ -144,7 +144,7 @@ func lateNightDialogs(vw *view, board string) {
 	case "playlist-detail-120x36-rename":
 		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, late.Title)
 	case "playlist-detail-120x36-delete":
-		line := format.Join(format.PlaylistCount(sources.PlaylistsKey, late.Tracks), playlistsview.LengthText(late.Duration))
+		line := format.Join(format.PlaylistCount(source.PlaylistsKey, late.Tracks), playlistsview.LengthText(late.Duration))
 		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+late.Title, deleteCopy,
 			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
 	default:

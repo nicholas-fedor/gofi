@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // errPageFailed is the failure AlbumsBrowser reports for a page from its FailFrom on.
@@ -72,7 +72,7 @@ func BoardAlbums() []media.Album {
 		})
 	}
 
-	albums := listing(sources.LocalKey, AlbumsCount, 0, rows)
+	albums := listing(source.LocalKey, AlbumsCount, 0, rows)
 	for i := range named {
 		albums[i].Genre, albums[i].Tracks = named[i].genre, named[i].tracks
 		albums[i].Added = BoardNow().Add(-named[i].age)

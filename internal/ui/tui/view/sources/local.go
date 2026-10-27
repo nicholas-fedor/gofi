@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 )
 
 // LocalActivity is what the local files are doing: a scan, and keeping the folders current by

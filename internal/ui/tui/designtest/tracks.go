@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -19,7 +19,7 @@ import (
 // asked for. Its calls fail with the context's error once the context ends, as a server's would.
 // Its album calls go to the browser it embeds.
 type TracksBrowser struct {
-	sources.Browser
+	source.Browser
 
 	// Err fails every Tracks call when set.
 	Err error
@@ -52,7 +52,7 @@ const (
 )
 
 // TracksBrowser serves the Tracks view's tests as a source that lists its tracks.
-var _ sources.TrackBrowser = (*TracksBrowser)(nil)
+var _ source.TrackBrowser = (*TracksBrowser)(nil)
 
 // Offsets returns the offsets of the track queries, in order.
 //
@@ -133,7 +133,7 @@ func BoardTracks() []media.Track {
 		{"So What", "Miles Davis", "Kind of Blue", MinSec(9, 22)},
 	}
 
-	tracks := TrackListing(sources.LocalKey, paging.DefaultPageSize)
+	tracks := TrackListing(source.LocalKey, paging.DefaultPageSize)
 	for i, track := range named {
 		tracks[i].Title, tracks[i].Artist, tracks[i].Album = track.title, track.artist, track.album
 		tracks[i].Duration = track.length

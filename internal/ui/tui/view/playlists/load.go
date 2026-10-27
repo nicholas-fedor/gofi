@@ -9,7 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -22,12 +22,12 @@ import (
 //   - tea.Cmd: the commands for the listing's pages and the detail's entries, or nil while the
 //     view lists another source.
 func (s *State) Changed() tea.Cmd {
-	if s.key != sources.PlaylistsKey {
+	if s.key != source.PlaylistsKey {
 		return nil
 	}
 
 	pos, detail := s.list, s.detail
-	src, _ := s.sourceOf(sources.PlaylistsKey)
+	src, _ := s.sourceOf(source.PlaylistsKey)
 
 	s.show(&src)
 

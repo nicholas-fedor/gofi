@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -98,7 +98,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	page, err := lib.Entries(ctx, added.Playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
-	assert.Equal(t, sources.PodcastKey, page.Items[0].Item.Source)
+	assert.Equal(t, source.PodcastKey, page.Items[0].Item.Source)
 	assert.Equal(t, podcasts.Ref(episode.ID), page.Items[0].Item.Ref, "the entry keeps the episode's ID")
 	assert.Equal(t, playlists.Available, page.Items[0].Availability)
 

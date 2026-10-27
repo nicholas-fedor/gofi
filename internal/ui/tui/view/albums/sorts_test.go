@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -24,7 +24,7 @@ func TestSortBy(t *testing.T) {
 	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
 	s, lineup := boardState(t)
 	s.deps.Active = func() *Source {
-		return &Source{Browser: files, Key: sources.LocalKey, Name: "Local", Sorts: localSorts()}
+		return &Source{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}
 	}
 
 	settle(t, s, s.SortBy(media.SortName))

@@ -19,7 +19,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // seekRate is the sample rate of the test WAV streams: one frame per millisecond.
@@ -141,7 +141,7 @@ func (l *liveSource) redial(context.Context) (*media.Stream, error) {
 func TestOpenerOpenAt(t *testing.T) {
 	t.Parallel()
 
-	reg := sources.NewRegistry()
+	reg := source.NewRegistry()
 	reg.Register("server", &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second})
 
 	item := &playback.Item{Source: "server", Ref: "song"}
@@ -178,7 +178,7 @@ func TestOpenerOpenAtBetweenFrames(t *testing.T) {
 
 	// The stream starts on a frame, as at a cue point, and the offset falls 0.4 ms past one.
 	lead := 300*time.Millisecond + 400*time.Microsecond
-	reg := sources.NewRegistry()
+	reg := source.NewRegistry()
 	reg.Register("server", &seekingSource{lead: lead, length: 3 * time.Second})
 
 	offset := 1500*time.Millisecond + 400*time.Microsecond
@@ -197,7 +197,7 @@ func TestOpenerOpenAtPrimes(t *testing.T) {
 	t.Parallel()
 
 	primed := &atomic.Int32{}
-	reg := sources.NewRegistry()
+	reg := source.NewRegistry()
 	reg.Register("server", primingSource{primed: primed})
 
 	dec, _, err := New(reg, nil, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
@@ -231,7 +231,7 @@ func (p primingSource) OpenAt(_ context.Context, _ string, offset time.Duration)
 func TestOpenerOpenAtRefuses(t *testing.T) {
 	t.Parallel()
 
-	reg := sources.NewRegistry()
+	reg := source.NewRegistry()
 	reg.Register("plain", plainSource{})
 
 	plain := &playback.Item{Source: "plain", Ref: "x"}
@@ -244,7 +244,7 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	assert.False(t, New(reg, nil, nil).CanOpenAt(unknown))
 
 	_, _, err = New(reg, nil, nil).OpenAt(t.Context(), unknown, time.Second)
-	require.ErrorIs(t, err, sources.ErrUnknownSource)
+	require.ErrorIs(t, err, source.ErrUnknownSource)
 }
 
 // TestOpenerOpenLive covers a live stream: it plays its first connection, plays the next one
@@ -256,7 +256,7 @@ func TestOpenerOpenLive(t *testing.T) {
 		src := &liveSource{redials: make(chan []byte, 1), first: wavFrom(0, 50)}
 		src.redials <- wavFrom(100, 50)
 
-		reg := sources.NewRegistry()
+		reg := source.NewRegistry()
 		reg.Register("radio", src)
 
 		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
@@ -290,7 +290,7 @@ func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 		src.redials <- []byte("not audio")
 		src.redials <- wavFrom(100, 50)
 
-		reg := sources.NewRegistry()
+		reg := source.NewRegistry()
 		reg.Register("radio", src)
 
 		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})

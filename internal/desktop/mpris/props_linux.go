@@ -16,7 +16,7 @@ import (
 	"github.com/godbus/dbus/v5"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Property names that need more than a lookup.
@@ -239,7 +239,7 @@ func canSeek(st *playback.State, idx int) bool {
 //   - string: the file URL.
 //   - bool: whether the item is a local file. Remote items have no URL to show.
 func fileURL(item *playback.Item) (string, bool) {
-	if item.Source != sources.LocalKey || !filepath.IsAbs(item.Ref) {
+	if item.Source != source.LocalKey || !filepath.IsAbs(item.Ref) {
 		return "", false
 	}
 

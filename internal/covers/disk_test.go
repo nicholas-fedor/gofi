@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // errFill is the failure of a cache file's content that cannot be written.
@@ -67,7 +67,7 @@ func TestCachePath(t *testing.T) {
 	assert.Equal(t, img.Bounds(), kept.Bounds())
 
 	_, err = cache.Load(t.Context(), src, testKey, "b")
-	require.ErrorIs(t, err, sources.ErrNoArt)
+	require.ErrorIs(t, err, source.ErrNoArt)
 
 	_, ok = cache.Path(testKey, "b")
 	assert.False(t, ok, "an album without a cover has no file")
@@ -83,7 +83,7 @@ func TestTrimEvictsLeastRecentlyUsed(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		cover := fixture(t, "cover.jpg")
-		img, err := decodeImage(cover, sources.ArtLimit)
+		img, err := decodeImage(cover, source.ArtLimit)
 		require.NoError(t, err)
 
 		var encoded bytes.Buffer

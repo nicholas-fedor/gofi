@@ -12,7 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -20,7 +20,7 @@ import (
 // it lists albums in.
 type Source struct {
 	// Browser lists the source's albums and their tracks.
-	Browser sources.Browser
+	Browser source.Browser
 	// Key is the source's key, such as "local".
 	Key string
 	// Name is the source's display name, such as "Local".
@@ -69,7 +69,7 @@ type Deps struct {
 	Active func() *Source
 	// Favorites returns what lists the favorite albums of the source with key, whose albums
 	// browser lists, for Favorites only, or is nil while gofi keeps no favorites.
-	Favorites func(browser sources.Browser, key string) sources.Browser
+	Favorites func(browser source.Browser, key string) source.Browser
 	// Now reads the clock, which the added times count from.
 	Now func() time.Time
 	// Load turns a load of what a key acts on into a command that runs outside the update loop:

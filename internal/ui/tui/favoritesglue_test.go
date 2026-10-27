@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -145,17 +145,17 @@ func TestFavoriteOf(t *testing.T) {
 	station, err := stations.Add(ctx, r.db, "NTS Radio 1", "https://nts.example/1")
 	require.NoError(t, err)
 
-	track := gofi.PlayItem(&history.Play{Source: sources.LocalKey, Ref: "/music/a.flac", Title: "A", Started: time.Now()})
+	track := gofi.PlayItem(&history.Play{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A", Started: time.Now()})
 
 	row := rowOf(favorites.KindTrack)
 	row.play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
 
 	fav, err := favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
 	require.NoError(t, err)
-	assert.Equal(t, favorites.Key{Source: sources.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
+	assert.Equal(t, favorites.Key{Source: source.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
 
 	row = rowOf(favorites.KindStation)
-	row.play = &history.Play{Source: sources.RadioKey, Ref: "1", Title: station.Name}
+	row.play = &history.Play{Source: source.RadioKey, Ref: "1", Title: station.Name}
 
 	fav, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
 	require.NoError(t, err)
@@ -173,7 +173,7 @@ func TestFavoriteOf(t *testing.T) {
 	assert.Equal(t, station.Name, fav.Title)
 
 	artist := rowOf(favorites.KindArtist)
-	artist.artist = media.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air"}
+	artist.artist = media.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air"}
 
 	fav, err = listedFavorite(&artist)
 	require.NoError(t, err)
@@ -199,7 +199,7 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 
 	for _, fav := range []favorites.Favorite{
 		track, favorites.FromStation(&station), favorites.FromAlbum(&r.files.listing[1]),
-		favorites.FromArtist(&media.Artist{Source: sources.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
+		favorites.FromArtist(&media.Artist{Source: source.LocalKey, Ref: "Air", Name: "Air", Albums: 1}),
 	} {
 		r.favor(t, fav)
 	}

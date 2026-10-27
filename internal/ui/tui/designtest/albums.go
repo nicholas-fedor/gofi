@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
@@ -95,7 +95,7 @@ const (
 )
 
 // AlbumsBrowser serves the Albums view's tests.
-var _ sources.Browser = (*AlbumsBrowser)(nil)
+var _ source.Browser = (*AlbumsBrowser)(nil)
 
 // AlbumTracks records the call and returns the tracks.
 //
@@ -190,7 +190,7 @@ func ArtistAlbums() []media.Album {
 		{"Tomorrow’s Harvest", AlbumsArtist, MinSec(62, 0), 2013},
 	}
 
-	return listing(sources.LocalKey, len(named), 0, named)
+	return listing(source.LocalKey, len(named), 0, named)
 }
 
 // PageFailedAlbums returns the server's first five pages on the board whose sixth page failed.

@@ -5,8 +5,8 @@ package playlists
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -50,12 +50,12 @@ func playOrigins(plays *gofi.Plays, name func(key string) string) []string {
 // other, as the sidebar shows the Radio and Tracks views.
 //
 // Parameters:
-//   - source: the key of the play's source.
+//   - key: the key of the play's source.
 //
 // Returns:
 //   - string: the icon.
-func playIcon(source string) string {
-	if source == sources.RadioKey {
+func playIcon(key string) string {
+	if key == source.RadioKey {
 		return style.IconRadio
 	}
 

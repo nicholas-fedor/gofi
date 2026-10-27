@@ -17,7 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -69,8 +69,8 @@ type albumsBrowser struct {
 
 // The fakes serve the view.
 var (
-	_ Lineup          = (*fakeLineup)(nil)
-	_ sources.Browser = (*albumsBrowser)(nil)
+	_ Lineup         = (*fakeLineup)(nil)
+	_ source.Browser = (*albumsBrowser)(nil)
 )
 
 // errWindowLoad stands in for a source that cannot be reached.
@@ -113,12 +113,12 @@ func (b *albumsBrowser) AlbumTracks(context.Context, string) ([]media.Track, err
 //
 // Returns:
 //   - *fakeLineup: the source set.
-func newFakeLineup(t *testing.T, browsers ...sources.Browser) *fakeLineup {
+func newFakeLineup(t *testing.T, browsers ...source.Browser) *fakeLineup {
 	t.Helper()
 
 	list := make([]Source, 0, len(browsers))
 	for i, browser := range browsers {
-		key, name := sources.LocalKey, "Local"
+		key, name := source.LocalKey, "Local"
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
@@ -225,7 +225,7 @@ func lineupOf(s *State) *fakeLineup {
 // Returns:
 //   - *State: the view, showing rows rows in each column.
 //   - *mocks.MockControls: the controller mock.
-func newArtistsTest(t *testing.T, rows int, browsers ...sources.Browser) (*State, *mocks.MockControls) {
+func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State, *mocks.MockControls) {
 	t.Helper()
 
 	ctrl := mocks.NewMockControls(t)
@@ -373,9 +373,9 @@ func TestArtistsOpen(t *testing.T) {
 	assert.Equal(t, PaneAlbums, s.focus)
 	assert.Equal(t, []string{"Artists", "Massive Attack"}, s.Crumbs())
 
-	require.Contains(t, lineupOf(s).reports, sources.LocalKey)
-	require.NoError(t, lineupOf(s).reports[sources.LocalKey], "the source is connected")
-	assert.Equal(t, map[string]int{sources.LocalKey: designtest.ArtistsCount}, lineupOf(s).tallies,
+	require.Contains(t, lineupOf(s).reports, source.LocalKey)
+	require.NoError(t, lineupOf(s).reports[source.LocalKey], "the source is connected")
+	assert.Equal(t, map[string]int{source.LocalKey: designtest.ArtistsCount}, lineupOf(s).tallies,
 		"the count is the source's artist count")
 }
 

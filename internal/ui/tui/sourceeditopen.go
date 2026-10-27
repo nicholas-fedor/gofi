@@ -6,9 +6,9 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
@@ -51,7 +51,7 @@ func (m *Model) openEdit(key string) tea.Cmd {
 	switch {
 	case !ok:
 		return nil
-	case src.Key == sources.LocalKey:
+	case src.Key == source.LocalKey:
 		return m.openLibrarySettings()
 	case src.Kind == accounts.KindYouTube:
 		return m.openYouTubeEdit(&src)

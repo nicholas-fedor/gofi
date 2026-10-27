@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
@@ -179,7 +179,7 @@ func TestLoad(t *testing.T) {
 
 	assert.Equal(t, []string{"mezzanine"}, browser.asked)
 	require.ErrorIs(t, msg.err, context.Canceled, "the request runs under the generation's context")
-	assert.Equal(t, sources.LocalKey, msg.key)
+	assert.Equal(t, source.LocalKey, msg.key)
 	assert.Equal(t, "mezzanine", msg.ref)
 	assert.Equal(t, uint64(2), msg.gen)
 }

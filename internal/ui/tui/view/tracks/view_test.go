@@ -14,8 +14,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/sources/mocks"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -51,11 +51,11 @@ func boardTrackView(t *testing.T) *State {
 		Browser: sourcemocks.NewMockBrowser(t), Err: nil, Listing: designtest.BoardTracks(), Queries: nil,
 		Total: designtest.TracksTotal,
 	}
-	state, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{}, trackSource(sources.LocalKey, localName, browser))
+	state, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{}, trackSource(source.LocalKey, localName, browser))
 
 	require.NotNil(t, openActive(state))
 	require.Nil(t, state.land(&pageMsg{
-		err: nil, key: sources.LocalKey, page: media.Page[media.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal},
+		err: nil, key: source.LocalKey, page: media.Page[media.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal},
 		index: 0, gen: 1,
 	}), "the rows around the cursor have loaded")
 
@@ -112,7 +112,7 @@ func tracksCanvas(t *testing.T, area layout.Rect, st *playback.State, state *Sta
 
 // emptyTracks returns a browser of a server that lists no tracks yet, for the views whose pages
 // land as a test says.
-func emptyTracks(t *testing.T) sources.Browser {
+func emptyTracks(t *testing.T) source.Browser {
 	t.Helper()
 
 	return listingTracks(t, designtest.ServerKey, 0, 0)
@@ -274,7 +274,7 @@ func TestTracksNotes(t *testing.T) {
 	// that holds no source, the page that lands, the cursor, the panel rows to check and their
 	// text.
 	tests := []struct {
-		browser func(t *testing.T) sources.Browser
+		browser func(t *testing.T) source.Browser
 		land    *pageMsg
 		want    map[int]string
 		name    string
@@ -327,7 +327,7 @@ func TestTracksNotes(t *testing.T) {
 		},
 		{
 			name: "lists no tracks",
-			browser: func(t *testing.T) sources.Browser {
+			browser: func(t *testing.T) source.Browser {
 				t.Helper()
 
 				return sourcemocks.NewMockBrowser(t)

@@ -4,7 +4,7 @@
 package radiobrowse
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 )
 
 // Picking reports whether a picker's menu shows. A nil Browse, as a model without a directory

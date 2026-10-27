@@ -10,8 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -22,7 +22,7 @@ func TestPlayOrigins(t *testing.T) {
 
 	plays := gofi.Plays{
 		Plays: []history.Play{
-			{Source: designtest.YouTubeKey}, {Source: designtest.GoneServerKey}, {Source: sources.RadioKey},
+			{Source: designtest.YouTubeKey}, {Source: designtest.GoneServerKey}, {Source: source.RadioKey},
 		},
 		Found: []playlists.Availability{playlists.Available, playlists.SourceGone},
 	}
@@ -35,5 +35,5 @@ func TestPlayOrigins(t *testing.T) {
 func TestPlayIcon(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, []string{"◎", "♪"}, []string{playIcon(sources.RadioKey), playIcon(sources.LocalKey)})
+	assert.Equal(t, []string{"◎", "♪"}, []string{playIcon(source.RadioKey), playIcon(source.LocalKey)})
 }

@@ -16,11 +16,11 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google"
-	"github.com/nicholas-fedor/gofi/internal/sources/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
 // googleOptions returns options that sign in to fake, keep credentials in store, and answer
@@ -124,11 +124,11 @@ func TestAddYouTubeGoogle(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, googletest.RefreshToken, kept.Reveal(), "the test changes no credential")
 
-	signedOut := fmt.Errorf("%w: %w", sources.ErrSignIn, google.ErrSignedOut)
+	signedOut := fmt.Errorf("%w: %w", source.ErrSignIn, google.ErrSignedOut)
 	opts.YouTube = describing(t, "", signedOut, func(secrets.Store) {})
 
 	err = testAccount(ctx, &out, sess, youTubeName, opts)
-	require.ErrorIs(t, err, sources.ErrSignIn)
+	require.ErrorIs(t, err, source.ErrSignIn)
 	assert.Contains(t, err.Error(), "sign in again on its card in gofi's Sources view, or run gofi source edit "+
 		"YouTube --google")
 

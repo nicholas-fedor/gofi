@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
@@ -76,7 +76,7 @@ func TestFind(t *testing.T) {
 				t.Parallel()
 
 				m, _, fakes := searchModel(t)
-				fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+				fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
 
 				drain(t, m, send(m, tea.WindowSizeMsg{Width: size[0], Height: size[1]}))
 				pressAndLoad(t, m, keyRune(tt.key))
@@ -131,7 +131,7 @@ func TestFindScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 	m.view.search.Click(searchview.GroupZone{Key: navidromeKey})
@@ -246,7 +246,7 @@ func TestSearchFocus(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
 
 	searched(t, m, "boards")
 
@@ -291,7 +291,7 @@ func TestSearchScopeKeys(t *testing.T) {
 	t.Parallel()
 
 	m, _, fakes := searchModel(t)
-	fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))
@@ -328,7 +328,7 @@ func TestSearchResultsGlobalKeys(t *testing.T) {
 	t.Parallel()
 
 	m, ctrl, fakes := searchModel(t)
-	fakes.searchers[sources.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
+	fakes.searchers[source.LocalKey].Reply = designtest.AnswerWith(0, designtest.SearchResults(), nil)
 
 	searched(t, m, "boards")
 	send(m, keyCode(tea.KeyDown))

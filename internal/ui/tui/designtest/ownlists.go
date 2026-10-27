@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/gofi"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // The sample data of the boards of gofi's own lists.
@@ -41,11 +41,11 @@ func OwnPlaylistRows() []media.Playlist {
 
 	rows = append(rows,
 		media.Playlist{
-			Source: sources.PlaylistsKey, Ref: gofi.FavoritesRef, Title: "Favorites", Owner: gofi.Owner, Count: 128,
+			Source: source.PlaylistsKey, Ref: gofi.FavoritesRef, Title: "Favorites", Owner: gofi.Owner, Count: 128,
 			Duration: HMS(8, 41, 12),
 		},
 		media.Playlist{
-			Source: sources.PlaylistsKey, Ref: gofi.RecentRef, Title: "Recently played", Owner: gofi.Owner,
+			Source: source.PlaylistsKey, Ref: gofi.RecentRef, Title: "Recently played", Owner: gofi.Owner,
 			Count: PlayCount, Duration: 0,
 		},
 	)
@@ -65,7 +65,7 @@ func OwnPlaylistRows() []media.Playlist {
 
 	for _, each := range mine {
 		rows = append(rows, media.Playlist{
-			Source: sources.PlaylistsKey, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner,
+			Source: source.PlaylistsKey, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner,
 			Count: each.tracks, Duration: each.length,
 		})
 	}
@@ -89,18 +89,18 @@ func LateNightEntries() []playlists.Entry {
 		{boardTeardrop, boardArtist, YouTubeKey, MinSec(5, 29)},
 		{"Roads", boardPortishead, ServerKey, MinSec(5, 5)},
 		{boardDissolvedGirl, boardArtist, YouTubeKey, MinSec(6, 5)},
-		{boardPinkMoon, "Nick Drake", sources.LocalKey, MinSec(2, 4)},
+		{boardPinkMoon, "Nick Drake", source.LocalKey, MinSec(2, 4)},
 		{boardGloryBox, boardPortishead, GoneServerKey, MinSec(5, 6)},
 		{"Kiara", "Bonobo", YouTubeKey, MinSec(3, 51)},
 		{"Black Steel", "Tricky", YouTubeKey, MinSec(5, 39)},
 		{"Hyperballad", boardBjork, YouTubeKey, MinSec(5, 21)},
-		{"Unfinished Sympathy", boardArtist, sources.LocalKey, MinSec(5, 8)},
+		{"Unfinished Sympathy", boardArtist, source.LocalKey, MinSec(5, 8)},
 		{"Archangel", boardBurial, ServerKey, MinSec(3, 58)},
 		{"Avril 14th", boardAphexTwin, YouTubeKey, MinSec(2, 5)},
-		{boardRoygbiv, SearchArtist, sources.LocalKey, MinSec(2, 31)},
-		{"So What", "Miles Davis", sources.LocalKey, MinSec(9, 22)},
+		{boardRoygbiv, SearchArtist, source.LocalKey, MinSec(2, 31)},
+		{"So What", "Miles Davis", source.LocalKey, MinSec(9, 22)},
 		//nolint:misspell // The song's title.
-		{"Cherry-coloured Funk", boardCocteauTwins, sources.LocalKey, MinSec(3, 12)},
+		{"Cherry-coloured Funk", boardCocteauTwins, source.LocalKey, MinSec(3, 12)},
 		{"Breathe Me", "Sia", YouTubeKey, MinSec(4, 31)},
 	}
 

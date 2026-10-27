@@ -12,10 +12,10 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/local"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -48,7 +48,7 @@ func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *al
 		Lineup: albumsSourceSet{set: set},
 		Ctrl:   mocks.NewMockControls(t),
 		Active: func() *albumsview.Source { return src },
-		Favorites: func(browser sources.Browser, _ string) sources.Browser {
+		Favorites: func(browser source.Browser, _ string) source.Browser {
 			return browser
 		},
 		Now:  designtest.BoardNow,
@@ -101,7 +101,7 @@ func localBoardAlbums(t *testing.T, width, height int) *albumsview.State {
 	t.Helper()
 
 	files := &designtest.AlbumsBrowser{Listing: designtest.BoardAlbums(), Total: designtest.AlbumsCount}
-	s := boardAlbumsView(t, sources.LocalKey, localName, local.AlbumSorts(), files, width, height)
+	s := boardAlbumsView(t, source.LocalKey, localName, local.AlbumSorts(), files, width, height)
 
 	settleAlbums(t, s, clickAlbums(t, s, albumsview.RowZone{Index: designtest.AlbumsCursor}))
 

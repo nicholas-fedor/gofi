@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 )
 
 // Directory is a radio-browser directory that lists its stations from memory, a page at a time,

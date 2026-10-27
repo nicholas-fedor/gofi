@@ -16,7 +16,7 @@ import (
 	"golang.org/x/image/draw"
 	"golang.org/x/image/webp"
 
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // codec decodes one image format.
@@ -178,7 +178,7 @@ func safely(name string, decode func() (image.Image, error)) (image.Image, error
 	return img, nil
 }
 
-// shrink scales an image down so its longer side is at most [sources.ArtSize] pixels, keeping
+// shrink scales an image down so its longer side is at most [source.ArtSize] pixels, keeping
 // its aspect ratio, with the Catmull-Rom filter. A smaller image keeps its size. Either way the
 // result is a copy in RGBA.
 //
@@ -188,7 +188,7 @@ func safely(name string, decode func() (image.Image, error)) (image.Image, error
 // Returns:
 //   - *[image.RGBA]: the scaled copy, with its origin at 0, 0.
 func shrink(img image.Image) *image.RGBA {
-	const side = sources.ArtSize
+	const side = source.ArtSize
 
 	bounds := img.Bounds()
 	width, height := bounds.Dx(), bounds.Dy()

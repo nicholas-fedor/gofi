@@ -18,11 +18,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/roster"
-	"github.com/nicholas-fedor/gofi/internal/sources/search"
-	"github.com/nicholas-fedor/gofi/internal/sources/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -90,7 +90,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 
 	if vw.search.Showing() {
 		// The search counts albums, which SoundCloud lists none of.
-		vw.lineup = withCounts(vw.lineup, map[string]int{sources.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
+		vw.lineup = withCounts(vw.lineup, map[string]int{source.LocalKey: menuLocalCount, designtest.ServerKey: menuServerCount})
 		markSoundCloudSearch(vw)
 	}
 
@@ -252,7 +252,7 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 	})
 
 	teardrop := media.Results{Tracks: []media.Track{{
-		Source: sources.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
+		Source: source.LocalKey, Ref: "/music/teardrop.flac", Title: "Teardrop", Artist: "Massive Attack", Album: "Mezzanine",
 		Duration: designtest.MinSec(5, 29),
 	}}}
 
@@ -260,7 +260,7 @@ func soundcloudSearchState(t *testing.T, rows int) *searchview.State {
 		members: members, query: "teardrop", rows: rows, gone: boardAvailability,
 		asker: designtest.SearchAsker{
 			Answers: map[string]search.Answer{
-				sources.LocalKey:   {Results: teardrop, Took: 18 * time.Millisecond},
+				source.LocalKey:    {Results: teardrop, Took: 18 * time.Millisecond},
 				navidromeKey:       {Err: search.ErrTimedOut, Took: 5 * time.Second},
 				boardSoundCloudKey: {Results: soundcloudResults(), Took: 1400 * time.Millisecond},
 			},

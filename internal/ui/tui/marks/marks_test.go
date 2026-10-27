@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -22,10 +22,10 @@ func TestMarks(t *testing.T) {
 
 	marks := New()
 
-	album := media.Album{Source: sources.LocalKey, Ref: "al", Title: "Mezzanine"}
-	artist := media.Artist{Source: sources.LocalKey, Ref: "Massive Attack", Name: "Massive Attack"}
-	track := media.Track{Source: sources.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
-	stream := playback.Item{Source: sources.RadioKey, Ref: "https://groove.example/stream", Title: "Groove Salad"}
+	album := media.Album{Source: source.LocalKey, Ref: "al", Title: "Mezzanine"}
+	artist := media.Artist{Source: source.LocalKey, Ref: "Massive Attack", Name: "Massive Attack"}
+	track := media.Track{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	stream := playback.Item{Source: source.RadioKey, Ref: "https://groove.example/stream", Title: "Groove Salad"}
 
 	assert.False(t, marks.Album(&album))
 	assert.False(t, marks.Is(favorites.AlbumKey(&album)))
@@ -45,7 +45,7 @@ func TestMarks(t *testing.T) {
 	assert.False(t, marks.Track(&track))
 
 	assert.Equal(t, favorites.Key{
-		Source: sources.RadioKey, Ref: "https://groove.example/stream", Kind: favorites.KindStation,
+		Source: source.RadioKey, Ref: "https://groove.example/stream", Kind: favorites.KindStation,
 	}, Stream("https://groove.example/stream"))
 }
 
@@ -55,7 +55,7 @@ func TestPlaying(t *testing.T) {
 	t.Parallel()
 
 	marks := New()
-	item := playback.Item{Source: sources.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
+	item := playback.Item{Source: source.LocalKey, Ref: "/music/Angel.flac", Title: "Angel"}
 	st := playback.State{Queue: []playback.Entry{{Item: item, ID: 1}}, Current: 1}
 
 	assert.Empty(t, marks.Playing(&playback.State{}))

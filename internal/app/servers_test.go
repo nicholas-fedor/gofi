@@ -16,15 +16,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/sources"
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
-	"github.com/nicholas-fedor/gofi/internal/sources/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/sources/plex"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // recorder collects registered sources by key.
-type recorder map[string]sources.Source
+type recorder map[string]source.Source
 
 // counter is an HTTP transport that counts the requests it is asked to send, and sends none.
 type counter struct {
@@ -37,7 +37,7 @@ type counter struct {
 // Parameters:
 //   - name: the key.
 //   - src: the source.
-func (r recorder) Register(name string, src sources.Source) {
+func (r recorder) Register(name string, src source.Source) {
 	r[name] = src
 }
 

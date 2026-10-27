@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -326,7 +326,7 @@ func TestRadioObserve(t *testing.T) {
 	assert.Equal(t, start.Add(3*time.Minute), s.since, "the same title on another entry restarts the age")
 
 	st.Queue[0].Item = playback.Item{
-		Source: sources.LocalKey, Ref: "/music/a.flac", Title: "A", Artist: "", Album: "", Year: 0, Duration: 0,
+		Source: source.LocalKey, Ref: "/music/a.flac", Title: "A", Artist: "", Album: "", Year: 0, Duration: 0,
 	}
 	s.Observe(&st)
 	assert.False(t, s.streaming, "a local track is not a station")

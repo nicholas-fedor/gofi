@@ -6,7 +6,7 @@ package ipc
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/sources/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // SourcePicker puts the sources of the instance in search or leaves them out.

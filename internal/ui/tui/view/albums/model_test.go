@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/mocks"
@@ -115,12 +115,12 @@ func newState(t *testing.T, files, favs *designtest.AlbumsBrowser) (*State, *fak
 
 	log := zerolog.Nop()
 	lineup := &fakeLineup{ctx: t.Context(), tallies: map[string]int{}, reports: nil, gen: 1}
-	src := &Source{Browser: files, Key: sources.LocalKey, Name: "Local", Sorts: localSorts()}
+	src := &Source{Browser: files, Key: source.LocalKey, Name: "Local", Sorts: localSorts()}
 
-	var liked func(browser sources.Browser, key string) sources.Browser
+	var liked func(browser source.Browser, key string) source.Browser
 
 	if favs != nil {
-		liked = func(sources.Browser, string) sources.Browser { return favs }
+		liked = func(source.Browser, string) source.Browser { return favs }
 	}
 
 	s := New(Deps{

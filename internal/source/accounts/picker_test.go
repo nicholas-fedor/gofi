@@ -1,0 +1,56 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package accounts
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
+
+// TestSearchPicker covers putting the music folders, named local in any case, and a server
+// named by its name in search or leaving them out, each change told with the source's key, and
+// a name no source has, which changes and tells nothing.
+func TestSearchPicker(t *testing.T) {
+	t.Parallel()
+
+	f := newManagerFixture(t)
+	ctx := t.Context()
+
+	var told []string
+
+	picker := NewSearchPicker(f.manager, func(key string, on bool) {
+		state := "out"
+		if on {
+			state = "in"
+		}
+
+		told = append(told, key+" "+state)
+	})
+
+	shown, err := picker.SetInSearch(ctx, "LOCAL", false)
+	require.NoError(t, err)
+	assert.Equal(t, LocalName, shown)
+
+	on, err := f.cfg.Bool(ctx, settings.SearchLocalKey)
+	require.NoError(t, err)
+	assert.False(t, on)
+
+	shown, err = picker.SetInSearch(ctx, "Navidrome", false)
+	require.NoError(t, err)
+	assert.Equal(t, "Navidrome", shown)
+
+	acct, err := Find(ctx, f.db, "Navidrome")
+	require.NoError(t, err)
+	assert.False(t, acct.InSearch)
+
+	_, err = picker.SetInSearch(ctx, "plex", true)
+	require.ErrorIs(t, err, ErrNoAccount)
+
+	assert.Equal(t, []string{source.LocalKey + " out", f.navidrome + " out"}, told)
+}

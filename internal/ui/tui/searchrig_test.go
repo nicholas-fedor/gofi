@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/sources"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -39,7 +39,7 @@ func favSearchRig(t *testing.T) (*listsRig, media.Results) {
 	r := newListsRig(t)
 	found := designtest.SearchResults()
 
-	src, ok := r.m.lineup.byKey(sources.LocalKey)
+	src, ok := r.m.lineup.byKey(source.LocalKey)
 	require.True(t, ok)
 
 	searcher, ok := src.Searcher.(*designtest.Searcher)
@@ -220,7 +220,7 @@ func TestSearchMarksLoad(t *testing.T) {
 	r.favor(t, fav)
 	r.favor(t, favorites.FromArtist(&found.Artists[0]))
 
-	src, ok := r.m.lineup.byKey(sources.LocalKey)
+	src, ok := r.m.lineup.byKey(source.LocalKey)
 	require.True(t, ok)
 
 	searcher, ok := src.Searcher.(*designtest.Searcher)
