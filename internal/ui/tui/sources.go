@@ -8,7 +8,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
@@ -224,7 +224,7 @@ func (s *sourceSet) report(gen uint64, key string, err error) {
 
 	for i := range s.list {
 		if s.list[i].Key == key {
-			s.list[i].Status = accounts.StatusOf(err)
+			s.list[i].Status = source.StatusOf(err)
 
 			return
 		}

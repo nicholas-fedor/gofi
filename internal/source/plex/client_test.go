@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // TestRedirectsKeepTheToken covers the token staying on the server it was meant for: a redirect
@@ -208,6 +207,6 @@ func TestErrorsSignIn(t *testing.T) {
 func TestPlexErrorsStatus(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, accounts.StatusSignIn, accounts.StatusOf(fmt.Errorf("den: %w", ErrSignedOut)))
-	assert.Equal(t, accounts.StatusOffline, accounts.StatusOf(ErrForbidden))
+	assert.Equal(t, source.StatusSignIn, source.StatusOf(fmt.Errorf("den: %w", ErrSignedOut)))
+	assert.Equal(t, source.StatusOffline, source.StatusOf(ErrForbidden))
 }

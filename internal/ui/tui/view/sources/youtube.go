@@ -7,6 +7,7 @@ import (
 	"errors"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -110,7 +111,7 @@ func (s *State) signsIn(src *Source) bool {
 		// A server offers Sign in while it needs signing in again.
 	}
 
-	return src.Status == accounts.StatusSignIn
+	return src.Status == source.StatusSignIn
 }
 
 // readLogins reads how each YouTube account signs in, by key, for the cards. An account whose

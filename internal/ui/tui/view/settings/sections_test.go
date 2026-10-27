@@ -167,19 +167,19 @@ func boardSources() []sourcesview.Source {
 	return []sourcesview.Source{
 		{
 			Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
-			Status: accounts.StatusConnected, InSearch: true, Local: true,
+			Status: source.StatusConnected, InSearch: true, Local: true,
 		},
 		{
 			Searcher: nil, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
-			Host: "", Status: accounts.StatusUnchecked, InSearch: true, Local: false,
+			Host: "", Status: source.StatusUnchecked, InSearch: true, Local: false,
 		},
 		{
 			Searcher: nil, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
-			Host: "", Status: accounts.StatusConnected, InSearch: true, Local: false,
+			Host: "", Status: source.StatusConnected, InSearch: true, Local: false,
 		},
 		{
 			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
-			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "", Status: accounts.StatusSignIn,
+			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "", Status: source.StatusSignIn,
 			InSearch: false, Local: false,
 		},
 	}

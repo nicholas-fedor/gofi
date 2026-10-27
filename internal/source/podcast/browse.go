@@ -13,12 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 var (
 	_ source.Browser  = (*Source)(nil)
-	_ search.Searcher = (*Source)(nil)
+	_ source.Searcher = (*Source)(nil)
 )
 
 // Albums returns one page of the podcasts as albums: the most recently added first, by title, or

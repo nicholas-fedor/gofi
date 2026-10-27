@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
@@ -120,13 +121,13 @@ func soundcloudSource(conn *soundcloud.Connection) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: []media.AlbumSort{media.SortAdded},
 		Key: conn.Acct.Key(), Name: SoundCloudName(conn.Acct.Name), Kind: conn.Acct.Kind, Host: soundcloudHost,
-		Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: true,
+		Status: source.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: true,
 	}
 
 	if conn.Err != nil {
 		down := Unreachable{Err: conn.Err}
 
-		src.Status = accounts.StatusOf(conn.Err)
+		src.Status = source.StatusOf(conn.Err)
 		src.Browser, src.Lists, src.Searcher = down, down, down
 
 		return src

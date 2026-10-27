@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -137,7 +136,7 @@ func designView(t *testing.T, file string) view {
 		require.True(t, ok)
 		settleAlbums(t, vw.albums, cmd)
 
-		vw.lineup[1].status = accounts.StatusOffline
+		vw.lineup[1].status = source.StatusOffline
 	case "notifications-errors-120x36":
 		// The board shows its toasts over the Albums board, with Moon Safari highlighted.
 		vw.albums = localBoardAlbums(t, width, height)
@@ -232,13 +231,13 @@ func sortMenuBoard(t *testing.T, vw *view, board string) bool {
 // and Plex waiting to be signed in to.
 func designMenu() []menuEntry {
 	return []menuEntry{
-		{key: source.LocalKey, name: localName, count: menuLocalCount, status: accounts.StatusConnected, counted: true},
-		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: accounts.StatusUnchecked, counted: false},
+		{key: source.LocalKey, name: localName, count: menuLocalCount, status: source.StatusConnected, counted: true},
+		{key: "jellyfin:1", name: "Jellyfin", count: 0, status: source.StatusUnchecked, counted: false},
 		{
 			key: designtest.ServerKey, name: boardServerName, host: boardServerHost, count: menuServerCount,
-			status: accounts.StatusConnected, counted: true,
+			status: source.StatusConnected, counted: true,
 		},
-		{key: "plex:2", name: "Plex", count: 0, status: accounts.StatusSignIn, counted: false},
+		{key: "plex:2", name: "Plex", count: 0, status: source.StatusSignIn, counted: false},
 	}
 }
 

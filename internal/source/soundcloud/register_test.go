@@ -70,7 +70,7 @@ func TestRegister(t *testing.T) {
 	down := Register(ctx, db, source.NewRegistry(), nil, fake.Client(), "", &log)
 	require.Len(t, down, 1)
 	assert.Nil(t, down[0].Source)
-	assert.Equal(t, accounts.StatusSignIn, accounts.StatusOf(down[0].Err))
+	assert.Equal(t, source.StatusSignIn, source.StatusOf(down[0].Err))
 }
 
 // TestRegisterListFails covers a database whose accounts cannot be listed, which registers

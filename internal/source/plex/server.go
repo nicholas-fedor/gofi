@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // server is a Plex Media Server. When the server refuses its token, it asks plex.tv for the
@@ -89,7 +88,7 @@ var (
 	_ accounts.Opener        = Open
 	_ source.Server          = (*server)(nil)
 	_ Connector              = (*server)(nil)
-	_ search.Searcher        = (*server)(nil)
+	_ source.Searcher        = (*server)(nil)
 	_ source.ArtistBrowser   = (*server)(nil)
 	_ source.TrackBrowser    = (*server)(nil)
 	_ source.PlaylistBrowser = (*server)(nil)

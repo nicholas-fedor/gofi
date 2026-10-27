@@ -15,10 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
-	searchmocks "github.com/nicholas-fedor/gofi/internal/source/search/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -91,9 +89,9 @@ func lineup(t *testing.T, n int) []roster.Source {
 	list := make([]roster.Source, 0, n)
 	for i := range n {
 		list = append(list, roster.Source{
-			Browser: sourcemocks.NewMockBrowser(t), Searcher: searchmocks.NewMockSearcher(t), Err: nil,
+			Browser: sourcemocks.NewMockBrowser(t), Searcher: sourcemocks.NewMockSearcher(t), Err: nil,
 			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic",
-			Status: accounts.StatusUnchecked, InSearch: true,
+			Status: source.StatusUnchecked, InSearch: true,
 		})
 	}
 
@@ -126,7 +124,7 @@ func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockCo
 
 		srcs = append(srcs, roster.Source{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
-			Status: accounts.StatusUnchecked, InSearch: true,
+			Status: source.StatusUnchecked, InSearch: true,
 		})
 	}
 

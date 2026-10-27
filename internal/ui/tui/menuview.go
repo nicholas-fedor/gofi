@@ -4,7 +4,7 @@
 package tui
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -45,18 +45,18 @@ const (
 //   - cv: the canvas to draw on.
 //   - panel: the panel the menu hangs in, including its border.
 //   - picker: the column of the source picker in the panel's top border.
-//   - source: the menu, with its entries and cursor.
+//   - sources: the menu, with its entries and cursor.
 //   - pal: the styles to draw with.
-func drawSourceMenu(cv *canvas.Canvas, panel *layout.Rect, picker int, source *sourceMenu, pal *style.Palette) {
-	rows := make([]menu.Row, 0, len(source.entries))
-	for i := range source.entries {
-		rows = append(rows, menuRowOf(&source.entries[i], pal))
+func drawSourceMenu(cv *canvas.Canvas, panel *layout.Rect, picker int, sources *sourceMenu, pal *style.Palette) {
+	rows := make([]menu.Row, 0, len(sources.entries))
+	for i := range sources.entries {
+		rows = append(rows, menuRowOf(&sources.entries[i], pal))
 	}
 
 	geometry := menu.Layout{
 		BoxTag: menuBoxZone{}, ItemTag: menuItem,
-		Rows: rows, Cursor: source.cursor, Inset: menuNameInset, Chrome: menuChrome, End: 0, LabelCells: menuCountCells,
-		Rule: 0,
+		Rows: rows, Cursor: sources.cursor, Inset: menuNameInset, Chrome: menuChrome, End: 0,
+		LabelCells: menuCountCells, Rule: 0,
 	}
 
 	menu.Draw(cv, panel, picker, &geometry, pal)
@@ -151,13 +151,13 @@ func menuLabel(entry *menuEntry, look *statusLook) (string, theme.Token) {
 //
 // Returns:
 //   - statusLook: the mark, the word and their color.
-func lookOf(status accounts.Status) statusLook {
+func lookOf(status source.Status) statusLook {
 	switch status {
-	case accounts.StatusConnected:
+	case source.StatusConnected:
 		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.Success}
-	case accounts.StatusSignIn:
+	case source.StatusSignIn:
 		return statusLook{mark: style.GlyphSignIn, word: sourcesview.SignInCopy, tone: theme.Warning}
-	case accounts.StatusOffline:
+	case source.StatusOffline:
 		return statusLook{mark: style.GlyphFailed, word: sourcesview.OfflineCopy, tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot.

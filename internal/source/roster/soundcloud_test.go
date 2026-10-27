@@ -55,7 +55,7 @@ func TestSoundCloudSource(t *testing.T) {
 	assert.Equal(t, added.Key(), src.Key)
 	assert.True(t, src.PlaylistsOnly)
 	assert.Equal(t, soundcloudHost, src.Host)
-	assert.Equal(t, accounts.StatusUnchecked, src.Status)
+	assert.Equal(t, source.StatusUnchecked, src.Status)
 	assert.Equal(t, []media.AlbumSort{media.SortAdded}, src.Sorts)
 
 	page, err := src.Lists.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
@@ -64,7 +64,7 @@ func TestSoundCloudSource(t *testing.T) {
 
 	refused := fmt.Errorf("connect soundcloud: %w", source.ErrSignIn)
 	down := soundcloudSource(&soundcloud.Connection{Source: nil, Err: refused, Acct: added})
-	assert.Equal(t, accounts.StatusSignIn, down.Status)
+	assert.Equal(t, source.StatusSignIn, down.Status)
 	require.ErrorIs(t, down.Err, source.ErrSignIn)
 	assert.Nil(t, down.Art)
 

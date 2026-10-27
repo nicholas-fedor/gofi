@@ -6,8 +6,6 @@ package roster
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
 // Source is one source the TUI browses and searches: the local files, one server or YouTube
@@ -23,7 +21,7 @@ type Source struct {
 	Lists source.PlaylistBrowser
 	// Searcher answers the source's searches. A server that could not be connected gets a
 	// searcher whose every call fails with Err.
-	Searcher search.Searcher
+	Searcher source.Searcher
 	// Art fetches the covers of the source's albums: the local files' catalog, or the server
 	// itself rather than its cached browser. A server that could not be connected has none, so
 	// its albums show the art placeholder.
@@ -44,7 +42,7 @@ type Source struct {
 	// names none lists in [media.SortAdded] only.
 	Sorts []media.AlbumSort
 	// Status is what the sidebar says about the source.
-	Status accounts.Status
+	Status source.Status
 	// InSearch reports whether a search of every source asks this one.
 	InSearch bool
 	// PlaylistsOnly reports whether the source keeps playlists alone, as YouTube and gofi's own

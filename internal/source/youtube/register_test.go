@@ -64,7 +64,7 @@ func TestRegisterWithoutYtdlp(t *testing.T) {
 	assert.Nil(t, links.current())
 	assert.Nil(t, conns[0].Source)
 	require.ErrorIs(t, conns[0].Err, ytdlp.ErrNoYtdlp)
-	assert.Equal(t, accounts.StatusOffline, accounts.StatusOf(conns[0].Err))
+	assert.Equal(t, source.StatusOffline, source.StatusOf(conns[0].Err))
 	assert.Contains(t, logged.String(), "YouTube is off")
 
 	_, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: conns[0].Acct.Key(), Ref: "dQw4w9WgXcQ"})
@@ -184,7 +184,7 @@ func TestRegisterGoogleSignIn(t *testing.T) {
 			}, &log)
 			require.Len(t, conns, 1)
 			require.ErrorIs(t, conns[0].Err, tt.want)
-			assert.Equal(t, accounts.StatusSignIn, accounts.StatusOf(conns[0].Err))
+			assert.Equal(t, source.StatusSignIn, source.StatusOf(conns[0].Err))
 			assert.Nil(t, links.current())
 			assert.False(t, holds(t, registry, added.Key()))
 		})

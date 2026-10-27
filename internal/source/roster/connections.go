@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/cache"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -50,7 +49,7 @@ const localName = "Local"
 var (
 	_ source.Browser         = Unreachable{Err: nil}
 	_ source.PlaylistBrowser = Unreachable{Err: nil}
-	_ search.Searcher        = Unreachable{Err: nil}
+	_ source.Searcher        = Unreachable{Err: nil}
 )
 
 // AlbumTracks fails with the reason the server could not be connected.
@@ -190,7 +189,7 @@ func Local(db *store.Store, inSearch bool) Source {
 	return Source{
 		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Err: nil, Sorts: local.AlbumSorts(),
 		Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
-		Status: accounts.StatusConnected, InSearch: inSearch,
+		Status: source.StatusConnected, InSearch: inSearch,
 		PlaylistsOnly: false,
 	}
 }
@@ -210,13 +209,13 @@ func Server(conn *accounts.Connection) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: media.AlbumSorts(),
 		Key: conn.Acct.Key(), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
-		Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
+		Status: source.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
 	}
 
 	if conn.Err != nil {
 		down := Unreachable{Err: conn.Err}
 
-		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, accounts.StatusOf(conn.Err)
+		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, source.StatusOf(conn.Err)
 
 		return src
 	}

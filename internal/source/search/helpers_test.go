@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // fakeSource is a scripted source that records the search it is given.
@@ -56,7 +57,7 @@ var (
 	errReplaced = errors.New("query replaced")
 )
 
-var _ Searcher = (*fakeSource)(nil)
+var _ source.Searcher = (*fakeSource)(nil)
 
 // Search records the search and answers it with the scripted reply.
 //

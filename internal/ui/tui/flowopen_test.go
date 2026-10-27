@@ -33,9 +33,9 @@ func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) 
 	rig.model.opts.Jellyfin, rig.model.opts.Plex = jellyfinAdder, plexLinker
 
 	for _, src := range []roster.Source{
-		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusSignIn},
-		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: accounts.StatusSignIn},
-		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: accounts.StatusSignIn},
+		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn},
+		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusSignIn},
+		{Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic, Status: source.StatusSignIn},
 	} {
 		rig.model.lineup.add(src)
 	}
@@ -117,7 +117,7 @@ func TestRelinkedServer(t *testing.T) {
 
 	src, ok := rig.model.lineup.byKey(designtest.PlexKey)
 	require.True(t, ok)
-	assert.Equal(t, accounts.StatusOffline, src.Status, "the new connection replaces the old one")
+	assert.Equal(t, source.StatusOffline, src.Status, "the new connection replaces the old one")
 
 	active, _ := rig.model.lineup.active()
 	assert.Equal(t, designtest.PlexKey, active.Key)

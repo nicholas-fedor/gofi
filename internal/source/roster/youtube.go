@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
@@ -220,14 +221,14 @@ func youtubeSource(conn *youtube.Connection) Source {
 	src := Source{
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err,
 		Sorts: []media.AlbumSort{media.SortAdded}, Key: conn.Acct.Key(), Name: youtubeName(conn.Acct.Name),
-		Kind: conn.Acct.Kind, Host: youtubeHost, Status: accounts.StatusUnchecked, InSearch: conn.Acct.InSearch,
+		Kind: conn.Acct.Kind, Host: youtubeHost, Status: source.StatusUnchecked, InSearch: conn.Acct.InSearch,
 		PlaylistsOnly: true,
 	}
 
 	if conn.Err != nil {
 		down := Unreachable{Err: conn.Err}
 
-		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, accounts.StatusOf(conn.Err)
+		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, source.StatusOf(conn.Err)
 
 		return src
 	}

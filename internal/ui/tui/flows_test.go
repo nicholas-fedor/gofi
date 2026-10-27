@@ -51,11 +51,11 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 	srcs := []roster.Source{
 		{
 			Browser: listingBrowser(source.LocalKey, 0, 0), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,
-			Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+			Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: listingBrowser("zed:9", 0, 0), Searcher: nil, Err: nil, Key: "zed:9", Name: "Zed",
-			Kind: accounts.KindSubsonic, Status: accounts.StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Status: source.StatusConnected, InSearch: true,
 		},
 	}
 

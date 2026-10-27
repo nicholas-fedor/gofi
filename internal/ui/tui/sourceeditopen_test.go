@@ -44,9 +44,9 @@ func editRig(t *testing.T) *flowRig {
 	rig.model.opts.YouTube = newFakeYouTube(t)
 
 	for _, src := range []roster.Source{
-		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: accounts.StatusConnected},
-		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusConnected},
-		{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: accounts.StatusConnected},
+		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusConnected},
+		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusConnected},
+		{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected},
 	} {
 		rig.model.lineup.add(src)
 	}

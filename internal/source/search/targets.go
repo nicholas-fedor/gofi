@@ -3,12 +3,16 @@
 
 package search
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/source"
+)
 
 // Participant is a source a search can ask.
 type Participant struct {
 	// Searcher answers the source's searches.
-	Searcher Searcher
+	Searcher source.Searcher
 	// Key is the key the source is registered under in a [source.Registry], such as "local" or
 	// "navidrome:3".
 	Key string

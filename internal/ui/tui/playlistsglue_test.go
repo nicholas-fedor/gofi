@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -222,7 +221,7 @@ func TestOwnSource(t *testing.T) {
 	assert.True(t, src.PlaylistsOnly)
 	assert.Nil(t, src.Browser)
 	assert.NotNil(t, src.Lists)
-	assert.Equal(t, accounts.StatusConnected, src.Status)
+	assert.Equal(t, source.StatusConnected, src.Status)
 	assert.Equal(t, lib, ownLibrary(&modelOptions{Playlists: lib}))
 }
 
@@ -241,7 +240,7 @@ func TestPlaylistsSourceSet(t *testing.T) {
 	assert.Equal(t, want, gen)
 
 	lineup.Report(gen, "subsonic:1", context.DeadlineExceeded)
-	assert.Equal(t, accounts.StatusOffline, set.list[0].Status)
+	assert.Equal(t, source.StatusOffline, set.list[0].Status)
 
 	lineup.Tallied("subsonic:1", 11)
 

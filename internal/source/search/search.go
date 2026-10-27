@@ -11,25 +11,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
-
-// Searcher finds the artists, albums and tracks of one source that match a query. It stays
-// apart from [source.Browser], so a source can be browsed before it can be searched.
-type Searcher interface {
-	// Search returns up to limit matches of each kind for query, in the source's own order of
-	// relevance. Each match carries the source's key. It stops and returns an error once ctx is
-	// done, and its refs and errors never carry credentials.
-	//
-	// Parameters:
-	//   - ctx: bounds the requests.
-	//   - query: the words to match, as the user typed them.
-	//   - limit: the most artists, the most albums and the most tracks to return.
-	//
-	// Returns:
-	//   - media.Results: the matches by kind.
-	//   - error: the failure to search.
-	Search(ctx context.Context, query string, limit int) (media.Results, error)
-}
 
 // Answer is one source's reply to a search.
 type Answer struct {
@@ -68,7 +51,7 @@ var ErrTimedOut = errors.New("search timed out")
 //
 // Returns:
 //   - Answer: the matches or the failure, and how long the source took.
-func Ask(ctx context.Context, src Searcher, query string, limit int, timeout time.Duration) Answer {
+func Ask(ctx context.Context, src source.Searcher, query string, limit int, timeout time.Duration) Answer {
 	if strings.TrimSpace(query) == "" || limit <= 0 {
 		return Answer{Err: nil, Results: media.Results{}, Took: 0}
 	}

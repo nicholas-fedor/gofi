@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
@@ -78,7 +79,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 	src, ok := rig.model.lineup.byKey(boardYouTubeKey)
 	require.True(t, ok, "the source joined the sources")
 	assert.Equal(t, youtube.Name, src.Name)
-	assert.Equal(t, accounts.StatusConnected, src.Status, "the test answered")
+	assert.Equal(t, source.StatusConnected, src.Status, "the test answered")
 	assert.Equal(t, 1, tested.Tests)
 	assert.Equal(t, "probe\nanonymous", adder.Called())
 }
@@ -92,14 +93,14 @@ func TestYouTubeSignInFlow(t *testing.T) {
 	rig, adder := youtubeRig(t)
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
 	old := roster.Source{
-		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: accounts.StatusConnected, InSearch: true,
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
 		Searcher: &designtest.TestedServer{Err: nil, Tests: 0},
 	}
 	rig.model.lineup.add(old)
 
 	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = roster.Source{
-		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: accounts.StatusUnchecked,
+		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
 		InSearch: true, Searcher: renewed,
 	}
 

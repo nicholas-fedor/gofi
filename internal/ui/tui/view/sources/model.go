@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
@@ -22,7 +22,7 @@ type Source struct {
 	// Searcher answers the source's searches. The card's test asks it to describe the server, or
 	// to summarize a SoundCloud account. A server that could not be connected gets a searcher
 	// whose every call fails with Err.
-	Searcher search.Searcher
+	Searcher source.Searcher
 	// Err is why the server could not be connected, or nil.
 	Err error
 	// Key is the key the source is registered under, such as "local" or "navidrome:3".
@@ -35,7 +35,7 @@ type Source struct {
 	// youtube.com.
 	Host string
 	// Status is what the source's last call said about it.
-	Status accounts.Status
+	Status source.Status
 	// InSearch reports whether a search of every source asks this one.
 	InSearch bool
 	// Local reports whether the source is the local files, which have no server to test and

@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -85,11 +84,11 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 		Sources: []roster.Source{
 			{
 				Browser: files, Sorts: local.AlbumSorts(), Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
-				Status: accounts.StatusConnected, InSearch: true,
+				Status: source.StatusConnected, InSearch: true,
 			},
 			{
 				Browser: server, Sorts: media.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
-				Status: accounts.StatusUnchecked, InSearch: true,
+				Status: source.StatusUnchecked, InSearch: true,
 			},
 		},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),

@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -120,7 +120,7 @@ func TestSidebarFit(t *testing.T) {
 
 	for i := range 12 {
 		vw.lineup = append(vw.lineup, menuEntry{
-			key: "s" + strconv.Itoa(i), name: "server " + strconv.Itoa(i), count: 0, status: accounts.StatusUnchecked,
+			key: "s" + strconv.Itoa(i), name: "server " + strconv.Itoa(i), count: 0, status: source.StatusUnchecked,
 			counted: false,
 		})
 	}

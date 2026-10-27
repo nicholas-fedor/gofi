@@ -41,7 +41,7 @@ type listed struct {
 	// kind is the source's kind.
 	kind string
 	// status is the source's status.
-	status accounts.Status
+	status source.Status
 	// inSearch is whether a search of every source asks the source.
 	inSearch bool
 }
@@ -97,7 +97,7 @@ func TestConnectSources(t *testing.T) {
 	unknown := fmt.Errorf("connect attic: %w", accounts.ErrUnknownKind)
 
 	// localListed is the local files in search, as the sidebar shows them.
-	localListed := listed{err: nil, key: "local", name: "Local", kind: "local", status: accounts.StatusConnected, inSearch: true}
+	localListed := listed{err: nil, key: "local", name: "Local", kind: "local", status: source.StatusConnected, inSearch: true}
 
 	// localOut is the local files out of search, as the sidebar shows them.
 	localOut := localListed
@@ -140,10 +140,10 @@ func TestConnectSources(t *testing.T) {
 			},
 			want: []listed{
 				localListed,
-				{err: nil, key: "jellyfin:2", name: "Alpha", kind: "jellyfin", status: accounts.StatusUnchecked, inSearch: true},
-				{err: nil, key: "plex:4", name: "Parlor", kind: "plex", status: accounts.StatusUnchecked, inSearch: false},
-				{err: nil, key: "subsonic:3", name: "parlor", kind: "subsonic", status: accounts.StatusUnchecked, inSearch: true},
-				{err: nil, key: "subsonic:1", name: "zeta", kind: "subsonic", status: accounts.StatusUnchecked, inSearch: true},
+				{err: nil, key: "jellyfin:2", name: "Alpha", kind: "jellyfin", status: source.StatusUnchecked, inSearch: true},
+				{err: nil, key: "plex:4", name: "Parlor", kind: "plex", status: source.StatusUnchecked, inSearch: false},
+				{err: nil, key: "subsonic:3", name: "parlor", kind: "subsonic", status: source.StatusUnchecked, inSearch: true},
+				{err: nil, key: "subsonic:1", name: "zeta", kind: "subsonic", status: source.StatusUnchecked, inSearch: true},
 			},
 			searchLocal: true,
 		},
@@ -160,9 +160,9 @@ func TestConnectSources(t *testing.T) {
 			},
 			want: []listed{
 				localOut,
-				{err: unknown, key: "tape:7", name: "attic", kind: "tape", status: accounts.StatusOffline, inSearch: true},
-				{err: nil, key: "subsonic:6", name: "bar", kind: "subsonic", status: accounts.StatusUnchecked, inSearch: false},
-				{err: signedOut, key: "plex:5", name: "den", kind: "plex", status: accounts.StatusSignIn, inSearch: false},
+				{err: unknown, key: "tape:7", name: "attic", kind: "tape", status: source.StatusOffline, inSearch: true},
+				{err: nil, key: "subsonic:6", name: "bar", kind: "subsonic", status: source.StatusUnchecked, inSearch: false},
+				{err: signedOut, key: "plex:5", name: "den", kind: "plex", status: source.StatusSignIn, inSearch: false},
 			},
 			searchLocal: false,
 		},
@@ -312,7 +312,7 @@ func TestLocalSource(t *testing.T) {
 	src := Local(db, true)
 
 	assert.Equal(t, listed{
-		err: nil, key: "local", name: "Local", kind: "local", status: accounts.StatusConnected, inSearch: true,
+		err: nil, key: "local", name: "Local", kind: "local", status: source.StatusConnected, inSearch: true,
 	}, shown([]Source{src})[0])
 	assert.False(t, Local(db, false).InSearch)
 	assert.IsType(t, &local.Catalog{}, src.Browser)
@@ -342,7 +342,7 @@ func TestServerSource(t *testing.T) {
 
 		require.NoError(t, src.Err)
 		assert.Equal(t, "music.home.lan", src.Host)
-		assert.Equal(t, accounts.StatusUnchecked, src.Status)
+		assert.Equal(t, source.StatusUnchecked, src.Status)
 		assert.True(t, src.InSearch)
 		assert.IsType(t, &cache.Browser{}, src.Browser)
 		assert.Same(t, conn.Server, src.Searcher)
@@ -360,7 +360,7 @@ func TestServerSource(t *testing.T) {
 
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, "192.168.1.10", src.Host)
-		assert.Equal(t, accounts.StatusSignIn, src.Status)
+		assert.Equal(t, source.StatusSignIn, src.Status)
 		assert.False(t, src.InSearch)
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
 		assert.Equal(t, media.AlbumSorts(), src.Sorts)

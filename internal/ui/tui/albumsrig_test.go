@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -69,7 +68,7 @@ func TestResizeLoadsFirstPage(t *testing.T) {
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, accounts.StatusConnected, src.Status)
+	assert.Equal(t, source.StatusConnected, src.Status)
 
 	_, cmd = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	assert.Nil(t, cmd, "the loaded page covers the larger window")
@@ -150,7 +149,7 @@ func TestLoadFailure(t *testing.T) {
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, accounts.StatusOffline, src.Status)
+	assert.Equal(t, source.StatusOffline, src.Status)
 	assert.Contains(t, m.View().Content, "load failed")
 
 	pressAndLoad(t, m, keyRune('j'))

@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
@@ -213,9 +212,9 @@ func TestMenuLiveUpdates(t *testing.T) {
 		press(t, m, ctrlKey('s'))
 
 		want := []menuEntry{
-			{key: "local", name: localName, count: 40, status: accounts.StatusConnected, counted: true},
-			{key: "server:1", name: "server 1", count: 0, status: accounts.StatusSignIn, counted: false},
-			{key: "server:2", name: "server 2", count: 0, status: accounts.StatusUnchecked, counted: false},
+			{key: "local", name: localName, count: 40, status: source.StatusConnected, counted: true},
+			{key: "server:1", name: "server 1", count: 0, status: source.StatusSignIn, counted: false},
+			{key: "server:2", name: "server 2", count: 0, status: source.StatusUnchecked, counted: false},
 		}
 
 		assert.Equal(t, want, m.view.menu.entries)
@@ -224,14 +223,14 @@ func TestMenuLiveUpdates(t *testing.T) {
 		browsers[1].err = fmt.Errorf("albums: %w", errRefused)
 		drain(t, m, m.refreshSource())
 
-		want[1].status = accounts.StatusOffline
+		want[1].status = source.StatusOffline
 		assert.Equal(t, want, m.view.menu.entries, "a later outcome shows while the menu is open")
 		assert.Contains(t, plainFrame(m), "× server 1  offline")
 
 		browsers[1].err = nil
 		drain(t, m, m.refreshSource())
 
-		want[1].status, want[1].count, want[1].counted = accounts.StatusConnected, 30, true
+		want[1].status, want[1].count, want[1].counted = source.StatusConnected, 30, true
 		assert.Equal(t, want, m.view.menu.entries)
 		assert.Contains(t, plainFrame(m), "● server 1     30", "a count takes the cells of 1,046")
 	})
@@ -243,7 +242,7 @@ func TestMenuEntries(t *testing.T) {
 	t.Parallel()
 
 	list := lineup(t, 3)
-	list[1].Status = accounts.StatusOffline
+	list[1].Status = source.StatusOffline
 	list[2].Host = "music.home.lan"
 
 	set := newSourceSet(t.Context(), list)
@@ -251,9 +250,9 @@ func TestMenuEntries(t *testing.T) {
 	set.tallied("s2", kindAlbums, 0)
 
 	assert.Equal(t, []menuEntry{
-		{key: "s0", name: "source 0", host: "", count: 1046, status: accounts.StatusUnchecked, counted: true},
-		{key: "s1", name: "source 1", host: "", count: 0, status: accounts.StatusOffline, counted: false},
-		{key: "s2", name: "source 2", host: "music.home.lan", count: 0, status: accounts.StatusUnchecked, counted: true},
+		{key: "s0", name: "source 0", host: "", count: 1046, status: source.StatusUnchecked, counted: true},
+		{key: "s1", name: "source 1", host: "", count: 0, status: source.StatusOffline, counted: false},
+		{key: "s2", name: "source 2", host: "music.home.lan", count: 0, status: source.StatusUnchecked, counted: true},
 	}, menuEntries(set, kindAlbums))
 
 	assert.Empty(t, menuEntries(newSourceSet(t.Context(), nil), kindAlbums))

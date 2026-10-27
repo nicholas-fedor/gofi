@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -44,7 +43,7 @@ type boardSource struct {
 }
 
 // The fake stands in for a connected server's searcher.
-var _ search.Searcher = (*designtest.TestedServer)(nil)
+var _ source.Searcher = (*designtest.TestedServer)(nil)
 
 // show puts the board's Sources view on the Sources tab of vw, with the sidebar listing its
 // sources.
@@ -90,20 +89,20 @@ func boardLineup(server *designtest.TestedServer) []roster.Source {
 	return []roster.Source{
 		{
 			Browser: nil, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
-			Status: accounts.StatusConnected, InSearch: true,
+			Status: source.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: nil, Searcher: server, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin",
-			Kind: accounts.KindJellyfin, Status: accounts.StatusConnected, InSearch: true,
+			Kind: accounts.KindJellyfin, Status: source.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: nil, Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName,
-			Kind: accounts.KindSubsonic, Status: accounts.StatusConnected, InSearch: true,
+			Kind: accounts.KindSubsonic, Status: source.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: roster.Unreachable{Err: nil}, Searcher: roster.Unreachable{Err: nil},
 			Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
-			Name: "Plex", Kind: accounts.KindPlex, Status: accounts.StatusSignIn, InSearch: false,
+			Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn, InSearch: false,
 		},
 	}
 }
@@ -159,7 +158,7 @@ func youtubeBoardSource(acct accounts.Account) boardSource {
 	return boardSource{
 		src: roster.Source{
 			Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardYouTubeKey,
-			Name: youtube.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: accounts.StatusConnected, InSearch: true,
+			Name: youtube.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,
 		},
 		acct: acct,

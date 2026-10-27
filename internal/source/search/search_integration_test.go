@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
@@ -40,7 +41,7 @@ type reply struct {
 	at time.Duration
 }
 
-var _ search.Searcher = (*timedSource)(nil)
+var _ source.Searcher = (*timedSource)(nil)
 
 // TestSearchEverySource covers a search of every source as the TUI runs it. Targets picks the
 // sources in search, and one Ask per source runs at once. The answer of a quick source arrives

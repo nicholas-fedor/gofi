@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
@@ -228,7 +228,7 @@ func TestSoundCloudOutcomes(t *testing.T) {
 	rig.model.lineup.add(boardSoundCloudSource())
 
 	relinked := boardSoundCloudSource()
-	relinked.Status = accounts.StatusUnchecked
+	relinked.Status = source.StatusUnchecked
 	rig.send(t, soundclouddialog.AddedMsg[roster.Source]{Err: nil, Owner: nil, Source: relinked, Gen: 0, Relinked: true})
 
 	_, ok := rig.model.lineup.byKey(boardSoundCloudKey)

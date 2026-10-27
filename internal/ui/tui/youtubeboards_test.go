@@ -9,7 +9,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -84,7 +83,7 @@ func youtubeBoard(t *testing.T, vw *view, board string) bool {
 // listed them, as Navidrome's 11 and YouTube's 14 are. The local files keep no playlists.
 func playlistsLineup() []menuEntry {
 	lineup := append(designMenu(), menuEntry{
-		key: boardYouTubeKey, name: youtube.Name, count: 0, status: accounts.StatusConnected, counted: false,
+		key: boardYouTubeKey, name: youtube.Name, count: 0, status: source.StatusConnected, counted: false,
 	})
 
 	return withCounts(lineup, map[string]int{designtest.ServerKey: boardServerPlaylists, boardYouTubeKey: boardPlaylistCount})
@@ -96,7 +95,7 @@ func playlistsLineup() []menuEntry {
 func boardPlaylistMenu() []menuEntry {
 	lineup := playlistsLineup()
 	menu := make([]menuEntry, 0, len(lineup))
-	menu = append(menu, menuEntry{key: source.PlaylistsKey, name: ownName, count: 0, status: accounts.StatusConnected, counted: false})
+	menu = append(menu, menuEntry{key: source.PlaylistsKey, name: ownName, count: 0, status: source.StatusConnected, counted: false})
 
 	for _, entry := range lineup[1:] {
 		entry.count, entry.counted = 0, false

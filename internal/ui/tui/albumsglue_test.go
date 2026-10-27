@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -45,7 +44,7 @@ func TestAlbumsSourceSet(t *testing.T) {
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, accounts.StatusConnected, src.Status)
+	assert.Equal(t, source.StatusConnected, src.Status)
 
 	count, counted := m.lineup.total(source.LocalKey)
 	assert.True(t, counted)

@@ -41,20 +41,20 @@ func TestCardSources(t *testing.T) {
 
 	server := &designtest.TestedServer{Err: nil, Tests: 0}
 	list := boardLineup(server)
-	list[1].Status = accounts.StatusUnchecked
-	list[2].Status = accounts.StatusOffline
+	list[1].Status = source.StatusUnchecked
+	list[2].Status = source.StatusOffline
 
 	shown := cardSources(newSourceSet(t.Context(), list))
 
 	require.Len(t, shown, 4)
 	assert.Equal(t, sourcesview.Source{
 		Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
-		Host: "", Status: accounts.StatusOffline, InSearch: true, Local: false,
+		Host: "", Status: source.StatusOffline, InSearch: true, Local: false,
 	}, shown[2])
 	assert.True(t, shown[0].Local)
-	assert.Equal(t, accounts.StatusConnected, shown[0].Status)
-	assert.Equal(t, accounts.StatusUnchecked, shown[1].Status)
-	assert.Equal(t, accounts.StatusSignIn, shown[3].Status)
+	assert.Equal(t, source.StatusConnected, shown[0].Status)
+	assert.Equal(t, source.StatusUnchecked, shown[1].Status)
+	assert.Equal(t, source.StatusSignIn, shown[3].Status)
 	require.ErrorIs(t, shown[3].Err, secrets.ErrNotFound)
 }
 
@@ -90,7 +90,7 @@ func TestSourcesSourceSet(t *testing.T) {
 	lineup.Report(designtest.JellyfinKey, fmt.Errorf("log in: %w", source.ErrSignIn))
 
 	jellyfin, _ := set.byKey(designtest.JellyfinKey)
-	assert.Equal(t, accounts.StatusSignIn, jellyfin.Status)
+	assert.Equal(t, source.StatusSignIn, jellyfin.Status)
 
 	require.True(t, set.activate(designtest.PlexKey))
 	assert.True(t, lineup.Drop(designtest.PlexKey), "removing the active source switches it")
@@ -114,15 +114,15 @@ func TestSourcesTestStatus(t *testing.T) {
 		// key is the key of the server.
 		key string
 		// want is the status the outcome gives.
-		want accounts.Status
+		want source.Status
 	}{
-		{name: "connected", err: nil, key: designtest.ServerKey, want: accounts.StatusConnected},
-		{name: "unreachable", err: errUnreachable, key: designtest.ServerKey, want: accounts.StatusOffline},
+		{name: "connected", err: nil, key: designtest.ServerKey, want: source.StatusConnected},
+		{name: "unreachable", err: errUnreachable, key: designtest.ServerKey, want: source.StatusOffline},
 		{
 			name: "refused", err: fmt.Errorf("log in: %w", source.ErrSignIn), key: designtest.JellyfinKey,
-			want: accounts.StatusSignIn,
+			want: source.StatusSignIn,
 		},
-		{name: "not built", err: nil, key: designtest.PlexKey, want: accounts.StatusSignIn},
+		{name: "not built", err: nil, key: designtest.PlexKey, want: source.StatusSignIn},
 	}
 
 	for _, tt := range tests {
@@ -156,10 +156,10 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 		// name names the case.
 		name string
 		// want is the status the answer gives.
-		want accounts.Status
+		want source.Status
 	}{
-		{name: "answers", err: nil, want: accounts.StatusConnected},
-		{name: "unreachable", err: errUnreachable, want: accounts.StatusOffline},
+		{name: "answers", err: nil, want: source.StatusConnected},
+		{name: "unreachable", err: errUnreachable, want: source.StatusOffline},
 	}
 
 	for _, tt := range tests {

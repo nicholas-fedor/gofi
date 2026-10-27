@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Kind narrows a search to one kind of match.
@@ -15,7 +16,7 @@ type Kind int
 // KindSearcher is a [Searcher] that can be asked for one kind of match alone, such as a source
 // whose API counts each kind apart, so a narrowed search asks it for nothing it drops.
 type KindSearcher interface {
-	Searcher
+	source.Searcher
 
 	// SearchKind returns up to limit matches of kind for query, as Search does for every kind,
 	// with the other kinds empty. kind is never [KindAll].
@@ -32,10 +33,10 @@ type KindSearcher interface {
 	SearchKind(ctx context.Context, query string, kind Kind, limit int) (media.Results, error)
 }
 
-// narrowed is a [Searcher] that answers with one kind of match of another searcher.
+// narrowed is a [source.Searcher] that answers with one kind of match of another searcher.
 type narrowed struct {
 	// src is the searcher asked.
-	src Searcher
+	src source.Searcher
 	// kind is the kind of match kept.
 	kind Kind
 }
@@ -56,7 +57,7 @@ const (
 )
 
 // A narrowed searcher answers searches as its source does.
-var _ Searcher = narrowed{src: nil, kind: KindAll}
+var _ source.Searcher = narrowed{src: nil, kind: KindAll}
 
 // Keep returns the matches of the kind in results, with the other kinds empty. [KindAll] keeps
 // every match.
@@ -113,8 +114,10 @@ func (k Kind) String() string {
 //   - kind: the kind of match to keep.
 //
 // Returns:
-//   - Searcher: src itself for [KindAll], or the narrowed searcher.
-func Narrow(src Searcher, kind Kind) Searcher { //nolint:ireturn // The narrowed searcher stands in for src.
+//   - source.Searcher: src itself for [KindAll], or the narrowed searcher.
+//
+//nolint:ireturn // The narrowed searcher stands in for src.
+func Narrow(src source.Searcher, kind Kind) source.Searcher {
 	if kind == KindAll {
 		return src
 	}

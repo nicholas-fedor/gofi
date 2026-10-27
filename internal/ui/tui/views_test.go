@@ -180,11 +180,11 @@ func sourcesModel(t *testing.T) (*Model, *designtest.SourceAdmin) {
 	lineup := []roster.Source{
 		{
 			Browser: listingBrowser(source.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,
-			Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+			Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		},
 		{
 			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: designtest.ServerKey,
-			Name: boardServerName, Kind: accounts.KindSubsonic, Status: accounts.StatusUnchecked, InSearch: true,
+			Name: boardServerName, Kind: accounts.KindSubsonic, Status: source.StatusUnchecked, InSearch: true,
 		},
 	}
 

@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -39,7 +39,7 @@ type menuEntry struct {
 	// view's menu. It is 0 while it is not known.
 	count int
 	// status is what the menu says about the source.
-	status accounts.Status
+	status source.Status
 	// counted reports whether count is known.
 	counted bool
 }

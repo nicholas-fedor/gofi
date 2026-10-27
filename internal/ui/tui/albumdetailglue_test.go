@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
@@ -170,7 +169,7 @@ func TestAlbumDetailReports(t *testing.T) {
 
 	src, ok := m.lineup.active()
 	require.True(t, ok)
-	assert.Equal(t, accounts.StatusOffline, src.Status)
+	assert.Equal(t, source.StatusOffline, src.Status)
 	assert.Contains(t, plainFrame(m), style.GlyphFailed+table.FailedCopy)
 
 	m.view.detail = nil

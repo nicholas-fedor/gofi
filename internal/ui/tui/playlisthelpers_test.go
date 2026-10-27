@@ -125,7 +125,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...roster.Sou
 
 	srcs := append([]roster.Source{{
 		Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: source.LocalKey,
-		Name: localName, Kind: source.LocalKey, Status: accounts.StatusConnected, InSearch: true,
+		Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 	}}, more...)
 
 	ctrl := mocks.NewMockControls(t)
@@ -149,7 +149,7 @@ func youtubeLister(lister *fakePlaylists) roster.Source {
 	return roster.Source{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube,
-		Sorts: []media.AlbumSort{media.SortAdded}, Status: accounts.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
+		Sorts: []media.AlbumSort{media.SortAdded}, Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: true,
 	}
 }
 
@@ -166,7 +166,7 @@ func youtubeLister(lister *fakePlaylists) roster.Source {
 func playlistServer(key, name string, lister *fakePlaylists) roster.Source {
 	return roster.Source{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
-		Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusConnected, InSearch: true,
+		Key: key, Name: name, Kind: "subsonic", Status: source.StatusConnected, InSearch: true,
 	}
 }
 

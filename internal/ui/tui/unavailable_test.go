@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -169,7 +168,7 @@ func TestSearchHeldBack(t *testing.T) {
 	}}
 
 	held := &heldSearcher{Reply: designtest.AnswerWith(0, found, nil)}
-	m.lineup.add(roster.Source{Searcher: held, Key: boardSoundCloudKey, Name: "SoundCloud", Status: accounts.StatusConnected, InSearch: true})
+	m.lineup.add(roster.Source{Searcher: held, Key: boardSoundCloudKey, Name: "SoundCloud", Status: source.StatusConnected, InSearch: true})
 
 	assert.Equal(t, media.PreviewOnly, m.unavailable(boardSoundCloudKey, boardPreviewRef))
 	assert.Equal(t, media.Available, m.unavailable(boardSoundCloudKey, "soundcloud:tracks:1"))

@@ -1,13 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package accounts
+package source
 
 import (
 	"errors"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Status is what the outcome of a source's last call says about it.
@@ -33,14 +32,14 @@ const (
 //
 // Returns:
 //   - Status: [StatusConnected] for nil or a listing the source lacks ([errors.ErrUnsupported]),
-//     [StatusSignIn] for an error that signing in again fixes ([source.ErrSignIn], or a keyring
+//     [StatusSignIn] for an error that signing in again fixes ([ErrSignIn], or a keyring
 //     that cannot be reached, [secrets.ErrUnavailable]), and [StatusOffline] for any other
 //     error.
 func StatusOf(err error) Status {
 	switch {
 	case err == nil:
 		return StatusConnected
-	case errors.Is(err, source.ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
+	case errors.Is(err, ErrSignIn), errors.Is(err, secrets.ErrUnavailable):
 		// A keyring that cannot be reached holds the credentials, so signing in again keeps new
 		// ones where they can be reached.
 		return StatusSignIn

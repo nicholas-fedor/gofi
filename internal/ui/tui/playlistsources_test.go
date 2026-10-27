@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
@@ -64,10 +63,10 @@ func TestPlaylistSourceSet(t *testing.T) {
 	assert.False(t, counted, "a count of playlists is no count of albums")
 
 	set.noted("subsonic:1", errors.New("fake: refused"))
-	assert.Equal(t, accounts.StatusOffline, set.list[2].Status)
+	assert.Equal(t, source.StatusOffline, set.list[2].Status)
 
 	set.noted("subsonic:1", context.Canceled)
-	assert.Equal(t, accounts.StatusOffline, set.list[2].Status, "a canceled call says nothing")
+	assert.Equal(t, source.StatusOffline, set.list[2].Status, "a canceled call says nothing")
 
 	set.refreshKey("subsonic:1")
 	set.refreshKey(boardYouTubeKey)

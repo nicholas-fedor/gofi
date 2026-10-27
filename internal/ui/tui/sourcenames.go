@@ -15,14 +15,14 @@ import (
 //   - key: the source name.
 //
 // Returns:
-//   - Status: [accounts.StatusConnected] for internet radio, whose station plays, so it is reachable,
-//     and [accounts.StatusUnchecked] for any other source.
-func unlistedStatus(key string) accounts.Status {
+//   - Status: [source.StatusConnected] for internet radio, whose station plays, so it is reachable,
+//     and [source.StatusUnchecked] for any other source.
+func unlistedStatus(key string) source.Status {
 	if key == source.RadioKey {
-		return accounts.StatusConnected
+		return source.StatusConnected
 	}
 
-	return accounts.StatusUnchecked
+	return source.StatusUnchecked
 }
 
 // sidebarName names a source as the sidebar lists it, without its host, or by its kind for a

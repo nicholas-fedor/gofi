@@ -14,8 +14,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
-	"github.com/nicholas-fedor/gofi/internal/source/search/mocks"
 )
 
 // Searcher is a scripted source that records the searches it is asked.
@@ -56,7 +56,7 @@ const (
 var ErrHTTP500 = errors.New("HTTP 500")
 
 // The fakes serve the Search view's tests as sources and as the asker.
-var _ search.Searcher = (*Searcher)(nil)
+var _ source.Searcher = (*Searcher)(nil)
 
 // Asked returns the queries and the limits of the searches so far.
 //
@@ -167,7 +167,7 @@ func Hangs(ctx context.Context) (media.Results, error) {
 //
 // Returns:
 //   - []search.Participant: the sources.
-func SearchMembers(local, jellyfin, navidrome, plex search.Searcher) []search.Participant {
+func SearchMembers(local, jellyfin, navidrome, plex source.Searcher) []search.Participant {
 	return []search.Participant{
 		{Searcher: plex, Key: SearchPlexKey, Name: "Plex", InSearch: false},
 		{Searcher: navidrome, Key: SearchNavidromeKey, Name: "Navidrome", InSearch: true},

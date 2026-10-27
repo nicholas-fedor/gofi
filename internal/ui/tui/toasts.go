@@ -6,7 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
 )
 
@@ -20,7 +20,7 @@ import (
 // Returns:
 //   - tea.Cmd: the timers of the warnings, or nil when none was pushed.
 func (m *Model) signInToasts(before []menuEntry) tea.Cmd {
-	was := make(map[string]accounts.Status, len(before))
+	was := make(map[string]source.Status, len(before))
 	for _, entry := range before {
 		was[entry.key] = entry.status
 	}
@@ -29,7 +29,7 @@ func (m *Model) signInToasts(before []menuEntry) tea.Cmd {
 	cmds := make([]tea.Cmd, 0, len(all))
 
 	for i := range all {
-		if all[i].Status != accounts.StatusSignIn || was[all[i].Key] == accounts.StatusSignIn {
+		if all[i].Status != source.StatusSignIn || was[all[i].Key] == source.StatusSignIn {
 			continue
 		}
 

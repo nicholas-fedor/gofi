@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
@@ -89,7 +88,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Sources: []roster.Source{{
 			Browser: files, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Sorts: local.AlbumSorts(),
-			Status: accounts.StatusConnected, InSearch: true,
+			Status: source.StatusConnected, InSearch: true,
 		}},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Mouse: true, Radio: radioOpts,
 	})

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -296,7 +297,7 @@ func (s *State) serverCard(src *Source) card {
 	shown := format.Join(acct.URL, acct.User, s.albums(src.Key), src.SearchWord())
 	button := signin.TestCopy
 
-	if src.Status == accounts.StatusSignIn {
+	if src.Status == source.StatusSignIn {
 		button = signin.SignInCopy
 
 		if src.Kind == accounts.KindPlex {
@@ -329,16 +330,16 @@ func (s *State) statusOf(src *Source) Badge {
 	}
 
 	switch src.Status {
-	case accounts.StatusConnected:
+	case source.StatusConnected:
 		return Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success}
-	case accounts.StatusSignIn:
+	case source.StatusSignIn:
 		word := SignInCopy
 		if src.Kind == accounts.KindPlex {
 			word = NotLinkedCopy
 		}
 
 		return Badge{Mark: style.GlyphSignIn, Word: word, Tone: theme.Warning}
-	case accounts.StatusOffline:
+	case source.StatusOffline:
 		return Badge{Mark: style.GlyphFailed, Word: OfflineCopy, Tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot, as in the sidebar.

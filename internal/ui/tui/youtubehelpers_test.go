@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
@@ -34,7 +34,7 @@ func newFakeYouTube(t *testing.T) *designtest.YouTube[roster.Source] {
 
 	return designtest.NewYouTube(t, roster.Source{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: "youtube", Host: youtubeHost, InSearch: true,
-		Status: accounts.StatusUnchecked,
+		Status: source.StatusUnchecked,
 	})
 }
 

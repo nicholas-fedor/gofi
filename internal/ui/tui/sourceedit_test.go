@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
@@ -74,7 +73,7 @@ func TestSourceSetAdd(t *testing.T) {
 	t.Parallel()
 
 	server := func(key, name string) roster.Source {
-		return roster.Source{Key: key, Name: name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: true}
+		return roster.Source{Key: key, Name: name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: true}
 	}
 
 	set := newSourceSet(t.Context(), []roster.Source{
@@ -116,7 +115,7 @@ func TestSourceSetReplace(t *testing.T) {
 	set.tallied("s1", kindAlbums, 7)
 	require.True(t, set.activate("s1"))
 
-	assert.True(t, set.replace(roster.Source{Key: "s1", Name: "again", Status: accounts.StatusUnchecked}))
+	assert.True(t, set.replace(roster.Source{Key: "s1", Name: "again", Status: source.StatusUnchecked}))
 
 	src, ok := set.byKey("s1")
 	require.True(t, ok)

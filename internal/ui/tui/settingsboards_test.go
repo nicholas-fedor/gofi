@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -214,7 +214,7 @@ func boardSettingsSources(t *testing.T) *sourcesview.State {
 	t.Helper()
 
 	lineup := boardLineup(&designtest.TestedServer{Err: nil, Tests: 0})
-	lineup[1].Status = accounts.StatusUnchecked
+	lineup[1].Status = source.StatusUnchecked
 
 	sources := testSources(t, lineup)
 	sources.Watch(&watch.Status{

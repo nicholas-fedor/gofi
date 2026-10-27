@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -25,10 +24,10 @@ var _ summarizer = (*designtest.SummarizingServer)(nil)
 
 // soundcloudSource returns the SoundCloud source of the SoundCloud card board, connected and in
 // search, whose tests go to searcher.
-func soundcloudSource(searcher search.Searcher) Source {
+func soundcloudSource(searcher source.Searcher) Source {
 	return Source{
 		Searcher: searcher, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloud.Name,
-		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: accounts.StatusConnected, InSearch: true, Local: false,
+		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
 	}
 }
 

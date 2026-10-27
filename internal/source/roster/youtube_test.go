@@ -69,7 +69,7 @@ func TestYouTubeSource(t *testing.T) {
 	assert.Equal(t, []media.AlbumSort{media.SortAdded}, src.Sorts)
 	assert.False(t, src.InSearch)
 	assert.True(t, src.PlaylistsOnly)
-	assert.Equal(t, accounts.StatusUnchecked, src.Status)
+	assert.Equal(t, source.StatusUnchecked, src.Status)
 	require.NoError(t, src.Err)
 	assert.Same(t, yt, src.Browser, "the browser is the source itself, with no cache in front")
 	assert.Same(t, yt, src.Searcher)
@@ -82,7 +82,7 @@ func TestYouTubeSource(t *testing.T) {
 	down := youtubeSources([]youtube.Connection{{Source: nil, Err: missing, Acct: acct}})
 	require.Len(t, down, 1)
 	require.ErrorIs(t, down[0].Err, ytdlp.ErrNoYtdlp)
-	assert.Equal(t, accounts.StatusOffline, down[0].Status)
+	assert.Equal(t, source.StatusOffline, down[0].Status)
 	assert.Equal(t, "YouTube", down[0].Name, "the source named after its kind reads YouTube")
 	assert.Equal(t, accounts.KindYouTube, down[0].Kind)
 	assert.Nil(t, down[0].Art)
@@ -91,7 +91,7 @@ func TestYouTubeSource(t *testing.T) {
 	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
 
 	signIn := youtubeSource(&youtube.Connection{Source: nil, Err: fmt.Errorf("connect yt: %w", source.ErrSignIn), Acct: acct})
-	assert.Equal(t, accounts.StatusSignIn, signIn.Status)
+	assert.Equal(t, source.StatusSignIn, signIn.Status)
 }
 
 // TestYouTubeName covers the source named after its kind in any case reading YouTube, and a name

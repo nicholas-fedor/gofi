@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -260,7 +259,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 		fakes.browsers[entry.key], fakes.searchers[entry.key] = browser, searcher
 		lineup = append(lineup, roster.Source{
 			Browser: browser, Searcher: searcher, Err: nil, Sorts: media.AlbumSorts(), Key: entry.key,
-			Name: entry.name, Kind: "subsonic", Status: accounts.StatusUnchecked, InSearch: entry.inSearch,
+			Name: entry.name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: entry.inSearch,
 		})
 	}
 
@@ -356,7 +355,7 @@ func searched(t *testing.T, m *Model, query string) {
 }
 
 // statusOfSource returns the status of the source with key.
-func statusOfSource(t *testing.T, m *Model, key string) accounts.Status {
+func statusOfSource(t *testing.T, m *Model, key string) source.Status {
 	t.Helper()
 
 	src, ok := m.lineup.byKey(key)

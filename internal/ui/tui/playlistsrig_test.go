@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -163,7 +162,7 @@ func TestPlaylistsEmptyAndFailed(t *testing.T) {
 	m, _ = playlistsModel(t, failing)
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	assert.Contains(t, plainFrame(m), "× load failed · ctrl+r")
-	assert.Equal(t, accounts.StatusOffline, m.lineup.list[1].Status)
+	assert.Equal(t, source.StatusOffline, m.lineup.list[1].Status)
 
 	lister := newFakePlaylists()
 
