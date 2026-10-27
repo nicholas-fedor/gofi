@@ -28,6 +28,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -183,6 +184,13 @@ func TestSecretsNeverLeak(t *testing.T) {
 		}, auth.Fields())
 		require.NoError(t, err)
 
+		// The server connects as gofi connects its sources at startup, without a request, and its
+		// reports then fail against an address that cannot be reached.
+		client := &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}}
+		players := source.NewRegistry()
+		connector := accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: subsonic.Open})
+		require.NoError(t, connector.Enlist(ctx, creds, &acct, players, client).Err)
+
 		lb.Fail(http.StatusServiceUnavailable)
 		fm.Fail(9, 9)
 
@@ -194,10 +202,9 @@ func TestSecretsNeverLeak(t *testing.T) {
 
 		go func() {
 			done <- scrobble.Run(ctx, states, &scrobble.Deps{
-				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log,
-				Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: subsonic.Open}),
+				Store: db, Settings: settings.New(db, settings.Builtin()), Log: &log, Players: players,
 				Secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
-				HTTP:      &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}},
+				HTTP:      client,
 				Endpoints: scrobble.Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()}, Feed: feed,
 			})
 		}()

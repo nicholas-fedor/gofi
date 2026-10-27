@@ -54,7 +54,7 @@ func Enlist(
 		return Connection{Source: nil, Err: err, Acct: *acct}
 	}
 
-	registrar.Register(acct.Key(), source.Player{Open: src, Seek: src, Warm: nil})
+	registrar.Register(acct.Key(), source.Player{Open: src, Seek: src, Warm: nil, Report: nil})
 
 	return Connection{Source: src, Err: nil, Acct: *acct}
 }

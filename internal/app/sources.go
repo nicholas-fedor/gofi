@@ -71,8 +71,8 @@ func registerSources(
 	over := e2eenv.Read()
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
-	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}, Seek: nil, Warm: nil})
-	registry.Register(source.RadioKey, source.Player{Open: radio.NewSource(client), Seek: nil, Warm: nil})
+	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil})
+	registry.Register(source.RadioKey, source.Player{Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil})
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
 	conns, creds := connector.Start(ctx, sess.Store, onTerminal, registry, client, log)

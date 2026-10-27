@@ -15,4 +15,7 @@ type Player struct {
 	// Warm knows which items cannot play, or is nil for a source that never finds out ahead of
 	// playing, such as a media server.
 	Warm Warmer
+	// Report tells the source's server of the plays of its tracks, or is nil for a source whose
+	// server hears of none.
+	Report Reporter
 }

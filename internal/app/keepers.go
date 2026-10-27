@@ -85,7 +85,7 @@ func newKeepers(
 
 	own := gofi.NewSource(keep.playlists.Library)
 
-	srcs.registry.Register(source.PlaylistsKey, source.Player{Open: own, Seek: nil, Warm: nil})
+	srcs.registry.Register(source.PlaylistsKey, source.Player{Open: own, Seek: nil, Warm: nil, Report: nil})
 
 	return keep
 }

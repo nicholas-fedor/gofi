@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // openSession opens a session in a fresh data directory whose secrets live in a file that does
@@ -59,7 +59,7 @@ func TestStart(t *testing.T) {
 	ctrl := &controller{states: make(chan playback.State), err: nil}
 	feed := NewFeed()
 
-	run := Start(t.Context(), ctrl, sess, creds, accounts.Connector{}, DefaultEndpoints(), feed, log)
+	run := Start(t.Context(), ctrl, sess, creds, source.NewRegistry(), DefaultEndpoints(), feed, log)
 	close(ctrl.states)
 	run()
 
@@ -75,7 +75,7 @@ func TestStart(t *testing.T) {
 	require.NoError(t, err)
 	assert.Same(t, creds, opened)
 
-	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, accounts.Connector{}, DefaultEndpoints(), nil, log)()
+	Start(t.Context(), &controller{states: nil, err: errSubscribe}, sess, creds, source.NewRegistry(), DefaultEndpoints(), nil, log)()
 	assert.Contains(t, out.String(), "scrobbling stopped")
 }
 

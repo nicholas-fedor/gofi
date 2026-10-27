@@ -124,7 +124,7 @@ func (c Connector) Enlist(
 
 	player := server.Source()
 
-	registrar.Register(acct.Key(), source.Player{Open: player, Seek: player, Warm: nil})
+	registrar.Register(acct.Key(), source.Player{Open: player, Seek: player, Warm: nil, Report: server})
 
 	return Connection{Server: server, Err: nil, Acct: *acct}
 }

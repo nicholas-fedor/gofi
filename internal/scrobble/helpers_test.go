@@ -23,8 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -41,6 +40,8 @@ type lockedBuffer struct {
 type rig struct {
 	// deps is what the scrobbler gets.
 	deps *Deps
+	// players holds the players of the servers the test connects, which deps looks them up in.
+	players *source.Registry
 	// creds is the secrets store.
 	creds *secretstest.Memory
 	// lb is the fake ListenBrainz.
@@ -137,14 +138,15 @@ func newRig(t *testing.T, lb *listenbrainztest.Fake, fm *lastfmtest.Fake) *rig {
 	// The fakes answer in memory, whichever of them a request names.
 	client := &http.Client{Transport: routeTransport{lb: lb.Client(), fm: fm.Client(), lbURL: lb.URL()}}
 
+	players := source.NewRegistry()
+
 	return &rig{
 		deps: &Deps{
-			Store: db, Settings: cfg, HTTP: client, Log: &log,
-			Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: subsonic.Open}),
+			Store: db, Settings: cfg, HTTP: client, Log: &log, Players: players,
 			Secrets:   func(context.Context) (secrets.Store, error) { return creds, nil },
 			Endpoints: Endpoints{ListenBrainz: lb.URL(), Lastfm: fm.URL()},
 		},
-		creds: creds, lb: lb, fm: fm, cfg: cfg, log: out,
+		players: players, creds: creds, lb: lb, fm: fm, cfg: cfg, log: out,
 	}
 }
 

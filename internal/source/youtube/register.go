@@ -135,7 +135,7 @@ func enlist(
 		return Connection{Source: nil, Err: err, Acct: *acct}
 	}
 
-	registrar.Register(acct.Key(), source.Player{Open: src, Seek: src, Warm: src})
+	registrar.Register(acct.Key(), source.Player{Open: src, Seek: src, Warm: src, Report: nil})
 	links.Offer(src)
 
 	return Connection{Source: src, Err: nil, Acct: *acct}

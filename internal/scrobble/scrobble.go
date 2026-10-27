@@ -11,7 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -19,6 +19,12 @@ import (
 type SettingReader interface {
 	// Bool returns the value of the boolean setting key.
 	Bool(ctx context.Context, key string) (bool, error)
+}
+
+// Players looks up the player of a source by its key, as the source registry does.
+type Players interface {
+	// Lookup returns the player registered under key.
+	Lookup(key string) (source.Player, error)
 }
 
 // Deps is what the scrobbler reaches the outside world through.
@@ -32,8 +38,8 @@ type Deps struct {
 	Secrets func(ctx context.Context) (secrets.Store, error)
 	// HTTP sends the requests.
 	HTTP *http.Client
-	// Connector builds the music servers that hear of plays.
-	Connector accounts.Connector
+	// Players holds the player of each source, whose reporter tells its music server of plays.
+	Players Players
 	// Log receives the failures.
 	Log *zerolog.Logger
 	// Feed receives the scrobbler's reports, or is nil for a scrobbler nothing shows.

@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
@@ -97,7 +98,8 @@ func (n *navidrome) scrobbles() []url.Values {
 	return append([]url.Values(nil), n.calls...)
 }
 
-// addNavidrome adds the fake as a source and returns its source key.
+// addNavidrome adds the fake as a source, connected as gofi connects its sources at startup, and
+// returns its source key.
 //
 // Parameters:
 //   - t: the test.
@@ -116,6 +118,10 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 		Kind: "subsonic", Name: "den", URL: fake.server.URL, Server: "navidrome", InSearch: true,
 	}, auth.Fields())
 	require.NoError(t, err)
+
+	connector := accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: subsonic.Open})
+	conn := connector.Enlist(t.Context(), r.creds, &acct, r.players, r.deps.HTTP)
+	require.NoError(t, conn.Err)
 
 	return acct, acct.Key()
 }
@@ -187,8 +193,9 @@ func TestServerGone(t *testing.T) {
 	assert.Zero(t, r.queued(t, key))
 }
 
-// TestServerSignIn covers a server whose credentials are gone: its plays wait for a new sign-in.
-func TestServerSignIn(t *testing.T) {
+// TestServerNotConnected covers a server gofi has not connected, as one that was down at startup:
+// its plays wait for it.
+func TestServerNotConnected(t *testing.T) {
 	t.Parallel()
 
 	lb, fm := fakes(t)
@@ -198,9 +205,9 @@ func TestServerSignIn(t *testing.T) {
 	r.set(t, settings.LastfmKey, "false")
 
 	fake := newNavidrome(t)
-	acct, key := addNavidrome(t, r, fake)
+	_, key := addNavidrome(t, r, fake)
 
-	require.NoError(t, r.creds.Delete(t.Context(), secrets.Item(acct.ID, "apikey")))
+	r.deps.Players = source.NewRegistry()
 
 	song := Track{Source: key, Ref: navidromeSong, Artist: "", Title: "Angel", Album: "", Length: 0, Radio: false}
 	newDispatcher(r.deps).handle(t.Context(), []event{counted(song, time.Now())})

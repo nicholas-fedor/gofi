@@ -54,7 +54,7 @@ func follow(
 	wg.Go(func() { stations.SendClicks(ctx, sess.Store, ctrl, srcs.directory, srcs.picks, sess.Settings, log) })
 	wg.Go(func() { followers.Supervise(ctx, ctrl, followers.AlwaysOn, notify.New(sess.Settings, log), log) })
 	wg.Go(func() { autostart.Watch(ctx, sess.Settings, systemd.User{}, log) })
-	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.connector, ends, feed, log))
+	wg.Go(scrobble.Start(ctx, ctrl, sess, srcs.creds, srcs.registry, ends, feed, log))
 	wg.Go(func() { replaygain.Watch(ctx, sess.Settings, ctrl, log) })
 	wg.Go(func() { podcasts.RunRefresher(ctx, srcs.pods, sess.Settings, log) })
 	wg.Go(func() { podcasts.FollowProgress(ctx, ctrl, sess.Store, log) })

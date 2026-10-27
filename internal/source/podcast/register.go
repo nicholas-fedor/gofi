@@ -58,7 +58,7 @@ func Register(
 
 	episodes := NewSource(db, opts.HTTP, pods)
 
-	registrar.Register(source.PodcastKey, source.Player{Open: episodes, Seek: episodes, Warm: nil})
+	registrar.Register(source.PodcastKey, source.Player{Open: episodes, Seek: episodes, Warm: nil, Report: nil})
 
 	sealed, err := pods.Seal(ctx)
 

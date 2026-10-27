@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
 	"github.com/nicholas-fedor/gofi/internal/scrobble/listenbrainz"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
@@ -24,8 +23,6 @@ type resolver struct {
 	deps *Deps
 	// opened is the secrets store once opened, or nil before.
 	opened secrets.Store
-	// servers holds the servers connected so far, by source key.
-	servers map[string]source.Server
 }
 
 var (
@@ -34,6 +31,8 @@ var (
 	errNotLinked = errors.New("not linked")
 	// errGone is returned for a server whose source was removed, so its plays can never go.
 	errGone = fmt.Errorf("%w: the music server was removed", errRejected)
+	// errNotConnected is returned for a server gofi has not connected, so its plays wait.
+	errNotConnected = errors.New("the music server is not connected")
 )
 
 // newResolver returns a resolver that has opened nothing yet.
@@ -44,7 +43,7 @@ var (
 // Returns:
 //   - *resolver: the resolver.
 func newResolver(deps *Deps) *resolver {
-	return &resolver{deps: deps, opened: nil, servers: map[string]source.Server{}}
+	return &resolver{deps: deps, opened: nil}
 }
 
 // credentials reads a linked service's credentials.
@@ -211,8 +210,9 @@ func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
 	}
 }
 
-// server returns the sender of the music server with a source key, connected on first use and
-// kept for the run. The sources are listed each time, so a removed server reports nothing more.
+// server returns the sender of the music server with a source key: the reporter of the server
+// gofi connected for the source. The sources are listed each time, so a removed server reports
+// nothing more, and a server gofi has not connected keeps its plays waiting.
 //
 // Parameters:
 //   - ctx: bounds the reads.
@@ -220,7 +220,8 @@ func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
 //
 // Returns:
 //   - sender: the sender.
-//   - error: errGone for a source that no longer exists, or the secrets or connection failure.
+//   - error: errGone for a source that no longer exists, errNotConnected for one gofi has not
+//     connected, or the read failure.
 //
 //nolint:ireturn // Each service has its own sender.
 func (r *resolver) server(ctx context.Context, key string) (sender, error) {
@@ -229,28 +230,16 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 		return nil, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	idx := slices.IndexFunc(all, func(acct accounts.Account) bool { return acct.Key() == key })
-	if idx < 0 {
+	if !slices.ContainsFunc(all, func(acct accounts.Account) bool { return acct.Key() == key }) {
 		return nil, fmt.Errorf("%w: %s", errGone, key)
 	}
 
-	if server, ok := r.servers[key]; ok {
-		return serverSender{server: server}, nil
+	player, err := r.deps.Players.Lookup(key)
+	if err != nil || player.Report == nil {
+		return nil, fmt.Errorf("%w: %s", errNotConnected, key)
 	}
 
-	creds, err := r.creds(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	server, err := r.deps.Connector.Connect(ctx, creds, &all[idx], r.deps.HTTP)
-	if err != nil {
-		return nil, fmt.Errorf("connect %s: %w", all[idx].Name, err)
-	}
-
-	r.servers[key] = server
-
-	return serverSender{server: server}, nil
+	return serverSender{server: player.Report}, nil
 }
 
 // isServer reports whether a source names a music server: a source key, such as subsonic:3,
