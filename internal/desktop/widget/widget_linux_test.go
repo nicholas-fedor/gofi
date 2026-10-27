@@ -366,6 +366,11 @@ func TestServeLostBus(t *testing.T) {
 		return err == nil && owned
 	}, waitTimeout, 5*time.Millisecond, "the object claims its name")
 
+	// The subscription holds one snapshot, so the second send returns only once the object's loop
+	// took the first, past its claim of the name.
+	ctrl.states <- playingAt(time.Second)
+	ctrl.states <- playingAt(2 * time.Second)
+
 	require.NoError(t, conn.Close())
 
 	select {
