@@ -73,6 +73,19 @@ func (k *fakeKind) Check(
 	return k.found, k.err
 }
 
+// Revise returns the account at the address and as the user the edit gives.
+//
+// Parameters:
+//   - acct: the account.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - Account: the account after the edit.
+//   - error: as [Readdress] returns.
+func (*fakeKind) Revise(acct *Account, in *signin.Inputs) (Account, error) {
+	return Readdress(acct, in)
+}
+
 // Connect builds the server with connect.
 //
 // Parameters:

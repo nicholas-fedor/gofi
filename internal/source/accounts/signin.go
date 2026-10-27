@@ -31,6 +31,9 @@ type Kind interface {
 	Connect(
 		ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
 	) (source.Connection, source.Player)
+	// Revise returns the account as an edit that gives no new credential leaves it, such as at a
+	// new address, checking what the edit gives but contacting nothing.
+	Revise(acct *Account, in *signin.Inputs) (Account, error)
 	// Check signs in with an account's stored credentials, at its address and as its user. The
 	// secrets store keeps the tokens a service renews on the way.
 	Check(

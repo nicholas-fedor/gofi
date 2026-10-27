@@ -125,9 +125,9 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 		return signIn(ctx, kind, method, in, &acct, creds, m.http)
 	}
 
-	edited, err := revised(&acct, in)
+	edited, err := kind.Revise(&acct, in)
 	if err != nil {
-		return signin.Result{}, err
+		return signin.Result{}, err //nolint:wrapcheck // The kind's refusal says what failed.
 	}
 
 	return check(ctx, creds, kind, &edited, m.http)

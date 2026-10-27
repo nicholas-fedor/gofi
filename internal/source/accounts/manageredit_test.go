@@ -21,7 +21,10 @@ func TestManagerEditWith(t *testing.T) {
 	f := newManagerFixture(t)
 	ctx := t.Context()
 	moved := func(_ secrets.Store, acct *Account) (Account, error) {
-		return Update(ctx, f.db, acct, "https://moved.home.lan", acct.User)
+		moved := *acct
+		moved.URL = "https://moved.home.lan"
+
+		return Update(ctx, f.db, &moved)
 	}
 
 	edited, err := f.manager.EditWith(ctx, f.navidrome, "Home", nil, moved)

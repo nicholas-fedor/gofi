@@ -201,6 +201,19 @@ func (Kind) Connect(
 	})
 }
 
+// Revise returns the account as it is, since an edit of a Plex source changes its name alone.
+//
+// Parameters:
+//   - acct: the account.
+//   - _: what the edit gives, which names nothing to change.
+//
+// Returns:
+//   - accounts.Account: the account.
+//   - error: nil.
+func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, error) {
+	return *acct, nil
+}
+
 // Close drops the account token, which only the sign-in holds.
 //
 // Returns:

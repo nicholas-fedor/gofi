@@ -148,3 +148,17 @@ func (Kind) Connect(
 		return newServer(acct, stored, client)
 	})
 }
+
+// Revise returns the account at the address and as the user the edit gives, as
+// [accounts.Readdress] works it out.
+//
+// Parameters:
+//   - acct: the account.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - accounts.Account: the account after the edit.
+//   - error: [accounts.ErrBadURL] or [accounts.ErrURLSecrets].
+func (Kind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
+	return accounts.Readdress(acct, in) //nolint:wrapcheck // accounts errors already say what failed.
+}

@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -119,32 +120,31 @@ func Rename(ctx context.Context, db *store.Store, acct *Account, name string) (A
 	return renamed, nil
 }
 
-// Update records a new address and user for a server, keeping its ID, its name and its
-// credentials. The address passes [CheckURL]. It checks nothing with the server, so the
-// callers log in at the new address first.
+// Update records an account's address, user and details, keeping its ID, its name and its
+// credentials. The address passes [CheckURL]. It checks nothing with the service, so the callers
+// sign in at a new address first.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - db: the database.
-//   - acct: the source.
-//   - rawURL: the new address.
-//   - user: the new user, or "" for none.
+//   - acct: the account with its ID, and the address, user and details to keep.
 //
 // Returns:
-//   - Account: the source as stored.
+//   - Account: the account as stored.
 //   - error: [ErrBadURL], [ErrURLSecrets], [ErrNoAccount], or the database failure.
-func Update(ctx context.Context, db *store.Store, acct *Account, rawURL, user string) (Account, error) {
-	checked, err := CheckURL(rawURL)
+func Update(ctx context.Context, db *store.Store, acct *Account) (Account, error) {
+	checked, err := CheckURL(acct.URL)
 	if err != nil {
 		return Account{}, err
 	}
 
 	updated := *acct
 
-	updated.URL, updated.User = checked, user
+	updated.URL = checked
 
 	err = db.Write(ctx, func(tx *sql.Tx) error {
-		return updateRow(ctx, tx, `UPDATE sources SET url = ?, username = ? WHERE id = ?`, checked, user, acct.ID)
+		return updateRow(ctx, tx, `UPDATE sources SET url = ?, username = ?, extra = ? WHERE id = ?`, checked,
+			updated.User, extraJSON(updated.Extra), updated.ID)
 	})
 	if err != nil {
 		return Account{}, fmt.Errorf("update source: %w", err)
@@ -155,9 +155,9 @@ func Update(ctx context.Context, db *store.Store, acct *Account, rawURL, user st
 
 // Revise records an edit of an account of kind in place, keeping its ID, so the queue's songs of
 // the source still play. An edit that gives a secret, such as a new password, signs in again
-// with method and stores what the sign-in found, as [Relink] does. Any other edit takes the
-// address and the user it gives, and keeps those it leaves out of in.Text. The stored
-// credentials sign in at them before they are recorded, and an edit that changes neither sends
+// with method and stores what the sign-in found, as [Relink] does. Any other edit changes the
+// account as the kind's Revise says, such as its address. A new address or user is signed in at
+// with the stored credentials before it is recorded, and an edit that changes nothing sends
 // nothing.
 //
 // Parameters:
@@ -187,21 +187,24 @@ func Revise(
 		return RecordAgain(ctx, db, creds, acct, &found)
 	}
 
-	edited, err := revised(acct, in)
+	edited, err := kind.Revise(acct, in)
 	if err != nil {
-		return Account{}, err
+		return Account{}, err //nolint:wrapcheck // The kind's refusal says what failed.
 	}
 
-	if edited.URL == acct.URL && edited.User == acct.User {
+	moved := edited.URL != acct.URL || edited.User != acct.User
+	if !moved && maps.Equal(edited.Extra, acct.Extra) {
 		return *acct, nil
 	}
 
-	_, err = check(ctx, creds, kind, &edited, client)
-	if err != nil {
-		return Account{}, err
+	if moved {
+		_, err = check(ctx, creds, kind, &edited, client)
+		if err != nil {
+			return Account{}, err
+		}
 	}
 
-	return Update(ctx, db, acct, edited.URL, edited.User)
+	return Update(ctx, db, &edited)
 }
 
 // check signs in with an account's stored credentials, at its address and as its user.
@@ -232,8 +235,8 @@ func check(
 	return found, nil
 }
 
-// revised returns an account with the address and the user an edit gives, keeping those it
-// leaves out of in.Text.
+// Readdress returns an account with the address and the user an edit gives, keeping those it
+// leaves out of in.Text, as the servers whose address an edit changes revise their accounts.
 //
 // Parameters:
 //   - acct: the account.
@@ -242,7 +245,7 @@ func check(
 // Returns:
 //   - Account: the account after the edit.
 //   - error: [ErrBadURL] or [ErrURLSecrets].
-func revised(acct *Account, in *signin.Inputs) (Account, error) {
+func Readdress(acct *Account, in *signin.Inputs) (Account, error) {
 	edited := *acct
 
 	if rawURL, ok := in.Text[signin.FieldURL]; ok {

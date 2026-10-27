@@ -63,6 +63,18 @@ func (connectKind) Check(
 	return signin.Result{}, errRefused
 }
 
+// Revise returns the account as it is.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - Account: the account.
+//   - error: nil.
+func (connectKind) Revise(acct *Account, _ *signin.Inputs) (Account, error) {
+	return *acct, nil
+}
+
 // Connect builds the server with the kind's function, as [Serve] lists it.
 //
 // Parameters:

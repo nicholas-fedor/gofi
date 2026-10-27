@@ -165,6 +165,19 @@ func (k Kind) Connect(
 	return conn, source.Player{Open: src, Seek: src, Warm: nil, Report: nil}
 }
 
+// Revise returns the account as it is, since an edit of a SoundCloud source changes its name alone.
+//
+// Parameters:
+//   - acct: the account.
+//   - _: what the edit gives, which names nothing to change.
+//
+// Returns:
+//   - accounts.Account: the account.
+//   - error: nil.
+func (Kind) Revise(acct *accounts.Account, _ *signin.Inputs) (accounts.Account, error) {
+	return *acct, nil
+}
+
 // Close stops listening for the browser and drops the refresh token, which only the sign-in holds
 // until a source keeps it.
 //

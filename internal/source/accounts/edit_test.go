@@ -112,8 +112,8 @@ func TestRename(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoAccount)
 }
 
-// TestUpdate covers recording a server's new address and user, which keeps its ID, name,
-// details and credentials, and refuses an address no server client accepts or a source that no
+// TestUpdate covers recording a server's new address, user and details, which keeps its ID,
+// name and credentials, and refuses an address no server client accepts or a source that no
 // longer exists.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
@@ -124,7 +124,10 @@ func TestUpdate(t *testing.T) {
 	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
 	require.NoError(t, err)
 
-	updated, err := Update(ctx, db, &added, " https://music2.example ", "other")
+	moved := added
+	moved.URL, moved.User, moved.Extra = " https://music2.example ", "other", map[string]string{"userId": "u2"}
+
+	updated, err := Update(ctx, db, &moved)
 	require.NoError(t, err)
 	assert.Equal(t, "https://music2.example", updated.URL)
 	assert.Equal(t, "other", updated.User)
@@ -134,17 +137,20 @@ func TestUpdate(t *testing.T) {
 	assert.Equal(t, added.ID, found.ID)
 	assert.Equal(t, "https://music2.example", found.URL)
 	assert.Equal(t, "other", found.User)
-	assert.Equal(t, "u1", found.Extra["userId"])
+	assert.Equal(t, "u2", found.Extra["userId"], "the details are recorded")
 	assert.Equal(t, "navidrome", found.Server)
 	assert.Equal(t, []string{"token"}, found.Fields)
 
-	_, err = Update(ctx, db, &found, "music.example", "nick")
+	bad := found
+	bad.URL = "music.example"
+
+	_, err = Update(ctx, db, &bad)
 	require.ErrorIs(t, err, ErrBadURL)
 
 	gone := found
 	gone.ID = found.ID + 100
 
-	_, err = Update(ctx, db, &gone, "https://music.example", "nick")
+	_, err = Update(ctx, db, &gone)
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	found, err = Find(ctx, db, "home")
@@ -213,4 +219,50 @@ func TestRevise(t *testing.T) {
 	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
 	require.NoError(t, err)
 	assert.Equal(t, "n3w", token.Reveal())
+}
+
+// detailKind is a kind whose edits change an account's details alone, as YouTube's ways do.
+type detailKind struct {
+	*fakeKind
+}
+
+// Revise returns the account with the mode the edit gives as its details.
+//
+// Parameters:
+//   - acct: the account.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - Account: the account after the edit.
+//   - error: nil.
+func (detailKind) Revise(acct *Account, in *signin.Inputs) (Account, error) {
+	edited := *acct
+	edited.Extra = map[string]string{"mode": in.Text["mode"]}
+
+	return edited, nil
+}
+
+// TestReviseDetails covers an edit that changes an account's details alone, which records them
+// with no sign-in.
+func TestReviseDetails(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+	kind := detailKind{fakeKind: &fakeKind{err: errRefused, users: nil, checked: nil, found: signin.Result{}}}
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	require.NoError(t, err)
+
+	cookies := &signin.Inputs{Text: map[string]string{"mode": "cookies"}, Secrets: nil}
+
+	revised, err := Revise(ctx, db, creds, kind, &added, signin.FieldPassword, cookies, nil)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"mode": "cookies"}, revised.Extra)
+	assert.Empty(t, kind.checked, "an edit of the details signs in nowhere")
+
+	found, err := Find(ctx, db, added.Name)
+	require.NoError(t, err)
+	assert.Equal(t, revised.Extra, found.Extra)
+	assert.Equal(t, added.URL, found.URL)
 }

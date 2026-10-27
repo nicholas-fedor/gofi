@@ -298,3 +298,16 @@ func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.S
 
 	return creds
 }
+
+// TestKindRevise covers an edit, which changes the account's name alone, leaving the account as
+// it is.
+func TestKindRevise(t *testing.T) {
+	t.Parallel()
+
+	acct := accounts.Account{ID: 3, Name: "den", URL: "https://example.com", Extra: map[string]string{"a": "b"}}
+	moved := &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://elsewhere.example"}, Secrets: nil}
+
+	revised, err := Kind{TV: "", Poll: testPoll}.Revise(&acct, moved)
+	require.NoError(t, err)
+	assert.Equal(t, acct, revised)
+}
