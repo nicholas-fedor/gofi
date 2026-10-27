@@ -117,19 +117,18 @@ func (c Connector) Enlist(
 
 // Register builds the source of every account and adds its player to registrar under the
 // account's [Account.Key]. Building a source sends its service no request. An account whose
-// source cannot be built is still returned, with the reason, and the others still register. A
-// YouTube account is left out, since its own source package registers it.
+// source cannot be built is still returned, with the reason, and the others still register.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
 //   - db: the database.
-//   - creds: the secrets store.
-//   - registrar: receives the sources.
+//   - creds: the secrets store, or nil when no source keeps credentials.
+//   - registrar: receives the players.
 //   - client: the HTTP client.
 //
 // Returns:
-//   - []source.Connection: one source for each account but YouTube's, in the order [List] gives, whose
-//     Err matches [source.ErrSignIn] when signing in again fixes it.
+//   - []source.Connection: one source for each account, in the order [List] gives, whose Err
+//     matches [source.ErrSignIn] when signing in again fixes it.
 //   - error: the failure to list the accounts.
 func (c Connector) Register(
 	ctx context.Context, db *store.Store, creds secrets.Store, registrar Registrar, client *http.Client,
@@ -139,15 +138,28 @@ func (c Connector) Register(
 		return nil, err
 	}
 
+	return c.enlistAll(ctx, all, creds, registrar, client), nil
+}
+
+// enlistAll builds the source of each account and registers the ones that build, as
+// [Connector.Enlist] does.
+//
+// Parameters:
+//   - ctx: bounds the credential reads.
+//   - all: the accounts.
+//   - creds: the secrets store, or nil when no source keeps credentials.
+//   - registrar: receives the players.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - []source.Connection: the sources, in the order of all.
+func (c Connector) enlistAll(
+	ctx context.Context, all []Account, creds secrets.Store, registrar Registrar, client *http.Client,
+) []source.Connection {
 	conns := make([]source.Connection, 0, len(all))
-
 	for i := range all {
-		if all[i].Kind == KindYouTube {
-			continue
-		}
-
 		conns = append(conns, c.Enlist(ctx, creds, &all[i], registrar, client))
 	}
 
-	return conns, nil
+	return conns
 }

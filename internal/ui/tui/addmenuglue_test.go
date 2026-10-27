@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -41,7 +40,7 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	rig := newMouseRig(t, width, height)
 	accts := designtest.NewAccounts(t)
 	accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
-	rig.m.opts.SignIn, rig.m.opts.YouTube = accts, newFakeYouTube(t)
+	useYouTube(&rig.m.opts, accts, newFakeYouTube(t))
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))
 
@@ -158,7 +157,7 @@ func TestAddMenuKeys(t *testing.T) {
 		{name: "Navidrome / Subsonic", want: &subsonicdialog.Dialog{}},
 		{name: "Plex", want: &plexdialog.Dialog{}},
 		{name: "SoundCloud", want: &soundclouddialog.Dialog{}},
-		{name: "YouTube", want: &youtubedialog.Dialog[source.Connection]{}},
+		{name: "YouTube", want: &youtubedialog.Dialog{}},
 	}
 
 	for i, kind := range kinds {
@@ -239,7 +238,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 	rig := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
 	adder := newFakeYouTube(t)
-	rig.model.opts.YouTube = adder
+	useYouTube(&rig.model.opts, rig.accts, adder)
 
 	rig.send(t, tabPress(tabSources))
 	rig.send(t, keyRune('n'))
@@ -250,7 +249,7 @@ func TestAddMenuYouTubeSkipsGate(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	dialog, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok, "the dialog opens in place of the keyring dialog")
 	assert.Equal(t, youtube.ModeNone, dialog.Mode())
 	assert.Equal(t, "probe", adder.Called())

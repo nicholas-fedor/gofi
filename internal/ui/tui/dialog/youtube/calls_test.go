@@ -32,7 +32,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the outcome starts.
 //   - bool: whether the dialog closed.
-func ytLanded(t *testing.T, d *Dialog[testSource], cmd tea.Cmd) (tea.Cmd, bool) {
+func ytLanded(t *testing.T, d *Dialog, cmd tea.Cmd) (tea.Cmd, bool) {
 	t.Helper()
 	require.NotNil(t, cmd)
 
@@ -204,12 +204,12 @@ func TestYouTubeSignInAgain(t *testing.T) {
 
 	wait, closed := ytLanded(t, d, d.Open())
 	require.False(t, closed)
-	require.NotNil(t, d.link)
+	require.NotNil(t, d.flow)
 
 	batch, ok := wait().(tea.BatchMsg)
 	require.True(t, ok)
 
-	msg, ok := batch[0]().(AddedMsg[testSource])
+	msg, ok := batch[0]().(AddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.Relinked)
 
@@ -226,7 +226,7 @@ func TestYouTubeSignInAgain(t *testing.T) {
 	assert.False(t, closed)
 	assert.Equal(t, phaseFailed, refused.phase)
 	assert.True(t, refused.showsCode())
-	assert.Nil(t, refused.link)
+	assert.Nil(t, refused.flow)
 	assert.Equal(t, form.Status{Text: badClientCopy, Tone: form.ToneFailed}, refused.status)
 }
 
@@ -245,13 +245,13 @@ func TestYouTubeStaleOutcomes(t *testing.T) {
 	add := d.add()
 	require.NotNil(t, add)
 
-	stale := AddedMsg[testSource]{Err: nil, Owner: d, Gen: d.gen - 1, Relinked: false}
+	stale := AddedMsg{Err: nil, Owner: d, Gen: d.gen - 1, Relinked: false}
 
 	_, closed, ok := d.Land(stale)
 	assert.True(t, ok, "the dialog's own outcome")
 	assert.False(t, closed, "of a call it no longer waits for")
 
-	canceled := AddedMsg[testSource]{Err: context.Canceled, Owner: d, Gen: d.gen, Relinked: false}
+	canceled := AddedMsg{Err: context.Canceled, Owner: d, Gen: d.gen, Relinked: false}
 
 	next, closed, ok := d.Land(canceled)
 	assert.True(t, ok)

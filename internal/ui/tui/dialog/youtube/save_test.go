@@ -30,7 +30,7 @@ import (
 //
 // Returns:
 //   - bool: whether the approved sign-in closed the dialog.
-func approveGoogle(t *testing.T, d *Dialog[testSource], start tea.Cmd) bool {
+func approveGoogle(t *testing.T, d *Dialog, start tea.Cmd) bool {
 	t.Helper()
 
 	wait, closed := ytLanded(t, d, start)
@@ -117,7 +117,7 @@ func TestYouTubeAddGoogle(t *testing.T) {
 	require.NotNil(t, wait)
 	assert.Equal(t, phaseWaiting, d.phase)
 	assert.True(t, d.showsCode())
-	assert.Equal(t, googletest.UserCode, d.link.Code())
+	assert.Equal(t, googletest.UserCode, d.code)
 	assert.Equal(t, copyControl, d.focus)
 	assert.WithinDuration(t, designtest.Now().Add(30*time.Minute), d.expires, time.Minute)
 

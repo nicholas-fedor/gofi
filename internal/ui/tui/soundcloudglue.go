@@ -122,7 +122,7 @@ func (m *Model) openSoundCloudSignIn(src *source.Connection) tea.Cmd {
 // from, and how the model runs them.
 //
 // Returns:
-//   - soundclouddialog.Deps[roster.Source]: the dependencies.
+//   - soundclouddialog.Deps: the dependencies.
 func (m *Model) soundcloudDeps() soundclouddialog.Deps {
 	return soundclouddialog.Deps{Parent: m.ctx, Accounts: m.opts.SignIn, Run: m.run}
 }

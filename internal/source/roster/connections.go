@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -23,17 +22,15 @@ import (
 type Connections struct {
 	// DB is the index of the local files.
 	DB *store.Store
-	// Servers are the music servers, as [accounts.Connector.Start] returns them.
+	// Servers are the sources of the user's accounts, as [accounts.Connector.Start] returns them.
 	Servers []source.Connection
-	// YouTube are the YouTube sources, as [youtube.Register] returns them.
-	YouTube []youtube.Connection
 }
 
 // localName is what the sidebar calls the local files.
 const localName = "Local"
 
-// Sources returns the sources the TUI lists: the local files first, then the servers, the
-// YouTube and the SoundCloud sources by name, ignoring case. The local files are in search as the
+// Sources returns the sources the TUI lists: the local files first, then the other sources by
+// name, ignoring case. The local files are in search as the
 // search.local setting says.
 //
 // Parameters:
@@ -44,7 +41,7 @@ const localName = "Local"
 // Returns:
 //   - []Source: the sources, in display order.
 func (c *Connections) Sources(ctx context.Context, cfg *settings.Settings, log *zerolog.Logger) []source.Connection {
-	return withServices(connectSources(c.DB, c.Servers, localInSearch(ctx, cfg, log)), youtubeSources(c.YouTube))
+	return connectSources(c.DB, c.Servers, localInSearch(ctx, cfg, log))
 }
 
 // connectSources returns the local files first, then every server alphabetically by name,

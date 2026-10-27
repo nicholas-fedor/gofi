@@ -36,13 +36,13 @@ import (
 //
 // Returns:
 //   - *flowRig: the rig.
-//   - *designtest.YouTube[roster.Source]: the adder.
-func youtubeRig(t *testing.T) (*flowRig, *designtest.YouTube[source.Connection]) {
+//   - *designtest.YouTube: the adder.
+func youtubeRig(t *testing.T) (*flowRig, *designtest.YouTube) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
 	adder := newFakeYouTube(t)
-	rig.model.opts.YouTube = adder
+	useYouTube(&rig.model.opts, rig.accts, adder)
 
 	return rig, adder
 }
@@ -66,7 +66,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	add, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	add, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, add), "✓ yt-dlp", "the check landed")
 
@@ -105,7 +105,7 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 	_, cmd := rig.model.Update(signin.AgainMsg{Key: boardYouTubeKey})
 
-	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok, "Sign in opens the Google sign-in")
 	assert.Contains(t, drawnDialog(t, again), "Sign in to YouTube")
 
@@ -132,7 +132,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	drain(t, rig.model, rig.model.openYouTube(youtube.ModeBoth))
 
-	_, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	_, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)
 
 	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientID})
@@ -150,7 +150,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	drain(t, rig.model, rig.model.openServerFlow(keyring.Flow()))
 
-	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)
 	assert.Equal(t, youtube.ModeBoth, again.Mode())
 
@@ -166,13 +166,13 @@ func TestLandYouTube(t *testing.T) {
 
 	rig, _ := youtubeRig(t)
 
-	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg[source.Connection]{Err: context.Canceled}))
+	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg{Err: context.Canceled}))
 	assert.NotContains(t, rig.log.String(), "could not save the YouTube source")
 
-	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg[source.Connection]{Err: errors.New("disk full")}))
+	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg{Err: errors.New("disk full")}))
 	assert.Contains(t, rig.log.String(), "could not save the YouTube source")
 
-	none := &Model{opts: modelOptions{YouTube: nil}}
+	none := &Model{opts: modelOptions{SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}}}
 	assert.Nil(t, none.openYouTube(youtube.ModeNone), "a model with nothing to add YouTube with opens nothing")
 	assert.Nil(t, none.openYouTubeSignIn(&source.Connection{}))
 }
@@ -201,7 +201,7 @@ func TestOpenYouTubeEditGoogle(t *testing.T) {
 
 	assert.NotNil(t, rig.model.openServerFlow(serverFlow{key: boardYouTubeKey, kind: flowEditYouTubeGoogle}))
 
-	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, d), "Edit YouTube")
 	assert.Equal(t, youtube.ModeBoth, d.Mode())
@@ -220,12 +220,12 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	assert.Nil(t, rig.model.openYouTubeEdit(&src))
 	assert.Nil(t, rig.model.view.dialog)
 
-	rig.model.opts.YouTube = newFakeYouTube(t)
+	useYouTube(&rig.model.opts, rig.accts, newFakeYouTube(t))
 	landCookiesLogin(t, rig)
 
 	assert.NotNil(t, rig.model.openYouTubeEdit(&src))
 
-	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, d), "Edit YouTube")
 	assert.Equal(t, youtube.ModeCookies, d.Mode())
@@ -242,7 +242,7 @@ func TestYouTubeKeyringFlowWithoutForm(t *testing.T) {
 
 	drain(t, rig.model, rig.model.openServerFlow(serverFlow{form: nil, key: "", kind: flowYouTubeGoogle}))
 
-	empty, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+	empty, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
 	require.True(t, ok)
 	assert.Equal(t, youtube.ModeGoogle, empty.Mode())
 	assert.NotContains(t, drawnDialog(t, empty), status.MissingCopy, "nothing is asked for again")

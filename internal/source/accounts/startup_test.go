@@ -90,12 +90,13 @@ func TestStartServers(t *testing.T) {
 	require.ErrorIs(t, conns[0].Err, ErrUnknownKind, "attic comes first by name")
 	require.NoError(t, conns[1].Err)
 	assert.Len(t, registered, 1)
-	assert.Contains(t, f.logged.String(), "some music servers are off")
+	assert.Contains(t, f.logged.String(), "some sources are off")
 }
 
-// TestStartSkipsYouTube covers an instance whose only source is a YouTube source without a
-// Google account: no server registers and the secrets store is never opened.
-func TestStartSkipsYouTube(t *testing.T) {
+// TestStartWithoutCredentials covers an instance whose only source keeps no credentials, such as
+// a YouTube source without a Google account: it registers, and the secrets store is never
+// opened.
+func TestStartWithoutCredentials(t *testing.T) {
 	t.Parallel()
 
 	f := newStartFixture(t)
@@ -103,16 +104,23 @@ func TestStartSkipsYouTube(t *testing.T) {
 	_, err := Add(t.Context(), f.db, nil, &Account{Kind: KindYouTube, Name: "youtube", URL: "https://www.youtube.com"}, nil)
 	require.NoError(t, err)
 
-	conns, creds := NewConnector(nil).Start(t.Context(), f.db, f.open, recorder{}, nil, &f.log)
-	assert.Nil(t, conns)
+	var opened []string
+
+	registered := recorder{}
+	connector := NewConnector(map[string]Kind{KindYouTube: stubOpener(t, &opened)})
+
+	conns, creds := connector.Start(t.Context(), f.db, f.open, registered, nil, &f.log)
+	require.Len(t, conns, 1)
+	require.NoError(t, conns[0].Err)
+	assert.Len(t, registered, 1)
 	assert.Nil(t, creds)
 	assert.Zero(t, f.opens)
 }
 
-// TestStartOpensForGoogle covers a YouTube source of a Google account, which opens the secrets
-// store, and a store that cannot be opened, which is logged and leaves every server with the
-// reason.
-func TestStartOpensForGoogle(t *testing.T) {
+// TestStartLocked covers a secrets store that cannot be opened, which is logged and leaves every
+// source that keeps credentials failing with the reason, while a source that keeps none still
+// registers.
+func TestStartLocked(t *testing.T) {
 	t.Parallel()
 
 	f := newStartFixture(t)
@@ -127,16 +135,25 @@ func TestStartOpensForGoogle(t *testing.T) {
 		map[string]secrets.Secret{"token": secrets.New("tok")})
 	require.NoError(t, err)
 
+	_, err = Add(ctx, f.db, nil, &Account{Kind: KindYouTube, Name: "tube", URL: "https://www.youtube.com"}, nil)
+	require.NoError(t, err)
+
 	locked := func(context.Context) (secrets.Store, error) { return nil, secrets.ErrNoFile }
 
 	var opened []string
 
-	connector := NewConnector(map[string]Kind{KindJellyfin: stubOpener(t, &opened)})
+	registered := recorder{}
+	stub := stubOpener(t, &opened)
+	connector := NewConnector(map[string]Kind{KindJellyfin: stub, KindYouTube: stub})
 
-	conns, creds := connector.Start(ctx, f.db, locked, recorder{}, nil, &f.log)
-	require.Len(t, conns, 1, "the YouTube source is no server")
-	assert.Empty(t, opened, "no server is built without the store")
+	conns, creds := connector.Start(ctx, f.db, locked, registered, nil, &f.log)
+	require.Len(t, conns, 3)
+	assert.Equal(t, []string{"den", "tube", "YouTube"}, []string{conns[0].Name, conns[1].Name, conns[2].Name})
 	require.ErrorIs(t, conns[0].Err, secrets.ErrNoFile)
+	require.NoError(t, conns[1].Err, "a source that keeps no credentials plays")
+	require.ErrorIs(t, conns[2].Err, secrets.ErrNoFile)
+	assert.Equal(t, []string{"tube="}, opened)
+	assert.Len(t, registered, 1)
 	assert.Nil(t, creds)
 	assert.Contains(t, f.logged.String(), "sources with credentials are off")
 	assert.Contains(t, f.logged.String(), secrets.ErrNoFile.Error())
@@ -154,29 +171,4 @@ func TestStartListFails(t *testing.T) {
 	assert.Nil(t, conns)
 	assert.Nil(t, creds)
 	assert.Contains(t, f.logged.String(), "music servers are off")
-}
-
-// TestUnreachable covers every account staying listed, in order and without a server, with the
-// reason no server could be built, so the TUI still shows each one with its error.
-func TestUnreachable(t *testing.T) {
-	t.Parallel()
-
-	all := []Account{
-		{ID: 3, Name: "parlor", Kind: KindSubsonic, Fields: []string{"token"}},
-		{ID: 4, Name: "plex", Kind: KindPlex, Fields: []string{"token"}},
-	}
-	var opened []string
-
-	connector := NewConnector(map[string]Kind{KindSubsonic: stubOpener(t, &opened), KindPlex: stubOpener(t, &opened)})
-
-	conns := connector.unreachable(t.Context(), all, secrets.ErrUnavailable, nil)
-	require.Len(t, conns, 2)
-
-	for i, conn := range conns {
-		assert.Equal(t, all[i].Key(), conn.Key)
-		require.ErrorIs(t, conn.Err, secrets.ErrUnavailable)
-	}
-
-	assert.Empty(t, opened, "no server is built without the credentials")
-	assert.Empty(t, connector.unreachable(t.Context(), nil, secrets.ErrUnavailable, nil))
 }

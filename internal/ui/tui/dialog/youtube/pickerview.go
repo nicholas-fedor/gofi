@@ -35,7 +35,7 @@ type picker struct {
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+func (d *Dialog) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	left, right := choiceFields(box, box.Row+cookiesRow+d.top()+choiceLabelsRow)
 	tones := d.tonesOf(cookiesControl)
 
@@ -69,7 +69,7 @@ func (d *Dialog[S]) drawCookies(cv *canvas.Canvas, box *layout.Rect, pal *style.
 //   - area: what the dialog shows over, which the menu keeps to.
 //   - box: the dialog's box as it shows, borders included.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.Palette) {
+func (d *Dialog) DrawOver(cv *canvas.Canvas, area, box *layout.Rect, pal *style.Palette) {
 	if !d.menu.open || d.showsCode() {
 		return
 	}
@@ -118,7 +118,7 @@ func menuItem(index int) any {
 //   - each: the picker.
 //   - tones: the colors of the way's fields, as tonesOf gives them.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pal *style.Palette) {
+func (d *Dialog) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pal *style.Palette) {
 	fill := &each.fill
 
 	cv.Fill(fill.Col, fill.Row, fill.Width, 1, pal.Style(theme.Text, theme.SurfaceAlt, false))

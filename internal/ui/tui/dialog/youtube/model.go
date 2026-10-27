@@ -12,10 +12,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -24,58 +26,46 @@ import (
 // dialogPhase is where the Add YouTube dialog stands.
 type dialogPhase int
 
-// Adder checks yt-dlp for Add YouTube, finds the browsers its picker offers, adds the YouTube
-// sources it asks for, and signs in to a source's Google account again. Its calls run outside
-// the update loop. A Google account's client and sign-in go only to the secrets store, and a
-// source without one never opens it. It hands back the source the TUI lists, of type S, which
-// the dialog passes on untouched.
-type Adder[S any] interface {
-	// ProbeYouTube finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
-	ProbeYouTube(ctx context.Context) ytdlp.Toolchain
-	// AddYouTube adds a YouTube source with no account.
-	AddYouTube(ctx context.Context) (S, error)
-	// AddYouTubeCookies adds a YouTube source whose yt-dlp reads a browser's YouTube session.
-	AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (S, error)
-	// StartYouTube starts a Google sign-in with the user's OAuth client, once the secrets store
-	// is open.
-	StartYouTube(ctx context.Context, id, secret secrets.Secret) (*youtube.GoogleLink, error)
-	// AddYouTubeGoogle waits for the user to approve the sign-in, then adds the source, with a
-	// browser's cookies beside the Google account or none.
-	AddYouTubeGoogle(ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies) (S, error)
-	// StartYouTubeAgain starts a new Google sign-in for the source with key, with the OAuth
-	// client it keeps.
-	StartYouTubeAgain(ctx context.Context, key string) (*youtube.GoogleLink, error)
-	// RelinkYouTube waits for the user to approve the sign-in, then keeps it for the source with
-	// key.
-	RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (S, error)
-	// FoundBrowsers lists the browsers yt-dlp reads cookies from, with their profiles on this
+// Accounts adds the YouTube sources the dialogs ask for, signs in to a source's Google account
+// again, edits a source and reads the OAuth client it keeps, as the accounts manager does. Its
+// calls run outside the update loop. A Google account's client and refresh token go only to the
+// secrets store.
+type Accounts interface {
+	// Begin starts adding a source of kind.
+	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
+	// BeginAgain starts signing in to the source with key again, or editing it with a sign-in.
+	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
+	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
+	// registers its player.
+	Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)
+	// SignInAgain finishes a sign-in BeginAgain started and stores it for the source with key.
+	SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
+	// Edit gives the source with key its new name and records the edit, which adds no sign-in.
+	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error)
+	// EditSignIn finishes a sign-in BeginAgain started, then gives the source with key its new
+	// name and the new sign-in.
+	EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error)
+	// Kept reads a credential the source with key keeps, such as its OAuth client ID.
+	Kept(ctx context.Context, key, field string) (secrets.Secret, error)
+}
+
+// Tools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the dialogs.
+type Tools struct {
+	// Probe finds yt-dlp and the JavaScript runtimes it needs, as gofi doctor does.
+	Probe func(ctx context.Context) ytdlp.Toolchain
+	// Browsers lists the browsers yt-dlp reads cookies from, with their profiles on this
 	// computer, the ones found first.
-	FoundBrowsers(ctx context.Context) ([]browsers.Found, error)
+	Browsers func(ctx context.Context) ([]browsers.Found, error)
 }
 
-// Editor edits a YouTube source the Edit dialog opened on. Its calls run outside the update
-// loop.
-type Editor[S any] interface {
-	// EditYouTube gives the source with key a new name, turns its browser's cookies on, off or to
-	// another browser, and turns the Google account it keeps on or off.
-	EditYouTube(ctx context.Context, key, name string, login youtube.Login) (S, error)
-	// EditYouTubeGoogle waits for the user to approve the sign-in, then gives the source with key
-	// a new name, the Google account, and a browser's cookies beside it or none.
-	EditYouTubeGoogle(
-		ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
-	) (S, error)
-	// YouTubeClient reads the OAuth client ID the source with key keeps.
-	YouTubeClient(ctx context.Context, key string) (secrets.Secret, error)
-}
-
-// Deps is what the dialogs call outside themselves, for sources the TUI lists as S.
-type Deps[S any] struct {
+// Deps is what the dialogs call outside themselves.
+type Deps struct {
 	// Parent is the context the waits for approval derive from.
 	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
-	// Adder checks yt-dlp, adds the sources and signs in to Google.
-	Adder Adder[S]
-	// Editor edits the source the Edit dialog opened on.
-	Editor Editor[S]
+	// Accounts adds the sources, signs in to Google and edits them.
+	Accounts Accounts
+	// Tools checks yt-dlp and finds the browsers.
+	Tools Tools
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Now reads the clock the countdown counts with.
@@ -93,15 +83,19 @@ type Deps[S any] struct {
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the
 // loop and hand their outcome back as messages for Land.
-type Dialog[S any] struct {
+type Dialog struct {
 	// expires is when the code stops being valid, by now.
 	expires time.Time
 	// deps checks yt-dlp, adds the source, signs in to Google and edits the source.
-	deps Deps[S]
+	deps Deps
 	// cancel stops the wait for approval, or is nil while none runs.
 	cancel context.CancelFunc
-	// link is the Google sign-in whose code shows, or nil.
-	link *youtube.GoogleLink
+	// flow is the Google sign-in whose code shows, or nil.
+	flow signin.Flow
+	// code is the code the user enters at Google's device page, or "".
+	code string
+	// page is Google's device page, without its scheme, or "".
+	page string
 	// keep is the browser cookies the Google sign-in in flight keeps beside the Google account,
 	// or nil for none.
 	keep *browsers.Cookies
@@ -206,9 +200,9 @@ const (
 // The dialog is an open dialog that names its blank rows and draws its picker menus over
 // itself.
 var (
-	_ dialog.Dialog     = (*Dialog[struct{}])(nil)
-	_ dialog.GapLister  = (*Dialog[struct{}])(nil)
-	_ dialog.OverDrawer = (*Dialog[struct{}])(nil)
+	_ dialog.Dialog     = (*Dialog)(nil)
+	_ dialog.GapLister  = (*Dialog)(nil)
+	_ dialog.OverDrawer = (*Dialog)(nil)
 )
 
 // New returns Add YouTube on the form, with the rows mode names checked and the focus on the
@@ -222,11 +216,11 @@ var (
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New[S any](deps Deps[S], mode youtube.Mode) *Dialog[S] {
+func New(deps Deps, mode youtube.Mode) *Dialog {
 	browserList := browserChoices(nil, runtime.GOOS)
 
-	add := &Dialog[S]{
-		expires: time.Time{}, deps: deps, cancel: nil, link: nil, keep: nil,
+	add := &Dialog{
+		expires: time.Time{}, deps: deps, cancel: nil, flow: nil, code: "", page: "", keep: nil,
 		relink: "", editing: "", title: title, status: form.Status{Text: "", Tone: form.ToneNone},
 		probe: form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, browsers: browserList,
 		name: form.NewInput(""), clientID: form.NewInput(""), clientSecret: form.NewMaskedInput(),
@@ -254,10 +248,10 @@ func New[S any](deps Deps[S], mode youtube.Mode) *Dialog[S] {
 //
 // Returns:
 //   - *Dialog: the dialog, titled Sign in to and the source's name.
-func NewSignIn[S any](deps Deps[S], src *signin.Source) *Dialog[S] {
+func NewSignIn(deps Deps, src *signindialog.Source) *Dialog {
 	signIn := New(deps, youtube.ModeGoogle)
 
-	signIn.relink, signIn.title, signIn.phase = src.Key, signin.Title(src.Name), phaseAdding
+	signIn.relink, signIn.title, signIn.phase = src.Key, signindialog.Title(src.Name), phaseAdding
 	signIn.status, signIn.focus = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, copyControl
 
 	return signIn
@@ -267,7 +261,7 @@ func NewSignIn[S any](deps Deps[S], src *signin.Source) *Dialog[S] {
 //
 // Returns:
 //   - youtube.Mode: the ways, [youtube.ModeNone] for neither.
-func (d *Dialog[S]) Mode() youtube.Mode {
+func (d *Dialog) Mode() youtube.Mode {
 	login := youtube.Login{Cookies: nil, Channel: "", Google: d.google}
 	if d.cookies {
 		login.Cookies = &browsers.Cookies{Browser: fallbackBrowser, Profile: ""}
@@ -277,8 +271,9 @@ func (d *Dialog[S]) Mode() youtube.Mode {
 }
 
 // Release stops the wait for approval and wipes the client ID and secret, as the dialog closes.
-func (d *Dialog[S]) Release() {
+func (d *Dialog) Release() {
 	d.stopWait()
+	d.dropFlow()
 	d.clientID.Wipe()
 	d.clientSecret.Wipe()
 
@@ -290,7 +285,7 @@ func (d *Dialog[S]) Release() {
 //
 // Parameters:
 //   - control: the control.
-func (d *Dialog[S]) check(control int) {
+func (d *Dialog) check(control int) {
 	if !d.checked(control) {
 		d.toggle(control)
 	}
@@ -303,7 +298,7 @@ func (d *Dialog[S]) check(control int) {
 //
 // Returns:
 //   - bool: whether its row is checked, false for a control outside the rows.
-func (d *Dialog[S]) checked(control int) bool {
+func (d *Dialog) checked(control int) bool {
 	switch control {
 	case cookiesControl, browserControl, profileControl:
 		return d.cookies
@@ -320,7 +315,7 @@ func (d *Dialog[S]) checked(control int) bool {
 //
 // Returns:
 //   - []int: the controls.
-func (d *Dialog[S]) controls() []int {
+func (d *Dialog) controls() []int {
 	if d.showsCode() {
 		return []int{copyControl, codeCancelControl}
 	}
@@ -346,7 +341,7 @@ func (d *Dialog[S]) controls() []int {
 //
 // Returns:
 //   - *form.Input: the field, or nil while a row, a picker or a button has focus.
-func (d *Dialog[S]) field() *form.Input {
+func (d *Dialog) field() *form.Input {
 	if d.showsCode() {
 		return nil
 	}
@@ -368,7 +363,7 @@ func (d *Dialog[S]) field() *form.Input {
 //
 // Returns:
 //   - bool: whether the code shows.
-func (d *Dialog[S]) showsCode() bool {
+func (d *Dialog) showsCode() bool {
 	return d.relink != "" || d.phase == phaseWaiting
 }
 
@@ -380,7 +375,7 @@ func (d *Dialog[S]) showsCode() bool {
 //
 // Returns:
 //   - bool: whether the control belongs to a row.
-func (d *Dialog[S]) toggle(control int) bool {
+func (d *Dialog) toggle(control int) bool {
 	switch control {
 	case cookiesControl, browserControl, profileControl:
 		d.cookies = !d.cookies

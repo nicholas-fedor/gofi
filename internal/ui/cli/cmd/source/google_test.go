@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -21,10 +22,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source/mocks"
 )
 
-// googleOptions returns options that sign in to fake, keep credentials in store, and answer
-// the questions with replies.
+// googleOptions returns options that sign in to fake, keep credentials in store, answer the
+// questions with replies, and find yt-dlp 2026.08.19 as often as they look for it.
 //
 // Parameters:
 //   - t: the test.
@@ -37,6 +39,9 @@ import (
 func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memory, replies ...string) *options {
 	t.Helper()
 
+	runner := mocks.NewMockYtdlp(t)
+	runner.EXPECT().Version(mock.Anything).Return("2026.08.19", nil).Maybe()
+
 	return &options{
 		Secrets: func(ctx context.Context) (secrets.Store, error) {
 			err := store.Check(ctx)
@@ -48,7 +53,7 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 		},
 		Ask:   answers(replies...),
 		HTTP:  fake.Client(),
-		Ytdlp: func() (Ytdlp, error) { return answering(t, "2026.08.19", nil), nil },
+		Ytdlp: func() (Ytdlp, error) { return runner, nil },
 		YouTube: describing(t, "", errors.New("unused"), func(secrets.Store) {
 			t.Error("the add builds no source")
 		}),

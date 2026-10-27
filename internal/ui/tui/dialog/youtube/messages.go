@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -19,13 +20,13 @@ type Reopen int
 // AddedMsg delivers the outcome of adding a YouTube source, of signing in to its Google account
 // again, or of saving its edit. A source added, signed in to or edited changes the sources
 // whether its dialog still shows or not.
-type AddedMsg[S any] struct {
+type AddedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Owner is the dialog that asked.
 	Owner any
 	// Source is the source the TUI lists.
-	Source S
+	Source source.Connection
 	// Gen is the call's number.
 	Gen uint64
 	// Relinked reports whether the source was already added: signed in to again or edited.
@@ -57,10 +58,14 @@ type probedMsg struct {
 type startedMsg struct {
 	// err is the failure, or nil.
 	err error
-	// link is the sign-in.
-	link *youtube.GoogleLink
+	// flow is the sign-in, past its code, or nil.
+	flow signin.Flow
 	// owner is the dialog that asked.
 	owner any
+	// code is the code the user enters.
+	code string
+	// page is where the user enters the code, without its scheme.
+	page string
 	// left is how long the code stays valid.
 	left time.Duration
 	// gen is the call's number.
@@ -111,7 +116,7 @@ const (
 
 // The outcomes of the dialog's calls name the dialog that asked.
 var (
-	_ dialog.Outcome = (*AddedMsg[struct{}])(nil)
+	_ dialog.Outcome = (*AddedMsg)(nil)
 	_ dialog.Outcome = (*startedMsg)(nil)
 	_ dialog.Outcome = (*tickMsg)(nil)
 )
@@ -122,7 +127,9 @@ var (
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m AddedMsg[S]) Call() (any, uint64) {
+//
+//nolint:gocritic // Messages travel by value, and dialog.Claim asserts the value.
+func (m AddedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 

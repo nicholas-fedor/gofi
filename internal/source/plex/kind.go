@@ -201,6 +201,17 @@ func (Kind) Connect(
 	})
 }
 
+// Keeps reports that every sign-in keeps credentials in the secrets store.
+//
+// Parameters:
+//   - _: the sign-in method.
+//
+// Returns:
+//   - bool: true.
+func (Kind) Keeps(string) bool {
+	return true
+}
+
 // Revise returns the account as it is, since an edit of a Plex source changes its name alone.
 //
 // Parameters:

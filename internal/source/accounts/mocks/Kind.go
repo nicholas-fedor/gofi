@@ -307,3 +307,120 @@ func (_c *MockKind_Connect_Call) RunAndReturn(run func(ctx context.Context, acct
 	_c.Call.Return(run)
 	return _c
 }
+
+// Keeps provides a mock function for the type MockKind
+func (_mock *MockKind) Keeps(method string) bool {
+	ret := _mock.Called(method)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Keeps")
+	}
+
+	var r0 bool
+	if returnFunc, ok := ret.Get(0).(func(string) bool); ok {
+		r0 = returnFunc(method)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	return r0
+}
+
+// MockKind_Keeps_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Keeps'
+type MockKind_Keeps_Call struct {
+	*mock.Call
+}
+
+// Keeps is a helper method to define mock.On call
+//   - method string
+func (_e *MockKind_Expecter) Keeps(method any) *MockKind_Keeps_Call {
+	return &MockKind_Keeps_Call{Call: _e.mock.On("Keeps", method)}
+}
+
+func (_c *MockKind_Keeps_Call) Run(run func(method string)) *MockKind_Keeps_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_Keeps_Call) Return(b bool) *MockKind_Keeps_Call {
+	_c.Call.Return(b)
+	return _c
+}
+
+func (_c *MockKind_Keeps_Call) RunAndReturn(run func(method string) bool) *MockKind_Keeps_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Revise provides a mock function for the type MockKind
+func (_mock *MockKind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
+	ret := _mock.Called(acct, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Revise")
+	}
+
+	var r0 accounts.Account
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs) (accounts.Account, error)); ok {
+		return returnFunc(acct, in)
+	}
+	if returnFunc, ok := ret.Get(0).(func(*accounts.Account, *signin.Inputs) accounts.Account); ok {
+		r0 = returnFunc(acct, in)
+	} else {
+		r0 = ret.Get(0).(accounts.Account)
+	}
+	if returnFunc, ok := ret.Get(1).(func(*accounts.Account, *signin.Inputs) error); ok {
+		r1 = returnFunc(acct, in)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockKind_Revise_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Revise'
+type MockKind_Revise_Call struct {
+	*mock.Call
+}
+
+// Revise is a helper method to define mock.On call
+//   - acct *accounts.Account
+//   - in *signin.Inputs
+func (_e *MockKind_Expecter) Revise(acct any, in any) *MockKind_Revise_Call {
+	return &MockKind_Revise_Call{Call: _e.mock.On("Revise", acct, in)}
+}
+
+func (_c *MockKind_Revise_Call) Run(run func(acct *accounts.Account, in *signin.Inputs)) *MockKind_Revise_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *accounts.Account
+		if args[0] != nil {
+			arg0 = args[0].(*accounts.Account)
+		}
+		var arg1 *signin.Inputs
+		if args[1] != nil {
+			arg1 = args[1].(*signin.Inputs)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_Revise_Call) Return(account accounts.Account, err error) *MockKind_Revise_Call {
+	_c.Call.Return(account, err)
+	return _c
+}
+
+func (_c *MockKind_Revise_Call) RunAndReturn(run func(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error)) *MockKind_Revise_Call {
+	_c.Call.Return(run)
+	return _c
+}

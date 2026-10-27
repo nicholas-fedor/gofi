@@ -17,9 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
-// The fake stands in for the admin.
-var _ youtubeAdder = (*designtest.YouTube[source.Connection])(nil)
-
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
 // against a fresh fake Google, and adds the boards' YouTube source.
 //
@@ -27,14 +24,26 @@ var _ youtubeAdder = (*designtest.YouTube[source.Connection])(nil)
 //   - t: the test.
 //
 // Returns:
-//   - *designtest.YouTube[roster.Source]: the adder.
-func newFakeYouTube(t *testing.T) *designtest.YouTube[source.Connection] {
+//   - *designtest.YouTube: the adder.
+func newFakeYouTube(t *testing.T) *designtest.YouTube {
 	t.Helper()
 
-	return designtest.NewYouTube(t, source.Connection{
+	return designtest.NewYouTube(t, &source.Connection{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: "youtube", Host: youtubeHost, InSearch: true,
 		Status: source.StatusUnchecked,
 	})
+}
+
+// useYouTube has adder answer a model's YouTube calls: its sign-ins and edits through accts,
+// which the model signs in through, and the check of yt-dlp and the browsers.
+//
+// Parameters:
+//   - opts: the model's options.
+//   - accts: the accounts the model signs in through.
+//   - adder: the adder.
+func useYouTube(opts *modelOptions, accts *designtest.Accounts, adder *designtest.YouTube) {
+	accts.YouTube = adder
+	opts.SignIn, opts.YouTube = accts, YouTubeTools{Probe: adder.Probe, Browsers: adder.Browsers}
 }
 
 // youtubeFormBoard returns the Add YouTube dialog its board shows, through the keys and pastes a
@@ -45,8 +54,8 @@ func newFakeYouTube(t *testing.T) *designtest.YouTube[source.Connection] {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
+//   - *youtubedialog.Dialog: the dialog.
+func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog {
 	t.Helper()
 
 	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeGoogle)
@@ -71,8 +80,8 @@ func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
+//   - *youtubedialog.Dialog: the dialog.
+func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog {
 	t.Helper()
 
 	adder := newFakeYouTube(t)
@@ -107,9 +116,12 @@ func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
 //   - now: the clock.
 //
 // Returns:
-//   - youtubedialog.Deps[roster.Source]: the dependencies.
-func testYouTubeDeps(t *testing.T, adder youtubeAdder, now func() time.Time) youtubedialog.Deps[source.Connection] {
+//   - youtubedialog.Deps: the dependencies.
+func testYouTubeDeps(t *testing.T, adder *designtest.YouTube, now func() time.Time) youtubedialog.Deps {
 	t.Helper()
 
-	return youtubedialog.Deps[source.Connection]{Parent: t.Context(), Adder: adder, Editor: adder, Run: testRun(t), Now: now}
+	return youtubedialog.Deps{
+		Parent: t.Context(), Accounts: adder, Tools: youtubedialog.Tools{Probe: adder.Probe, Browsers: adder.Browsers},
+		Run: testRun(t), Now: now,
+	}
 }

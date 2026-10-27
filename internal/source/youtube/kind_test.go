@@ -1,0 +1,434 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package youtube
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/open"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// managerFixture holds an accounts manager of YouTube sources and what it reaches.
+type managerFixture struct {
+	// manager is the manager.
+	manager *accounts.Manager
+	// api is the fake Google.
+	api *googletest.Fake
+	// creds is the secrets store.
+	creds *secretstest.Memory
+	// registry receives the sources.
+	registry *source.Registry
+	// links holds the source that plays links.
+	links *LinkHolder
+	// db is the database.
+	db *store.Store
+}
+
+// newManagerFixture returns an accounts manager of YouTube sources over a fresh database, a
+// yt-dlp the tests never run, and a fake Google made with opts, whose sign-ins it checks every
+// millisecond.
+//
+// Parameters:
+//   - t: the test.
+//   - opts: the fake Google's account.
+//
+// Returns:
+//   - *managerFixture: the fixture.
+func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
+	t.Helper()
+
+	f := &managerFixture{
+		manager: nil, api: googletest.New(t, opts), creds: secretstest.NewMemory(), registry: source.NewRegistry(),
+		links: NewLinkHolder(), db: openDB(t),
+	}
+	f.manager = f.with(secrets.NewHolder(f.creds, nil, nil), anyYtdlp)
+
+	return f
+}
+
+// with returns a manager over the fixture's database, registry and links with creds and find
+// in place of the fixture's own.
+//
+// Parameters:
+//   - creds: holds the secrets store.
+//   - find: looks for yt-dlp.
+//
+// Returns:
+//   - *accounts.Manager: the manager.
+func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner, error)) *accounts.Manager {
+	return accounts.NewManager(&accounts.ManagerOptions{
+		Registry: f.registry, Queue: nil, Creds: creds, HTTP: f.api.Client(),
+		DB: f.db, Settings: settings.New(f.db, settings.Builtin()),
+		Kinds: map[string]accounts.Kind{
+			accounts.KindYouTube: Kind{Find: find, Links: f.links, Ends: Endpoints{}, Poll: time.Millisecond},
+		},
+	})
+}
+
+// add adds a source with method and in through the fixture's manager.
+//
+// Parameters:
+//   - t: the test.
+//   - method: the sign-in method.
+//   - in: what the user gave.
+//
+// Returns:
+//   - source.Connection: the source.
+func (f *managerFixture) add(t *testing.T, method string, in *signin.Inputs) source.Connection {
+	t.Helper()
+
+	flow, err := f.manager.Begin(t.Context(), accounts.KindYouTube, method, in)
+	require.NoError(t, err)
+
+	conn, _, err := f.manager.Add(t.Context(), accounts.KindYouTube, flow)
+	require.NoError(t, err)
+	require.NoError(t, conn.Err)
+
+	return conn
+}
+
+// summaryOf returns the summary of how the stored source with key reaches its account.
+//
+// Parameters:
+//   - t: the test.
+//   - key: the source's key.
+//
+// Returns:
+//   - string: the summary, such as cookies from Brave.
+func (f *managerFixture) summaryOf(t *testing.T, key string) string {
+	t.Helper()
+
+	acct, err := f.manager.ByKey(t.Context(), key)
+	require.NoError(t, err)
+
+	login, err := LoginOf(&acct)
+	require.NoError(t, err)
+
+	return login.Summary()
+}
+
+// noYtdlp finds no yt-dlp, as on a system without it.
+//
+// Returns:
+//   - *ytdlp.Runner: nil.
+//   - error: [ytdlp.ErrNoYtdlp].
+func noYtdlp() (*ytdlp.Runner, error) {
+	return nil, ytdlp.ErrNoYtdlp
+}
+
+// anyYtdlp finds a yt-dlp that the tests never run, since they ask nothing of it.
+//
+// Returns:
+//   - *ytdlp.Runner: nil.
+//   - error: nil.
+func anyYtdlp() (*ytdlp.Runner, error) {
+	return nil, nil //nolint:nilnil // A source built on no runner runs nothing, which these tests need.
+}
+
+// cookieInputs returns the inputs that name a browser and its profile.
+//
+// Parameters:
+//   - browser: the browser, or "" for none.
+//   - profile: the profile.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func cookieInputs(browser, profile string) *signin.Inputs {
+	return &signin.Inputs{Text: map[string]string{FieldBrowser: browser, FieldProfile: profile}, Secrets: nil}
+}
+
+// holds reports whether registry opens the items of the source with key.
+//
+// Parameters:
+//   - t: the test.
+//   - registry: the registry.
+//   - key: the source's key.
+//
+// Returns:
+//   - bool: whether a source is registered under key.
+func holds(t *testing.T, registry *source.Registry, key string) bool {
+	t.Helper()
+
+	_, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: key, Ref: ""})
+
+	return !errors.Is(err, source.ErrUnknownSource)
+}
+
+// TestKindAdd covers adding a source with no account and one with a browser's cookies: each
+// named after the first free YouTube name, registered, keeping no credentials, the first one
+// playing links, with no secrets store to open.
+func TestKindAdd(t *testing.T) {
+	t.Parallel()
+
+	f := newManagerFixture(t, &googletest.Options{})
+	ctx := t.Context()
+	f.manager = f.with(secrets.NewHolder(nil, nil, nil), anyYtdlp)
+
+	_, err := accounts.Add(ctx, f.db, nil, &accounts.Account{
+		Kind: accounts.KindYouTube, Name: "youtube", URL: Home, InSearch: true,
+	}, nil)
+	require.NoError(t, err)
+
+	anon := f.add(t, MethodNone, cookieInputs("firefox", ""))
+	assert.Equal(t, "YouTube-2", anon.Name, "youtube is taken in another case")
+	assert.True(t, holds(t, f.registry, anon.Key))
+	assert.Same(t, anon.Browser, f.links.current())
+	assert.True(t, anon.PlaylistsOnly)
+	assert.Equal(t, "no account", f.summaryOf(t, anon.Key), "no account reads no cookies")
+
+	cookies := f.add(t, MethodCookies, cookieInputs("firefox", "work"))
+	assert.Equal(t, "YouTube-3", cookies.Name)
+	assert.True(t, holds(t, f.registry, cookies.Key))
+	assert.Same(t, anon.Browser, f.links.current(), "the first source added keeps the links")
+	assert.Equal(t, "cookies from Firefox (work)", f.summaryOf(t, cookies.Key))
+	assert.Empty(t, f.creds.Items(), "neither keeps credentials")
+}
+
+// TestKindBeginRefusals covers the sign-ins a YouTube source cannot begin: cookies with no
+// browser or one gofi does not read, and a method it does not offer.
+func TestKindBeginRefusals(t *testing.T) {
+	t.Parallel()
+
+	none := &signin.Inputs{Text: nil, Secrets: nil}
+
+	// tests lists each method, what it gives, and why it cannot begin.
+	tests := []struct {
+		// in is what the user gave.
+		in *signin.Inputs
+		// want is the reason.
+		want error
+		// name names the case.
+		name string
+		// method is the sign-in method.
+		method string
+	}{
+		{name: "no browser", method: MethodCookies, in: none, want: browsers.ErrUnknown},
+		{name: "unknown browser", method: MethodCookies, in: cookieInputs("netscape", ""), want: browsers.ErrUnknown},
+		{name: "fork path", method: MethodCookies, in: cookieInputs("zen", "/x/.zen/a"), want: browsers.ErrForkProfilePath},
+		{name: "unknown method", method: "oauth", in: none, want: signin.ErrUnknownMethod},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := Kind{}.Begin(t.Context(), tt.method, tt.in, nil, nil, nil)
+			require.ErrorIs(t, err, tt.want)
+		})
+	}
+}
+
+// TestKindWithoutYtdlp covers every add failing before it records anything or calls Google when
+// yt-dlp is not installed, and a source of an account whose yt-dlp is missing, which fails with
+// the reason, registers nothing and plays no links.
+func TestKindWithoutYtdlp(t *testing.T) {
+	t.Parallel()
+
+	f := newManagerFixture(t, &googletest.Options{})
+	manager := f.with(secrets.NewHolder(f.creds, nil, nil), noYtdlp)
+	ctx := t.Context()
+
+	for _, method := range []string{MethodNone, MethodCookies} {
+		flow, err := manager.Begin(ctx, accounts.KindYouTube, method, cookieInputs("firefox", ""))
+		require.NoError(t, err)
+
+		_, _, err = manager.Add(ctx, accounts.KindYouTube, flow)
+		require.ErrorIs(t, err, ytdlp.ErrNoYtdlp, method)
+	}
+
+	flow, err := manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, clientInputs())
+	require.NoError(t, err)
+
+	_, err = flow.Next(ctx)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+	require.NoError(t, flow.Close())
+
+	all, err := accounts.List(ctx, f.db)
+	require.NoError(t, err)
+	assert.Empty(t, all)
+	assert.Empty(t, f.api.Calls())
+
+	acct := cookieAccount()
+	kind := Kind{Find: noYtdlp, Links: f.links, Ends: Endpoints{}, Poll: 0}
+
+	conn, player := kind.Connect(ctx, &acct, nil, nil)
+	require.ErrorIs(t, conn.Err, ytdlp.ErrNoYtdlp)
+	assert.Equal(t, source.StatusOffline, conn.Status)
+	assert.Nil(t, player.Open)
+	assert.Nil(t, f.links.current())
+
+	_, err = conn.Lists.Playlists(ctx, sourcesQuery())
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp, "the source still lists, failing with the reason")
+
+	_, err = kind.Check(ctx, &acct, nil, nil, nil)
+	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
+}
+
+// TestKindConnectGoogle covers the source of a Google account whose sign-in cannot be read, with
+// no secrets store or with the refresh token lost, which asks to sign in again, and the check of
+// one that signs in, which names yt-dlp, the account and its playlists.
+func TestKindConnectGoogle(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	api := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 2})
+	acct := googleAccount()
+
+	lost := secretstest.NewMemory()
+	require.NoError(t, lost.Set(ctx, secrets.Item(acct.ID, FieldClientID), secrets.New(googletest.ClientID)))
+
+	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
+		conn, _ := Kind{Find: anyYtdlp, Links: nil, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
+		require.Error(t, conn.Err, name)
+		assert.Equal(t, source.StatusSignIn, conn.Status, name)
+	}
+
+	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
+	kind := Kind{Find: func() (*ytdlp.Runner, error) { return yt.Runner(), nil }, Links: nil, Ends: Endpoints{}, Poll: 0}
+
+	checked, err := kind.Check(ctx, &acct, nil, googleStore(t, &acct), api.Client())
+	require.NoError(t, err)
+	assert.Equal(t, "yt-dlp 2026.08.19, Google account · nick, 4 playlists", checked.Summary)
+}
+
+// TestKindEdit covers editing a source with no account through the manager: to a browser's
+// cookies and a new name, to a Google account it keeps no sign-in for, which fails, then adding
+// cookies beside a Google sign-in, and back to no account, which keeps the Google sign-in unused.
+// A key no source has fails.
+func TestKindEdit(t *testing.T) {
+	t.Parallel()
+
+	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
+	ctx := t.Context()
+	key := f.add(t, MethodNone, cookieInputs("", "")).Key
+
+	edited, err := f.manager.Edit(ctx, key, "Tubes", "", cookieInputs("brave", ""))
+	require.NoError(t, err)
+	assert.Equal(t, key, edited.Key)
+	assert.Equal(t, "Tubes", edited.Name)
+	assert.Equal(t, "cookies from Brave", f.summaryOf(t, key))
+	assert.True(t, holds(t, f.registry, key))
+
+	on := &signin.Inputs{Text: map[string]string{FieldGoogle: GoogleOn}, Secrets: nil}
+
+	_, err = f.manager.Edit(ctx, key, "Tubes", "", on)
+	require.ErrorIs(t, err, ErrGoogleLink)
+
+	signInAgain(t, f, key, clientInputs())
+	assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, key), "the cookies stay")
+
+	zen := cookieInputs("zen", "")
+	zen.Text[FieldGoogle] = GoogleOn
+
+	_, err = f.manager.Edit(ctx, key, "Ours", "", zen)
+	require.NoError(t, err)
+	assert.Equal(t, "cookies from Zen · Google account · nick", f.summaryOf(t, key))
+	assert.Len(t, f.creds.Items(), 3, "keeping the Google account keeps its credentials")
+
+	off := cookieInputs("", "")
+	off.Text[FieldGoogle] = GoogleOff
+
+	_, err = f.manager.Edit(ctx, key, "Ours", "", off)
+	require.NoError(t, err)
+	assert.Equal(t, "no account", f.summaryOf(t, key))
+	assert.Len(t, f.creds.Items(), 3, "no account keeps the Google sign-in, unused")
+
+	_, err = f.manager.Edit(ctx, "youtube:99", "Ours", "", zen)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+}
+
+// TestKindRevise covers working out how a source reaches the account after an edit: a way the
+// edit names turns on, off or to another browser, a way it leaves out stays, the channel stays,
+// and an account whose recorded sign-in gofi cannot read starts from none. A Google account the
+// source keeps no credentials for cannot turn on.
+func TestKindRevise(t *testing.T) {
+	t.Parallel()
+
+	both := map[string]string{"mode": "cookies+google", "browser": "brave"}
+
+	// tests lists each account, edit, and the sign-in it leaves.
+	tests := []struct {
+		// extra is what the account records of its sign-in.
+		extra map[string]string
+		// text is what the edit gives.
+		text map[string]string
+		// want is what the account records after the edit.
+		want map[string]string
+		// name names the case.
+		name string
+	}{
+		{name: "nothing named", extra: both, text: nil, want: both},
+		{
+			name: "new browser", extra: both, text: map[string]string{FieldBrowser: "zen", FieldProfile: "Work"},
+			want: map[string]string{"mode": "cookies+google", "browser": "zen", "profile": "Work"},
+		},
+		{name: "drop cookies", extra: both, text: map[string]string{FieldBrowser: ""}, want: map[string]string{"mode": "google"}},
+		{
+			name: "google off", extra: both, text: map[string]string{FieldGoogle: GoogleOff},
+			want: map[string]string{"mode": "cookies", "browser": "brave"},
+		},
+		{
+			name: "google on", extra: map[string]string{"mode": "cookies", "browser": "brave"},
+			text: map[string]string{FieldGoogle: GoogleOn}, want: both,
+		},
+		{name: "unreadable", extra: map[string]string{"mode": "smoke"}, text: nil, want: map[string]string{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			acct := googleAccount()
+			acct.Extra = tt.extra
+
+			got, err := Kind{}.Revise(&acct, &signin.Inputs{Text: tt.text, Secrets: nil})
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got.Extra)
+			assert.Equal(t, acct.User, got.User, "the channel stays")
+			assert.Equal(t, acct.ID, got.ID)
+		})
+	}
+
+	acct := cookieAccount()
+
+	_, err := Kind{}.Revise(&acct, &signin.Inputs{Text: map[string]string{FieldGoogle: GoogleOn}, Secrets: nil})
+	require.ErrorIs(t, err, ErrGoogleLink)
+
+	_, err = Kind{}.Revise(&acct, cookieInputs("netscape", ""))
+	require.ErrorIs(t, err, browsers.ErrUnknown)
+}
+
+// TestCookiesInputs covers the inputs that name a browser and its profile, the ones that read
+// no cookies, and the room each leaves for a Google account's client.
+func TestCookiesInputs(t *testing.T) {
+	t.Parallel()
+
+	brave := CookiesInputs(&browsers.Cookies{Browser: "brave", Profile: "Work"})
+	assert.Equal(t, map[string]string{FieldBrowser: "brave", FieldProfile: "Work"}, brave.Text)
+	assert.NotNil(t, brave.Secrets)
+
+	none := CookiesInputs(nil)
+	assert.Equal(t, map[string]string{FieldBrowser: ""}, none.Text)
+
+	cookies, err := cookiesOf(nil, none)
+	require.NoError(t, err)
+	assert.Nil(t, cookies, "an empty browser reads no cookies")
+}

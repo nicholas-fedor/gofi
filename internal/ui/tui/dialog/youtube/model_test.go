@@ -11,10 +11,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -28,31 +29,28 @@ const (
 	youtubeDisplay = "YouTube"
 )
 
-// testSource is a source as the tests' adder hands it back, which the dialog passes on.
-type testSource struct {
-	// key is the source's key.
-	key string
-}
-
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
 // against a fresh fake Google, and adds the boards' YouTube source.
-func newFakeYouTube(t *testing.T) *designtest.YouTube[testSource] {
+func newFakeYouTube(t *testing.T) *designtest.YouTube {
 	t.Helper()
 
-	return designtest.NewYouTube(t, testSource{key: boardYouTubeKey})
+	return designtest.NewYouTube(t, &source.Connection{Key: boardYouTubeKey, Name: youtubeDisplay})
 }
 
 // deps returns the dialogs' dependencies over adder, with their calls run at once under the
 // test's context and the countdown counted by the boards' clock.
-func deps(t *testing.T, adder *designtest.YouTube[testSource]) Deps[testSource] {
+func deps(t *testing.T, adder *designtest.YouTube) Deps {
 	t.Helper()
 
-	return Deps[testSource]{Parent: t.Context(), Adder: adder, Editor: adder, Run: designtest.Run(t), Now: designtest.Now}
+	return Deps{
+		Parent: t.Context(), Accounts: adder, Tools: Tools{Probe: adder.Probe, Browsers: adder.Browsers},
+		Run: designtest.Run(t), Now: designtest.Now,
+	}
 }
 
 // boardSource returns the boards' YouTube source, by key and name.
-func boardSource() *signin.Source {
-	return &signin.Source{Key: boardYouTubeKey, Name: youtubeDisplay, URL: "", User: ""}
+func boardSource() *signindialog.Source {
+	return &signindialog.Source{Key: boardYouTubeKey, Name: youtubeDisplay, URL: "", User: ""}
 }
 
 // boardCookiesLogin returns the sign-in of the Edit YouTube board's source: Brave's cookies
@@ -63,7 +61,7 @@ func boardCookiesLogin() youtube.Login {
 
 // landOpen runs what a YouTube dialog starts as it opens, the check of yt-dlp and the search for
 // the browsers, and hands the dialog their outcomes, which it must take.
-func landOpen(t *testing.T, d *Dialog[testSource]) {
+func landOpen(t *testing.T, d *Dialog) {
 	t.Helper()
 
 	cmd := d.Open()
@@ -87,7 +85,7 @@ func landOpen(t *testing.T, d *Dialog[testSource]) {
 // youtubeFormBoard returns the Add YouTube dialog its board shows: yt-dlp checked, the Google
 // account row checked with the client ID and secret typed in, the Browser cookies row unchecked,
 // and the focus on the secret.
-func youtubeFormBoard(t *testing.T) *Dialog[testSource] {
+func youtubeFormBoard(t *testing.T) *Dialog {
 	t.Helper()
 
 	d := New(deps(t, newFakeYouTube(t)), youtube.ModeGoogle)
@@ -105,7 +103,7 @@ func youtubeFormBoard(t *testing.T) *Dialog[testSource] {
 
 // youtubeCodeBoard returns the Add YouTube dialog its Google code board shows: the code waiting
 // for approval with 29:41 left by the boards' clock, and the focus on Copy link.
-func youtubeCodeBoard(t *testing.T) *Dialog[testSource] {
+func youtubeCodeBoard(t *testing.T) *Dialog {
 	t.Helper()
 
 	adder := newFakeYouTube(t)
@@ -131,7 +129,7 @@ func youtubeCodeBoard(t *testing.T) *Dialog[testSource] {
 
 // browserMenuBoard returns the Add YouTube dialog of the browser menu board: the Browser cookies
 // row checked with the browsers found, and the browser picker's menu open.
-func browserMenuBoard(t *testing.T) *Dialog[testSource] {
+func browserMenuBoard(t *testing.T) *Dialog {
 	t.Helper()
 
 	d := New(deps(t, newFakeYouTube(t)), youtube.ModeCookies)
@@ -243,7 +241,7 @@ func TestYouTubeToggle(t *testing.T) {
 	t.Parallel()
 
 	d := New(deps(t, newFakeYouTube(t)), youtube.ModeGoogle)
-	refused := form.Status{Text: status.MissingCopy + signin.ClientIDWhat, Tone: form.ToneFailed}
+	refused := form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}
 
 	d.status = refused
 	d.check(secretControl)

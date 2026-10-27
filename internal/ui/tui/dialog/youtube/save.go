@@ -9,6 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
@@ -24,7 +28,7 @@ import (
 // Returns:
 //   - tea.Cmd: the add, which delivers an [AddedMsg], the start, which delivers a
 //     startedMsg, or nil.
-func (d *Dialog[S]) add() tea.Cmd {
+func (d *Dialog) add() tea.Cmd {
 	if d.phase != phaseChoosing {
 		return nil
 	}
@@ -38,28 +42,27 @@ func (d *Dialog[S]) add() tea.Cmd {
 		return nil
 	}
 
-	adder := d.deps.Adder
-
-	switch {
-	case d.google:
+	if d.google {
 		return d.startGoogle(cookies)
-	case cookies != nil:
-		gen := d.busy(status.AddingCopy)
-
-		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			src, err := adder.AddYouTubeCookies(ctx, *cookies)
-
-			return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: false}
-		})
-	default:
-		gen := d.busy(status.AddingCopy)
-
-		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			src, err := adder.AddYouTube(ctx)
-
-			return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: false}
-		})
 	}
+
+	method := youtube.MethodNone
+	if cookies != nil {
+		method = youtube.MethodCookies
+	}
+
+	accts, gen, in := d.deps.Accounts, d.busy(status.AddingCopy), youtube.CookiesInputs(cookies)
+
+	return d.deps.Run(func(ctx context.Context) tea.Msg {
+		flow, err := accts.Begin(ctx, accounts.KindYouTube, method, in)
+		if err != nil {
+			return AddedMsg{Err: err, Owner: d, Source: source.Connection{}, Gen: gen, Relinked: false}
+		}
+
+		src, _, err := accts.Add(ctx, accounts.KindYouTube, flow)
+
+		return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: false}
+	})
 }
 
 // save starts saving an edit through the checked rows, unless the name is empty or yt-dlp cannot
@@ -71,7 +74,7 @@ func (d *Dialog[S]) add() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the save, which delivers an [AddedMsg], the start, which delivers a
 //     startedMsg, or nil.
-func (d *Dialog[S]) save() tea.Cmd {
+func (d *Dialog) save() tea.Cmd {
 	name := strings.TrimSpace(d.name.Text())
 	if name == "" {
 		d.status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
@@ -88,13 +91,17 @@ func (d *Dialog[S]) save() tea.Cmd {
 		return d.startGoogle(cookies)
 	}
 
-	editor, gen, key := d.deps.Editor, d.busy(status.SavingCopy), d.editing
-	login := youtube.Login{Cookies: cookies, Channel: "", Google: d.google}
+	accts, gen, key, in := d.deps.Accounts, d.busy(status.SavingCopy), d.editing, youtube.CookiesInputs(cookies)
+
+	in.Text[youtube.FieldGoogle] = youtube.GoogleOff
+	if d.google {
+		in.Text[youtube.FieldGoogle] = youtube.GoogleOn
+	}
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		src, err := editor.EditYouTube(ctx, key, name, login)
+		src, err := accts.Edit(ctx, key, name, youtube.MethodNone, in)
 
-		return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
+		return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
 	})
 }
 
@@ -106,7 +113,7 @@ func (d *Dialog[S]) save() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a startedMsg, or nil.
-func (d *Dialog[S]) startGoogle(cookies *browsers.Cookies) tea.Cmd {
+func (d *Dialog) startGoogle(cookies *browsers.Cookies) tea.Cmd {
 	id, secret, ok := d.client()
 	if !ok {
 		return nil
@@ -114,12 +121,23 @@ func (d *Dialog[S]) startGoogle(cookies *browsers.Cookies) tea.Cmd {
 
 	d.keep = cookies
 
-	adder, gen := d.deps.Adder, d.busy(status.ConnectingCopy)
+	accts, gen, key, in := d.deps.Accounts, d.busy(status.ConnectingCopy), d.editing, youtube.CookiesInputs(cookies)
+
+	in.Secrets = map[string]secrets.Secret{youtube.FieldClientID: id, youtube.FieldClientSecret: secret}
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		link, err := adder.StartYouTube(ctx, id, secret)
+		var (
+			flow signin.Flow
+			err  error
+		)
 
-		return startOutcome(d, gen, link, err)
+		if key != "" {
+			flow, err = accts.BeginAgain(ctx, key, youtube.MethodGoogle, in)
+		} else {
+			flow, err = accts.Begin(ctx, accounts.KindYouTube, youtube.MethodGoogle, in)
+		}
+
+		return startOutcome(ctx, d, gen, flow, err)
 	})
 }
 
@@ -129,7 +147,7 @@ func (d *Dialog[S]) startGoogle(cookies *browsers.Cookies) tea.Cmd {
 //
 // Returns:
 //   - bool: whether the save asks Google for a code first.
-func (d *Dialog[S]) signsIn() bool {
+func (d *Dialog) signsIn() bool {
 	if !d.google {
 		return false
 	}
@@ -145,7 +163,7 @@ func (d *Dialog[S]) signsIn() bool {
 // Returns:
 //   - *browsers.Cookies: the browser and profile, or nil while the row is unchecked.
 //   - bool: whether the row is unchecked or yt-dlp can read the profile.
-func (d *Dialog[S]) chosenCookies() (*browsers.Cookies, bool) {
+func (d *Dialog) chosenCookies() (*browsers.Cookies, bool) {
 	if !d.cookies {
 		return nil, true
 	}

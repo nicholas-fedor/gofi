@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -24,7 +24,7 @@ import (
 //   - t: the test.
 //   - d: the dialog.
 //   - keys: the key presses, with the text a one-letter key types.
-func youtubeKeys(t *testing.T, d *Dialog[testSource], keys ...string) {
+func youtubeKeys(t *testing.T, d *Dialog, keys ...string) {
 	t.Helper()
 
 	for _, key := range keys {
@@ -127,7 +127,7 @@ func TestYouTubeFieldKeys(t *testing.T) {
 	t.Parallel()
 
 	d := New(deps(t, newFakeYouTube(t)), youtube.ModeGoogle)
-	d.status = form.Status{Text: status.MissingCopy + signin.ClientIDWhat, Tone: form.ToneFailed}
+	d.status = form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}
 
 	youtubeKeys(t, d, "1", "0", "4", keymap.Backspace)
 	assert.Equal(t, "10", d.clientID.Text())
@@ -180,7 +180,7 @@ func TestYouTubeCopyLink(t *testing.T) {
 	youtubeKeys(t, d, keymap.Space, "a")
 	assert.Equal(t, phaseWaiting, d.phase)
 
-	d.link = nil
+	d.page = ""
 
 	cmd, closed = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd, "without a code there is nothing to copy")

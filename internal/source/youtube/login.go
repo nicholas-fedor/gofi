@@ -53,14 +53,16 @@ const (
 	// extraMode is the account detail that names the ways: cookies, google, both joined by
 	// modeJoin, or none at all.
 	extraMode = "mode"
-	// extraBrowser is the account detail that names the browser that cookies are read from.
-	extraBrowser = "browser"
-	// extraProfile is the account detail that names the browser profile, when there is one.
-	extraProfile = "profile"
-	// modeCookies is the part of extraMode that names browser cookies.
-	modeCookies = "cookies" //nolint:goconst // The mode shares its word with a key of yt-dlp's by chance.
-	// modeGoogle is the part of extraMode that names a Google account.
-	modeGoogle = "google"
+	// extraBrowser is the account detail that names the browser that cookies are read from, which
+	// the edit field of the same name sets.
+	extraBrowser = FieldBrowser
+	// extraProfile is the account detail that names the browser profile, when there is one, which
+	// the edit field of the same name sets.
+	extraProfile = FieldProfile
+	// modeCookies is the part of extraMode that names browser cookies, as the sign-in method does.
+	modeCookies = MethodCookies
+	// modeGoogle is the part of extraMode that names a Google account, as the sign-in method does.
+	modeGoogle = MethodGoogle
 	// modeJoin joins the parts of extraMode, such as cookies+google.
 	modeJoin = "+"
 	// FieldClientID is the credential field of the OAuth client ID.

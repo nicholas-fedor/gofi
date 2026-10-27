@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -216,11 +215,8 @@ func TestConnectionsSources(t *testing.T) {
 		Servers: []source.Connection{
 			connection(t, 2, "Zed", accounts.KindSubsonic, true, errFake),
 			connection(t, 4, "Mix", accounts.KindSoundCloud, false, errFake),
+			connection(t, 3, "tube", accounts.KindYouTube, true, errFake),
 		},
-		YouTube: []youtube.Connection{{
-			Source: nil, Err: errFake,
-			Acct: accounts.Account{ID: 3, Name: "tube", Kind: accounts.KindYouTube, InSearch: true},
-		}},
 		DB: db,
 	}
 

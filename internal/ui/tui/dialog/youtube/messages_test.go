@@ -19,7 +19,7 @@ func TestOutcomes(t *testing.T) {
 
 	d := New(deps(t, newFakeYouTube(t)), youtube.ModeNone)
 
-	for _, msg := range []dialog.Outcome{AddedMsg[testSource]{Owner: d, Gen: 2}, startedMsg{owner: d, gen: 2}, tickMsg{owner: d, gen: 2}} {
+	for _, msg := range []dialog.Outcome{AddedMsg{Owner: d, Gen: 2}, startedMsg{owner: d, gen: 2}, tickMsg{owner: d, gen: 2}} {
 		owner, gen := msg.Call()
 		assert.Same(t, d, owner)
 		assert.Equal(t, uint64(2), gen)

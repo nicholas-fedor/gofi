@@ -25,7 +25,7 @@ import (
 // Returns:
 //   - tea.Cmd: the add, the start or the copy, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog[S]) Key(key, text string) (tea.Cmd, bool) {
+func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case d.menu.open && !d.showsCode():
 		d.menuKey(key)
@@ -51,7 +51,7 @@ func (d *Dialog[S]) Key(key, text string) (tea.Cmd, bool) {
 // Parameters:
 //   - key: the key press.
 //   - text: the text the key types, or "".
-func (d *Dialog[S]) typeKey(key, text string) {
+func (d *Dialog) typeKey(key, text string) {
 	field := d.field()
 
 	switch {
@@ -75,7 +75,7 @@ func (d *Dialog[S]) typeKey(key, text string) {
 //
 // Returns:
 //   - bool: whether the key moved the focus.
-func (d *Dialog[S]) moveFocus(key string) bool {
+func (d *Dialog) moveFocus(key string) bool {
 	order := d.controls()
 	ring := form.Focus{At: max(slices.Index(order, d.focus), 0), Count: len(order)}
 
@@ -92,7 +92,7 @@ func (d *Dialog[S]) moveFocus(key string) bool {
 //
 // Returns:
 //   - bool: whether a row had focus.
-func (d *Dialog[S]) toggleFocused() bool {
+func (d *Dialog) toggleFocused() bool {
 	if d.showsCode() || (d.focus != cookiesControl && d.focus != googleControl) {
 		return false
 	}
@@ -107,7 +107,7 @@ func (d *Dialog[S]) toggleFocused() bool {
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *Dialog[S]) Paste(text string) tea.Cmd {
+func (d *Dialog) Paste(text string) tea.Cmd {
 	field := d.field()
 	if field != nil {
 		field.Insert(text)
@@ -126,7 +126,7 @@ func (d *Dialog[S]) Paste(text string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the add, the start or the copy, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog[S]) press() (tea.Cmd, bool) {
+func (d *Dialog) press() (tea.Cmd, bool) {
 	if d.showsCode() {
 		return d.pressCode()
 	}
@@ -157,12 +157,12 @@ func (d *Dialog[S]) press() (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the copy, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog[S]) pressCode() (tea.Cmd, bool) {
+func (d *Dialog) pressCode() (tea.Cmd, bool) {
 	switch {
 	case d.focus == codeCancelControl:
 		return nil, true
-	case d.link != nil:
-		return tea.SetClipboard(httpsScheme + d.link.Page()), false
+	case d.page != "":
+		return tea.SetClipboard(httpsScheme + d.page), false
 	default:
 		return nil, false
 	}

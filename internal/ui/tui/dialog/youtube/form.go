@@ -6,7 +6,7 @@ package youtube
 import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -30,21 +30,21 @@ type Form struct {
 //
 // Parameters:
 //   - held: what the form held.
-func (d *Dialog[S]) Restore(held *Form) {
+func (d *Dialog) Restore(held *Form) {
 	d.cookies = held.cookies
 	d.keepCookies(held.choice)
 
 	d.picked = true
 	d.clientID = form.NewInput(held.clientID.Reveal())
 	d.focus = secretControl
-	d.status = form.Status{Text: status.MissingCopy + signin.ClientSecretWhat, Tone: form.ToneFailed}
+	d.status = form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed}
 }
 
 // form returns what the dialog's form holds, but for the client secret.
 //
 // Returns:
 //   - *Form: the form.
-func (d *Dialog[S]) form() *Form {
+func (d *Dialog) form() *Form {
 	return &Form{
 		clientID: d.clientID.Secret(),
 		choice:   browsers.Cookies{Browser: d.browserName(), Profile: d.profileName()},

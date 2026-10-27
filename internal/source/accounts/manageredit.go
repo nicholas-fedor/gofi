@@ -5,6 +5,7 @@ package accounts
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
@@ -66,8 +67,9 @@ func (m *Manager) EditWith(
 }
 
 // Edit edits the source with key through [Revise]: it checks a new name before anything
-// changes, records the edit, renames the source when the name changed, then builds its server
-// again and registers its player in place of the old one.
+// changes, records the edit, renames the source when the name changed, then builds its source
+// again and registers its player in place of the old one. The secrets store opens only for a
+// source that keeps credentials or an edit that gives one.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -81,14 +83,64 @@ func (m *Manager) EditWith(
 //   - error: the secrets store failure, [ErrNoAccount], a name [CheckRename] refuses,
 //     [ErrUnknownKind], or the failure of [Revise] or of the rename.
 func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error) {
-	return m.EditServer(ctx, key, name, func(creds secrets.Store, acct *Account) (Account, error) {
-		kind, err := m.kind(acct.Kind)
+	acct, err := m.ByKey(ctx, key)
+	if err != nil {
+		return source.Connection{}, err
+	}
+
+	var creds secrets.Store
+
+	if len(acct.Fields) > 0 || in.HasSecret() {
+		creds, err = m.OpenSecrets(ctx)
 		if err != nil {
-			return Account{}, err
+			return source.Connection{}, err
+		}
+	}
+
+	edited, err := m.EditWith(ctx, key, name, creds, func(creds secrets.Store, acct *Account) (Account, error) {
+		kind, kindErr := m.kind(acct.Kind)
+		if kindErr != nil {
+			return Account{}, kindErr
 		}
 
 		return Revise(ctx, m.db, creds, kind, acct, method, in, m.http)
 	})
+	if err != nil {
+		return source.Connection{}, err
+	}
+
+	return m.Enlist(ctx, creds, &edited), nil
+}
+
+// Kept reads one credential the source with key keeps, such as the OAuth client ID an Edit
+// dialog shows.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - key: the source's key.
+//   - field: the credential field.
+//
+// Returns:
+//   - secrets.Secret: the credential.
+//   - error: [ErrNoAccount], the secrets store failure, or [secrets.ErrNotFound] for a field the
+//     store does not hold.
+func (m *Manager) Kept(ctx context.Context, key, field string) (secrets.Secret, error) {
+	acct, err := m.ByKey(ctx, key)
+	if err != nil {
+		return secrets.Secret{}, err
+	}
+
+	creds, err := m.OpenSecrets(ctx)
+	if err != nil {
+		return secrets.Secret{}, err
+	}
+
+	value, err := creds.Get(ctx, secrets.Item(acct.ID, field))
+	if err != nil {
+		return secrets.Secret{}, fmt.Errorf("read %s credential %s: %w", acct.Name, field, err)
+	}
+
+	return value, nil
 }
 
 // TestEdit signs in to the source with key as [Manager.Edit] would, and stores nothing: again

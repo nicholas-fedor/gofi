@@ -31,6 +31,8 @@ type Kind interface {
 	Connect(
 		ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
 	) (source.Connection, source.Player)
+	// Keeps reports whether a sign-in with method keeps credentials in the secrets store.
+	Keeps(method string) bool
 	// Revise returns the account as an edit that gives no new credential leaves it, such as at a
 	// new address, checking what the edit gives but contacting nothing.
 	Revise(acct *Account, in *signin.Inputs) (Account, error)
@@ -90,9 +92,10 @@ func RecordAgain(
 	return Relink(ctx, db, creds, &again, found.Secrets)
 }
 
-// Begin starts signing in to a new source of kind with method, once the secrets store is open, so
-// the user approves nothing that cannot be kept. The caller shows the user each [signin.Prompt]
-// the flow hands out, then hands the flow to [Manager.Add], or closes it.
+// Begin starts signing in to a new source of kind with method, once the secrets store is open
+// for a method that keeps credentials, so the user approves nothing that cannot be kept. The
+// caller shows the user each [signin.Prompt] the flow hands out, then hands the flow to
+// [Manager.Add], or closes it.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -107,14 +110,16 @@ func RecordAgain(
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
-	_, err := m.OpenSecrets(ctx)
+	signer, err := m.kind(kind)
 	if err != nil {
 		return nil, err
 	}
 
-	signer, err := m.kind(kind)
-	if err != nil {
-		return nil, err
+	if signer.Keeps(method) {
+		_, err = m.OpenSecrets(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	flow, err := signer.Begin(ctx, method, in, nil, nil, m.http)
@@ -125,8 +130,9 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 	return flow, nil
 }
 
-// BeginAgain starts signing in to the source with key again, as [Manager.Begin] does. The kind
-// starts from the source's account, such as the device its tokens are tied to. The caller hands
+// BeginAgain starts signing in to the source with key again, as [Manager.Begin] does, and also
+// opens the secrets store for a source that keeps credentials. The kind starts from the source's
+// account and its stored credentials, such as the device its tokens are tied to. The caller hands
 // the flow to [Manager.SignInAgain] or [Manager.EditSignIn], or closes it.
 //
 // Parameters:
@@ -141,11 +147,6 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
-	creds, err := m.OpenSecrets(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
 		return nil, err
@@ -154,6 +155,15 @@ func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin
 	signer, err := m.kind(acct.Kind)
 	if err != nil {
 		return nil, err
+	}
+
+	var creds secrets.Store
+
+	if signer.Keeps(method) || len(acct.Fields) > 0 {
+		creds, err = m.OpenSecrets(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	flow, err := signer.Begin(ctx, method, in, &acct, creds, m.http)
@@ -188,7 +198,7 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 // Add takes the last step of a sign-in [Manager.Begin] started, stores the source under a name
 // no source has, built from the name the sign-in found, then builds its server and registers its
 // player, as startup does. A cancel stops the step, such as a wait for the user's approval, but
-// not the add that follows it.
+// not the add that follows it. The secrets store opens only for a sign-in that found credentials.
 //
 // Parameters:
 //   - ctx: bounds the step.
@@ -209,9 +219,13 @@ func (m *Manager) Add(ctx context.Context, kind string, flow signin.Flow) (sourc
 
 	defer cancel()
 
-	creds, err := m.OpenSecrets(ctx)
-	if err != nil {
-		return source.Connection{}, signin.Result{}, err
+	var creds secrets.Store
+
+	if len(found.Secrets) > 0 {
+		creds, err = m.OpenSecrets(ctx)
+		if err != nil {
+			return source.Connection{}, signin.Result{}, err
+		}
 	}
 
 	name, err := m.FreeName(ctx, found.Name)

@@ -117,7 +117,7 @@ func startBrowser(choices []browserChoice) int {
 //
 // Returns:
 //   - string: the browser, such as brave.
-func (d *Dialog[S]) browserName() string {
+func (d *Dialog) browserName() string {
 	if d.browser < 0 || d.browser >= len(d.browsers) {
 		return fallbackBrowser
 	}
@@ -130,7 +130,7 @@ func (d *Dialog[S]) browserName() string {
 //
 // Parameters:
 //   - cookies: the source's browser and profile.
-func (d *Dialog[S]) keepCookies(cookies browsers.Cookies) {
+func (d *Dialog) keepCookies(cookies browsers.Cookies) {
 	at := slices.IndexFunc(d.browsers, func(choice browserChoice) bool { return choice.name == cookies.Browser })
 	if at < 0 {
 		d.browsers = append(d.browsers, browserChoice{name: cookies.Browser, profiles: nil, found: false})
@@ -161,7 +161,7 @@ func (d *Dialog[S]) keepCookies(cookies browsers.Cookies) {
 //
 // Parameters:
 //   - msg: the browsers found.
-func (d *Dialog[S]) landBrowsers(msg *browsersMsg) {
+func (d *Dialog) landBrowsers(msg *browsersMsg) {
 	if msg.err != nil {
 		return
 	}
@@ -188,7 +188,7 @@ func (d *Dialog[S]) landBrowsers(msg *browsersMsg) {
 // Returns:
 //   - []string: the entries' names, as the picker shows them.
 //   - []bool: whether each entry is dimmed.
-func (d *Dialog[S]) menuEntries(control int) ([]string, []bool) {
+func (d *Dialog) menuEntries(control int) ([]string, []bool) {
 	if control == browserControl {
 		names, dimmed := make([]string, 0, len(d.browsers)), make([]bool, 0, len(d.browsers))
 
@@ -211,7 +211,7 @@ func (d *Dialog[S]) menuEntries(control int) ([]string, []bool) {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog[S]) menuKey(key string) {
+func (d *Dialog) menuKey(key string) {
 	names, _ := d.menuEntries(d.menu.control)
 
 	switch key {
@@ -229,7 +229,7 @@ func (d *Dialog[S]) menuKey(key string) {
 }
 
 // openMenu opens the menu of the picker in focus, with the cursor on its chosen entry.
-func (d *Dialog[S]) openMenu() {
+func (d *Dialog) openMenu() {
 	cursor := d.profile
 	if d.focus == browserControl {
 		cursor = d.browser
@@ -242,7 +242,7 @@ func (d *Dialog[S]) openMenu() {
 //
 // Parameters:
 //   - index: the entry's place in the menu.
-func (d *Dialog[S]) pick(index int) {
+func (d *Dialog) pick(index int) {
 	names, _ := d.menuEntries(d.menu.control)
 	if index < 0 || index >= len(names) {
 		return
@@ -269,7 +269,7 @@ func (d *Dialog[S]) pick(index int) {
 //
 // Parameters:
 //   - key: the key press.
-func (d *Dialog[S]) pickStep(key string) {
+func (d *Dialog) pickStep(key string) {
 	count, at := len(d.browsers), d.browser
 	if d.focus == profileControl {
 		count, at = len(d.profiles())+1, d.profile
@@ -299,7 +299,7 @@ func (d *Dialog[S]) pickStep(key string) {
 //
 // Returns:
 //   - string: the profile, or "" for the one the browser used last.
-func (d *Dialog[S]) profileName() string {
+func (d *Dialog) profileName() string {
 	profiles := d.profiles()
 	if d.profile <= lastUsed || d.profile > len(profiles) {
 		return ""
@@ -312,7 +312,7 @@ func (d *Dialog[S]) profileName() string {
 //
 // Returns:
 //   - string: the profile, or Last used.
-func (d *Dialog[S]) profileTitle() string {
+func (d *Dialog) profileTitle() string {
 	return cmp.Or(d.profileName(), lastUsedCopy)
 }
 
@@ -320,7 +320,7 @@ func (d *Dialog[S]) profileTitle() string {
 //
 // Returns:
 //   - []string: the profiles, the default first.
-func (d *Dialog[S]) profiles() []string {
+func (d *Dialog) profiles() []string {
 	if d.browser < 0 || d.browser >= len(d.browsers) {
 		return nil
 	}

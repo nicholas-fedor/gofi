@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -21,15 +22,15 @@ import (
 // Returns:
 //   - tea.Cmd: the read, which delivers a clientMsg, or nil outside an edit of a source
 //     that keeps a Google sign-in.
-func (d *Dialog[S]) readClient() tea.Cmd {
+func (d *Dialog) readClient() tea.Cmd {
 	if d.editing == "" || !d.kept {
 		return nil
 	}
 
-	editor, key := d.deps.Editor, d.editing
+	accts, key := d.deps.Accounts, d.editing
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		id, err := editor.YouTubeClient(ctx, key)
+		id, err := accts.Kept(ctx, key, youtube.FieldClientID)
 
 		return clientMsg{err: err, owner: d, id: id}
 	})
@@ -41,7 +42,7 @@ func (d *Dialog[S]) readClient() tea.Cmd {
 //
 // Parameters:
 //   - msg: the client ID, or why it could not be read.
-func (d *Dialog[S]) landClient(msg *clientMsg) {
+func (d *Dialog) landClient(msg *clientMsg) {
 	if msg.err != nil {
 		return
 	}
@@ -61,7 +62,7 @@ func (d *Dialog[S]) landClient(msg *clientMsg) {
 //   - cv: the canvas to draw on.
 //   - label: the Client secret label's place, whose row the field follows.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawKeptSecret(cv *canvas.Canvas, label *layout.Rect, pal *style.Palette) {
+func (d *Dialog) drawKeptSecret(cv *canvas.Canvas, label *layout.Rect, pal *style.Palette) {
 	if !d.kept || !d.google || !d.clientSecret.Empty() || d.focus == secretControl {
 		return
 	}

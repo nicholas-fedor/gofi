@@ -8,10 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
@@ -48,17 +48,24 @@ func addGoogle(
 		return err
 	}
 
-	link, err := startGoogle(ctx, opts)
+	in, err := clientInputs(ctx, youtube.CookiesInputs(cookies), opts)
 	if err != nil {
 		return err
 	}
 
-	err = approveGoogle(ctx, out, link, login)
+	flow, err := youtubeKind(opts, login.Poll).Begin(ctx, youtube.MethodGoogle, in, nil, nil, opts.HTTP)
+	if err != nil {
+		return fmt.Errorf("sign in to Google: %w", err)
+	}
+
+	defer func() { _ = flow.Close() }()
+
+	found, err := approveGoogle(ctx, out, flow, login)
 	if err != nil {
 		return err
 	}
 
-	added, err := link.Add(ctx, sess.Store, store, name, cookies)
+	added, err := accounts.Record(ctx, sess.Store, store, accounts.KindYouTube, name, &found)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
@@ -72,91 +79,158 @@ func addGoogle(
 		"next start.\n", name, account.Summary(), version)
 }
 
-// startGoogle asks for the client ID and the client secret on the terminal and starts a
-// sign-in with them.
+// clientInputs asks for the client ID and the client secret on the terminal and adds them to in.
 //
 // Parameters:
-//   - ctx: bounds the questions and the call.
-//   - opts: the prompt and the HTTP client.
+//   - ctx: bounds the questions.
+//   - in: the inputs, which take the client.
+//   - opts: the prompt.
 //
 // Returns:
-//   - *youtube.GoogleLink: the sign-in.
-//   - error: the prompt or sign-in failure.
-func startGoogle(ctx context.Context, opts *options) (*youtube.GoogleLink, error) {
+//   - *signin.Inputs: in, with the client.
+//   - error: the prompt's failure.
+func clientInputs(ctx context.Context, in *signin.Inputs, opts *options) (*signin.Inputs, error) {
 	id, secret, err := askClient(ctx, opts)
 	if err != nil {
 		return nil, err
 	}
 
-	link, err := youtube.StartGoogle(ctx, opts.HTTP, opts.Overrides.Google, id, secret)
-	if err != nil {
-		return nil, fmt.Errorf("sign in to Google: %w", err)
-	}
+	in.Secrets[youtube.FieldClientID], in.Secrets[youtube.FieldClientSecret] = id, secret
 
-	return link, nil
+	return in, nil
 }
 
-// startGoogleAgain starts a sign-in with the OAuth client a Google account keeps, or with one
-// asked for on the terminal for an account in another mode or a client the store does not hold.
+// beginGoogleAgain starts signing a YouTube source in to a Google account again, with the OAuth
+// client the source keeps, or with one asked for on the terminal for a source in another mode or
+// a client the store does not hold, and takes the sign-in's first step.
 //
 // Parameters:
 //   - ctx: bounds the reads, the questions and the call.
+//   - kind: the YouTube kind.
+//   - in: the browser and profile the source is to read cookies from.
 //   - creds: the secrets store.
 //   - acct: the account.
 //   - opts: the prompt and the HTTP client.
 //
 // Returns:
-//   - *youtube.GoogleLink: the sign-in.
+//   - signin.Flow: the sign-in, which the caller closes.
+//   - signin.Prompt: its first step.
 //   - error: the read, prompt or sign-in failure.
-func startGoogleAgain(
-	ctx context.Context, creds secrets.Store, acct *accounts.Account, opts *options,
-) (*youtube.GoogleLink, error) {
+//
+//nolint:ireturn // A kind hands out the flow of its sign-in.
+func beginGoogleAgain(
+	ctx context.Context, kind youtube.Kind, in *signin.Inputs, creds secrets.Store, acct *accounts.Account,
+	opts *options,
+) (signin.Flow, signin.Prompt, error) {
 	login, err := youtube.LoginOf(acct)
-	if err != nil || !login.Google {
-		return startGoogle(ctx, opts)
+	if err == nil && login.Google {
+		flow, prompt, startErr := startGoogleFlow(ctx, kind, in, creds, acct, opts)
+
+		switch {
+		case startErr == nil:
+			return flow, prompt, nil
+		case !errors.Is(startErr, secrets.ErrNotFound):
+			return nil, signin.Prompt{}, startErr
+		default:
+		}
 	}
 
-	link, err := youtube.StartGoogleAgain(ctx, opts.HTTP, opts.Overrides.Google, creds, acct)
-
-	switch {
-	case err == nil:
-		return link, nil
-	case errors.Is(err, secrets.ErrNotFound):
-		return startGoogle(ctx, opts)
-	default:
-		return nil, fmt.Errorf("sign in to Google: %w", err)
+	in, err = clientInputs(ctx, in, opts)
+	if err != nil {
+		return nil, signin.Prompt{}, err
 	}
+
+	return startGoogleFlow(ctx, kind, in, creds, acct, opts)
 }
 
-// approveGoogle shows the code of a Google sign-in and waits for the user to approve it.
+// startGoogleFlow starts a Google sign-in for a source and takes its first step, which gives the
+// code.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - kind: the YouTube kind.
+//   - in: the browser and profile, and the client or none to use the one the source keeps.
+//   - creds: the secrets store.
+//   - acct: the account.
+//   - opts: the HTTP client.
+//
+// Returns:
+//   - signin.Flow: the sign-in, which the caller closes, or nil on a failure.
+//   - signin.Prompt: its first step.
+//   - error: the start's failure, such as a client the store does not hold.
+//
+//nolint:ireturn // A kind hands out the flow of its sign-in.
+func startGoogleFlow(
+	ctx context.Context, kind youtube.Kind, in *signin.Inputs, creds secrets.Store, acct *accounts.Account,
+	opts *options,
+) (signin.Flow, signin.Prompt, error) {
+	flow, err := kind.Begin(ctx, youtube.MethodGoogle, in, acct, creds, opts.HTTP)
+	if err != nil {
+		return nil, signin.Prompt{}, fmt.Errorf("sign in to Google: %w", err)
+	}
+
+	step, err := flow.Next(ctx)
+
+	prompt, ok := step.(signin.Prompt)
+	if err == nil && !ok {
+		err = signin.ErrNeedsUser
+	}
+
+	if err != nil {
+		_ = flow.Close()
+
+		return nil, signin.Prompt{}, fmt.Errorf("sign in to Google: %w", err)
+	}
+
+	return flow, prompt, nil
+}
+
+// approveGoogle starts a Google sign-in, shows its code and waits for the user to approve it.
+//
+// Parameters:
+//   - ctx: bounds the start and the wait.
+//   - out: where the code is shown.
+//   - flow: the sign-in.
+//   - login: the timing.
+//
+// Returns:
+//   - signin.Result: what the sign-in found.
+//   - error: errNotApproved, the write failure, or the sign-in failure.
+func approveGoogle(ctx context.Context, out io.Writer, flow signin.Flow, login *youTubeLogin) (signin.Result, error) {
+	step, err := flow.Next(ctx)
+	if err != nil {
+		return signin.Result{}, fmt.Errorf("sign in to Google: %w", err)
+	}
+
+	prompt, ok := step.(signin.Prompt)
+	if !ok {
+		return signin.Result{}, signin.ErrNeedsUser
+	}
+
+	return waitGoogle(ctx, out, flow, &prompt, login)
+}
+
+// waitGoogle shows the code of a Google sign-in and waits for the user to approve it.
 //
 // Parameters:
 //   - ctx: bounds the wait.
 //   - out: where the code is shown.
-//   - link: the sign-in.
+//   - flow: the sign-in, past its first step.
+//   - prompt: the first step.
 //   - login: the timing.
 //
 // Returns:
-//   - error: errNotApproved, the write failure, or the sign-in failure.
-func approveGoogle(ctx context.Context, out io.Writer, link *youtube.GoogleLink, login *youTubeLogin) error {
-	err := output.Line(out, googlePrompt, link.Page(), link.Code(), format.Countdown(time.Until(link.Expires())))
+//   - signin.Result: what the sign-in found.
+//   - error: errNotApproved when the code expired or the wait ran out, the write failure, or the
+//     sign-in failure.
+func waitGoogle(
+	ctx context.Context, out io.Writer, flow signin.Flow, prompt *signin.Prompt, login *youTubeLogin,
+) (signin.Result, error) {
+	err := output.Line(out, googlePrompt, prompt.URL, prompt.Code, format.Countdown(prompt.Expires))
 	if err != nil {
-		return err
+		return signin.Result{}, err
 	}
 
-	return waitGoogle(ctx, link, login)
-}
-
-// waitGoogle waits for the user to approve the Google sign-in.
-//
-// Parameters:
-//   - ctx: bounds the wait.
-//   - link: the sign-in.
-//   - login: the timing.
-//
-// Returns:
-//   - error: errNotApproved when the code expired or the wait ran out, or the sign-in failure.
-func waitGoogle(ctx context.Context, link *youtube.GoogleLink, login *youTubeLogin) error {
 	waitCtx, cancel := ctx, context.CancelFunc(func() {})
 	if login.Wait > 0 {
 		waitCtx, cancel = context.WithTimeout(ctx, login.Wait)
@@ -164,14 +238,14 @@ func waitGoogle(ctx context.Context, link *youtube.GoogleLink, login *youTubeLog
 
 	defer cancel()
 
-	err := link.Wait(waitCtx, login.Poll)
+	found, err := signin.Finish(waitCtx, flow)
 
 	switch {
 	case err == nil:
-		return nil
+		return found, nil
 	case errors.Is(err, google.ErrCodeExpired), ctx.Err() == nil && waitCtx.Err() != nil:
-		return errNotApproved
+		return signin.Result{}, errNotApproved
 	default:
-		return fmt.Errorf("sign in to Google: %w", err)
+		return signin.Result{}, fmt.Errorf("sign in to Google: %w", err)
 	}
 }

@@ -5,60 +5,55 @@ package designtest
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// YouTube is a YouTube adder whose Google sign-ins start against the fake Google and whose adds
-// and edits answer from memory, with the source Source names, of the type the TUI lists sources
-// as. A held wait lasts until its context ends.
-type YouTube[S any] struct {
-	// Source is what the adds and the edits return.
-	Source S
+// YouTube is a manager of YouTube sources whose Google sign-ins run against the fake Google with
+// the fake's own client, whatever client the dialog gives, and whose adds and edits answer from
+// memory with the source Source names. It records each call, and a held wait for approval lasts
+// until its context ends.
+type YouTube struct {
 	// Err fails every add, edit and wait, and the read of the client ID, when set.
 	Err error
-	// StartErr fails every start when set.
+	// StartErr fails every start of a Google sign-in when set.
 	StartErr error
 	// API is the fake Google the sign-ins start against.
 	API *googletest.Fake
-	// Tools is what the check of yt-dlp finds.
-	Tools ytdlp.Toolchain
 	// calls records each call, as its name, then the browser, the client or the key.
 	calls []string
+	// Tools is what the check of yt-dlp finds.
+	Tools ytdlp.Toolchain
+	// Source is what the adds and the edits return.
+	Source source.Connection
 	// Hold makes the waits for approval last until their context ends.
 	Hold bool
 	// mu guards calls.
 	mu sync.Mutex
 }
 
-// The boards' Google sign-in, yt-dlp and browsers.
-const (
-	// BoardClientID is the OAuth client ID the Add YouTube board shows cut short.
-	BoardClientID = "104372688193-k2v9q3l0hbn5r8d2vjq7m4c1s6a0e.apps.googleusercontent.com"
-	// BoardClientSecret is the OAuth client secret, 20 characters, which the board masks.
-	BoardClientSecret = "GOCSPX-boardSecret01"
-	// BoardGoogleLeft is how long the code of the Google code board has left.
-	BoardGoogleLeft = 29*time.Minute + 41*time.Second
-	// BoardYtdlpVersion is the version of yt-dlp the boards name.
-	BoardYtdlpVersion = "2026.08.19"
-	// BoardBraveProfile is the profile the boards find in Brave.
-	BoardBraveProfile = "Default"
-	// BoardZenProfile is the profile the boards find in Zen.
-	BoardZenProfile = "Default (release)"
-	// GoogleCodeLife is how long the fake Google's codes stay valid.
-	GoogleCodeLife = 30 * time.Minute
-)
+// youtubeFlow is a sign-in the fake started, with what its finish records.
+type youtubeFlow struct {
+	signin.Flow
 
-// NewYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
+	// add is what an add of the sign-in records, such as cookies brave.
+	add string
+	// cookies are a space and the browser the sign-in names, or "".
+	cookies string
+}
+
+// NewYouTube returns a manager that finds the boards' yt-dlp with Deno, starts its sign-ins
 // against a fresh fake Google, and adds and edits src.
 //
 // Parameters:
@@ -66,217 +61,152 @@ const (
 //   - src: the source the adds and the edits return.
 //
 // Returns:
-//   - *YouTube: the adder.
-func NewYouTube[S any](t *testing.T, src S) *YouTube[S] {
+//   - *YouTube: the manager.
+func NewYouTube(t *testing.T, src *source.Connection) *YouTube {
 	t.Helper()
 
-	return &YouTube[S]{
-		Source: src, Err: nil, StartErr: nil, API: googletest.New(t, nickChannel()),
+	return &YouTube{
+		Source: *src, Err: nil, StartErr: nil, API: googletest.New(t, nickChannel()),
 		Tools: BoardToolchain(), calls: nil, Hold: false, mu: sync.Mutex{},
 	}
 }
 
-// BoardToolchain returns what the boards' check of yt-dlp finds: yt-dlp 2026.08.19 and Deno
-// 2.9.7.
+// Add finishes the sign-in, waiting while held, records the add, and returns Source, or Err.
+//
+// Parameters:
+//   - ctx: bounds the wait, and ends a held one.
+//   - flow: the sign-in.
 //
 // Returns:
-//   - ytdlp.Toolchain: the toolchain.
-func BoardToolchain() ytdlp.Toolchain {
-	deno := ytdlp.Runtime{Err: nil, Name: "deno", Path: "/usr/bin/deno", Version: "2.9.7", Min: "2.3.0", Max: ""}
-
-	return ytdlp.Toolchain{
-		Ytdlp: ytdlp.Tool{Err: nil, Path: "/usr/bin/yt-dlp", Version: BoardYtdlpVersion}, EJS: "0.3.1",
-		Runtimes: []ytdlp.Runtime{deno},
-	}
+//   - source.Connection: Source.
+//   - signin.Result: what the sign-in found.
+//   - error: Err, the wait's failure, or the end of a held wait.
+func (f *YouTube) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
+	return f.finish(ctx, flow, func(started *youtubeFlow) string { return started.add })
 }
 
-// BoardBrowsers returns the browsers the boards find on the computer: Brave and Zen with a
-// profile each, then every other browser gofi reads cookies from, not found, in the order
-// [browsers.Find] lists them.
+// Begin records a Google sign-in's start with the client in gives, and starts the sign-in of
+// method with the fake's client against the fake Google.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - method: the sign-in method.
+//   - in: the cookies and the client.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: StartErr for a Google sign-in, or the kind's refusal.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *YouTube) Begin(ctx context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
+	if method == youtube.MethodGoogle {
+		f.record("start " + in.Secrets[youtube.FieldClientID].Reveal() + " " +
+			in.Secrets[youtube.FieldClientSecret].Reveal())
+	}
+
+	return f.signIn(ctx, method, in)
+}
+
+// BeginAgain records the start, with the client in gives or else the key, and starts a Google
+// sign-in with the fake's client against the fake Google.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - key: the source's key.
+//   - method: the sign-in method.
+//   - in: the cookies and the client, or none to use the client the source keeps.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: StartErr, or the kind's refusal.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *YouTube) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
+	if in.HasSecret() {
+		f.record("start " + in.Secrets[youtube.FieldClientID].Reveal() + " " +
+			in.Secrets[youtube.FieldClientSecret].Reveal())
+	} else {
+		f.record("again " + key)
+	}
+
+	return f.signIn(ctx, method, in)
+}
+
+// Browsers returns the boards' browsers, as BoardBrowsers lists them. It records nothing, since
+// every dialog that checks yt-dlp asks for them too.
 //
 // Returns:
 //   - []browsers.Found: the browsers.
-func BoardBrowsers() []browsers.Found {
-	found := []browsers.Found{
-		{Browser: "brave", Profiles: []string{BoardBraveProfile}, Found: true},
-		{Browser: "zen", Profiles: []string{BoardZenProfile}, Found: true},
-	}
-
-	for _, name := range slices.Concat(browsers.Names(), browsers.Forks()) {
-		if name != "brave" && name != "zen" {
-			found = append(found, browsers.Found{Browser: name, Profiles: nil, Found: false})
-		}
-	}
-
-	return found
-}
-
-// AddYouTube records the call and returns Source, or Err.
-//
-// Returns:
-//   - S: Source.
-//   - error: Err.
-//
-//nolint:ireturn // S is the type the TUI lists sources as, which the fake hands back as it is.
-func (f *YouTube[S]) AddYouTube(context.Context) (S, error) {
-	f.record("anonymous")
-
-	return f.Source, f.Err
-}
-
-// AddYouTubeCookies records the call with the browser and profile, and returns Source, or Err.
-//
-// Parameters:
-//   - cookies: the browser and profile.
-//
-// Returns:
-//   - S: Source.
-//   - error: Err.
-//
-//nolint:ireturn // S is the type the TUI lists sources as, which the fake hands back as it is.
-func (f *YouTube[S]) AddYouTubeCookies(_ context.Context, cookies browsers.Cookies) (S, error) {
-	f.record("cookies " + cookies.Spec())
-
-	return f.Source, f.Err
-}
-
-// AddYouTubeGoogle records the call with the cookies beside the Google account, and waits while
-// held, then returns Source, or Err.
-//
-// Parameters:
-//   - ctx: ends a held wait.
-//   - cookies: the cookies beside the Google account, or nil.
-//
-// Returns:
-//   - S: Source.
-//   - error: Err, or the end of a held wait.
-//
-//nolint:ireturn // S is the type the TUI lists sources as, which the fake hands back as it is.
-func (f *YouTube[S]) AddYouTubeGoogle(
-	ctx context.Context, _ *youtube.GoogleLink, cookies *browsers.Cookies,
-) (S, error) {
-	return f.finish(ctx, "google"+cookiesCall(cookies))
+//   - error: nil.
+func (*YouTube) Browsers(context.Context) ([]browsers.Found, error) {
+	return BoardBrowsers(), nil
 }
 
 // Called returns the calls so far, one a line.
 //
 // Returns:
 //   - string: the calls.
-func (f *YouTube[S]) Called() string {
+func (f *YouTube) Called() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	return strings.Join(f.calls, "\n")
 }
 
-// EditYouTube records the call with the key, the name and the sign-in, and returns Source, or
-// Err.
+// Edit records the call with the key, the name and how the source reaches the account after
+// the edit, and returns Source, or Err.
 //
 // Parameters:
 //   - key: the source's key.
 //   - name: the new name.
-//   - login: how the source reaches the account.
+//   - in: the edit.
 //
 // Returns:
-//   - S: Source.
-//   - error: Err.
-//
-//nolint:ireturn // S is the type the TUI lists sources as, which the fake hands back as it is.
-func (f *YouTube[S]) EditYouTube(_ context.Context, key, name string, login youtube.Login) (S, error) {
+//   - source.Connection: Source.
+//   - error: Err, or the kind's refusal of the edit.
+func (f *YouTube) Edit(_ context.Context, key, name, _ string, in *signin.Inputs) (source.Connection, error) {
+	kept := accounts.Account{
+		Added: time.Time{}, Kind: accounts.KindYouTube, Name: "", URL: "", User: "", Server: "", Extra: nil,
+		Fields: []string{youtube.FieldClientID, youtube.FieldClientSecret, youtube.FieldRefreshToken},
+		ID:     0, InSearch: true,
+	}
+
+	edited, err := youtube.Kind{}.Revise(&kept, in)
+	if err != nil {
+		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
+	}
+
+	login, err := youtube.LoginOf(&edited)
+	if err != nil {
+		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the kind's refusal.
+	}
+
 	f.record("edit " + key + " " + name + " " + login.Summary())
 
 	return f.Source, f.Err
 }
 
-// EditYouTubeGoogle records the call with the key, the name and the cookies beside the Google
-// account, and waits while held, then returns Source, or Err.
+// EditSignIn finishes the sign-in, waiting while held, records the edit with the key, the name
+// and the cookies beside the Google account, and returns Source, or Err.
 //
 // Parameters:
-//   - ctx: ends a held wait.
+//   - ctx: bounds the wait, and ends a held one.
 //   - key: the source's key.
 //   - name: the new name.
-//   - cookies: the cookies beside the Google account, or nil.
+//   - flow: the sign-in.
 //
 // Returns:
-//   - S: Source.
-//   - error: Err, or the end of a held wait.
-//
-//nolint:ireturn // S is the type the TUI lists sources as, which the fake hands back as it is.
-func (f *YouTube[S]) EditYouTubeGoogle(
-	ctx context.Context, key, name string, _ *youtube.GoogleLink, cookies *browsers.Cookies,
-) (S, error) {
-	return f.finish(ctx, "edit google "+key+" "+name+cookiesCall(cookies))
+//   - source.Connection: Source.
+//   - error: Err, the wait's failure, or the end of a held wait.
+func (f *YouTube) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error) {
+	conn, _, err := f.finish(ctx, flow, func(started *youtubeFlow) string {
+		return "edit google " + key + " " + name + started.cookies
+	})
+
+	return conn, err
 }
 
-// FoundBrowsers returns the boards' browsers, as BoardBrowsers lists them. It records nothing,
-// since every dialog that checks yt-dlp asks for them too.
-//
-// Returns:
-//   - []browsers.Found: the browsers.
-//   - error: nil.
-func (*YouTube[S]) FoundBrowsers(context.Context) ([]browsers.Found, error) {
-	return BoardBrowsers(), nil
-}
-
-// ProbeYouTube records the call and returns Tools.
-//
-// Returns:
-//   - ytdlp.Toolchain: Tools.
-func (f *YouTube[S]) ProbeYouTube(context.Context) ytdlp.Toolchain {
-	f.record("probe")
-
-	return f.Tools
-}
-
-// RelinkYouTube records the call and waits while held, then returns Source, or Err.
-//
-// Parameters:
-//   - ctx: ends a held wait.
-//   - key: the source's key.
-//
-// Returns:
-//   - S: Source.
-//   - error: Err, or the end of a held wait.
-//
-//nolint:ireturn // S is the type the TUI lists sources as, which the fake hands back as it is.
-func (f *YouTube[S]) RelinkYouTube(ctx context.Context, key string, _ *youtube.GoogleLink) (S, error) {
-	return f.finish(ctx, "relink "+key)
-}
-
-// StartYouTube records the call with the client, and starts a sign-in against the fake Google,
-// or fails with StartErr.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - id: the client ID.
-//   - secret: the client secret.
-//
-// Returns:
-//   - *youtube.GoogleLink: the sign-in.
-//   - error: StartErr, or the call failure.
-func (f *YouTube[S]) StartYouTube(ctx context.Context, id, secret secrets.Secret) (*youtube.GoogleLink, error) {
-	f.record("start " + id.Reveal() + " " + secret.Reveal())
-
-	return f.start(ctx)
-}
-
-// StartYouTubeAgain records the call with the key, and starts a sign-in against the fake Google,
-// or fails with StartErr.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - key: the source's key.
-//
-// Returns:
-//   - *youtube.GoogleLink: the sign-in.
-//   - error: StartErr, or the call failure.
-func (f *YouTube[S]) StartYouTubeAgain(ctx context.Context, key string) (*youtube.GoogleLink, error) {
-	f.record("again " + key)
-
-	return f.start(ctx)
-}
-
-// YouTubeClient records the call with the key and returns the board's client ID, or Err.
+// Kept records the call with the key and returns the board's client ID, or Err.
 //
 // Parameters:
 //   - key: the source's key.
@@ -284,7 +214,7 @@ func (f *YouTube[S]) StartYouTubeAgain(ctx context.Context, key string) (*youtub
 // Returns:
 //   - secrets.Secret: the client ID.
 //   - error: Err.
-func (f *YouTube[S]) YouTubeClient(_ context.Context, key string) (secrets.Secret, error) {
+func (f *YouTube) Kept(_ context.Context, key, _ string) (secrets.Secret, error) {
 	f.record("client " + key)
 
 	if f.Err != nil {
@@ -294,83 +224,134 @@ func (f *YouTube[S]) YouTubeClient(_ context.Context, key string) (secrets.Secre
 	return secrets.New(BoardClientID), nil
 }
 
-// finish records a wait and its add, waits while held, and returns Source, or Err.
-//
-// Parameters:
-//   - ctx: ends a held wait.
-//   - call: the call's record.
+// Probe records the call and returns Tools.
 //
 // Returns:
-//   - S: Source.
-//   - error: Err, or the end of a held wait.
+//   - ytdlp.Toolchain: Tools.
+func (f *YouTube) Probe(context.Context) ytdlp.Toolchain {
+	f.record("probe")
+
+	return f.Tools
+}
+
+// SignInAgain finishes the sign-in, waiting while held, records the call with the key, and
+// returns Source, or Err.
 //
-//nolint:ireturn // S is the type the TUI lists sources as, which the fake hands back as it is.
-func (f *YouTube[S]) finish(ctx context.Context, call string) (S, error) {
-	f.record(call)
+// Parameters:
+//   - ctx: bounds the wait, and ends a held one.
+//   - key: the source's key.
+//   - flow: the sign-in.
+//
+// Returns:
+//   - source.Connection: Source.
+//   - error: Err, the wait's failure, or the end of a held wait.
+func (f *YouTube) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
+	conn, _, err := f.finish(ctx, flow, func(*youtubeFlow) string { return "relink " + key })
+
+	return conn, err
+}
+
+// finish finishes a sign-in the fake started, waiting while held, then records the call and
+// returns Source, or Err.
+//
+// Parameters:
+//   - ctx: bounds the wait, and ends a held one.
+//   - flow: the sign-in.
+//   - call: names the call's record from the sign-in.
+//
+// Returns:
+//   - source.Connection: Source.
+//   - signin.Result: what the sign-in found.
+//   - error: Err, [signin.ErrFlowDone] for a sign-in the fake did not start, the wait's failure,
+//     or the end of a held wait.
+func (f *YouTube) finish(
+	ctx context.Context, flow signin.Flow, call func(started *youtubeFlow) string,
+) (source.Connection, signin.Result, error) {
+	defer func() { _ = flow.Close() }()
+
+	started, ok := flow.(*youtubeFlow)
+	if !ok {
+		return source.Connection{}, signin.Result{}, signin.ErrFlowDone
+	}
+
+	f.record(call(started))
 
 	if f.Hold {
 		<-ctx.Done()
 
-		var none S
-
-		return none, context.Cause(ctx) //nolint:wrapcheck // A held wait ends as its context does.
+		//nolint:wrapcheck // A held wait ends as its context does.
+		return source.Connection{}, signin.Result{}, context.Cause(ctx)
 	}
 
-	return f.Source, f.Err
+	found, err := signin.Finish(ctx, started)
+	if err != nil {
+		//nolint:wrapcheck // The fake hands back the wait's failure, as the manager does.
+		return source.Connection{}, signin.Result{}, err
+	}
+
+	return f.Source, found, f.Err
 }
 
 // record keeps a call.
 //
 // Parameters:
 //   - call: the call.
-func (f *YouTube[S]) record(call string) {
+func (f *YouTube) record(call string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.calls = append(f.calls, call)
 }
 
-// start starts a sign-in against the fake Google, or fails with StartErr.
+// signIn starts the sign-in of method against the fake Google with the fake's own client, and
+// keeps what its finish records.
 //
 // Parameters:
-//   - ctx: bounds the call.
+//   - ctx: bounds the start.
+//   - method: the sign-in method.
+//   - in: the cookies.
 //
 // Returns:
-//   - *youtube.GoogleLink: the sign-in.
-//   - error: StartErr, or the call failure.
-func (f *YouTube[S]) start(ctx context.Context) (*youtube.GoogleLink, error) {
-	if f.StartErr != nil {
+//   - signin.Flow: the sign-in, a *youtubeFlow, or nil on a failure.
+//   - error: StartErr for a Google sign-in, or the kind's refusal.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *YouTube) signIn(ctx context.Context, method string, in *signin.Inputs) (signin.Flow, error) {
+	if method == youtube.MethodGoogle && f.StartErr != nil {
 		return nil, f.StartErr
 	}
 
-	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
-	return youtube.StartGoogle(ctx, f.API.Client(), "", secrets.New(googletest.ClientID),
-		secrets.New(googletest.ClientSecret))
-}
+	given := &signin.Inputs{Text: in.Text, Secrets: map[string]secrets.Secret{
+		youtube.FieldClientID:     secrets.New(googletest.ClientID),
+		youtube.FieldClientSecret: secrets.New(googletest.ClientSecret),
+	}}
 
-// nickChannel returns the options of the boards' fake Google: the account's channel is nick's.
-//
-// Returns:
-//   - *googletest.Options: the options.
-func nickChannel() *googletest.Options {
-	var nick googletest.Options
+	kind := youtube.Kind{Find: anyYtdlp, Links: nil, Ends: youtube.Endpoints{Google: "", LoopbackMedia: false}, Poll: 0}
 
-	nick.Channel = "nick"
-
-	return &nick
-}
-
-// cookiesCall names the cookies a fake call records.
-//
-// Parameters:
-//   - cookies: the cookies, or nil.
-//
-// Returns:
-//   - string: a space and the cookies' spec, or "".
-func cookiesCall(cookies *browsers.Cookies) string {
-	if cookies == nil {
-		return ""
+	flow, err := kind.Begin(ctx, method, given, nil, nil, f.API.Client())
+	if err != nil {
+		return nil, err //nolint:wrapcheck // The fake hands back the kind's refusal.
 	}
 
-	return " " + cookies.Spec()
+	cookies := ""
+
+	if browser := in.Text[youtube.FieldBrowser]; browser != "" {
+		cookies = " " + browsers.Cookies{Browser: browser, Profile: in.Text[youtube.FieldProfile]}.Spec()
+	}
+
+	add := map[string]string{
+		youtube.MethodNone: "anonymous", youtube.MethodCookies: "cookies" + cookies,
+		youtube.MethodGoogle: "google" + cookies,
+	}[method]
+
+	return &youtubeFlow{Flow: flow, add: add, cookies: cookies}, nil
+}
+
+// anyYtdlp finds a yt-dlp the fake's sign-ins never run.
+//
+// Returns:
+//   - *ytdlp.Runner: nil.
+//   - error: nil.
+func anyYtdlp() (*ytdlp.Runner, error) {
+	return nil, nil //nolint:nilnil // The fake's sign-ins ask nothing of yt-dlp.
 }

@@ -149,6 +149,17 @@ func (Kind) Connect(
 	})
 }
 
+// Keeps reports that every sign-in keeps credentials in the secrets store.
+//
+// Parameters:
+//   - _: the sign-in method.
+//
+// Returns:
+//   - bool: true.
+func (Kind) Keeps(string) bool {
+	return true
+}
+
 // Revise returns the account at the address and as the user the edit gives, as
 // [accounts.Readdress] works it out.
 //

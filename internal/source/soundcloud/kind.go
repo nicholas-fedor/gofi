@@ -165,6 +165,17 @@ func (k Kind) Connect(
 	return conn, source.Player{Open: src, Seek: src, Warm: nil, Report: nil}
 }
 
+// Keeps reports that every sign-in keeps credentials in the secrets store.
+//
+// Parameters:
+//   - _: the sign-in method.
+//
+// Returns:
+//   - bool: true.
+func (Kind) Keeps(string) bool {
+	return true
+}
+
 // Revise returns the account as it is, since an edit of a SoundCloud source changes its name alone.
 //
 // Parameters:

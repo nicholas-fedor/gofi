@@ -10,6 +10,8 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
@@ -60,26 +62,37 @@ func addYouTube(
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	switch {
-	case login.Google:
+	if login.Google {
 		return addGoogle(ctx, out, sess, name, version, login, cookies, opts)
-	case cookies != nil:
-		_, err = youtube.AddCookies(ctx, sess.Store, name, *cookies)
-		if err != nil {
-			return err //nolint:wrapcheck // accounts errors already say what failed.
-		}
+	}
 
+	method := youtube.MethodNone
+	if cookies != nil {
+		method = youtube.MethodCookies
+	}
+
+	flow, err := youtubeKind(opts, login.Poll).Begin(ctx, method, youtube.CookiesInputs(cookies), nil, nil, opts.HTTP)
+	if err != nil {
+		return fmt.Errorf("add %s: %w", name, err)
+	}
+
+	found, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return fmt.Errorf("add %s: %w", name, err)
+	}
+
+	_, err = accounts.Record(ctx, sess.Store, nil, accounts.KindYouTube, name, &found)
+	if err != nil {
+		return err //nolint:wrapcheck // accounts errors already say what failed.
+	}
+
+	if cookies != nil {
 		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s with cookies from %s. It shows "+
 			"in gofi from its next start.\n", name, version, browsers.Title(cookies.Browser))
-	default:
-		_, err = youtube.AddAnonymous(ctx, sess.Store, name)
-		if err != nil {
-			return err //nolint:wrapcheck // accounts errors already say what failed.
-		}
-
-		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s. It shows in gofi from its next "+
-			"start.\n", name, version)
 	}
+
+	return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s. It shows in gofi from its next "+
+		"start.\n", name, version)
 }
 
 // checkYouTube refuses what source add youtube cannot add before it asks for anything.

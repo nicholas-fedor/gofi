@@ -12,9 +12,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -36,21 +38,21 @@ const (
 //   - tea.Cmd: the check, the search and the read, which deliver a probedMsg, a
 //     browsersMsg and a clientMsg, or the start, which delivers a
 //     startedMsg.
-func (d *Dialog[S]) Open() tea.Cmd {
-	adder, gen, key := d.deps.Adder, d.gen, d.relink
+func (d *Dialog) Open() tea.Cmd {
+	accts, tools, gen, key := d.deps.Accounts, d.deps.Tools, d.gen, d.relink
 
 	if key != "" {
 		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			link, err := adder.StartYouTubeAgain(ctx, key)
+			flow, err := accts.BeginAgain(ctx, key, youtube.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
 
-			return startOutcome(d, gen, link, err)
+			return startOutcome(ctx, d, gen, flow, err)
 		})
 	}
 
 	return tea.Batch(d.deps.Run(func(ctx context.Context) tea.Msg {
-		return probedMsg{owner: d, tools: adder.ProbeYouTube(ctx)}
+		return probedMsg{owner: d, tools: tools.Probe(ctx)}
 	}), d.deps.Run(func(ctx context.Context) tea.Msg {
-		found, err := adder.FoundBrowsers(ctx)
+		found, err := tools.Browsers(ctx)
 
 		return browsersMsg{err: err, owner: d, found: found}
 	}), d.readClient())
@@ -70,7 +72,7 @@ func (d *Dialog[S]) Open() tea.Cmd {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog[S]) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	if d.landLookup(msg) {
 		return nil, false, true
 	}
@@ -85,7 +87,7 @@ func (d *Dialog[S]) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return d.started(&msg), false, true
 	case tickMsg:
 		return d.tick(), false, true
-	case AddedMsg[S]:
+	case AddedMsg:
 		if msg.Err == nil {
 			return nil, true, true
 		}
@@ -104,7 +106,7 @@ func (d *Dialog[S]) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 //
 // Returns:
 //   - uint64: the call's number.
-func (d *Dialog[S]) busy(text string) uint64 {
+func (d *Dialog) busy(text string) uint64 {
 	d.phase, d.gen = phaseAdding, d.gen+1
 	d.status = form.Status{Text: text, Tone: form.ToneBusy}
 
@@ -120,12 +122,12 @@ func (d *Dialog[S]) busy(text string) uint64 {
 //   - ok: whether both fields hold something.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog[S]) client() (id, secret secrets.Secret, ok bool) {
+func (d *Dialog) client() (id, secret secrets.Secret, ok bool) {
 	switch {
 	case d.clientID.Empty():
-		d.status = form.Status{Text: status.MissingCopy + signin.ClientIDWhat, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}
 	case d.clientSecret.Empty():
-		d.status = form.Status{Text: status.MissingCopy + signin.ClientSecretWhat, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed}
 	default:
 		return d.clientID.Secret(), d.clientSecret.Secret(), true
 	}
@@ -146,14 +148,13 @@ func (d *Dialog[S]) client() (id, secret secrets.Secret, ok bool) {
 //
 // Returns:
 //   - tea.Cmd: the command that opens the secrets store, or nil.
-func (d *Dialog[S]) fail(err error) tea.Cmd {
+func (d *Dialog) fail(err error) tea.Cmd {
 	if errors.Is(err, context.Canceled) {
 		return nil
 	}
 
 	d.stopWait()
-
-	d.link = nil
+	d.dropFlow()
 
 	if storeClosed(err) {
 		again := d.reopen(err)
@@ -184,7 +185,7 @@ func (d *Dialog[S]) fail(err error) tea.Cmd {
 //
 // Returns:
 //   - bool: whether the message was such a lookup of the dialog's.
-func (d *Dialog[S]) landLookup(msg tea.Msg) bool {
+func (d *Dialog) landLookup(msg tea.Msg) bool {
 	switch msg := msg.(type) {
 	case probedMsg:
 		if msg.owner == d {
@@ -213,7 +214,7 @@ func (d *Dialog[S]) landLookup(msg tea.Msg) bool {
 //
 // Returns:
 //   - tea.Cmd: the tick.
-func (d *Dialog[S]) nextTick() tea.Cmd {
+func (d *Dialog) nextTick() tea.Cmd {
 	gen := d.gen
 
 	return tea.Tick(tickEvery, func(time.Time) tea.Msg { return tickMsg{owner: d, gen: gen} })
@@ -230,7 +231,7 @@ func (d *Dialog[S]) nextTick() tea.Cmd {
 //
 // Returns:
 //   - SecretsMsg: the ask.
-func (d *Dialog[S]) reopen(err error) SecretsMsg {
+func (d *Dialog) reopen(err error) SecretsMsg {
 	switch {
 	case d.relink != "":
 		return SecretsMsg{Err: err, Form: nil, Key: d.relink, Reopen: ReopenSignIn}
@@ -253,42 +254,52 @@ func (d *Dialog[S]) reopen(err error) SecretsMsg {
 //
 // Returns:
 //   - tea.Cmd: the wait and the countdown's first tick, or what fail returns.
-func (d *Dialog[S]) started(msg *startedMsg) tea.Cmd {
+func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 	if msg.err != nil {
 		return d.fail(msg.err)
 	}
 
-	ctx, cancel := context.WithCancel(d.deps.Parent) //nolint:gosec // stopWait calls cancel, as Release does.
+	ctx, cancel := context.WithCancel(d.deps.Parent)
 
-	d.link, d.cancel, d.phase, d.focus = msg.link, cancel, phaseWaiting, copyControl
+	d.flow, d.code, d.page = msg.flow, msg.code, msg.page
+	d.cancel, d.phase, d.focus = cancel, phaseWaiting, copyControl
 	d.expires = d.deps.Now().Add(msg.left)
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
-	adder, editor, link, gen := d.deps.Adder, d.deps.Editor, msg.link, d.gen
-	key, editing, cookies := d.relink, d.editing, d.keep
+	accts, flow, gen := d.deps.Accounts, msg.flow, d.gen
+	key, editing := d.relink, d.editing
 	name := strings.TrimSpace(d.name.Text())
 
 	return tea.Batch(func() tea.Msg {
 		if editing != "" {
-			src, err := editor.EditYouTubeGoogle(ctx, editing, name, link, cookies)
+			src, err := accts.EditSignIn(ctx, editing, name, flow)
 
-			return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
+			return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
 		}
 
 		if key != "" {
-			src, err := adder.RelinkYouTube(ctx, key, link)
+			src, err := accts.SignInAgain(ctx, key, flow)
 
-			return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
+			return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
 		}
 
-		src, err := adder.AddYouTubeGoogle(ctx, link, cookies)
+		src, _, err := accts.Add(ctx, accounts.KindYouTube, flow)
 
-		return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: false}
+		return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: false}
 	}, d.nextTick())
 }
 
+// dropFlow closes the Google sign-in, which drops its refresh token, and forgets its code.
+func (d *Dialog) dropFlow() {
+	if d.flow != nil {
+		_ = d.flow.Close()
+	}
+
+	d.flow, d.code, d.page = nil, "", ""
+}
+
 // stopWait stops the wait for approval.
-func (d *Dialog[S]) stopWait() {
+func (d *Dialog) stopWait() {
 	if d.cancel != nil {
 		d.cancel()
 
@@ -301,7 +312,7 @@ func (d *Dialog[S]) stopWait() {
 //
 // Returns:
 //   - tea.Cmd: the next tick, or nil once the code expired or the wait ended.
-func (d *Dialog[S]) tick() tea.Cmd {
+func (d *Dialog) tick() tea.Cmd {
 	if d.phase != phaseWaiting {
 		return nil
 	}
@@ -326,23 +337,44 @@ func storeClosed(err error) bool {
 		errors.Is(err, secrets.ErrNoFile)
 }
 
-// startOutcome returns the outcome of starting a Google sign-in, with how long its code stays
-// valid by the system clock, which the dialog's own clock counts down from.
+// startOutcome takes a started Google sign-in's first step and returns the outcome of the start,
+// with how long its code stays valid by the system clock, which the dialog's own clock counts
+// down from.
 //
 // Parameters:
+//   - ctx: bounds the first step.
 //   - owner: the dialog that asked.
 //   - gen: the call's number.
-//   - link: the sign-in, or nil.
-//   - err: the failure, or nil.
+//   - flow: the sign-in, or nil.
+//   - err: the start's failure, or nil.
 //
 // Returns:
 //   - startedMsg: the outcome.
-func startOutcome(owner any, gen uint64, link *youtube.GoogleLink, err error) startedMsg {
-	var left time.Duration
+func startOutcome(ctx context.Context, owner any, gen uint64, flow signin.Flow, err error) startedMsg {
+	var prompt signin.Prompt
 
 	if err == nil {
-		left = time.Until(link.Expires())
+		var step signin.Step
+
+		step, err = flow.Next(ctx)
+
+		first, ok := step.(signin.Prompt)
+		if err == nil && !ok {
+			err = signin.ErrNeedsUser
+		}
+
+		prompt = first
 	}
 
-	return startedMsg{err: err, link: link, owner: owner, left: left, gen: gen}
+	if err != nil {
+		if flow != nil {
+			_ = flow.Close()
+		}
+
+		return startedMsg{err: err, flow: nil, code: "", page: "", owner: owner, left: 0, gen: gen}
+	}
+
+	return startedMsg{
+		err: nil, flow: flow, code: prompt.Code, page: prompt.URL, owner: owner, left: prompt.Expires, gen: gen,
+	}
 }

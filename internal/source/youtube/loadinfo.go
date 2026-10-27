@@ -17,7 +17,7 @@ const (
 	// infoHeaders is the key of a format's request headers.
 	infoHeaders = "http_headers"
 	// infoCookies is the key yt-dlp keeps a format's cookies under, which gofi never passes on.
-	infoCookies = "cookies"
+	infoCookies = "cookies" //nolint:goconst // yt-dlp's key shares its word with a sign-in method by chance.
 )
 
 // downloadInfo builds the info dictionary yt-dlp's --load-info-json reads for a download that

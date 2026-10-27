@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // TestAccounts covers each call reaching the fake of the server's kind: by the kind for a new
@@ -76,4 +77,41 @@ func TestAccounts(t *testing.T) {
 		"start-again " + JellyfinKey, "edit-quick " + JellyfinKey,
 	}, accts.Jellyfin.Calls)
 	assert.Len(t, accts.Subsonic.Forms, 5)
+
+	none := &signin.Inputs{Text: map[string]string{youtube.FieldBrowser: ""}, Secrets: nil}
+
+	flow, err = accts.Begin(ctx, accounts.KindYouTube, youtube.MethodNone, none)
+	require.NoError(t, err)
+
+	_, _, err = accts.Add(ctx, accounts.KindYouTube, flow)
+	require.NoError(t, err)
+
+	_, err = accts.Edit(ctx, YouTubeKey, "Tubes", youtube.MethodNone, none)
+	require.NoError(t, err)
+
+	_, err = accts.Kept(ctx, YouTubeKey, youtube.FieldClientID)
+	require.NoError(t, err)
+
+	for _, finish := range []func(signin.Flow) error{
+		func(flow signin.Flow) error {
+			_, signErr := accts.SignInAgain(ctx, YouTubeKey, flow)
+
+			return signErr
+		},
+		func(flow signin.Flow) error {
+			_, editErr := accts.EditSignIn(ctx, YouTubeKey, "Tubes", flow)
+
+			return editErr
+		},
+	} {
+		flow, err = accts.BeginAgain(ctx, YouTubeKey, youtube.MethodGoogle, none)
+		require.NoError(t, err)
+
+		_, err = flow.Next(ctx)
+		require.NoError(t, err)
+		require.NoError(t, finish(flow))
+	}
+
+	assert.Equal(t, "anonymous\nedit "+YouTubeKey+" Tubes no account\nclient "+YouTubeKey+"\nagain "+YouTubeKey+
+		"\nrelink "+YouTubeKey+"\nagain "+YouTubeKey+"\nedit google "+YouTubeKey+" Tubes", accts.YouTube.Called())
 }

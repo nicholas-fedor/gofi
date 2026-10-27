@@ -26,7 +26,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
 // playerSources are what the player plays from, registered before the TUI takes the terminal,
@@ -69,7 +68,8 @@ func registerSources(
 	ctx context.Context, sess *session.Session, ff *ffmpeg.Decoder, log *zerolog.Logger,
 ) *playerSources {
 	over := e2eenv.Read()
-	servers := kinds(&over, ff)
+	links := youtube.NewLinkHolder()
+	servers := kinds(&over, ff, links)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
 	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil})
@@ -77,11 +77,6 @@ func registerSources(
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
 	conns, creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
-	links := youtube.NewLinkHolder()
-	videos := youtube.Register(ctx, sess.Store, registry, &youtube.RegisterOptions{
-		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
-		Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
-	}, log)
 	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: secrets.Locked(sess, sess.Dirs.SecretsFile()), HTTP: client,
 	}, log)
@@ -89,7 +84,7 @@ func registerSources(
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links,
 		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
-		conns: roster.Connections{Servers: conns, YouTube: videos, DB: sess.Store},
+		conns: roster.Connections{Servers: conns, DB: sess.Store},
 		kinds: servers, http: client,
 	}
 }

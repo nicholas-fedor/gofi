@@ -6,7 +6,6 @@ package tui
 import (
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 
@@ -75,8 +74,8 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 //   - t: the test.
 //
 // Returns:
-//   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
+//   - *youtubedialog.Dialog: the dialog.
+func browserMenuBoard(t *testing.T) *youtubedialog.Dialog {
 	t.Helper()
 
 	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeCookies)
@@ -98,8 +97,8 @@ func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
 //   - board: the Sources view, whose cards say how the source reaches the account.
 //
 // Returns:
-//   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog[source.Connection] {
+//   - *youtubedialog.Dialog: the dialog.
+func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog {
 	t.Helper()
 
 	src, ok := board.set.byKey(boardYouTubeKey)

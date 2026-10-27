@@ -5,7 +5,7 @@ package youtube
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -31,10 +31,10 @@ const (
 //
 // Returns:
 //   - *Dialog: the dialog, titled Edit and the source's name.
-func NewEdit[S any](deps Deps[S], src *signin.Source, login youtube.Login, kept bool) *Dialog[S] {
+func NewEdit(deps Deps, src *signindialog.Source, login youtube.Login, kept bool) *Dialog {
 	edit := New(deps, login.Mode())
 
-	edit.editing, edit.title, edit.had, edit.kept = src.Key, signin.EditTitleCopy+src.Name, login, kept
+	edit.editing, edit.title, edit.had, edit.kept = src.Key, signindialog.EditTitleCopy+src.Name, login, kept
 	edit.name, edit.focus = form.NewInput(src.Name), nameControl
 
 	if login.Cookies != nil {
@@ -46,7 +46,7 @@ func NewEdit[S any](deps Deps[S], src *signin.Source, login youtube.Login, kept 
 
 // UseGoogle checks the Google account row with the focus in the Client ID field, as an edit
 // opens again once the secrets store a new Google account goes to is open.
-func (d *Dialog[S]) UseGoogle() {
+func (d *Dialog) UseGoogle() {
 	d.check(googleControl)
 
 	d.focus = clientIDControl
@@ -56,7 +56,7 @@ func (d *Dialog[S]) UseGoogle() {
 //
 // Returns:
 //   - int: nameRows for an edit, or 0.
-func (d *Dialog[S]) top() int {
+func (d *Dialog) top() int {
 	if d.editing != "" {
 		return nameRows
 	}

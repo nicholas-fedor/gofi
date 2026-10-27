@@ -16,7 +16,7 @@ import tea "charm.land/bubbletea/v2"
 // Returns:
 //   - tea.Cmd: the command the press starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog[S]) Click(at int) (tea.Cmd, bool) {
+func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 	if d.showsCode() {
 		if at != copyControl && at != codeCancelControl {
 			return nil, false

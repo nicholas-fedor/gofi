@@ -25,24 +25,24 @@ type refusing struct {
 // A refusing store stands in for the one that could not be opened.
 var _ secrets.Store = refusing{err: nil}
 
-// Start registers the playback source of every server the user added, and opens the secrets
-// store through openSecrets for them and for the YouTube sources of a Google account, whose
-// client and sign-in it keeps. It runs before the TUI takes the screen, so the secrets file can
-// ask for its passphrase on the terminal. Playback carries on with local files when the secrets
-// store or a server is unavailable, and the reason goes to log.
+// Start registers the player of every source the user added, opening the secrets store through
+// openSecrets only when some source keeps credentials. It runs before the TUI takes the screen,
+// so the secrets file can ask for its passphrase on the terminal. Playback carries on with local
+// files when the secrets store or a source is unavailable, and the reason goes to log: a store
+// that cannot be opened leaves the sources that keep credentials failing with the reason, and the
+// others play.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
 //   - db: the database with the accounts.
 //   - openSecrets: opens the secrets store the settings name.
-//   - registrar: receives the sources.
+//   - registrar: receives the players.
 //   - client: the HTTP client.
 //   - log: the logger for failures.
 //
 // Returns:
-//   - []source.Connection: one source for each account but YouTube's. When the secrets store or the
-//     servers cannot be opened, each account still comes back, with the reason as its error.
-//     It is nil when the accounts cannot be listed.
+//   - []source.Connection: one source for each account, with the reason as its error when it
+//     could not be built. It is nil when the accounts cannot be listed.
 //   - secrets.Store: the secrets store it opened, or nil when no source keeps credentials or the
 //     store could not be opened.
 //
@@ -58,30 +58,23 @@ func (c Connector) Start(
 		return nil, nil
 	}
 
-	// A YouTube source registers through its own package. Only a Google account's keeps
-	// credentials, so an instance with no server and no Google account never opens the store.
-	keeps := slices.ContainsFunc(all, func(acct Account) bool {
-		return acct.Kind != KindYouTube || len(acct.Fields) > 0
-	})
-	servers := slices.DeleteFunc(all, func(acct Account) bool { return acct.Kind == KindYouTube })
+	var opened, creds secrets.Store
 
-	if !keeps {
-		return nil, nil
+	if slices.ContainsFunc(all, func(acct Account) bool { return len(acct.Fields) > 0 }) {
+		opened, err = openSecrets(ctx)
+		if err != nil {
+			log.Warn().Err(err).Msg("sources with credentials are off")
+
+			opened = nil
+		}
+
+		creds = opened
+		if creds == nil {
+			creds = refusing{err: err}
+		}
 	}
 
-	creds, err := openSecrets(ctx)
-	if err != nil {
-		log.Warn().Err(err).Msg("sources with credentials are off")
-
-		return c.unreachable(ctx, servers, err, client), nil
-	}
-
-	conns, err := c.Register(ctx, db, creds, registrar, client)
-	if err != nil {
-		log.Warn().Err(err).Msg("music servers are off")
-
-		return c.unreachable(ctx, servers, err, client), creds
-	}
+	conns := c.enlistAll(ctx, all, creds, registrar, client)
 
 	errs := make([]error, 0, len(conns))
 	for i := range conns {
@@ -90,34 +83,10 @@ func (c Connector) Start(
 
 	err = errors.Join(errs...)
 	if err != nil {
-		log.Warn().Err(err).Msg("some music servers are off")
+		log.Warn().Err(err).Msg("some sources are off")
 	}
 
-	return conns, creds
-}
-
-// unreachable returns the source of each account built with a secrets store that refuses every
-// call with err, so each kind says why it could not be built in its own way.
-//
-// Parameters:
-//   - ctx: bounds the builds.
-//   - all: the accounts.
-//   - err: why no source could be built.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - []source.Connection: the sources, in the order of all.
-func (c Connector) unreachable(
-	ctx context.Context, all []Account, err error, client *http.Client,
-) []source.Connection {
-	conns := make([]source.Connection, 0, len(all))
-	for i := range all {
-		conn, _ := c.Connect(ctx, refusing{err: err}, &all[i], client)
-
-		conns = append(conns, conn)
-	}
-
-	return conns
+	return conns, opened
 }
 
 // Check fails with why no store could be opened.

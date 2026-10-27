@@ -63,6 +63,14 @@ func (connectKind) Check(
 	return signin.Result{}, errRefused
 }
 
+// Keeps reports that every sign-in keeps credentials.
+//
+// Returns:
+//   - bool: true.
+func (connectKind) Keeps(string) bool {
+	return true
+}
+
 // Revise returns the account as it is.
 //
 // Parameters:
@@ -197,9 +205,9 @@ func TestEnlist(t *testing.T) {
 	assert.Empty(t, missing)
 }
 
-// TestRegister covers every account but YouTube's coming back in name order with its source or
-// the reason it has none, only the sources that build registering their players, and a database
-// that cannot list the accounts.
+// TestRegister covers every account coming back in name order with its source or the reason it
+// has none, only the sources that build registering their players, and a database that cannot
+// list the accounts.
 func TestRegister(t *testing.T) {
 	t.Parallel()
 
@@ -228,13 +236,15 @@ func TestRegister(t *testing.T) {
 
 	conns, err := connector.Register(ctx, db, creds, registered, http.DefaultClient)
 	require.NoError(t, err)
-	require.Len(t, conns, 3, "the YouTube source registers through its own package")
+	require.Len(t, conns, 4)
 
-	assert.Equal(t, []string{"den", "home", "soundcloud"}, []string{conns[0].Name, conns[1].Name, conns[2].Name})
+	names := []string{conns[0].Name, conns[1].Name, conns[2].Name, conns[3].Name}
+	assert.Equal(t, []string{"den", "home", "soundcloud", "youtube"}, names)
 	require.ErrorIs(t, conns[0].Err, errRefused)
 	require.NoError(t, conns[1].Err)
 	assert.Equal(t, home.Key(), conns[1].Key)
 	require.ErrorIs(t, conns[2].Err, errRefused)
+	require.ErrorIs(t, conns[3].Err, errRefused)
 	assert.Equal(t, []string{"home=home"}, opened)
 	assert.Equal(t, []string{home.Key()}, slices.Collect(maps.Keys(registered)))
 

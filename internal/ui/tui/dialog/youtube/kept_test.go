@@ -24,7 +24,7 @@ import (
 //
 // Returns:
 //   - string: the text.
-func keptPlain(t *testing.T, d *Dialog[testSource]) string {
+func keptPlain(t *testing.T, d *Dialog) string {
 	t.Helper()
 
 	pal := designtest.Palette(t)

@@ -15,9 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/cache"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
-// Accounts is a manager of Subsonic, Jellyfin, Plex and SoundCloud sources that hands each call to
+// Accounts is a manager of Subsonic, Jellyfin, Plex, SoundCloud and YouTube sources that hands each call to
 // the fake of the source's kind, by the kind or by the kind its key starts with, as the accounts
 // manager hands it to the kind.
 type Accounts struct {
@@ -29,6 +30,8 @@ type Accounts struct {
 	Plex *Plex
 	// SoundCloud answers the calls for SoundCloud sources.
 	SoundCloud *SoundCloud
+	// YouTube answers the calls for YouTube sources.
+	YouTube *YouTube
 }
 
 // NewAccounts returns a manager over a new fake of each kind.
@@ -45,6 +48,7 @@ func NewAccounts(t *testing.T) *Accounts {
 		Subsonic: NewSubsonic(), Jellyfin: NewJellyfin(t), Plex: NewPlex(t),
 		SoundCloud: NewSoundCloud(t, new(ServerConn(accounts.KindSoundCloud+":7", soundcloud.Name,
 			accounts.KindSoundCloud))),
+		YouTube: NewYouTube(t, new(ServerConn(YouTubeKey, youtube.Name, accounts.KindYouTube))),
 	}
 }
 
@@ -67,6 +71,8 @@ func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (sour
 		return a.Plex.Add(ctx, kind, flow)
 	case accounts.KindSoundCloud:
 		return a.SoundCloud.Add(ctx, kind, flow)
+	case accounts.KindYouTube:
+		return a.YouTube.Add(ctx, kind, flow)
 	default:
 	}
 
@@ -94,6 +100,8 @@ func (a *Accounts) Begin(ctx context.Context, kind, method string, in *signin.In
 		return a.Plex.Begin(ctx, kind, method, in)
 	case accounts.KindSoundCloud:
 		return a.SoundCloud.Begin(ctx, kind, method, in)
+	case accounts.KindYouTube:
+		return a.YouTube.Begin(ctx, kind, method, in)
 	default:
 	}
 
@@ -121,6 +129,8 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 		return a.Plex.BeginAgain(ctx, key, method, in)
 	case ofKind(key, accounts.KindSoundCloud):
 		return a.SoundCloud.BeginAgain(ctx, key, method, in)
+	case ofKind(key, accounts.KindYouTube):
+		return a.YouTube.BeginAgain(ctx, key, method, in)
 	default:
 	}
 
@@ -140,18 +150,23 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 //   - source.Connection: the fake's connection.
 //   - error: the fake's failure.
 func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error) {
-	if ofKind(key, accounts.KindJellyfin) {
+	switch {
+	case ofKind(key, accounts.KindJellyfin):
 		return a.Jellyfin.Edit(ctx, key, name, method, in)
+	case ofKind(key, accounts.KindYouTube):
+		return a.YouTube.Edit(ctx, key, name, method, in)
+	default:
 	}
 
 	return a.Subsonic.Edit(ctx, key, name, method, in)
 }
 
-// EditSignIn hands the edit to the Jellyfin fake, the one kind whose edit signs in by steps.
+// EditSignIn hands the edit to the YouTube fake for a YouTube source, and else to the Jellyfin
+// fake, the kinds whose edit signs in by steps.
 //
 // Parameters:
 //   - ctx: bounds the sign-in.
-//   - key: the server's key.
+//   - key: the source's key.
 //   - name: the new name.
 //   - flow: the sign-in.
 //
@@ -159,7 +174,25 @@ func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signi
 //   - source.Connection: the fake's connection.
 //   - error: the fake's failure.
 func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error) {
+	if ofKind(key, accounts.KindYouTube) {
+		return a.YouTube.EditSignIn(ctx, key, name, flow)
+	}
+
 	return a.Jellyfin.EditSignIn(ctx, key, name, flow)
+}
+
+// Kept hands the read to the YouTube fake, the one kind whose dialog shows a kept credential.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - key: the source's key.
+//   - field: the credential field.
+//
+// Returns:
+//   - secrets.Secret: the credential.
+//   - error: the fake's failure.
+func (a *Accounts) Kept(ctx context.Context, key, field string) (secrets.Secret, error) {
+	return a.YouTube.Kept(ctx, key, field)
 }
 
 // Rename hands the rename to the SoundCloud fake, the one kind renamed without building its
@@ -209,6 +242,8 @@ func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow
 		return a.Plex.SignInAgain(ctx, key, flow)
 	case ofKind(key, accounts.KindSoundCloud):
 		return a.SoundCloud.SignInAgain(ctx, key, flow)
+	case ofKind(key, accounts.KindYouTube):
+		return a.YouTube.SignInAgain(ctx, key, flow)
 	default:
 	}
 

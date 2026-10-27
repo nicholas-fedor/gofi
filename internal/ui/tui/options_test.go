@@ -49,14 +49,14 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 	library := stations.NewLibrary(sess.Store, nil)
 
 	return sess, &Options{
-		Log: log, Connections: roster.Connections{Servers: nil, YouTube: nil, DB: sess.Store},
+		Log: log, Connections: roster.Connections{Servers: nil, DB: sess.Store},
 		Radio:    RadioOptions{Stations: library, Listing: library, Directory: nil, Picks: nil},
 		Hooks:    SettingsHooks{Scanner: nil, Scrobble: nil, Desktop: nil, Dirs: sess.Dirs},
 		Accounts: nil, Backend: sess,
 		Library: local.NewIndexer(&local.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
-		SignIn: nil, YouTube: nil, Secrets: nil, ThemeFiles: nil,
+		SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
 		Covers: nil, FFmpeg: nil, Settings: sess.Settings, Output: testOutput,
 		Playlists: nil, Favorites: nil, History: nil,
 	}

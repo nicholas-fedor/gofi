@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
@@ -24,21 +23,14 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// signInAccounts signs in to the sources the Subsonic, Jellyfin, Plex and SoundCloud dialogs ask
-// for, adds them, signs in to them again and edits them, as the accounts manager does.
+// signInAccounts signs in to the sources the add, sign-in and Edit dialogs of every kind ask for,
+// adds them, signs in to them again and edits them, as the accounts manager does.
 type signInAccounts interface {
 	subsonicdialog.Accounts
 	jellyfindialog.Accounts
 	plexdialog.Accounts
 	soundclouddialog.Accounts
-}
-
-// youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
-// adds the YouTube sources they ask for, signs in to a source's Google account again, and edits a
-// source. It hands back the source the TUI lists, and the tests fake it by hand.
-type youtubeAdder interface {
-	youtubedialog.Adder[source.Connection]
-	youtubedialog.Editor[source.Connection]
+	youtubedialog.Accounts
 }
 
 // modelOptions configures [newModel].
@@ -51,10 +43,11 @@ type modelOptions struct {
 	Admin sourcesview.Admin
 	// SignIn signs in to the servers the add, sign-in and Edit dialogs ask for, adds them, signs
 	// in to them again and edits them. A model without it opens no add flow, and signs in to and
-	// edits no Subsonic, Jellyfin, Plex or SoundCloud source.
+	// edits no source.
 	SignIn signInAccounts
-	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
-	YouTube youtubeAdder
+	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs. A model whose Probe
+	// is nil offers no YouTube.
+	YouTube youtubedialog.Tools
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
 	// open the flows at once.
 	Secrets SecretsKeeper
@@ -108,6 +101,3 @@ type modelOptions struct {
 	// folders and no servers whose first run was not dismissed.
 	Welcome bool
 }
-
-// The adapter of the YouTube manager serves its dialogs.
-var _ youtubeAdder = roster.YouTubeAdmin{YouTubeManager: nil}

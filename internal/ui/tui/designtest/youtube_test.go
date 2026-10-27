@@ -11,71 +11,122 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 )
 
-// TestYouTube covers the fake finding the boards' yt-dlp and browsers, starting sign-ins against
-// its Google, adding and editing the source it holds, reading the client ID, recording each
-// call, a held wait ending with its context, and the failures it is given.
+// googleInputs returns the inputs of a Google sign-in with a client the fake records and
+// replaces with its own, and cookies from browser, or none for "".
+//
+// Parameters:
+//   - browser: the browser.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func googleInputs(browser string) *signin.Inputs {
+	return &signin.Inputs{Text: map[string]string{youtube.FieldBrowser: browser}, Secrets: map[string]secrets.Secret{
+		youtube.FieldClientID: secrets.New("id"), youtube.FieldClientSecret: secrets.New("secret"),
+	}}
+}
+
+// started takes the first step of a sign-in that started.
+//
+// Parameters:
+//   - t: the test.
+//   - flow: the sign-in.
+//   - err: the start's failure.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+func started(t *testing.T, flow signin.Flow, err error) signin.Flow {
+	t.Helper()
+
+	require.NoError(t, err)
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
+	assert.NotEmpty(t, prompt.Code)
+
+	return flow
+}
+
+// TestYouTube covers the fake checking the boards' yt-dlp and browsers, adding sources with no
+// account, with cookies and with a Google sign-in against its Google, signing in again, editing
+// with and without a sign-in, reading the client ID, recording each call, a held wait ending with
+// its context, and the failures it is given.
 func TestYouTube(t *testing.T) {
 	t.Parallel()
 
-	adder := NewYouTube(t, "source")
+	ctx := t.Context()
+	adder := NewYouTube(t, &source.Connection{Name: "source"})
+	kind := accounts.KindYouTube
+	none := &signin.Inputs{Text: map[string]string{youtube.FieldBrowser: ""}, Secrets: nil}
 
-	assert.Equal(t, BoardYtdlpVersion, adder.ProbeYouTube(t.Context()).Ytdlp.Version)
+	assert.Equal(t, BoardYtdlpVersion, adder.Probe(ctx).Ytdlp.Version)
 
-	found, err := adder.FoundBrowsers(t.Context())
+	found, err := adder.Browsers(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, BoardBrowsers(), found)
-	assert.Equal(t, "brave", found[0].Browser)
 
-	src, err := adder.AddYouTube(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "source", src)
-
-	_, err = adder.AddYouTubeCookies(t.Context(), browsers.Cookies{Browser: "brave", Profile: ""})
+	flow, err := adder.Begin(ctx, kind, youtube.MethodNone, none)
 	require.NoError(t, err)
 
-	link, err := adder.StartYouTube(t.Context(), secrets.New("id"), secrets.New("secret"))
+	src, _, err := adder.Add(ctx, kind, flow)
 	require.NoError(t, err)
-	assert.NotEmpty(t, link.Code())
+	assert.Equal(t, "source", src.Name)
 
-	_, err = adder.StartYouTubeAgain(t.Context(), "youtube:5")
-	require.NoError(t, err)
-
-	cookies := &browsers.Cookies{Browser: "zen", Profile: ""}
-
-	_, err = adder.AddYouTubeGoogle(t.Context(), link, cookies)
+	flow, err = adder.Begin(ctx, kind, youtube.MethodCookies, &signin.Inputs{
+		Text: map[string]string{youtube.FieldBrowser: "brave"}, Secrets: nil,
+	})
 	require.NoError(t, err)
 
-	_, err = adder.RelinkYouTube(t.Context(), "youtube:5", link)
+	_, _, err = adder.Add(ctx, kind, flow)
 	require.NoError(t, err)
 
-	_, err = adder.EditYouTube(t.Context(), "youtube:5", "Mine", youtube.Login{Cookies: nil, Channel: "", Google: true})
+	flow, err = adder.Begin(ctx, kind, youtube.MethodGoogle, googleInputs("zen"))
+
+	_, signed, err := adder.Add(ctx, kind, started(t, flow, err))
+	require.NoError(t, err)
+	assert.Equal(t, "nick", signed.User)
+
+	flow, err = adder.BeginAgain(ctx, "youtube:5", youtube.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
+
+	_, err = adder.SignInAgain(ctx, "youtube:5", started(t, flow, err))
 	require.NoError(t, err)
 
-	id, err := adder.YouTubeClient(t.Context(), "youtube:5")
+	_, err = adder.Edit(ctx, "youtube:5", "Mine", youtube.MethodNone, &signin.Inputs{
+		Text: map[string]string{youtube.FieldGoogle: youtube.GoogleOn}, Secrets: nil,
+	})
+	require.NoError(t, err)
+
+	id, err := adder.Kept(ctx, "youtube:5", youtube.FieldClientID)
 	require.NoError(t, err)
 	assert.Equal(t, BoardClientID, id.Reveal())
 
 	adder.Hold = true
 
-	held, stop := context.WithCancel(t.Context())
+	held, stop := context.WithCancel(ctx)
 	stop()
 
-	_, err = adder.EditYouTubeGoogle(held, "youtube:5", "Mine", link, nil)
+	flow, err = adder.BeginAgain(ctx, "youtube:5", youtube.MethodGoogle, googleInputs(""))
+
+	_, err = adder.EditSignIn(held, "youtube:5", "Mine", started(t, flow, err))
 	require.ErrorIs(t, err, context.Canceled)
 
 	adder.Err, adder.StartErr = errTest, errTest
 
-	_, err = adder.YouTubeClient(t.Context(), "youtube:5")
+	_, err = adder.Kept(ctx, "youtube:5", youtube.FieldClientID)
 	require.ErrorIs(t, err, errTest)
 
-	_, err = adder.StartYouTube(t.Context(), secrets.New("id"), secrets.New("secret"))
+	_, err = adder.Begin(ctx, kind, youtube.MethodGoogle, googleInputs(""))
 	require.ErrorIs(t, err, errTest)
 
-	assert.Equal(t, "probe\nanonymous\ncookies brave\nstart id secret\nagain youtube:5\ngoogle zen\nrelink youtube:5\n"+
-		"edit youtube:5 Mine Google account\nclient youtube:5\nedit google youtube:5 Mine\nclient youtube:5\nstart id secret",
-		adder.Called())
+	assert.Equal(t, "probe\nanonymous\ncookies brave\nstart id secret\ngoogle zen\nagain youtube:5\nrelink youtube:5\n"+
+		"edit youtube:5 Mine Google account\nclient youtube:5\nstart id secret\nedit google youtube:5 Mine\n"+
+		"client youtube:5\nstart id secret", adder.Called())
 }

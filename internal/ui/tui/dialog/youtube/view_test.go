@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -29,7 +29,7 @@ import (
 // Returns:
 //   - *canvas.Canvas: the canvas.
 //   - *style.Palette: the styles it was drawn with.
-func drawnYouTube(t *testing.T, d *Dialog[testSource]) (*canvas.Canvas, *style.Palette) {
+func drawnYouTube(t *testing.T, d *Dialog) (*canvas.Canvas, *style.Palette) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -168,7 +168,7 @@ func TestYouTubeFits(t *testing.T) {
 	editHeight := dialogHeight + nameRows
 
 	for _, tt := range []struct {
-		d    *Dialog[testSource]
+		d    *Dialog
 		name string
 		want []int
 		room int
@@ -189,7 +189,7 @@ func TestYouTubeFits(t *testing.T) {
 		require.True(t, ok, tt.name)
 		assert.Equal(t, len(tt.want), box.Height, tt.name)
 
-		for _, text := range []string{"✓ yt-dlp", cookiesNote, browserCopy, googleNote, signin.ClientIDCopy, dialog.CancelCopy} {
+		for _, text := range []string{"✓ yt-dlp", cookiesNote, browserCopy, googleNote, signindialog.ClientIDCopy, dialog.CancelCopy} {
 			assert.Contains(t, cv.Plain(), text, tt.name)
 		}
 	}

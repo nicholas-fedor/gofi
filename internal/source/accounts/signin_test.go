@@ -73,6 +73,14 @@ func (k *fakeKind) Check(
 	return k.found, k.err
 }
 
+// Keeps reports that every sign-in keeps credentials.
+//
+// Returns:
+//   - bool: true.
+func (*fakeKind) Keeps(string) bool {
+	return true
+}
+
 // Revise returns the account at the address and as the user the edit gives.
 //
 // Parameters:

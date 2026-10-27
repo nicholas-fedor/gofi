@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
@@ -22,10 +23,10 @@ var errYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cook
 
 // editYouTube changes how a YouTube source reaches the account, in place. A browser's cookies
 // and a Google account each turn on or off on their own, and a way the edit does not name stays
-// as it is, as [youtube.Changed] works it out. A Google account turned off keeps its client and
-// refresh token, unused, and --google turns it on again with them, with no new sign-in. The
-// secrets store opens only to sign in to a Google account the source keeps no sign-in for, or
-// uses already, and to delete a forgotten one's client and refresh token.
+// as it is. A Google account turned off keeps its client and refresh token, unused, and --google
+// turns it on again with them, with no new sign-in. The secrets store opens only to sign in to a
+// Google account the source keeps no sign-in for, or uses already, and to delete a forgotten
+// one's client and refresh token.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -45,26 +46,24 @@ func editYouTube(
 		return "", nil
 	}
 
-	ways, err := youTubeChange(change)
+	in, err := youTubeInputs(change)
 	if err != nil {
 		return "", err
 	}
 
-	login := youtube.Changed(acct, ways)
+	kind := youtubeKind(opts, change.Poll)
+	was, err := youtube.LoginOf(acct)
+	signedIn := err == nil && was.Google
 
 	var updated accounts.Account
 
 	switch {
-	case change.Google && (login.Google || !youtube.KeepsGoogle(acct)):
-		return editGoogle(ctx, out, sess, acct, change, login.Cookies, opts)
-	case change.Google:
-		login.Google = true
-
-		updated, err = youtube.Update(ctx, sess.Store, acct, login)
+	case change.Google && (signedIn || !youtube.KeepsGoogle(acct)):
+		return editGoogle(ctx, out, sess, acct, change, in, opts)
 	case change.ForgetGoogle:
-		updated, err = forgetGoogle(ctx, sess, acct, login, opts)
+		updated, err = forgetGoogle(ctx, sess, kind, acct, in, opts)
 	default:
-		updated, err = youtube.Update(ctx, sess.Store, acct, login)
+		updated, err = accounts.Revise(ctx, sess.Store, nil, kind, acct, youtube.MethodNone, in, opts.HTTP)
 	}
 
 	if err != nil {
@@ -126,27 +125,37 @@ func editsYouTubeLogin(change *edit) bool {
 		change.NoAccount
 }
 
-// youTubeChange returns the change to how a YouTube source reaches the account that an edit's
-// flags ask for: --no-account drops both ways, and --forget-google drops the Google account as
-// --no-google does.
+// youTubeInputs returns what an edit's flags give a YouTube source: the browser and profile
+// --cookies-from-browser names, or none for --no-cookies and --no-account, and its Google account
+// on for --google, or off for --no-google, --forget-google and --no-account. A way the flags do
+// not name is left out, so the source keeps it.
 //
 // Parameters:
 //   - change: what changes.
 //
 // Returns:
-//   - youtube.Change: the change.
+//   - *signin.Inputs: the inputs.
 //   - error: as [browsers.ParseCookies] returns.
-func youTubeChange(change *edit) (youtube.Change, error) {
+func youTubeInputs(change *edit) (*signin.Inputs, error) {
 	cookies, err := editedCookies(change)
 	if err != nil {
-		return youtube.Change{}, err
+		return nil, err
 	}
 
-	return youtube.Change{
-		Cookies:     cookies,
-		DropCookies: change.NoCookies || change.NoAccount,
-		DropGoogle:  change.NoGoogle || change.ForgetGoogle || change.NoAccount,
-	}, nil
+	in := &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{}}
+	if cookies != nil || change.NoCookies || change.NoAccount {
+		in = youtube.CookiesInputs(cookies)
+	}
+
+	switch {
+	case change.Google:
+		in.Text[youtube.FieldGoogle] = youtube.GoogleOn
+	case change.NoGoogle || change.ForgetGoogle || change.NoAccount:
+		in.Text[youtube.FieldGoogle] = youtube.GoogleOff
+	default:
+	}
+
+	return in, nil
 }
 
 // editedCookies reads the browser and profile an edit names.
@@ -170,35 +179,46 @@ func editedCookies(change *edit) (*browsers.Cookies, error) {
 	return &cookies, nil
 }
 
-// forgetGoogle records a YouTube source's new sign-in without its Google account, and deletes
-// the account's client and refresh token, opening the secrets store only when the source keeps
-// them.
+// forgetGoogle records a YouTube source's new sign-in without its Google account, with the
+// cookies the edit leaves it, and deletes the account's client and refresh token, opening the
+// secrets store only when the source keeps them.
 //
 // Parameters:
 //   - ctx: bounds the write and the deletes.
 //   - sess: the session.
+//   - kind: the YouTube kind, which works out the cookies the edit leaves.
 //   - acct: the source.
-//   - login: the new sign-in.
+//   - in: what the edit gives.
 //   - opts: opens the secrets store.
 //
 // Returns:
 //   - accounts.Account: the account as stored.
 //   - error: the secrets store failure, or as [youtube.ForgetGoogle] returns.
 func forgetGoogle(
-	ctx context.Context, sess *session.Session, acct *accounts.Account, login youtube.Login, opts *options,
+	ctx context.Context, sess *session.Session, kind youtube.Kind, acct *accounts.Account, in *signin.Inputs,
+	opts *options,
 ) (accounts.Account, error) {
+	edited, err := kind.Revise(acct, in)
+	if err != nil {
+		return accounts.Account{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
+	login, err := youtube.LoginOf(&edited)
+	if err != nil {
+		return accounts.Account{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
 	var store secrets.Store
 
 	if len(acct.Fields) > 0 {
-		opened, err := opts.Secrets(ctx)
+		store, err = opts.Secrets(ctx)
 		if err != nil {
 			return accounts.Account{}, err
 		}
-
-		store = opened
 	}
 
-	return youtube.ForgetGoogle(ctx, sess.Store, store, acct, login) //nolint:wrapcheck // The caller names the source.
+	//nolint:wrapcheck // The caller names the source.
+	return youtube.ForgetGoogle(ctx, sess.Store, store, acct, login.Cookies)
 }
 
 // editGoogle signs a YouTube source in to a Google account through the device flow, with the
@@ -211,7 +231,7 @@ func forgetGoogle(
 //   - sess: the session.
 //   - acct: the source.
 //   - change: the timing.
-//   - cookies: the browser and profile the source reads cookies from, or nil for none.
+//   - in: the browser and profile the source is to read cookies from.
 //   - opts: the secrets store, the prompt and the HTTP client.
 //
 // Returns:
@@ -219,26 +239,28 @@ func forgetGoogle(
 //   - error: errNotApproved, a sign-in failure, or the database or secrets failure.
 func editGoogle(
 	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit,
-	cookies *browsers.Cookies, opts *options,
+	in *signin.Inputs, opts *options,
 ) (string, error) {
 	store, err := opts.Secrets(ctx)
 	if err != nil {
 		return "", err
 	}
 
-	link, err := startGoogleAgain(ctx, store, acct, opts)
+	flow, prompt, err := beginGoogleAgain(ctx, youtubeKind(opts, change.Poll), in, store, acct, opts)
 	if err != nil {
 		return "", err
 	}
+
+	defer func() { _ = flow.Close() }()
 
 	timing := youTubeLogin{Cookies: "", Poll: change.Poll, Wait: change.Wait, Google: true}
 
-	err = approveGoogle(ctx, out, link, &timing)
+	found, err := waitGoogle(ctx, out, flow, &prompt, &timing)
 	if err != nil {
 		return "", err
 	}
 
-	relinked, err := link.RelinkWith(ctx, sess.Store, store, acct, cookies)
+	relinked, err := accounts.RecordAgain(ctx, sess.Store, store, acct, &found)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}

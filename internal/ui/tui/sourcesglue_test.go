@@ -202,7 +202,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		adder := newFakeYouTube(t)
 		src := source.Connection{Key: key, Name: youtube.Name}
 
-		rig.model.opts.YouTube = adder
+		useYouTube(&rig.model.opts, rig.accts, adder)
 		rig.admin.Listed = []accounts.Account{
 			{ID: 5, Kind: accounts.KindYouTube, Name: "YouTube", URL: youtube.Home, Extra: cookies, Fields: google},
 			{ID: 6, Kind: accounts.KindYouTube, Name: "Other", URL: youtube.Home, Extra: cookies},
@@ -212,7 +212,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		cmd := rig.model.openYouTubeEdit(&src)
 		require.NotNil(t, cmd)
 
-		_, open := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
+		_, open := rig.model.view.dialog.(*youtubedialog.Dialog)
 		require.True(t, open)
 
 		batch, isBatch := cmd().(tea.BatchMsg)

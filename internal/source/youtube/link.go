@@ -13,17 +13,18 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
-	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// GoogleLink is a sign-in to a Google account through the OAuth device flow, with the user's own
+// googleLink is a sign-in to a Google account through the OAuth device flow, with the user's own
 // client: the code waiting for the user to enter it, then the refresh token and the channel the
 // approval brings, which only the link holds until a source is added or signed in again. It is
 // safe for concurrent use.
-type GoogleLink struct {
+type googleLink struct {
 	// client is the user's OAuth client.
 	client *google.Client
 	// device is the sign-in waiting for the user.
@@ -40,6 +41,24 @@ type GoogleLink struct {
 	mu sync.Mutex
 }
 
+// googleFlow is a Google sign-in under way. Its first step starts it and hands out the code, and
+// its second waits for the user to approve it.
+type googleFlow struct {
+	// start starts the sign-in.
+	start func(ctx context.Context) (*googleLink, error)
+	// find looks for yt-dlp, which the source plays through.
+	find func() (*ytdlp.Runner, error)
+	// link is the sign-in once its first step started it, or nil.
+	link *googleLink
+	// cookies are the browser and profile the source reads cookies from beside the Google
+	// account, or nil.
+	cookies *browsers.Cookies
+	// poll is how long the wait sleeps between checks.
+	poll time.Duration
+	// done reports whether the flow handed out its result.
+	done bool
+}
+
 var (
 	// ErrNoClient is returned when the client ID or the client secret is empty.
 	ErrNoClient = errors.New("a client ID and a client secret are needed")
@@ -49,7 +68,7 @@ var (
 	googleFields = []string{FieldClientID, FieldClientSecret, FieldRefreshToken}
 )
 
-// StartGoogle starts a sign-in to a Google account with the user's OAuth client, of the TVs and
+// startGoogle starts a sign-in to a Google account with the user's OAuth client, of the TVs and
 // Limited Input devices type, asking for the youtube.readonly scope alone.
 //
 // Parameters:
@@ -60,11 +79,11 @@ var (
 //   - secret: the OAuth client secret.
 //
 // Returns:
-//   - *GoogleLink: the sign-in, whose code the user enters at [GoogleLink.Page].
+//   - *googleLink: the sign-in, whose code the user enters on the page Google names.
 //   - error: [ErrNoClient], [google.ErrInvalidClient], or the call failure.
-func StartGoogle(
+func startGoogle(
 	ctx context.Context, client *http.Client, base string, id, secret secrets.Secret,
-) (*GoogleLink, error) {
+) (*googleLink, error) {
 	if strings.TrimSpace(id.Reveal()) == "" || strings.TrimSpace(secret.Reveal()) == "" {
 		return nil, ErrNoClient
 	}
@@ -78,13 +97,13 @@ func StartGoogle(
 		return nil, err //nolint:wrapcheck // The google package says what failed.
 	}
 
-	return &GoogleLink{
+	return &googleLink{
 		client: oauth, device: device, refresh: secrets.Secret{}, id: id, secret: secret, channel: "",
 		mu: sync.Mutex{},
 	}, nil
 }
 
-// StartGoogleAgain starts a new sign-in to a Google account with the OAuth client the account
+// startGoogleAgain starts a new sign-in to a Google account with the OAuth client the account
 // keeps, for an account whose sign-in Google no longer accepts.
 //
 // Parameters:
@@ -95,12 +114,12 @@ func StartGoogle(
 //   - acct: the account.
 //
 // Returns:
-//   - *GoogleLink: the sign-in.
-//   - error: [secrets.ErrNotFound] for a client the store does not hold, or as [StartGoogle]
-//     returns.
-func StartGoogleAgain(
+//   - *googleLink: the sign-in.
+//   - error: [secrets.ErrNotFound] for a client the store does not hold, [ErrNoClient],
+//     [google.ErrInvalidClient], or the call failure.
+func startGoogleAgain(
 	ctx context.Context, client *http.Client, base string, creds secrets.Store, acct *accounts.Account,
-) (*GoogleLink, error) {
+) (*googleLink, error) {
 	id, err := creds.Get(ctx, secrets.Item(acct.ID, FieldClientID))
 	if err != nil {
 		return nil, fmt.Errorf("read the OAuth client of %s: %w", acct.Name, err)
@@ -111,100 +130,14 @@ func StartGoogleAgain(
 		return nil, fmt.Errorf("read the OAuth client of %s: %w", acct.Name, err)
 	}
 
-	return StartGoogle(ctx, client, base, id, secret)
-}
-
-// AddAnonymous records a YouTube source that reads YouTube as an anonymous viewer, and keeps no
-// credentials, so the secrets store is never opened.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - db: the database.
-//   - name: the source name.
-//
-// Returns:
-//   - accounts.Account: the account.
-//   - error: as [accounts.Add] returns.
-func AddAnonymous(ctx context.Context, db *store.Store, name string) (accounts.Account, error) {
-	login := Login{Cookies: nil, Channel: "", Google: false}
-	acct := newAccount(name, &login)
-
-	return accounts.Add(ctx, db, nil, &acct, nil) //nolint:wrapcheck // accounts errors say what failed.
-}
-
-// AddCookies records a YouTube source whose yt-dlp reads the user's YouTube session from a
-// browser. Only the browser and the profile are recorded, as account details, and the secrets
-// store is never opened.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - db: the database.
-//   - name: the source name.
-//   - cookies: the browser and profile, from [browsers.NewCookies] or [browsers.ParseCookies].
-//
-// Returns:
-//   - accounts.Account: the account.
-//   - error: as [accounts.Add] returns.
-func AddCookies(ctx context.Context, db *store.Store, name string, cookies browsers.Cookies) (accounts.Account, error) {
-	login := Login{Cookies: &cookies, Channel: "", Google: false}
-	acct := newAccount(name, &login)
-
-	return accounts.Add(ctx, db, nil, &acct, nil) //nolint:wrapcheck // accounts errors say what failed.
-}
-
-// Add records a YouTube source of the approved account, and with cookies, one whose yt-dlp also
-// reads the user's YouTube session from a browser. The client ID, the client secret and the
-// refresh token go to the secrets store, one item each, the channel name is the account's user,
-// the browser and profile are account details, and the link forgets the refresh token after.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - name: the source name.
-//   - cookies: the browser and profile, from [browsers.NewCookies] or [browsers.ParseCookies], or nil for a
-//     source that reads no browser's cookies.
-//
-// Returns:
-//   - accounts.Account: the account.
-//   - error: [ErrNotApproved], or as [accounts.Add] returns.
-func (l *GoogleLink) Add(
-	ctx context.Context, db *store.Store, creds secrets.Store, name string, cookies *browsers.Cookies,
-) (accounts.Account, error) {
-	fields, channel, err := l.approved()
-	if err != nil {
-		return accounts.Account{}, err
-	}
-
-	login := Login{Cookies: cloneCookies(cookies), Channel: channel, Google: true}
-	acct := newAccount(name, &login)
-
-	added, err := accounts.Add(ctx, db, creds, &acct, fields)
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors say what failed.
-	}
-
-	l.forget()
-
-	return added, nil
-}
-
-// Channel returns the name of the approved account's YouTube channel.
-//
-// Returns:
-//   - string: the name, or "" before approval or for an account without a channel.
-func (l *GoogleLink) Channel() string {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	return l.channel
+	return startGoogle(ctx, client, base, id, secret)
 }
 
 // Code returns the code the user enters, as Google gives it.
 //
 // Returns:
 //   - string: such as GQVQ-JKEC.
-func (l *GoogleLink) Code() string {
+func (l *googleLink) Code() string {
 	return l.device.UserCode
 }
 
@@ -212,7 +145,7 @@ func (l *GoogleLink) Code() string {
 //
 // Returns:
 //   - [time.Time]: the time.
-func (l *GoogleLink) Expires() time.Time {
+func (l *googleLink) Expires() time.Time {
 	return l.device.Expires
 }
 
@@ -220,75 +153,10 @@ func (l *GoogleLink) Expires() time.Time {
 //
 // Returns:
 //   - string: such as www.google.com/device.
-func (l *GoogleLink) Page() string {
+func (l *googleLink) Page() string {
 	page := strings.TrimPrefix(l.device.URL, "https://")
 
 	return strings.TrimPrefix(page, "http://")
-}
-
-// Relink stores the approved account's new sign-in for a YouTube source that exists, as
-// [GoogleLink.RelinkWith] does, keeping the browser cookies the source reads, if any, as a
-// source signed in to again from its card does.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - acct: the source.
-//
-// Returns:
-//   - accounts.Account: the account as stored.
-//   - error: [ErrNotApproved], or as [accounts.Relink] returns.
-func (l *GoogleLink) Relink(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account,
-) (accounts.Account, error) {
-	// An account that records a sign-in gofi cannot read keeps no cookies.
-	was, err := LoginOf(acct)
-	if err != nil {
-		was = Login{Cookies: nil, Channel: "", Google: false}
-	}
-
-	return l.RelinkWith(ctx, db, creds, acct, was.Cookies)
-}
-
-// RelinkWith stores the approved account's new sign-in for a YouTube source that exists, keeping
-// its ID, its name and its songs in the queue, and has it read the library through the Google
-// account, with the channel name as its user, and read the browser cookies given, or none. The
-// link forgets the refresh token after.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - acct: the source.
-//   - cookies: the browser and profile the source reads cookies from, from [browsers.NewCookies] or
-//     [browsers.ParseCookies], or nil for none.
-//
-// Returns:
-//   - accounts.Account: the account as stored.
-//   - error: [ErrNotApproved], or as [accounts.Relink] returns.
-func (l *GoogleLink) RelinkWith(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, cookies *browsers.Cookies,
-) (accounts.Account, error) {
-	fields, channel, err := l.approved()
-	if err != nil {
-		return accounts.Account{}, err
-	}
-
-	login := Login{Cookies: cloneCookies(cookies), Channel: channel, Google: true}
-
-	relinked := *acct
-
-	relinked.User, relinked.Extra = channel, login.extra()
-
-	stored, err := accounts.Relink(ctx, db, creds, &relinked, fields)
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors say what failed.
-	}
-
-	l.forget()
-
-	return stored, nil
 }
 
 // Wait waits for the user to approve the sign-in, then reads the account's channel name.
@@ -300,7 +168,7 @@ func (l *GoogleLink) RelinkWith(
 // Returns:
 //   - error: [google.ErrDenied], [google.ErrCodeExpired], [google.ErrInvalidClient],
 //     [google.ErrAPIDisabled], the cause of ctx, or the call failure.
-func (l *GoogleLink) Wait(ctx context.Context, poll time.Duration) error {
+func (l *googleLink) Wait(ctx context.Context, poll time.Duration) error {
 	token, err := l.client.Wait(ctx, l.device, poll)
 	if err != nil {
 		return err //nolint:wrapcheck // The google package says what failed.
@@ -325,7 +193,7 @@ func (l *GoogleLink) Wait(ctx context.Context, poll time.Duration) error {
 //   - map[string]secrets.Secret: the client ID, the client secret and the refresh token.
 //   - string: the channel name.
 //   - error: [ErrNotApproved] before approval.
-func (l *GoogleLink) approved() (map[string]secrets.Secret, string, error) {
+func (l *googleLink) approved() (map[string]secrets.Secret, string, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -339,24 +207,76 @@ func (l *GoogleLink) approved() (map[string]secrets.Secret, string, error) {
 }
 
 // forget drops the refresh token, which the secrets store keeps from now on.
-func (l *GoogleLink) forget() {
+func (l *googleLink) forget() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	l.refresh = secrets.Secret{}
 }
 
-// newAccount returns a YouTube account, in search, with the details that record its sign-in.
-//
-// Parameters:
-//   - name: the source name.
-//   - login: the sign-in.
+// Close drops the refresh token, which only the sign-in holds until a source keeps it.
 //
 // Returns:
-//   - accounts.Account: the account, for [accounts.Add] to fill in.
-func newAccount(name string, login *Login) accounts.Account {
-	return accounts.Account{
-		Added: time.Time{}, Kind: accounts.KindYouTube, Name: name, URL: Home, User: login.Channel, Server: "",
-		Extra: login.extra(), Fields: nil, ID: 0, InSearch: true,
+//   - error: nil.
+func (f *googleFlow) Close() error {
+	if f.link != nil {
+		f.link.forget()
+	}
+
+	return nil
+}
+
+// Next takes the sign-in's next step: the first finds yt-dlp, starts the sign-in and hands out
+// the code to enter, and the second waits for the approval, checking as often as Google asks or
+// once every poll.
+//
+// Parameters:
+//   - ctx: bounds the start, or the wait.
+//
+// Returns:
+//   - signin.Step: [signin.Prompt] with the code and the page to enter it on, then
+//     [signin.Done] with the OAuth client, the refresh token and the channel.
+//   - error: [ytdlp.ErrNoYtdlp], [ErrNoClient], the call failure, such as a sign-in the user
+//     refused or a code that expired, or [signin.ErrFlowDone] once the result was handed out.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (f *googleFlow) Next(ctx context.Context) (signin.Step, error) {
+	switch {
+	case f.done:
+		return nil, signin.ErrFlowDone
+	case f.link == nil:
+		_, err := f.find()
+		if err != nil {
+			return nil, err
+		}
+
+		link, err := f.start(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		f.link = link
+
+		return signin.Prompt{
+			Listening: nil, Paste: nil, Code: link.Code(), URL: link.Page(), Redirect: "",
+			Expires: time.Until(link.Expires()),
+		}, nil
+	default:
+		err := f.link.Wait(ctx, f.poll)
+		if err != nil {
+			return nil, err
+		}
+
+		fields, channel, err := f.link.approved()
+		if err != nil {
+			return nil, err
+		}
+
+		f.done = true
+		f.link.forget()
+
+		login := Login{Cookies: f.cookies, Channel: channel, Google: true}
+
+		return signin.Done{Result: result(&login, fields)}, nil
 	}
 }

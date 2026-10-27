@@ -39,7 +39,7 @@ func editRig(t *testing.T) *flowRig {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	rig.model.opts.YouTube = newFakeYouTube(t)
+	useYouTube(&rig.model.opts, rig.accts, newFakeYouTube(t))
 
 	for _, src := range []source.Connection{
 		{Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin, Status: source.StatusConnected},
@@ -76,7 +76,7 @@ func TestOpenEdit(t *testing.T) {
 		{key: "zed:9", want: &subsonicdialog.EditDialog{}},
 		{key: designtest.JellyfinKey, want: &jellyfindialog.Dialog{}},
 		{key: designtest.PlexKey, want: &plexdialog.EditDialog{}},
-		{key: boardYouTubeKey, want: &youtubedialog.Dialog[source.Connection]{}},
+		{key: boardYouTubeKey, want: &youtubedialog.Dialog{}},
 	}
 
 	for _, tt := range tests {
@@ -92,10 +92,7 @@ func TestOpenEdit(t *testing.T) {
 	rig.model.opts.SignIn = nil
 	rig.send(t, sourcesview.EditAskMsg{Key: "zed:9"})
 	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
-
-	assert.NotNil(t, rig.model.openEditFlow(boardYouTubeKey), "the dialog checks yt-dlp as it opens")
-	assert.IsType(t, &youtubedialog.Dialog[source.Connection]{}, rig.model.view.dialog, "the YouTube edit needs no server editor")
-	rig.model.closeDialog()
+	assert.Nil(t, rig.model.openEditFlow(boardYouTubeKey), "YouTube edits through the same accounts")
 }
 
 // TestLandEdit covers a saved edit taking the old source's place among the sources by its new

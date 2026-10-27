@@ -5,6 +5,7 @@ package youtube
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -16,9 +17,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
@@ -43,49 +44,90 @@ func openDB(t *testing.T) *store.Store {
 	return db
 }
 
-// startTestLink starts a sign-in with the fake's client.
+// clientInputs returns the inputs of a Google sign-in with the fake's client.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func clientInputs() *signin.Inputs {
+	return &signin.Inputs{Text: map[string]string{}, Secrets: map[string]secrets.Secret{
+		FieldClientID: secrets.New(" " + googletest.ClientID + " "), FieldClientSecret: secrets.New(googletest.ClientSecret),
+	}}
+}
+
+// prompted takes a Google flow's first step.
 //
 // Parameters:
 //   - t: the test.
-//   - api: the fake Google.
+//   - flow: the flow.
 //
 // Returns:
-//   - *GoogleLink: the sign-in.
-func startTestLink(t *testing.T, api *googletest.Fake) *GoogleLink {
+//   - signin.Prompt: the code and the page to enter it on.
+func prompted(t *testing.T, flow signin.Flow) signin.Prompt {
 	t.Helper()
 
-	link, err := StartGoogle(t.Context(), api.Client(), "", secrets.New(" "+googletest.ClientID+" "),
-		secrets.New(googletest.ClientSecret))
+	step, err := flow.Next(t.Context())
 	require.NoError(t, err)
 
-	return link
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
+
+	return prompt
 }
 
-// TestGoogleLinkAdd covers adding a Google account: the code shows as Google gives it, with
-// Google's page without its scheme, and once approved, the client ID, the client secret and the
-// refresh token reach the secrets store, one item each, while the database keeps the mode and
-// the channel's name. The source reads its library from the store's credentials.
-func TestGoogleLinkAdd(t *testing.T) {
+// signInAgain signs the source with key in to the fake's Google account again through the
+// fixture's manager, with in.
+//
+// Parameters:
+//   - t: the test.
+//   - f: the fixture.
+//   - key: the source's key.
+//   - in: what the user gave.
+//
+// Returns:
+//   - source.Connection: the source's new connection.
+func signInAgain(t *testing.T, f *managerFixture, key string, in *signin.Inputs) source.Connection {
+	t.Helper()
+
+	flow, err := f.manager.BeginAgain(t.Context(), key, MethodGoogle, in)
+	require.NoError(t, err)
+
+	prompted(t, flow)
+
+	conn, err := f.manager.SignInAgain(t.Context(), key, flow)
+	require.NoError(t, err)
+	require.NoError(t, conn.Err)
+
+	return conn
+}
+
+// TestGoogleAdd covers adding a Google account: the code shows as Google gives it, with Google's
+// page without its scheme, and once approved, the client ID, the client secret and the refresh
+// token reach the secrets store, one item each, while the database keeps the mode and the
+// channel's name. The source lists its library through the API, and a second source with a
+// browser's cookies beside the Google account takes the next free name.
+func TestGoogleAdd(t *testing.T) {
 	t.Parallel()
 
-	api := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 1, Playlists: 1})
-	db, creds := openDB(t), secretstest.NewMemory()
+	f := newManagerFixture(t, &googletest.Options{Channel: "nick", Pending: 1, Playlists: 1})
 	ctx := t.Context()
 
-	link := startTestLink(t, api)
-	assert.Equal(t, googletest.UserCode, link.Code())
-	assert.Equal(t, "www.google.com/device", link.Page())
-	assert.WithinDuration(t, time.Now().Add(30*time.Minute), link.Expires(), time.Minute)
-
-	_, err := link.Add(ctx, db, creds, "yt", nil)
-	require.ErrorIs(t, err, ErrNotApproved)
-
-	require.NoError(t, link.Wait(ctx, time.Millisecond))
-	assert.Equal(t, "nick", link.Channel())
-
-	added, err := link.Add(ctx, db, creds, "yt", nil)
+	flow, err := f.manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, clientInputs())
 	require.NoError(t, err)
-	assert.Equal(t, "nick", added.User)
+
+	prompt := prompted(t, flow)
+	assert.Equal(t, googletest.UserCode, prompt.Code)
+	assert.Equal(t, "www.google.com/device", prompt.URL)
+	assert.InDelta(t, 30*time.Minute, prompt.Expires, float64(time.Minute))
+
+	conn, found, err := f.manager.Add(ctx, accounts.KindYouTube, flow)
+	require.NoError(t, err)
+	require.NoError(t, conn.Err)
+	assert.Equal(t, Name, conn.Name)
+	assert.Equal(t, "nick", found.User)
+	assert.True(t, holds(t, f.registry, conn.Key))
+
+	added, err := f.manager.ByKey(ctx, conn.Key)
+	require.NoError(t, err)
 	assert.Equal(t, map[string]string{"mode": "google"}, added.Extra)
 	assert.ElementsMatch(t, googleFields, added.Fields)
 
@@ -93,111 +135,148 @@ func TestGoogleLinkAdd(t *testing.T) {
 		FieldClientID: googletest.ClientID, FieldClientSecret: googletest.ClientSecret,
 		FieldRefreshToken: googletest.RefreshToken,
 	} {
-		stored, getErr := creds.Get(ctx, secrets.Item(added.ID, field))
+		stored, getErr := f.creds.Get(ctx, secrets.Item(added.ID, field))
 		require.NoError(t, getErr)
 		assert.Equal(t, want, stored.Reveal(), field)
 	}
 
-	assert.Len(t, creds.Items(), 3, "no access token is stored")
+	assert.Len(t, f.creds.Items(), 3, "no access token is stored")
 
-	_, err = link.Add(ctx, db, creds, "again", nil)
-	require.ErrorIs(t, err, ErrNotApproved, "the link forgets the refresh token")
+	_, err = flow.Next(ctx)
+	require.ErrorIs(t, err, signin.ErrFlowDone)
 
-	found, err := accounts.Find(ctx, db, "yt")
+	page, err := conn.Lists.Playlists(ctx, sourcesQuery())
+	require.NoError(t, err)
+	assert.Equal(t, 3, page.Total)
+
+	in := clientInputs()
+	in.Text[FieldBrowser] = "brave"
+
+	flow, err = f.manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, in)
 	require.NoError(t, err)
 
-	src, err := Connect(ctx, creds, &found, ytdlptest.New(t).Runner(), api.Client(), Endpoints{})
-	require.NoError(t, err)
+	prompted(t, flow)
 
-	login := src.Login()
-	assert.Equal(t, "Google account · nick", login.Summary())
-
-	_, err = src.Playlists(ctx, sourcesQuery())
+	both, _, err := f.manager.Add(ctx, accounts.KindYouTube, flow)
 	require.NoError(t, err)
+	assert.Equal(t, "YouTube-2", both.Name)
+	assert.Equal(t, "cookies from Brave · Google account · nick", f.summaryOf(t, both.Key))
 }
 
-// TestGoogleLinkAgain covers signing in again: the new sign-in uses the client the account
-// keeps, and the account keeps its ID while its refresh token and channel name change.
-func TestGoogleLinkAgain(t *testing.T) {
+// TestGoogleSignInAgain covers signing in again: with no client given, the sign-in uses the
+// client the source keeps, and the source keeps its ID, key and cookies while its refresh token
+// and channel name change and its source is built anew. A sign-in again that names cookies
+// records those, and one that drops them records none. An account without a client cannot sign
+// in again with none given.
+func TestGoogleSignInAgain(t *testing.T) {
 	t.Parallel()
 
-	api := googletest.New(t, &googletest.Options{Channel: "nick"})
-	db, creds := openDB(t), secretstest.NewMemory()
+	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
 	ctx := t.Context()
+	key := f.add(t, MethodCookies, cookieInputs("brave", "Work")).Key
 
-	link := startTestLink(t, api)
-	require.NoError(t, link.Wait(ctx, time.Millisecond))
+	first := signInAgain(t, f, key, clientInputs())
+	assert.Equal(t, "cookies from Brave (Work) · Google account · nick", f.summaryOf(t, key))
 
-	added, err := link.Add(ctx, db, creds, "yt", nil)
+	acct, err := f.manager.ByKey(ctx, key)
 	require.NoError(t, err)
-	require.NoError(t, creds.Set(ctx, secrets.Item(added.ID, FieldRefreshToken), secrets.New("1//revoked")))
+	require.NoError(t, f.creds.Set(ctx, secrets.Item(acct.ID, FieldRefreshToken), secrets.New("1//revoked")))
 
-	api.Change(func(opts *googletest.Options) { opts.Channel = "nick's music" })
+	f.api.Change(func(opts *googletest.Options) { opts.Channel = "nick's music" })
 
-	again, err := StartGoogleAgain(ctx, api.Client(), "", creds, &added)
-	require.NoError(t, err)
+	again := signInAgain(t, f, key, &signin.Inputs{Text: nil, Secrets: nil})
+	assert.Equal(t, key, again.Key)
+	assert.NotSame(t, first.Browser, again.Browser, "the source is built anew")
+	assert.Equal(t, "cookies from Brave (Work) · Google account · nick's music", f.summaryOf(t, key))
 
-	_, err = again.Relink(ctx, db, creds, &added)
-	require.ErrorIs(t, err, ErrNotApproved)
-
-	require.NoError(t, again.Wait(ctx, time.Millisecond))
-
-	relinked, err := again.Relink(ctx, db, creds, &added)
-	require.NoError(t, err)
-	assert.Equal(t, added.ID, relinked.ID)
-	assert.Equal(t, "nick's music", relinked.User)
-
-	refresh, err := creds.Get(ctx, secrets.Item(added.ID, FieldRefreshToken))
+	refresh, err := f.creds.Get(ctx, secrets.Item(acct.ID, FieldRefreshToken))
 	require.NoError(t, err)
 	assert.Equal(t, googletest.RefreshToken, refresh.Reveal())
 
-	cookies := cookieAccount()
-	cookies.ID = 99
+	signInAgain(t, f, key, cookieInputs("zen", ""))
+	assert.Equal(t, "cookies from Zen · Google account · nick's music", f.summaryOf(t, key))
 
-	_, err = StartGoogleAgain(ctx, api.Client(), "", creds, &cookies)
+	signInAgain(t, f, key, cookieInputs("", ""))
+	assert.Equal(t, "Google account · nick's music", f.summaryOf(t, key))
+	assert.Len(t, f.creds.Items(), 3)
+
+	id, err := f.manager.Kept(ctx, key, FieldClientID)
+	require.NoError(t, err)
+	assert.Equal(t, googletest.ClientID, id.Reveal())
+
+	cookies := f.add(t, MethodCookies, cookieInputs("firefox", "")).Key
+
+	flow, err := f.manager.BeginAgain(ctx, cookies, MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
+	require.NoError(t, err)
+
+	_, err = flow.Next(ctx)
 	require.ErrorIs(t, err, secrets.ErrNotFound, "an account without a client cannot sign in again")
 }
 
-// TestGoogleLinkWithCookies covers a Google account beside browser cookies: an add records
-// both, a sign-in again from the source's card keeps the cookies, and a sign-in that names the
-// cookies to read records those, or none.
-func TestGoogleLinkWithCookies(t *testing.T) {
+// TestGoogleEditBoth covers a source with cookies and a Google account beside them, edited with
+// a new sign-in and a new name, the Google account unchecked, which keeps its credentials, and
+// checked again, which needs no sign-in. Removing the source deletes every credential.
+func TestGoogleEditBoth(t *testing.T) {
 	t.Parallel()
 
-	api := googletest.New(t, &googletest.Options{Channel: "nick"})
-	db, creds := openDB(t), secretstest.NewMemory()
+	f := newManagerFixture(t, &googletest.Options{Channel: "nick"})
 	ctx := t.Context()
+	both := "cookies from Brave · Google account · nick"
+	key := f.add(t, MethodCookies, cookieInputs("brave", "")).Key
 
-	link := startTestLink(t, api)
-	require.NoError(t, link.Wait(ctx, time.Millisecond))
-
-	added, err := link.Add(ctx, db, creds, "yt", &browsers.Cookies{Browser: "brave", Profile: "Work"})
+	flow, err := f.manager.BeginAgain(ctx, key, MethodGoogle, clientInputs())
 	require.NoError(t, err)
-	assert.Equal(t, map[string]string{"mode": "cookies+google", "browser": "brave", "profile": "Work"}, added.Extra)
-	assertLogin(t, &added, "cookies from Brave (Work) · Google account · nick")
 
-	again := startTestLink(t, api)
-	require.NoError(t, again.Wait(ctx, time.Millisecond))
+	prompted(t, flow)
 
-	kept, err := again.Relink(ctx, db, creds, &added)
+	edited, err := f.manager.EditSignIn(ctx, key, "Both", flow)
 	require.NoError(t, err)
-	assertLogin(t, &kept, "cookies from Brave (Work) · Google account · nick")
+	assert.Equal(t, "Both", edited.Name)
+	assert.Equal(t, both, f.summaryOf(t, key))
+	assert.Len(t, f.creds.Items(), 3)
 
-	again = startTestLink(t, api)
-	require.NoError(t, again.Wait(ctx, time.Millisecond))
-
-	zen, err := again.RelinkWith(ctx, db, creds, &kept, &browsers.Cookies{Browser: "zen", Profile: ""})
+	_, err = f.manager.Edit(ctx, key, "Both", "", &signin.Inputs{
+		Text: map[string]string{FieldGoogle: GoogleOff}, Secrets: nil,
+	})
 	require.NoError(t, err)
-	assertLogin(t, &zen, "cookies from Zen · Google account · nick")
+	assert.Equal(t, "cookies from Brave", f.summaryOf(t, key))
+	assert.Len(t, f.creds.Items(), 3, "unchecking the Google account keeps its credentials")
 
-	again = startTestLink(t, api)
-	require.NoError(t, again.Wait(ctx, time.Millisecond))
+	_, err = f.manager.Edit(ctx, key, "Both", "", &signin.Inputs{
+		Text: map[string]string{FieldGoogle: GoogleOn}, Secrets: nil,
+	})
+	require.NoError(t, err, "checking it again needs no sign-in")
+	assert.Equal(t, both, f.summaryOf(t, key))
 
-	google, err := again.RelinkWith(ctx, db, creds, &zen, nil)
+	acct, err := f.manager.ByKey(ctx, key)
 	require.NoError(t, err)
-	assert.Equal(t, map[string]string{"mode": "google"}, google.Extra)
-	assert.Len(t, creds.Items(), 3)
-	assert.Equal(t, added.ID, google.ID)
+	require.NoError(t, accounts.Remove(ctx, f.db, f.creds, &acct))
+	assert.Empty(t, f.creds.Items(), "removing the source deletes everything")
+
+	_, err = f.manager.Kept(ctx, key, FieldClientID)
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+}
+
+// TestGoogleNoStore covers the Google sign-ins failing before they call Google when the secrets
+// store cannot be opened, while a source with no account still adds.
+func TestGoogleNoStore(t *testing.T) {
+	t.Parallel()
+
+	f := newManagerFixture(t, &googletest.Options{})
+	ctx := t.Context()
+	key := f.add(t, MethodNone, cookieInputs("", "")).Key
+	f.manager = f.with(secrets.NewHolder(nil, func(context.Context) (secrets.Store, error) {
+		return nil, secrets.ErrUnavailable
+	}, nil), anyYtdlp)
+
+	_, err := f.manager.Begin(ctx, accounts.KindYouTube, MethodGoogle, clientInputs())
+	require.ErrorIs(t, err, secrets.ErrUnavailable)
+
+	_, err = f.manager.BeginAgain(ctx, key, MethodGoogle, clientInputs())
+	require.ErrorIs(t, err, secrets.ErrUnavailable)
+	assert.Empty(t, f.api.Calls())
+
+	f.add(t, MethodCookies, cookieInputs("firefox", ""))
 }
 
 // TestGoogleLinkFails covers a sign-in that cannot start or finish: an empty client ID or
@@ -207,54 +286,26 @@ func TestGoogleLinkFails(t *testing.T) {
 
 	api := googletest.New(t, &googletest.Options{Channel: "nick"})
 
-	_, err := StartGoogle(t.Context(), api.Client(), "", secrets.New(" "), secrets.New("x"))
+	_, err := startGoogle(t.Context(), api.Client(), "", secrets.New(" "), secrets.New("x"))
 	require.ErrorIs(t, err, ErrNoClient)
 
-	_, err = StartGoogle(t.Context(), api.Client(), "", secrets.New("x"), secrets.Secret{})
+	_, err = startGoogle(t.Context(), api.Client(), "", secrets.New("x"), secrets.Secret{})
 	require.ErrorIs(t, err, ErrNoClient)
 
 	desktop := googletest.New(t, &googletest.Options{Desktop: true})
 
-	_, err = StartGoogle(t.Context(), desktop.Client(), "", secrets.New(googletest.ClientID),
+	_, err = startGoogle(t.Context(), desktop.Client(), "", secrets.New(googletest.ClientID),
 		secrets.New(googletest.ClientSecret))
 	require.ErrorIs(t, err, google.ErrInvalidClient)
 
 	expiring := googletest.New(t, &googletest.Options{Expire: true})
 
-	err = startTestLink(t, expiring).Wait(t.Context(), time.Millisecond)
+	link, err := startGoogle(t.Context(), expiring.Client(), "", secrets.New(googletest.ClientID),
+		secrets.New(googletest.ClientSecret))
+	require.NoError(t, err)
+
+	err = link.Wait(t.Context(), time.Millisecond)
 	require.ErrorIs(t, err, google.ErrCodeExpired)
-}
-
-// TestAddWithoutSecrets covers adding a source with no account and one that reads cookies: the
-// database keeps the mode, the browser and the profile, and the secrets store is never opened.
-func TestAddWithoutSecrets(t *testing.T) {
-	t.Parallel()
-
-	db := openDB(t)
-	ctx := t.Context()
-
-	anonymous, err := AddAnonymous(ctx, db, "yt")
-	require.NoError(t, err)
-	assert.Empty(t, anonymous.Extra)
-	assert.Empty(t, anonymous.Fields)
-
-	cookies, err := browsers.ParseCookies("firefox:work")
-	require.NoError(t, err)
-
-	added, err := AddCookies(ctx, db, "yt-cookies", cookies)
-	require.NoError(t, err)
-	assert.Empty(t, added.Fields)
-
-	found, err := accounts.Find(ctx, db, "yt-cookies")
-	require.NoError(t, err)
-	assert.Equal(t, map[string]string{"mode": "cookies", "browser": "firefox", "profile": "work"}, found.Extra)
-
-	login, err := LoginOf(&found)
-	require.NoError(t, err)
-	assert.Equal(t, &cookies, login.Cookies)
-
-	_, err = AddCookies(ctx, db, "yt", cookies)
-	require.ErrorIs(t, err, accounts.ErrExists)
 }
 
 // sourcesQuery returns the first page of a listing.
@@ -281,7 +332,7 @@ func TestNoSecretLeaks(t *testing.T) {
 	} {
 		api := googletest.New(t, &opts)
 
-		link, err := StartGoogle(ctx, api.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
+		link, err := startGoogle(ctx, api.Client(), "", secrets.New(googletest.ClientID), secrets.New(googletest.ClientSecret))
 		if err != nil {
 			failures = append(failures, err)
 

@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -75,7 +75,7 @@ const (
 //
 // Returns:
 //   - bool: whether the click was the menu's.
-func (d *Dialog[S]) clickMenu(at int) bool {
+func (d *Dialog) clickMenu(at int) bool {
 	switch {
 	case at >= menuItems && d.menu.open:
 		d.pick(at - menuItems)
@@ -96,7 +96,7 @@ func (d *Dialog[S]) clickMenu(at int) bool {
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	if d.showsCode() {
 		d.drawCode(cv, area, pal)
 
@@ -132,7 +132,7 @@ func (d *Dialog[S]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palett
 	d.drawCookies(cv, &box, pal)
 	d.drawClient(cv, &box, pal)
 
-	action := signin.AddSourceCopy
+	action := signindialog.AddSourceCopy
 	if d.editing != "" {
 		action = dialog.SaveCopy
 	}
@@ -163,12 +163,13 @@ func (d *Dialog[S]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palett
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *Dialog[S]) Gaps() []int {
+func (d *Dialog) Gaps() []int {
 	if d.showsCode() {
-		buttons := signin.CodeStatusRow + form.StatusToButtons
+		buttons := signindialog.CodeStatusRow + form.StatusToButtons
 
 		return []int{
-			buttons - 1, 1, form.Top + 1, signin.CodeStatusRow + 1, signin.CodeRow + signin.CodeRows, buttons + 1,
+			buttons - 1, 1, form.Top + 1, signindialog.CodeStatusRow + 1,
+			signindialog.CodeRow + signindialog.CodeRows, buttons + 1,
 		}
 	}
 
@@ -191,7 +192,7 @@ func (d *Dialog[S]) Gaps() []int {
 //   - box: the dialog's box.
 //   - way: the way.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawChoice(cv *canvas.Canvas, box *layout.Rect, way *formRow, pal *style.Palette) {
+func (d *Dialog) drawChoice(cv *canvas.Canvas, box *layout.Rect, way *formRow, pal *style.Palette) {
 	col, row := box.Col+dialog.Inset, box.Row+way.row
 	text, width := col+choiceTextInset, box.Width-dialog.Insets-choiceTextInset
 
@@ -216,12 +217,12 @@ func (d *Dialog[S]) drawChoice(cv *canvas.Canvas, box *layout.Rect, way *formRow
 //   - cv: the canvas to draw on.
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawClient(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+func (d *Dialog) drawClient(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	left, right := choiceFields(box, box.Row+googleRow+d.top()+choiceLabelsRow)
 	tones := d.tonesOf(googleControl)
 
-	drawChoiceLabel(cv, &left, signin.ClientIDCopy, tones.label, clientIDControl, pal)
-	drawChoiceLabel(cv, &right, signin.ClientSecretCopy, tones.label, secretControl, pal)
+	drawChoiceLabel(cv, &left, signindialog.ClientIDCopy, tones.label, clientIDControl, pal)
+	drawChoiceLabel(cv, &right, signindialog.ClientSecretCopy, tones.label, secretControl, pal)
 	d.drawChoiceField(cv, &left, &d.clientID, clientIDControl, tones.value, pal)
 	d.drawChoiceField(cv, &right, &d.clientSecret, secretControl, tones.value, pal)
 	d.drawKeptSecret(cv, &right, pal)
@@ -237,7 +238,7 @@ func (d *Dialog[S]) drawClient(cv *canvas.Canvas, box *layout.Rect, pal *style.P
 //   - control: its place in the focus order.
 //   - tone: the color of its text, as tonesOf gives it.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawChoiceField(
+func (d *Dialog) drawChoiceField(
 	cv *canvas.Canvas, label *layout.Rect, field *form.Input, control int, tone theme.Token, pal *style.Palette,
 ) {
 	fill := layout.Rect{Col: label.Col, Row: label.Row + 1, Width: label.Width, Height: 1}
@@ -267,37 +268,37 @@ func (d *Dialog[S]) drawChoiceField(
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawCode(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := dialog.DrawBox(cv, area, d.title, signin.CodeWidth, signin.CodeHeight, pal)
+func (d *Dialog) drawCode(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	box := dialog.DrawBox(cv, area, d.title, signindialog.CodeWidth, signindialog.CodeHeight, pal)
 	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
 	page := strings.TrimPrefix(google.DevicePage, httpsScheme)
-	if d.link != nil {
-		page = d.link.Page()
+	if d.page != "" {
+		page = d.page
 	}
 
-	signin.DrawLinkIntro(cv, &box, goToCopy, page, signin.EnterCopy, pal)
+	signindialog.DrawLinkIntro(cv, &box, goToCopy, page, signindialog.EnterCopy, pal)
 
 	status := d.status
 
-	if d.link != nil && d.phase == phaseWaiting {
-		signin.DrawCodeText(cv, &box, box.Row+signin.CodeRow, d.link.Code(), googleCodePadding, pal)
+	if d.code != "" && d.phase == phaseWaiting {
+		signindialog.DrawCodeText(cv, &box, box.Row+signindialog.CodeRow, d.code, googleCodePadding, pal)
 
 		left := format.Countdown(d.expires.Sub(d.deps.Now()))
 
 		status = form.Status{
-			Text: signin.WaitingCopy + style.Separator + signin.ExpiresCopy + left, Tone: form.ToneBusy,
+			Text: signindialog.WaitingCopy + style.Separator + signindialog.ExpiresCopy + left, Tone: form.ToneBusy,
 		}
 	}
 
-	form.DrawStatus(cv, col, box.Row+signin.CodeStatusRow, width, &status, pal)
+	form.DrawStatus(cv, col, box.Row+signindialog.CodeStatusRow, width, &status, pal)
 
 	buttons := layout.Rect{
-		Col: col, Row: box.Row + signin.CodeStatusRow + form.StatusToButtons, Width: width, Height: 1,
+		Col: col, Row: box.Row + signindialog.CodeStatusRow + form.StatusToButtons, Width: width, Height: 1,
 	}
 	form.DrawButtonRow(cv, &buttons,
 		[]form.Button{{
-			Tag: dialog.ControlZone{Index: copyControl}, Label: signin.CopyLinkCopy, Kind: form.ButtonSecondary,
+			Tag: dialog.ControlZone{Index: copyControl}, Label: signindialog.CopyLinkCopy, Kind: form.ButtonSecondary,
 			Focused: d.focus == copyControl,
 		}},
 		[]form.Button{{
@@ -314,7 +315,7 @@ func (d *Dialog[S]) drawCode(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 //
 // Returns:
 //   - choiceTones: the colors.
-func (d *Dialog[S]) tonesOf(control int) choiceTones {
+func (d *Dialog) tonesOf(control int) choiceTones {
 	if d.checked(control) {
 		return choiceTones{label: theme.TextMuted, value: theme.Text, arrow: theme.TextMuted}
 	}

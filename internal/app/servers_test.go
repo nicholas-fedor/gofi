@@ -99,7 +99,7 @@ func TestServers(t *testing.T) {
 	client.Transport = count
 	registered := recorder{}
 
-	conns, err := accounts.NewConnector(kinds(new(e2eenv.Read()), nil)).Register(ctx, db, creds, registered, client)
+	conns, err := accounts.NewConnector(kinds(new(e2eenv.Read()), nil, nil)).Register(ctx, db, creds, registered, client)
 	require.NoError(t, err)
 	require.Len(t, conns, 3)
 

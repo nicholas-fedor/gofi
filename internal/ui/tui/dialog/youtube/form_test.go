@@ -12,7 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -42,7 +42,7 @@ func TestYouTubeForm(t *testing.T) {
 	assert.Equal(t, designtest.BoardClientID, again.clientID.Text())
 	assert.True(t, again.clientSecret.Empty())
 	assert.Equal(t, secretControl, again.focus)
-	assert.Equal(t, form.Status{Text: status.MissingCopy + signin.ClientSecretWhat, Tone: form.ToneFailed}, again.status)
+	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed}, again.status)
 }
 
 // TestYouTubeRestoreUnchecked covers a form held with the Browser cookies row unchecked, which

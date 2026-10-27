@@ -16,6 +16,10 @@ import (
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 )
 
+// YouTubeTools checks yt-dlp and finds the browsers yt-dlp reads cookies from, for the YouTube
+// dialogs.
+type YouTubeTools = youtubedialog.Tools
+
 // landYouTube takes in the outcome of adding a YouTube source, of signing in to its Google
 // account again, or of saving its edit, as the servers' outcomes are taken in: an added source
 // joins the sources, and a source signed in to or edited takes the old one's place, and either
@@ -28,7 +32,7 @@ import (
 // Returns:
 //   - tea.Cmd: the commands that test the source and list the sources, or nil when the add
 //     failed.
-func (m *Model) landYouTube(msg *youtubedialog.AddedMsg[source.Connection]) tea.Cmd {
+func (m *Model) landYouTube(msg *youtubedialog.AddedMsg) tea.Cmd {
 	switch {
 	case errors.Is(msg.Err, context.Canceled):
 		return nil
@@ -78,7 +82,7 @@ func (m *Model) landYouTubeSecrets(msg *youtubedialog.SecretsMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the check of yt-dlp and the search for the browsers, or nil.
 func (m *Model) openYouTube(mode youtube.Mode) tea.Cmd {
-	if m.opts.YouTube == nil {
+	if !m.offersYouTube() {
 		return nil
 	}
 
@@ -94,7 +98,7 @@ func (m *Model) openYouTube(mode youtube.Mode) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the check of yt-dlp and the search for the browsers, or nil.
 func (m *Model) openYouTubeAgain(held *youtubedialog.Form) tea.Cmd {
-	if m.opts.YouTube == nil {
+	if !m.offersYouTube() {
 		return nil
 	}
 
@@ -113,7 +117,7 @@ func (m *Model) openYouTubeAgain(held *youtubedialog.Form) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: what the dialog starts, or nil when it did not open.
-func (m *Model) openYouTubeDialog(opened *youtubedialog.Dialog[source.Connection]) tea.Cmd {
+func (m *Model) openYouTubeDialog(opened *youtubedialog.Dialog) tea.Cmd {
 	if !m.openDialog(opened) {
 		return nil
 	}
@@ -131,7 +135,7 @@ func (m *Model) openYouTubeDialog(opened *youtubedialog.Dialog[source.Connection
 //   - tea.Cmd: the check of yt-dlp, the search for the browsers and the read of the client ID,
 //     or nil.
 func (m *Model) openYouTubeEdit(src *source.Connection) tea.Cmd {
-	if m.opts.YouTube == nil {
+	if !m.offersYouTube() {
 		return nil
 	}
 
@@ -149,7 +153,7 @@ func (m *Model) openYouTubeEdit(src *source.Connection) tea.Cmd {
 //   - tea.Cmd: what the dialog starts as it opens, or nil.
 func (m *Model) openYouTubeEditGoogle(key string) tea.Cmd {
 	src, ok := m.lineup.byKey(key)
-	if !ok || m.opts.YouTube == nil {
+	if !ok || !m.offersYouTube() {
 		return nil
 	}
 
@@ -168,7 +172,7 @@ func (m *Model) openYouTubeEditGoogle(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the call for the code, or nil.
 func (m *Model) openYouTubeSignIn(src *source.Connection) tea.Cmd {
-	if m.opts.YouTube == nil {
+	if !m.offersYouTube() {
 		return nil
 	}
 
@@ -177,15 +181,23 @@ func (m *Model) openYouTubeSignIn(src *source.Connection) tea.Cmd {
 	}))
 }
 
-// youtubeDeps returns what the YouTube dialogs call: the model's YouTube adder, the model's
+// offersYouTube reports whether the model offers YouTube: it adds sources and checks yt-dlp.
+//
+// Returns:
+//   - bool: whether the YouTube dialogs open.
+func (m *Model) offersYouTube() bool {
+	return m.opts.SignIn != nil && m.opts.YouTube.Probe != nil
+}
+
+// youtubeDeps returns what the YouTube dialogs call: the model's sign-in and YouTube tools, the model's
 // lifetime their waits derive from, how the model runs their calls, and the clock the countdown
 // counts with.
 //
 // Returns:
-//   - youtubedialog.Deps[roster.Source]: the dependencies.
-func (m *Model) youtubeDeps() youtubedialog.Deps[source.Connection] {
-	return youtubedialog.Deps[source.Connection]{
-		Parent: m.ctx, Adder: m.opts.YouTube, Editor: m.opts.YouTube, Run: m.run, Now: m.view.now,
+//   - youtubedialog.Deps: the dependencies.
+func (m *Model) youtubeDeps() youtubedialog.Deps {
+	return youtubedialog.Deps{
+		Parent: m.ctx, Accounts: m.opts.SignIn, Tools: m.opts.YouTube, Run: m.run, Now: m.view.now,
 	}
 }
 
@@ -196,8 +208,8 @@ func (m *Model) youtubeDeps() youtubedialog.Deps[source.Connection] {
 //   - src: the source.
 //
 // Returns:
-//   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func (m *Model) youtubeEdit(src *source.Connection) *youtubedialog.Dialog[source.Connection] {
+//   - *youtubedialog.Dialog: the dialog.
+func (m *Model) youtubeEdit(src *source.Connection) *youtubedialog.Dialog {
 	login, kept := m.view.sources.YouTubeLogin(src.Key)
 
 	return youtubedialog.NewEdit(m.youtubeDeps(), &signin.Source{Key: src.Key, Name: src.Name, URL: "", User: ""},
@@ -216,7 +228,7 @@ func (m *Model) youtubeEdit(src *source.Connection) *youtubedialog.Dialog[source
 //   - bool: whether the message was such an outcome.
 func (m *Model) youtubeOutcome(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
-	case youtubedialog.AddedMsg[source.Connection]:
+	case youtubedialog.AddedMsg:
 		return m.landYouTube(&msg), true
 	case youtubedialog.SecretsMsg:
 		return m.landYouTubeSecrets(&msg), true

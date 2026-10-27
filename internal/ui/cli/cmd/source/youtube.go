@@ -115,3 +115,24 @@ func ytdlpVersion(ctx context.Context, opts *options) (string, error) {
 func youtubeEndpoints(over e2eenv.Overrides) youtube.Endpoints {
 	return youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia}
 }
+
+// youtubeKind returns the YouTube kind the commands sign in with: it finds yt-dlp as opts does,
+// for a sign-in that only checks yt-dlp is there, and reaches Google where opts says. The
+// commands build sources through opts.YouTube, never through the kind.
+//
+// Parameters:
+//   - opts: finds yt-dlp, and the end-to-end tests' addresses.
+//   - poll: how often a Google sign-in checks for approval, or 0 for as often as Google asks.
+//
+// Returns:
+//   - youtube.Kind: the kind.
+func youtubeKind(opts *options, poll time.Duration) youtube.Kind {
+	return youtube.Kind{
+		Find: func() (*ytdlp.Runner, error) {
+			_, err := opts.Ytdlp()
+
+			return nil, err
+		},
+		Links: nil, Ends: youtubeEndpoints(opts.Overrides), Poll: poll,
+	}
+}

@@ -23,8 +23,8 @@ import (
 //   - login: how the source reaches the account.
 //
 // Returns:
-//   - *Dialog[testSource]: the dialog.
-func youtubeEdit(t *testing.T, adder *designtest.YouTube[testSource], login youtube.Login) *Dialog[testSource] {
+//   - *Dialog: the dialog.
+func youtubeEdit(t *testing.T, adder *designtest.YouTube, login youtube.Login) *Dialog {
 	t.Helper()
 
 	src := boardSource()
