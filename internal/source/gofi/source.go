@@ -24,17 +24,11 @@ type Source struct {
 // Owner is the owner of every playlist the source lists.
 const Owner = "gofi"
 
-var (
-	// ErrNotPlayable is returned by [Source.Open], since every entry plays under its own source.
-	ErrNotPlayable = errors.New("gofi playlist entries play under their own source")
-	// ErrBadRef is returned for a ref that is no playlist's.
-	ErrBadRef = errors.New("not a playlist reference")
-)
+// ErrBadRef is returned for a ref that is no playlist's.
+var ErrBadRef = errors.New("not a playlist reference")
 
-var (
-	_ source.Source          = (*Source)(nil)
-	_ source.PlaylistBrowser = (*Source)(nil)
-)
+// The user's playlists are a source's playlists.
+var _ source.PlaylistBrowser = (*Source)(nil)
 
 // NewSource returns the source of the playlists lib keeps.
 //
@@ -45,19 +39,6 @@ var (
 //   - *Source: the source.
 func NewSource(lib *playlists.Library) *Source {
 	return &Source{lib: lib}
-}
-
-// Open refuses, since no queue item names the source: every entry plays under its own source.
-//
-// Parameters:
-//   - _: the context, which Open does not need.
-//   - ref: the ref asked for.
-//
-// Returns:
-//   - *media.Stream: always nil.
-//   - error: [ErrNotPlayable].
-func (*Source) Open(_ context.Context, ref string) (*media.Stream, error) {
-	return nil, fmt.Errorf("open %q: %w", ref, ErrNotPlayable)
 }
 
 // PlaylistTracks returns the tracks of the playlist whose ref is playlist, in playlist order,

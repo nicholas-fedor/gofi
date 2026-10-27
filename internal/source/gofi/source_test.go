@@ -156,16 +156,6 @@ func TestPlaylistTracks(t *testing.T) {
 	require.ErrorIs(t, err, playlists.ErrNoPlaylist)
 }
 
-// TestOpen covers the source refusing to open anything, since every entry plays under its own
-// source.
-func TestOpen(t *testing.T) {
-	t.Parallel()
-
-	stream, err := (&Source{lib: nil}).Open(t.Context(), "1")
-	require.ErrorIs(t, err, ErrNotPlayable)
-	assert.Nil(t, stream)
-}
-
 // TestRefs covers a playlist's ref and reading its ID back, and the refs that are no
 // playlist's.
 func TestRefs(t *testing.T) {

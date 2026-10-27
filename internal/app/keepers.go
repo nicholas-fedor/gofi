@@ -17,9 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
@@ -82,10 +80,6 @@ func newKeepers(
 		favorites: favorites.NewKeeper(favorites.NewLibrary(sess.Store), events.FavoritesChanged),
 		history:   history.NewKeeper(history.NewLog(sess.Store), events.HistoryChanged),
 	}
-
-	own := gofi.NewSource(keep.playlists.Library)
-
-	srcs.registry.Register(source.PlaylistsKey, source.Player{Open: own, Seek: nil, Warm: nil, Report: nil})
 
 	return keep
 }
