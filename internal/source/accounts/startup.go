@@ -12,8 +12,18 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// refusing is a secrets store that fails every call with why no store could be opened.
+type refusing struct {
+	// err is the reason.
+	err error
+}
+
+// A refusing store stands in for the one that could not be opened.
+var _ secrets.Store = refusing{err: nil}
 
 // Start registers the playback source of every server the user added, and opens the secrets
 // store through openSecrets for them and for the YouTube sources of a Google account, whose
@@ -30,7 +40,7 @@ import (
 //   - log: the logger for failures.
 //
 // Returns:
-//   - []Connection: one connection for each server account. When the secrets store or the
+//   - []source.Connection: one source for each server account. When the secrets store or the
 //     servers cannot be opened, each account still comes back, with the reason as its error.
 //     It is nil when the accounts cannot be listed.
 //   - secrets.Store: the secrets store it opened, or nil when no source keeps credentials or the
@@ -40,7 +50,7 @@ import (
 func (c Connector) Start(
 	ctx context.Context, db *store.Store, openSecrets func(ctx context.Context) (secrets.Store, error),
 	registrar Registrar, client *http.Client, log *zerolog.Logger,
-) ([]Connection, secrets.Store) {
+) ([]source.Connection, secrets.Store) {
 	all, err := List(ctx, db)
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
@@ -63,14 +73,14 @@ func (c Connector) Start(
 	if err != nil {
 		log.Warn().Err(err).Msg("sources with credentials are off")
 
-		return unreachable(servers, err), nil
+		return c.unreachable(ctx, servers, err, client), nil
 	}
 
 	conns, err := c.Register(ctx, db, creds, registrar, client)
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
 
-		return unreachable(servers, err), creds
+		return c.unreachable(ctx, servers, err, client), creds
 	}
 
 	errs := make([]error, 0, len(conns))
@@ -86,19 +96,59 @@ func (c Connector) Start(
 	return conns, creds
 }
 
-// unreachable returns a connection for each account that carries err in place of a server.
+// unreachable returns the source of each account built with a secrets store that refuses every
+// call with err, so each kind says why it could not be built in its own way.
 //
 // Parameters:
+//   - ctx: bounds the builds.
 //   - all: the accounts.
-//   - err: why no server could be built.
+//   - err: why no source could be built.
+//   - client: the HTTP client.
 //
 // Returns:
-//   - []Connection: the connections, in the order of all.
-func unreachable(all []Account, err error) []Connection {
-	conns := make([]Connection, 0, len(all))
+//   - []source.Connection: the sources, in the order of all.
+func (c Connector) unreachable(
+	ctx context.Context, all []Account, err error, client *http.Client,
+) []source.Connection {
+	conns := make([]source.Connection, 0, len(all))
 	for i := range all {
-		conns = append(conns, Connection{Server: nil, Err: err, Acct: all[i]})
+		conn, _ := c.Connect(ctx, refusing{err: err}, &all[i], client)
+
+		conns = append(conns, conn)
 	}
 
 	return conns
+}
+
+// Check fails with why no store could be opened.
+//
+// Returns:
+//   - error: the reason.
+func (r refusing) Check(context.Context) error {
+	return r.err
+}
+
+// Delete fails with why no store could be opened.
+//
+// Returns:
+//   - error: the reason.
+func (r refusing) Delete(context.Context, string) error {
+	return r.err
+}
+
+// Get fails with why no store could be opened.
+//
+// Returns:
+//   - secrets.Secret: nothing.
+//   - error: the reason.
+func (r refusing) Get(context.Context, string) (secrets.Secret, error) {
+	return secrets.Secret{}, r.err
+}
+
+// Set fails with why no store could be opened.
+//
+// Returns:
+//   - error: the reason.
+func (r refusing) Set(context.Context, string, secrets.Secret) error {
+	return r.err
 }

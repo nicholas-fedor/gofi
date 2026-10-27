@@ -178,28 +178,25 @@ func (Kind) Check(
 	}, nil
 }
 
-// Connect builds a Plex server from an account's stored tokens, without contacting it.
+// Connect builds a Plex server from an account's stored credentials, without contacting it, as
+// [accounts.Serve] lists it.
 //
 // Parameters:
+//   - ctx: bounds the credential reads.
 //   - acct: the account.
-//   - stored: the stored credential fields.
 //   - creds: the secrets store, which keeps renewed tokens.
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Server: the server.
-//   - error: [accounts.ErrMissingDetails], or a bad address.
-//
-//nolint:ireturn // A kind builds the source.Server contract.
+//   - source.Connection: the server's source, failing with [accounts.ErrMissingDetails], a bad
+//     address or a token the store does not hold when it could not be built.
+//   - source.Player: the server's player.
 func (Kind) Connect(
-	acct *accounts.Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client,
-) (source.Server, error) {
-	server, err := newServer(acct, stored, creds, client)
-	if err != nil {
-		return nil, err
-	}
-
-	return server, nil
+	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
+) (source.Connection, source.Player) {
+	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+		return newServer(acct, stored, creds, client)
+	})
 }
 
 // Close drops the account token, which only the sign-in holds.

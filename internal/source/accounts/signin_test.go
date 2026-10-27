@@ -76,22 +76,22 @@ func (k *fakeKind) Check(
 // Connect builds the server with connect.
 //
 // Parameters:
+//   - ctx: bounds the credential reads.
 //   - acct: the account.
-//   - fields: the stored credential fields.
 //   - creds: the secrets store.
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Server: the server.
-//   - error: errRefused without connect, or its failure.
+//   - source.Connection: the source, failing with errRefused without connect.
+//   - source.Player: the server's player.
 func (k *fakeKind) Connect(
-	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
-) (source.Server, error) {
+	ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
+) (source.Connection, source.Player) {
 	if k.connect == nil {
-		return nil, errRefused
+		return served(acct, nil, errRefused)
 	}
 
-	return k.connect(acct, fields, creds, client)
+	return k.connect.Connect(ctx, acct, creds, client)
 }
 
 // signInFixture returns a manager whose kind subsonic is kind, over a fresh database, and the
@@ -142,15 +142,15 @@ func passwordIn(user string) *signin.Inputs {
 //   - in: the inputs.
 //
 // Returns:
-//   - Connection: the source's connection.
+//   - source.Connection: the source's connection.
 //   - signin.Result: what the sign-in found.
 //   - error: the start's or the add's failure.
-func addThrough(t *testing.T, manager *Manager, method string, in *signin.Inputs) (Connection, signin.Result, error) {
+func addThrough(t *testing.T, manager *Manager, method string, in *signin.Inputs) (source.Connection, signin.Result, error) {
 	t.Helper()
 
 	flow, err := manager.Begin(t.Context(), KindSubsonic, method, in)
 	if err != nil {
-		return Connection{}, signin.Result{}, err
+		return source.Connection{}, signin.Result{}, err
 	}
 
 	return manager.Add(t.Context(), KindSubsonic, flow)
@@ -166,14 +166,14 @@ func addThrough(t *testing.T, manager *Manager, method string, in *signin.Inputs
 //   - in: the inputs.
 //
 // Returns:
-//   - Connection: the source's new connection.
+//   - source.Connection: the source's new connection.
 //   - error: the start's or the sign-in's failure.
-func signInAgainThrough(t *testing.T, manager *Manager, key string, in *signin.Inputs) (Connection, error) {
+func signInAgainThrough(t *testing.T, manager *Manager, key string, in *signin.Inputs) (source.Connection, error) {
 	t.Helper()
 
 	flow, err := manager.BeginAgain(t.Context(), key, signin.FieldPassword, in)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	return manager.SignInAgain(t.Context(), key, flow)
@@ -203,23 +203,26 @@ func TestManagerSignIn(t *testing.T) {
 	first, found, err := addThrough(t, manager, signin.FieldPassword, passwordIn("nick"))
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome 0.58", found.Summary)
-	assert.Equal(t, "Navidrome", first.Acct.Name)
-	assert.Equal(t, "navidrome", first.Acct.Server)
-	assert.Equal(t, map[string]string{"userId": "u"}, first.Acct.Extra)
-	assert.Contains(t, registered, first.Acct.Key())
+	assert.Equal(t, "Navidrome", first.Name)
+	assert.Contains(t, registered, first.Key)
+
+	stored, err := manager.ByKey(ctx, first.Key)
+	require.NoError(t, err)
+	assert.Equal(t, "navidrome", stored.Server)
+	assert.Equal(t, map[string]string{"userId": "u"}, stored.Extra)
 	assert.Len(t, creds.Items(), 1)
 
 	second, _, err := addThrough(t, manager, signin.FieldPassword, passwordIn("nick"))
 	require.NoError(t, err)
-	assert.Equal(t, "Navidrome-2", second.Acct.Name)
+	assert.Equal(t, "Navidrome-2", second.Name)
 
 	kind.found.URL, kind.found.Secrets = "https://moved.home.lan", map[string]secrets.Secret{"token": secrets.New("t2")}
 
-	again, err := signInAgainThrough(t, manager, first.Acct.Key(), passwordIn("nick"))
+	again, err := signInAgainThrough(t, manager, first.Key, passwordIn("nick"))
 	require.NoError(t, err)
-	assert.Equal(t, first.Acct.ID, again.Acct.ID)
-	assert.Equal(t, "https://moved.home.lan", again.Acct.URL)
-	assert.Equal(t, "Navidrome", again.Acct.Name)
+	assert.Equal(t, first.Key, again.Key, "the account keeps its ID")
+	assert.Equal(t, "moved.home.lan", again.Host)
+	assert.Equal(t, "Navidrome", again.Name)
 
 	_, err = manager.Test(ctx, "funkwhale", signin.FieldPassword, passwordIn("nick"))
 	require.ErrorIs(t, err, ErrUnknownKind)

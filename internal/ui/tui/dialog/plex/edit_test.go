@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -54,7 +55,7 @@ func TestPlexEditSave(t *testing.T) {
 
 	d.name = form.NewInput("Den")
 
-	editor.EXPECT().RenameSource(mock.Anything, boardPlexKey, "Den").Return(accounts.Connection{}, accounts.ErrExists).Once()
+	editor.EXPECT().RenameSource(mock.Anything, boardPlexKey, "Den").Return(source.Connection{}, accounts.ErrExists).Once()
 
 	cmd, _ = d.save()
 	_, again := d.save()

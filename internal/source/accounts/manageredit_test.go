@@ -64,13 +64,13 @@ func TestManagerEditServer(t *testing.T) {
 	conn, err := f.manager.EditServer(ctx, f.jellyfin, "Den", keep)
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
-	assert.Equal(t, "Den", conn.Acct.Name)
+	assert.Equal(t, "Den", conn.Name)
 	assert.Contains(t, f.registered, f.jellyfin, "the server is registered again")
 
 	renamed, err := f.manager.RenameSource(ctx, f.jellyfin, "Attic")
 	require.NoError(t, err)
-	assert.Equal(t, "Attic", renamed.Acct.Name)
-	assert.Equal(t, f.jellyfin, renamed.Acct.Key())
+	assert.Equal(t, "Attic", renamed.Name)
+	assert.Equal(t, f.jellyfin, renamed.Key)
 	assert.Equal(t, []string{"Den=t", "Attic=t"}, f.opened)
 
 	_, err = f.manager.RenameSource(ctx, f.jellyfin, "no spaces")
@@ -114,7 +114,7 @@ func TestManagerRelink(t *testing.T) {
 	conn, err := f.manager.Relink(ctx, f.navidrome, fresh)
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
-	assert.Equal(t, f.navidrome, conn.Acct.Key())
+	assert.Equal(t, f.navidrome, conn.Key)
 	assert.Equal(t, []string{"Navidrome=new"}, f.opened)
 
 	_, err = f.manager.Relink(ctx, f.navidrome, func(secrets.Store, *Account) (Account, error) {

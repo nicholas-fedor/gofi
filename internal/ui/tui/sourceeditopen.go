@@ -8,7 +8,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
@@ -31,7 +30,7 @@ func (m *Model) landEdit(msg *signin.SourceEditedMsg) tea.Cmd {
 		return nil
 	}
 
-	src := roster.Server(&msg.Conn)
+	src := msg.Conn
 
 	return m.replaceSource(&src)
 }

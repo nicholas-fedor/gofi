@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -97,7 +98,7 @@ func TestJellyfinEditSave(t *testing.T) {
 	d.name = form.NewInput("Den")
 
 	editor.EXPECT().Edit(mock.Anything, boardJellyfinKey, "Den", jellyfin.MethodPassword, atURL(designtest.BoardJellyfinURL)).
-		Return(accounts.Connection{}, accounts.ErrReservedName).Once()
+		Return(source.Connection{}, accounts.ErrReservedName).Once()
 
 	assert.False(t, designtest.Landed(t, d, d.save()))
 	assert.Equal(t, form.Status{Text: "The names local and gofi are taken", Tone: form.ToneFailed}, d.status)

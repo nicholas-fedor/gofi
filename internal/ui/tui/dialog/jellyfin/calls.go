@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -92,7 +93,7 @@ func (d *Dialog) login() tea.Cmd {
 		flow, err := begin(ctx, accts, relink, jellyfin.MethodPassword, in)
 		if err != nil {
 			return signindialog.ServerAddedMsg{
-				Err: err, Conn: accounts.Connection{}, Owner: d, Albums: signindialog.NoCount, Gen: gen,
+				Err: err, Conn: source.Connection{}, Owner: d, Albums: signindialog.NoCount, Gen: gen,
 				Relinked: relink != "",
 			}
 		}

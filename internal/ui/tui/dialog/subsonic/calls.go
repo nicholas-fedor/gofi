@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -83,13 +84,13 @@ func (d *Dialog) add() tea.Cmd {
 //   - in: the address, the user and the password.
 //
 // Returns:
-//   - accounts.Connection: the server's connection.
+//   - source.Connection: the server's connection.
 //   - signin.Result: what the sign-in found.
 //   - error: the start's or the add's failure.
-func add(ctx context.Context, accts Accounts, in *signin.Inputs) (accounts.Connection, signin.Result, error) {
+func add(ctx context.Context, accts Accounts, in *signin.Inputs) (source.Connection, signin.Result, error) {
 	flow, err := accts.Begin(ctx, accounts.KindSubsonic, subsonic.MethodPassword, in)
 	if err != nil {
-		return accounts.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
+		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
 	}
 
 	return accts.Add(ctx, accounts.KindSubsonic, flow) //nolint:wrapcheck // The status line says what failed.
@@ -104,12 +105,12 @@ func add(ctx context.Context, accts Accounts, in *signin.Inputs) (accounts.Conne
 //   - in: the address, the user and the password.
 //
 // Returns:
-//   - accounts.Connection: the server's new connection.
+//   - source.Connection: the server's new connection.
 //   - error: the start's or the sign-in's failure.
-func signInAgain(ctx context.Context, accts Accounts, key string, in *signin.Inputs) (accounts.Connection, error) {
+func signInAgain(ctx context.Context, accts Accounts, key string, in *signin.Inputs) (source.Connection, error) {
 	flow, err := accts.BeginAgain(ctx, key, subsonic.MethodPassword, in)
 	if err != nil {
-		return accounts.Connection{}, err //nolint:wrapcheck // The status line says what failed.
+		return source.Connection{}, err //nolint:wrapcheck // The status line says what failed.
 	}
 
 	return accts.SignInAgain(ctx, key, flow) //nolint:wrapcheck // The status line says what failed.

@@ -45,7 +45,7 @@ func TestPlex(t *testing.T) {
 
 	conn, _, err := linker.Add(ctx, accounts.KindPlex, flow)
 	require.NoError(t, err)
-	assert.Equal(t, accounts.KindPlex, conn.Acct.Kind)
+	assert.Equal(t, accounts.KindPlex, conn.Kind)
 
 	flow, err = linker.BeginAgain(ctx, "plex:4", plex.MethodCode, nil)
 	require.NoError(t, err)

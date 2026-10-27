@@ -129,8 +129,13 @@ func TestStartOpensForGoogle(t *testing.T) {
 
 	locked := func(context.Context) (secrets.Store, error) { return nil, secrets.ErrNoFile }
 
-	conns, creds := NewConnector(nil).Start(ctx, f.db, locked, recorder{}, nil, &f.log)
+	var opened []string
+
+	connector := NewConnector(map[string]Kind{KindJellyfin: stubOpener(t, &opened)})
+
+	conns, creds := connector.Start(ctx, f.db, locked, recorder{}, nil, &f.log)
 	require.Len(t, conns, 1, "the YouTube source is no server")
+	assert.Empty(t, opened, "no server is built without the store")
 	require.ErrorIs(t, conns[0].Err, secrets.ErrNoFile)
 	assert.Nil(t, creds)
 	assert.Contains(t, f.logged.String(), "sources with credentials are off")
@@ -156,16 +161,22 @@ func TestStartListFails(t *testing.T) {
 func TestUnreachable(t *testing.T) {
 	t.Parallel()
 
-	all := []Account{{ID: 3, Name: "parlor", Kind: "subsonic"}, {ID: 4, Name: "plex", Kind: "plex"}}
+	all := []Account{
+		{ID: 3, Name: "parlor", Kind: KindSubsonic, Fields: []string{"token"}},
+		{ID: 4, Name: "plex", Kind: KindPlex, Fields: []string{"token"}},
+	}
+	var opened []string
 
-	conns := unreachable(all, secrets.ErrNotFound)
+	connector := NewConnector(map[string]Kind{KindSubsonic: stubOpener(t, &opened), KindPlex: stubOpener(t, &opened)})
+
+	conns := connector.unreachable(t.Context(), all, secrets.ErrUnavailable, nil)
 	require.Len(t, conns, 2)
 
 	for i, conn := range conns {
-		assert.Equal(t, all[i], conn.Acct)
-		assert.Nil(t, conn.Server)
-		require.ErrorIs(t, conn.Err, secrets.ErrNotFound)
+		assert.Equal(t, all[i].Key(), conn.Key)
+		require.ErrorIs(t, conn.Err, secrets.ErrUnavailable)
 	}
 
-	assert.Empty(t, unreachable(nil, secrets.ErrNotFound))
+	assert.Empty(t, opened, "no server is built without the credentials")
+	assert.Empty(t, connector.unreachable(t.Context(), nil, secrets.ErrUnavailable, nil))
 }

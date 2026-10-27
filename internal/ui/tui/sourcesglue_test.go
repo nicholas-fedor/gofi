@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -168,13 +167,12 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 
 			server := sourcemocks.NewMockServer(t)
 			server.EXPECT().Describe(mock.Anything).Return("navidrome", tt.err).Once()
+			server.EXPECT().Source().Return(nil).Once()
 
-			conn := accounts.Connection{
-				Server: server, Err: nil,
-				Acct: accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true},
-			}
+			acct := accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true}
+			conn := designtest.Served(t, &acct, server, nil)
 
-			s, set, _, _ := loggedSources(t, []source.Connection{roster.Server(&conn)})
+			s, set, _, _ := loggedSources(t, []source.Connection{conn})
 
 			cmd, taken := s.Key("t")
 			require.True(t, taken)
@@ -183,7 +181,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 			_, ok := s.Update(cmd())
 			require.True(t, ok)
 
-			src, ok := set.byKey(conn.Acct.Key())
+			src, ok := set.byKey(conn.Key)
 			require.True(t, ok)
 			assert.Equal(t, tt.want, src.Status)
 		})

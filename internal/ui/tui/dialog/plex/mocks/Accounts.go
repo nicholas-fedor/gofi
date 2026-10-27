@@ -11,7 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,23 +52,23 @@ func (_m *MockAccounts) EXPECT() *MockAccounts_Expecter {
 }
 
 // Add provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+func (_mock *MockAccounts) Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error) {
 	ret := _mock.Called(ctx, kind, flow)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Add")
 	}
 
-	var r0 accounts.Connection
+	var r0 source.Connection
 	var r1 signin.Result
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (accounts.Connection, signin.Result, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (source.Connection, signin.Result, error)); ok {
 		return returnFunc(ctx, kind, flow)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) accounts.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) source.Connection); ok {
 		r0 = returnFunc(ctx, kind, flow)
 	} else {
-		r0 = ret.Get(0).(accounts.Connection)
+		r0 = ret.Get(0).(source.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, signin.Flow) signin.Result); ok {
 		r1 = returnFunc(ctx, kind, flow)
@@ -119,12 +119,12 @@ func (_c *MockAccounts_Add_Call) Run(run func(ctx context.Context, kind string, 
 	return _c
 }
 
-func (_c *MockAccounts_Add_Call) Return(connection accounts.Connection, result signin.Result, err error) *MockAccounts_Add_Call {
+func (_c *MockAccounts_Add_Call) Return(connection source.Connection, result signin.Result, err error) *MockAccounts_Add_Call {
 	_c.Call.Return(connection, result, err)
 	return _c
 }
 
-func (_c *MockAccounts_Add_Call) RunAndReturn(run func(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error)) *MockAccounts_Add_Call {
+func (_c *MockAccounts_Add_Call) RunAndReturn(run func(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)) *MockAccounts_Add_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -290,22 +290,22 @@ func (_c *MockAccounts_BeginAgain_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // RenameSource provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) RenameSource(ctx context.Context, key string, name string) (accounts.Connection, error) {
+func (_mock *MockAccounts) RenameSource(ctx context.Context, key string, name string) (source.Connection, error) {
 	ret := _mock.Called(ctx, key, name)
 
 	if len(ret) == 0 {
 		panic("no return value specified for RenameSource")
 	}
 
-	var r0 accounts.Connection
+	var r0 source.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (accounts.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (source.Connection, error)); ok {
 		return returnFunc(ctx, key, name)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) accounts.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) source.Connection); ok {
 		r0 = returnFunc(ctx, key, name)
 	} else {
-		r0 = ret.Get(0).(accounts.Connection)
+		r0 = ret.Get(0).(source.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
 		r1 = returnFunc(ctx, key, name)
@@ -351,33 +351,33 @@ func (_c *MockAccounts_RenameSource_Call) Run(run func(ctx context.Context, key 
 	return _c
 }
 
-func (_c *MockAccounts_RenameSource_Call) Return(connection accounts.Connection, err error) *MockAccounts_RenameSource_Call {
+func (_c *MockAccounts_RenameSource_Call) Return(connection source.Connection, err error) *MockAccounts_RenameSource_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockAccounts_RenameSource_Call) RunAndReturn(run func(ctx context.Context, key string, name string) (accounts.Connection, error)) *MockAccounts_RenameSource_Call {
+func (_c *MockAccounts_RenameSource_Call) RunAndReturn(run func(ctx context.Context, key string, name string) (source.Connection, error)) *MockAccounts_RenameSource_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // SignInAgain provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+func (_mock *MockAccounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
 	ret := _mock.Called(ctx, key, flow)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SignInAgain")
 	}
 
-	var r0 accounts.Connection
+	var r0 source.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (accounts.Connection, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (source.Connection, error)); ok {
 		return returnFunc(ctx, key, flow)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) accounts.Connection); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) source.Connection); ok {
 		r0 = returnFunc(ctx, key, flow)
 	} else {
-		r0 = ret.Get(0).(accounts.Connection)
+		r0 = ret.Get(0).(source.Connection)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, signin.Flow) error); ok {
 		r1 = returnFunc(ctx, key, flow)
@@ -423,12 +423,12 @@ func (_c *MockAccounts_SignInAgain_Call) Run(run func(ctx context.Context, key s
 	return _c
 }
 
-func (_c *MockAccounts_SignInAgain_Call) Return(connection accounts.Connection, err error) *MockAccounts_SignInAgain_Call {
+func (_c *MockAccounts_SignInAgain_Call) Return(connection source.Connection, err error) *MockAccounts_SignInAgain_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockAccounts_SignInAgain_Call) RunAndReturn(run func(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error)) *MockAccounts_SignInAgain_Call {
+func (_c *MockAccounts_SignInAgain_Call) RunAndReturn(run func(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)) *MockAccounts_SignInAgain_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -140,7 +141,7 @@ func TestDialogFailures(t *testing.T) {
 	assert.False(t, d.adding)
 	assert.Equal(t, form.Status{Text: "No secrets store to keep the credentials in", Tone: form.ToneFailed}, d.status)
 
-	_, closed, ok = d.Land(signindialog.ServerAddedMsg{Err: nil, Conn: accounts.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
+	_, closed, ok = d.Land(signindialog.ServerAddedMsg{Err: nil, Conn: source.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
 	assert.True(t, ok)
 	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
 }
@@ -172,7 +173,7 @@ func TestEditSave(t *testing.T) {
 		mock.MatchedBy(func(in *signin.Inputs) bool {
 			return in.Text[signin.FieldURL] == "https://music.home.lan" && in.Text[signin.FieldUser] == "nick" &&
 				in.Secrets[signin.FieldPassword].Reveal() == designtest.BoardPassword
-		})).Return(accounts.Connection{}, accounts.ErrExists).Once()
+		})).Return(source.Connection{}, accounts.ErrExists).Once()
 
 	save := d.save()
 	assert.True(t, d.password.Empty(), "the password leaves its field")
@@ -182,7 +183,7 @@ func TestEditSave(t *testing.T) {
 	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
 
 	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonic.MethodPassword, mock.Anything).
-		Return(accounts.Connection{}, nil).Once()
+		Return(source.Connection{}, nil).Once()
 
 	d.focus.At = editPasswordControl
 	cmd, _ = d.press()

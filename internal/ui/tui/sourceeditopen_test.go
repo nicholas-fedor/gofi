@@ -108,12 +108,10 @@ func TestLandEdit(t *testing.T) {
 	rig.send(t, tabPress(tabSources))
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 1})
 
-	rig.send(t, signin.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: accounts.Connection{}, Gen: 0})
+	rig.send(t, signin.SourceEditedMsg{Err: errors.New("refused"), Owner: nil, Conn: source.Connection{}, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not edit the source")
 
-	conn := accounts.Connection{Server: nil, Err: nil, Acct: accounts.Account{
-		ID: 5, Kind: accounts.KindYouTube, Name: "Aardvark", Server: "youtube", InSearch: true,
-	}}
+	conn := designtest.ServerConn(accounts.KindYouTube+":5", "Aardvark", accounts.KindYouTube)
 
 	rig.model.view.sources.Click(sourcesview.CardZone{Index: 3})
 	rig.send(t, signin.SourceEditedMsg{Err: nil, Owner: nil, Conn: conn, Gen: 0})

@@ -4,7 +4,7 @@
 package signin
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -16,7 +16,7 @@ type ServerAddedMsg struct {
 	// Owner is the dialog that asked, which alone takes the outcome.
 	Owner any
 	// Conn is the server's connection.
-	Conn accounts.Connection
+	Conn source.Connection
 	// Albums is how many albums the server holds, or [NoCount] when it did not say.
 	Albums int
 	// Gen is the call's number in its dialog.
@@ -33,7 +33,7 @@ type SourceEditedMsg struct {
 	// Owner is the dialog that asked, which alone takes the outcome.
 	Owner any
 	// Conn is the source's new connection.
-	Conn accounts.Connection
+	Conn source.Connection
 	// Gen is the call's number in its dialog.
 	Gen uint64
 }
@@ -60,6 +60,8 @@ var (
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
+//
+//nolint:gocritic // Messages travel by value, and dialog.Claim asserts the value.
 func (m ServerAddedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
@@ -69,6 +71,8 @@ func (m ServerAddedMsg) Call() (any, uint64) {
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
+//
+//nolint:gocritic // Messages travel by value, and dialog.Claim asserts the value.
 func (m SourceEditedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }

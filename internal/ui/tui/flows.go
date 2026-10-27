@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -205,7 +204,7 @@ func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
 		return nil
 	}
 
-	src := roster.Server(&msg.Conn)
+	src := msg.Conn
 
 	return m.replaceSource(&src)
 }
@@ -253,7 +252,7 @@ func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
 		return nil
 	}
 
-	src := roster.Server(&msg.Conn)
+	src := msg.Conn
 	if msg.Albums >= 0 {
 		m.lineup.tallied(src.Key, kindAlbums, msg.Albums)
 	}

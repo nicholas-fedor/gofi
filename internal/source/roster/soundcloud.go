@@ -128,7 +128,7 @@ func soundcloudSource(conn *soundcloud.Connection) source.Connection {
 	}
 
 	if conn.Err != nil {
-		down := Unreachable{Err: conn.Err}
+		down := source.Unreachable{Err: conn.Err}
 
 		src.Status = source.StatusOf(conn.Err)
 		src.Browser, src.Lists, src.Searcher = down, down, down

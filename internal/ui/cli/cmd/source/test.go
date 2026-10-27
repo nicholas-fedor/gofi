@@ -4,6 +4,7 @@
 package source
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -168,12 +169,7 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 		return err
 	}
 
-	server, err := opts.Connector.Connect(ctx, readOnlySecrets{store: store}, &acct, opts.HTTP)
-	if err != nil {
-		return fmt.Errorf("test %s: %w", name, err)
-	}
-
-	software, err := server.Describe(ctx)
+	found, err := opts.Connector.Check(ctx, readOnlySecrets{store: store}, &acct, opts.HTTP)
 	if errors.Is(err, plex.ErrSignedOut) {
 		return fmt.Errorf("log in to %s: %w (run gofi source remove %s, then gofi source add plex %s)", name, err,
 			name, name)
@@ -183,9 +179,7 @@ func testAccount(ctx context.Context, out io.Writer, sess *session.Session, name
 		return fmt.Errorf("log in to %s: %w", name, err)
 	}
 
-	if software == "" {
-		software = acct.Kind
-	}
+	software := cmp.Or(found.Software, acct.Kind)
 
 	return output.Line(out, "%s works (%s).\n", name, software)
 }

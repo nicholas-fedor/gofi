@@ -61,21 +61,23 @@ func (connectKind) Check(
 	return signin.Result{}, errRefused
 }
 
-// Connect builds the server with the kind's function.
+// Connect builds the server with the kind's function, as [Serve] lists it.
 //
 // Parameters:
+//   - ctx: bounds the credential reads.
 //   - acct: the account.
-//   - fields: the stored credential fields.
 //   - creds: the secrets store.
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Server: the function's server.
-//   - error: the function's failure.
+//   - source.Connection: the source.
+//   - source.Player: the server's player.
 func (k connectKind) Connect(
-	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
-) (source.Server, error) {
-	return k(acct, fields, creds, client)
+	ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
+) (source.Connection, source.Player) {
+	return Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+		return k(acct, stored, creds, client)
+	})
 }
 
 // stubOpener returns a kind that hands out a server with its own playback source, and records
@@ -128,22 +130,26 @@ func TestConnect(t *testing.T) {
 	connector := NewConnector(openers)
 	openers[KindJellyfin] = connectKind(refusingOpener)
 
-	server, err := connector.Connect(ctx, creds, &acct, http.DefaultClient)
-	require.NoError(t, err)
-	assert.NotNil(t, server)
+	conn, player := connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	require.NoError(t, conn.Err)
+	assert.NotNil(t, player.Open)
+	assert.Equal(t, acct.Key(), conn.Key)
 	assert.Equal(t, []string{"den=tok"}, opened)
 
-	_, err = Connector{kinds: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
-	require.ErrorIs(t, err, ErrUnknownKind, "the zero connector knows no kind")
+	conn, _ = Connector{kinds: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
+	require.ErrorIs(t, conn.Err, ErrUnknownKind, "the zero connector knows no kind")
 
-	_, err = NewConnector(map[string]Kind{KindJellyfin: connectKind(refusingOpener)}).Connect(ctx, creds, &acct, http.DefaultClient)
-	require.ErrorIs(t, err, errRefused)
+	refusing := NewConnector(map[string]Kind{KindJellyfin: connectKind(refusingOpener)})
+	conn, player = refusing.Connect(ctx, creds, &acct, http.DefaultClient)
+	require.ErrorIs(t, conn.Err, errRefused)
+	assert.Nil(t, player.Open)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, "token")))
 
-	_, err = connector.Connect(ctx, creds, &acct, http.DefaultClient)
-	require.ErrorIs(t, err, source.ErrSignIn)
-	require.ErrorIs(t, err, secrets.ErrNotFound)
+	conn, _ = connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	require.ErrorIs(t, conn.Err, source.ErrSignIn)
+	require.ErrorIs(t, conn.Err, secrets.ErrNotFound)
+	assert.Equal(t, source.StatusSignIn, conn.Status)
 	assert.Len(t, opened, 1, "nothing opens without the credentials")
 }
 
@@ -165,8 +171,7 @@ func TestEnlist(t *testing.T) {
 	conn := NewConnector(map[string]Kind{KindSubsonic: stubOpener(t, &opened)}).
 		Enlist(ctx, creds, &acct, registered, http.DefaultClient)
 	require.NoError(t, conn.Err)
-	assert.NotNil(t, conn.Server)
-	assert.Equal(t, acct.ID, conn.Acct.ID)
+	assert.Equal(t, acct.Key(), conn.Key)
 	assert.Contains(t, registered, acct.Key())
 
 	missing := recorder{}
@@ -174,8 +179,7 @@ func TestEnlist(t *testing.T) {
 		Enlist(ctx, creds, &acct, missing, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
 	require.ErrorContains(t, conn.Err, "connect home")
-	assert.Nil(t, conn.Server)
-	assert.Equal(t, acct.ID, conn.Acct.ID)
+	assert.Equal(t, acct.Key(), conn.Key)
 	assert.Empty(t, missing)
 }
 
@@ -212,11 +216,10 @@ func TestRegister(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, conns, 2)
 
-	assert.Equal(t, []string{"den", "home"}, []string{conns[0].Acct.Name, conns[1].Acct.Name})
+	assert.Equal(t, []string{"den", "home"}, []string{conns[0].Name, conns[1].Name})
 	require.ErrorIs(t, conns[0].Err, errRefused)
-	assert.Nil(t, conns[0].Server)
 	require.NoError(t, conns[1].Err)
-	assert.Equal(t, home.ID, conns[1].Acct.ID)
+	assert.Equal(t, home.Key(), conns[1].Key)
 	assert.Equal(t, []string{"home=home"}, opened)
 	assert.Equal(t, []string{home.Key()}, slices.Collect(maps.Keys(registered)))
 

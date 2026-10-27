@@ -11,6 +11,7 @@ import (
 	"net/http"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -18,18 +19,6 @@ import (
 // Registrar receives playback sources by key.
 type Registrar interface {
 	Register(key string, player source.Player)
-}
-
-// Connection is an account and the server built from its stored credentials, or the reason the
-// server could not be built.
-type Connection struct {
-	// Server is the account's server, or nil when Err is set.
-	Server source.Server
-	// Err is why the server could not be built, or nil. It matches [source.ErrSignIn] when
-	// signing in again fixes it.
-	Err error
-	// Acct is the account.
-	Acct Account
 }
 
 // Connector builds the servers of accounts with the [Kind] of each. The zero Connector knows no
@@ -53,64 +42,77 @@ func NewConnector(kinds map[string]Kind) Connector {
 	return Connector{kinds: maps.Clone(kinds)}
 }
 
-// Connect builds the server of an account from its stored credentials. It reads the
-// credentials and sends the server no request.
+// Check signs in to the source of an account with its stored credentials, as its kind's Check
+// does, and stores nothing.
 //
 // Parameters:
-//   - ctx: bounds the credential reads.
-//   - creds: the secrets store.
+//   - ctx: bounds the reads and the sign-in.
+//   - creds: the secrets store, which keeps the tokens a service renews.
 //   - acct: the account.
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Server: the server.
-//   - error: [ErrUnknownKind], the credentials failure, which matches [source.ErrSignIn] for
-//     credentials missing from the store, or the opener's failure.
-//
-//nolint:ireturn // Callers get the source.Server contract, whatever the account's kind.
-func (c Connector) Connect(
+//   - signin.Result: what the sign-in found, such as the software the service runs.
+//   - error: [ErrUnknownKind], the secrets failure, or the sign-in's failure.
+func (c Connector) Check(
 	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
-) (source.Server, error) {
+) (signin.Result, error) {
 	kind, ok := c.kinds[acct.Kind]
 	if !ok {
-		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
+		return signin.Result{}, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
 
-	fields, err := Credentials(ctx, creds, acct)
-	if err != nil {
-		return nil, err
-	}
-
-	return kind.Connect(acct, fields, creds, client) //nolint:wrapcheck // The kind's failure says what failed.
+	return check(ctx, creds, kind, acct, client)
 }
 
-// Enlist builds the server of one account and adds its playback source to registrar under the
-// account's [Account.Key], as [Connector.Register] does for each account at startup and as
-// adding a server while gofi runs does for the new one. Building the server sends it no request.
+// Connect builds the source of an account and the player that plays it with the account's kind,
+// from its stored credentials. It sends the service no request. An account of a kind the
+// connector does not know comes back failing with [ErrUnknownKind], as [Serve] returns it.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - creds: the secrets store.
 //   - acct: the account.
-//   - registrar: receives the source.
 //   - client: the HTTP client.
 //
 // Returns:
-//   - Connection: the account's connection, whose Err says why its server could not be built
-//     and matches [source.ErrSignIn] when signing in again fixes it. Nothing registers then.
-func (c Connector) Enlist(
-	ctx context.Context, creds secrets.Store, acct *Account, registrar Registrar, client *http.Client,
-) Connection {
-	server, err := c.Connect(ctx, creds, acct, client)
-	if err != nil {
-		return Connection{Server: nil, Err: fmt.Errorf("connect %s: %w", acct.Name, err), Acct: *acct}
+//   - source.Connection: the source, whose Err says why it could not be built and matches
+//     [source.ErrSignIn] when signing in again fixes it.
+//   - source.Player: the source's player, or the zero Player when it could not be built.
+func (c Connector) Connect(
+	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
+) (source.Connection, source.Player) {
+	kind, ok := c.kinds[acct.Kind]
+	if !ok {
+		return served(acct, nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind))
 	}
 
-	player := server.Source()
+	return kind.Connect(ctx, acct, creds, client)
+}
 
-	registrar.Register(acct.Key(), source.Player{Open: player, Seek: player, Warm: nil, Report: server})
+// Enlist builds the source of one account and adds its player to registrar under the account's
+// [Account.Key], as [Connector.Register] does for each account at startup and as adding a source
+// while gofi runs does for the new one. Building it sends the service no request.
+//
+// Parameters:
+//   - ctx: bounds the credential reads.
+//   - creds: the secrets store.
+//   - acct: the account.
+//   - registrar: receives the player.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Connection: the account's source, whose Err says why it could not be built and
+//     matches [source.ErrSignIn] when signing in again fixes it. Nothing registers then.
+func (c Connector) Enlist(
+	ctx context.Context, creds secrets.Store, acct *Account, registrar Registrar, client *http.Client,
+) source.Connection {
+	conn, player := c.Connect(ctx, creds, acct, client)
+	if conn.Err == nil {
+		registrar.Register(acct.Key(), player)
+	}
 
-	return Connection{Server: server, Err: nil, Acct: *acct}
+	return conn
 }
 
 // Register builds the server of every account and adds its playback source to registrar under
@@ -127,18 +129,18 @@ func (c Connector) Enlist(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - []Connection: one connection for each server account, in the order [List] gives, whose
+//   - []source.Connection: one source for each server account, in the order [List] gives, whose
 //     Err matches [source.ErrSignIn] when signing in again fixes it.
 //   - error: the failure to list the accounts.
 func (c Connector) Register(
 	ctx context.Context, db *store.Store, creds secrets.Store, registrar Registrar, client *http.Client,
-) ([]Connection, error) {
+) ([]source.Connection, error) {
 	all, err := List(ctx, db)
 	if err != nil {
 		return nil, err
 	}
 
-	conns := make([]Connection, 0, len(all))
+	conns := make([]source.Connection, 0, len(all))
 
 	for i := range all {
 		if IsService(all[i].Kind) {

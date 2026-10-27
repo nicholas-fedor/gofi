@@ -65,10 +65,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 		srcs = srcs[:1]
 	}
 
-	rig.adder.Conn = accounts.Connection{
-		Server: nil, Err: nil,
-		Acct: accounts.Account{ID: 4, Kind: accounts.KindSubsonic, Name: "Navidrome", Server: "navidrome", InSearch: true},
-	}
+	rig.adder.Conn = designtest.ServerConn(accounts.KindSubsonic+":4", "Navidrome", accounts.KindSubsonic)
 
 	rig.model = newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.New(rig.log),

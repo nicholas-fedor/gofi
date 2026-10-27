@@ -5,6 +5,8 @@ package plex
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -177,29 +179,32 @@ func TestKindThroughManager(t *testing.T) {
 
 	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
 	require.NoError(t, err)
-	assert.Equal(t, Name, added.Acct.Name)
-	assert.Contains(t, enlisted, added.Acct.Key())
+	assert.Equal(t, Name, added.Name)
+	assert.Contains(t, enlisted, added.Key)
 	assert.Len(t, creds.Items(), 2)
 
 	fake.Expire()
 
-	flow, err = accts.BeginAgain(ctx, added.Acct.Key(), MethodCode, noInputs())
+	flow, err = accts.BeginAgain(ctx, added.Key, MethodCode, noInputs())
 	chosen(t, flow, err)
 
-	relinked, err := accts.SignInAgain(ctx, added.Acct.Key(), flow)
+	relinked, err := accts.SignInAgain(ctx, added.Key, flow)
 	require.NoError(t, err)
-	assert.Equal(t, added.Acct.ID, relinked.Acct.ID)
+	assert.Equal(t, added.Key, relinked.Key, "the account keeps its ID")
 
-	token, err := creds.Get(ctx, secrets.Item(added.Acct.ID, FieldToken))
+	stored, err := accts.ByKey(ctx, added.Key)
+	require.NoError(t, err)
+
+	token, err := creds.Get(ctx, secrets.Item(stored.ID, FieldToken))
 	require.NoError(t, err)
 	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the server's new token is kept")
 
-	moved := added.Acct
+	moved := stored
 	moved.Extra = map[string]string{ExtraMachine: "elsewhere", ExtraClient: "c"}
 	_, err = accounts.Relink(ctx, db, creds, &moved, map[string]secrets.Secret{"token": secrets.New("t")})
 	require.NoError(t, err)
 
-	flow, err = accts.BeginAgain(ctx, added.Acct.Key(), MethodCode, noInputs())
+	flow, err = accts.BeginAgain(ctx, added.Key, MethodCode, noInputs())
 	require.NoError(t, err)
 
 	_, err = flow.Next(ctx)
@@ -228,18 +233,22 @@ func TestKindCheck(t *testing.T) {
 	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
 	require.NoError(t, err)
 
-	stored, err := accounts.Credentials(ctx, creds, &added.Acct)
+	acct, err := accts.ByKey(ctx, added.Key)
 	require.NoError(t, err)
 
-	found, err := Kind{TV: fake.URL(), Poll: testPoll}.Check(ctx, &added.Acct, stored, creds, httpx.NewClient())
+	stored, err := accounts.Credentials(ctx, creds, &acct)
 	require.NoError(t, err)
-	assert.Equal(t, added.Acct.Extra, found.Extra)
+
+	found, err := Kind{TV: fake.URL(), Poll: testPoll}.Check(ctx, &acct, stored, creds, httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, acct.Extra, found.Extra)
 }
 
 // TestKindConnect covers the refusals for missing details and bad addresses.
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
+	ctx := t.Context()
 	acct := accounts.Account{
 		Kind: accounts.KindPlex, Name: "den", URL: "https://den.example:32400",
 		Extra: map[string]string{ExtraClient: "c", ExtraMachine: "m"},
@@ -247,22 +256,45 @@ func TestKindConnect(t *testing.T) {
 	fields := map[string]secrets.Secret{FieldToken: secrets.New("t"), FieldAccount: secrets.New("a")}
 	client := httpx.NewClient()
 
-	_, err := Kind{}.Connect(&acct, fields, secretstest.NewMemory(), client)
-	require.NoError(t, err)
+	conn, _ := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, fields), client)
+	require.NoError(t, conn.Err)
 
-	_, err = Kind{}.Connect(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, accounts.ErrMissingDetails)
+	conn, _ = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
+	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails)
 
-	_, err = Kind{}.Connect(&acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, accounts.ErrMissingDetails, "no account token")
+	conn, _ = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}), client)
+	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails, "no account token")
 
 	bad := acct
 	bad.URL = "den.example"
-	_, err = Kind{}.Connect(&bad, fields, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, ErrBadResponse)
+	conn, _ = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), client)
+	require.ErrorIs(t, conn.Err, ErrBadResponse)
 
 	badTV := acct
 	badTV.Extra = map[string]string{ExtraClient: "c", ExtraMachine: "m", ExtraTV: "::"}
-	_, err = Kind{}.Connect(&badTV, fields, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, ErrBadResponse)
+	conn, _ = Kind{}.Connect(ctx, &badTV, storedFor(t, &badTV, fields), client)
+	require.ErrorIs(t, conn.Err, ErrBadResponse)
+}
+
+// storedFor returns a secrets store that holds fields for acct, whose Fields it sets to their
+// names, as an add stores them.
+//
+// Parameters:
+//   - t: the test.
+//   - acct: the account.
+//   - fields: the credential fields.
+//
+// Returns:
+//   - secrets.Store: the store.
+func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.Secret) secrets.Store {
+	t.Helper()
+
+	creds := secretstest.NewMemory()
+	acct.Fields = slices.Sorted(maps.Keys(fields))
+
+	for name, value := range fields {
+		require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, name), value))
+	}
+
+	return creds
 }

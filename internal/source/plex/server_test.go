@@ -340,7 +340,7 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 		FieldToken: secrets.New("server-token-1"), FieldAccount: secrets.New("account-token-1"),
 	}
 
-	server, err := Kind{}.Connect(&acct, fields, secretstest.NewMemory(), client)
+	server, err := newServer(&acct, fields, secretstest.NewMemory(), client)
 	require.NoError(t, err)
 
 	_, err = server.Describe(t.Context())

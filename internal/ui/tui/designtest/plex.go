@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
@@ -27,7 +28,7 @@ type Plex struct {
 	// Calls records each call, as its name, then the key or the server.
 	Calls []string
 	// Conn is what the adds and renames return.
-	Conn accounts.Connection
+	Conn source.Connection
 	// mu guards Calls.
 	mu sync.Mutex
 	// Hold makes the waits for approval last until their context ends.
@@ -50,8 +51,6 @@ type plexFlow struct {
 const (
 	// BoardPlexLeft is how long the Link Plex board's code has left.
 	BoardPlexLeft = 14*time.Minute + 32*time.Second
-	// plexID is the account number of the Plex server the fakes add.
-	plexID = 6
 )
 
 // NewPlex returns a manager of Plex servers whose account has the one server Den.
@@ -76,15 +75,9 @@ func NewPlex(t *testing.T) *Plex {
 // PlexConn returns the connection of the Plex server the fakes add.
 //
 // Returns:
-//   - accounts.Connection: the connection.
-func PlexConn() accounts.Connection {
-	var conn accounts.Connection
-
-	conn.Acct.ID, conn.Acct.Kind = plexID, accounts.KindPlex
-	conn.Acct.Name, conn.Acct.Server = "Plex", accounts.KindPlex
-	conn.Acct.InSearch = true
-
-	return conn
+//   - source.Connection: the connection.
+func PlexConn() source.Connection {
+	return ServerConn(accounts.KindPlex+":6", "Plex", accounts.KindPlex)
 }
 
 // Add finishes the sign-in and records the server chosen, then returns Conn.
@@ -94,13 +87,13 @@ func PlexConn() accounts.Connection {
 //   - flow: the sign-in Begin started.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - signin.Result: an empty result.
 //   - error: the flow's failure.
-func (f *Plex) Add(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+func (f *Plex) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
 	_, err := signin.Finish(ctx, flow)
 	if err != nil {
-		return accounts.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
 	}
 
 	if chosen, ok := flow.(*plexFlow); ok && chosen.chosen != nil {
@@ -143,9 +136,9 @@ func (f *Plex) BeginAgain(context.Context, string, string, *signin.Inputs) (sign
 //   - name: the new name.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: nil.
-func (f *Plex) RenameSource(_ context.Context, key, name string) (accounts.Connection, error) {
+func (f *Plex) RenameSource(_ context.Context, key, name string) (source.Connection, error) {
 	f.record("rename " + key + " " + name)
 
 	return f.Conn, nil
@@ -159,12 +152,12 @@ func (f *Plex) RenameSource(_ context.Context, key, name string) (accounts.Conne
 //   - flow: the sign-in BeginAgain started.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: the flow's failure.
-func (f *Plex) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+func (f *Plex) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
 	_, err := signin.Finish(ctx, flow)
 	if err != nil {
-		return accounts.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
 	}
 
 	f.record("relink " + key)

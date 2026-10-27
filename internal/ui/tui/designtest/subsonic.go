@@ -9,7 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Subsonic is a manager of Subsonic servers that records what it is asked and answers from
@@ -25,7 +25,7 @@ type Subsonic struct {
 	// Found is what Test, TestEdit and Add return.
 	Found signin.Result
 	// Conn is what Add, SignInAgain and Edit return.
-	Conn accounts.Connection
+	Conn source.Connection
 	// mu guards Forms.
 	mu sync.Mutex
 }
@@ -52,7 +52,7 @@ const (
 // Returns:
 //   - *Subsonic: the adder.
 func NewSubsonic() *Subsonic {
-	var conn accounts.Connection
+	var conn source.Connection
 
 	return &Subsonic{
 		TestErr: nil, AddErr: nil, Conn: conn,
@@ -71,13 +71,13 @@ func NewSubsonic() *Subsonic {
 //   - flow: the sign-in Begin started.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - signin.Result: Found.
 //   - error: the flow's failure, or AddErr.
-func (f *Subsonic) Add(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+func (f *Subsonic) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
 	_, err := signin.Finish(ctx, flow)
 	if err != nil {
-		return accounts.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
 	}
 
 	return f.Conn, f.Found, f.AddErr
@@ -123,9 +123,9 @@ func (f *Subsonic) BeginAgain(_ context.Context, key, _ string, in *signin.Input
 //   - in: the address, the user and the password after the edit.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: AddErr.
-func (f *Subsonic) Edit(_ context.Context, key, _, _ string, in *signin.Inputs) (accounts.Connection, error) {
+func (f *Subsonic) Edit(_ context.Context, key, _, _ string, in *signin.Inputs) (source.Connection, error) {
 	f.record(in.Text[signin.FieldURL], key, in.Secrets[signin.FieldPassword])
 
 	return f.Conn, f.AddErr
@@ -138,12 +138,12 @@ func (f *Subsonic) Edit(_ context.Context, key, _, _ string, in *signin.Inputs) 
 //   - flow: the sign-in BeginAgain started.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: the flow's failure, or AddErr.
-func (f *Subsonic) SignInAgain(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, error) {
+func (f *Subsonic) SignInAgain(ctx context.Context, _ string, flow signin.Flow) (source.Connection, error) {
 	_, err := signin.Finish(ctx, flow)
 	if err != nil {
-		return accounts.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+		return source.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
 	}
 
 	return f.Conn, f.AddErr

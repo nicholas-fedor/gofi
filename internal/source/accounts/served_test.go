@@ -1,0 +1,99 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package accounts
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/cache"
+	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
+)
+
+// TestServerHost covers the host name a server's address shows as: never its scheme, user,
+// password, port, path, query or fragment, where a token can hide, the brackets of an IPv6
+// address dropped, and nothing for an address that names no host or does not parse.
+func TestServerHost(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]string{
+		"https://music.home.lan":                                  "music.home.lan",
+		"https://nick:hunter2@music.home.lan:4533/rest?t=abc&s=1": "music.home.lan",
+		"http://jellyfin.home.lan/web/#/home?api_key=secret":      "jellyfin.home.lan",
+		"http://[fd00::12]:32400":                                 "fd00::12",
+		"https://Plex.Example":                                    "Plex.Example",
+		"music.home.lan":                                          "",
+		"":                                                        "",
+		"http://bad host:x":                                       "",
+	}
+
+	for address, want := range tests {
+		t.Run(address, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, want, serverHost(address))
+		})
+	}
+}
+
+// TestServe covers a connected server browsing through a cache in front of it, and
+// searching and fetching covers on it directly, and a server that could not be connected failing
+// every call with its connect error and fetching no covers. Both are in search as their account
+// says, offer every server's orders, and name the host of their address.
+func TestServe(t *testing.T) {
+	t.Parallel()
+
+	t.Run("connected", func(t *testing.T) {
+		t.Parallel()
+
+		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
+		server := sourcemocks.NewMockServer(t)
+		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Once()
+		src, player := served(&acct, server, nil)
+
+		require.NoError(t, src.Err)
+		assert.Equal(t, "music.home.lan", src.Host)
+		assert.Equal(t, source.StatusUnchecked, src.Status)
+		assert.True(t, src.InSearch)
+		assert.IsType(t, &cache.Browser{}, src.Browser)
+		assert.Same(t, server, src.Searcher)
+		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
+		assert.Same(t, server, player.Report, "the server hears of its plays")
+		assert.Equal(t, media.AlbumSorts(), src.Sorts)
+	})
+
+	t.Run("failed", func(t *testing.T) {
+		t.Parallel()
+
+		refused := fmt.Errorf("log in: %w: %w", source.ErrSignIn, errRefused)
+		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "http://192.168.1.10:4533", InSearch: false}
+		src, player := served(&acct, nil, refused)
+
+		require.ErrorIs(t, src.Err, refused)
+		assert.Equal(t, "192.168.1.10", src.Host)
+		assert.Equal(t, source.StatusSignIn, src.Status)
+		assert.False(t, src.InSearch)
+		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
+		assert.Nil(t, player.Open, "it registers no player")
+		require.ErrorContains(t, src.Err, "connect parlor")
+		assert.Equal(t, media.AlbumSorts(), src.Sorts)
+
+		page, err := src.Browser.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+		require.ErrorIs(t, err, refused)
+		assert.Empty(t, page.Items)
+
+		tracks, err := src.Browser.AlbumTracks(t.Context(), "al-1")
+		require.ErrorIs(t, err, refused)
+		assert.Empty(t, tracks)
+
+		results, err := src.Searcher.Search(t.Context(), "mezzanine", 5)
+		require.ErrorIs(t, err, refused)
+		assert.Equal(t, media.Results{}, results)
+	})
+}

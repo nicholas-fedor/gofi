@@ -5,6 +5,8 @@ package jellyfin
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -212,29 +214,37 @@ func TestKindThroughManager(t *testing.T) {
 	first, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
 	require.NoError(t, first.Err)
-	assert.Equal(t, Name, first.Acct.Name)
+	assert.Equal(t, Name, first.Name)
 
 	flow, err = accts.Begin(ctx, accounts.KindJellyfin, MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)
 
 	second, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
-	assert.Equal(t, "Jellyfin-2", second.Acct.Name)
+	assert.Equal(t, "Jellyfin-2", second.Name)
 	assert.Len(t, enlisted, 2)
 
 	for item, value := range creds.Items() {
 		assert.Equal(t, signInToken, value.Reveal(), "only the token is stored, %s", item)
 	}
 
-	key, device := first.Acct.Key(), first.Acct.Extra[ExtraDevice]
+	key := first.Key
+
+	stored, err := accts.ByKey(ctx, key)
+	require.NoError(t, err)
+
+	device := stored.Extra[ExtraDevice]
 
 	flow, err = accts.BeginAgain(ctx, key, MethodQuickConnect, urlInputs(server.URL))
 	flow = prompted(t, flow, err)
 
 	relinked, err := accts.SignInAgain(ctx, key, flow)
 	require.NoError(t, err)
-	assert.Equal(t, first.Acct.ID, relinked.Acct.ID)
-	assert.Equal(t, device, relinked.Acct.Extra[ExtraDevice], "the server keeps one device for gofi")
+	assert.Equal(t, first.Key, relinked.Key, "the account keeps its ID")
+
+	stored, err = accts.ByKey(ctx, key)
+	require.NoError(t, err)
+	assert.Equal(t, device, stored.Extra[ExtraDevice], "the server keeps one device for gofi")
 
 	flow, err = accts.BeginAgain(ctx, key, MethodPassword, passwordInputs(server.URL, "wrong"))
 	require.NoError(t, err)
@@ -266,26 +276,32 @@ func TestKindEdit(t *testing.T) {
 	added, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
 
-	key := added.Acct.Key()
+	key := added.Key
 
 	renamed, err := accts.Edit(ctx, key, "Den", MethodPassword, urlInputs(moved.URL))
 	require.NoError(t, err)
-	assert.Equal(t, "Den", renamed.Acct.Name)
-	assert.Equal(t, moved.URL, renamed.Acct.URL)
-	assert.Equal(t, "nick", renamed.Acct.User, "the edit keeps the user")
+	assert.Equal(t, "Den", renamed.Name)
+
+	stored, err := accts.ByKey(ctx, key)
+	require.NoError(t, err)
+	assert.Equal(t, moved.URL, stored.URL)
+	assert.Equal(t, "nick", stored.User, "the edit keeps the user")
 
 	signed, err := accts.Edit(ctx, key, "Den", MethodPassword, passwordInputs(server.URL, signInPassword))
 	require.NoError(t, err)
-	assert.Equal(t, added.Acct.ID, signed.Acct.ID)
-	assert.Equal(t, server.URL, signed.Acct.URL)
+	assert.Equal(t, added.Key, signed.Key, "the account keeps its ID")
+
+	stored, err = accts.ByKey(ctx, key)
+	require.NoError(t, err)
+	assert.Equal(t, server.URL, stored.URL)
 
 	flow, err = accts.BeginAgain(ctx, key, MethodQuickConnect, urlInputs(server.URL))
 	flow = prompted(t, flow, err)
 
 	quick, err := accts.EditSignIn(ctx, key, "Attic", flow)
 	require.NoError(t, err)
-	assert.Equal(t, "Attic", quick.Acct.Name)
-	assert.Equal(t, key, quick.Acct.Key())
+	assert.Equal(t, "Attic", quick.Name)
+	assert.Equal(t, key, quick.Key)
 
 	_, err = accts.Edit(ctx, key, "local", MethodPassword, urlInputs(server.URL))
 	require.ErrorIs(t, err, accounts.ErrReservedName)
@@ -317,6 +333,7 @@ func TestDevice(t *testing.T) {
 func TestKindConnect(t *testing.T) {
 	t.Parallel()
 
+	ctx := t.Context()
 	acct := accounts.Account{
 		Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example",
 		Extra: map[string]string{ExtraUser: "u1", ExtraDevice: "d1"},
@@ -324,19 +341,42 @@ func TestKindConnect(t *testing.T) {
 	fields := map[string]secrets.Secret{FieldToken: secrets.New("tok")}
 
 	for ffmpeg, want := range map[bool]string{false: streamContainers, true: ffmpegContainers} {
-		server, err := Kind{FFmpeg: ffmpeg}.Connect(&acct, fields, nil, httpx.NewClient())
-		require.NoError(t, err)
+		conn, player := Kind{FFmpeg: ffmpeg}.Connect(ctx, &acct, storedFor(t, &acct, fields), httpx.NewClient())
+		require.NoError(t, conn.Err)
 
-		src, ok := server.Source().(*Source)
+		src, ok := player.Open.(*Source)
 		require.True(t, ok)
 		assert.Equal(t, want, src.containers, "with ffmpeg: %v", ffmpeg)
 	}
 
-	_, err := Kind{}.Connect(&acct, map[string]secrets.Secret{}, nil, httpx.NewClient())
-	require.ErrorIs(t, err, accounts.ErrMissingDetails)
+	conn, _ := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), httpx.NewClient())
+	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails)
 
 	bad := acct
 	bad.URL = "jf.example"
-	_, err = Kind{}.Connect(&bad, fields, nil, httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadURL)
+	conn, _ = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), httpx.NewClient())
+	require.ErrorIs(t, conn.Err, ErrBadURL)
+}
+
+// storedFor returns a secrets store that holds fields for acct, whose Fields it sets to their
+// names, as an add stores them.
+//
+// Parameters:
+//   - t: the test.
+//   - acct: the account.
+//   - fields: the credential fields.
+//
+// Returns:
+//   - secrets.Store: the store.
+func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.Secret) secrets.Store {
+	t.Helper()
+
+	creds := secretstest.NewMemory()
+	acct.Fields = slices.Sorted(maps.Keys(fields))
+
+	for name, value := range fields {
+		require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, name), value))
+	}
+
+	return creds
 }

@@ -5,14 +5,17 @@ package subsonic
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -147,12 +150,12 @@ func memoryOpener(creds secrets.Store) func(context.Context) (secrets.Store, err
 //   - in: the inputs of a password sign-in.
 //
 // Returns:
-//   - accounts.Connection: the server's connection.
+//   - source.Connection: the server's connection.
 //   - signin.Result: what the sign-in found.
 //   - error: the add's failure.
 func addThrough(
 	t *testing.T, accts *accounts.Manager, in *signin.Inputs,
-) (accounts.Connection, signin.Result, error) {
+) (source.Connection, signin.Result, error) {
 	t.Helper()
 
 	flow, err := accts.Begin(t.Context(), accounts.KindSubsonic, MethodPassword, in)
@@ -171,9 +174,9 @@ func addThrough(
 //   - in: the inputs of a password sign-in.
 //
 // Returns:
-//   - accounts.Connection: the server's new connection.
+//   - source.Connection: the server's new connection.
 //   - error: the sign-in's failure.
-func signInAgainThrough(t *testing.T, accts *accounts.Manager, key string, in *signin.Inputs) (accounts.Connection, error) {
+func signInAgainThrough(t *testing.T, accts *accounts.Manager, key string, in *signin.Inputs) (source.Connection, error) {
 	t.Helper()
 
 	flow, err := accts.BeginAgain(t.Context(), key, MethodPassword, in)
@@ -332,23 +335,23 @@ func TestKindThroughManager(t *testing.T) {
 	first, found, err := addThrough(t, accts, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 	require.NoError(t, first.Err)
-	assert.Equal(t, "Navidrome", first.Acct.Name)
+	assert.Equal(t, "Navidrome", first.Name)
 	assert.Equal(t, managedTotal, found.Albums)
 
 	second, _, err := addThrough(t, accts, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
-	assert.Equal(t, "Navidrome-2", second.Acct.Name)
+	assert.Equal(t, "Navidrome-2", second.Name)
 	assert.Equal(t, 1, opens)
 	assert.Len(t, enlisted, 2)
 
 	before := creds.Items()
 
-	relinked, err := signInAgainThrough(t, accts, first.Acct.Key(), passwordInputs(server.URL, tokenPassword))
+	relinked, err := signInAgainThrough(t, accts, first.Key, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
-	assert.Equal(t, first.Acct.ID, relinked.Acct.ID)
+	assert.Equal(t, first.Key, relinked.Key, "the account keeps its ID")
 	assert.NotEqual(t, before, creds.Items(), "a new salt and token are stored")
 
-	_, err = signInAgainThrough(t, accts, first.Acct.Key(), passwordInputs(server.URL, "wrong"))
+	_, err = signInAgainThrough(t, accts, first.Key, passwordInputs(server.URL, "wrong"))
 	require.ErrorIs(t, err, ErrBadCredentials)
 
 	_, _, err = addThrough(t, accts, passwordInputs(server.URL, "wrong"))
@@ -376,7 +379,7 @@ func TestKindEdit(t *testing.T) {
 	second, _, err := addThrough(t, m.accts, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 
-	key := first.Acct.Key()
+	key := first.Key
 
 	found, err := m.accts.TestEdit(ctx, key, MethodPassword, keptInputs(server.URL))
 	require.NoError(t, err)
@@ -391,13 +394,16 @@ func TestKindEdit(t *testing.T) {
 
 	edited, err := m.accts.Edit(ctx, key, "Home", MethodPassword, keptInputs(moved.URL))
 	require.NoError(t, err)
-	assert.Equal(t, "Home", edited.Acct.Name)
-	assert.Equal(t, moved.URL, edited.Acct.URL)
-	assert.Equal(t, key, edited.Acct.Key(), "the key stays")
+	assert.Equal(t, "Home", edited.Name)
+
+	stored, err := m.accts.ByKey(ctx, key)
+	require.NoError(t, err)
+	assert.Equal(t, moved.URL, stored.URL)
+	assert.Equal(t, key, edited.Key, "the key stays")
 	assert.Contains(t, m.enlisted, key, "the server is registered again")
 	assert.Equal(t, before, creds.Items(), "a new address keeps the token")
 
-	_, err = m.accts.Edit(ctx, key, second.Acct.Name, MethodPassword, keptInputs(moved.URL))
+	_, err = m.accts.Edit(ctx, key, second.Name, MethodPassword, keptInputs(moved.URL))
 	require.ErrorIs(t, err, accounts.ErrExists)
 
 	_, err = m.accts.Edit(ctx, key, "Other", MethodPassword, passwordInputs(moved.URL, "wrong"))
@@ -405,7 +411,7 @@ func TestKindEdit(t *testing.T) {
 
 	all, err := accounts.List(ctx, m.db)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"Home", second.Acct.Name}, []string{all[0].Name, all[1].Name},
+	assert.Equal(t, []string{"Home", second.Name}, []string{all[0].Name, all[1].Name},
 		"a failed edit renames nothing")
 
 	_, err = m.accts.TestEdit(ctx, "subsonic:99", MethodPassword, keptInputs(server.URL))
@@ -427,29 +433,56 @@ func TestKindConnect(t *testing.T) {
 	fake := httptest.NewServer(http.HandlerFunc(fakeCatalog{albums: 1, total: true}.serve))
 	t.Cleanup(fake.Close)
 
+	ctx := t.Context()
 	client, count := countingClient()
+	query := media.AlbumQuery{Artist: "", Offset: 0, Limit: 10}
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
+	keyed := map[string]secrets.Secret{"apikey": secrets.New(testKey)}
 
-	server, err := Kind{}.Connect(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, nil, client)
-	require.NoError(t, err)
+	conn, player := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, keyed), client)
+	require.NoError(t, conn.Err)
+	assert.NotNil(t, player.Open)
 	assert.Zero(t, count.total(), "opening sends no request")
 
-	software, err := server.Describe(t.Context())
-	require.NoError(t, err)
-	assert.Equal(t, "navidrome", software)
-
-	refused, err := Kind{}.Connect(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, nil, client)
+	_, err := conn.Browser.Albums(ctx, query)
 	require.NoError(t, err)
 
-	_, err = refused.Describe(t.Context())
+	refused, _ := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}), client)
+	require.NoError(t, refused.Err)
+
+	_, err = refused.Browser.Albums(ctx, query)
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, err = Kind{}.Connect(&acct, map[string]secrets.Secret{}, nil, client)
-	require.ErrorIs(t, err, ErrNoCredentials)
+	none, player := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
+	require.ErrorIs(t, none.Err, ErrNoCredentials)
+	assert.Nil(t, player.Open)
 
 	bad := acct
 	bad.URL = "music.example"
 
-	_, err = Kind{}.Connect(&bad, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, nil, client)
-	require.ErrorIs(t, err, ErrBadURL)
+	broken, _ := Kind{}.Connect(ctx, &bad, storedFor(t, &bad, keyed), client)
+	require.ErrorIs(t, broken.Err, ErrBadURL)
+}
+
+// storedFor returns a secrets store that holds fields for acct, whose Fields it sets to their
+// names, as an add stores them.
+//
+// Parameters:
+//   - t: the test.
+//   - acct: the account.
+//   - fields: the credential fields.
+//
+// Returns:
+//   - secrets.Store: the store.
+func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.Secret) secrets.Store {
+	t.Helper()
+
+	creds := secretstest.NewMemory()
+	acct.Fields = slices.Sorted(maps.Keys(fields))
+
+	for name, value := range fields {
+		require.NoError(t, creds.Set(t.Context(), secrets.Item(acct.ID, name), value))
+	}
+
+	return creds
 }

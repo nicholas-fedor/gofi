@@ -231,7 +231,7 @@ func youtubeSource(conn *youtube.Connection) source.Connection {
 	}
 
 	if conn.Err != nil {
-		down := Unreachable{Err: conn.Err}
+		down := source.Unreachable{Err: conn.Err}
 
 		src.Browser, src.Lists, src.Searcher, src.Status = down, down, down, source.StatusOf(conn.Err)
 

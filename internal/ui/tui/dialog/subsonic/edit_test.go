@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -44,15 +44,15 @@ func TestEditLand(t *testing.T) {
 	d := editDialog(t, editor)
 
 	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, boardServerName, subsonic.MethodPassword, mock.Anything).
-		Return(accounts.Connection{}, nil).Once()
+		Return(source.Connection{}, nil).Once()
 
 	stale := d.save()
 
-	_, closed, ok := d.Land(signindialog.SourceEditedMsg{Err: errors.New("late"), Owner: d, Conn: accounts.Connection{}, Gen: 0})
+	_, closed, ok := d.Land(signindialog.SourceEditedMsg{Err: errors.New("late"), Owner: d, Conn: source.Connection{}, Gen: 0})
 	assert.True(t, ok, "an old outcome is the dialog's")
 	assert.False(t, closed)
 
-	_, _, ok = d.Land(signindialog.SourceEditedMsg{Err: nil, Owner: nil, Conn: accounts.Connection{}, Gen: d.gen})
+	_, _, ok = d.Land(signindialog.SourceEditedMsg{Err: nil, Owner: nil, Conn: source.Connection{}, Gen: d.gen})
 	assert.False(t, ok, "another dialog's outcome")
 
 	assert.True(t, designtest.Landed(t, d, stale), "a saved edit closes the dialog")

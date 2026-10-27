@@ -22,11 +22,13 @@ type Kind interface {
 	Begin(
 		ctx context.Context, method string, in *signin.Inputs, existing *Account, client *http.Client,
 	) (signin.Flow, error)
-	// Connect builds the server of an account from its stored credentials, without contacting
-	// it. The secrets store keeps the tokens a service renews.
+	// Connect builds the source of an account from its stored credentials and the player that
+	// plays it, without contacting the service. The secrets store keeps the tokens a service
+	// renews. A source that cannot be built comes back with its Err set, listings that fail with
+	// it, and the zero Player.
 	Connect(
-		acct *Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client,
-	) (source.Server, error)
+		ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
+	) (source.Connection, source.Player)
 	// Check signs in with an account's stored credentials, at its address and as its user. The
 	// secrets store keeps the tokens a service renews on the way.
 	Check(
@@ -189,32 +191,32 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 //   - flow: the sign-in, whose prompts the user was shown. Add closes it.
 //
 // Returns:
-//   - Connection: the source's connection, whose Err says why its server could not be built
+//   - source.Connection: the source's connection, whose Err says why its server could not be built
 //     when that failed after the add.
 //   - signin.Result: what the sign-in found.
 //   - error: the secrets store failure, the sign-in's failure, or the database or secrets
 //     failure. Nothing is stored then.
-func (m *Manager) Add(ctx context.Context, kind string, flow signin.Flow) (Connection, signin.Result, error) {
+func (m *Manager) Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error) {
 	found, ctx, cancel, err := approved(ctx, flow)
 	if err != nil {
-		return Connection{}, signin.Result{}, err
+		return source.Connection{}, signin.Result{}, err
 	}
 
 	defer cancel()
 
 	creds, err := m.OpenSecrets(ctx)
 	if err != nil {
-		return Connection{}, signin.Result{}, err
+		return source.Connection{}, signin.Result{}, err
 	}
 
 	name, err := m.FreeName(ctx, found.Name)
 	if err != nil {
-		return Connection{}, signin.Result{}, err
+		return source.Connection{}, signin.Result{}, err
 	}
 
 	added, err := Record(ctx, m.db, creds, kind, name, &found)
 	if err != nil {
-		return Connection{}, signin.Result{}, err
+		return source.Connection{}, signin.Result{}, err
 	}
 
 	return m.Enlist(ctx, creds, &added), found, nil
@@ -230,13 +232,13 @@ func (m *Manager) Add(ctx context.Context, kind string, flow signin.Flow) (Conne
 //   - flow: the sign-in, whose prompts the user was shown. SignInAgain closes it.
 //
 // Returns:
-//   - Connection: the source's new connection.
+//   - source.Connection: the source's new connection.
 //   - error: the sign-in's failure, the secrets store failure, [ErrNoAccount], or the database
 //     or secrets failure.
-func (m *Manager) SignInAgain(ctx context.Context, key string, flow signin.Flow) (Connection, error) {
+func (m *Manager) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
 	found, ctx, cancel, err := approved(ctx, flow)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	defer cancel()

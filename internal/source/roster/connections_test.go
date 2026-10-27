@@ -21,11 +21,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/cache"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -54,21 +51,23 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// connection returns the connection of the server with the given account ID, name, kind and
-// in-search setting. A nil err gives it a mock server with no expectations, so any request to
-// it fails the test. An err leaves the server out, as [accounts.Connector.Register] does for a server it
-// could not build.
-func connection(t *testing.T, id int64, name, kind string, inSearch bool, err error) accounts.Connection {
+// connection returns the source of the server with the given account ID, name, kind and
+// in-search setting, as the connector lists it: waiting for its first call, or failing with err
+// and the status err gives it.
+func connection(t *testing.T, id int64, name, kind string, inSearch bool, err error) source.Connection {
 	t.Helper()
 
-	conn := accounts.Connection{
-		Server: nil, Err: err, Acct: accounts.Account{ID: id, Name: name, Kind: kind, InSearch: inSearch},
-	}
-	if err == nil {
-		conn.Server = sourcemocks.NewMockServer(t)
+	acct := accounts.Account{ID: id, Name: name, Kind: kind, InSearch: inSearch}
+	status := source.StatusUnchecked
+
+	if err != nil {
+		status = source.StatusOf(err)
 	}
 
-	return conn
+	return source.Connection{
+		Err: err, Key: acct.Key(), Name: name, Kind: kind, Status: status, InSearch: inSearch,
+		Sorts: media.AlbumSorts(),
+	}
 }
 
 // shown returns what the sidebar shows of each source, in order.
@@ -106,7 +105,7 @@ func TestConnectSources(t *testing.T) {
 	// tests lists the connections of each case and the sources connectSources should list.
 	tests := []struct {
 		// conns builds the connections to list.
-		conns func(t *testing.T) []accounts.Connection
+		conns func(t *testing.T) []source.Connection
 		// name names the case.
 		name string
 		// want is what the sidebar should show, in order.
@@ -116,22 +115,22 @@ func TestConnectSources(t *testing.T) {
 	}{
 		{
 			name:        "no servers lists the local files alone",
-			conns:       func(*testing.T) []accounts.Connection { return nil },
+			conns:       func(*testing.T) []source.Connection { return nil },
 			want:        []listed{localListed},
 			searchLocal: true,
 		},
 		{
 			name:        "local files out of search",
-			conns:       func(*testing.T) []accounts.Connection { return nil },
+			conns:       func(*testing.T) []source.Connection { return nil },
 			want:        []listed{localOut},
 			searchLocal: false,
 		},
 		{
 			name: "servers follow by name ignoring case",
-			conns: func(t *testing.T) []accounts.Connection {
+			conns: func(t *testing.T) []source.Connection {
 				t.Helper()
 
-				return []accounts.Connection{
+				return []source.Connection{
 					connection(t, 1, "zeta", "subsonic", true, nil),
 					connection(t, 2, "Alpha", "jellyfin", true, nil),
 					connection(t, 3, "parlor", "subsonic", true, nil),
@@ -149,10 +148,10 @@ func TestConnectSources(t *testing.T) {
 		},
 		{
 			name: "failed servers stay listed with their error",
-			conns: func(t *testing.T) []accounts.Connection {
+			conns: func(t *testing.T) []source.Connection {
 				t.Helper()
 
-				return []accounts.Connection{
+				return []source.Connection{
 					connection(t, 5, "den", "plex", false, signedOut),
 					connection(t, 6, "bar", "subsonic", false, nil),
 					connection(t, 7, "attic", "tape", true, unknown),
@@ -215,7 +214,7 @@ func TestConnectionsSources(t *testing.T) {
 	require.NoError(t, err)
 
 	conns := Connections{
-		Servers: []accounts.Connection{connection(t, 2, "Zed", accounts.KindSubsonic, true, errFake)},
+		Servers: []source.Connection{connection(t, 2, "Zed", accounts.KindSubsonic, true, errFake)},
 		YouTube: []youtube.Connection{{
 			Source: nil, Err: errFake,
 			Acct: accounts.Account{ID: 3, Name: "tube", Kind: accounts.KindYouTube, InSearch: true},
@@ -324,57 +323,4 @@ func TestLocalSource(t *testing.T) {
 	page, err := src.Browser.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
 	require.NoError(t, err, "the catalog reads the store it was given")
 	assert.Empty(t, page.Items)
-}
-
-// TestServerSource covers a connected server browsing through a cache in front of it, and
-// searching and fetching covers on it directly, and a server that could not be connected failing
-// every call with its connect error and fetching no covers. Both are in search as their account
-// says, offer every server's orders, and name the host of their address.
-func TestServerSource(t *testing.T) {
-	t.Parallel()
-
-	t.Run("connected", func(t *testing.T) {
-		t.Parallel()
-
-		conn := connection(t, 3, "parlor", "subsonic", true, nil)
-		conn.Acct.URL = "https://music.home.lan:4533/navidrome"
-		src := Server(&conn)
-
-		require.NoError(t, src.Err)
-		assert.Equal(t, "music.home.lan", src.Host)
-		assert.Equal(t, source.StatusUnchecked, src.Status)
-		assert.True(t, src.InSearch)
-		assert.IsType(t, &cache.Browser{}, src.Browser)
-		assert.Same(t, conn.Server, src.Searcher)
-		assert.Same(t, conn.Server, src.Art, "the server fetches its covers, past the cache")
-		assert.Equal(t, media.AlbumSorts(), src.Sorts)
-	})
-
-	t.Run("failed", func(t *testing.T) {
-		t.Parallel()
-
-		refused := fmt.Errorf("connect parlor: %w: %w", source.ErrSignIn, subsonic.ErrBadCredentials)
-		conn := connection(t, 3, "parlor", "subsonic", false, refused)
-		conn.Acct.URL = "http://192.168.1.10:4533"
-		src := Server(&conn)
-
-		require.ErrorIs(t, src.Err, refused)
-		assert.Equal(t, "192.168.1.10", src.Host)
-		assert.Equal(t, source.StatusSignIn, src.Status)
-		assert.False(t, src.InSearch)
-		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
-		assert.Equal(t, media.AlbumSorts(), src.Sorts)
-
-		page, err := src.Browser.Albums(t.Context(), media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
-		require.ErrorIs(t, err, refused)
-		assert.Empty(t, page.Items)
-
-		tracks, err := src.Browser.AlbumTracks(t.Context(), "al-1")
-		require.ErrorIs(t, err, refused)
-		assert.Empty(t, tracks)
-
-		results, err := src.Searcher.Search(t.Context(), "mezzanine", 5)
-		require.ErrorIs(t, err, refused)
-		assert.Equal(t, media.Results{}, results)
-	})
 }

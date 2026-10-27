@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // Change records a kind's part of a change to an account, such as a new address or a new
@@ -76,10 +77,10 @@ func (m *Manager) EditWith(
 //   - in: what the edit gives.
 //
 // Returns:
-//   - Connection: the source's new connection.
+//   - source.Connection: the source's new connection.
 //   - error: the secrets store failure, [ErrNoAccount], a name [CheckRename] refuses,
 //     [ErrUnknownKind], or the failure of [Revise] or of the rename.
-func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (Connection, error) {
+func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error) {
 	return m.EditServer(ctx, key, name, func(creds secrets.Store, acct *Account) (Account, error) {
 		kind, err := m.kind(acct.Kind)
 		if err != nil {
@@ -143,12 +144,12 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 //   - flow: the sign-in, whose prompts the user was shown. EditSignIn closes it.
 //
 // Returns:
-//   - Connection: the source's new connection.
+//   - source.Connection: the source's new connection.
 //   - error: the sign-in's failure, or the failure of [Manager.EditServer].
-func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (Connection, error) {
+func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error) {
 	found, ctx, cancel, err := approved(ctx, flow)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	defer cancel()
@@ -169,18 +170,18 @@ func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.
 //   - update: records the kind's part of the edit.
 //
 // Returns:
-//   - Connection: the server's new connection.
+//   - source.Connection: the server's new connection.
 //   - error: the secrets store failure, [ErrNoAccount], a name [CheckRename] refuses, or the
 //     failure of update or of the rename.
-func (m *Manager) EditServer(ctx context.Context, key, name string, update Change) (Connection, error) {
+func (m *Manager) EditServer(ctx context.Context, key, name string, update Change) (source.Connection, error) {
 	creds, err := m.OpenSecrets(ctx)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	edited, err := m.EditWith(ctx, key, name, creds, update)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	return m.Enlist(ctx, creds, &edited), nil
@@ -195,22 +196,22 @@ func (m *Manager) EditServer(ctx context.Context, key, name string, update Chang
 //   - update: stores the credentials for the account, and returns it as stored.
 //
 // Returns:
-//   - Connection: the server's new connection.
+//   - source.Connection: the server's new connection.
 //   - error: the secrets store failure, [ErrNoAccount], or the failure of update.
-func (m *Manager) Relink(ctx context.Context, key string, update Change) (Connection, error) {
+func (m *Manager) Relink(ctx context.Context, key string, update Change) (source.Connection, error) {
 	creds, err := m.OpenSecrets(ctx)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	relinked, err := update(creds, &acct)
 	if err != nil {
-		return Connection{}, err
+		return source.Connection{}, err
 	}
 
 	return m.Enlist(ctx, creds, &relinked), nil
@@ -239,9 +240,9 @@ func (m *Manager) Rename(ctx context.Context, key, name string) (Account, error)
 //   - name: the new name.
 //
 // Returns:
-//   - Connection: the server's new connection.
+//   - source.Connection: the server's new connection.
 //   - error: a name [CheckRename] refuses, or the rename's failure.
-func (m *Manager) RenameSource(ctx context.Context, key, name string) (Connection, error) {
+func (m *Manager) RenameSource(ctx context.Context, key, name string) (source.Connection, error) {
 	return m.EditServer(ctx, key, name, keep)
 }
 

@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -83,7 +84,7 @@ func (d *Dialog) add(choice int) tea.Cmd {
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		var (
-			conn accounts.Connection
+			conn source.Connection
 			err  error
 		)
 

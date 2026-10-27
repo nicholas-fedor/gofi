@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
 // testOutput is the audio output the tests of New hand the model.
@@ -146,10 +147,8 @@ func TestNewSources(t *testing.T) {
 	assert.NotNil(t, first.view.welcome)
 
 	_, opts := sessionOptions(t, zerolog.Nop())
-	opts.Connections.Servers = []accounts.Connection{{
-		Server: nil, Err: errFake,
-		Acct: accounts.Account{ID: 2, Kind: accounts.KindSubsonic, Name: "Zed", Server: "zed", InSearch: true},
-	}}
+	zed := accounts.Account{ID: 2, Kind: accounts.KindSubsonic, Name: "Zed", Server: "zed", InSearch: true}
+	opts.Connections.Servers = []source.Connection{designtest.Served(t, &zed, nil, errFake)}
 
 	m, err := New(t.Context(), nil, opts)
 	require.NoError(t, err)

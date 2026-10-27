@@ -8,8 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/cache"
 )
 
 // Accounts is a manager of Subsonic, Jellyfin and Plex servers that hands each call to the fake
@@ -45,10 +49,10 @@ func NewAccounts(t *testing.T) *Accounts {
 //   - flow: the sign-in.
 //
 // Returns:
-//   - accounts.Connection: the fake's connection.
+//   - source.Connection: the fake's connection.
 //   - signin.Result: what the fake found.
 //   - error: the fake's failure.
-func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error) {
 	switch kind {
 	case accounts.KindJellyfin:
 		return a.Jellyfin.Add(ctx, kind, flow)
@@ -120,9 +124,9 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 //   - in: the form.
 //
 // Returns:
-//   - accounts.Connection: the fake's connection.
+//   - source.Connection: the fake's connection.
 //   - error: the fake's failure.
-func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (accounts.Connection, error) {
+func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error) {
 	if ofKind(key, accounts.KindJellyfin) {
 		return a.Jellyfin.Edit(ctx, key, name, method, in)
 	}
@@ -139,9 +143,9 @@ func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signi
 //   - flow: the sign-in.
 //
 // Returns:
-//   - accounts.Connection: the fake's connection.
+//   - source.Connection: the fake's connection.
 //   - error: the fake's failure.
-func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (accounts.Connection, error) {
+func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error) {
 	return a.Jellyfin.EditSignIn(ctx, key, name, flow)
 }
 
@@ -153,9 +157,9 @@ func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin
 //   - name: the new name.
 //
 // Returns:
-//   - accounts.Connection: the fake's connection.
+//   - source.Connection: the fake's connection.
 //   - error: the fake's failure.
-func (a *Accounts) RenameSource(ctx context.Context, key, name string) (accounts.Connection, error) {
+func (a *Accounts) RenameSource(ctx context.Context, key, name string) (source.Connection, error) {
 	return a.Plex.RenameSource(ctx, key, name)
 }
 
@@ -167,9 +171,9 @@ func (a *Accounts) RenameSource(ctx context.Context, key, name string) (accounts
 //   - flow: the sign-in.
 //
 // Returns:
-//   - accounts.Connection: the fake's connection.
+//   - source.Connection: the fake's connection.
 //   - error: the fake's failure.
-func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
 	switch {
 	case ofKind(key, accounts.KindJellyfin):
 		return a.Jellyfin.SignInAgain(ctx, key, flow)
@@ -221,4 +225,49 @@ func (a *Accounts) TestEdit(ctx context.Context, key, method string, in *signin.
 //   - bool: whether the key starts with the kind.
 func ofKind(key, kind string) bool {
 	return strings.HasPrefix(key, kind+":")
+}
+
+// ServerConn returns the source a fake adds: a music server in search that lists nothing yet,
+// browsed through a cache as a server is.
+//
+// Parameters:
+//   - key: the source's key.
+//   - name: the source's name.
+//   - kind: the source's kind.
+//
+// Returns:
+//   - source.Connection: the source.
+func ServerConn(key, name, kind string) source.Connection {
+	conn := source.Connection{
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Warm: nil, Avail: nil,
+		Refresh: nil, Err: nil, Sorts: media.AlbumSorts(), Key: key, Name: name, Kind: kind, Host: "",
+		Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
+	}
+
+	return cache.Wrap(&conn, cache.DefaultTTL, cache.DefaultSize)
+}
+
+// Served returns the source the accounts manager lists for a music server account: server, or a
+// server that could not be built for err.
+//
+// Parameters:
+//   - t: the test.
+//   - acct: the account, whose fields are none.
+//   - server: the server, unused when err is set. It is asked for its playback source.
+//   - err: why the server could not be built, or nil.
+//
+// Returns:
+//   - source.Connection: the source.
+func Served(t *testing.T, acct *accounts.Account, server source.Server, err error) source.Connection {
+	t.Helper()
+
+	conn, _ := accounts.Serve(t.Context(), acct, nil, func(map[string]secrets.Secret) (source.Server, error) {
+		if err != nil {
+			return nil, err
+		}
+
+		return server, nil
+	})
+
+	return conn
 }

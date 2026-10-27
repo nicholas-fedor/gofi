@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
@@ -100,7 +99,7 @@ func boardLineup(server *designtest.TestedServer) []source.Connection {
 			Kind: accounts.KindSubsonic, Status: source.StatusConnected, InSearch: true,
 		},
 		{
-			Browser: roster.Unreachable{Err: nil}, Searcher: roster.Unreachable{Err: nil},
+			Browser: source.Unreachable{Err: nil}, Searcher: source.Unreachable{Err: nil},
 			Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound), Key: designtest.PlexKey,
 			Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn, InSearch: false,
 		},

@@ -37,7 +37,7 @@ func TestJellyfin(t *testing.T) {
 
 	conn, _, err := adder.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
-	assert.Equal(t, accounts.KindJellyfin, conn.Acct.Kind)
+	assert.Equal(t, accounts.KindJellyfin, conn.Kind)
 
 	flow, err = adder.BeginAgain(ctx, "jellyfin:5", jellyfin.MethodPassword, password)
 	require.NoError(t, err)

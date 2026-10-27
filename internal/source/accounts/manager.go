@@ -149,8 +149,8 @@ func (m *Manager) DB() *store.Store {
 //   - acct: the account.
 //
 // Returns:
-//   - Connection: the account's connection, which carries why its server could not be built.
-func (m *Manager) Enlist(ctx context.Context, creds secrets.Store, acct *Account) Connection {
+//   - source.Connection: the account's connection, which carries why its server could not be built.
+func (m *Manager) Enlist(ctx context.Context, creds secrets.Store, acct *Account) source.Connection {
 	return m.connector.Enlist(ctx, creds, acct, m.registry, m.http)
 }
 

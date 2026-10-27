@@ -107,8 +107,7 @@ func TestRelinkedServer(t *testing.T) {
 	rig, _, _ := signInRig(t)
 	require.True(t, rig.model.lineup.activate(designtest.PlexKey))
 
-	conn := designtest.PlexConn()
-	conn.Acct.ID, conn.Err = 4, errFake
+	conn := designtest.Served(t, &accounts.Account{ID: 4, Name: "Plex", Kind: accounts.KindPlex}, nil, errFake)
 
 	_, cmd := rig.model.Update(signin.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: true})
 	assert.NotNil(t, cmd, "the active source is listed again")
@@ -132,10 +131,9 @@ func TestAddedServerTested(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	conn := designtest.JellyfinConn()
-	conn.Acct.ID, conn.Err = 8, errFake
+	conn := designtest.Served(t, &accounts.Account{ID: 8, Name: "Jellyfin", Kind: accounts.KindJellyfin}, nil, errFake)
 
 	_, cmd := rig.model.Update(signin.ServerAddedMsg{Err: nil, Conn: conn, Owner: nil, Albums: signin.NoCount, Gen: 0, Relinked: false})
 	assert.NotNil(t, cmd)
-	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, conn.Acct.Key()).Mark)
+	assert.Equal(t, style.GlyphLoading, cardBadge(t, rig.model.view.sources, conn.Key).Mark)
 }

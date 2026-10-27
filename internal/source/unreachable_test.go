@@ -1,0 +1,42 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package source
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+)
+
+// TestUnreachable covers every listing and search of a server that could not be connected
+// failing with the reason, and finding nothing.
+func TestUnreachable(t *testing.T) {
+	t.Parallel()
+
+	down, ctx := Unreachable{Err: errors.New("refused")}, t.Context()
+
+	albums, err := down.Albums(ctx, media.AlbumQuery{Artist: "", Offset: 0, Limit: 10})
+	require.ErrorIs(t, err, down.Err)
+	assert.Empty(t, albums.Items)
+
+	tracks, err := down.AlbumTracks(ctx, "al-1")
+	require.ErrorIs(t, err, down.Err)
+	assert.Empty(t, tracks)
+
+	lists, err := down.Playlists(ctx, media.ListQuery{Offset: 0, Limit: 10})
+	require.ErrorIs(t, err, down.Err)
+	assert.Empty(t, lists.Items)
+
+	tracks, err = down.PlaylistTracks(ctx, "pl-1")
+	require.ErrorIs(t, err, down.Err)
+	assert.Empty(t, tracks)
+
+	results, err := down.Search(ctx, "mezzanine", 5)
+	require.ErrorIs(t, err, down.Err)
+	assert.Equal(t, media.Results{}, results)
+}

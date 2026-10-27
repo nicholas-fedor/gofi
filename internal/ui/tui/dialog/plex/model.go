@@ -11,7 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -31,12 +31,12 @@ type Accounts interface {
 	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
 	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
 	// registers its player.
-	Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error)
+	Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)
 	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
 	// source with key.
-	SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error)
+	SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
 	// RenameSource gives the server with key a new name.
-	RenameSource(ctx context.Context, key, name string) (accounts.Connection, error)
+	RenameSource(ctx context.Context, key, name string) (source.Connection, error)
 }
 
 // Deps is what the dialogs call outside themselves.

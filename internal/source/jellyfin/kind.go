@@ -147,35 +147,31 @@ func (Kind) Check(
 	}, nil
 }
 
-// Connect builds a Jellyfin server from an account's token and details, without contacting it.
-// The server sends the formats gofi decodes itself as they are, and with ffmpeg installed also
-// the ones ffmpeg decodes, and transcodes the rest to MP3.
+// Connect builds a Jellyfin server from an account's token and details, without contacting it,
+// as [accounts.Serve] lists it. The server sends the formats gofi decodes itself as they are, and
+// with ffmpeg installed also the ones ffmpeg decodes, and transcodes the rest to MP3.
 //
 // Parameters:
+//   - ctx: bounds the credential reads.
 //   - acct: the account.
-//   - stored: the stored credential fields.
-//   - _: the secrets store, which a Jellyfin server does not need.
+//   - creds: the secrets store with the token.
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Server: the server.
-//   - error: [accounts.ErrMissingDetails], or a bad URL.
-//
-//nolint:ireturn // A kind builds the source.Server contract.
+//   - source.Connection: the server's source, failing with [accounts.ErrMissingDetails], a bad
+//     URL or a token the store does not hold when it could not be built.
+//   - source.Player: the server's player.
 func (k Kind) Connect(
-	acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store, client *http.Client,
-) (source.Server, error) {
+	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
+) (source.Connection, source.Player) {
 	containers := streamContainers
 	if k.FFmpeg {
 		containers = ffmpegContainers
 	}
 
-	server, err := newServer(acct, stored, client, containers)
-	if err != nil {
-		return nil, err
-	}
-
-	return server, nil
+	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
+		return newServer(acct, stored, client, containers)
+	})
 }
 
 // Close drops the code, which the server forgets on its own.

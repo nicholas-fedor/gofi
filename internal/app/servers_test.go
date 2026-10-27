@@ -102,7 +102,7 @@ func TestServers(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, conns, 3)
 
-	assert.Equal(t, []string{"attic", "den", "home"}, []string{conns[0].Acct.Name, conns[1].Acct.Name, conns[2].Acct.Name})
+	assert.Equal(t, []string{"attic", "den", "home"}, []string{conns[0].Name, conns[1].Name, conns[2].Name})
 	require.NoError(t, conns[0].Err)
 	require.ErrorIs(t, conns[1].Err, accounts.ErrMissingDetails, "den has no user ID")
 	require.NoError(t, conns[2].Err)

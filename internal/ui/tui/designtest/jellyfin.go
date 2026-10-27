@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
@@ -23,7 +24,7 @@ type Jellyfin struct {
 	// Calls records each call, as its name, then the key or user, then the password.
 	Calls []string
 	// Conn is what the adds and edits return.
-	Conn accounts.Connection
+	Conn source.Connection
 	// mu guards Calls.
 	mu sync.Mutex
 	// Hold makes the waits for approval last until their context ends.
@@ -47,8 +48,6 @@ const (
 	BoardQuickCode = "482193"
 	// BoardJellyfinURL is the address the Quick Connect board shows.
 	BoardJellyfinURL = "https://jellyfin.home.lan"
-	// jellyfinID is the account number of the Jellyfin server the fakes add.
-	jellyfinID = 5
 )
 
 // NewJellyfin returns a manager of Jellyfin servers that answers from memory.
@@ -67,15 +66,9 @@ func NewJellyfin(t *testing.T) *Jellyfin {
 // JellyfinConn returns the connection of the Jellyfin server the fakes add.
 //
 // Returns:
-//   - accounts.Connection: the connection.
-func JellyfinConn() accounts.Connection {
-	var conn accounts.Connection
-
-	conn.Acct.ID, conn.Acct.Kind = jellyfinID, accounts.KindJellyfin
-	conn.Acct.Name, conn.Acct.Server = "Jellyfin", "jellyfin"
-	conn.Acct.InSearch = true
-
-	return conn
+//   - source.Connection: the connection.
+func JellyfinConn() source.Connection {
+	return ServerConn(accounts.KindJellyfin+":5", "Jellyfin", accounts.KindJellyfin)
 }
 
 // Add records the call and finishes the sign-in, then returns Conn, or Err.
@@ -85,10 +78,10 @@ func JellyfinConn() accounts.Connection {
 //   - flow: the sign-in.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - signin.Result: an empty result.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) Add(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+func (f *Jellyfin) Add(ctx context.Context, _ string, flow signin.Flow) (source.Connection, signin.Result, error) {
 	conn, err := f.finish(ctx, "add", flow)
 
 	return conn, signin.Result{}, err
@@ -147,9 +140,9 @@ func (f *Jellyfin) BeginAgain(_ context.Context, key, method string, in *signin.
 //   - in: the address, or the address, the user and the password.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: Err.
-func (f *Jellyfin) Edit(_ context.Context, key, name, _ string, in *signin.Inputs) (accounts.Connection, error) {
+func (f *Jellyfin) Edit(_ context.Context, key, name, _ string, in *signin.Inputs) (source.Connection, error) {
 	if in.HasSecret() {
 		f.record("edit-password " + key + " " + in.Text[signin.FieldUser] + " " +
 			in.Secrets[signin.FieldPassword].Reveal())
@@ -168,9 +161,9 @@ func (f *Jellyfin) Edit(_ context.Context, key, name, _ string, in *signin.Input
 //   - flow: the sign-in.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) EditSignIn(ctx context.Context, key, _ string, flow signin.Flow) (accounts.Connection, error) {
+func (f *Jellyfin) EditSignIn(ctx context.Context, key, _ string, flow signin.Flow) (source.Connection, error) {
 	return f.finish(ctx, "edit-quick "+key, flow)
 }
 
@@ -182,9 +175,9 @@ func (f *Jellyfin) EditSignIn(ctx context.Context, key, _ string, flow signin.Fl
 //   - flow: the sign-in.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+func (f *Jellyfin) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
 	return f.finish(ctx, "relink "+key, flow)
 }
 
@@ -197,14 +190,14 @@ func (f *Jellyfin) SignInAgain(ctx context.Context, key string, flow signin.Flow
 //   - flow: the sign-in.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - source.Connection: Conn.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) finish(ctx context.Context, call string, flow signin.Flow) (accounts.Connection, error) {
+func (f *Jellyfin) finish(ctx context.Context, call string, flow signin.Flow) (source.Connection, error) {
 	f.record(call)
 
 	_, err := signin.Finish(ctx, flow)
 	if err != nil {
-		return accounts.Connection{}, err //nolint:wrapcheck // A held wait ends as its context does.
+		return source.Connection{}, err //nolint:wrapcheck // A held wait ends as its context does.
 	}
 
 	return f.Conn, f.Err
