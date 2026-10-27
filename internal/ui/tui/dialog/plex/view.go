@@ -7,7 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -25,10 +25,10 @@ const choicesRow = 4
 // Returns:
 //   - []int: the rows, counted from the top border.
 func (d *Dialog) Gaps() []int {
-	status, above := signin.CodeStatusRow, signin.CodeRow+signin.CodeRows
+	status, above := signindialog.CodeStatusRow, signindialog.CodeRow+signindialog.CodeRows
 
 	if d.phase == phaseChoosing {
-		status = max(signin.CodeStatusRow, choicesRow+len(d.choices)+1)
+		status = max(signindialog.CodeStatusRow, choicesRow+len(d.choices)+1)
 		above = choicesRow + len(d.choices)
 	}
 
@@ -57,7 +57,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 		return
 	}
 
-	box := dialog.DrawBox(cv, area, title, signin.CodeWidth, signin.CodeHeight, pal)
+	box := dialog.DrawBox(cv, area, title, signindialog.CodeWidth, signindialog.CodeHeight, pal)
 	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 	text := pal.Style(theme.Text, theme.Surface, false)
 
@@ -65,13 +65,13 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	link.Underline = true
 
-	at := col + cv.Text(col, box.Row+form.Top, signin.OpenCopy, text, width)
+	at := col + cv.Text(col, box.Row+form.Top, signindialog.OpenCopy, text, width)
 
 	at += cv.Text(at, box.Row+form.Top, linkCopy, link, -1)
-	cv.Text(at, box.Row+form.Top, signin.EnterCopy, text, max(col+width-at, 0))
+	cv.Text(at, box.Row+form.Top, signindialog.EnterCopy, text, max(col+width-at, 0))
 
-	if d.link != nil && d.phase != phaseFailed {
-		signin.DrawCode(cv, &box, box.Row+signin.CodeRow, d.link.Code(), pal)
+	if d.code != "" && d.phase != phaseFailed {
+		signindialog.DrawCode(cv, &box, box.Row+signindialog.CodeRow, d.code, pal)
 	}
 
 	status := d.status
@@ -79,14 +79,14 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 		status = d.waitingStatus()
 	}
 
-	form.DrawStatus(cv, col, box.Row+signin.CodeStatusRow, width, &status, pal)
+	form.DrawStatus(cv, col, box.Row+signindialog.CodeStatusRow, width, &status, pal)
 
 	buttons := layout.Rect{
-		Col: col, Row: box.Row + signin.CodeStatusRow + form.StatusToButtons, Width: width, Height: 1,
+		Col: col, Row: box.Row + signindialog.CodeStatusRow + form.StatusToButtons, Width: width, Height: 1,
 	}
 	form.DrawButtonRow(cv, &buttons,
 		[]form.Button{{
-			Tag: dialog.ControlZone{Index: copyControl}, Label: signin.CopyLinkCopy, Kind: form.ButtonSecondary,
+			Tag: dialog.ControlZone{Index: copyControl}, Label: signindialog.CopyLinkCopy, Kind: form.ButtonSecondary,
 			Focused: d.focus.At == copyControl,
 		}},
 		[]form.Button{{
@@ -103,8 +103,10 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *Dialog) drawChoices(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	statusRow := max(signin.CodeStatusRow, choicesRow+len(d.choices)+1)
-	box := dialog.DrawBox(cv, area, title, signin.CodeWidth, statusRow+form.StatusToButtons+form.ButtonsToBottom+1, pal)
+	statusRow := max(signindialog.CodeStatusRow, choicesRow+len(d.choices)+1)
+	box := dialog.DrawBox(
+		cv, area, title, signindialog.CodeWidth, statusRow+form.StatusToButtons+form.ButtonsToBottom+1, pal,
+	)
 	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 
 	cv.Text(col, box.Row+form.Top, chooseServerCopy, pal.Style(theme.Text, theme.Surface, false), width)
@@ -123,7 +125,7 @@ func (d *Dialog) drawChoices(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 		cv.Text(col, row, mark, pal.Style(theme.Accent, theme.Surface, false), 1)
 
 		name := width - style.BorderCells
-		cv.Text(col+style.BorderCells, row, canvas.Fit(d.choices[i].Name, name), paint, name)
+		cv.Text(col+style.BorderCells, row, canvas.Fit(d.choices[i], name), paint, name)
 		cv.Mark(col, row, width, 1, dialog.ControlZone{Index: i})
 	}
 
@@ -137,7 +139,7 @@ func (d *Dialog) drawChoices(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 				Focused: d.focus.At == len(d.choices),
 			},
 			{
-				Tag: dialog.ControlZone{Index: len(d.choices) + 1}, Label: signin.AddSourceCopy,
+				Tag: dialog.ControlZone{Index: len(d.choices) + 1}, Label: signindialog.AddSourceCopy,
 				Kind: form.ButtonPrimary, Focused: d.focus.At == len(d.choices)+1,
 			},
 		}, pal)
@@ -150,11 +152,12 @@ func (d *Dialog) drawChoices(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 //   - form.Status: the status line, such as "Waiting for approval · expires in 14:32".
 func (d *Dialog) waitingStatus() form.Status {
 	if d.expires.IsZero() {
-		return form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}
+		return form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}
 	}
 
 	return form.Status{
-		Text: signin.WaitingCopy + style.Separator + signin.ExpiresCopy + format.Countdown(d.expires.Sub(d.deps.Now())),
+		Text: signindialog.WaitingCopy + style.Separator + signindialog.ExpiresCopy +
+			format.Countdown(d.expires.Sub(d.deps.Now())),
 		Tone: form.ToneBusy,
 	}
 }

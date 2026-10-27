@@ -4,14 +4,11 @@
 package app
 
 import (
-	"cmp"
-
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
@@ -48,7 +45,6 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
 		SignIn: keep.accounts,
-		Plex:   plex.NewManager(keep.accounts, cmp.Or(over.PlexTV, plex.DefaultTV)),
 		YouTube: youtube.NewManager(keep.accounts, &youtube.ManagerOptions{
 			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.links, Poll: 0,
 			Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},

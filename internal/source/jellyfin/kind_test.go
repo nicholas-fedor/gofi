@@ -186,14 +186,14 @@ func TestKindCheck(t *testing.T) {
 	stored, err := accounts.Credentials(ctx, creds, &added)
 	require.NoError(t, err)
 
-	found, err := Kind{Poll: testPoll}.Check(ctx, &added, stored, httpx.NewClient())
+	found, err := Kind{Poll: testPoll}.Check(ctx, &added, stored, nil, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
 	assert.Equal(t, added.Extra, found.Extra)
 
 	revoked := map[string]secrets.Secret{FieldToken: secrets.New("revoked")}
 
-	_, err = Kind{Poll: testPoll}.Check(ctx, &added, revoked, httpx.NewClient())
+	_, err = Kind{Poll: testPoll}.Check(ctx, &added, revoked, nil, httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadCredentials)
 }
 

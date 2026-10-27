@@ -98,6 +98,7 @@ func (Kind) Begin(
 //   - ctx: bounds the login.
 //   - acct: the account.
 //   - stored: the stored credential fields.
+//   - _: the secrets store, since the stored credentials need no renewal.
 //   - client: sends the login.
 //
 // Returns:
@@ -105,7 +106,8 @@ func (Kind) Begin(
 //   - error: [ErrNoCredentials], [ErrKeyHasNoUser] for an API key with a user, or a [LogIn]
 //     failure such as [ErrBadCredentials].
 func (Kind) Check(
-	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client,
+	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store,
+	client *http.Client,
 ) (signin.Result, error) {
 	auth, err := AuthFromFields(acct.User, stored)
 	if err != nil {

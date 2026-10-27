@@ -113,6 +113,7 @@ func (k Kind) Begin(
 //   - ctx: bounds the call.
 //   - acct: the account.
 //   - stored: the stored credential fields.
+//   - _: the secrets store, since the stored credentials need no renewal.
 //   - client: sends the call.
 //
 // Returns:
@@ -120,7 +121,8 @@ func (k Kind) Begin(
 //   - error: [accounts.ErrMissingDetails], a bad URL, or the call failure, such as
 //     [ErrBadCredentials] for a token the server refuses.
 func (Kind) Check(
-	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client,
+	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store,
+	client *http.Client,
 ) (signin.Result, error) {
 	server, err := newServer(acct, stored, client, streamContainers)
 	if err != nil {
@@ -175,7 +177,7 @@ func (q *quickConnect) Next(ctx context.Context) (signin.Step, error) {
 
 		q.started = started
 
-		return signin.Prompt{Code: started.Code()}, nil
+		return signin.Prompt{Code: started.Code(), URL: "", Expires: 0}, nil
 	default:
 		login, err := q.started.Wait(ctx, q.poll)
 		if err != nil {

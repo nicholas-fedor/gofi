@@ -244,7 +244,7 @@ func (j *jellyfinFlow) Next(ctx context.Context) (signin.Step, error) {
 	if j.quick && !j.prompted {
 		j.prompted = true
 
-		return signin.Prompt{Code: BoardQuickCode}, nil
+		return signin.Prompt{Code: BoardQuickCode, URL: "", Expires: 0}, nil
 	}
 
 	if j.quick && j.fake.Hold {

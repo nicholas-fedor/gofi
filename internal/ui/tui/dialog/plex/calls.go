@@ -4,70 +4,103 @@
 package plex
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Open asks plex.tv for a code, as the dialog opens.
+// Open asks plex.tv for a code, as the dialog opens: it starts a sign-in to a new server, or to
+// the source the dialog links again, and takes its first step.
 //
 // Returns:
 //   - tea.Cmd: the call, which delivers a startedMsg.
 func (d *Dialog) Open() tea.Cmd {
-	linker, gen := d.deps.Linker, d.gen
+	accts, gen, relink := d.deps.Accounts, d.gen, d.relink
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		link, err := linker.StartPlex(ctx)
+		in := &signin.Inputs{Text: nil, Secrets: nil}
 
-		return startedMsg{err: err, link: link, owner: d, gen: gen}
+		var (
+			flow signin.Flow
+			err  error
+		)
+
+		if relink != "" {
+			flow, err = accts.BeginAgain(ctx, relink, plex.MethodCode, in)
+		} else {
+			flow, err = accts.Begin(ctx, accounts.KindPlex, plex.MethodCode, in)
+		}
+
+		if err != nil {
+			return startedMsg{err: err, flow: nil, prompt: signin.Prompt{}, owner: d, gen: gen}
+		}
+
+		step, err := flow.Next(ctx)
+		prompt, ok := step.(signin.Prompt)
+
+		if err != nil || !ok {
+			_ = flow.Close()
+
+			return startedMsg{err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, prompt: prompt, owner: d, gen: gen}
+		}
+
+		return startedMsg{err: nil, flow: flow, prompt: prompt, owner: d, gen: gen}
 	})
 }
 
-// add adds the chosen server, or links the source again, under the context of the work that
-// follows an approval, which a cancel no longer stops.
+// add records the server chosen and adds it, or links the source again with it. The accounts
+// manager keeps the server once it is reached, even when the dialog closes.
 //
 // Parameters:
-//   - server: the chosen server, or nil to link the source again.
+//   - choice: the server's place among the choices.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers a [signin.ServerAddedMsg].
-func (d *Dialog) add(server *plex.Resource) tea.Cmd {
+//   - tea.Cmd: the add, which delivers a [signindialog.ServerAddedMsg], or nil when the choice
+//     was refused.
+func (d *Dialog) add(choice int) tea.Cmd {
+	err := d.pick(choice)
+	if err != nil {
+		d.fail(err)
+
+		return nil
+	}
+
 	d.phase, d.gen = phaseAdding, d.gen+1
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	linker, link, gen, relink := d.deps.Linker, d.link, d.gen, d.relink
+	accts, flow, gen, relink := d.deps.Accounts, d.flow, d.gen, d.relink
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		ctx, cancel := accounts.Finishing(ctx)
-		defer cancel()
-
 		var (
 			conn accounts.Connection
 			err  error
 		)
 
 		if relink != "" {
-			conn, err = linker.RelinkPlex(ctx, relink, link)
+			conn, err = accts.SignInAgain(ctx, relink, flow)
 		} else {
-			conn, err = linker.AddPlex(ctx, link, server)
+			conn, _, err = accts.Add(ctx, accounts.KindPlex, flow)
 		}
 
-		return signin.ServerAddedMsg{
-			Err: err, Conn: conn, Owner: d, Albums: signin.NoCount, Gen: gen, Relinked: relink != "",
+		return signindialog.ServerAddedMsg{
+			Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: relink != "",
 		}
 	})
 }
 
-// approved takes in the servers of the approved account: the source is linked again, the only
-// server is added, and several are listed to choose from.
+// approved takes in the servers of the approved account: the only one offered, which is the
+// source's own when the dialog links it again, is added, and several are listed to choose from.
 //
 // Parameters:
 //   - msg: the outcome of the wait.
@@ -78,25 +111,27 @@ func (d *Dialog) approved(msg *approvedMsg) tea.Cmd {
 	d.stopWait()
 
 	switch {
+	case errors.Is(msg.err, plex.ErrNoServer):
+		d.phase, d.status = phaseFailed, form.Status{Text: noServerCopy, Tone: form.ToneFailed}
+
+		return nil
 	case msg.err != nil:
 		d.fail(msg.err)
 
 		return nil
-	case d.relink != "":
-		return d.add(nil)
-	case len(msg.choices) == 0:
-		d.phase, d.status = phaseFailed, form.Status{Text: noServerCopy, Tone: form.ToneFailed}
-
-		return nil
-	case len(msg.choices) == 1:
-		return d.add(&msg.choices[0])
-	default:
-		d.phase, d.choices, d.choice = phaseChoosing, msg.choices, 0
-		d.focus = form.Focus{At: 0, Count: len(msg.choices) + choiceButtons}
-		d.status = form.Status{Text: "", Tone: form.ToneNone}
-
-		return nil
 	}
+
+	d.pick = msg.choose.Pick
+
+	if len(msg.choose.Options) == 1 {
+		return d.add(0)
+	}
+
+	d.phase, d.choices, d.choice = phaseChoosing, msg.choose.Options, 0
+	d.focus = form.Focus{At: 0, Count: len(msg.choose.Options) + choiceButtons}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
+
+	return nil
 }
 
 // nextTick waits a second before the countdown moves on.
@@ -126,17 +161,22 @@ func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 
 	ctx, cancel := context.WithCancel(d.deps.Parent)
 
-	d.link, d.cancel, d.phase = msg.link, cancel, phaseWaiting
-	if left := msg.link.ExpiresIn(); left > 0 {
-		d.expires = d.deps.Now().Add(left)
+	d.flow, d.code, d.cancel, d.phase = msg.flow, msg.prompt.Code, cancel, phaseWaiting
+	if msg.prompt.Expires > 0 {
+		d.expires = d.deps.Now().Add(msg.prompt.Expires)
 	}
 
-	linker, link, gen := d.deps.Linker, msg.link, d.gen
+	flow, gen := msg.flow, d.gen
 
 	return tea.Batch(func() tea.Msg {
-		choices, err := linker.WaitPlex(ctx, link)
+		step, err := flow.Next(ctx)
+		choose, ok := step.(signin.Choose)
 
-		return approvedMsg{err: err, owner: d, choices: choices, gen: gen}
+		if err == nil && !ok {
+			err = signin.ErrNeedsUser
+		}
+
+		return approvedMsg{err: err, owner: d, choose: choose, gen: gen}
 	}, d.nextTick())
 }
 
@@ -172,7 +212,7 @@ func (d *Dialog) tick() tea.Cmd {
 // did not change closes the dialog at once.
 //
 // Returns:
-//   - tea.Cmd: the save, which delivers a [signin.SourceEditedMsg], or nil.
+//   - tea.Cmd: the save, which delivers a [signindialog.SourceEditedMsg], or nil.
 //   - bool: whether the dialog closed.
 func (d *EditDialog) save() (tea.Cmd, bool) {
 	name := strings.TrimSpace(d.name.Text())
@@ -192,11 +232,11 @@ func (d *EditDialog) save() (tea.Cmd, bool) {
 	d.saving, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	editor, gen, key := d.deps.Editor, d.gen, d.source
+	accts, gen, key := d.deps.Accounts, d.gen, d.source
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, err := editor.RenameSource(ctx, key, name)
+		conn, err := accts.RenameSource(ctx, key, name)
 
-		return signin.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
+		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 	}), false
 }

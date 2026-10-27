@@ -140,8 +140,8 @@ func (_c *MockKind_Begin_Call) RunAndReturn(run func(ctx context.Context, method
 }
 
 // Check provides a mock function for the type MockKind
-func (_mock *MockKind) Check(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client) (signin.Result, error) {
-	ret := _mock.Called(ctx, acct, stored, client)
+func (_mock *MockKind) Check(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client) (signin.Result, error) {
+	ret := _mock.Called(ctx, acct, stored, creds, client)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Check")
@@ -149,16 +149,16 @@ func (_mock *MockKind) Check(ctx context.Context, acct *accounts.Account, stored
 
 	var r0 signin.Result
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, map[string]secrets.Secret, *http.Client) (signin.Result, error)); ok {
-		return returnFunc(ctx, acct, stored, client)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, map[string]secrets.Secret, secrets.Store, *http.Client) (signin.Result, error)); ok {
+		return returnFunc(ctx, acct, stored, creds, client)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, map[string]secrets.Secret, *http.Client) signin.Result); ok {
-		r0 = returnFunc(ctx, acct, stored, client)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, map[string]secrets.Secret, secrets.Store, *http.Client) signin.Result); ok {
+		r0 = returnFunc(ctx, acct, stored, creds, client)
 	} else {
 		r0 = ret.Get(0).(signin.Result)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *accounts.Account, map[string]secrets.Secret, *http.Client) error); ok {
-		r1 = returnFunc(ctx, acct, stored, client)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *accounts.Account, map[string]secrets.Secret, secrets.Store, *http.Client) error); ok {
+		r1 = returnFunc(ctx, acct, stored, creds, client)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -174,12 +174,13 @@ type MockKind_Check_Call struct {
 //   - ctx context.Context
 //   - acct *accounts.Account
 //   - stored map[string]secrets.Secret
+//   - creds secrets.Store
 //   - client *http.Client
-func (_e *MockKind_Expecter) Check(ctx any, acct any, stored any, client any) *MockKind_Check_Call {
-	return &MockKind_Check_Call{Call: _e.mock.On("Check", ctx, acct, stored, client)}
+func (_e *MockKind_Expecter) Check(ctx any, acct any, stored any, creds any, client any) *MockKind_Check_Call {
+	return &MockKind_Check_Call{Call: _e.mock.On("Check", ctx, acct, stored, creds, client)}
 }
 
-func (_c *MockKind_Check_Call) Run(run func(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client)) *MockKind_Check_Call {
+func (_c *MockKind_Check_Call) Run(run func(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client)) *MockKind_Check_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -193,15 +194,20 @@ func (_c *MockKind_Check_Call) Run(run func(ctx context.Context, acct *accounts.
 		if args[2] != nil {
 			arg2 = args[2].(map[string]secrets.Secret)
 		}
-		var arg3 *http.Client
+		var arg3 secrets.Store
 		if args[3] != nil {
-			arg3 = args[3].(*http.Client)
+			arg3 = args[3].(secrets.Store)
+		}
+		var arg4 *http.Client
+		if args[4] != nil {
+			arg4 = args[4].(*http.Client)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
+			arg4,
 		)
 	})
 	return _c
@@ -212,7 +218,7 @@ func (_c *MockKind_Check_Call) Return(result signin.Result, err error) *MockKind
 	return _c
 }
 
-func (_c *MockKind_Check_Call) RunAndReturn(run func(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client) (signin.Result, error)) *MockKind_Check_Call {
+func (_c *MockKind_Check_Call) RunAndReturn(run func(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client) (signin.Result, error)) *MockKind_Check_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -24,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -159,8 +158,6 @@ type Options struct {
 	// SignIn signs in to the sources the add, sign-in and Edit dialogs ask for, adds them, signs
 	// in to them again and edits them.
 	SignIn signInAccounts
-	// Plex links, links again and renames the Plex servers the flows ask for.
-	Plex plexServers
 	// YouTube adds, signs in to again and edits the YouTube sources the dialogs ask for.
 	YouTube roster.YouTubeManager
 	// SoundCloud adds, signs in to again and renames the SoundCloud sources the dialogs ask for.
@@ -211,7 +208,6 @@ var (
 	_ ThemeKeeper         = theme.Keeper{}
 	_ ScrobbleLinker      = (*scrobble.Linker)(nil)
 	_ signInAccounts      = (*accounts.Manager)(nil)
-	_ plexServers         = (*plex.Manager)(nil)
 )
 
 // New returns the root model of the TUI: it reads the ui settings, the themes the user imported
@@ -260,7 +256,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 
 	cfg := &modelOptions{
 		Log: opts.Log, Radio: opts.Radio, Admin: newSourcesAdmin(opts),
-		SignIn: opts.SignIn, Plex: opts.Plex, YouTube: nil,
+		SignIn: opts.SignIn, YouTube: nil,
 		SoundCloud: nil,
 		Secrets:    opts.Secrets, ThemeFiles: opts.ThemeFiles, Setup: opts.Library, Covers: opts.Covers,
 		FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,

@@ -4,7 +4,7 @@
 package plex
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -12,10 +12,12 @@ import (
 type startedMsg struct {
 	// err is the failure, or nil.
 	err error
-	// link is the sign-in.
-	link *plex.Link
+	// flow is the sign-in, past its code, or nil.
+	flow signin.Flow
 	// owner is the dialog that asked.
 	owner any
+	// prompt is the code and how long it stays valid.
+	prompt signin.Prompt
 	// gen is the call's number.
 	gen uint64
 }
@@ -26,8 +28,8 @@ type approvedMsg struct {
 	err error
 	// owner is the dialog that asked.
 	owner any
-	// choices are the servers to choose from.
-	choices []plex.Resource
+	// choose offers the servers to choose from.
+	choose signin.Choose
 	// gen is the call's number.
 	gen uint64
 }

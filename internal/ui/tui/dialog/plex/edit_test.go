@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -29,10 +29,10 @@ import (
 //
 // Returns:
 //   - *EditDialog: the dialog.
-func plexEdit(t *testing.T, editor Editor) *EditDialog {
+func plexEdit(t *testing.T, editor Accounts) *EditDialog {
 	t.Helper()
 
-	return NewEdit(deps(t, nil, editor, designtest.Now), &signin.Source{Key: boardPlexKey, Name: "Plex", URL: "", User: ""})
+	return NewEdit(deps(t, editor, designtest.Now), &signindialog.Source{Key: boardPlexKey, Name: "Plex", URL: "", User: ""})
 }
 
 // TestPlexEditSave covers Save: an unchanged name closes the dialog at once, an empty one is
@@ -40,7 +40,7 @@ func plexEdit(t *testing.T, editor Editor) *EditDialog {
 func TestPlexEditSave(t *testing.T) {
 	t.Parallel()
 
-	editor := mocks.NewMockEditor(t)
+	editor := mocks.NewMockAccounts(t)
 	d := plexEdit(t, editor)
 
 	cmd, closed := d.Click(editSaveControl)
@@ -82,7 +82,7 @@ func TestPlexEditLinkAgain(t *testing.T) {
 	cmd, closed := d.Click(editLinkControl)
 	assert.True(t, closed)
 	require.NotNil(t, cmd)
-	assert.Equal(t, signin.AgainMsg{Key: boardPlexKey}, cmd())
+	assert.Equal(t, signindialog.AgainMsg{Key: boardPlexKey}, cmd())
 
 	_, closed = d.Click(editCancelControl)
 	assert.True(t, closed)

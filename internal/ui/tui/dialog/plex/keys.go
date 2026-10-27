@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -50,11 +50,11 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 		case d.focus.At < len(d.choices):
 			d.choice = d.focus.At
 
-			return d.add(&d.choices[d.choice]), false
+			return d.add(d.choice), false
 		case d.focus.At == len(d.choices):
 			return nil, true
 		default:
-			return d.add(&d.choices[d.choice]), false
+			return d.add(d.choice), false
 		}
 	}
 
@@ -117,7 +117,7 @@ func (d *EditDialog) Paste(text string) tea.Cmd {
 // the dialog and asks for the Link Plex dialog of the server, and Cancel closes the dialog.
 //
 // Returns:
-//   - tea.Cmd: the save, the command delivering a [signin.AgainMsg], or nil.
+//   - tea.Cmd: the save, the command delivering a [signindialog.AgainMsg], or nil.
 //   - bool: whether the dialog closed.
 func (d *EditDialog) press() (tea.Cmd, bool) {
 	switch d.focus.At {
@@ -126,7 +126,7 @@ func (d *EditDialog) press() (tea.Cmd, bool) {
 	case editLinkControl:
 		key := d.source
 
-		return func() tea.Msg { return signin.AgainMsg{Key: key} }, true
+		return func() tea.Msg { return signindialog.AgainMsg{Key: key} }, true
 	case editCancelControl:
 		return nil, true
 	default:

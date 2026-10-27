@@ -21,9 +21,11 @@ type Kind interface {
 	Begin(
 		ctx context.Context, method string, in *signin.Inputs, existing *Account, client *http.Client,
 	) (signin.Flow, error)
-	// Check signs in with an account's stored credentials, at its address and as its user.
+	// Check signs in with an account's stored credentials, at its address and as its user. The
+	// secrets store keeps the tokens a service renews on the way.
 	Check(
-		ctx context.Context, acct *Account, stored map[string]secrets.Secret, client *http.Client,
+		ctx context.Context, acct *Account, stored map[string]secrets.Secret, creds secrets.Store,
+		client *http.Client,
 	) (signin.Result, error)
 }
 

@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Link is a plex.tv sign-in: the PIN waiting for the user to approve it, then the account
@@ -103,39 +102,6 @@ func StartAuth(ctx context.Context, client *http.Client, base, clientID string) 
 	return link, nil
 }
 
-// Add reaches a server of the approved account and adds it as a source. Only the server's and
-// the account's tokens reach the secrets store, and the link drops the account token after.
-//
-// Parameters:
-//   - ctx: bounds the calls and the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - name: the source name.
-//   - server: the server, from [Link.Servers].
-//
-// Returns:
-//   - accounts.Account: the added account.
-//   - error: [ErrNotLinked], [ErrUnreachable], or the database or secrets failure.
-func (l *Link) Add(
-	ctx context.Context, db *store.Store, creds secrets.Store, name string, server *Resource,
-) (accounts.Account, error) {
-	acct, fields, err := l.reach(ctx, server)
-	if err != nil {
-		return accounts.Account{}, err
-	}
-
-	acct.Name, acct.InSearch = name, true
-
-	added, err := accounts.Add(ctx, db, creds, &acct, fields)
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	l.Forget()
-
-	return added, nil
-}
-
 // AuthURL returns the page where the user approves the long code of [StartAuth].
 //
 // Returns:
@@ -166,39 +132,6 @@ func (l *Link) Forget() {
 	defer l.mu.Unlock()
 
 	l.account = secrets.Secret{}
-}
-
-// Relink reaches a server of the approved account and stores its tokens for a Plex source the
-// user signed in to again, keeping its ID and name. The link drops the account token after.
-//
-// Parameters:
-//   - ctx: bounds the calls and the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - acct: the source's account.
-//   - server: the server, from [Link.Servers].
-//
-// Returns:
-//   - accounts.Account: the account as stored.
-//   - error: [ErrNotLinked], [ErrUnreachable], or the database or secrets failure.
-func (l *Link) Relink(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, server *Resource,
-) (accounts.Account, error) {
-	again, fields, err := l.reach(ctx, server)
-	if err != nil {
-		return accounts.Account{}, err
-	}
-
-	again.ID, again.Name, again.Added, again.InSearch = acct.ID, acct.Name, acct.Added, acct.InSearch
-
-	relinked, err := accounts.Relink(ctx, db, creds, &again, fields)
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	l.Forget()
-
-	return relinked, nil
 }
 
 // Servers lists the Plex Media Servers the approved account can reach.

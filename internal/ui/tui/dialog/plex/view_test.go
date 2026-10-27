@@ -10,11 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -60,7 +59,7 @@ func TestPlexDrawChoices(t *testing.T) {
 	t.Parallel()
 
 	d := board(t)
-	d.phase, d.choices, d.choice = phaseChoosing, []plex.Resource{{Name: "Den"}, {Name: "Attic"}}, 1
+	d.phase, d.choices, d.choice = phaseChoosing, []string{"Den", "Attic"}, 1
 	d.focus = form.Focus{At: 1, Count: 4}
 
 	cv, frame := drawnPlex(t, d)
@@ -89,7 +88,7 @@ func TestPlexDrawStates(t *testing.T) {
 
 	d := board(t)
 	d.expires = time.Time{}
-	assert.Equal(t, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}, d.waitingStatus())
+	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.waitingStatus())
 
 	d.fail(errFake)
 

@@ -10,45 +10,67 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// TestPlex covers the fake starting a sign-in against its plex.tv, offering the account's one
-// server, adding it, linking a source again or renaming it, recording each call, and a held wait ending with
-// its context.
+// TestPlex covers the fake showing its plex.tv's code, offering the account's one server, adding
+// it, linking a source again or renaming it, recording each call, and a held wait ending with its
+// context.
 func TestPlex(t *testing.T) {
 	t.Parallel()
 
-	linker := NewPlex(t)
+	linker, ctx := NewPlex(t), t.Context()
 
-	link, err := linker.StartPlex(t.Context())
+	flow, err := linker.Begin(ctx, accounts.KindPlex, plex.MethodCode, nil)
 	require.NoError(t, err)
-	assert.Equal(t, plextest.LinkCode, link.Code())
 
-	choices, err := linker.WaitPlex(t.Context(), link)
+	step, err := flow.Next(ctx)
 	require.NoError(t, err)
-	require.Len(t, choices, 1)
 
-	conn, err := linker.AddPlex(t.Context(), link, &choices[0])
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
+	assert.Equal(t, plextest.LinkCode, prompt.Code)
+
+	step, err = flow.Next(ctx)
+	require.NoError(t, err)
+
+	choose, ok := step.(signin.Choose)
+	require.True(t, ok)
+	assert.Equal(t, []string{plextest.ServerName}, choose.Options)
+	require.ErrorIs(t, choose.Pick(1), signin.ErrNoChoice)
+	require.NoError(t, choose.Pick(0))
+
+	conn, _, err := linker.Add(ctx, accounts.KindPlex, flow)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindPlex, conn.Acct.Kind)
 
-	_, err = linker.RelinkPlex(t.Context(), "plex:4", link)
+	flow, err = linker.BeginAgain(ctx, "plex:4", plex.MethodCode, nil)
 	require.NoError(t, err)
 
-	_, err = linker.RenameSource(t.Context(), "plex:4", "Den")
+	_, err = linker.SignInAgain(ctx, "plex:4", flow)
+	require.ErrorIs(t, err, signin.ErrNeedsUser, "a sign-in again shows its code first")
+
+	_, err = linker.RenameSource(ctx, "plex:4", "Den")
 	require.NoError(t, err)
 
 	linker.Hold = true
 
-	held, stop := context.WithCancel(t.Context())
+	held, stop := context.WithCancel(ctx)
 	stop()
 
-	_, err = linker.WaitPlex(held, link)
+	flow, err = linker.Begin(ctx, accounts.KindPlex, plex.MethodCode, nil)
+	require.NoError(t, err)
+
+	_, err = flow.Next(held)
+	require.NoError(t, err)
+
+	_, err = flow.Next(held)
 	require.ErrorIs(t, err, context.Canceled)
 
 	assert.Equal(t, []string{
-		"start", "wait", "add " + plextest.ServerName, "relink plex:4", "rename plex:4 Den", "wait",
+		"start", "wait", "add " + plextest.ServerName, "start", "rename plex:4 Den", "start", "wait",
 	}, linker.Calls)
 }

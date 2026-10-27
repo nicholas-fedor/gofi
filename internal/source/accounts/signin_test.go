@@ -63,7 +63,7 @@ func (k *fakeKind) Begin(
 //   - signin.Result: found.
 //   - error: err.
 func (k *fakeKind) Check(
-	_ context.Context, acct *Account, _ map[string]secrets.Secret, _ *http.Client,
+	_ context.Context, acct *Account, _ map[string]secrets.Secret, _ secrets.Store, _ *http.Client,
 ) (signin.Result, error) {
 	k.checked = append(k.checked, *acct)
 

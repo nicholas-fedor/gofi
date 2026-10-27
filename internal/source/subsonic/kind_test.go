@@ -258,7 +258,7 @@ func TestKindCheck(t *testing.T) {
 	stored, err := accounts.Credentials(ctx, creds, &added)
 	require.NoError(t, err)
 
-	found, err := Kind{}.Check(ctx, &added, stored, httpx.NewClient())
+	found, err := Kind{}.Check(ctx, &added, stored, nil, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome 0.58.0", found.Summary)
 	assert.Equal(t, 12, found.Albums)
@@ -267,15 +267,15 @@ func TestKindCheck(t *testing.T) {
 	other := added
 	other.User = "someone"
 
-	_, err = Kind{}.Check(ctx, &other, stored, httpx.NewClient())
+	_, err = Kind{}.Check(ctx, &other, stored, nil, httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadCredentials, "the token belongs to its user")
 
 	keyed := APIKeyAuth(secrets.New("k3y"))
 
-	_, err = Kind{}.Check(ctx, &added, keyed.Fields(), nil)
+	_, err = Kind{}.Check(ctx, &added, keyed.Fields(), nil, nil)
 	require.ErrorIs(t, err, ErrKeyHasNoUser)
 
-	_, err = Kind{}.Check(ctx, &added, nil, nil)
+	_, err = Kind{}.Check(ctx, &added, nil, nil, nil)
 	require.ErrorIs(t, err, ErrNoCredentials)
 }
 

@@ -33,7 +33,7 @@ func TestJellyfin(t *testing.T) {
 
 	step, err := flow.Next(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, signin.Prompt{Code: BoardQuickCode}, step)
+	assert.Equal(t, signin.Prompt{Code: BoardQuickCode, URL: "", Expires: 0}, step)
 
 	conn, _, err := adder.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)

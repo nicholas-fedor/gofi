@@ -28,8 +28,7 @@ func signInRig(t *testing.T) (*flowRig, *designtest.Jellyfin, *designtest.Plex) 
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	jellyfinAdder, plexLinker := rig.accts.Jellyfin, designtest.NewPlex(t)
-	rig.model.opts.Plex = plexLinker
+	jellyfinAdder, plexLinker := rig.accts.Jellyfin, rig.accts.Plex
 
 	for _, src := range []source.Connection{
 		{Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Status: source.StatusSignIn},
@@ -89,7 +88,7 @@ func TestOpenFlowsWithout(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	rig.model.opts.Plex, rig.model.opts.SignIn = nil, nil
+	rig.model.opts.SignIn = nil
 
 	for _, key := range []string{designtest.PlexKey, designtest.JellyfinKey, designtest.ServerKey} {
 		assert.Nil(t, rig.model.openSignIn(key))

@@ -67,7 +67,7 @@ func newKeepers(
 	keep := &keepers{
 		accounts: accounts.NewManager(&accounts.ManagerOptions{
 			Registry: srcs.registry, Queue: ctrl, Creds: creds, HTTP: client, DB: sess.Store, Settings: sess.Settings,
-			Connector: srcs.connector, Kinds: kinds(),
+			Connector: srcs.connector, Kinds: kinds(over.PlexTV),
 		}),
 		secrets:  creds,
 		scrobble: scrobble.NewLinker(sess.Store, creds, ends, client),

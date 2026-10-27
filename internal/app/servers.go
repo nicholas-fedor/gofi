@@ -4,6 +4,8 @@
 package app
 
 import (
+	"cmp"
+
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
@@ -34,10 +36,14 @@ func servers(ff *ffmpeg.Decoder) accounts.Connector {
 
 // kinds returns the kind of each source the manager signs in to.
 //
+// Parameters:
+//   - tv: plex.tv's address, or "" for [plex.DefaultTV].
+//
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
-func kinds() map[string]accounts.Kind {
+func kinds(tv string) map[string]accounts.Kind {
 	return map[string]accounts.Kind{
 		accounts.KindSubsonic: subsonic.Kind{}, accounts.KindJellyfin: jellyfin.Kind{Poll: accounts.SignInPoll},
+		accounts.KindPlex: plex.Kind{TV: cmp.Or(tv, plex.DefaultTV), Poll: accounts.SignInPoll},
 	}
 }

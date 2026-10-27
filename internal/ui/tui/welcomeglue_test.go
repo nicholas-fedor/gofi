@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -99,8 +98,6 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, true)
-	plexLinker := designtest.NewPlex(t)
-	rig.model.opts.Plex = plexLinker
 	w := rig.model.view.welcome
 
 	focusWelcome(t, w, welcomedialog.Jellyfin)

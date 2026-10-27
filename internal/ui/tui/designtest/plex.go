@@ -5,24 +5,24 @@ package designtest
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
-// Plex is a Plex linker whose sign-ins start against a fake plex.tv and whose adds and renames
-// answer from memory. A held wait lasts until its context ends.
+// Plex is a manager of Plex servers whose sign-ins show the fake plex.tv's code, offer Choices
+// once approved, and whose adds and renames answer from memory. A held wait lasts until its
+// context ends.
 type Plex struct {
 	// Err fails every wait when set.
 	Err error
-	// Fake is the fake plex.tv the sign-ins start against.
-	Fake *plextest.Fake
-	// Choices are what the waits return.
+	// Choices are the servers the waits offer.
 	Choices []plex.Resource
 	// Calls records each call, as its name, then the key or the server.
 	Calls []string
@@ -34,6 +34,18 @@ type Plex struct {
 	Hold bool
 }
 
+// plexFlow is a sign-in of the fake: the code, the servers offered, then the one chosen.
+type plexFlow struct {
+	// fake holds the wait while held, and offers its Choices.
+	fake *Plex
+	// chosen is the server chosen, or nil.
+	chosen *plex.Resource
+	// prompted reports whether the code was handed out.
+	prompted bool
+	// offered reports whether the servers were offered.
+	offered bool
+}
+
 // The Link Plex board's code.
 const (
 	// BoardPlexLeft is how long the Link Plex board's code has left.
@@ -42,13 +54,13 @@ const (
 	plexID = 6
 )
 
-// NewPlex returns a Plex linker over a fake plex.tv whose account has the one server Den.
+// NewPlex returns a manager of Plex servers whose account has the one server Den.
 //
 // Parameters:
-//   - t: the test, which closes the fake plex.tv as it ends.
+//   - t: the test.
 //
 // Returns:
-//   - *Plex: the linker.
+//   - *Plex: the manager.
 func NewPlex(t *testing.T) *Plex {
 	t.Helper()
 
@@ -57,8 +69,7 @@ func NewPlex(t *testing.T) *Plex {
 	den.Name = plextest.ServerName
 
 	return &Plex{
-		Err: nil, Fake: plextest.New(t, 0, [2]int{1, 0}), Conn: PlexConn(), Choices: []plex.Resource{den},
-		Calls: nil, Hold: false, mu: sync.Mutex{},
+		Err: nil, Conn: PlexConn(), Choices: []plex.Resource{den}, Calls: nil, Hold: false, mu: sync.Mutex{},
 	}
 }
 
@@ -76,32 +87,53 @@ func PlexConn() accounts.Connection {
 	return conn
 }
 
-// AddPlex records the server and returns Conn.
+// Add finishes the sign-in and records the server chosen, then returns Conn.
 //
 // Parameters:
-//   - server: the server.
+//   - ctx: bounds the sign-in.
+//   - flow: the sign-in Begin started.
 //
 // Returns:
 //   - accounts.Connection: Conn.
-//   - error: nil.
-func (f *Plex) AddPlex(_ context.Context, _ *plex.Link, server *plex.Resource) (accounts.Connection, error) {
-	f.record("add " + server.Name)
+//   - signin.Result: an empty result.
+//   - error: the flow's failure.
+func (f *Plex) Add(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+	_, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return accounts.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+	}
 
-	return f.Conn, nil
+	if chosen, ok := flow.(*plexFlow); ok && chosen.chosen != nil {
+		f.record("add " + chosen.chosen.Name)
+	}
+
+	return f.Conn, signin.Result{}, nil
 }
 
-// RelinkPlex records the key and returns Conn.
-//
-// Parameters:
-//   - key: the source's key.
+// Begin records the start and starts a sign-in.
 //
 // Returns:
-//   - accounts.Connection: Conn.
+//   - signin.Flow: the sign-in.
 //   - error: nil.
-func (f *Plex) RelinkPlex(_ context.Context, key string, _ *plex.Link) (accounts.Connection, error) {
-	f.record("relink " + key)
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *Plex) Begin(context.Context, string, string, *signin.Inputs) (signin.Flow, error) {
+	f.record("start")
 
-	return f.Conn, nil
+	return &plexFlow{fake: f, chosen: nil, prompted: false, offered: false}, nil
+}
+
+// BeginAgain records the start and starts a sign-in.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: nil.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *Plex) BeginAgain(context.Context, string, string, *signin.Inputs) (signin.Flow, error) {
+	f.record("start")
+
+	return &plexFlow{fake: f, chosen: nil, prompted: false, offered: false}, nil
 }
 
 // RenameSource records the key and the name and returns Conn.
@@ -119,39 +151,25 @@ func (f *Plex) RenameSource(_ context.Context, key, name string) (accounts.Conne
 	return f.Conn, nil
 }
 
-// StartPlex starts a real sign-in against the fake plex.tv.
+// SignInAgain finishes the sign-in and records the key, then returns Conn.
 //
 // Parameters:
-//   - ctx: bounds the call.
+//   - ctx: bounds the sign-in.
+//   - key: the source's key.
+//   - flow: the sign-in BeginAgain started.
 //
 // Returns:
-//   - *plex.Link: the sign-in.
-//   - error: the call failure.
-func (f *Plex) StartPlex(ctx context.Context) (*plex.Link, error) {
-	f.record("start")
-
-	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
-	return plex.StartLink(ctx, httpx.NewClient(), f.Fake.URL(), "client-1")
-}
-
-// WaitPlex records the call, waits while held, and returns Choices, or Err.
-//
-// Parameters:
-//   - ctx: ends a held wait.
-//
-// Returns:
-//   - []plex.Resource: Choices.
-//   - error: Err, or the end of a held wait.
-func (f *Plex) WaitPlex(ctx context.Context, _ *plex.Link) ([]plex.Resource, error) {
-	f.record("wait")
-
-	if f.Hold {
-		<-ctx.Done()
-
-		return nil, ctx.Err() //nolint:wrapcheck // A held wait ends as its context does.
+//   - accounts.Connection: Conn.
+//   - error: the flow's failure.
+func (f *Plex) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+	_, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return accounts.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
 	}
 
-	return f.Choices, f.Err
+	f.record("relink " + key)
+
+	return f.Conn, nil
 }
 
 // record records a call.
@@ -163,4 +181,89 @@ func (f *Plex) record(call string) {
 	defer f.mu.Unlock()
 
 	f.Calls = append(f.Calls, call)
+}
+
+// Close does nothing.
+//
+// Returns:
+//   - error: nil.
+func (*plexFlow) Close() error {
+	return nil
+}
+
+// Next hands out the fake plex.tv's code, then records the wait, waits while held and offers the
+// fake's Choices, or fails with its Err, then finishes once a server was chosen.
+//
+// Parameters:
+//   - ctx: ends a held wait.
+//
+// Returns:
+//   - signin.Step: [signin.Prompt], [signin.Choose], then [signin.Done].
+//   - error: the end of a held wait, the fake's Err, or [signin.ErrNeedsUser] before a choice.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (p *plexFlow) Next(ctx context.Context) (signin.Step, error) {
+	switch {
+	case !p.prompted:
+		p.prompted = true
+
+		return signin.Prompt{
+			Code: plextest.LinkCode, URL: plex.LinkPage, Expires: plextest.LinkExpiresIn * time.Second,
+		}, nil
+	case !p.offered:
+		p.offered = true
+
+		return p.wait(ctx)
+	default:
+		if p.chosen == nil {
+			return nil, signin.ErrNeedsUser
+		}
+
+		return signin.Done{Result: signin.Result{}}, nil
+	}
+}
+
+// wait records the wait, waits while held, and offers the fake's Choices, or fails with its Err.
+//
+// Parameters:
+//   - ctx: ends a held wait.
+//
+// Returns:
+//   - signin.Step: [signin.Choose] with the servers' names.
+//   - error: the end of a held wait, or the fake's Err.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (p *plexFlow) wait(ctx context.Context) (signin.Step, error) {
+	p.fake.record("wait")
+
+	if p.fake.Hold {
+		<-ctx.Done()
+
+		return nil, ctx.Err() //nolint:wrapcheck // A held wait ends as its context does.
+	}
+
+	if p.fake.Err != nil {
+		return nil, p.fake.Err
+	}
+
+	if len(p.fake.Choices) == 0 {
+		return nil, plex.ErrNoServer
+	}
+
+	choices := p.fake.Choices
+	names := make([]string, 0, len(choices))
+
+	for i := range choices {
+		names = append(names, choices[i].Name)
+	}
+
+	return signin.Choose{Options: names, Pick: func(index int) error {
+		if index < 0 || index >= len(choices) {
+			return fmt.Errorf("%w: %d", signin.ErrNoChoice, index)
+		}
+
+		p.chosen = &choices[index]
+
+		return nil
+	}}, nil
 }

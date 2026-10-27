@@ -1,0 +1,238 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package plex
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// managed collects the playback sources the manager registers, by key.
+type managed map[string]source.Player
+
+// testPoll is how long the tests' waits for approval sleep between checks.
+const testPoll = time.Millisecond
+
+// Register records a source.
+//
+// Parameters:
+//   - name: the key.
+//   - player: the source's player.
+func (r managed) Register(name string, player source.Player) {
+	r[name] = player
+}
+
+// openManager returns an accounts manager of Plex servers over a fresh database whose secrets
+// store opens through open, signing in at tv, with the database and the playback sources it
+// registers.
+//
+// Parameters:
+//   - t: the test.
+//   - open: opens the secrets store, or nil for none.
+//   - tv: plex.tv's address.
+//
+// Returns:
+//   - *accounts.Manager: the manager.
+//   - *store.Store: the database.
+//   - managed: the playback sources registered.
+func openManager(
+	t *testing.T, open func(ctx context.Context) (secrets.Store, error), tv string,
+) (*accounts.Manager, *store.Store, managed) {
+	t.Helper()
+
+	db := openStore(t)
+	enlisted := managed{}
+	accts := accounts.NewManager(&accounts.ManagerOptions{
+		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
+		DB: db, Settings: settings.New(db, settings.Builtin()),
+		Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindPlex: Open}),
+		Kinds:     map[string]accounts.Kind{accounts.KindPlex: Kind{TV: tv, Poll: testPoll}},
+	})
+
+	return accts, db, enlisted
+}
+
+// noInputs returns the inputs of a sign-in that names no server.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func noInputs() *signin.Inputs {
+	return &signin.Inputs{Text: nil, Secrets: nil}
+}
+
+// chosen takes a flow's first two steps, which show the code and offer the servers, and picks
+// the first server.
+//
+// Parameters:
+//   - t: the test.
+//   - flow: the flow.
+//   - err: the failure of the flow's start.
+//
+// Returns:
+//   - signin.Choose: the servers offered.
+func chosen(t *testing.T, flow signin.Flow, err error) signin.Choose {
+	t.Helper()
+
+	require.NoError(t, err)
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
+	assert.Equal(t, plextest.LinkCode, prompt.Code)
+	assert.Equal(t, LinkPage, prompt.URL)
+
+	step, err = flow.Next(t.Context())
+	require.NoError(t, err)
+
+	choose, ok := step.(signin.Choose)
+	require.True(t, ok)
+	require.NoError(t, choose.Pick(0))
+
+	return choose
+}
+
+// TestKindFlow covers a sign-in with the short code: the code and the page to enter it on, the
+// account's server offered after the approval, a choice outside the offer, the result with both
+// tokens and the server's summary, and no step after it.
+func TestKindFlow(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 1, [2]int{1, 0})
+	kind := Kind{TV: fake.URL(), Poll: testPoll}
+
+	flow, err := kind.Begin(t.Context(), MethodCode, noInputs(), nil, httpx.NewClient())
+	choose := chosen(t, flow, err)
+	assert.Equal(t, []string{plextest.ServerName}, choose.Options)
+	require.ErrorIs(t, choose.Pick(1), signin.ErrNoChoice)
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+
+	done, ok := step.(signin.Done)
+	require.True(t, ok)
+	assert.Equal(t, "Plex server "+plextest.ServerName, done.Result.Summary)
+	assert.Equal(t, fake.ServerToken(), done.Result.Secrets[FieldToken].Reveal())
+	assert.Equal(t, plextest.Machine, done.Result.Extra[ExtraMachine])
+
+	_, err = flow.Next(t.Context())
+	require.ErrorIs(t, err, signin.ErrFlowDone)
+	require.NoError(t, flow.Close())
+
+	_, err = kind.Begin(t.Context(), "pin", noInputs(), nil, nil)
+	require.ErrorIs(t, err, signin.ErrUnknownMethod)
+}
+
+// TestKindLink covers a sign-in with a link to open, which the prompt carries, and the server a
+// sign-in names, which must be on the account.
+func TestKindLink(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{1, 0})
+	kind := Kind{TV: fake.URL(), Poll: testPoll}
+	named := &signin.Inputs{Text: map[string]string{FieldServer: "attic"}, Secrets: nil}
+
+	flow, err := kind.Begin(t.Context(), MethodLink, named, nil, httpx.NewClient())
+	require.NoError(t, err)
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
+	assert.Contains(t, prompt.URL, "code=abcdefgh")
+
+	_, err = flow.Next(t.Context())
+	require.ErrorIs(t, err, ErrNoServer, "the account has no server named attic")
+}
+
+// TestKindThroughManager covers the accounts manager signing in to Plex: an add of the one server
+// offered as Plex with its two tokens, a sign-in again, which offers the server the source was
+// added with and keeps its ID, a sign-in again for a server no longer on the account, and a sign-in
+// that fails before it reaches plex.tv when no secrets store can be opened.
+func TestKindThroughManager(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{1, 0})
+	creds, ctx := secretstest.NewMemory(), t.Context()
+	accts, db, enlisted := openManager(t, func(context.Context) (secrets.Store, error) { return creds, nil }, fake.URL())
+
+	flow, err := accts.Begin(ctx, accounts.KindPlex, MethodCode, noInputs())
+	chosen(t, flow, err)
+
+	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
+	require.NoError(t, err)
+	assert.Equal(t, Name, added.Acct.Name)
+	assert.Contains(t, enlisted, added.Acct.Key())
+	assert.Len(t, creds.Items(), 2)
+
+	fake.Expire()
+
+	flow, err = accts.BeginAgain(ctx, added.Acct.Key(), MethodCode, noInputs())
+	chosen(t, flow, err)
+
+	relinked, err := accts.SignInAgain(ctx, added.Acct.Key(), flow)
+	require.NoError(t, err)
+	assert.Equal(t, added.Acct.ID, relinked.Acct.ID)
+
+	token, err := creds.Get(ctx, secrets.Item(added.Acct.ID, FieldToken))
+	require.NoError(t, err)
+	assert.Equal(t, fake.ServerToken(), token.Reveal(), "the server's new token is kept")
+
+	moved := added.Acct
+	moved.Extra = map[string]string{ExtraMachine: "elsewhere", ExtraClient: "c"}
+	_, err = accounts.Relink(ctx, db, creds, &moved, map[string]secrets.Secret{"token": secrets.New("t")})
+	require.NoError(t, err)
+
+	flow, err = accts.BeginAgain(ctx, added.Acct.Key(), MethodCode, noInputs())
+	require.NoError(t, err)
+
+	_, err = flow.Next(ctx)
+	require.NoError(t, err)
+
+	_, err = flow.Next(ctx)
+	require.ErrorIs(t, err, ErrServerGone)
+
+	closed, _, _ := openManager(t, nil, fake.URL())
+
+	_, err = closed.Begin(ctx, accounts.KindPlex, MethodCode, noInputs())
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
+}
+
+// TestKindCheck covers checking a Plex source with its stored tokens.
+func TestKindCheck(t *testing.T) {
+	t.Parallel()
+
+	fake := plextest.New(t, 0, [2]int{1, 0})
+	creds, ctx := secretstest.NewMemory(), t.Context()
+	accts, _, _ := openManager(t, func(context.Context) (secrets.Store, error) { return creds, nil }, fake.URL())
+
+	flow, err := accts.Begin(ctx, accounts.KindPlex, MethodCode, noInputs())
+	chosen(t, flow, err)
+
+	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
+	require.NoError(t, err)
+
+	stored, err := accounts.Credentials(ctx, creds, &added.Acct)
+	require.NoError(t, err)
+
+	found, err := Kind{TV: fake.URL(), Poll: testPoll}.Check(ctx, &added.Acct, stored, creds, httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, added.Acct.Extra, found.Extra)
+}

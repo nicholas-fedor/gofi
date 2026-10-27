@@ -69,5 +69,10 @@ func signInJellyfin(
 		return signin.Result{}, err //nolint:wrapcheck // The caller names the source.
 	}
 
-	return signInSteps(ctx, out, flow, quickConnectPrompt, login.Wait)
+	steps := terminalSteps{
+		prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(quickConnectPrompt, prompt.Code) },
+		several: nil, wait: login.Wait,
+	}
+
+	return steps.take(ctx, out, flow)
 }

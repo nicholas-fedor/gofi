@@ -10,10 +10,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -26,7 +27,7 @@ func TestPlexLinks(t *testing.T) {
 	linker := designtest.NewPlex(t)
 	d, clock, cmds := startedPlex(t, linker, "")
 
-	assert.Equal(t, plextest.LinkCode, d.link.Code())
+	assert.Equal(t, plextest.LinkCode, d.code)
 	assert.Equal(t, "Waiting for approval · expires in 15:00", d.waitingStatus().Text)
 
 	clock.now = clock.now.Add(28 * time.Second)
@@ -83,7 +84,7 @@ func TestPlexStops(t *testing.T) {
 	stopped.Land(cmds[0]())
 	assert.Equal(t, phaseWaiting, stopped.phase, "the dialog's own stop says nothing")
 
-	_, _, ok = stopped.Land(approvedMsg{err: nil, owner: nil, choices: nil, gen: 0})
+	_, _, ok = stopped.Land(approvedMsg{err: nil, owner: nil, choose: signin.Choose{Pick: nil, Options: nil}, gen: 0})
 	assert.False(t, ok, "another dialog's outcome is not this one's")
 }
 
@@ -98,7 +99,7 @@ func TestPlexRelinks(t *testing.T) {
 	add, _, _ := d.Land(cmds[0]())
 	require.NotNil(t, add)
 
-	msg, ok := add().(signin.ServerAddedMsg)
+	msg, ok := add().(signindialog.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.Relinked)
 	assert.Equal(t, []string{"start", "wait", "relink " + boardPlexKey}, linker.Calls)

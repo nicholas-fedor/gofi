@@ -12,17 +12,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// Accounts is a manager of Subsonic and Jellyfin servers that hands each call to the fake of the
-// server's kind, by the kind or by the kind its key starts with, as the accounts manager hands it
-// to the kind.
+// Accounts is a manager of Subsonic, Jellyfin and Plex servers that hands each call to the fake
+// of the server's kind, by the kind or by the kind its key starts with, as the accounts manager
+// hands it to the kind.
 type Accounts struct {
 	// Subsonic answers the calls for Subsonic servers.
 	Subsonic *Subsonic
 	// Jellyfin answers the calls for Jellyfin servers.
 	Jellyfin *Jellyfin
+	// Plex answers the calls for Plex servers.
+	Plex *Plex
 }
 
-// NewAccounts returns a manager over a new Subsonic fake and a new Jellyfin fake.
+// NewAccounts returns a manager over a new fake of each kind.
 //
 // Parameters:
 //   - t: the test.
@@ -32,7 +34,7 @@ type Accounts struct {
 func NewAccounts(t *testing.T) *Accounts {
 	t.Helper()
 
-	return &Accounts{Subsonic: NewSubsonic(), Jellyfin: NewJellyfin(t)}
+	return &Accounts{Subsonic: NewSubsonic(), Jellyfin: NewJellyfin(t), Plex: NewPlex(t)}
 }
 
 // Add hands the add to the fake of kind.
@@ -47,8 +49,12 @@ func NewAccounts(t *testing.T) *Accounts {
 //   - signin.Result: what the fake found.
 //   - error: the fake's failure.
 func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
-	if kind == accounts.KindJellyfin {
+	switch kind {
+	case accounts.KindJellyfin:
 		return a.Jellyfin.Add(ctx, kind, flow)
+	case accounts.KindPlex:
+		return a.Plex.Add(ctx, kind, flow)
+	default:
 	}
 
 	return a.Subsonic.Add(ctx, kind, flow)
@@ -68,8 +74,12 @@ func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (acco
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (a *Accounts) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
-	if kind == accounts.KindJellyfin {
+	switch kind {
+	case accounts.KindJellyfin:
 		return a.Jellyfin.Begin(ctx, kind, method, in)
+	case accounts.KindPlex:
+		return a.Plex.Begin(ctx, kind, method, in)
+	default:
 	}
 
 	return a.Subsonic.Begin(ctx, kind, method, in)
@@ -89,8 +99,12 @@ func (a *Accounts) Begin(ctx context.Context, kind, method string, in *signin.In
 //
 //nolint:ireturn // The fake hands out the flow, as the accounts manager does.
 func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
-	if jellyfinKey(key) {
+	switch {
+	case ofKind(key, accounts.KindJellyfin):
 		return a.Jellyfin.BeginAgain(ctx, key, method, in)
+	case ofKind(key, accounts.KindPlex):
+		return a.Plex.BeginAgain(ctx, key, method, in)
+	default:
 	}
 
 	return a.Subsonic.BeginAgain(ctx, key, method, in)
@@ -109,7 +123,7 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 //   - accounts.Connection: the fake's connection.
 //   - error: the fake's failure.
 func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (accounts.Connection, error) {
-	if jellyfinKey(key) {
+	if ofKind(key, accounts.KindJellyfin) {
 		return a.Jellyfin.Edit(ctx, key, name, method, in)
 	}
 
@@ -131,6 +145,20 @@ func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin
 	return a.Jellyfin.EditSignIn(ctx, key, name, flow)
 }
 
+// RenameSource hands the rename to the Plex fake, the one kind the dialogs rename alone.
+//
+// Parameters:
+//   - ctx: bounds the rename.
+//   - key: the server's key.
+//   - name: the new name.
+//
+// Returns:
+//   - accounts.Connection: the fake's connection.
+//   - error: the fake's failure.
+func (a *Accounts) RenameSource(ctx context.Context, key, name string) (accounts.Connection, error) {
+	return a.Plex.RenameSource(ctx, key, name)
+}
+
 // SignInAgain hands the sign-in to the fake of the server with key.
 //
 // Parameters:
@@ -142,8 +170,12 @@ func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin
 //   - accounts.Connection: the fake's connection.
 //   - error: the fake's failure.
 func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
-	if jellyfinKey(key) {
+	switch {
+	case ofKind(key, accounts.KindJellyfin):
 		return a.Jellyfin.SignInAgain(ctx, key, flow)
+	case ofKind(key, accounts.KindPlex):
+		return a.Plex.SignInAgain(ctx, key, flow)
+	default:
 	}
 
 	return a.Subsonic.SignInAgain(ctx, key, flow)
@@ -179,13 +211,14 @@ func (a *Accounts) TestEdit(ctx context.Context, key, method string, in *signin.
 	return a.Subsonic.TestEdit(ctx, key, method, in)
 }
 
-// jellyfinKey reports whether key is a Jellyfin server's.
+// ofKind reports whether key is the key of a server of kind.
 //
 // Parameters:
 //   - key: the server's key.
+//   - kind: the kind.
 //
 // Returns:
-//   - bool: whether the key starts with the Jellyfin kind.
-func jellyfinKey(key string) bool {
-	return strings.HasPrefix(key, accounts.KindJellyfin+":")
+//   - bool: whether the key starts with the kind.
+func ofKind(key, kind string) bool {
+	return strings.HasPrefix(key, kind+":")
 }

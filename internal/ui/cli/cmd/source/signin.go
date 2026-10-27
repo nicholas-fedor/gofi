@@ -9,12 +9,24 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
+
+// terminalSteps is how the terminal takes a sign-in's steps.
+type terminalSteps struct {
+	// prompt returns the text that shows a prompt to the user.
+	prompt func(prompt signin.Prompt) string
+	// several is the failure for a choice of several options, which the terminal does not ask
+	// about, or nil for [signin.ErrNeedsUser].
+	several error
+	// wait is how long the steps may take, or 0 for five minutes.
+	wait time.Duration
+}
 
 // Sign-in timing of the servers the user approves gofi on: Jellyfin's Quick Connect and Plex.
 const (
@@ -54,28 +66,43 @@ func askClient(ctx context.Context, opts *options) (id, secret secrets.Secret, e
 	return id, secret, nil
 }
 
-// signInSteps takes a sign-in's steps on the terminal until it is done: each code the sign-in
-// asks the user to enter is shown through prompt, and the step that follows waits for the user's
-// approval. The steps stop once wait has passed, five minutes when it is 0. The sign-in is
-// closed as it ends.
+// choose takes the only option of a choice, which the terminal does not ask about.
+//
+// Parameters:
+//   - choice: the choice.
+//
+// Returns:
+//   - error: several with the options' names for a choice of several, [signin.ErrNeedsUser]
+//     when several is nil, or the pick's failure.
+func (s *terminalSteps) choose(choice *signin.Choose) error {
+	switch {
+	case len(choice.Options) == 1:
+		return choice.Pick(0) //nolint:wrapcheck // The sign-in's failure says what failed.
+	case s.several != nil:
+		return fmt.Errorf("%w: %s", s.several, strings.Join(choice.Options, ", "))
+	default:
+		return signin.ErrNeedsUser
+	}
+}
+
+// take takes a sign-in's steps on the terminal until it is done: each prompt shows, the step
+// that follows it waits for the user's approval, and a choice of one option takes it. The steps
+// stop once the wait has passed. The sign-in is closed as it ends.
 //
 // Parameters:
 //   - ctx: bounds the steps.
-//   - out: where the codes are shown.
+//   - out: where the prompts show.
 //   - flow: the sign-in.
-//   - prompt: the text that shows a code, with a %s verb for the code.
-//   - wait: how long the steps may take, or 0 for five minutes.
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: errNotApproved when the wait ran out, the output failure, [signin.ErrNeedsUser] for
-//     a step the terminal cannot take, or the sign-in's failure.
-func signInSteps(
-	ctx context.Context, out io.Writer, flow signin.Flow, prompt string, wait time.Duration,
-) (signin.Result, error) {
+//   - error: errNotApproved when the wait ran out, the output failure, several for a choice of
+//     several options, [signin.ErrNeedsUser] for a step the terminal cannot take, or the
+//     sign-in's failure.
+func (s *terminalSteps) take(ctx context.Context, out io.Writer, flow signin.Flow) (signin.Result, error) {
 	defer func() { _ = flow.Close() }()
 
-	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(wait, defaultWait))
+	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(s.wait, defaultWait))
 	defer cancel()
 
 	for {
@@ -92,12 +119,15 @@ func signInSteps(
 		case signin.Done:
 			return step.Result, nil
 		case signin.Prompt:
-			err = output.Line(out, prompt, step.Code)
-			if err != nil {
-				return signin.Result{}, err
-			}
+			err = output.Line(out, "%s", s.prompt(step))
+		case signin.Choose:
+			err = s.choose(&step)
 		default:
-			return signin.Result{}, signin.ErrNeedsUser
+			err = signin.ErrNeedsUser
+		}
+
+		if err != nil {
+			return signin.Result{}, err
 		}
 	}
 }

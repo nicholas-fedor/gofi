@@ -300,7 +300,7 @@ func TestYouTubeCodeWithoutLink(t *testing.T) {
 	assert.NotContains(t, plain, "╭───────────────────╮")
 
 	link := plexdialog.New(plexdialog.Deps{
-		Parent: t.Context(), Linker: designtest.NewPlex(t), Editor: nil, Run: testRun(t), Now: designtest.BoardNow,
+		Parent: t.Context(), Accounts: designtest.NewPlex(t), Run: testRun(t), Now: designtest.BoardNow,
 	})
 	require.Equal(t, link.Gaps(), d.Gaps(), "the code step leaves out the Link Plex dialog's rows")
 }

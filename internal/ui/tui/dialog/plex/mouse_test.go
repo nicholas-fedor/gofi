@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // TestPlexClick covers clicks on Link Plex: Copy link copies the link page, a place outside the
@@ -50,5 +50,5 @@ func TestPlexEditClick(t *testing.T) {
 	cmd, closed = d.Click(editLinkControl)
 	require.NotNil(t, cmd)
 	assert.True(t, closed)
-	assert.Equal(t, signin.AgainMsg{Key: boardPlexKey}, cmd())
+	assert.Equal(t, signindialog.AgainMsg{Key: boardPlexKey}, cmd())
 }

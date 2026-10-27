@@ -16,7 +16,7 @@ import (
 // Returns:
 //   - tea.Cmd: the call for the code, or nil.
 func (m *Model) openPlex() tea.Cmd {
-	if m.opts.Plex == nil {
+	if m.opts.SignIn == nil {
 		return nil
 	}
 
@@ -44,7 +44,7 @@ func (m *Model) openPlexDialog(link *plexdialog.Dialog) tea.Cmd {
 // Parameters:
 //   - src: the server.
 func (m *Model) openPlexEdit(src *signin.Source) {
-	if m.opts.Plex == nil {
+	if m.opts.SignIn == nil {
 		return
 	}
 
@@ -60,20 +60,19 @@ func (m *Model) openPlexEdit(src *signin.Source) {
 // Returns:
 //   - tea.Cmd: the call for the code, or nil.
 func (m *Model) openPlexSignIn(src *signin.Source) tea.Cmd {
-	if m.opts.Plex == nil {
+	if m.opts.SignIn == nil {
 		return nil
 	}
 
 	return m.openPlexDialog(plexdialog.NewSignIn(m.plexDeps(), src))
 }
 
-// plexDeps returns what the Plex dialogs call: the model's Plex servers, which link and rename
-// them, the model's
-// lifetime their waits derive from, how the model runs their calls, and the clock the countdown
-// counts with.
+// plexDeps returns what the Plex dialogs call: the model's sign-in, which links the servers, links
+// them again and renames them, the model's lifetime their waits derive from, how the model runs
+// their calls, and the clock the countdown counts with.
 //
 // Returns:
 //   - plexdialog.Deps: the dependencies.
 func (m *Model) plexDeps() plexdialog.Deps {
-	return plexdialog.Deps{Parent: m.ctx, Linker: m.opts.Plex, Editor: m.opts.Plex, Run: m.run, Now: m.view.now}
+	return plexdialog.Deps{Parent: m.ctx, Accounts: m.opts.SignIn, Run: m.run, Now: m.view.now}
 }

@@ -15,7 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -42,24 +42,24 @@ func typeName(value any) string {
 	return fmt.Sprintf("%T", value)
 }
 
-// deps returns the dialogs' dependencies over linker and editor, with their calls run at once
+// deps returns the dialogs' dependencies over accts, with their calls run at once
 // under the test's context and the countdown counted by now.
-func deps(t *testing.T, linker Linker, editor Editor, now func() time.Time) Deps {
+func deps(t *testing.T, accts Accounts, now func() time.Time) Deps {
 	t.Helper()
 
-	return Deps{Parent: t.Context(), Linker: linker, Editor: editor, Run: designtest.Run(t), Now: now}
+	return Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t), Now: now}
 }
 
 // newDialog returns Link Plex over linker, for a new server, or for the source with key relink
 // to link again.
-func newDialog(t *testing.T, linker Linker, now func() time.Time, relink string) *Dialog {
+func newDialog(t *testing.T, linker Accounts, now func() time.Time, relink string) *Dialog {
 	t.Helper()
 
 	if relink != "" {
-		return NewSignIn(deps(t, linker, nil, now), &signin.Source{Key: relink, Name: "Plex", URL: "", User: ""})
+		return NewSignIn(deps(t, linker, now), &signindialog.Source{Key: relink, Name: "Plex", URL: "", User: ""})
 	}
 
-	return New(deps(t, linker, nil, now))
+	return New(deps(t, linker, now))
 }
 
 // startedPlex returns the Link Plex dialog over linker with its code showing, the clock its

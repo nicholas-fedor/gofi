@@ -39,7 +39,7 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
-	rig.m.opts.SignIn, rig.m.opts.Plex = designtest.NewAccounts(t), designtest.NewPlex(t)
+	rig.m.opts.SignIn = designtest.NewAccounts(t)
 	rig.m.opts.YouTube, rig.m.opts.SoundCloud = newFakeYouTube(t), designtest.NewSoundCloud(t, boardSoundCloudSource())
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))

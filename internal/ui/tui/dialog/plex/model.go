@@ -10,9 +10,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -21,22 +21,20 @@ import (
 // linkPhase is where the Link Plex dialog's sign-in stands.
 type linkPhase int
 
-// Linker links the Plex servers the dialog asks for through plex.tv, and links them again. Its
-// calls run outside the update loop. The tokens go only to the secrets store.
-type Linker interface {
-	// StartPlex starts a plex.tv sign-in with a code to enter at plex.tv/link.
-	StartPlex(ctx context.Context) (*plex.Link, error)
-	// WaitPlex waits for the user to approve the code, then lists the servers to offer.
-	WaitPlex(ctx context.Context, link *plex.Link) ([]plex.Resource, error)
-	// AddPlex adds a server of the approved account.
-	AddPlex(ctx context.Context, link *plex.Link, server *plex.Resource) (accounts.Connection, error)
-	// RelinkPlex stores the approved account's new tokens for the server with key.
-	RelinkPlex(ctx context.Context, key string, link *plex.Link) (accounts.Connection, error)
-}
-
-// Editor renames the Plex servers the Edit dialog asks for. Its calls run outside the update
-// loop.
-type Editor interface {
+// Accounts signs in to the Plex servers the dialogs ask for through plex.tv, adds them, signs in
+// to them again and renames them, as the accounts manager does. Its calls run outside the update
+// loop. The tokens go only to the secrets store.
+type Accounts interface {
+	// Begin starts signing in to a new source of kind.
+	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
+	// BeginAgain starts signing in to the source with key again.
+	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
+	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
+	// registers its player.
+	Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error)
+	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
+	// source with key.
+	SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error)
 	// RenameSource gives the server with key a new name.
 	RenameSource(ctx context.Context, key, name string) (accounts.Connection, error)
 }
@@ -45,10 +43,8 @@ type Editor interface {
 type Deps struct {
 	// Parent is the context the waits for approval derive from.
 	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
-	// Linker signs in through plex.tv and adds the servers Link Plex links.
-	Linker Linker
-	// Editor saves the new names of the Edit dialog.
-	Editor Editor
+	// Accounts signs in through plex.tv, adds the servers Link Plex links and renames them.
+	Accounts Accounts
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Now reads the clock the countdown counts with.
@@ -69,14 +65,18 @@ type Dialog struct {
 	deps Deps
 	// cancel stops the wait for approval, or is nil while none runs.
 	cancel context.CancelFunc
-	// link is the sign-in, or nil before plex.tv gave a code.
-	link *plex.Link
+	// flow is the sign-in, or nil before plex.tv gave a code.
+	flow signin.Flow
+	// pick records the server chosen among choices, or is nil before the servers are offered.
+	pick func(index int) error
+	// code is the code the user enters at plex.tv/link, or "" before plex.tv gave one.
+	code string
 	// relink is the key of the source the dialog links again, or "" for a new server.
 	relink string
 	// status is the status line, when the phase does not make its own.
 	status form.Status
-	// choices are the servers to choose from.
-	choices []plex.Resource
+	// choices are the names of the servers to choose from.
+	choices []string
 	// focus is the control in focus.
 	focus form.Focus
 	// choice is the server chosen among choices.
@@ -139,14 +139,14 @@ var (
 // New returns Link Plex for a new server, which asks plex.tv for a code as it opens.
 //
 // Parameters:
-//   - deps: the linker that signs in through plex.tv and adds the server, how its calls run, and
+//   - deps: the accounts that sign in through plex.tv and add the server, how its calls run, and
 //     the clock the countdown counts with.
 //
 // Returns:
 //   - *Dialog: the dialog.
 func New(deps Deps) *Dialog {
 	return &Dialog{
-		deps: deps, expires: time.Time{}, cancel: nil, link: nil,
+		deps: deps, expires: time.Time{}, cancel: nil, flow: nil, pick: nil, code: "",
 		status: form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, choices: nil, relink: "",
 		focus: form.Focus{At: copyControl, Count: codeControls}, choice: 0, gen: 0, phase: phaseStarting,
 	}
@@ -156,13 +156,13 @@ func New(deps Deps) *Dialog {
 // account the user approves.
 //
 // Parameters:
-//   - deps: the linker that signs in through plex.tv, how its calls run, and the clock the
+//   - deps: the accounts that sign in through plex.tv, how its calls run, and the clock the
 //     countdown counts with.
 //   - src: the source, by key.
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewSignIn(deps Deps, src *signin.Source) *Dialog {
+func NewSignIn(deps Deps, src *signindialog.Source) *Dialog {
 	signIn := New(deps)
 
 	signIn.relink = src.Key
@@ -186,6 +186,10 @@ func NewSignIn(deps Deps, src *signin.Source) *Dialog {
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
+		if started, ok := msg.(startedMsg); ok && started.flow != nil {
+			_ = started.flow.Close()
+		}
+
 		return nil, false, mine
 	}
 
@@ -196,7 +200,7 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return d.approved(&msg), false, true
 	case tickMsg:
 		return d.tick(), false, true
-	case signin.ServerAddedMsg:
+	case signindialog.ServerAddedMsg:
 		if msg.Err == nil {
 			return nil, true, true
 		}
@@ -220,8 +224,8 @@ func (d *Dialog) Paste(string) tea.Cmd { return nil }
 func (d *Dialog) Release() {
 	d.stopWait()
 
-	if d.link != nil {
-		d.link.Forget()
+	if d.flow != nil {
+		_ = d.flow.Close()
 	}
 }
 

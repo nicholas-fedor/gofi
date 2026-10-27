@@ -224,7 +224,7 @@ func check(
 		return signin.Result{}, err
 	}
 
-	found, err := kind.Check(ctx, acct, stored, client)
+	found, err := kind.Check(ctx, acct, stored, creds, client)
 	if err != nil {
 		return signin.Result{}, err //nolint:wrapcheck // The kind's failure says what failed.
 	}

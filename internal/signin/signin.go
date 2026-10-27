@@ -6,6 +6,7 @@ package signin
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
@@ -39,6 +40,19 @@ type Step interface {
 type Prompt struct {
 	// Code is what the user enters, such as 482193.
 	Code string
+	// URL is the page the user approves the sign-in on, or "" when the service names none.
+	URL string
+	// Expires is how long the code stays valid, or 0 when the service did not say.
+	Expires time.Duration
+}
+
+// Choose is a step that asks the user to choose one of its options, such as one of the account's
+// servers. The caller records the choice with Pick, and the flow's next step goes on with it.
+type Choose struct {
+	// Pick records the choice, by its index in Options.
+	Pick func(index int) error
+	// Options names what the user chooses from, in order.
+	Options []string
 }
 
 // Done is the last step of a flow, with its result.
@@ -96,13 +110,16 @@ var (
 	// ErrNeedsUser is returned by [Finish] for a flow that waits on the user, such as one that
 	// shows a code to enter on another device.
 	ErrNeedsUser = errors.New("the sign-in needs the user")
+	// ErrNoChoice is returned by a [Choose] step's Pick for an index outside its options.
+	ErrNoChoice = errors.New("no such choice")
 	// ErrUnknownMethod is returned for a sign-in method a kind does not offer.
 	ErrUnknownMethod = errors.New("unknown sign-in method")
 )
 
 // The step types.
 var (
-	_ Step = Prompt{Code: ""}
+	_ Step = Prompt{Code: "", URL: "", Expires: 0}
+	_ Step = Choose{Pick: nil, Options: nil}
 	_ Step = Done{Result: Result{}}
 )
 
@@ -166,6 +183,9 @@ func (in *Inputs) HasSecret() bool {
 
 // step marks Prompt as a step.
 func (Prompt) step() {}
+
+// step marks Choose as a step.
+func (Choose) step() {}
 
 // step marks Done as a step.
 func (Done) step() {}

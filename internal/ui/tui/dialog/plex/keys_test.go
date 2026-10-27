@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -48,7 +49,7 @@ func TestPlexKeys(t *testing.T) {
 	assert.False(t, ok)
 
 	broken := newDialog(t, designtest.NewPlex(t), designtest.Now, "")
-	broken.Land(startedMsg{err: errFake, link: nil, owner: broken, gen: 0})
+	broken.Land(startedMsg{err: errFake, flow: nil, prompt: signin.Prompt{}, owner: broken, gen: 0})
 	assert.Equal(t, phaseFailed, broken.phase)
 }
 

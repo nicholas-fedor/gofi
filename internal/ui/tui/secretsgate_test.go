@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
@@ -47,7 +46,6 @@ func gateRig(t *testing.T, err error) *flowRig {
 
 	rig := newFlowRig(t, false)
 	rig.model.opts.Secrets = &fakeKeeper{err: err}
-	rig.model.opts.Plex = designtest.NewPlex(t)
 
 	return rig
 }
@@ -98,7 +96,6 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 			assert.IsType(t, tt.want, rig.model.view.dialog)
 
 			direct := newFlowRig(t, false)
-			direct.model.opts.Plex = designtest.NewPlex(t)
 			direct.model.withSecrets(tt.flow)
 			assert.IsType(t, tt.want, direct.model.view.dialog, "a model without a keeper opens it at once")
 		})

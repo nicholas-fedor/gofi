@@ -29,7 +29,7 @@ func plexBoard(t *testing.T) *plexdialog.Dialog {
 
 	at := designtest.BoardNow()
 	d := plexdialog.New(plexdialog.Deps{
-		Parent: t.Context(), Linker: linker, Editor: nil, Run: testRun(t), Now: func() time.Time { return at },
+		Parent: t.Context(), Accounts: linker, Run: testRun(t), Now: func() time.Time { return at },
 	})
 
 	_, _, ok := d.Land(d.Open()())
@@ -56,7 +56,7 @@ func plexChoices(t *testing.T, names ...string) *plexdialog.Dialog {
 	}
 
 	d := plexdialog.New(plexdialog.Deps{
-		Parent: t.Context(), Linker: linker, Editor: nil, Run: testRun(t), Now: designtest.BoardNow,
+		Parent: t.Context(), Accounts: linker, Run: testRun(t), Now: designtest.BoardNow,
 	})
 
 	wait, _, ok := d.Land(d.Open()())
@@ -85,7 +85,7 @@ func TestOpenPlex(t *testing.T) {
 	assert.IsType(t, &plexdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.model.closeDialog()
-	rig.model.opts.Plex = nil
+	rig.model.opts.SignIn = nil
 
 	assert.Nil(t, rig.model.openPlex())
 	assert.Nil(t, rig.model.view.dialog)
