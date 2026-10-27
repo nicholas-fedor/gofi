@@ -37,7 +37,7 @@ type TileSize struct {
 // tileKey names one cover tile: an album of a source, drawn at a size, in a color depth and a
 // protocol, over a panel's color.
 type tileKey struct {
-	// source is the key of the album's source, such as "local" or "navidrome:3".
+	// source is the key of the album's source, such as "local" or "subsonic:3".
 	source string
 	// album is the album's Ref in its source.
 	album string

@@ -58,7 +58,7 @@ func TestPlaysAvailable(t *testing.T) {
 	plays := []history.Play{
 		{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A"},
 		{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A"},
-		{Source: "navidrome:9", Ref: "tr-b", Title: "B"},
+		{Source: "subsonic:9", Ref: "tr-b", Title: "B"},
 		{Source: source.RadioKey, Ref: "3", Title: "NTS Radio 1", StreamTitle: "Four Tet - Baby"},
 		{Source: source.RadioKey, Ref: "", Title: "Unknown FM"},
 	}
@@ -105,6 +105,6 @@ func TestRecent(t *testing.T) {
 	assert.Equal(t, []playlists.Availability{playlists.SourceGone, playlists.Available}, plays.Found)
 
 	item := PlayItem(&plays.Plays[1])
-	assert.Equal(t, []string{"navidrome:3", "tr-A", "A"}, []string{item.Source, item.Ref, item.Title})
+	assert.Equal(t, []string{"subsonic:3", "tr-A", "A"}, []string{item.Source, item.Ref, item.Title})
 	assert.Empty(t, item.From.Ref, "a play queues from no list")
 }

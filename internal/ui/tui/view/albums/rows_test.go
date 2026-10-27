@@ -121,7 +121,7 @@ func TestPlayingMarker(t *testing.T) {
 
 	album := designtest.BoardAlbums()[0]
 	copied := album
-	copied.Source = "navidrome:3"
+	copied.Source = "subsonic:3"
 
 	assert.True(t, albumRow(&album, &playing, time.Time{}).Playing, "the local Mezzanine plays")
 	assert.False(t, albumRow(&copied, &playing, time.Time{}).Playing, "the Navidrome copy is not the one playing")

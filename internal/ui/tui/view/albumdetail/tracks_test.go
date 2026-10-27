@@ -47,7 +47,7 @@ func TestTrackRow(t *testing.T) {
 	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, row.Cells)
 	assert.True(t, row.Playing)
 
-	playing.Source = "navidrome:3"
+	playing.Source = "subsonic:3"
 	assert.False(t, TrackRow("6", &track, &playing).Playing, "another source's track is not marked")
 	assert.False(t, TrackRow("6", &track, &playback.Item{}).Playing)
 	assert.False(t, plays(&playback.Item{Source: source.LocalKey}, &track), "an item with no Ref plays no track")

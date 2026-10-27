@@ -27,7 +27,7 @@ func TestStatusSettings(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, sess.Store.Write(ctx, func(tx *sql.Tx) error {
 		_, execErr := tx.ExecContext(ctx,
-			`INSERT INTO scrobble_queue (service, played_at, next_try) VALUES ('navidrome:3', 1, 1)`)
+			`INSERT INTO scrobble_queue (service, played_at, next_try) VALUES ('subsonic:3', 1, 1)`)
 
 		return execErr
 	}))

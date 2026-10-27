@@ -25,7 +25,7 @@ import (
 // Parameters:
 //   - ctx: bounds the load and the save.
 //   - db: the store.
-//   - key: the source key whose entries to drop, such as "navidrome:3".
+//   - key: the source key whose entries to drop, such as "subsonic:3".
 //
 // Returns:
 //   - error: the load or save failure.

@@ -87,7 +87,7 @@ func newFavoriteRig(t *testing.T) *favoriteRig {
 //   - favorites.Favorite: the favorite.
 func angel() favorites.Favorite {
 	return favorites.Favorite{
-		Kind: favorites.KindTrack, Source: "navidrome:3", Ref: "tr-Angel", Title: "Angel",
+		Kind: favorites.KindTrack, Source: "subsonic:3", Ref: "tr-Angel", Title: "Angel",
 		Artist: "Massive Attack",
 	}
 }

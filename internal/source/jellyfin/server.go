@@ -56,10 +56,10 @@ var (
 //   - client: the HTTP client.
 //
 // Returns:
-//   - sources.Server: the server.
+//   - source.Server: the server.
 //   - error: [accounts.ErrMissingDetails], or a bad URL.
 //
-//nolint:ireturn // Open is an accounts.Opener, which returns the sources.Server contract.
+//nolint:ireturn // Open is an accounts.Opener, which returns the source.Server contract.
 func Open(
 	acct *accounts.Account, fields map[string]secrets.Secret, _ secrets.Store, client *http.Client,
 ) (source.Server, error) {
@@ -184,7 +184,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 // Source returns the playback source.
 //
 // Returns:
-//   - sources.Source: the source.
+//   - source.Seekable: the source.
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
 	return NewSource(s.client, s.userID)
 }

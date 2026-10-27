@@ -133,7 +133,7 @@ func TestSearchAnswers(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				src := &designtest.Searcher{Reply: tt.reply}
 				s := newState(t, []search.Participant{
-					{Searcher: src, Key: "navidrome:1", Name: "Navidrome", InSearch: true},
+					{Searcher: src, Key: "subsonic:1", Name: "Navidrome", InSearch: true},
 				})
 
 				cmds := s.tick(tickOf(t, s.setQuery("boards")))

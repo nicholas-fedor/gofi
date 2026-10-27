@@ -25,7 +25,7 @@ import (
 //   - client: the HTTP client.
 //
 // Returns:
-//   - sources.Server: the server, whose items carry the account's [Account.Key].
+//   - source.Server: the server, whose items carry the account's [Account.Key].
 //   - error: [ErrMissingDetails], or details the server cannot use, such as a bad address.
 type Opener func(
 	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
@@ -79,11 +79,11 @@ func NewConnector(openers map[string]Opener) Connector {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - sources.Server: the server.
+//   - source.Server: the server.
 //   - error: [ErrUnknownKind], the credentials failure, which matches [source.ErrSignIn] for
 //     credentials missing from the store, or the opener's failure.
 //
-//nolint:ireturn // Callers get the sources.Server contract, whatever the account's kind.
+//nolint:ireturn // Callers get the source.Server contract, whatever the account's kind.
 func (c Connector) Connect(
 	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
 ) (source.Server, error) {

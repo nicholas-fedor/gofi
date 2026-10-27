@@ -26,7 +26,7 @@ type queueTrack struct {
 // The server the boards list, and the Queue board's geometry.
 const (
 	// ServerKey is the key of the Navidrome server the loading, failure and Queue boards list.
-	ServerKey = "navidrome:3"
+	ServerKey = "subsonic:3"
 	// QueueBoard is the file name of the Queue board's frame.
 	QueueBoard = "queue-120x36.txt"
 	// QueuePlaying is the position of Dissolved Girl, the entry the Queue board plays.

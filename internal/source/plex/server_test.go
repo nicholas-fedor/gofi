@@ -386,7 +386,7 @@ func TestOpen(t *testing.T) {
 }
 
 // TestServerSignIn covers which failures of a connected server's calls, playback included,
-// match sources.ErrSignIn. Refused credentials, whether a server says so with HTTP 401 or
+// match source.ErrSignIn. Refused credentials, whether a server says so with HTTP 401 or
 // with a Subsonic error code, a revoked Plex sign-in and a Plex token that renewing cannot fix
 // do. A server error, an unreachable server, and a Plex server that
 // refuses transient tokens and then the request itself do not. Every failure still carries
@@ -401,7 +401,7 @@ func TestServerSignIn(t *testing.T) {
 		want error
 		// name names the case.
 		name string
-		// signIn reports whether the failures match sources.ErrSignIn.
+		// signIn reports whether the failures match source.ErrSignIn.
 		signIn bool
 	}{
 		{

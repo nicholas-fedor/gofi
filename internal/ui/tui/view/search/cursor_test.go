@@ -24,10 +24,10 @@ func TestSearchMove(t *testing.T) {
 
 	s := boardState(t, 0)
 	navidrome := media.Results{Tracks: []media.Track{
-		{Source: "navidrome:1", Ref: "tr-1", Title: "Roygbiv", Album: "Music Has the Right to Children"},
-		{Source: "navidrome:1", Ref: "tr-2", Title: "Olson", Album: "Music Has the Right to Children"},
+		{Source: "subsonic:1", Ref: "tr-1", Title: "Roygbiv", Album: "Music Has the Right to Children"},
+		{Source: "subsonic:1", Ref: "tr-2", Title: "Olson", Album: "Music Has the Right to Children"},
 	}}
-	s.answer(&answerMsg{key: "navidrome:1", answer: search.Answer{Results: navidrome}, gen: s.gen})
+	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{Results: navidrome}, gen: s.gen})
 
 	artist, ok := s.FocusedArtist()
 	require.True(t, ok, "the cursor starts on the first row")
@@ -83,8 +83,8 @@ func TestSearchNextGroup(t *testing.T) {
 	_, ok := s.FocusedArtist()
 	assert.True(t, ok, "with one group of rows, tab stays on it")
 
-	s.answer(&answerMsg{key: "navidrome:1", answer: search.Answer{Results: media.Results{
-		Albums: []media.Album{{Source: "navidrome:1", Ref: "al-1", Title: "Geogaddi"}},
+	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{Results: media.Results{
+		Albums: []media.Album{{Source: "subsonic:1", Ref: "al-1", Title: "Geogaddi"}},
 	}}, gen: s.gen})
 
 	s.move("down")
@@ -123,7 +123,7 @@ func TestSearchCursorFollows(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "Olson", track.Title)
 
-	s.answer(&answerMsg{key: "navidrome:1", answer: search.Answer{
+	s.answer(&answerMsg{key: "subsonic:1", answer: search.Answer{
 		Results: designtest.SearchResults(), Took: 41 * time.Millisecond,
 	}, gen: s.gen})
 

@@ -194,7 +194,7 @@ func TestLoadArt(t *testing.T) {
 	assert.Equal(t, []string{"local/" + coverRef, "local/" + bareRef}, covers.loads,
 		"a drawn cover and an album without one are not loaded again")
 
-	landing(t, m, stateMsg(playingAlbum("navidrome:3", coverRef)))
+	landing(t, m, stateMsg(playingAlbum("subsonic:3", coverRef)))
 	assert.Len(t, covers.loads, 2, "a source the TUI does not list has no covers")
 
 	bare := coverSource(t, coverAlbums(0))

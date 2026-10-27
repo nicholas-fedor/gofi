@@ -170,7 +170,7 @@ func TestDrawMarksOnlyThePlayingSource(t *testing.T) {
 		marked bool
 	}{
 		{"same source", source.LocalKey, true},
-		{"another source", "navidrome:3", false},
+		{"another source", "subsonic:3", false},
 	}
 
 	for _, tt := range tests {

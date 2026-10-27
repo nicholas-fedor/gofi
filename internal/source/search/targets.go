@@ -14,7 +14,7 @@ type Participant struct {
 	// Searcher answers the source's searches.
 	Searcher source.Searcher
 	// Key is the key the source is registered under in a [source.Registry], such as "local" or
-	// "navidrome:3".
+	// "subsonic:3".
 	Key string
 	// Name is what the user calls the source, such as "attic".
 	Name string

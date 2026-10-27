@@ -25,7 +25,7 @@ type Source struct {
 	Searcher source.Searcher
 	// Err is why the server could not be connected, or nil.
 	Err error
-	// Key is the key the source is registered under, such as "local" or "navidrome:3".
+	// Key is the key the source is registered under, such as "local" or "subsonic:3".
 	Key string
 	// Name is what the sidebar calls the source, such as "Local" or "attic".
 	Name string

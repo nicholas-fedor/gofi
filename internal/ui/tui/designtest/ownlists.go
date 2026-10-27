@@ -26,7 +26,7 @@ const (
 	// user's.
 	OwnRows = 6
 	// GoneServerKey is the key of the removed server some of the boards' rows came from.
-	GoneServerKey = "navidrome:9"
+	GoneServerKey = "subsonic:9"
 )
 
 // OwnPlaylistRows returns the rows of gofi's own lists the gofi board lists: Favorites, which

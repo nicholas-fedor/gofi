@@ -137,8 +137,8 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 			},
 			{Source: "local", Ref: "/music/\xff\xfe-not-utf8.flac", Title: "b"},
 			{
-				Source: "navidrome:3", Ref: "song-9", Title: "d", AlbumRef: "al-42", Disc: 2, Number: 3,
-				From: media.Origin{Source: "navidrome:3", Ref: "pl-7"}, TrackCount: 9, Gain: media.Gain{AlbumGain: 0, AlbumGainKnown: true},
+				Source: "subsonic:3", Ref: "song-9", Title: "d", AlbumRef: "al-42", Disc: 2, Number: 3,
+				From: media.Origin{Source: "subsonic:3", Ref: "pl-7"}, TrackCount: 9, Gain: media.Gain{AlbumGain: 0, AlbumGainKnown: true},
 			},
 			{Source: "radio", Ref: "station-7", Title: "c", Format: media.Format{Codec: "MP3", Bitrate: 128}},
 		},

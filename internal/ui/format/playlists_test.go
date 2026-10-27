@@ -16,7 +16,7 @@ func TestPlaylistCount(t *testing.T) {
 
 	assert.Equal(t, "1 video", PlaylistCount("youtube:4", 1))
 	assert.Equal(t, "1,287 videos", PlaylistCount("youtube:4", 1287))
-	assert.Equal(t, "1 track", PlaylistCount("navidrome:1", 1))
+	assert.Equal(t, "1 track", PlaylistCount("subsonic:1", 1))
 	assert.Equal(t, "42 tracks", PlaylistCount("gofi", 42))
 	assert.Empty(t, PlaylistCount("youtube:4", 0))
 }

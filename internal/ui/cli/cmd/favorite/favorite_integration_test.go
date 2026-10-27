@@ -60,7 +60,7 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 //   - playback.Item: the item.
 func angel() playback.Item {
 	return playback.Item{
-		Source: "navidrome:3", Ref: "tr-1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine",
+		Source: "subsonic:3", Ref: "tr-1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine",
 		AlbumRef: "al-1", Year: 1998, Duration: 6*time.Minute + 19*time.Second,
 	}
 }

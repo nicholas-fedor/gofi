@@ -32,7 +32,7 @@ func TestFileName(t *testing.T) {
 	name := fileName("local", "Massive Attack\x1fMezzanine")
 	assert.Len(t, name, 64)
 	assert.Equal(t, name, fileName("local", "Massive Attack\x1fMezzanine"))
-	assert.NotEqual(t, name, fileName("navidrome:3", "Massive Attack\x1fMezzanine"))
+	assert.NotEqual(t, name, fileName("subsonic:3", "Massive Attack\x1fMezzanine"))
 	assert.NotEqual(t, fileName("a", "bc"), fileName("ab", "c"))
 	assert.NotContains(t, name, "Mezzanine")
 }

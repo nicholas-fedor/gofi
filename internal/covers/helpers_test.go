@@ -37,7 +37,7 @@ type fakeFetcher struct {
 }
 
 // The source key the tests give the albums.
-const testKey = "navidrome:3"
+const testKey = "subsonic:3"
 
 var _ source.ArtFetcher = (*fakeFetcher)(nil)
 

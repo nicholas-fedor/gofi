@@ -336,7 +336,7 @@ func ownEntries() []playback.Item {
 
 	return []playback.Item{
 		entry(source.LocalKey, "/music/angel.flac", "Angel"),
-		entry("navidrome:9", "gone-1", "Risingson"),
+		entry("subsonic:9", "gone-1", "Risingson"),
 		entry(source.LocalKey, "missing-1", "Teardrop"),
 		entry(source.LocalKey, "/music/dissolved.flac", "Dissolved Girl"),
 	}

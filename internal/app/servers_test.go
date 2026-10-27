@@ -109,6 +109,6 @@ func TestServers(t *testing.T) {
 
 	assert.Len(t, registered, 2)
 	assert.Contains(t, registered, "plex:"+strconv.FormatInt(attic.ID, 10))
-	assert.Contains(t, registered, "navidrome:"+strconv.FormatInt(home.ID, 10))
+	assert.Contains(t, registered, "subsonic:"+strconv.FormatInt(home.ID, 10))
 	assert.Zero(t, count.sent.Load(), "connecting sends no request")
 }

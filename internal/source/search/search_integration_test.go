@@ -58,7 +58,7 @@ func TestSearchEverySource(t *testing.T) {
 
 		all := []search.Participant{
 			{Searcher: local, Key: "local", Name: "Local", InSearch: true},
-			{Searcher: attic, Key: "navidrome:3", Name: "attic", InSearch: true},
+			{Searcher: attic, Key: "subsonic:3", Name: "attic", InSearch: true},
 			{Searcher: plex, Key: "plex:7", Name: "plex", InSearch: false},
 		}
 
@@ -71,7 +71,7 @@ func TestSearchEverySource(t *testing.T) {
 		assert.Equal(t, kindOfBlue("local"), got[0].answer.Results)
 		assert.Equal(t, 18*time.Millisecond, got[0].answer.Took)
 
-		assert.Equal(t, "navidrome:3", got[1].key)
+		assert.Equal(t, "subsonic:3", got[1].key)
 		assert.Equal(t, search.DefaultTimeout, got[1].at)
 		require.ErrorIs(t, got[1].answer.Err, search.ErrTimedOut)
 		assert.Equal(t, media.Results{}, got[1].answer.Results)

@@ -50,19 +50,11 @@ func CheckName(name string) error {
 	return nil
 }
 
-// Key names the account's source in queue items and the interface, such as "navidrome:3": the
-// server software recorded when the account was added, or its kind when the server did not say,
-// then a colon and the account's ID. Only adding an account records the software, and account
-// IDs are never reused, so a key stays the same while the account exists and never names
-// another account.
+// Key names the account's source in queue items and the interface, such as "subsonic:3": its
+// kind, a colon and its ID. Account IDs are never reused, so a key never names another account.
 //
 // Returns:
 //   - string: the key.
 func (a *Account) Key() string {
-	label := a.Server
-	if label == "" {
-		label = a.Kind
-	}
-
-	return label + ":" + strconv.FormatInt(a.ID, 10)
+	return a.Kind + ":" + strconv.FormatInt(a.ID, 10)
 }

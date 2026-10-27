@@ -54,7 +54,7 @@ func NewRegistry() *Registry {
 // Lookup returns the player registered under key.
 //
 // Parameters:
-//   - key: the source's key, such as local or navidrome:3.
+//   - key: the source's key, such as local or subsonic:3.
 //
 // Returns:
 //   - Player: the player.

@@ -41,7 +41,7 @@ type Connection struct {
 	// Err is why the server could not be connected, or nil.
 	Err error
 	// Key is the key the source is registered under in a [Registry], such as "local" or
-	// "navidrome:3".
+	// "subsonic:3".
 	Key string
 	// Name is what the sidebar calls the source, such as "Local" or "attic".
 	Name string

@@ -54,7 +54,7 @@ func TestQueueAlbumRefMigration(t *testing.T) {
 	}, columns(t, db, "queue"))
 
 	exec(t, db, `INSERT INTO queue (seq, play_pos, source, ref, title, album_ref)
-		VALUES (2, 1, 'navidrome:3', CAST('song-9' AS BLOB), 'Angel', 'al-42')`)
+		VALUES (2, 1, 'subsonic:3', CAST('song-9' AS BLOB), 'Angel', 'al-42')`)
 
 	rows, err := db.Read().QueryContext(ctx, "SELECT album_ref FROM queue ORDER BY seq")
 	require.NoError(t, err)
@@ -111,7 +111,7 @@ func TestQueueTrackNumberMigration(t *testing.T) {
 	assert.Equal(t, append(before, "disc", "track_number", "track_count"), columns(t, db, "queue"))
 
 	exec(t, db, `INSERT INTO queue (seq, play_pos, source, ref, title, disc, track_number, track_count)
-		VALUES (2, 1, 'navidrome:3', CAST('song-9' AS BLOB), 'Angel', 2, 3, 9)`)
+		VALUES (2, 1, 'subsonic:3', CAST('song-9' AS BLOB), 'Angel', 2, 3, 9)`)
 
 	rows, err := db.Read().QueryContext(ctx, "SELECT disc, track_number, track_count FROM queue ORDER BY seq")
 	require.NoError(t, err)

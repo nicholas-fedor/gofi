@@ -143,7 +143,7 @@ func TestSearchVideoText(t *testing.T) {
 
 	video := media.Track{Title: "Teardrop", Artist: "Massive Attack - Topic", Album: "Mezzanine"}
 	youtube := sourceGroup{source: search.Participant{Key: designtest.YouTubeKey, Name: "YouTube"}}
-	navidrome := sourceGroup{source: search.Participant{Key: "navidrome:1", Name: "Navidrome"}}
+	navidrome := sourceGroup{source: search.Participant{Key: "subsonic:1", Name: "Navidrome"}}
 
 	assert.Equal(t, "Massive Attack - Topic", trackDetail(&youtube, &video), "a video shows its channel")
 	assert.Equal(t, "Mezzanine", trackDetail(&navidrome, &video))

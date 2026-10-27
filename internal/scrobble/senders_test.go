@@ -93,9 +93,9 @@ func TestServerSender(t *testing.T) {
 
 	for i := range plays {
 		plays[i] = row{at: time.Now(), track: Track{
-			Source: "navidrome:3", Ref: strconv.Itoa(i), Artist: "", Title: "T",
+			Source: "subsonic:3", Ref: strconv.Itoa(i), Artist: "", Title: "T",
 			Album: "", Length: 0, Radio: false,
-		}, service: "navidrome:3", id: int64(i), attempts: 0}
+		}, service: "subsonic:3", id: int64(i), attempts: 0}
 	}
 
 	outcomes, err := send.submit(t.Context(), plays)
@@ -119,13 +119,13 @@ func TestSettlePartial(t *testing.T) {
 
 	for i := range 3 {
 		play := counted(angel, time.Now().Add(time.Duration(i)*time.Second))
-		mustAdd(t, d.queue, "navidrome:3", &play, time.Now())
+		mustAdd(t, d.queue, "subsonic:3", &play, time.Now())
 	}
 
-	plays, err := d.queue.due(t.Context(), "navidrome:3", time.Now())
+	plays, err := d.queue.due(t.Context(), "subsonic:3", time.Now())
 	require.NoError(t, err)
 
-	assert.False(t, d.settle(t.Context(), "navidrome:3", plays, []outcome{outcomeSent}, errDown))
-	assert.Equal(t, []int{1, 1}, attempts(t, r, "navidrome:3"))
+	assert.False(t, d.settle(t.Context(), "subsonic:3", plays, []outcome{outcomeSent}, errDown))
+	assert.Equal(t, []int{1, 1}, attempts(t, r, "subsonic:3"))
 	assert.Contains(t, r.log.String(), errDown.Error())
 }

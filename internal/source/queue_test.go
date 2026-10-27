@@ -77,11 +77,11 @@ func TestAlbumItems(t *testing.T) {
 
 	browser := &albumBrowser{err: nil, refs: nil, tracks: []media.Track{
 		{
-			Source: "navidrome:3", Ref: "t1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
+			Source: "subsonic:3", Ref: "t1", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine", Year: 1998,
 			Duration: minSec(6, 19),
 		},
 		{
-			Source: "navidrome:3", Ref: "t2", Title: "Risingson", Artist: "Massive Attack", Album: "Mezzanine",
+			Source: "subsonic:3", Ref: "t2", Title: "Risingson", Artist: "Massive Attack", Album: "Mezzanine",
 			Year: 1998, Duration: minSec(4, 58),
 		},
 	}}

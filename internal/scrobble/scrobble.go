@@ -52,7 +52,7 @@ type Endpoints struct {
 
 // Track is what a play reports of its track.
 type Track struct {
-	// Source names the track's source, such as local, radio or a server's key like navidrome:3.
+	// Source names the track's source, such as local, radio or a server's key like subsonic:3.
 	Source string
 	// Ref identifies the track within its source.
 	Ref string

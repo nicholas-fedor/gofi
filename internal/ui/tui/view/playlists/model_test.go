@@ -228,7 +228,7 @@ func sourceName(key string) string {
 		return "Internet radio"
 	case "youtube":
 		return "YouTube"
-	case "navidrome":
+	case "subsonic":
 		return "Navidrome"
 	default:
 		return kind

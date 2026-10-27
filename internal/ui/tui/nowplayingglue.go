@@ -42,7 +42,7 @@ func drawNowPlayingTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State,
 //
 // Parameters:
 //   - lineup: the sources as the sidebar lists them.
-//   - key: the key of the source, such as "navidrome:3".
+//   - key: the key of the source, such as "subsonic:3".
 //
 // Returns:
 //   - string: the source's display name, and its host when it has one.

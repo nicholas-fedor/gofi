@@ -85,7 +85,7 @@ gofi tells from its own database and your files, without asking any server, so a
 
 ## What a playlist keeps
 
-Each entry keeps the source it plays from, such as `local`, `podcast` or `navidrome:3`, the reference that source opens it by, and the details gofi shows and applies. The reference is never an address and never holds a credential: a file is its path, a server song its ID on the server, and a podcast episode its number in gofi's database. A [private podcast](/sources/podcasts/)'s episodes keep no part of the feed's address, which stays in the secrets store. Radio stations are not kept, because a station's reference is its stream's address.
+Each entry keeps the source it plays from, such as `local`, `podcast` or `subsonic:3`, the reference that source opens it by, and the details gofi shows and applies. The reference is never an address and never holds a credential: a file is its path, a server song its ID on the server, and a podcast episode its number in gofi's database. A [private podcast](/sources/podcasts/)'s episodes keep no part of the feed's address, which stays in the secrets store. Radio stations are not kept, because a station's reference is its stream's address.
 
 ## While gofi runs
 

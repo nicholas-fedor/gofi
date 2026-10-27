@@ -27,7 +27,7 @@ type sourceMenu struct {
 
 // menuEntry is one source as the source menu and the sidebar list it.
 type menuEntry struct {
-	// key is the key of the source, such as "local" or "navidrome:3".
+	// key is the key of the source, such as "local" or "subsonic:3".
 	key string
 	// name is the display name of the source.
 	name string

@@ -166,7 +166,7 @@ func TestAddToRows(t *testing.T) {
 	_, ok = r.m.addRequest(&actionRow{kind: favorites.KindArtist})
 	assert.False(t, ok, "an artist adds nothing")
 
-	_, ok = r.m.albumRequest("navidrome:404", "al", "Gone")
+	_, ok = r.m.albumRequest("subsonic:404", "al", "Gone")
 	assert.False(t, ok, "an album of a source the TUI does not list adds nothing")
 }
 

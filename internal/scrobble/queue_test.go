@@ -22,7 +22,7 @@ func TestQueueDue(t *testing.T) {
 	ctx := t.Context()
 	q := &queue{db: openStore(t)}
 	later := counted(angel, queueNow.Add(-time.Hour))
-	earlier := counted(Track{Source: "navidrome:3", Ref: "s1", Artist: "", Title: "Song", Album: "", Length: 0},
+	earlier := counted(Track{Source: "subsonic:3", Ref: "s1", Artist: "", Title: "Song", Album: "", Length: 0},
 		queueNow.Add(-2*time.Hour))
 
 	mustAdd(t, q, ListenBrainz, &later, queueNow)

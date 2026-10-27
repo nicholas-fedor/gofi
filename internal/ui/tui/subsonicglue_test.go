@@ -97,9 +97,9 @@ func TestAddSourceFlow(t *testing.T) {
 		keys = append(keys, src.Key)
 	}
 
-	assert.Equal(t, []string{source.LocalKey, "navidrome:4", "zed:9"}, keys)
+	assert.Equal(t, []string{source.LocalKey, "subsonic:4", "zed:9"}, keys)
 
-	total, ok := rig.model.lineup.total("navidrome:4")
+	total, ok := rig.model.lineup.total("subsonic:4")
 	assert.True(t, ok)
 	assert.Equal(t, menuServerCount, total)
 	assert.Equal(t, "Navidrome", rig.model.view.lineup[1].name)
@@ -137,7 +137,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig.send(t, signin.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: subsonic.TotalUnknown, Gen: 1})
 	assert.Len(t, rig.model.lineup.all(), 3)
 
-	_, counted := rig.model.lineup.total("navidrome:4")
+	_, counted := rig.model.lineup.total("subsonic:4")
 	assert.False(t, counted, "a server that counts nothing has no count yet")
 }
 

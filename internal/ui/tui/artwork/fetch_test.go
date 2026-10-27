@@ -292,7 +292,7 @@ func TestFetch(t *testing.T) {
 	assert.Equal(t, []string{"local/" + coverRef, "local/" + bareRef}, covers.loads,
 		"a drawn cover and an album without one are not loaded again")
 
-	unlisted := []Want{{Source: "navidrome:3", Album: coverRef, BG: theme.Surface, Size: playerSize}}
+	unlisted := []Want{{Source: "subsonic:3", Album: coverRef, BG: theme.Surface, Size: playerSize}}
 	collect(t, a, a.Fetch(th, unlisted, fetcher))
 	assert.Len(t, covers.loads, 2, "a source without covers keeps the placeholder")
 

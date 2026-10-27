@@ -79,7 +79,7 @@ func fileName(key, album string) string {
 // the cover nor marks it as used. Eviction may remove the file after it returns.
 //
 // Parameters:
-//   - key: the source's key, such as "local" or "navidrome:3".
+//   - key: the source's key, such as "local" or "subsonic:3".
 //   - album: the album's Ref in its source.
 //
 // Returns:

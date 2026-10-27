@@ -113,7 +113,7 @@ func singleState(t *testing.T, rows int) *State {
 
 	board := designtest.SearchResults()
 	found := media.Results{
-		Artists: []media.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
+		Artists: []media.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums[:3]),
 		Tracks:  slices.Clone(board.Tracks[:12]),
 	}
@@ -122,7 +122,7 @@ func singleState(t *testing.T, rows int) *State {
 	s.Resize(rows)
 	require.NotNil(t, s.setQuery("boards"))
 
-	answers := answersOf(t, s.tick(tickOf(t, s.setScope("navidrome:1"))))
+	answers := answersOf(t, s.tick(tickOf(t, s.setScope("subsonic:1"))))
 	require.Len(t, answers, 1)
 
 	answers[0].answer = search.Answer{Results: found, Took: 41 * time.Millisecond}
@@ -208,7 +208,7 @@ func TestShowAndHide(t *testing.T) {
 	s := newState(t, designtest.IdleSearchMembers(t))
 	assert.False(t, s.Showing())
 
-	s.Find("navidrome:1", search.KindAlbums)
+	s.Find("subsonic:1", search.KindAlbums)
 	s.Open(10)
 	assert.True(t, s.Showing())
 	assert.True(t, s.Typing())

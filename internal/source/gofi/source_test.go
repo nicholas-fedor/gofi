@@ -55,7 +55,7 @@ func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]playlists
 //   - playback.Item: the item.
 func songItem(title string) playback.Item {
 	return playback.Item{
-		Source: "navidrome:3", Ref: "tr-" + title, Title: title, Artist: "Portishead", Album: "Dummy",
+		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Portishead", Album: "Dummy",
 		AlbumRef: "al-9", Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 44100, Bitrate: 320},
 		Gain: media.NewGain(new(-4.0), nil, nil, nil), Year: 1994, Disc: 2, Number: 4, TrackCount: 11,
 		Duration: 4 * time.Minute,

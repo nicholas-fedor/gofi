@@ -47,7 +47,7 @@ type SearchAsker struct {
 // [JellyfinKey].
 const (
 	// SearchNavidromeKey is the key of the Navidrome server.
-	SearchNavidromeKey = "navidrome:1"
+	SearchNavidromeKey = "subsonic:1"
 	// SearchPlexKey is the key of the Plex server, which is out of search.
 	SearchPlexKey = "plex:3"
 )

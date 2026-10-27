@@ -189,8 +189,8 @@ func TestServerTracksSplitsLargePages(t *testing.T) {
 }
 
 // TestServerTracksNeedOpenSubsonic covers the ping that decides whether a server can list
-// every track. A server without the OpenSubsonic extensions fails with sources.ErrNoTrackListing, which
-// matches errors.ErrUnsupported and not sources.ErrSignIn, without being asked for songs. Later calls,
+// every track. A server without the OpenSubsonic extensions fails with source.ErrNoTrackListing, which
+// matches errors.ErrUnsupported and not source.ErrSignIn, without being asked for songs. Later calls,
 // and calls after Describe, reuse what a ping found, and a failed ping is tried again.
 func TestServerTracksNeedOpenSubsonic(t *testing.T) {
 	t.Parallel()

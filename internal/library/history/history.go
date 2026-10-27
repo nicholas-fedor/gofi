@@ -22,7 +22,7 @@ import (
 type Play struct {
 	// Started is when the entry was first heard, to the second.
 	Started time.Time
-	// Source is the key of the source it played from, such as local, navidrome:3, podcast or
+	// Source is the key of the source it played from, such as local, subsonic:3, podcast or
 	// radio.
 	Source string
 	// Ref identifies it within its source: its ref in the queue, a station's ID, or "" for a

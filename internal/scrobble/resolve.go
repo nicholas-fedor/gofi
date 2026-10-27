@@ -216,7 +216,7 @@ func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
 //
 // Parameters:
 //   - ctx: bounds the reads.
-//   - key: the source key, such as navidrome:3.
+//   - key: the source key, such as subsonic:3.
 //
 // Returns:
 //   - sender: the sender.
@@ -253,7 +253,7 @@ func (r *resolver) server(ctx context.Context, key string) (sender, error) {
 	return serverSender{server: server}, nil
 }
 
-// isServer reports whether a source names a music server: a source key, such as navidrome:3,
+// isServer reports whether a source names a music server: a source key, such as subsonic:3,
 // rather than local, radio or a streaming service, such as youtube:7 or soundcloud:8, which
 // hears of no plays.
 //

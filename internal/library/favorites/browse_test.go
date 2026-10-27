@@ -73,7 +73,7 @@ func TestAlbumBrowser(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	other := FromAlbum(&media.Album{Source: "navidrome:3", Ref: "al-9", Title: "Elsewhere"})
+	other := FromAlbum(&media.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
 	_, err := lib.Add(ctx, &other)
 	require.NoError(t, err)
 
@@ -127,7 +127,7 @@ func TestTrackBrowser(t *testing.T) {
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Teardrop", page.Items[0].Title)
 
-	page, err = NewTrackBrowser(lib, "navidrome:3").Tracks(ctx, media.ListQuery{Offset: 0, Limit: 0})
+	page, err = NewTrackBrowser(lib, "subsonic:3").Tracks(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	assert.Empty(t, page.Items)
 

@@ -87,7 +87,7 @@ The entry has these keys:
 
 | Key          | Type   | Meaning                                                                             |
 |--------------|--------|-------------------------------------------------------------------------------------|
-| `source`     | string | `local`, `radio`, `podcast`, or the server's kind and number, such as `navidrome:3` |
+| `source`     | string | `local`, `radio`, `podcast`, or the server's kind and number, such as `subsonic:3` |
 | `title`      | string | The title                                                                           |
 | `artist`     | string | The artist, or empty when unknown                                                   |
 | `album`      | string | The album, or empty when unknown                                                    |

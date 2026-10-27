@@ -241,13 +241,13 @@ func canceled(ctx context.Context) (context.Context, context.CancelFunc) {
 //   - media.Results: the matches.
 func kindOfBlue() media.Results {
 	return media.Results{
-		Artists: []media.Artist{{Source: "navidrome:3", Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
+		Artists: []media.Artist{{Source: "subsonic:3", Ref: "ar-1", Name: "Miles Davis", Albums: 4}},
 		Albums: []media.Album{{
-			Source: "navidrome:3", Ref: "al-1", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959,
+			Source: "subsonic:3", Ref: "al-1", Title: "Kind of Blue", Artist: "Miles Davis", Year: 1959,
 			Tracks: 5, Duration: 45*time.Minute + 44*time.Second,
 		}},
 		Tracks: []media.Track{{
-			Source: "navidrome:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
+			Source: "subsonic:3", Ref: "tr-1", Title: "Blue in Green", Artist: "Miles Davis",
 			Album: "Kind of Blue", Year: 1959, Duration: 5*time.Minute + 37*time.Second,
 		}},
 	}

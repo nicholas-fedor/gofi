@@ -107,7 +107,7 @@ func queued(current int, names ...string) playback.State {
 
 	for i, name := range names {
 		st.Queue = append(st.Queue, playback.Entry{
-			Item: playback.Item{Source: "navidrome:3", Ref: "tr-" + name, Title: name}, ID: uint64(10 - i),
+			Item: playback.Item{Source: "subsonic:3", Ref: "tr-" + name, Title: name}, ID: uint64(10 - i),
 		})
 	}
 

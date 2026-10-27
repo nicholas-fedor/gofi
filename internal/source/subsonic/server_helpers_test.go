@@ -42,7 +42,7 @@ type fakeCatalog struct {
 }
 
 // serverKey is the source key of the Subsonic server the tests connect to.
-const serverKey = "navidrome:3"
+const serverKey = "subsonic:3"
 
 var (
 	// fakeAdded is when the fake server added every album.

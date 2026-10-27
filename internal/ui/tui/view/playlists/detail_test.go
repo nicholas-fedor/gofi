@@ -126,7 +126,7 @@ func TestDetailLoads(t *testing.T) {
 	}{
 		{"older generation", tracksMsg{key: designtest.YouTubeKey, ref: designtest.LikedRef, gen: 1}, false},
 		{"other playlist", tracksMsg{key: designtest.YouTubeKey, ref: "PLx", gen: 2}, false},
-		{"other source", tracksMsg{key: "navidrome:3", ref: designtest.LikedRef, gen: 2}, false},
+		{"other source", tracksMsg{key: "subsonic:3", ref: designtest.LikedRef, gen: 2}, false},
 		{"open playlist", tracksMsg{
 			key: designtest.YouTubeKey, ref: designtest.LikedRef, tracks: designtest.LikedTracks(), gen: 2,
 			entries: []playlists.Entry{{}}, favorites: []favorites.Favorite{{}},

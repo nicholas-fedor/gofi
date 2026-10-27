@@ -33,7 +33,7 @@ func TestUpdateLandsTheOpenAlbum(t *testing.T) {
 	}{
 		{"older generation", tracksMsg{err: nil, key: source.LocalKey, ref: "mezzanine", tracks: nil, gen: 1}, false},
 		{"other album", tracksMsg{err: nil, key: source.LocalKey, ref: "dummy", tracks: nil, gen: 2}, false},
-		{"other source", tracksMsg{err: nil, key: "navidrome:3", ref: "mezzanine", tracks: nil, gen: 2}, false},
+		{"other source", tracksMsg{err: nil, key: "subsonic:3", ref: "mezzanine", tracks: nil, gen: 2}, false},
 		{"open album", tracksMsg{
 			err: nil, key: source.LocalKey, ref: "mezzanine", tracks: designtest.DetailTracks(), gen: 2,
 		}, true},

@@ -89,15 +89,15 @@ func TestFromListings(t *testing.T) {
 	t.Parallel()
 
 	album := FromAlbum(&media.Album{
-		Source: "navidrome:3", Ref: "al-1", Title: "Dummy", Artist: "Portishead",
+		Source: "subsonic:3", Ref: "al-1", Title: "Dummy", Artist: "Portishead",
 		Year: 1994, Duration: 49 * time.Minute,
 	})
-	assert.Equal(t, Key{Source: "navidrome:3", Ref: "al-1", Kind: KindAlbum}, album.Key())
+	assert.Equal(t, Key{Source: "subsonic:3", Ref: "al-1", Kind: KindAlbum}, album.Key())
 	assert.Equal(t, []any{"Dummy", "Portishead", 1994, 49 * time.Minute},
 		[]any{album.Title, album.Artist, album.Year, album.Duration}, "an album keeps its length")
 
-	artist := FromArtist(&media.Artist{Source: "navidrome:3", Ref: "ar-9", Name: "Portishead", Albums: 3})
-	assert.Equal(t, Key{Source: "navidrome:3", Ref: "ar-9", Kind: KindArtist}, artist.Key())
+	artist := FromArtist(&media.Artist{Source: "subsonic:3", Ref: "ar-9", Name: "Portishead", Albums: 3})
+	assert.Equal(t, Key{Source: "subsonic:3", Ref: "ar-9", Kind: KindArtist}, artist.Key())
 	assert.Equal(t, "Portishead", artist.Title)
 
 	station := FromStation(&stations.Station{

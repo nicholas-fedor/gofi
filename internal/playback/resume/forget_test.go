@@ -36,7 +36,7 @@ func queued(source, title string) playback.Item {
 func fiveQueued() []playback.Item {
 	return []playback.Item{
 		queued("local", "a"), queued(forgotten, "b"), queued(forgotten, "c"), queued("local", "d"),
-		queued("navidrome:1", "e"),
+		queued("subsonic:1", "e"),
 	}
 }
 
@@ -189,7 +189,7 @@ func TestForget(t *testing.T) {
 	loaded, err := Load(ctx, db)
 	require.NoError(t, err)
 	assert.Equal(t, playback.Saved{
-		Items:   []playback.Item{queued("local", "a"), queued("local", "d"), queued("navidrome:1", "e")},
+		Items:   []playback.Item{queued("local", "a"), queued("local", "d"), queued("subsonic:1", "e")},
 		Order:   []int{0, 1, 2},
 		Current: 1, Position: time.Minute, Volume: 0.4, Repeat: playback.RepeatOne, Shuffle: false,
 	}, loaded)

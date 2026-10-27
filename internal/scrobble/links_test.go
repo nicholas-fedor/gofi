@@ -40,7 +40,7 @@ func TestLinks(t *testing.T) {
 	}, keys(creds.Items()))
 
 	play := counted(angel, time.Now())
-	for _, service := range []string{ListenBrainz, ListenBrainz, Lastfm, "navidrome:3", "jellyfin:4"} {
+	for _, service := range []string{ListenBrainz, ListenBrainz, Lastfm, "subsonic:3", "jellyfin:4"} {
 		mustAdd(t, q, service, &play, time.Now())
 	}
 

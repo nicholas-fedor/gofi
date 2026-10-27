@@ -59,7 +59,7 @@ func stubOpener(t *testing.T, got *[]string) Opener {
 // refusingOpener is an opener that refuses every account.
 //
 // Returns:
-//   - sources.Server: nil.
+//   - source.Server: nil.
 //   - error: [errRefused].
 func refusingOpener(*Account, map[string]secrets.Secret, secrets.Store, *http.Client) (source.Server, error) {
 	return nil, errRefused

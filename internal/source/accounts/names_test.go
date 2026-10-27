@@ -54,11 +54,10 @@ func TestCheckName(t *testing.T) {
 	}
 }
 
-// TestKey covers a source keyed by the server software recorded when it was added, and by its
-// kind when the server did not say what it runs.
+// TestKey covers a source keyed by its kind and its ID, whatever software its server runs.
 func TestKey(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "navidrome:3", (&Account{Kind: "subsonic", Server: "navidrome", ID: 3}).Key())
+	assert.Equal(t, "subsonic:3", (&Account{Kind: "subsonic", Server: "navidrome", ID: 3}).Key())
 	assert.Equal(t, "subsonic:4", (&Account{Kind: "subsonic", ID: 4}).Key())
 }

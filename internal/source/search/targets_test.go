@@ -22,10 +22,10 @@ func TestTargets(t *testing.T) {
 	// Name and the local files' Key.
 	lineup := []Participant{
 		{Searcher: &fakeSource{}, Key: "local", Name: "Local", InSearch: true},
-		{Searcher: &fakeSource{}, Key: "navidrome:3", Name: "attic", InSearch: true},
+		{Searcher: &fakeSource{}, Key: "subsonic:3", Name: "attic", InSearch: true},
 		{Searcher: &fakeSource{}, Key: "plex:7", Name: "plex", InSearch: false},
 		{Searcher: &fakeSource{}, Key: "jellyfin:5", Name: "den", InSearch: true},
-		{Searcher: &fakeSource{}, Key: "navidrome:9", Name: "local", InSearch: false},
+		{Searcher: &fakeSource{}, Key: "subsonic:9", Name: "local", InSearch: false},
 	}
 
 	// tests lists each participant list and scope, and the keys Targets should select.
@@ -42,7 +42,7 @@ func TestTargets(t *testing.T) {
 		{
 			name: "empty scope keeps the participants in search in order",
 			all:  lineup,
-			want: []string{"local", "navidrome:3", "jellyfin:5"},
+			want: []string{"local", "subsonic:3", "jellyfin:5"},
 		},
 		{
 			name: "empty scope with none in search",
@@ -64,7 +64,7 @@ func TestTargets(t *testing.T) {
 			name:  "scope by name",
 			scope: "attic",
 			all:   lineup,
-			want:  []string{"navidrome:3"},
+			want:  []string{"subsonic:3"},
 		},
 		{
 			name:  "scope by name out of search",
@@ -126,7 +126,7 @@ func TestTargetsCopies(t *testing.T) {
 		scope string
 	}{
 		{name: "every participant in search", scope: ""},
-		{name: "one participant by key", scope: "navidrome:3"},
+		{name: "one participant by key", scope: "subsonic:3"},
 		{name: "one participant by name", scope: "attic"},
 	}
 
@@ -135,7 +135,7 @@ func TestTargetsCopies(t *testing.T) {
 			t.Parallel()
 
 			attic := &fakeSource{}
-			all := []Participant{{Searcher: attic, Key: "navidrome:3", Name: "attic", InSearch: true}}
+			all := []Participant{{Searcher: attic, Key: "subsonic:3", Name: "attic", InSearch: true}}
 
 			got := Targets(all, tt.scope)
 			require.Len(t, got, 1)

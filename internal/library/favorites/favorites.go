@@ -22,7 +22,7 @@ type Favorite struct {
 	// StationAdded is when a station favorite's station was added to gofi, which tells it from a
 	// later station that takes its ID, or the zero time for the other kinds.
 	StationAdded time.Time
-	// Source is the key of the source it plays from, such as local, navidrome:3, podcast or
+	// Source is the key of the source it plays from, such as local, subsonic:3, podcast or
 	// radio.
 	Source string
 	// Ref identifies it within its source: a track's ref in the queue, an album's ref, an

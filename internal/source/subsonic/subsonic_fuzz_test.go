@@ -64,7 +64,7 @@ func FuzzDecode(f *testing.F) {
 		}
 
 		server := &server{
-			client: nil, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: "navidrome:1",
+			client: nil, openSubsonic: atomic.Pointer[bool]{}, covers: map[string]string{}, key: "subsonic:1",
 			mu: sync.Mutex{},
 		}
 

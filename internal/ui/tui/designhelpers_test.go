@@ -316,7 +316,7 @@ func scopedBoardState(t *testing.T, rows int) *searchview.State {
 
 	board := designtest.SearchResults()
 	found := media.Results{
-		Artists: []media.Artist{{Source: "navidrome:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
+		Artists: []media.Artist{{Source: "subsonic:1", Ref: "ar-1", Name: "Boards of Canada", Albums: 9}},
 		Albums:  slices.Clone(board.Albums),
 		Tracks:  slices.Clone(board.Tracks[:10]),
 	}
@@ -324,12 +324,12 @@ func scopedBoardState(t *testing.T, rows int) *searchview.State {
 	for _, album := range []media.Album{
 		{Title: "Twoism", Year: 1995}, {Title: "Hi Scores", Year: 1996}, {Title: "Peel Session", Year: 1999},
 	} {
-		album.Source, album.Ref, album.Artist = "navidrome:1", album.Title, "Boards of Canada"
+		album.Source, album.Ref, album.Artist = "subsonic:1", album.Title, "Boards of Canada"
 		found.Albums = append(found.Albums, album)
 	}
 
 	found.Tracks = append(found.Tracks, media.Track{
-		Source: "navidrome:1", Ref: "tr-11", Title: "Turquoise Hexagon Sun", Artist: "Boards of Canada",
+		Source: "subsonic:1", Ref: "tr-11", Title: "Turquoise Hexagon Sun", Artist: "Boards of Canada",
 		Album: "Hi Scores", Duration: designtest.MinSec(5, 7),
 	})
 

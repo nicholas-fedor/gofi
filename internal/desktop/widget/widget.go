@@ -44,7 +44,7 @@ type App interface {
 // It never fetches anything, so it may be called on every snapshot.
 //
 // Parameters:
-//   - source: the key of the album's source, such as "local" or "navidrome:3".
+//   - source: the key of the album's source, such as "local" or "subsonic:3".
 //   - album: the album's ref in its source.
 //
 // Returns:

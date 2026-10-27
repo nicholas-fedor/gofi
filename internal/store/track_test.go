@@ -34,7 +34,7 @@ func TestTrackRoundTrip(t *testing.T) {
 	tagged := media.NewGain(new(-7.0), new(0.5), nil, new(0.8))
 	tracks := []media.Track{
 		{
-			Source: "navidrome:3", Ref: "tr-\x00\xff", Title: "Teardrop", Artist: "Massive Attack",
+			Source: "subsonic:3", Ref: "tr-\x00\xff", Title: "Teardrop", Artist: "Massive Attack",
 			Album: "Mezzanine", AlbumRef: "al-7", Year: 1998, Disc: 2, Number: 4,
 			Duration: 5*time.Minute + 29*time.Second, Gain: tagged,
 			Format: media.Format{Codec: "FLAC", BitDepth: 24, SampleRate: 96000, Bitrate: 2304},

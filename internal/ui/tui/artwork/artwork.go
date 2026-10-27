@@ -28,7 +28,7 @@ type CoverLoader interface {
 	// Parameters:
 	//   - ctx: bounds the wait.
 	//   - src: the album's source.
-	//   - key: the source's key, such as "local" or "navidrome:3".
+	//   - key: the source's key, such as "local" or "subsonic:3".
 	//   - album: the album's Ref in its source.
 	//
 	// Returns:

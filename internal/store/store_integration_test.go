@@ -38,7 +38,7 @@ const v9Rows = `
 
 	INSERT INTO queue (seq, play_pos, source, ref, title) VALUES
 		(1, 0, 'local', CAST('/music/teardrop.flac' AS BLOB), 'Teardrop'),
-		(2, 1, 'navidrome:1', CAST('s1' AS BLOB), 'Zephyrus'),
+		(2, 1, 'subsonic:1', CAST('s1' AS BLOB), 'Zephyrus'),
 		(3, 2, 'plex:7', CAST('p9' AS BLOB), 'Gone');
 
 	INSERT INTO player_state (id, current_seq, position_ms, volume, repeat_mode, shuffle)

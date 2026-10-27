@@ -77,6 +77,6 @@ func TestCacheAcrossRuns(t *testing.T) {
 	_, err = later.Load(t.Context(), src, "local", "Homogenic")
 	require.ErrorIs(t, err, source.ErrNoArt, "the album without a cover is remembered")
 
-	_, err = later.Load(t.Context(), none, "navidrome:3", "Mezzanine")
+	_, err = later.Load(t.Context(), none, "subsonic:3", "Mezzanine")
 	require.ErrorIs(t, err, source.ErrNoArt, "another source's album of the same ref is its own")
 }

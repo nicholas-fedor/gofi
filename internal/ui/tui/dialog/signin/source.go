@@ -6,7 +6,7 @@ package signin
 // Source is a source a dialog signs in to again or edits: its key and name, and the address and
 // user its card shows.
 type Source struct {
-	// Key is the source's key, such as "navidrome:3".
+	// Key is the source's key, such as "subsonic:3".
 	Key string
 	// Name is what the sidebar calls the source, such as "Navidrome".
 	Name string

@@ -38,7 +38,7 @@ func UserPosted(key string) bool {
 
 // SourceLabel returns the display name of a source by its key: Local, Internet radio, or the
 // name of the server software or service its key starts with, such as Navidrome for
-// navidrome:3.
+// subsonic:3.
 //
 // Parameters:
 //   - key: the source's key.

@@ -46,7 +46,7 @@ func (failingWriter) Write([]byte) (int, error) {
 //   - playback.Item: the item.
 func song(title string) playback.Item {
 	return playback.Item{
-		Source: "navidrome:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
+		Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
 		AlbumRef: "al-1", Format: media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 0},
 		Gain: media.Gain{}, Year: 1998, Disc: 0, Number: 1, TrackCount: 0, Duration: 3*time.Minute + 5*time.Second,
 	}

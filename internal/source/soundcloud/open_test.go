@@ -36,7 +36,7 @@ const trackLength = 4 * time.Second
 //   - id: the track's ID.
 //
 // Returns:
-//   - *sources.Registry: the registry.
+//   - *source.Registry: the registry.
 //   - *playback.Item: the item.
 func registered(src *Source, id int) (*source.Registry, *playback.Item) {
 	reg := source.NewRegistry()

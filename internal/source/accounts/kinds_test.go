@@ -17,7 +17,7 @@ func TestPlaysVideos(t *testing.T) {
 	assert.True(t, PlaysVideos("youtube:4"))
 	assert.True(t, PlaysVideos("youtube"))
 	assert.False(t, PlaysVideos("local"))
-	assert.False(t, PlaysVideos("navidrome:1"))
+	assert.False(t, PlaysVideos("subsonic:1"))
 	assert.False(t, PlaysVideos("youtubefan:3"), "only the kind before the colon counts")
 	assert.False(t, PlaysVideos(""))
 }
@@ -30,7 +30,7 @@ func TestUserPosted(t *testing.T) {
 	assert.True(t, UserPosted("youtube:4"))
 	assert.True(t, UserPosted("soundcloud:6"))
 	assert.False(t, UserPosted("local"))
-	assert.False(t, UserPosted("navidrome:1"))
+	assert.False(t, UserPosted("subsonic:1"))
 	assert.False(t, PlaysVideos("soundcloud:6"), "SoundCloud's tracks are no videos")
 }
 

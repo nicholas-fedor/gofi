@@ -17,11 +17,11 @@ import (
 // at is the time the test snapshots hold.
 var at = time.UnixMilli(1_760_000_000_000)
 
-// queued returns a queue entry of a track on a Navidrome server.
+// queued returns a queue entry of a track on a Subsonic server.
 func queued(id uint64, title string) playback.Entry {
 	return playback.Entry{
 		Item: playback.Item{
-			Source: "navidrome:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
+			Source: "subsonic:3", Ref: "tr-" + title, Title: title, Artist: "Massive Attack", Album: "Mezzanine",
 			AlbumRef: "al-1", Year: 1998, Duration: 6 * time.Minute,
 		},
 		ID: id,
@@ -50,7 +50,7 @@ func TestSnapshotOf(t *testing.T) {
 
 	require.NotNil(t, snap.Track)
 	assert.Equal(t, track{
-		Title: "Dissolved Girl", Artist: "Massive Attack", Album: "Mezzanine", Source: "Navidrome",
+		Title: "Dissolved Girl", Artist: "Massive Attack", Album: "Mezzanine", Source: "Subsonic",
 		ArtURL: "file:///cache/gofi/art/mezzanine%20cover.jpg", Year: 1998,
 	}, *snap.Track)
 	assert.Equal(t, []entry{

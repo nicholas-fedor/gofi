@@ -119,7 +119,7 @@ func TestIs(t *testing.T) {
 		{Source: "local", Ref: raw.Ref, Kind: KindTrack},
 		{Source: "local", Ref: raw.Ref, Kind: KindAlbum},
 		{Source: "local", Ref: "Massive Attack\x1fMezzanine", Kind: KindAlbum},
-		{Source: "navidrome:3", Ref: "Massive Attack\x1fMezzanine", Kind: KindAlbum},
+		{Source: "subsonic:3", Ref: "Massive Attack\x1fMezzanine", Kind: KindAlbum},
 		{Source: "local", Ref: "/music/Teardrop.flac", Kind: KindTrack},
 	}
 

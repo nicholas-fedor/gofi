@@ -15,7 +15,7 @@ import (
 // snapshot.
 //
 // Parameters:
-//   - source: the key of the album's source, such as "local" or "navidrome:3".
+//   - source: the key of the album's source, such as "local" or "subsonic:3".
 //   - album: the album's ref in its source.
 //
 // Returns:

@@ -122,8 +122,8 @@ func TestManagerAddSubsonic(t *testing.T) {
 
 	assert.Equal(t, 1, opens)
 	assert.Len(t, enlisted, 2)
-	assert.Contains(t, enlisted, "navidrome:1")
-	assert.Contains(t, enlisted, "navidrome:2")
+	assert.Contains(t, enlisted, "subsonic:1")
+	assert.Contains(t, enlisted, "subsonic:2")
 
 	for item, value := range creds.Items() {
 		assert.NotEqual(t, tokenPassword, value.Reveal(), "the password is not stored, %s", item)
@@ -174,7 +174,7 @@ func TestManagerRelinkSubsonic(t *testing.T) {
 
 	closed, _, _ := openManager(t, nil)
 
-	_, err = closed.RelinkSubsonic(ctx, "navidrome:1", "https://music.example", tokenUser, secrets.New(tokenPassword))
+	_, err = closed.RelinkSubsonic(ctx, "subsonic:1", "https://music.example", tokenUser, secrets.New(tokenPassword))
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
 
@@ -224,7 +224,7 @@ func TestManagerEditSubsonic(t *testing.T) {
 	assert.Equal(t, []string{"Home", second.Acct.Name}, []string{all[0].Name, all[1].Name},
 		"a failed edit renames nothing")
 
-	_, err = manager.TestSubsonicEdit(ctx, "navidrome:99", &kept)
+	_, err = manager.TestSubsonicEdit(ctx, "subsonic:99", &kept)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
 
 	closed, _, _ := openManager(t, nil)

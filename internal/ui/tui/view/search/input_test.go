@@ -29,7 +29,7 @@ func TestSearchScope(t *testing.T) {
 	nothing := &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}
 	s := newState(t, designtest.SearchMembers(nothing, nothing, navidrome, plex))
 
-	assert.Nil(t, s.setScope("navidrome:1"), "no query, no search")
+	assert.Nil(t, s.setScope("subsonic:1"), "no query, no search")
 	assert.Empty(t, s.groups)
 	assert.Equal(t, "Navidrome", s.scopeName())
 
@@ -38,7 +38,7 @@ func TestSearchScope(t *testing.T) {
 	answers := answersOf(t, s.tick(tickOf(t, s.setScope("Navidrome"))))
 	require.Len(t, answers, 1)
 	s.answer(&answers[0])
-	assert.Equal(t, "navidrome:1", s.scope, "a name is kept as its source's key")
+	assert.Equal(t, "subsonic:1", s.scope, "a name is kept as its source's key")
 
 	_, limits := navidrome.Asked()
 	assert.Equal(t, []int{limitOne}, limits)
@@ -80,7 +80,7 @@ func TestSearchStop(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		s := newState(t, []search.Participant{
-			{Searcher: &designtest.Searcher{Reply: designtest.Hangs}, Key: "navidrome:1", Name: "Navidrome", InSearch: true},
+			{Searcher: &designtest.Searcher{Reply: designtest.Hangs}, Key: "subsonic:1", Name: "Navidrome", InSearch: true},
 		})
 		start := time.Now()
 

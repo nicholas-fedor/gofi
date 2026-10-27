@@ -128,7 +128,7 @@ func TestTracker(t *testing.T) {
 
 	track.settled(ListenBrainz, []row{{at: at, track: angel, service: ListenBrainz, id: 10, attempts: 0}}, nil, nil)
 	track.settled(Lastfm, nil, nil, []row{{at: at, track: angel, service: Lastfm, id: 11, attempts: 0}})
-	track.settled("navidrome:3", nil, nil, nil)
+	track.settled("subsonic:3", nil, nil, nil)
 	assert.Equal(t, map[string]PlayState{ListenBrainz: PlaySent, Lastfm: PlayQueued}, track.states)
 
 	again := playEvent(eventStarted, 1, at)

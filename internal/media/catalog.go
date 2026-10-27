@@ -9,7 +9,7 @@ import (
 
 // Artist is an artist a source lists.
 type Artist struct {
-	// Source is the key of the source that lists the artist, such as "local" or "navidrome:3".
+	// Source is the key of the source that lists the artist, such as "local" or "subsonic:3".
 	Source string
 	// Ref identifies the artist within its source, for [AlbumQuery.Artist]. It is opaque and
 	// never carries credentials.
@@ -24,7 +24,7 @@ type Artist struct {
 type Album struct {
 	// Added is when the source added the album, or the zero time when unknown.
 	Added time.Time
-	// Source is the key of the source that lists the album, such as "local" or "navidrome:3".
+	// Source is the key of the source that lists the album, such as "local" or "subsonic:3".
 	Source string
 	// Ref identifies the album within its source, for listing its tracks. It is opaque and
 	// never carries credentials.
@@ -46,7 +46,7 @@ type Album struct {
 // Track is a playable track a source lists.
 type Track struct {
 	// Source is the key the track's source is registered under, such as "local"
-	// or "navidrome:3".
+	// or "subsonic:3".
 	Source string
 	// Ref identifies the track within its source, for [Source.Open]. It is opaque and never
 	// carries credentials.
