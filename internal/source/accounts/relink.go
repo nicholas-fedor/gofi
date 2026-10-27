@@ -18,8 +18,8 @@ import (
 
 // Relink stores new credentials for an account the user signed in to again, keeping its ID, so
 // the queue's songs of the source still play. The account's address, user and details are
-// updated to acct's, and only the credential fields reach the secrets store. Fields the new
-// credentials no longer use are deleted from it.
+// updated to acct's, at an address [CheckURL] passes, and only the credential fields reach the
+// secrets store. Fields the new credentials no longer use are deleted from it.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -30,10 +30,15 @@ import (
 //
 // Returns:
 //   - Account: the account as stored.
-//   - error: [ErrNoAccount], or the secrets or database failure.
+//   - error: [ErrBadURL], [ErrURLSecrets], [ErrNoAccount], or the secrets or database failure.
 func Relink(
 	ctx context.Context, db *store.Store, creds secrets.Store, acct *Account, fields map[string]secrets.Secret,
 ) (Account, error) {
+	_, urlErr := CheckURL(acct.URL)
+	if urlErr != nil {
+		return Account{}, urlErr
+	}
+
 	relinked := *acct
 
 	relinked.Fields = slices.Sorted(maps.Keys(fields))

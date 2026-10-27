@@ -50,8 +50,8 @@ func TestRelink(t *testing.T) {
 	require.ErrorIs(t, err, secrets.ErrNotFound, "the field no longer used is deleted")
 }
 
-// TestRelinkFails covers an account that no longer exists, and a secrets store that is down,
-// which changes nothing.
+// TestRelinkFails covers an account that no longer exists, and an address that holds a user and
+// password and a secrets store that is down, which change nothing.
 func TestRelinkFails(t *testing.T) {
 	t.Parallel()
 
@@ -66,6 +66,16 @@ func TestRelinkFails(t *testing.T) {
 
 	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("old")})
 	require.NoError(t, err)
+
+	leaky := added
+	leaky.URL = "https://nick:hunter2@music.example"
+
+	_, err = Relink(ctx, db, creds, &leaky, map[string]secrets.Secret{"token": secrets.New("new")})
+	require.ErrorIs(t, err, ErrURLSecrets)
+
+	found, err := Find(ctx, db, added.Name)
+	require.NoError(t, err)
+	assert.Equal(t, added.URL, found.URL, "the password never reaches the database")
 
 	creds.SetDown(true)
 

@@ -22,12 +22,12 @@ type rowQuerier interface {
 }
 
 var (
-	// ErrBadURL is returned by [Update] and [CheckURL] for a server address that is not http or
-	// https with a host, which no server client accepts.
+	// ErrBadURL is returned by [Update], [Relink] and [CheckURL] for a server address that is not
+	// http or https with a host, which no server client accepts.
 	ErrBadURL = errors.New("server URL must start with http:// or https://")
-	// ErrURLSecrets is returned by [Add], [Update] and [CheckURL] for a server address that holds
-	// a user name, a password, a query or a fragment, which the database would keep as it is,
-	// while credentials belong in the secrets store.
+	// ErrURLSecrets is returned by [Add], [Update], [Relink] and [CheckURL] for a server address
+	// that holds a user name, a password, a query or a fragment, which the database would keep as
+	// it is, while credentials belong in the secrets store.
 	ErrURLSecrets = errors.New("server URL must not hold a user name, password or query")
 )
 
