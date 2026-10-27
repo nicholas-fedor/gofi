@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
@@ -23,6 +23,14 @@ type soundCloudLogin struct {
 	Listen string
 	// Wait is how long the sign-in waits for the browser, or 0 for [oauth.WaitTimeout].
 	Wait time.Duration
+}
+
+// approval is the outcome of the wait for a SoundCloud sign-in's approval.
+type approval struct {
+	// err is the wait's failure, or nil.
+	err error
+	// found is what the sign-in found.
+	found signin.Result
 }
 
 // What the SoundCloud sign-in says on the terminal.
@@ -40,6 +48,30 @@ const (
 	addressPrompt = "Address (not shown): "
 )
 
+// startSoundCloud takes a SoundCloud sign-in's first step, which listens for the browser and
+// hands out the page to open.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - flow: the sign-in.
+//
+// Returns:
+//   - signin.Prompt: the page, the redirect address, and whether gofi listens for the browser.
+//   - error: the start's failure, such as an app the store does not hold.
+func startSoundCloud(ctx context.Context, flow signin.Flow) (signin.Prompt, error) {
+	step, err := flow.Next(ctx)
+	if err != nil {
+		return signin.Prompt{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
+	prompt, ok := step.(signin.Prompt)
+	if !ok || prompt.Paste == nil {
+		return signin.Prompt{}, signin.ErrNeedsUser
+	}
+
+	return prompt, nil
+}
+
 // approveSoundCloud shows the redirect address and the sign-in link, then finishes the sign-in
 // with whichever comes first: the browser at the loopback listener, which the user confirms with
 // enter, or an address pasted on the terminal. A pasted address that does not finish it is
@@ -48,30 +80,32 @@ const (
 // Parameters:
 //   - ctx: bounds the wait.
 //   - out: where the link and the reports go.
-//   - link: the sign-in.
+//   - flow: the sign-in, past its first step.
+//   - prompt: the first step.
 //   - login: how long it waits.
 //   - opts: the prompt.
 //
 // Returns:
+//   - signin.Result: what the sign-in found.
 //   - error: errNotApproved when the input ends or the wait runs out before approval, or the
 //     write failure.
 func approveSoundCloud(
-	ctx context.Context, out io.Writer, link *soundcloud.Link, login *soundCloudLogin, opts *options,
-) error {
-	err := output.Line(out, soundCloudPrompt, link.Redirect(), link.URL())
+	ctx context.Context, out io.Writer, flow signin.Flow, prompt *signin.Prompt, login *soundCloudLogin,
+	opts *options,
+) (signin.Result, error) {
+	err := output.Line(out, soundCloudPrompt, prompt.Redirect, prompt.URL)
 	if err != nil {
-		return err
+		return signin.Result{}, err
 	}
 
-	listenErr := link.Listening()
-	if listenErr != nil {
-		err = output.Line(out, soundCloudPasteOnly, listenErr)
+	if prompt.Listening != nil {
+		err = output.Line(out, soundCloudPasteOnly, prompt.Listening)
 	} else {
 		err = output.Line(out, soundCloudListening)
 	}
 
 	if err != nil {
-		return err
+		return signin.Result{}, err
 	}
 
 	wait := login.Wait
@@ -83,16 +117,19 @@ func approveSoundCloud(
 
 	var wg sync.WaitGroup
 
-	waited := make(chan error, 1)
+	waited := make(chan approval, 1)
 
-	wg.Go(func() { waited <- link.Wait(waitCtx) })
+	wg.Go(func() {
+		found, waitErr := signin.Finish(waitCtx, flow)
+		waited <- approval{found: found, err: waitErr}
+	})
 
 	defer func() {
 		cancel()
 		wg.Wait()
 	}()
 
-	return readAddresses(ctx, out, link, waited, opts)
+	return readAddresses(ctx, out, prompt, waited, opts)
 }
 
 // readAddresses reads what the user types until the sign-in is approved: a pasted address, or
@@ -101,74 +138,79 @@ func approveSoundCloud(
 // Parameters:
 //   - ctx: bounds the questions and the trades.
 //   - out: where the reports go.
-//   - link: the sign-in.
-//   - waited: receives the listener's outcome.
+//   - prompt: the sign-in's first step, which takes the pasted address.
+//   - waited: receives the wait's outcome.
 //   - opts: the prompt.
 //
 // Returns:
+//   - signin.Result: what the sign-in found.
 //   - error: errNotApproved when the input ends or the wait fails before approval, or the write
 //     failure.
 func readAddresses(
-	ctx context.Context, out io.Writer, link *soundcloud.Link, waited <-chan error, opts *options,
-) error {
+	ctx context.Context, out io.Writer, prompt *signin.Prompt, waited <-chan approval, opts *options,
+) (signin.Result, error) {
 	for {
 		answer, err := opts.Ask(addressPrompt)(ctx)
 		if err != nil {
 			// The input ended, so only the browser can finish the sign-in.
-			return listened(<-waited)
+			return (<-waited).outcome()
 		}
 
-		done, err := takeAnswer(ctx, out, link, waited, strings.TrimSpace(answer.Reveal()))
+		done, found, err := takeAnswer(ctx, out, prompt, waited, strings.TrimSpace(answer.Reveal()))
 		if done || err != nil {
-			return err
+			return found, err
 		}
 	}
 }
 
 // takeAnswer takes one answer at the address prompt: enter alone finishes the sign-in once the
-// browser reached the listener, and an address is pasted.
+// browser reached the listener, and an address is pasted, which ends the wait once it approves
+// the sign-in.
 //
 // Parameters:
 //   - ctx: bounds the trade.
 //   - out: where the reports go.
-//   - link: the sign-in.
-//   - waited: receives the listener's outcome.
+//   - prompt: the sign-in's first step, which takes the pasted address.
+//   - waited: receives the wait's outcome.
 //   - pasted: the answer, trimmed.
 //
 // Returns:
 //   - bool: whether the sign-in is over, approved or not.
-//   - error: as listened returns, or the write failure.
+//   - signin.Result: what the sign-in found, once over.
+//   - error: as the wait's outcome returns, or the write failure.
 func takeAnswer(
-	ctx context.Context, out io.Writer, link *soundcloud.Link, waited <-chan error, pasted string,
-) (bool, error) {
+	ctx context.Context, out io.Writer, prompt *signin.Prompt, waited <-chan approval, pasted string,
+) (bool, signin.Result, error) {
 	if pasted == "" {
 		select {
-		case waitErr := <-waited:
-			return true, listened(waitErr)
+		case done := <-waited:
+			found, err := done.outcome()
+
+			return true, found, err
 		default:
-			return false, output.Line(out, "Still waiting for the browser.\n")
+			return false, signin.Result{}, output.Line(out, "Still waiting for the browser.\n")
 		}
 	}
 
-	err := link.Paste(ctx, pasted)
+	err := prompt.Paste(ctx, pasted)
 	if err == nil {
-		return true, nil
+		found, waitErr := (<-waited).outcome()
+
+		return true, found, waitErr
 	}
 
-	return false, output.Line(out, "That address does not finish the sign-in: %v\n", err)
+	return false, signin.Result{}, output.Line(out, "That address does not finish the sign-in: %v\n", err)
 }
 
-// listened returns the outcome of the listener's wait as the sign-in's.
-//
-// Parameters:
-//   - err: the wait's failure, or nil once approved.
+// outcome returns the wait's outcome as the sign-in's.
 //
 // Returns:
-//   - error: errNotApproved wrapping err, or nil.
-func listened(err error) error {
-	if err != nil {
-		return fmt.Errorf("%w: %w", errNotApproved, err)
+//   - signin.Result: what the sign-in found.
+//   - error: errNotApproved wrapping the wait's failure, or nil.
+func (a approval) outcome() (signin.Result, error) {
+	if a.err != nil {
+		return signin.Result{}, fmt.Errorf("%w: %w", errNotApproved, a.err)
 	}
 
-	return nil
+	return a.found, nil
 }

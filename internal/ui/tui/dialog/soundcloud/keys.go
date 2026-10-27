@@ -21,7 +21,7 @@ import (
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog[S]) Key(key, text string) (tea.Cmd, bool) {
+func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
 	switch {
 	case key == keymap.Esc:
 		return nil, true
@@ -45,7 +45,7 @@ func (d *Dialog[S]) Key(key, text string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: nil.
-func (d *Dialog[S]) Paste(text string) tea.Cmd {
+func (d *Dialog) Paste(text string) tea.Cmd {
 	if field := d.field(); field != nil {
 		field.Insert(text)
 		d.edited()
@@ -56,7 +56,7 @@ func (d *Dialog[S]) Paste(text string) tea.Cmd {
 
 // edited clears a failure once a field changes, and leaves a call in flight or the wait's
 // status as it is.
-func (d *Dialog[S]) edited() {
+func (d *Dialog) edited() {
 	if d.status.Tone == form.ToneFailed {
 		d.status = d.restingStatus()
 	}
@@ -66,7 +66,7 @@ func (d *Dialog[S]) edited() {
 //
 // Returns:
 //   - *form.Input: the field, or nil while a button has focus.
-func (d *Dialog[S]) field() *form.Input {
+func (d *Dialog) field() *form.Input {
 	switch {
 	case d.phase == phaseAuthorize && d.focus.At == addressControl:
 		return &d.address
@@ -89,17 +89,17 @@ func (d *Dialog[S]) field() *form.Input {
 // Returns:
 //   - tea.Cmd: the start, the paste or the copy, or nil.
 //   - bool: whether the dialog closed.
-func (d *Dialog[S]) press() (tea.Cmd, bool) {
+func (d *Dialog) press() (tea.Cmd, bool) {
 	if d.phase == phaseAuthorize {
 		switch d.focus.At {
 		case addressControl:
 			return d.pasteAddress(), false
 		case copyControl:
-			if d.link == nil {
+			if d.flow == nil {
 				return nil, false
 			}
 
-			return tea.SetClipboard(d.link.URL()), false
+			return tea.SetClipboard(d.prompt.URL), false
 		default:
 			return nil, true
 		}

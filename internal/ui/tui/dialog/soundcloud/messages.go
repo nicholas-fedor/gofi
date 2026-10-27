@@ -6,20 +6,21 @@ package soundcloud
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
 // AddedMsg delivers the outcome of adding a SoundCloud source, or of signing in to one again. A
 // source added or signed in to changes the sources whether its dialog still shows or not.
-type AddedMsg[S any] struct {
+type AddedMsg struct {
 	// Err is the failure, or nil.
 	Err error
 	// Owner is the dialog that asked.
 	Owner any
 	// Source is the source the TUI lists.
-	Source S
+	Source source.Connection
 	// Gen is the call's number.
 	Gen uint64
 	// Relinked reports whether the user signed in to a source already added.
@@ -45,10 +46,12 @@ type RenamedMsg struct {
 type startedMsg struct {
 	// err is the failure, or nil.
 	err error
-	// link is the sign-in, or nil when it did not start.
-	link *soundcloud.Link
+	// flow is the sign-in, past its first step, or nil when it did not start.
+	flow signin.Flow
 	// owner is the dialog that asked.
 	owner any
+	// prompt is the sign-in's first step.
+	prompt signin.Prompt
 	// gen is the call's number.
 	gen uint64
 }
@@ -65,7 +68,7 @@ type pastedMsg struct {
 
 // The outcomes name the dialog that asked.
 var (
-	_ dialog.Outcome = (*AddedMsg[struct{}])(nil)
+	_ dialog.Outcome = (*AddedMsg)(nil)
 	_ dialog.Outcome = (*RenamedMsg)(nil)
 	_ dialog.Outcome = (*startedMsg)(nil)
 	_ dialog.Outcome = (*pastedMsg)(nil)
@@ -76,7 +79,9 @@ var (
 // Returns:
 //   - any: the dialog.
 //   - uint64: the call's number.
-func (m AddedMsg[S]) Call() (any, uint64) {
+//
+//nolint:gocritic // Messages travel by value, and dialog.Claim asserts the value.
+func (m AddedMsg) Call() (any, uint64) {
 	return m.Owner, m.Gen
 }
 
@@ -122,8 +127,8 @@ func StopStrayStart(msg tea.Msg, open dialog.Dialog) bool {
 		return false
 	}
 
-	if started.link != nil && (started.owner == nil || open == nil || started.owner != any(open)) {
-		_ = started.link.Close()
+	if started.flow != nil && (started.owner == nil || open == nil || started.owner != any(open)) {
+		_ = started.flow.Close()
 	}
 
 	return true

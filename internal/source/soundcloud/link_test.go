@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
@@ -167,10 +166,7 @@ func TestLinkRefusals(t *testing.T) {
 
 	require.ErrorIs(t, link.Paste(t.Context(), browse(t, fake, link)), oauth.ErrDenied)
 
-	_, err = link.Add(t.Context(), openDB(t), secretstest.NewMemory(), "SoundCloud")
-	require.ErrorIs(t, err, ErrNotApproved)
-
-	_, err = link.Relink(t.Context(), openDB(t), secretstest.NewMemory(), new(testAccount()))
+	_, _, err = link.credentials(t.Context())
 	require.ErrorIs(t, err, ErrNotApproved)
 
 	alone, err := StartAt(t.Context(), fake.Client(), "", secrets.New(soundcloudtest.ClientID),

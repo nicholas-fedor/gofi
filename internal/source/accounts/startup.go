@@ -40,7 +40,7 @@ var _ secrets.Store = refusing{err: nil}
 //   - log: the logger for failures.
 //
 // Returns:
-//   - []source.Connection: one source for each server account. When the secrets store or the
+//   - []source.Connection: one source for each account but YouTube's. When the secrets store or the
 //     servers cannot be opened, each account still comes back, with the reason as its error.
 //     It is nil when the accounts cannot be listed.
 //   - secrets.Store: the secrets store it opened, or nil when no source keeps credentials or the
@@ -63,7 +63,7 @@ func (c Connector) Start(
 	keeps := slices.ContainsFunc(all, func(acct Account) bool {
 		return acct.Kind != KindYouTube || len(acct.Fields) > 0
 	})
-	servers := slices.DeleteFunc(all, func(acct Account) bool { return IsService(acct.Kind) })
+	servers := slices.DeleteFunc(all, func(acct Account) bool { return acct.Kind == KindYouTube })
 
 	if !keeps {
 		return nil, nil

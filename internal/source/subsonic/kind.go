@@ -49,6 +49,7 @@ var _ accounts.Kind = Kind{}
 //   - method: [MethodPassword] or [MethodAPIKey].
 //   - in: the address, and the user and password, or the API key.
 //   - _: the server signed in to again, which a login does not need.
+//   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the login.
 //
 // Returns:
@@ -57,7 +58,8 @@ var _ accounts.Kind = Kind{}
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
 func (Kind) Begin(
-	_ context.Context, method string, in *signin.Inputs, _ *accounts.Account, client *http.Client,
+	_ context.Context, method string, in *signin.Inputs, _ *accounts.Account, _ secrets.Store,
+	client *http.Client,
 ) (signin.Flow, error) {
 	var auth Auth
 

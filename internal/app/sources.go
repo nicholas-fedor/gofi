@@ -25,7 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
@@ -70,7 +69,7 @@ func registerSources(
 	ctx context.Context, sess *session.Session, ff *ffmpeg.Decoder, log *zerolog.Logger,
 ) *playerSources {
 	over := e2eenv.Read()
-	servers := kinds(over.PlexTV, ff)
+	servers := kinds(&over, ff)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
 	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil})
@@ -83,7 +82,6 @@ func registerSources(
 		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
 		Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 	}, log)
-	tracks := soundcloud.Register(ctx, sess.Store, registry, creds, client, over.SoundCloud, log)
 	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: secrets.Locked(sess, sess.Dirs.SecretsFile()), HTTP: client,
 	}, log)
@@ -91,7 +89,7 @@ func registerSources(
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links,
 		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
-		conns: roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks, DB: sess.Store},
+		conns: roster.Connections{Servers: conns, YouTube: videos, DB: sess.Store},
 		kinds: servers, http: client,
 	}
 }

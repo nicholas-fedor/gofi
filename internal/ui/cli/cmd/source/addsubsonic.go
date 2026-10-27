@@ -72,7 +72,7 @@ func addSubsonic(
 		return err
 	}
 
-	flow, err := subsonic.Kind{}.Begin(ctx, method, in, nil, opts.HTTP)
+	flow, err := subsonic.Kind{}.Begin(ctx, method, in, nil, nil, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}

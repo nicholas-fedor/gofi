@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -244,14 +243,9 @@ func testSoundCloud(ctx context.Context, out io.Writer, acct *accounts.Account, 
 		return err
 	}
 
-	src, err := soundcloud.Connect(ctx, store, acct, opts.HTTP, opts.Overrides.SoundCloud)
+	found, err := opts.Connector.Check(ctx, store, acct, opts.HTTP)
 	if err == nil {
-		var summary soundcloud.Summary
-
-		summary, err = src.Summary(ctx)
-		if err == nil {
-			return output.Line(out, "%s works (%s).\n", acct.Name, summary)
-		}
+		return output.Line(out, "%s works (%s).\n", acct.Name, found.Summary)
 	}
 
 	if errors.Is(err, source.ErrSignIn) {

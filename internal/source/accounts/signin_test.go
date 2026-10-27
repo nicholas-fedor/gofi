@@ -46,7 +46,7 @@ var _ Kind = (*fakeKind)(nil)
 //   - signin.Flow: the flow.
 //   - error: [signin.ErrUnknownMethod].
 func (k *fakeKind) Begin(
-	_ context.Context, method string, in *signin.Inputs, _ *Account, _ *http.Client,
+	_ context.Context, method string, in *signin.Inputs, _ *Account, _ secrets.Store, _ *http.Client,
 ) (signin.Flow, error) {
 	if method != signin.FieldPassword {
 		return nil, signin.ErrUnknownMethod

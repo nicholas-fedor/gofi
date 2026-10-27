@@ -22,7 +22,7 @@ func TestOutcomes(t *testing.T) {
 	t.Cleanup(d.Release)
 
 	for _, msg := range []dialog.Outcome{
-		AddedMsg[testSource]{Owner: d, Gen: 2},
+		AddedMsg{Owner: d, Gen: 2},
 		RenamedMsg{Owner: d, Gen: 2},
 		startedMsg{owner: d, gen: 2},
 		pastedMsg{owner: d, gen: 2},
@@ -43,9 +43,9 @@ func TestStopStrayStart(t *testing.T) {
 	t.Cleanup(d.Release)
 
 	started := d.Open()()
-	require.Len(t, adder.Links(), 1)
+	require.Len(t, adder.Prompts(), 1)
 
-	redirect := adder.Links()[0].Redirect()
+	redirect := adder.Prompts()[0].Redirect
 
 	assert.True(t, StopStrayStart(started, d))
 	assert.True(t, designtest.Listening(t, redirect), "the open dialog takes in its own start")

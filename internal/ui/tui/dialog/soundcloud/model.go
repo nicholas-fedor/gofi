@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -19,37 +19,31 @@ import (
 // linkPhase is where the SoundCloud dialog's sign-in stands.
 type linkPhase int
 
-// Adder starts the SoundCloud sign-ins the dialog asks for with the user's own app, adds the
-// sources they approve, and signs in to a source again. Its calls run outside the update loop.
-// The app's client ID and secret and the account's refresh token go only to the secrets store.
-// It hands back the source the TUI lists, of type S, which the dialog passes on untouched.
-type Adder[S any] interface {
-	// StartSoundCloud starts a sign-in with the user's app, listening for the browser.
-	StartSoundCloud(ctx context.Context, id, secret secrets.Secret) (*soundcloud.Link, error)
-	// AddSoundCloud waits for the sign-in's approval, by the browser or a pasted address, then
-	// adds the source of the account.
-	AddSoundCloud(ctx context.Context, link *soundcloud.Link) (S, error)
-	// StartSoundCloudAgain starts a new sign-in for the source with key, with the app it keeps.
-	StartSoundCloudAgain(ctx context.Context, key string) (*soundcloud.Link, error)
-	// RelinkSoundCloud waits for the sign-in's approval, then keeps it for the source with key.
-	RelinkSoundCloud(ctx context.Context, key string, link *soundcloud.Link) (S, error)
+// Accounts starts the SoundCloud sign-ins the dialogs ask for with the user's own app, adds the
+// sources they approve, signs in to a source again and renames one, as the accounts manager does.
+// Its calls run outside the update loop. The app's client ID and secret and the account's refresh
+// token go only to the secrets store.
+type Accounts interface {
+	// Begin starts signing in to a new source of kind.
+	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
+	// BeginAgain starts signing in to the source with key again, with the app it keeps.
+	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
+	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
+	// registers its player.
+	Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)
+	// SignInAgain finishes a sign-in BeginAgain started and stores the new sign-in for the source
+	// with key.
+	SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
+	// Rename gives the source with key a new name, keeping its sign-in and its playback source.
+	Rename(ctx context.Context, key, name string) (accounts.Account, error)
 }
 
-// Renamer renames the SoundCloud sources the Edit dialog asks for. Its calls run outside the
-// update loop.
-type Renamer interface {
-	// RenameSoundCloud gives the source with key a new name.
-	RenameSoundCloud(ctx context.Context, key, name string) (accounts.Account, error)
-}
-
-// Deps is what the dialogs call outside themselves, for sources the TUI lists as S.
-type Deps[S any] struct {
+// Deps is what the dialogs call outside themselves.
+type Deps struct {
 	// Parent is the context the dialogs' calls derive from.
 	Parent context.Context //nolint:containedctx // The dialogs' calls derive from the TUI's lifetime.
-	// Adder starts the sign-ins and adds the sources Add SoundCloud asks for.
-	Adder Adder[S]
-	// Renamer saves the new names of the Edit dialog.
-	Renamer Renamer
+	// Accounts starts the sign-ins, adds the sources Add SoundCloud asks for and renames them.
+	Accounts Accounts
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
@@ -64,7 +58,7 @@ type Deps[S any] struct {
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside
 // the loop and hand their outcome back as messages for Land. The link stops listening as the
 // dialog closes, however it closes.
-type Dialog[S any] struct {
+type Dialog struct {
 	// ctx bounds the dialog's calls and ends as the dialog closes.
 	ctx context.Context //nolint:containedctx // The calls stop on their own when the dialog closes.
 	// stop ends ctx.
@@ -72,11 +66,14 @@ type Dialog[S any] struct {
 	// cancel stops the wait for approval, or is nil while none runs.
 	cancel context.CancelFunc
 	// deps starts the sign-in and adds the source.
-	deps Deps[S]
-	// link is the sign-in, or nil before it started.
-	link *soundcloud.Link
+	deps Deps
+	// flow is the sign-in, or nil before it started.
+	flow signin.Flow
+	// prompt is the sign-in's first step: the page to open, the redirect address, whether gofi
+	// listens for the browser, and the paste that may approve it.
+	prompt signin.Prompt
 	// source is the source a sign-in again is for, or nil for an add.
-	source *signin.Source
+	source *signindialog.Source
 	// title is the dialog's title.
 	title string
 	// status is the status line.
@@ -142,8 +139,8 @@ const (
 
 // The dialogs are open dialogs that name their blank rows.
 var (
-	_ dialog.Dialog    = (*Dialog[struct{}])(nil)
-	_ dialog.GapLister = (*Dialog[struct{}])(nil)
+	_ dialog.Dialog    = (*Dialog)(nil)
+	_ dialog.GapLister = (*Dialog)(nil)
 	_ dialog.Dialog    = (*RenameDialog)(nil)
 	_ dialog.GapLister = (*RenameDialog)(nil)
 )
@@ -151,16 +148,16 @@ var (
 // New returns Add SoundCloud with empty fields and the focus on the client ID.
 //
 // Parameters:
-//   - deps: the adder that starts the sign-in and adds the source, the context the dialog's
+//   - deps: the accounts that start the sign-in and add the source, the context the dialog's
 //     calls derive from, and how they run.
 //
 // Returns:
 //   - *Dialog: the dialog.
-func New[S any](deps Deps[S]) *Dialog[S] {
-	ctx, stop := context.WithCancel(deps.Parent) //nolint:gosec // Release calls stop as the dialog closes.
+func New(deps Deps) *Dialog {
+	ctx, stop := context.WithCancel(deps.Parent)
 
-	return &Dialog[S]{
-		ctx: ctx, stop: stop, cancel: nil, deps: deps, link: nil, source: nil, title: title,
+	return &Dialog{
+		ctx: ctx, stop: stop, cancel: nil, deps: deps, flow: nil, prompt: signin.Prompt{}, source: nil, title: title,
 		status: form.Status{Text: "", Tone: form.ToneNone}, id: form.NewInput(""), secret: form.NewMaskedInput(),
 		address: form.NewMaskedInput(), focus: form.Focus{At: idControl, Count: formControls},
 		gen: 0, pastes: 0, phase: phaseForm, starting: false, waiting: false, pasting: false,
@@ -172,17 +169,17 @@ func New[S any](deps Deps[S]) *Dialog[S] {
 // with the app the source keeps as it opens.
 //
 // Parameters:
-//   - deps: the adder that starts the sign-in and keeps it, the context the dialog's calls
+//   - deps: the accounts that start the sign-in and keep it, the context the dialog's calls
 //     derive from, and how they run.
 //   - src: the source.
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewSignIn[S any](deps Deps[S], src *signin.Source) *Dialog[S] {
+func NewSignIn(deps Deps, src *signindialog.Source) *Dialog {
 	signIn := New(deps)
 	kept := *src
 
-	signIn.source, signIn.title, signIn.phase = &kept, signin.Title(src.Name), phaseAuthorize
+	signIn.source, signIn.title, signIn.phase = &kept, signindialog.Title(src.Name), phaseAuthorize
 	signIn.focus = form.Focus{At: addressControl, Count: waitControls}
 
 	return signIn
@@ -201,7 +198,7 @@ func NewSignIn[S any](deps Deps[S], src *signin.Source) *Dialog[S] {
 //   - bool: whether the message was the dialog's.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (d *Dialog[S]) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
+func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	gen := d.gen
 	if _, pasted := msg.(pastedMsg); pasted {
 		gen = d.pastes
@@ -209,8 +206,8 @@ func (d *Dialog[S]) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 	current, mine := dialog.Claim(d, gen, msg)
 	if !current {
-		if started, isStart := msg.(startedMsg); mine && isStart && started.link != nil {
-			_ = started.link.Close()
+		if started, isStart := msg.(startedMsg); mine && isStart && started.flow != nil {
+			_ = started.flow.Close()
 		}
 
 		return nil, false, mine
@@ -221,7 +218,7 @@ func (d *Dialog[S]) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return d.started(&msg), false, true
 	case pastedMsg:
 		return d.pasted(&msg), false, true
-	case AddedMsg[S]:
+	case AddedMsg:
 		return nil, d.added(&msg), true
 	default:
 		return nil, false, false
@@ -230,16 +227,16 @@ func (d *Dialog[S]) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 // Release wipes the fields, stops the dialog's calls, and stops listening for the browser, as the
 // dialog closes.
-func (d *Dialog[S]) Release() {
+func (d *Dialog) Release() {
 	d.id.Wipe()
 	d.secret.Wipe()
 	d.address.Wipe()
 	d.stopWait()
 	d.stop()
 
-	if d.link != nil {
-		_ = d.link.Close()
+	if d.flow != nil {
+		_ = d.flow.Close()
 
-		d.link = nil
+		d.flow = nil
 	}
 }

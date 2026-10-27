@@ -68,7 +68,7 @@ func addPlex(
 		TV: cmp.Or(login.TV, opts.Overrides.PlexTV, plex.DefaultTV), Poll: cmp.Or(login.Poll, defaultPoll),
 	}
 
-	flow, err := kind.Begin(ctx, plex.MethodLink, &in, nil, opts.HTTP)
+	flow, err := kind.Begin(ctx, plex.MethodLink, &in, nil, nil, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}

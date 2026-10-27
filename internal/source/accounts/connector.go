@@ -115,11 +115,10 @@ func (c Connector) Enlist(
 	return conn
 }
 
-// Register builds the server of every account and adds its playback source to registrar under
-// the account's [Account.Key]. Building a server sends it no request. An account whose server
-// cannot be built is still returned, with the reason, and the others still register. A YouTube
-// or SoundCloud account ([IsService]) is no server, so it is left out, and its own source
-// package registers it.
+// Register builds the source of every account and adds its player to registrar under the
+// account's [Account.Key]. Building a source sends its service no request. An account whose
+// source cannot be built is still returned, with the reason, and the others still register. A
+// YouTube account is left out, since its own source package registers it.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
@@ -129,7 +128,7 @@ func (c Connector) Enlist(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - []source.Connection: one source for each server account, in the order [List] gives, whose
+//   - []source.Connection: one source for each account but YouTube's, in the order [List] gives, whose
 //     Err matches [source.ErrSignIn] when signing in again fixes it.
 //   - error: the failure to list the accounts.
 func (c Connector) Register(
@@ -143,7 +142,7 @@ func (c Connector) Register(
 	conns := make([]source.Connection, 0, len(all))
 
 	for i := range all {
-		if IsService(all[i].Kind) {
+		if all[i].Kind == KindYouTube {
 			continue
 		}
 

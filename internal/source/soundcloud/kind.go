@@ -1,0 +1,246 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package soundcloud
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+)
+
+// Kind signs in to SoundCloud accounts with the user's own app for the accounts manager and the
+// source commands, and builds their sources, which keep playlists alone. Each source is built
+// once, so one session spends the account's refresh tokens.
+type Kind struct {
+	// Listen is the loopback address a new sign-in listens on for the browser, such as
+	// [ListenAddress].
+	Listen string
+	// Base is the base URL of a server with SoundCloud's paths, such as the end-to-end tests'
+	// fake, or "" for SoundCloud.
+	Base string
+}
+
+// linkFlow is a SoundCloud sign-in under way. Its first step starts it, listening for the
+// browser, and hands out the page to open, and its second waits for the browser or a pasted
+// address.
+type linkFlow struct {
+	// start starts the sign-in.
+	start func(ctx context.Context) (*Link, error)
+	// link is the sign-in once its first step started it, or nil.
+	link *Link
+	// done reports whether the flow handed out its result.
+	done bool
+}
+
+// The sign-in method of a SoundCloud account, and the host its sources name.
+const (
+	// MethodApp signs in with the user's own app: its client ID and client secret under
+	// [FieldClientID] and [FieldClientSecret], or the app a source signed in to again keeps.
+	MethodApp = "app"
+	// host is what the sidebar names a SoundCloud source's host.
+	host = "soundcloud.com"
+)
+
+var (
+	// SoundCloud accounts are a kind of source the accounts manager signs in to.
+	_ accounts.Kind = Kind{}
+	// A SoundCloud sign-in is a flow of two steps.
+	_ signin.Flow = (*linkFlow)(nil)
+)
+
+// Begin starts a SoundCloud sign-in with the app in gives, or, for a source signed in to again
+// with no app given, the app the source keeps, listening on the address its redirect names.
+//
+// Parameters:
+//   - _: unused, since nothing happens before the first step.
+//   - method: [MethodApp].
+//   - in: the app's client ID and client secret, or none for a source signed in to again.
+//   - existing: the source signed in to again, or nil for a new one.
+//   - creds: the secrets store with the existing source's app, or nil for a new one.
+//   - client: sends the calls.
+//
+// Returns:
+//   - signin.Flow: the flow.
+//   - error: [signin.ErrUnknownMethod].
+//
+//nolint:ireturn // A kind hands out the flow of its sign-in.
+func (k Kind) Begin(
+	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, creds secrets.Store,
+	client *http.Client,
+) (signin.Flow, error) {
+	if method != MethodApp {
+		return nil, fmt.Errorf("%w: %q", signin.ErrUnknownMethod, method)
+	}
+
+	id, secret := in.Secrets[FieldClientID], in.Secrets[FieldClientSecret]
+	start := func(ctx context.Context) (*Link, error) { return StartAt(ctx, client, k.Base, id, secret, k.Listen) }
+
+	if existing != nil && id.Empty() && secret.Empty() {
+		start = func(ctx context.Context) (*Link, error) { return StartAgain(ctx, client, k.Base, creds, existing) }
+	}
+
+	return &linkFlow{start: start, link: nil, done: false}, nil
+}
+
+// Check signs in to a SoundCloud account with its stored sign-in and sums up what it lists. A
+// refresh token SoundCloud renews on the way goes to the secrets store.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - acct: the account.
+//   - _: the stored credential fields, which the source reads itself.
+//   - creds: the secrets store with the sign-in.
+//   - client: sends the calls.
+//
+// Returns:
+//   - signin.Result: the summary, such as the username and how many playlists it lists.
+//   - error: the sign-in's failure, which matches [source.ErrSignIn] when signing in again
+//     fixes it.
+func (k Kind) Check(
+	ctx context.Context, acct *accounts.Account, _ map[string]secrets.Secret, creds secrets.Store,
+	client *http.Client,
+) (signin.Result, error) {
+	src, err := Connect(ctx, creds, acct, client, k.Base)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	summary, err := src.Summary(ctx)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	return signin.Result{
+		Secrets: nil, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User, Software: "",
+		Summary: summary.String(), Albums: signin.UnknownCount,
+	}, nil
+}
+
+// Connect builds the source of a SoundCloud account from its stored sign-in, without contacting
+// SoundCloud. The source keeps playlists alone, lists them in the order they were added, searches
+// and fetches covers, and tells how much of each track SoundCloud lets gofi play. One that could
+// not be built fails every listing and search with the reason, and its status says why, so a
+// sign-in the store does not hold asks to sign in again. A source named soundcloud shows as
+// SoundCloud.
+//
+// Parameters:
+//   - ctx: bounds the credential reads.
+//   - acct: the account.
+//   - creds: the secrets store, which also keeps the refresh tokens renewals give.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Connection: the source.
+//   - source.Player: the source's player, or the zero Player when it was not built.
+func (k Kind) Connect(
+	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
+) (source.Connection, source.Player) {
+	conn := source.Connection{
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Warm: nil, Avail: nil,
+		Refresh: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
+		Key: acct.Key(), Name: DisplayName(acct.Name), Kind: acct.Kind, Host: host,
+		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
+	}
+
+	src, err := Connect(ctx, creds, acct, client, k.Base)
+	if err != nil {
+		down := source.Unreachable{Err: err}
+
+		conn.Err, conn.Status = err, source.StatusOf(err)
+		conn.Browser, conn.Lists, conn.Searcher = down, down, down
+
+		return conn, source.Player{Open: nil, Seek: nil, Warm: nil, Report: nil}
+	}
+
+	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Avail = src, src, src, src, src
+
+	return conn, source.Player{Open: src, Seek: src, Warm: nil, Report: nil}
+}
+
+// Close stops listening for the browser and drops the refresh token, which only the sign-in holds
+// until a source keeps it.
+//
+// Returns:
+//   - error: nil.
+func (f *linkFlow) Close() error {
+	if f.link != nil {
+		f.link.forget()
+
+		_ = f.link.Close()
+	}
+
+	return nil
+}
+
+// Next takes the sign-in's next step: the first starts it and hands out the page to open, with
+// the paste that may approve it, and the second waits for the browser or a paste, then hands out
+// the app, the refresh token and the username.
+//
+// Parameters:
+//   - ctx: bounds the start, or the wait.
+//
+// Returns:
+//   - signin.Step: [signin.Prompt], then [signin.Done].
+//   - error: [ErrNoClient], the secrets failure of a stored app, the wait's or the trade's
+//     failure, or [signin.ErrFlowDone] once the result was handed out.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
+	switch {
+	case f.done:
+		return nil, signin.ErrFlowDone
+	case f.link == nil:
+		link, err := f.start(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		f.link = link
+
+		return signin.Prompt{
+			Listening: link.Listening(), Paste: link.Paste, Code: "", URL: link.URL(), Redirect: link.Redirect(),
+			Expires: 0,
+		}, nil
+	default:
+		err := f.link.Wait(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		values, user, err := f.link.credentials(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		f.done = true
+
+		return signin.Done{Result: signin.Result{
+			Secrets: values, Extra: map[string]string{ExtraRedirect: f.link.Redirect()}, Name: Name, URL: Home,
+			User: user, Software: "", Summary: Name + " · " + user, Albums: signin.UnknownCount,
+		}}, nil
+	}
+}
+
+// DisplayName returns what the sidebar calls a SoundCloud source: its name, or SoundCloud for a
+// source named soundcloud in any case.
+//
+// Parameters:
+//   - name: the source's name.
+//
+// Returns:
+//   - string: the display name.
+func DisplayName(name string) string {
+	if strings.EqualFold(name, accounts.KindSoundCloud) {
+		return Name
+	}
+
+	return name
+}

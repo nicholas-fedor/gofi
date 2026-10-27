@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // StartAgain starts a new sign-in with the app an account keeps, listening on the loopback
@@ -52,73 +51,6 @@ func StartAgain(
 	return StartAt(ctx, client, base, id, secret, listen)
 }
 
-// Add records a SoundCloud source of the approved account. The client ID, the client secret and
-// the refresh token go to the secrets store, one item each, the username is the account's user,
-// the redirect address is a detail, and the link forgets the refresh token after.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - name: the source name.
-//
-// Returns:
-//   - accounts.Account: the account.
-//   - error: [ErrNotApproved], or as [accounts.Add] returns.
-func (l *Link) Add(ctx context.Context, db *store.Store, creds secrets.Store, name string) (accounts.Account, error) {
-	values, user, err := l.credentials(ctx)
-	if err != nil {
-		return accounts.Account{}, err
-	}
-
-	acct := newAccount(name, user, l.Redirect())
-
-	added, err := accounts.Add(ctx, db, creds, &acct, values)
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors say what failed.
-	}
-
-	l.forget(ctx)
-
-	return added, nil
-}
-
-// Relink stores the approved account's new sign-in for a SoundCloud source that exists, keeping
-// its ID, its name and its songs in the queue, with the username as its user and the redirect
-// address the sign-in used. The link forgets the refresh token after.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - acct: the source.
-//
-// Returns:
-//   - accounts.Account: the account as stored.
-//   - error: [ErrNotApproved], or as [accounts.Relink] returns.
-func (l *Link) Relink(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account,
-) (accounts.Account, error) {
-	values, user, err := l.credentials(ctx)
-	if err != nil {
-		return accounts.Account{}, err
-	}
-
-	relinked := *acct
-
-	relinked.URL, relinked.User = Home, user
-	relinked.Extra = map[string]string{ExtraRedirect: l.Redirect()}
-
-	stored, err := accounts.Relink(ctx, db, creds, &relinked, values)
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors say what failed.
-	}
-
-	l.forget(ctx)
-
-	return stored, nil
-}
-
 // credentials returns the approved sign-in's credentials.
 //
 // Parameters:
@@ -139,10 +71,7 @@ func (l *Link) credentials(ctx context.Context) (map[string]secrets.Secret, stri
 	}, l.User(), nil
 }
 
-// forget drops the refresh token, which the secrets store keeps from now on.
-//
-// Parameters:
-//   - ctx: bounds the write to memory.
-func (l *Link) forget(ctx context.Context) {
-	_ = l.keeper.Keep(ctx, secrets.Secret{}) //nolint:errcheck // Memory takes it.
+// forget drops the refresh token, which the secrets store keeps once a source keeps the sign-in.
+func (l *Link) forget() {
+	l.keeper.drop()
 }

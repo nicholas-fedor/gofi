@@ -110,22 +110,6 @@ func (k storeKeeper) Stored(ctx context.Context) (secrets.Secret, error) {
 	return k.creds.Get(ctx, k.item) //nolint:wrapcheck // The session says what failed.
 }
 
-// newAccount returns a SoundCloud account, in search, signed in as user through redirect.
-//
-// Parameters:
-//   - name: the source name.
-//   - user: the account's username.
-//   - redirect: the redirect address the sign-in used.
-//
-// Returns:
-//   - accounts.Account: the account, for [accounts.Add] to fill in.
-func newAccount(name, user, redirect string) accounts.Account {
-	return accounts.Account{
-		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: name, URL: Home, User: user, Server: "",
-		Extra: map[string]string{ExtraRedirect: redirect}, Fields: nil, ID: 0, InSearch: true,
-	}
-}
-
 // redirectOf returns the redirect address an account signed in with.
 //
 // Parameters:

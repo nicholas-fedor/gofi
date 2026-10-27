@@ -24,12 +24,13 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// signInAccounts signs in to the servers the Subsonic, Jellyfin and Plex dialogs ask for, adds
-// them, signs in to them again and edits them, as the accounts manager does.
+// signInAccounts signs in to the sources the Subsonic, Jellyfin, Plex and SoundCloud dialogs ask
+// for, adds them, signs in to them again and edits them, as the accounts manager does.
 type signInAccounts interface {
 	subsonicdialog.Accounts
 	jellyfindialog.Accounts
 	plexdialog.Accounts
+	soundclouddialog.Accounts
 }
 
 // youtubeAdder checks yt-dlp for the YouTube dialogs, finds the browsers their picker offers,
@@ -38,14 +39,6 @@ type signInAccounts interface {
 type youtubeAdder interface {
 	youtubedialog.Adder[source.Connection]
 	youtubedialog.Editor[source.Connection]
-}
-
-// soundcloudAdder starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud sources
-// they approve, signs in to a source again, and renames one. It hands back the source the TUI
-// lists, and the tests fake it by hand.
-type soundcloudAdder interface {
-	soundclouddialog.Adder[source.Connection]
-	soundclouddialog.Renamer
 }
 
 // modelOptions configures [newModel].
@@ -58,13 +51,10 @@ type modelOptions struct {
 	Admin sourcesview.Admin
 	// SignIn signs in to the servers the add, sign-in and Edit dialogs ask for, adds them, signs
 	// in to them again and edits them. A model without it opens no add flow, and signs in to and
-	// edits no Subsonic, Jellyfin or Plex server.
+	// edits no Subsonic, Jellyfin, Plex or SoundCloud source.
 	SignIn signInAccounts
 	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.
 	YouTube youtubeAdder
-	// SoundCloud adds the SoundCloud sources the add flow asks for, signs in to them again and
-	// renames them, or is nil to open none of those dialogs.
-	SoundCloud soundcloudAdder
 	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
 	// open the flows at once.
 	Secrets SecretsKeeper
@@ -119,8 +109,5 @@ type modelOptions struct {
 	Welcome bool
 }
 
-// The adapters of the YouTube and SoundCloud managers serve their dialogs.
-var (
-	_ youtubeAdder    = roster.YouTubeAdmin{YouTubeManager: nil}
-	_ soundcloudAdder = roster.SoundCloudAdmin{SoundCloudManager: nil}
-)
+// The adapter of the YouTube manager serves its dialogs.
+var _ youtubeAdder = roster.YouTubeAdmin{YouTubeManager: nil}

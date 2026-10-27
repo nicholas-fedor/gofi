@@ -14,11 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/cache"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 )
 
-// Accounts is a manager of Subsonic, Jellyfin and Plex servers that hands each call to the fake
-// of the server's kind, by the kind or by the kind its key starts with, as the accounts manager
-// hands it to the kind.
+// Accounts is a manager of Subsonic, Jellyfin, Plex and SoundCloud sources that hands each call to
+// the fake of the source's kind, by the kind or by the kind its key starts with, as the accounts
+// manager hands it to the kind.
 type Accounts struct {
 	// Subsonic answers the calls for Subsonic servers.
 	Subsonic *Subsonic
@@ -26,6 +27,8 @@ type Accounts struct {
 	Jellyfin *Jellyfin
 	// Plex answers the calls for Plex servers.
 	Plex *Plex
+	// SoundCloud answers the calls for SoundCloud sources.
+	SoundCloud *SoundCloud
 }
 
 // NewAccounts returns a manager over a new fake of each kind.
@@ -38,7 +41,11 @@ type Accounts struct {
 func NewAccounts(t *testing.T) *Accounts {
 	t.Helper()
 
-	return &Accounts{Subsonic: NewSubsonic(), Jellyfin: NewJellyfin(t), Plex: NewPlex(t)}
+	return &Accounts{
+		Subsonic: NewSubsonic(), Jellyfin: NewJellyfin(t), Plex: NewPlex(t),
+		SoundCloud: NewSoundCloud(t, new(ServerConn(accounts.KindSoundCloud+":7", soundcloud.Name,
+			accounts.KindSoundCloud))),
+	}
 }
 
 // Add hands the add to the fake of kind.
@@ -58,6 +65,8 @@ func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (sour
 		return a.Jellyfin.Add(ctx, kind, flow)
 	case accounts.KindPlex:
 		return a.Plex.Add(ctx, kind, flow)
+	case accounts.KindSoundCloud:
+		return a.SoundCloud.Add(ctx, kind, flow)
 	default:
 	}
 
@@ -83,6 +92,8 @@ func (a *Accounts) Begin(ctx context.Context, kind, method string, in *signin.In
 		return a.Jellyfin.Begin(ctx, kind, method, in)
 	case accounts.KindPlex:
 		return a.Plex.Begin(ctx, kind, method, in)
+	case accounts.KindSoundCloud:
+		return a.SoundCloud.Begin(ctx, kind, method, in)
 	default:
 	}
 
@@ -108,6 +119,8 @@ func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signi
 		return a.Jellyfin.BeginAgain(ctx, key, method, in)
 	case ofKind(key, accounts.KindPlex):
 		return a.Plex.BeginAgain(ctx, key, method, in)
+	case ofKind(key, accounts.KindSoundCloud):
+		return a.SoundCloud.BeginAgain(ctx, key, method, in)
 	default:
 	}
 
@@ -149,6 +162,21 @@ func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin
 	return a.Jellyfin.EditSignIn(ctx, key, name, flow)
 }
 
+// Rename hands the rename to the SoundCloud fake, the one kind renamed without building its
+// source again.
+//
+// Parameters:
+//   - ctx: bounds the rename.
+//   - key: the source's key.
+//   - name: the new name.
+//
+// Returns:
+//   - accounts.Account: the account under its new name.
+//   - error: the fake's failure.
+func (a *Accounts) Rename(ctx context.Context, key, name string) (accounts.Account, error) {
+	return a.SoundCloud.Rename(ctx, key, name)
+}
+
 // RenameSource hands the rename to the Plex fake, the one kind the dialogs rename alone.
 //
 // Parameters:
@@ -179,6 +207,8 @@ func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow
 		return a.Jellyfin.SignInAgain(ctx, key, flow)
 	case ofKind(key, accounts.KindPlex):
 		return a.Plex.SignInAgain(ctx, key, flow)
+	case ofKind(key, accounts.KindSoundCloud):
+		return a.SoundCloud.SignInAgain(ctx, key, flow)
 	default:
 	}
 

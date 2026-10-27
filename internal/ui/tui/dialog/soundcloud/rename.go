@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -21,12 +21,12 @@ import (
 // A RenameDialog holds no lock, so only the update loop may use it. Its calls run
 // outside the loop and hand their outcome back as messages for Land.
 type RenameDialog struct {
-	// renamer saves the new name.
-	renamer Renamer
+	// accounts saves the new name.
+	accounts Accounts
 	// run turns work into a command that runs outside the update loop.
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// source is the source as the dialog opened.
-	source signin.Source
+	source signindialog.Source
 	// title is the dialog's title, Edit and the source's name.
 	title string
 	// status is the status line.
@@ -60,14 +60,14 @@ const renameFields = 1
 // focus.
 //
 // Parameters:
-//   - deps: the renamer that saves the new name, and how its calls run.
+//   - deps: the accounts that save the new name, and how their calls run.
 //   - src: the source.
 //
 // Returns:
 //   - *RenameDialog: the dialog.
-func NewRename[S any](deps Deps[S], src *signin.Source) *RenameDialog {
+func NewRename(deps Deps, src *signindialog.Source) *RenameDialog {
 	return &RenameDialog{
-		renamer: deps.Renamer, run: deps.Run, source: *src, title: signin.EditTitleCopy + src.Name,
+		accounts: deps.Accounts, run: deps.Run, source: *src, title: signindialog.EditTitleCopy + src.Name,
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(src.Name),
 		focus: form.Focus{At: renameNameControl, Count: renameControls}, gen: 0, saving: false,
 	}
@@ -134,10 +134,10 @@ func (d *RenameDialog) save() (tea.Cmd, bool) {
 	d.saving, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	renamer, gen, key := d.renamer, d.gen, d.source.Key
+	accts, gen, key := d.accounts, d.gen, d.source.Key
 
 	return d.run(func(ctx context.Context) tea.Msg {
-		acct, err := renamer.RenameSoundCloud(ctx, key, name)
+		acct, err := accts.Rename(ctx, key, name)
 
 		return RenamedMsg{Err: err, Owner: d, Account: acct, Key: key, Gen: gen}
 	}), false

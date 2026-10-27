@@ -55,8 +55,8 @@ func (_m *MockKind) EXPECT() *MockKind_Expecter {
 }
 
 // Begin provides a mock function for the type MockKind
-func (_mock *MockKind) Begin(ctx context.Context, method string, in *signin.Inputs, existing *accounts.Account, client *http.Client) (signin.Flow, error) {
-	ret := _mock.Called(ctx, method, in, existing, client)
+func (_mock *MockKind) Begin(ctx context.Context, method string, in *signin.Inputs, existing *accounts.Account, creds secrets.Store, client *http.Client) (signin.Flow, error) {
+	ret := _mock.Called(ctx, method, in, existing, creds, client)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Begin")
@@ -64,18 +64,18 @@ func (_mock *MockKind) Begin(ctx context.Context, method string, in *signin.Inpu
 
 	var r0 signin.Flow
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *signin.Inputs, *accounts.Account, *http.Client) (signin.Flow, error)); ok {
-		return returnFunc(ctx, method, in, existing, client)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *signin.Inputs, *accounts.Account, secrets.Store, *http.Client) (signin.Flow, error)); ok {
+		return returnFunc(ctx, method, in, existing, creds, client)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *signin.Inputs, *accounts.Account, *http.Client) signin.Flow); ok {
-		r0 = returnFunc(ctx, method, in, existing, client)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *signin.Inputs, *accounts.Account, secrets.Store, *http.Client) signin.Flow); ok {
+		r0 = returnFunc(ctx, method, in, existing, creds, client)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(signin.Flow)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *signin.Inputs, *accounts.Account, *http.Client) error); ok {
-		r1 = returnFunc(ctx, method, in, existing, client)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *signin.Inputs, *accounts.Account, secrets.Store, *http.Client) error); ok {
+		r1 = returnFunc(ctx, method, in, existing, creds, client)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -92,12 +92,13 @@ type MockKind_Begin_Call struct {
 //   - method string
 //   - in *signin.Inputs
 //   - existing *accounts.Account
+//   - creds secrets.Store
 //   - client *http.Client
-func (_e *MockKind_Expecter) Begin(ctx any, method any, in any, existing any, client any) *MockKind_Begin_Call {
-	return &MockKind_Begin_Call{Call: _e.mock.On("Begin", ctx, method, in, existing, client)}
+func (_e *MockKind_Expecter) Begin(ctx any, method any, in any, existing any, creds any, client any) *MockKind_Begin_Call {
+	return &MockKind_Begin_Call{Call: _e.mock.On("Begin", ctx, method, in, existing, creds, client)}
 }
 
-func (_c *MockKind_Begin_Call) Run(run func(ctx context.Context, method string, in *signin.Inputs, existing *accounts.Account, client *http.Client)) *MockKind_Begin_Call {
+func (_c *MockKind_Begin_Call) Run(run func(ctx context.Context, method string, in *signin.Inputs, existing *accounts.Account, creds secrets.Store, client *http.Client)) *MockKind_Begin_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -115,9 +116,13 @@ func (_c *MockKind_Begin_Call) Run(run func(ctx context.Context, method string, 
 		if args[3] != nil {
 			arg3 = args[3].(*accounts.Account)
 		}
-		var arg4 *http.Client
+		var arg4 secrets.Store
 		if args[4] != nil {
-			arg4 = args[4].(*http.Client)
+			arg4 = args[4].(secrets.Store)
+		}
+		var arg5 *http.Client
+		if args[5] != nil {
+			arg5 = args[5].(*http.Client)
 		}
 		run(
 			arg0,
@@ -125,6 +130,7 @@ func (_c *MockKind_Begin_Call) Run(run func(ctx context.Context, method string, 
 			arg2,
 			arg3,
 			arg4,
+			arg5,
 		)
 	})
 	return _c
@@ -135,7 +141,7 @@ func (_c *MockKind_Begin_Call) Return(flow signin.Flow, err error) *MockKind_Beg
 	return _c
 }
 
-func (_c *MockKind_Begin_Call) RunAndReturn(run func(ctx context.Context, method string, in *signin.Inputs, existing *accounts.Account, client *http.Client) (signin.Flow, error)) *MockKind_Begin_Call {
+func (_c *MockKind_Begin_Call) RunAndReturn(run func(ctx context.Context, method string, in *signin.Inputs, existing *accounts.Account, creds secrets.Store, client *http.Client) (signin.Flow, error)) *MockKind_Begin_Call {
 	_c.Call.Return(run)
 	return _c
 }

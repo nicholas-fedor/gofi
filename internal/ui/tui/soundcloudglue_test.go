@@ -32,13 +32,13 @@ import (
 //
 // Returns:
 //   - *flowRig: the rig.
-//   - *designtest.SoundCloud[roster.Source]: the adder.
-func soundcloudRig(t *testing.T) (*flowRig, *designtest.SoundCloud[source.Connection]) {
+//   - *designtest.SoundCloud: the adder.
+func soundcloudRig(t *testing.T) (*flowRig, *designtest.SoundCloud) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	adder := designtest.NewSoundCloud(t, boardSoundCloudSource())
-	rig.model.opts.SoundCloud = adder
+	adder := designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
+	rig.accts.SoundCloud = adder
 
 	rig.send(t, tabPress(tabSources))
 
@@ -96,7 +96,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog[source.Connection])
+	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog)
 	require.True(t, ok)
 
 	send(rig.model, tea.PasteMsg{Content: soundcloudtest.ClientID})
@@ -106,9 +106,9 @@ func TestAddSoundCloudFlow(t *testing.T) {
 	wait := send(rig.model, only(t, send(rig.model, keyCode(tea.KeyEnter))))
 	require.NotNil(t, wait)
 	require.Contains(t, drawnDialog(t, dialog), "and allow gofi.", "the dialog waits for the user to allow gofi")
-	require.Len(t, adder.Links(), 1)
+	require.Len(t, adder.Prompts(), 1)
 
-	send(rig.model, tea.PasteMsg{Content: adder.Fake.Approve(t, adder.Links()[0].URL())})
+	send(rig.model, tea.PasteMsg{Content: adder.Fake.Approve(t, adder.Prompts()[0].URL)})
 	assert.Nil(t, send(rig.model, only(t, send(rig.model, keyCode(tea.KeyEnter)))))
 
 	rig.send(t, only(t, wait))
@@ -131,16 +131,16 @@ func TestAddSoundCloudGate(t *testing.T) {
 	flow := serverFlow{form: nil, key: "", kind: flowSoundCloud}
 
 	rig := gateRig(t, nil)
-	rig.model.opts.SoundCloud = designtest.NewSoundCloud(t, boardSoundCloudSource())
+	rig.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
 
 	check := rig.model.withSecrets(flow)
 	assert.Nil(t, rig.model.view.dialog, "nothing opens before the store answers")
 
 	rig.send(t, check())
-	assert.IsType(t, &soundclouddialog.Dialog[source.Connection]{}, rig.model.view.dialog)
+	assert.IsType(t, &soundclouddialog.Dialog{}, rig.model.view.dialog)
 
 	locked := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
-	locked.model.opts.SoundCloud = designtest.NewSoundCloud(t, boardSoundCloudSource())
+	locked.accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
 	locked.send(t, locked.model.withSecrets(flow)())
 
 	keyring, ok := locked.model.view.dialog.(*keyringdialog.Dialog[serverFlow])
@@ -148,6 +148,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 	assert.Equal(t, flow, keyring.Flow())
 
 	none := newFlowRig(t, false)
+	none.model.opts.SignIn = nil
 	none.model.withSecrets(flow)
 	assert.Nil(t, none.model.view.dialog, "a model with nothing to add SoundCloud with opens nothing")
 }
@@ -162,7 +163,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 
 	start := send(rig.model, signin.AgainMsg{Key: boardSoundCloudKey})
 
-	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog[source.Connection])
+	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog)
 	require.True(t, ok)
 	shown := drawnDialog(t, dialog)
 	assert.Contains(t, shown, "Sign in to SoundCloud")
@@ -170,7 +171,7 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 
 	wait := send(rig.model, only(t, start))
 	assert.NotNil(t, wait)
-	assert.Len(t, adder.Links(), 1, "the sign-in started")
+	assert.Len(t, adder.Prompts(), 1, "the sign-in started")
 	assert.Equal(t, []string{"start again " + boardSoundCloudKey}, adder.Called())
 
 	rig.model.view.sources.Follow(boardSoundCloudKey)
@@ -219,16 +220,16 @@ func TestSoundCloudOutcomes(t *testing.T) {
 
 	rig, adder := soundcloudRig(t)
 
-	rig.send(t, soundclouddialog.AddedMsg[source.Connection]{Err: errors.New("store down"), Owner: nil, Source: source.Connection{}, Gen: 0})
+	rig.send(t, soundclouddialog.AddedMsg{Err: errors.New("store down"), Owner: nil, Source: source.Connection{}, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not save the SoundCloud source")
 
-	rig.send(t, soundclouddialog.AddedMsg[source.Connection]{Err: context.Canceled, Owner: nil, Source: source.Connection{}, Gen: 0})
+	rig.send(t, soundclouddialog.AddedMsg{Err: context.Canceled, Owner: nil, Source: source.Connection{}, Gen: 0})
 
 	rig.model.lineup.add(new(boardSoundCloudSource()))
 
 	relinked := boardSoundCloudSource()
 	relinked.Status = source.StatusUnchecked
-	rig.send(t, soundclouddialog.AddedMsg[source.Connection]{Err: nil, Owner: nil, Source: relinked, Gen: 0, Relinked: true})
+	rig.send(t, soundclouddialog.AddedMsg{Err: nil, Owner: nil, Source: relinked, Gen: 0, Relinked: true})
 
 	_, ok := rig.model.lineup.byKey(boardSoundCloudKey)
 	assert.True(t, ok)
@@ -236,16 +237,16 @@ func TestSoundCloudOutcomes(t *testing.T) {
 	rig.send(t, soundclouddialog.RenamedMsg{Err: errors.New("taken"), Owner: nil, Key: boardSoundCloudKey, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not rename the SoundCloud source")
 
-	closedDialog := soundclouddialog.NewSignIn(soundclouddialog.Deps[source.Connection]{
-		Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t),
+	closedDialog := soundclouddialog.NewSignIn(soundclouddialog.Deps{
+		Parent: t.Context(), Accounts: adder, Run: testRun(t),
 	}, &signin.Source{Key: boardSoundCloudKey, Name: soundcloud.Name, URL: "", User: ""})
 	start := closedDialog.Open()
 	require.NotNil(t, start)
 
 	started := start()
-	require.Len(t, adder.Links(), 1)
+	require.Len(t, adder.Prompts(), 1)
 
-	redirect := adder.Links()[0].Redirect()
+	redirect := adder.Prompts()[0].Redirect
 
 	rig.send(t, started)
 	assert.False(t, designtest.Listening(t, redirect), "a start whose dialog closed stops listening")

@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/process"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
@@ -31,7 +32,7 @@ func Run() int {
 	defer cancel()
 
 	// The commands sign in to servers and test them, and never play from them, so they need no ffmpeg.
-	err := cmd.NewRootCmd(accounts.NewConnector(kinds("", nil)), play, serve).ExecuteContext(ctx)
+	err := cmd.NewRootCmd(accounts.NewConnector(kinds(new(e2eenv.Read()), nil)), play, serve).ExecuteContext(ctx)
 	if err != nil {
 		// An error can quote what a server or a file sent, so it goes through output, which
 		// keeps escape sequences off the terminal.

@@ -9,7 +9,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -49,8 +48,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.links, Poll: 0,
 			Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 		}),
-		SoundCloud: soundcloud.NewManager(keep.accounts, soundcloud.ListenAddress, over.SoundCloud),
-		Secrets:    keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
+		Secrets: keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
 		FFmpeg: devices.ffmpeg, Settings: sess.Settings, Output: devices.output,
 		Playlists: keep.playlists.Library, Favorites: keep.favorites.Library, History: keep.history.Log,
 		Stop: stop,

@@ -7,7 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -44,7 +44,7 @@ const (
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	if d.phase == phaseAuthorize {
 		d.drawWait(cv, area, pal)
 
@@ -63,7 +63,7 @@ func (d *Dialog[S]) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palett
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *Dialog) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	buttons := d.formButtonsRow()
 	box := dialog.DrawBox(cv, area, d.title, dialogWidth, buttons+form.ButtonsToBottom+1, pal)
 	col, width, at := box.Col+dialog.Inset, box.Width-dialog.Insets, d.focus.At
@@ -80,11 +80,11 @@ func (d *Dialog[S]) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 
 	for _, field := range []form.Field{
 		{
-			Tag: dialog.ControlZone{Index: idControl}, Input: &d.id, Label: signin.ClientIDCopy,
+			Tag: dialog.ControlZone{Index: idControl}, Input: &d.id, Label: signindialog.ClientIDCopy,
 			Focused: at == idControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: secretControl}, Input: &d.secret, Label: signin.ClientSecretCopy,
+			Tag: dialog.ControlZone{Index: secretControl}, Input: &d.secret, Label: signindialog.ClientSecretCopy,
 			Focused: at == secretControl,
 		},
 	} {
@@ -102,7 +102,7 @@ func (d *Dialog[S]) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 			Focused: at == cancelControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: addControl}, Label: signin.AddSourceCopy, Kind: form.ButtonPrimary,
+			Tag: dialog.ControlZone{Index: addControl}, Label: signindialog.AddSourceCopy, Kind: form.ButtonPrimary,
 			Focused: at == addControl,
 		},
 	}, pal)
@@ -116,13 +116,13 @@ func (d *Dialog[S]) drawForm(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
-func (d *Dialog[S]) drawWait(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+func (d *Dialog) drawWait(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
 	box := dialog.DrawBox(cv, area, d.title, dialogWidth, waitHeight, pal)
 	col, width, at := box.Col+dialog.Inset, box.Width-dialog.Insets, d.focus.At
 	row := box.Row + pasteRow
 	tag := dialog.ControlZone{Index: addressControl}
 
-	signin.DrawLinkIntro(cv, &box, signin.OpenCopy, authorizeCopy, allowCopy, pal)
+	signindialog.DrawLinkIntro(cv, &box, signindialog.OpenCopy, authorizeCopy, allowCopy, pal)
 	form.DrawStatus(cv, col, box.Row+waitStatusRow, width, &d.status, pal)
 
 	cv.Text(col, row, canvas.Fit(pasteLabelCopy, width), pal.Style(theme.TextMuted, theme.Surface, false), width)
@@ -134,7 +134,7 @@ func (d *Dialog[S]) drawWait(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 	form.DrawButtonRow(cv, &layout.Rect{
 		Col: col, Row: box.Row + waitButtonsRow, Width: width + cancelOverhang, Height: 1,
 	}, []form.Button{{
-		Tag: dialog.ControlZone{Index: copyControl}, Label: signin.CopyLinkCopy, Kind: form.ButtonSecondary,
+		Tag: dialog.ControlZone{Index: copyControl}, Label: signindialog.CopyLinkCopy, Kind: form.ButtonSecondary,
 		Focused: at == copyControl,
 	}}, []form.Button{{
 		Tag: dialog.ControlZone{Index: waitCancelControl}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
@@ -147,7 +147,7 @@ func (d *Dialog[S]) drawWait(cv *canvas.Canvas, area *layout.Rect, pal *style.Pa
 //
 // Returns:
 //   - int: the row, counted from the top border.
-func (d *Dialog[S]) formButtonsRow() int {
+func (d *Dialog) formButtonsRow() int {
 	if d.status.Tone == form.ToneNone {
 		return statusRow + 1
 	}
@@ -160,7 +160,7 @@ func (d *Dialog[S]) formButtonsRow() int {
 //
 // Returns:
 //   - []int: the rows, counted from the top border.
-func (d *Dialog[S]) Gaps() []int {
+func (d *Dialog) Gaps() []int {
 	if d.phase == phaseAuthorize {
 		return []int{waitButtonsRow - 1, 1, waitStatusRow + 1, waitButtonsRow + 1}
 	}

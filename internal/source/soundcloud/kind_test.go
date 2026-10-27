@@ -1,0 +1,192 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package soundcloud
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
+)
+
+// testKind is the kind the tests sign in with: it listens on a free loopback port.
+var testKind = Kind{Listen: "127.0.0.1:0", Base: ""}
+
+// appInputs returns the inputs of a sign-in with the fake's app.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func appInputs() *signin.Inputs {
+	return &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
+		FieldClientID: secrets.New(soundcloudtest.ClientID), FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+	}}
+}
+
+// approved takes a flow's first step, approves it with the address the fake's browser ends on,
+// pasted, and takes its last step.
+//
+// Parameters:
+//   - t: the test.
+//   - fake: the fake SoundCloud.
+//   - flow: the flow.
+//
+// Returns:
+//   - signin.Prompt: the first step.
+//   - signin.Result: what the sign-in found.
+func approved(t *testing.T, fake *soundcloudtest.Fake, flow signin.Flow) (signin.Prompt, signin.Result) {
+	t.Helper()
+
+	t.Cleanup(func() { _ = flow.Close() })
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
+	require.NotNil(t, prompt.Paste)
+
+	link, ok := flow.(*linkFlow)
+	require.True(t, ok)
+	require.NoError(t, prompt.Paste(t.Context(), browse(t, fake, link.link)))
+
+	found, err := signin.Finish(t.Context(), flow)
+	require.NoError(t, err)
+
+	return prompt, found
+}
+
+// TestKindAdd covers a sign-in with the user's app: its page and redirect address, its result,
+// which holds the app and the refresh token and nothing else, with the username, the redirect
+// address and soundcloud.com, and the source built from it once stored, which plays from the
+// stored sign-in.
+func TestKindAdd(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	db, creds, ctx := openDB(t), secretstest.NewMemory(), t.Context()
+
+	flow, err := testKind.Begin(ctx, MethodApp, appInputs(), nil, nil, fake.Client())
+	require.NoError(t, err)
+
+	prompt, found := approved(t, fake, flow)
+	assert.NotEmpty(t, prompt.URL)
+	require.NoError(t, prompt.Listening)
+	assert.Equal(t, "nick", found.User)
+	assert.Equal(t, Home, found.URL)
+	assert.Equal(t, prompt.Redirect, found.Extra[ExtraRedirect])
+	assert.ElementsMatch(t, []string{FieldClientID, FieldClientSecret, FieldRefreshToken}, keysOf(found.Secrets))
+
+	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, Name, &found)
+	require.NoError(t, err)
+	assert.Len(t, creds.Items(), 3)
+
+	conn, player := testKind.Connect(ctx, &added, creds, fake.Client())
+	require.NoError(t, conn.Err)
+	assert.NotNil(t, player.Open)
+
+	checked, err := Kind{Listen: "", Base: ""}.Check(ctx, &added, nil, creds, fake.Client())
+	require.NoError(t, err)
+	assert.Equal(t, Summary{User: "nick", Playlists: 5}.String(), checked.Summary)
+	assert.Equal(t, fake.Refresh(), storedRefreshOf(t, creds, &added), "the rotated token is stored")
+
+	_, err = testKind.Begin(ctx, "loopback", appInputs(), nil, nil, nil)
+	require.ErrorIs(t, err, signin.ErrUnknownMethod)
+}
+
+// TestKindSignInAgain covers signing in to a source again: with no app given, the sign-in uses
+// the app the source keeps and listens where its redirect address says, and its approval replaces
+// the refresh token, keeping the source's ID. A source whose app the store does not hold cannot
+// start without one.
+func TestKindSignInAgain(t *testing.T) {
+	t.Parallel()
+
+	fake := soundcloudtest.New(t, nil)
+	db, creds, ctx := openDB(t), secretstest.NewMemory(), t.Context()
+
+	flow, err := testKind.Begin(ctx, MethodApp, appInputs(), nil, nil, fake.Client())
+	require.NoError(t, err)
+
+	_, found := approved(t, fake, flow)
+
+	added, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, Name, &found)
+	require.NoError(t, err)
+
+	none := &signin.Inputs{Text: nil, Secrets: nil}
+
+	flow, err = testKind.Begin(ctx, MethodApp, none, &added, creds, fake.Client())
+	require.NoError(t, err)
+
+	prompt, again := approved(t, fake, flow)
+	assert.Equal(t, added.Extra[ExtraRedirect], prompt.Redirect)
+
+	relinked, err := accounts.RecordAgain(ctx, db, creds, &added, &again)
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, relinked.ID)
+	assert.Equal(t, fake.Refresh(), storedRefreshOf(t, creds, &relinked))
+
+	flow, err = testKind.Begin(ctx, MethodApp, none, &added, secretstest.NewMemory(), fake.Client())
+	require.NoError(t, err)
+
+	_, err = flow.Next(ctx)
+	require.ErrorIs(t, err, secrets.ErrNotFound)
+}
+
+// TestKindConnect covers the source of a SoundCloud account: playlists alone, in the order they
+// were added, at soundcloud.com, and one whose sign-in the store does not hold, which fails every
+// listing and asks to sign in again.
+func TestKindConnect(t *testing.T) {
+	t.Parallel()
+
+	fake, acct := soundcloudtest.New(t, nil), testAccount()
+
+	conn, _ := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
+	require.NoError(t, conn.Err)
+	assert.True(t, conn.PlaylistsOnly)
+	assert.Equal(t, []media.AlbumSort{media.SortAdded}, conn.Sorts)
+	assert.Equal(t, host, conn.Host)
+	assert.Equal(t, acct.Key(), conn.Key)
+	assert.NotNil(t, conn.Avail)
+
+	down, player := testKind.Connect(t.Context(), &acct, secretstest.NewMemory(), fake.Client())
+	require.ErrorIs(t, down.Err, source.ErrSignIn)
+	assert.Equal(t, source.StatusSignIn, down.Status)
+	assert.Nil(t, player.Open)
+
+	_, err := down.Lists.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+	require.ErrorIs(t, err, source.ErrSignIn)
+}
+
+// TestDisplayName covers a source named soundcloud in any case showing as SoundCloud, and any
+// other name as it is.
+func TestDisplayName(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, Name, DisplayName("soundcloud"))
+	assert.Equal(t, Name, DisplayName("SOUNDCLOUD"))
+	assert.Equal(t, "den", DisplayName("den"))
+}
+
+// keysOf returns the field names of credentials.
+//
+// Parameters:
+//   - fields: the credentials.
+//
+// Returns:
+//   - []string: the names, in no order.
+func keysOf(fields map[string]secrets.Secret) []string {
+	keys := make([]string, 0, len(fields))
+	for key := range fields {
+		keys = append(keys, key)
+	}
+
+	return keys
+}

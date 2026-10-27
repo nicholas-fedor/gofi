@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -24,7 +24,7 @@ import (
 
 // drawnSoundCloud draws the SoundCloud dialog over the area above the 120x36 player and returns
 // the canvas and the dialog's box.
-func drawnSoundCloud(t *testing.T, d *Dialog[testSource]) (*canvas.Canvas, layout.Rect) {
+func drawnSoundCloud(t *testing.T, d *Dialog) (*canvas.Canvas, layout.Rect) {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -95,7 +95,7 @@ func TestSoundCloudWaitDraw(t *testing.T) {
 	link.Underline = true
 
 	assert.Equal(t, link, cv.StyleAt(box.Col+dialog.Inset+len("Open "), box.Row+2))
-	assert.Contains(t, rows[box.Row+4], style.GlyphLoading+" "+signin.WaitingCopy)
+	assert.Contains(t, rows[box.Row+4], style.GlyphLoading+" "+signindialog.WaitingCopy)
 	assert.Contains(t, rows[box.Row+6], pasteLabelCopy)
 	assert.Contains(t, rows[box.Row+7], style.GlyphCaret)
 	assert.Contains(t, rows[box.Row+10], "Copy link")

@@ -18,9 +18,11 @@ import (
 // Kind signs in to the sources of one kind, such as Subsonic servers.
 type Kind interface {
 	// Begin starts signing in with one of the kind's methods and what the user gave for it, to a
-	// new source when existing is nil, or else to the existing source again.
+	// new source when existing is nil, or else to the existing source again, whose credentials
+	// creds holds.
 	Begin(
-		ctx context.Context, method string, in *signin.Inputs, existing *Account, client *http.Client,
+		ctx context.Context, method string, in *signin.Inputs, existing *Account, creds secrets.Store,
+		client *http.Client,
 	) (signin.Flow, error)
 	// Connect builds the source of an account from its stored credentials and the player that
 	// plays it, without contacting the service. The secrets store keeps the tokens a service
@@ -112,7 +114,7 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 		return nil, err
 	}
 
-	flow, err := signer.Begin(ctx, method, in, nil, m.http)
+	flow, err := signer.Begin(ctx, method, in, nil, nil, m.http)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The kind's failure says what failed.
 	}
@@ -136,7 +138,7 @@ func (m *Manager) Begin(ctx context.Context, kind, method string, in *signin.Inp
 //
 //nolint:ireturn // The kind hands out the flow of its sign-in.
 func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
-	_, err := m.OpenSecrets(ctx)
+	creds, err := m.OpenSecrets(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +153,7 @@ func (m *Manager) BeginAgain(ctx context.Context, key, method string, in *signin
 		return nil, err
 	}
 
-	flow, err := signer.Begin(ctx, method, in, &acct, m.http)
+	flow, err := signer.Begin(ctx, method, in, &acct, creds, m.http)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The kind's failure says what failed.
 	}
@@ -177,7 +179,7 @@ func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inpu
 		return signin.Result{}, err
 	}
 
-	return signIn(ctx, signer, method, in, nil, m.http)
+	return signIn(ctx, signer, method, in, nil, nil, m.http)
 }
 
 // Add takes the last step of a sign-in [Manager.Begin] started, stores the source under a name
@@ -275,6 +277,7 @@ func (m *Manager) kind(kind string) (Kind, error) {
 //   - method: the sign-in method.
 //   - in: what the user gave.
 //   - existing: the source signed in to again, or nil for a new one.
+//   - creds: the secrets store with the existing source's credentials, or nil for a new one.
 //   - client: the HTTP client.
 //
 // Returns:
@@ -282,9 +285,10 @@ func (m *Manager) kind(kind string) (Kind, error) {
 //   - error: [signin.ErrNeedsUser] for a method that asks more of the user, or the sign-in's
 //     failure.
 func signIn(
-	ctx context.Context, kind Kind, method string, in *signin.Inputs, existing *Account, client *http.Client,
+	ctx context.Context, kind Kind, method string, in *signin.Inputs, existing *Account, creds secrets.Store,
+	client *http.Client,
 ) (signin.Result, error) {
-	flow, err := kind.Begin(ctx, method, in, existing, client)
+	flow, err := kind.Begin(ctx, method, in, existing, creds, client)
 	if err != nil {
 		return signin.Result{}, err //nolint:wrapcheck // The kind's failure says what failed.
 	}

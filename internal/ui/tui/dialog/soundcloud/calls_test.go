@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -32,14 +32,14 @@ func TestSoundCloudPasteWins(t *testing.T) {
 	adder := newFake(t)
 	d, wait := startedDialog(t, adder)
 
-	assert.Equal(t, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.status)
 	assert.Equal(t, addressControl, d.focus.At, "the focus is in the address field")
 
 	waited := make(chan any, 1)
 
 	go func() { waited <- wait() }()
 
-	d.Paste(adder.Fake.Approve(t, d.link.URL()))
+	d.Paste(adder.Fake.Approve(t, d.prompt.URL))
 
 	paste, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
@@ -66,7 +66,7 @@ func TestSoundCloudPasteAfterWait(t *testing.T) {
 	d, _ := startedDialog(t, adder)
 
 	d.waiting = false
-	d.Paste(adder.Fake.Approve(t, d.link.URL()))
+	d.Paste(adder.Fake.Approve(t, d.prompt.URL))
 
 	paste, _ := d.Key(keymap.Enter, "")
 
@@ -86,7 +86,7 @@ func TestSoundCloudBrowserApproves(t *testing.T) {
 	adder := newFake(t)
 	d, wait := startedDialog(t, adder)
 
-	_, closed, ok := d.Land(designtest.ApprovedWait(t, adder.Fake, d.link, wait))
+	_, closed, ok := d.Land(designtest.ApprovedWait(t, adder.Fake, d.prompt.URL, wait))
 	require.True(t, ok)
 	assert.True(t, closed)
 	assert.Equal(t, []string{"start " + soundcloudtest.ClientID, "add nick"}, adder.Called())
@@ -107,7 +107,7 @@ func TestSoundCloudNoListener(t *testing.T) {
 	adder.Listen = taken.Addr().String()
 
 	d, wait := startedDialog(t, adder)
-	require.Error(t, d.link.Listening())
+	require.Error(t, d.prompt.Listening)
 	assert.Equal(t, form.Status{
 		Text: "Cannot listen on " + adder.Listen + " · paste the address", Tone: form.ToneWarn,
 	}, d.status)
@@ -116,7 +116,7 @@ func TestSoundCloudNoListener(t *testing.T) {
 
 	go func() { waited <- wait() }()
 
-	d.Paste(adder.Fake.Approve(t, d.link.URL()))
+	d.Paste(adder.Fake.Approve(t, d.prompt.URL))
 
 	paste, _ := d.Key(keymap.Enter, "")
 	d.Land(paste())
@@ -136,7 +136,7 @@ func TestSoundCloudCancelCloses(t *testing.T) {
 			t.Parallel()
 
 			d, _ := startedDialog(t, newFake(t))
-			redirect := d.link.Redirect()
+			redirect := d.prompt.Redirect
 			require.True(t, designtest.Listening(t, redirect))
 
 			d.focus.At = waitCancelControl
@@ -146,7 +146,7 @@ func TestSoundCloudCancelCloses(t *testing.T) {
 
 			d.Release()
 			assert.False(t, designtest.Listening(t, redirect), "the listener stops as the dialog closes")
-			assert.Nil(t, d.link)
+			assert.Nil(t, d.flow)
 		})
 	}
 
@@ -158,7 +158,7 @@ func TestSoundCloudCancelCloses(t *testing.T) {
 	msg, ok := start().(startedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, context.Canceled)
-	assert.Nil(t, msg.link, "a start for a closed dialog keeps no link")
+	assert.Nil(t, msg.flow, "a start for a closed dialog keeps no sign-in")
 }
 
 // TestSoundCloudPasteRefused covers the pastes the wait refuses in place: an empty field, an
@@ -178,7 +178,7 @@ func TestSoundCloudPasteRefused(t *testing.T) {
 		address, want string
 	}{
 		{address: "https://example.com/callback?code=x&state=y", want: notRedirectCopy},
-		{address: d.link.Redirect() + "?code=x&state=other", want: otherSignInCopy},
+		{address: d.prompt.Redirect + "?code=x&state=other", want: otherSignInCopy},
 	}
 
 	for _, tt := range tests {
@@ -194,7 +194,7 @@ func TestSoundCloudPasteRefused(t *testing.T) {
 	}
 
 	d.Paste("x")
-	assert.Equal(t, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}, d.status, "an edit clears the failure")
+	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.status, "an edit clears the failure")
 }
 
 // TestSoundCloudSignInStops covers a sign-in the user refuses: the dialog goes back to the form
@@ -207,9 +207,9 @@ func TestSoundCloudSignInStops(t *testing.T) {
 	adder.Fake.Change(func(opts *soundcloudtest.Options) { opts.Deny = true })
 
 	d, wait := startedDialog(t, adder)
-	redirect := d.link.Redirect()
+	redirect := d.prompt.Redirect
 
-	_, closed, _ := d.Land(designtest.ApprovedWait(t, adder.Fake, d.link, wait))
+	_, closed, _ := d.Land(designtest.ApprovedWait(t, adder.Fake, d.prompt.URL, wait))
 	require.False(t, closed)
 	assert.Equal(t, phaseForm, d.phase)
 	assert.Equal(t, form.Status{Text: deniedCopy, Tone: form.ToneFailed}, d.status)
@@ -264,9 +264,9 @@ func TestSoundCloudSignInAgain(t *testing.T) {
 
 	wait, _, _ := d.Land(start())
 	require.NotNil(t, wait)
-	assert.Equal(t, form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}, d.status)
+	assert.Equal(t, form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}, d.status)
 
-	msg, ok := designtest.ApprovedWait(t, adder.Fake, d.link, wait).(AddedMsg[testSource])
+	msg, ok := designtest.ApprovedWait(t, adder.Fake, d.prompt.URL, wait).(AddedMsg)
 	require.True(t, ok)
 	assert.True(t, msg.Relinked)
 

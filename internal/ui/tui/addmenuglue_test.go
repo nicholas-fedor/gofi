@@ -39,8 +39,9 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
-	rig.m.opts.SignIn = designtest.NewAccounts(t)
-	rig.m.opts.YouTube, rig.m.opts.SoundCloud = newFakeYouTube(t), designtest.NewSoundCloud(t, boardSoundCloudSource())
+	accts := designtest.NewAccounts(t)
+	accts.SoundCloud = designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
+	rig.m.opts.SignIn, rig.m.opts.YouTube = accts, newFakeYouTube(t)
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))
 
@@ -156,7 +157,7 @@ func TestAddMenuKeys(t *testing.T) {
 		{name: "Jellyfin", want: &jellyfindialog.Dialog{}},
 		{name: "Navidrome / Subsonic", want: &subsonicdialog.Dialog{}},
 		{name: "Plex", want: &plexdialog.Dialog{}},
-		{name: "SoundCloud", want: &soundclouddialog.Dialog[source.Connection]{}},
+		{name: "SoundCloud", want: &soundclouddialog.Dialog{}},
 		{name: "YouTube", want: &youtubedialog.Dialog[source.Connection]{}},
 	}
 

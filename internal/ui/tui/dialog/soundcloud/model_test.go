@@ -10,45 +10,40 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // boardSoundCloudKey is the key of the boards' SoundCloud source.
 const boardSoundCloudKey = "soundcloud:6"
 
-// testSource is a source as the tests' adder hands it back, which the dialog passes on.
-type testSource struct {
-	// key is the source's key.
-	key string
-}
-
 // newFake returns an adder against a fresh fake SoundCloud, which adds the boards' source.
-func newFake(t *testing.T) *designtest.SoundCloud[testSource] {
+func newFake(t *testing.T) *designtest.SoundCloud {
 	t.Helper()
 
-	return designtest.NewSoundCloud(t, testSource{key: boardSoundCloudKey})
+	return designtest.NewSoundCloud(t, &source.Connection{Key: boardSoundCloudKey})
 }
 
 // deps returns the dialogs' dependencies over adder, with their calls run at once under the
 // test's context.
-func deps(t *testing.T, adder *designtest.SoundCloud[testSource]) Deps[testSource] {
+func deps(t *testing.T, adder *designtest.SoundCloud) Deps {
 	t.Helper()
 
-	return Deps[testSource]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: designtest.Run(t)}
+	return Deps{Parent: t.Context(), Accounts: adder, Run: designtest.Run(t)}
 }
 
 // boardSource returns the boards' SoundCloud source, by key and name.
-func boardSource() *signin.Source {
-	return &signin.Source{Key: boardSoundCloudKey, Name: soundcloud.Name, URL: "", User: ""}
+func boardSource() *signindialog.Source {
+	return &signindialog.Source{Key: boardSoundCloudKey, Name: soundcloud.Name, URL: "", User: ""}
 }
 
 // formDialog returns Add SoundCloud over adder with the fake's app typed in and the focus on the
 // client secret.
-func formDialog(t *testing.T, adder *designtest.SoundCloud[testSource]) *Dialog[testSource] {
+func formDialog(t *testing.T, adder *designtest.SoundCloud) *Dialog {
 	t.Helper()
 
 	d := New(deps(t, adder))
@@ -63,7 +58,7 @@ func formDialog(t *testing.T, adder *designtest.SoundCloud[testSource]) *Dialog[
 
 // startedDialog returns Add SoundCloud over adder with its sign-in started and waiting, and the
 // wait's command, which the test runs when it chooses.
-func startedDialog(t *testing.T, adder *designtest.SoundCloud[testSource]) (*Dialog[testSource], tea.Cmd) {
+func startedDialog(t *testing.T, adder *designtest.SoundCloud) (*Dialog, tea.Cmd) {
 	t.Helper()
 
 	d := formDialog(t, adder)

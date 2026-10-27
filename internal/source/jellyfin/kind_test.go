@@ -128,7 +128,7 @@ func TestKindPassword(t *testing.T) {
 	server := newSignInFake(t, 0)
 
 	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), MethodPassword,
-		passwordInputs(server.URL, signInPassword), nil, httpx.NewClient())
+		passwordInputs(server.URL, signInPassword), nil, nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	found, err := signin.Finish(t.Context(), flow)
@@ -142,14 +142,14 @@ func TestKindPassword(t *testing.T) {
 	existing := accounts.Account{Extra: map[string]string{ExtraDevice: "device-1"}}
 
 	flow, err = Kind{Poll: testPoll}.Begin(t.Context(), MethodPassword,
-		passwordInputs(server.URL, signInPassword), &existing, httpx.NewClient())
+		passwordInputs(server.URL, signInPassword), &existing, nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	found, err = signin.Finish(t.Context(), flow)
 	require.NoError(t, err)
 	assert.Equal(t, "device-1", found.Extra[ExtraDevice], "a sign-in again keeps the device")
 
-	_, err = Kind{Poll: testPoll}.Begin(t.Context(), "pin", urlInputs(server.URL), nil, nil)
+	_, err = Kind{Poll: testPoll}.Begin(t.Context(), "pin", urlInputs(server.URL), nil, nil, nil)
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
@@ -159,7 +159,7 @@ func TestKindQuickConnect(t *testing.T) {
 	t.Parallel()
 
 	server := newSignInFake(t, 2)
-	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), MethodQuickConnect, urlInputs(server.URL), nil,
+	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), MethodQuickConnect, urlInputs(server.URL), nil, nil,
 		httpx.NewClient())
 	flow = prompted(t, flow, err)
 

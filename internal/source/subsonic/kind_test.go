@@ -70,7 +70,7 @@ func passwordInputs(rawURL, password string) *signin.Inputs {
 func signIn(t *testing.T, rawURL, password string) (signin.Result, error) {
 	t.Helper()
 
-	flow, err := Kind{}.Begin(t.Context(), MethodPassword, passwordInputs(rawURL, password), nil, httpx.NewClient())
+	flow, err := Kind{}.Begin(t.Context(), MethodPassword, passwordInputs(rawURL, password), nil, nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	return signin.Finish(t.Context(), flow)
@@ -227,10 +227,10 @@ func TestKindBegin(t *testing.T) {
 	noUser := passwordInputs(server.URL, tokenPassword)
 	noUser.Text[signin.FieldUser] = ""
 
-	_, err = Kind{}.Begin(t.Context(), MethodPassword, noUser, nil, nil)
+	_, err = Kind{}.Begin(t.Context(), MethodPassword, noUser, nil, nil, nil)
 	require.ErrorIs(t, err, ErrNoUser)
 
-	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, tokenPassword), nil, httpx.NewClient())
+	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, tokenPassword), nil, nil, httpx.NewClient())
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
@@ -244,7 +244,7 @@ func TestKindAPIKey(t *testing.T) {
 		},
 	}
 
-	flow, err := Kind{}.Begin(t.Context(), MethodAPIKey, in, nil, nil)
+	flow, err := Kind{}.Begin(t.Context(), MethodAPIKey, in, nil, nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, flow.Close())
 }

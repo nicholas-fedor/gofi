@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
@@ -98,7 +99,7 @@ func TestServers(t *testing.T) {
 	client.Transport = count
 	registered := recorder{}
 
-	conns, err := accounts.NewConnector(kinds("", nil)).Register(ctx, db, creds, registered, client)
+	conns, err := accounts.NewConnector(kinds(new(e2eenv.Read()), nil)).Register(ctx, db, creds, registered, client)
 	require.NoError(t, err)
 	require.Len(t, conns, 3)
 

@@ -201,7 +201,8 @@ func (p *plexFlow) Next(ctx context.Context) (signin.Step, error) {
 		p.prompted = true
 
 		return signin.Prompt{
-			Code: plextest.LinkCode, URL: plex.LinkPage, Expires: plextest.LinkExpiresIn * time.Second,
+			Listening: nil, Paste: nil, Code: plextest.LinkCode, URL: plex.LinkPage, Redirect: "",
+			Expires: plextest.LinkExpiresIn * time.Second,
 		}, nil
 	case !p.offered:
 		p.offered = true

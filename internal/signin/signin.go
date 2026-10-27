@@ -38,10 +38,20 @@ type Step interface {
 // Prompt is a step that asks the user to do something outside gofi, such as entering a code in
 // the service. The flow's next step waits until the user did it.
 type Prompt struct {
-	// Code is what the user enters, such as 482193.
+	// Listening is why gofi cannot listen for the browser coming back to Redirect, which leaves
+	// the sign-in to a pasted address, or nil.
+	Listening error
+	// Paste takes the address the browser ended on, as the user pastes it, and approves the
+	// sign-in with it, while the flow's next step waits. It is nil for a sign-in that takes no
+	// pasted address.
+	Paste func(ctx context.Context, address string) error
+	// Code is what the user enters, such as 482193, or "".
 	Code string
 	// URL is the page the user approves the sign-in on, or "" when the service names none.
 	URL string
+	// Redirect is the address the service sends the browser back to, which the user registers
+	// with their app, or "".
+	Redirect string
 	// Expires is how long the code stays valid, or 0 when the service did not say.
 	Expires time.Duration
 }
@@ -118,7 +128,7 @@ var (
 
 // The step types.
 var (
-	_ Step = Prompt{Code: "", URL: "", Expires: 0}
+	_ Step = Prompt{Listening: nil, Paste: nil, Code: "", URL: "", Redirect: "", Expires: 0}
 	_ Step = Choose{Pick: nil, Options: nil}
 	_ Step = Done{Result: Result{}}
 )

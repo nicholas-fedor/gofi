@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
@@ -39,29 +40,43 @@ func TestNoSecretsLeak(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	link, err := soundcloud.StartAt(ctx, fake.Client(), "", secrets.New(soundcloudtest.ClientID),
-		secrets.New(soundcloudtest.ClientSecret), "127.0.0.1:0")
+	app := &signin.Inputs{Text: nil, Secrets: map[string]secrets.Secret{
+		soundcloud.FieldClientID:     secrets.New(soundcloudtest.ClientID),
+		soundcloud.FieldClientSecret: secrets.New(soundcloudtest.ClientSecret),
+	}}
+
+	flow, err := soundcloud.Kind{Listen: "127.0.0.1:0", Base: ""}.Begin(ctx, soundcloud.MethodApp, app, nil, nil,
+		fake.Client())
 	require.NoError(t, err)
 
-	t.Cleanup(func() { _ = link.Close() })
+	t.Cleanup(func() { _ = flow.Close() })
+
+	step, err := flow.Next(ctx)
+	require.NoError(t, err)
+
+	prompt, ok := step.(signin.Prompt)
+	require.True(t, ok)
 
 	var handed []string
 
-	handed = append(handed, link.URL(), link.Redirect())
+	handed = append(handed, prompt.URL, prompt.Redirect)
 
 	browser := fake.Client()
 	browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link.URL(), http.NoBody)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, prompt.URL, http.NoBody)
 	require.NoError(t, err)
 
 	resp, err := browser.Do(req)
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
 
-	require.NoError(t, link.Paste(ctx, resp.Header.Get("Location")))
+	require.NoError(t, prompt.Paste(ctx, resp.Header.Get("Location")))
 
-	acct, err := link.Add(ctx, db, creds, soundcloud.Name)
+	signedIn, err := signin.Finish(ctx, flow)
+	require.NoError(t, err)
+
+	acct, err := accounts.Record(ctx, db, creds, accounts.KindSoundCloud, soundcloud.Name, &signedIn)
 	require.NoError(t, err)
 
 	found, err := accounts.Find(ctx, db, soundcloud.Name)

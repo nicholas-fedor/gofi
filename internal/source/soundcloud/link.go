@@ -295,6 +295,14 @@ func (k *memoryKeeper) Stored(context.Context) (secrets.Secret, error) {
 	return k.token, nil
 }
 
+// drop forgets the refresh token held.
+func (k *memoryKeeper) drop() {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	k.token = secrets.Secret{}
+}
+
 // approve trades a code for the account's tokens, once, and reads the account's username.
 //
 // Parameters:

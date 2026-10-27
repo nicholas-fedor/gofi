@@ -6,7 +6,6 @@ package tui
 import (
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 
@@ -17,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// The fake stands in for the admin.
-var _ soundcloudAdder = (*designtest.SoundCloud[source.Connection])(nil)
+// The fake stands in for the accounts manager.
+var _ soundclouddialog.Accounts = (*designtest.SoundCloud)(nil)
 
 // soundcloudFormDialog returns the Add SoundCloud dialog of adder with the fake's app typed in
 // and the focus on the client secret.
@@ -28,11 +27,11 @@ var _ soundcloudAdder = (*designtest.SoundCloud[source.Connection])(nil)
 //   - adder: the adder.
 //
 // Returns:
-//   - *soundclouddialog.Dialog[roster.Source]: the dialog.
-func soundcloudFormDialog(t *testing.T, adder soundcloudAdder) *soundclouddialog.Dialog[source.Connection] {
+//   - *soundclouddialog.Dialog: the dialog.
+func soundcloudFormDialog(t *testing.T, adder soundclouddialog.Accounts) *soundclouddialog.Dialog {
 	t.Helper()
 
-	d := soundclouddialog.New(soundclouddialog.Deps[source.Connection]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t)})
+	d := soundclouddialog.New(soundclouddialog.Deps{Parent: t.Context(), Accounts: adder, Run: testRun(t)})
 	t.Cleanup(d.Release)
 
 	d.Paste(soundcloudtest.ClientID)
@@ -50,9 +49,9 @@ func soundcloudFormDialog(t *testing.T, adder soundcloudAdder) *soundclouddialog
 //   - adder: the adder.
 //
 // Returns:
-//   - *soundclouddialog.Dialog[roster.Source]: the dialog.
+//   - *soundclouddialog.Dialog: the dialog.
 //   - tea.Cmd: the wait, which delivers a [soundclouddialog.AddedMsg].
-func startedDialog(t *testing.T, adder soundcloudAdder) (*soundclouddialog.Dialog[source.Connection], tea.Cmd) {
+func startedDialog(t *testing.T, adder soundclouddialog.Accounts) (*soundclouddialog.Dialog, tea.Cmd) {
 	t.Helper()
 
 	d := soundcloudFormDialog(t, adder)

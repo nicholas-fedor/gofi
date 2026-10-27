@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -28,8 +27,6 @@ type Connections struct {
 	Servers []source.Connection
 	// YouTube are the YouTube sources, as [youtube.Register] returns them.
 	YouTube []youtube.Connection
-	// SoundCloud are the SoundCloud sources, as [soundcloud.Register] returns them.
-	SoundCloud []soundcloud.Connection
 }
 
 // localName is what the sidebar calls the local files.
@@ -47,9 +44,7 @@ const localName = "Local"
 // Returns:
 //   - []Source: the sources, in display order.
 func (c *Connections) Sources(ctx context.Context, cfg *settings.Settings, log *zerolog.Logger) []source.Connection {
-	services := append(youtubeSources(c.YouTube), soundcloudSources(c.SoundCloud)...)
-
-	return withServices(connectSources(c.DB, c.Servers, localInSearch(ctx, cfg, log)), services)
+	return withServices(connectSources(c.DB, c.Servers, localInSearch(ctx, cfg, log)), youtubeSources(c.YouTube))
 }
 
 // connectSources returns the local files first, then every server alphabetically by name,

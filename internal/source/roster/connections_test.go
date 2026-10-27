@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -214,14 +213,13 @@ func TestConnectionsSources(t *testing.T) {
 	require.NoError(t, err)
 
 	conns := Connections{
-		Servers: []source.Connection{connection(t, 2, "Zed", accounts.KindSubsonic, true, errFake)},
+		Servers: []source.Connection{
+			connection(t, 2, "Zed", accounts.KindSubsonic, true, errFake),
+			connection(t, 4, "Mix", accounts.KindSoundCloud, false, errFake),
+		},
 		YouTube: []youtube.Connection{{
 			Source: nil, Err: errFake,
 			Acct: accounts.Account{ID: 3, Name: "tube", Kind: accounts.KindYouTube, InSearch: true},
-		}},
-		SoundCloud: []soundcloud.Connection{{
-			Source: nil, Err: errFake,
-			Acct: accounts.Account{ID: 4, Name: "Mix", Kind: accounts.KindSoundCloud, InSearch: false},
 		}},
 		DB: db,
 	}

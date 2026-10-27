@@ -160,8 +160,6 @@ type Options struct {
 	SignIn signInAccounts
 	// YouTube adds, signs in to again and edits the YouTube sources the dialogs ask for.
 	YouTube roster.YouTubeManager
-	// SoundCloud adds, signs in to again and renames the SoundCloud sources the dialogs ask for.
-	SoundCloud roster.SoundCloudManager
 	// Secrets opens the secrets store before a flow that keeps credentials opens.
 	Secrets SecretsKeeper
 	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
@@ -256,9 +254,8 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 
 	cfg := &modelOptions{
 		Log: opts.Log, Radio: opts.Radio, Admin: newSourcesAdmin(opts),
-		SignIn: opts.SignIn, YouTube: nil,
-		SoundCloud: nil,
-		Secrets:    opts.Secrets, ThemeFiles: opts.ThemeFiles, Setup: opts.Library, Covers: opts.Covers,
+		SignIn: opts.SignIn, YouTube: nil, Secrets: opts.Secrets, ThemeFiles: opts.ThemeFiles, Setup: opts.Library,
+		Covers: opts.Covers,
 		FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,
 		Theme: ui.Theme, Appearance: ui.Appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.CoverArt,
 		Output: opts.Output, Sources: listed, Playlists: opts.Playlists, Favorites: opts.Favorites,
@@ -268,10 +265,6 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	// A model without a manager of a kind offers none of its dialogs.
 	if opts.YouTube != nil {
 		cfg.YouTube = roster.YouTubeAdmin{YouTubeManager: opts.YouTube}
-	}
-
-	if opts.SoundCloud != nil {
-		cfg.SoundCloud = roster.SoundCloudAdmin{SoundCloudManager: opts.SoundCloud}
 	}
 
 	model := newModel(ctx, ctrl, cfg)

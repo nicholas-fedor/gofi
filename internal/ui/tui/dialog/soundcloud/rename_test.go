@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -101,7 +101,7 @@ func TestSoundCloudRename(t *testing.T) {
 
 	_, _, ok = d.Land(RenamedMsg{Err: nil, Owner: nil, Key: src.Key, Gen: 0})
 	assert.False(t, ok, "another dialog's outcome is not the dialog's")
-	assert.True(t, strings.HasPrefix(d.title, signin.EditTitleCopy))
+	assert.True(t, strings.HasPrefix(d.title, signindialog.EditTitleCopy))
 
 	d.Release()
 }

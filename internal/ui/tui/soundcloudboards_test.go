@@ -149,13 +149,13 @@ func soundcloudFlowBoard(t *testing.T, board string) dialog.Dialog {
 	t.Helper()
 
 	if board == "flow-add-soundcloud-120x36-authorize" {
-		d, _ := startedDialog(t, designtest.NewSoundCloud(t, boardSoundCloudSource()))
+		d, _ := startedDialog(t, designtest.NewSoundCloud(t, new(boardSoundCloudSource())))
 
 		return d
 	}
 
-	adder := designtest.NewSoundCloud(t, boardSoundCloudSource())
-	d := soundclouddialog.New(soundclouddialog.Deps[source.Connection]{Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t)})
+	adder := designtest.NewSoundCloud(t, new(boardSoundCloudSource()))
+	d := soundclouddialog.New(soundclouddialog.Deps{Parent: t.Context(), Accounts: adder, Run: testRun(t)})
 	t.Cleanup(d.Release)
 
 	d.Paste("a3Fq9ZkR2mXw7LpT0vBn4CyH6sJd8EuQ")

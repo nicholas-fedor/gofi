@@ -104,6 +104,7 @@ var (
 //   - method: [MethodCode] or [MethodLink].
 //   - in: the name of the server to add under [FieldServer], or none.
 //   - existing: the source signed in to again, or nil for a new one.
+//   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the calls.
 //
 // Returns:
@@ -112,7 +113,8 @@ var (
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
 func (k Kind) Begin(
-	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, client *http.Client,
+	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, _ secrets.Store,
+	client *http.Client,
 ) (signin.Flow, error) {
 	var (
 		start func(ctx context.Context, client *http.Client, base, clientID string) (*Link, error)
@@ -258,7 +260,9 @@ func (f *linkFlow) begin(ctx context.Context) (signin.Step, error) {
 
 	f.link, f.stage = link, stageWait
 
-	return signin.Prompt{Code: link.Code(), URL: f.page(link), Expires: link.ExpiresIn()}, nil
+	return signin.Prompt{
+		Listening: nil, Paste: nil, Code: link.Code(), URL: f.page(link), Redirect: "", Expires: link.ExpiresIn(),
+	}, nil
 }
 
 // offer returns the servers to offer: the one the source was added with, the one the sign-in

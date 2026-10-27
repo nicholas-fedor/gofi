@@ -10,8 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -39,7 +40,7 @@ func TestSoundCloudDialogKeys(t *testing.T) {
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: status.MissingCopy + signin.ClientSecretWhat, Tone: form.ToneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed}, d.status)
 
 	d.Key("s", "s")
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status, "an edit clears the failure")
@@ -70,7 +71,7 @@ func TestSoundCloudDialogKeys(t *testing.T) {
 
 	cmd, _ = d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
-	assert.Equal(t, form.Status{Text: status.MissingCopy + signin.ClientIDWhat, Tone: form.ToneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}, d.status)
 }
 
 // TestSoundCloudDialogWaitKeys covers the keys of the wait: typing and pasting fill the address
@@ -92,19 +93,19 @@ func TestSoundCloudDialogWaitKeys(t *testing.T) {
 	copied, closed := d.Key(keymap.Enter, "")
 	require.NotNil(t, copied)
 	assert.False(t, closed)
-	assert.Equal(t, tea.SetClipboard(d.link.URL())(), copied(), "Copy link copies the sign-in page's link")
+	assert.Equal(t, tea.SetClipboard(d.prompt.URL)(), copied(), "Copy link copies the sign-in page's link")
 
 	d.Key("tab", "")
 	assert.Equal(t, waitCancelControl, d.focus.At)
 
-	cmd, closed, ok := d.Land(AddedMsg[testSource]{Err: nil, Owner: d, Source: testSource{key: ""}, Gen: d.gen - 1, Relinked: false})
+	cmd, closed, ok := d.Land(AddedMsg{Err: nil, Owner: d, Source: source.Connection{}, Gen: d.gen - 1, Relinked: false})
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "an older outcome is dropped")
 	assert.True(t, ok)
 
 	other, _ := startedDialog(t, newFake(t))
-	stale := startedMsg{err: nil, link: other.link, owner: d, gen: d.gen - 1}
-	redirect := other.link.Redirect()
+	stale := startedMsg{err: nil, flow: other.flow, prompt: other.prompt, owner: d, gen: d.gen - 1}
+	redirect := other.prompt.Redirect
 
 	d.Land(stale)
 	assert.False(t, designtest.Listening(t, redirect), "a start the dialog no longer waits for stops listening")

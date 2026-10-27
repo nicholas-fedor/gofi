@@ -118,7 +118,7 @@ func TestKindFlow(t *testing.T) {
 	fake := plextest.New(t, 1, [2]int{1, 0})
 	kind := Kind{TV: fake.URL(), Poll: testPoll}
 
-	flow, err := kind.Begin(t.Context(), MethodCode, noInputs(), nil, httpx.NewClient())
+	flow, err := kind.Begin(t.Context(), MethodCode, noInputs(), nil, nil, httpx.NewClient())
 	choose := chosen(t, flow, err)
 	assert.Equal(t, []string{plextest.ServerName}, choose.Options)
 	require.ErrorIs(t, choose.Pick(1), signin.ErrNoChoice)
@@ -136,7 +136,7 @@ func TestKindFlow(t *testing.T) {
 	require.ErrorIs(t, err, signin.ErrFlowDone)
 	require.NoError(t, flow.Close())
 
-	_, err = kind.Begin(t.Context(), "pin", noInputs(), nil, nil)
+	_, err = kind.Begin(t.Context(), "pin", noInputs(), nil, nil, nil)
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
@@ -149,7 +149,7 @@ func TestKindLink(t *testing.T) {
 	kind := Kind{TV: fake.URL(), Poll: testPoll}
 	named := &signin.Inputs{Text: map[string]string{FieldServer: "attic"}, Secrets: nil}
 
-	flow, err := kind.Begin(t.Context(), MethodLink, named, nil, httpx.NewClient())
+	flow, err := kind.Begin(t.Context(), MethodLink, named, nil, nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	step, err := flow.Next(t.Context())

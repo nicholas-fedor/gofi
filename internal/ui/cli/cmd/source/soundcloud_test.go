@@ -15,6 +15,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 )
 
@@ -114,6 +116,9 @@ func soundCloudOptions(fake *soundcloudtest.Fake, store *secretstest.Memory, use
 			return store, nil
 		},
 		Ask: user.asker(), HTTP: fake.Client(), Ytdlp: nil, YouTube: nil,
+		Connector: accounts.NewConnector(map[string]accounts.Kind{
+			accounts.KindSoundCloud: soundcloud.Kind{Listen: soundcloud.ListenAddress, Base: ""},
+		}),
 	}
 }
 

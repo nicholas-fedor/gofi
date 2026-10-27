@@ -116,16 +116,16 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 		return signin.Result{}, err
 	}
 
-	if in.HasSecret() {
-		return signIn(ctx, kind, method, in, &acct, m.http)
-	}
-
-	edited, err := revised(&acct, in)
+	creds, err := m.OpenSecrets(ctx)
 	if err != nil {
 		return signin.Result{}, err
 	}
 
-	creds, err := m.OpenSecrets(ctx)
+	if in.HasSecret() {
+		return signIn(ctx, kind, method, in, &acct, creds, m.http)
+	}
+
+	edited, err := revised(&acct, in)
 	if err != nil {
 		return signin.Result{}, err
 	}

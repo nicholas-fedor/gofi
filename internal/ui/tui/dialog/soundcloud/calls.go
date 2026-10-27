@@ -11,9 +11,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -59,7 +62,7 @@ const (
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a startedMsg, or nil for a new source.
-func (d *Dialog[S]) Open() tea.Cmd {
+func (d *Dialog) Open() tea.Cmd {
 	if d.source == nil {
 		return nil
 	}
@@ -67,12 +70,12 @@ func (d *Dialog[S]) Open() tea.Cmd {
 	d.starting, d.gen = true, d.gen+1
 	d.status = d.restingStatus()
 
-	ctx, adder, key, gen := d.ctx, d.deps.Adder, d.source.Key, d.gen
+	ctx, accts, key, gen := d.ctx, d.deps.Accounts, d.source.Key, d.gen
 
 	return d.deps.Run(func(context.Context) tea.Msg {
-		link, err := adder.StartSoundCloudAgain(ctx, key)
+		flow, err := accts.BeginAgain(ctx, key, soundcloud.MethodApp, &signin.Inputs{Text: nil, Secrets: nil})
 
-		return startedOrClosed(ctx, link, err, d, gen)
+		return startedOrClosed(ctx, flow, err, d, gen)
 	})
 }
 
@@ -86,7 +89,7 @@ func (d *Dialog[S]) Open() tea.Cmd {
 //
 // Returns:
 //   - bool: whether the dialog closed.
-func (d *Dialog[S]) added(msg *AddedMsg[S]) bool {
+func (d *Dialog) added(msg *AddedMsg) bool {
 	d.waiting = false
 
 	switch {
@@ -106,7 +109,7 @@ func (d *Dialog[S]) added(msg *AddedMsg[S]) bool {
 //
 // Parameters:
 //   - line: why the sign-in stopped.
-func (d *Dialog[S]) fail(line form.Status) {
+func (d *Dialog) fail(line form.Status) {
 	if d.source != nil {
 		d.status = line
 
@@ -115,10 +118,10 @@ func (d *Dialog[S]) fail(line form.Status) {
 
 	d.stopWait()
 
-	if d.link != nil {
-		_ = d.link.Close()
+	if d.flow != nil {
+		_ = d.flow.Close()
 
-		d.link = nil
+		d.flow = nil
 	}
 
 	d.gen, d.pastes = d.gen+1, d.pastes+1
@@ -132,9 +135,9 @@ func (d *Dialog[S]) fail(line form.Status) {
 //
 // Returns:
 //   - tea.Cmd: the paste, which delivers a pastedMsg, or nil.
-func (d *Dialog[S]) pasteAddress() tea.Cmd {
+func (d *Dialog) pasteAddress() tea.Cmd {
 	switch {
-	case d.pasting, d.link == nil:
+	case d.pasting, d.flow == nil, d.prompt.Paste == nil:
 		return nil
 	case d.address.Empty():
 		d.status = form.Status{Text: pasteMissingCopy, Tone: form.ToneFailed}
@@ -146,10 +149,10 @@ func (d *Dialog[S]) pasteAddress() tea.Cmd {
 	d.pasting, d.pastes = true, d.pastes+1
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	ctx, link, address, gen := d.ctx, d.link, d.address.Text(), d.pastes
+	ctx, paste, address, gen := d.ctx, d.prompt.Paste, d.address.Text(), d.pastes
 
 	return d.deps.Run(func(context.Context) tea.Msg {
-		return pastedMsg{err: link.Paste(ctx, address), owner: d, gen: gen}
+		return pastedMsg{err: paste(ctx, address), owner: d, gen: gen}
 	})
 }
 
@@ -162,7 +165,7 @@ func (d *Dialog[S]) pasteAddress() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the add, or nil.
-func (d *Dialog[S]) pasted(msg *pastedMsg) tea.Cmd {
+func (d *Dialog) pasted(msg *pastedMsg) tea.Cmd {
 	d.pasting = false
 
 	switch {
@@ -193,18 +196,18 @@ func (d *Dialog[S]) pasted(msg *pastedMsg) tea.Cmd {
 //
 // Returns:
 //   - form.Status: the status line.
-func (d *Dialog[S]) restingStatus() form.Status {
+func (d *Dialog) restingStatus() form.Status {
 	switch {
 	case d.phase != phaseAuthorize:
 		return form.Status{Text: "", Tone: form.ToneNone}
-	case d.link == nil:
+	case d.flow == nil:
 		return form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
-	case d.link.Listening() != nil:
+	case d.prompt.Listening != nil:
 		return form.Status{
-			Text: noListenLeadCopy + redirectHost(d.link.Redirect()) + noListenTailCopy, Tone: form.ToneWarn,
+			Text: noListenLeadCopy + redirectHost(d.prompt.Redirect) + noListenTailCopy, Tone: form.ToneWarn,
 		}
 	default:
-		return form.Status{Text: signin.WaitingCopy, Tone: form.ToneBusy}
+		return form.Status{Text: signindialog.WaitingCopy, Tone: form.ToneBusy}
 	}
 }
 
@@ -213,16 +216,16 @@ func (d *Dialog[S]) restingStatus() form.Status {
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a startedMsg, or nil.
-func (d *Dialog[S]) start() tea.Cmd {
+func (d *Dialog) start() tea.Cmd {
 	switch {
 	case d.starting:
 		return nil
 	case strings.TrimSpace(d.id.Text()) == "":
-		d.status = form.Status{Text: status.MissingCopy + signin.ClientIDWhat, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + signindialog.ClientIDWhat, Tone: form.ToneFailed}
 
 		return nil
 	case strings.TrimSpace(d.secret.Text()) == "":
-		d.status = form.Status{Text: status.MissingCopy + signin.ClientSecretWhat, Tone: form.ToneFailed}
+		d.status = form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed}
 
 		return nil
 	default:
@@ -230,12 +233,17 @@ func (d *Dialog[S]) start() tea.Cmd {
 
 	d.starting, d.gen = true, d.gen+1
 
-	ctx, adder, id, secret, gen := d.ctx, d.deps.Adder, d.id.Secret(), d.secret.Secret(), d.gen
+	ctx, accts, gen := d.ctx, d.deps.Accounts, d.gen
+	in := &signin.Inputs{
+		Text: nil, Secrets: map[string]secrets.Secret{
+			soundcloud.FieldClientID: d.id.Secret(), soundcloud.FieldClientSecret: d.secret.Secret(),
+		},
+	}
 
 	return d.deps.Run(func(context.Context) tea.Msg {
-		link, err := adder.StartSoundCloud(ctx, id, secret)
+		flow, err := accts.Begin(ctx, accounts.KindSoundCloud, soundcloud.MethodApp, in)
 
-		return startedOrClosed(ctx, link, err, d, gen)
+		return startedOrClosed(ctx, flow, err, d, gen)
 	})
 }
 
@@ -247,7 +255,7 @@ func (d *Dialog[S]) start() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the wait, or nil when the start failed.
-func (d *Dialog[S]) started(msg *startedMsg) tea.Cmd {
+func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 	d.starting = false
 
 	if msg.err != nil {
@@ -256,7 +264,7 @@ func (d *Dialog[S]) started(msg *startedMsg) tea.Cmd {
 		return nil
 	}
 
-	d.link, d.phase = msg.link, phaseAuthorize
+	d.flow, d.prompt, d.phase = msg.flow, msg.prompt, phaseAuthorize
 	d.focus = form.Focus{At: addressControl, Count: waitControls}
 	d.status = d.restingStatus()
 
@@ -264,7 +272,7 @@ func (d *Dialog[S]) started(msg *startedMsg) tea.Cmd {
 }
 
 // stopWait stops the wait for approval.
-func (d *Dialog[S]) stopWait() {
+func (d *Dialog) stopWait() {
 	if d.cancel != nil {
 		d.cancel()
 
@@ -278,23 +286,23 @@ func (d *Dialog[S]) stopWait() {
 //
 // Returns:
 //   - tea.Cmd: the call, which delivers a AddedMsg.
-func (d *Dialog[S]) waitAndAdd() tea.Cmd {
-	ctx, cancel := context.WithCancel(d.ctx) //nolint:gosec // stopWait calls cancel, as Release does.
+func (d *Dialog) waitAndAdd() tea.Cmd {
+	ctx, cancel := context.WithCancel(d.ctx)
 
 	d.cancel, d.waiting = cancel, true
 
-	adder, link, source, gen := d.deps.Adder, d.link, d.source, d.gen
+	accts, flow, source, gen := d.deps.Accounts, d.flow, d.source, d.gen
 
 	return func() tea.Msg {
 		if source != nil {
-			src, err := adder.RelinkSoundCloud(ctx, source.Key, link)
+			src, err := accts.SignInAgain(ctx, source.Key, flow)
 
-			return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
+			return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
 		}
 
-		src, err := adder.AddSoundCloud(ctx, link)
+		src, _, err := accts.Add(ctx, accounts.KindSoundCloud, flow)
 
-		return AddedMsg[S]{Err: err, Owner: d, Source: src, Gen: gen, Relinked: false}
+		return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: false}
 	}
 }
 
@@ -345,26 +353,46 @@ func failure(err error) form.Status {
 	return form.Status{Text: text, Tone: form.ToneFailed}
 }
 
-// startedOrClosed returns the outcome of a start, and stops listening for a sign-in that started
-// after its dialog closed, so no listener outlives the dialog.
+// startedOrClosed takes a started sign-in's first step and returns the outcome of the start, and
+// stops listening for a sign-in that started after its dialog closed, so no listener outlives the
+// dialog.
 //
 // Parameters:
 //   - ctx: the dialog's context, which ends as the dialog closes.
-//   - link: the sign-in, or nil.
+//   - flow: the sign-in, or nil.
 //   - err: the start's failure, or nil.
 //   - owner: the dialog.
 //   - gen: the call's number.
 //
 // Returns:
 //   - startedMsg: the outcome.
-func startedOrClosed(
-	ctx context.Context, link *soundcloud.Link, err error, owner any, gen uint64,
-) startedMsg {
-	if err == nil && ctx.Err() != nil {
-		_ = link.Close()
+func startedOrClosed(ctx context.Context, flow signin.Flow, err error, owner any, gen uint64) startedMsg {
+	var prompt signin.Prompt
 
-		link, err = nil, context.Cause(ctx)
+	if err == nil {
+		var step signin.Step
+
+		step, err = flow.Next(ctx)
+
+		first, ok := step.(signin.Prompt)
+		if err == nil && (!ok || first.Paste == nil) {
+			err = signin.ErrNeedsUser
+		}
+
+		prompt = first
 	}
 
-	return startedMsg{err: err, link: link, owner: owner, gen: gen}
+	if err == nil && ctx.Err() != nil {
+		err = context.Cause(ctx)
+	}
+
+	if err != nil {
+		if flow != nil {
+			_ = flow.Close()
+		}
+
+		return startedMsg{err: err, flow: nil, prompt: signin.Prompt{}, owner: owner, gen: gen}
+	}
+
+	return startedMsg{err: nil, flow: flow, prompt: prompt, owner: owner, gen: gen}
 }

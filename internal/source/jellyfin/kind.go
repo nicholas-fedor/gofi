@@ -71,6 +71,7 @@ var (
 //   - method: [MethodPassword] or [MethodQuickConnect].
 //   - in: the address, with the user and password for a password.
 //   - existing: the server signed in to again, or nil for a new one.
+//   - _: the secrets store, which the sign-in does not read.
 //   - client: sends the calls.
 //
 // Returns:
@@ -79,7 +80,8 @@ var (
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
 func (k Kind) Begin(
-	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, client *http.Client,
+	_ context.Context, method string, in *signin.Inputs, existing *accounts.Account, _ secrets.Store,
+	client *http.Client,
 ) (signin.Flow, error) {
 	deviceID, err := device(existing)
 	if err != nil {
@@ -208,7 +210,7 @@ func (q *quickConnect) Next(ctx context.Context) (signin.Step, error) {
 
 		q.started = started
 
-		return signin.Prompt{Code: started.Code(), URL: "", Expires: 0}, nil
+		return signin.Prompt{Listening: nil, Paste: nil, Code: started.Code(), URL: "", Redirect: "", Expires: 0}, nil
 	default:
 		login, err := q.started.Wait(ctx, q.poll)
 		if err != nil {

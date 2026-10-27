@@ -8,7 +8,10 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
@@ -51,19 +54,30 @@ func addSoundCloud(
 		return err
 	}
 
-	link, err := soundcloud.StartAt(ctx, opts.HTTP, opts.Overrides.SoundCloud, id, secret, listenOf(login))
+	in := signin.Inputs{
+		Text:    nil,
+		Secrets: map[string]secrets.Secret{soundcloud.FieldClientID: id, soundcloud.FieldClientSecret: secret},
+	}
+	kind := soundcloud.Kind{Listen: listenOf(login), Base: opts.Overrides.SoundCloud}
+
+	flow, err := kind.Begin(ctx, soundcloud.MethodApp, &in, nil, nil, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	defer func() { _ = link.Close() }()
+	defer func() { _ = flow.Close() }()
 
-	err = approveSoundCloud(ctx, out, link, login, opts)
+	prompt, err := startSoundCloud(ctx, flow)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	added, err := link.Add(ctx, sess.Store, store, name)
+	found, err := approveSoundCloud(ctx, out, flow, &prompt, login, opts)
+	if err != nil {
+		return fmt.Errorf("add %s: %w", name, err)
+	}
+
+	added, err := accounts.Record(ctx, sess.Store, store, accounts.KindSoundCloud, name, &found)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}

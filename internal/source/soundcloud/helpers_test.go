@@ -6,6 +6,7 @@ package soundcloud
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -122,5 +123,21 @@ func assertNoSecrets(t *testing.T, text string) {
 		soundcloudtest.CodePrefix, soundcloudtest.Signature, "Policy=",
 	} {
 		assert.NotContains(t, text, secret, "%q holds %q", text, secret)
+	}
+}
+
+// newAccount returns a SoundCloud account, in search, signed in as user through redirect.
+//
+// Parameters:
+//   - name: the source name.
+//   - user: the account's username.
+//   - redirect: the redirect address the sign-in used.
+//
+// Returns:
+//   - accounts.Account: the account, for [accounts.Add] to fill in.
+func newAccount(name, user, redirect string) accounts.Account {
+	return accounts.Account{
+		Added: time.Time{}, Kind: accounts.KindSoundCloud, Name: name, URL: Home, User: user, Server: "",
+		Extra: map[string]string{ExtraRedirect: redirect}, Fields: nil, ID: 0, InSearch: true,
 	}
 }
