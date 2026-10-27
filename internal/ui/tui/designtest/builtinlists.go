@@ -106,7 +106,7 @@ func BoardFavorites() []favorites.Favorite {
 
 	for i, each := range shown {
 		fav := favorites.Favorite{
-			Added: time.Time{}, StationAdded: time.Time{}, Source: each.source, Ref: fmt.Sprintf("fav-%03d", i),
+			Added: time.Time{}, Source: each.source, Ref: fmt.Sprintf("fav-%03d", i),
 			Title: each.title, Artist: each.artist, Album: "", AlbumRef: "", Year: 0, Duration: each.length,
 			Kind: each.kind, Availability: each.found,
 		}

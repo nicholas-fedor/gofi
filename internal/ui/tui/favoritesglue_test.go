@@ -166,7 +166,7 @@ func TestFavoriteOf(t *testing.T) {
 	require.ErrorIs(t, err, stations.ErrGone)
 
 	listed := rowOf(favorites.KindStation)
-	listed.station = radio.Station{ID: station.ID, Name: station.Name, Added: station.Added}
+	listed.station = radio.Station{ID: station.ID, Name: station.Name}
 
 	fav, err = listedFavorite(&listed)
 	require.NoError(t, err)

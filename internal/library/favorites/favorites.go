@@ -19,9 +19,6 @@ import (
 type Favorite struct {
 	// Added is when the user marked it.
 	Added time.Time
-	// StationAdded is when a station favorite's station was added to gofi, which tells it from a
-	// later station that takes its ID, or the zero time for the other kinds.
-	StationAdded time.Time
 	// Source is the key of the source it plays from, such as local, subsonic:3, podcast or
 	// radio.
 	Source string
@@ -117,12 +114,10 @@ func (l *Library) Add(ctx context.Context, fav *Favorite) (bool, error) {
 		var execErr error
 
 		added, execErr = store.Affected(ctx, tx, `INSERT INTO favorites (kind, source, ref, title, artist, album,
-			album_ref, year, duration_ms, station_added, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (kind, source, ref) DO UPDATE SET title = excluded.title,
-				station_added = excluded.station_added, added = excluded.added
-			WHERE favorites.kind = 'station' AND favorites.station_added != excluded.station_added`,
+			album_ref, year, duration_ms, added) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (kind, source, ref) DO NOTHING`,
 			fav.Kind.String(), fav.Source, []byte(fav.Ref), fav.Title, fav.Artist, fav.Album, cleanRef(fav.AlbumRef),
-			fav.Year, fav.Duration.Milliseconds(), unixOrZero(fav.StationAdded), l.now().Unix())
+			fav.Year, fav.Duration.Milliseconds(), l.now().Unix())
 		if execErr != nil {
 			return fmt.Errorf("insert favorite: %w", execErr)
 		}
@@ -210,19 +205,4 @@ func (l *Library) UseChecker(checker Checker) {
 //   - Key: the key.
 func (f *Favorite) Key() Key {
 	return Key{Source: f.Source, Ref: f.Ref, Kind: f.Kind}
-}
-
-// unixOrZero returns a time in Unix seconds.
-//
-// Parameters:
-//   - at: the time.
-//
-// Returns:
-//   - int64: the seconds, or 0 for the zero time.
-func unixOrZero(at time.Time) int64 {
-	if at.IsZero() {
-		return 0
-	}
-
-	return at.Unix()
 }

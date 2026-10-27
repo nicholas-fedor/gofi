@@ -270,7 +270,7 @@ func TestListed(t *testing.T) {
 	}, ffmpeg.SupportFFmpeg)
 
 	assert.Equal(t, Station{
-		Added: added, Name: "FIP", URL: "https://fip.example/", Genre: "Jazz", Codec: "AAC", Country: "FR",
+		Name: "FIP", URL: "https://fip.example/", Genre: "Jazz", Codec: "AAC", Country: "FR",
 		Kbps: 192, Decoder: ffmpeg.SupportFFmpeg, ID: 4, Variable: true, Favorite: false,
 	}, row)
 }

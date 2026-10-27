@@ -20,7 +20,7 @@ import (
 )
 
 // favoriteColumns lists the columns scanFavorite reads, in order.
-const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, year, duration_ms, station_added, added`
+const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, year, duration_ms, added`
 
 // The library marks the favorites among the stations the stations library lists.
 var _ stations.Favorites = (*Library)(nil)
@@ -88,8 +88,7 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 	result, err := l.db.Read().QueryContext(ctx, `SELECT kind, source, ref FROM favorites
 		WHERE (kind, source, ref) IN (SELECT value ->> 0, value ->> 1, unhex(value ->> 2) FROM json_each(?))
 			AND (kind != 'station' OR EXISTS (SELECT 1 FROM radio_stations r
-				WHERE CAST(r.id AS TEXT) = CAST(favorites.ref AS TEXT)
-					AND (favorites.station_added = 0 OR r.added = favorites.station_added)))`,
+				WHERE CAST(r.id AS TEXT) = CAST(favorites.ref AS TEXT)))`,
 		string(list))
 	if err != nil {
 		return nil, fmt.Errorf("find favorites: %w", err)
@@ -270,15 +269,15 @@ func (l *Library) read(ctx context.Context, where string, args ...any) ([]Favori
 //   - error: the scan failure.
 func scanFavorite(rows *sql.Rows) (Favorite, error) {
 	var (
-		fav                   Favorite
-		kind                  string
-		ref                   []byte
-		durationMS, stationAt int64
-		added                 int64
+		fav        Favorite
+		kind       string
+		ref        []byte
+		durationMS int64
+		added      int64
 	)
 
 	err := rows.Scan(&kind, &fav.Source, &ref, &fav.Title, &fav.Artist, &fav.Album, &fav.AlbumRef, &fav.Year,
-		&durationMS, &stationAt, &added)
+		&durationMS, &added)
 	if err != nil {
 		return Favorite{}, fmt.Errorf("read favorite: %w", err)
 	}
@@ -286,10 +285,6 @@ func scanFavorite(rows *sql.Rows) (Favorite, error) {
 	fav.Kind, fav.Ref = kindOf(kind), string(ref)
 	fav.Duration = time.Duration(durationMS) * time.Millisecond
 	fav.Added = time.Unix(added, 0)
-
-	if stationAt != 0 {
-		fav.StationAdded = time.Unix(stationAt, 0)
-	}
 
 	return fav, nil
 }

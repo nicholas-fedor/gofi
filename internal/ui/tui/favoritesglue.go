@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -205,7 +206,7 @@ func listedFavorite(row *actionRow) (favorites.Favorite, error) {
 		return favorites.FromArtist(&row.artist), nil
 	case favorites.KindStation:
 		station := stations.Station{
-			Added: row.station.Added, Name: row.station.Name, URL: row.station.URL, Genre: row.station.Genre,
+			Added: time.Time{}, Name: row.station.Name, URL: row.station.URL, Genre: row.station.Genre,
 			Codec: row.station.Codec, Country: row.station.Country, Description: "", Homepage: "", UUID: "",
 			ID: row.station.ID, Kbps: row.station.Kbps, Variable: row.station.Variable,
 		}

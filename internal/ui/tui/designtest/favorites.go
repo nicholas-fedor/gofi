@@ -50,7 +50,7 @@ func FavoritesOf(st *playback.State) Favorites {
 //   - error: always nil.
 func (Favorites) Current(_ context.Context, item *playback.Item, _ favorites.Kind) (favorites.Favorite, error) {
 	return favorites.Favorite{
-		Added: time.Time{}, StationAdded: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
+		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
 		Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: favorites.KindTrack,
 		Availability: playlists.Available,
 	}, nil

@@ -133,10 +133,10 @@ func TestWritesFail(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestStationReusedID covers a station favorite whose station was removed and whose ID a later
-// station took: the later station is no favorite until marked, marking it replaces the old one
-// as a fresh favorite, and it then lists as available, while marking it again is no fresh one.
-func TestStationReusedID(t *testing.T) {
+// TestStationNewID covers a station added after a favorite station was removed: it takes an ID
+// of its own, so it is no favorite until marked, and the removed station's favorite stays, as
+// missing, beside its own.
+func TestStationNewID(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
@@ -153,37 +153,30 @@ func TestStationReusedID(t *testing.T) {
 
 	require.NoError(t, stations.Remove(ctx, lib.db, "Drone Zone"))
 
-	_, err = stations.Add(ctx, lib.db, "Lush", "https://ice.somafm.com/lush")
+	lush, err := stations.Add(ctx, lib.db, "Lush", "https://ice.somafm.com/lush")
 	require.NoError(t, err)
-	exec(t, lib.db, `UPDATE radio_stations SET added = added + 3600 WHERE name = 'Lush'`)
-
-	lush, err := stations.Find(ctx, lib.db, "Lush")
-	require.NoError(t, err)
-	require.Equal(t, drone.ID, lush.ID, "the removed station's ID is given again")
+	require.NotEqual(t, drone.ID, lush.ID, "a removed station's ID is never given again")
 
 	later := FromStation(&lush)
 
-	found, err := lib.Is(ctx, []Key{later.Key()})
+	found, err := lib.Is(ctx, []Key{later.Key(), old.Key()})
 	require.NoError(t, err)
-	assert.Empty(t, found, "the later station is no favorite")
+	assert.Empty(t, found, "the later station is no favorite, and the removed one is no station")
 
 	fresh, err = lib.Add(ctx, &later)
 	require.NoError(t, err)
-	assert.True(t, fresh, "marking the later station replaces the old favorite")
-
-	fresh, err = lib.Add(ctx, &later)
-	require.NoError(t, err)
-	assert.False(t, fresh)
-
-	found, err = lib.Is(ctx, []Key{later.Key()})
-	require.NoError(t, err)
-	assert.Equal(t, map[Key]bool{later.Key(): true}, found)
+	assert.True(t, fresh)
 
 	page, err := lib.List(ctx, KindStation, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
-	require.Len(t, page.Items, 1)
-	assert.Equal(t, "Lush", page.Items[0].Title)
-	assert.Equal(t, playlists.Available, page.Items[0].Availability)
+	require.Len(t, page.Items, 2)
+
+	byTitle := map[string]playlists.Availability{}
+	for _, fav := range page.Items {
+		byTitle[fav.Title] = fav.Availability
+	}
+
+	assert.Equal(t, map[string]playlists.Availability{"Lush": playlists.Available, "Drone Zone": playlists.Missing}, byTitle)
 }
 
 // TestToggle covers the favorite key's change: a row that is no favorite is marked, one that is

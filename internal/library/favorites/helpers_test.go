@@ -5,7 +5,6 @@ package favorites
 
 import (
 	"context"
-	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
@@ -91,22 +90,6 @@ func song(title string) playback.Item {
 		Source: "local", Ref: "/music/" + title + ".flac", Title: title, Artist: "Massive Attack",
 		Album: "Mezzanine", AlbumRef: "Massive Attack\x1fMezzanine", Year: 1998, Duration: 6 * time.Minute,
 	}
-}
-
-// exec runs statements on db, failing the test on error.
-//
-// Parameters:
-//   - t: the test.
-//   - db: the database.
-//   - query: the statements.
-func exec(t *testing.T, db *store.Store, query string) {
-	t.Helper()
-
-	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(t.Context(), query)
-
-		return err
-	}))
 }
 
 // added adds a favorite of an item of a kind to lib, failing the test on error.

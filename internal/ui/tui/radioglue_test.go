@@ -10,7 +10,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -383,9 +382,8 @@ func TestRadioRows(t *testing.T) {
 
 	for i := range rows {
 		assert.Positive(t, rows[i].ID, "a station keeps its ID")
-		assert.False(t, rows[i].Added.IsZero(), "a station keeps when it was added")
 
-		rows[i].ID, rows[i].Added = 0, time.Time{}
+		rows[i].ID = 0
 	}
 
 	assert.Equal(t, []radio.Station{

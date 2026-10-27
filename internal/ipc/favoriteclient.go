@@ -87,7 +87,7 @@ func (c *Client) favoriteCall(
 	}
 
 	return favorites.Favorite{
-		Added: time.Time{}, StationAdded: time.Time{}, Source: "", Ref: "", Title: result.Title, Artist: result.Artist,
+		Added: time.Time{}, Source: "", Ref: "", Title: result.Title, Artist: result.Artist,
 		Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: kind, Availability: playlists.Available,
 	}, result.Changed, nil
 }

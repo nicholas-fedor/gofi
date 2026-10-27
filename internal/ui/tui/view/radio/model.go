@@ -22,9 +22,6 @@ import (
 // Station is one row of the Radio view. Only the name and the URL are always known. The rest is
 // blank until something reports it.
 type Station struct {
-	// Added is when the station was added, which tells it from a later station that takes its ID,
-	// or the zero time for a station the user did not add.
-	Added time.Time
 	// Name is what the user calls the station.
 	Name string
 	// URL is the stream address, which plays the station.
@@ -152,7 +149,7 @@ func New(deps Deps) *State {
 //   - Station: the row.
 func Listed(station *stations.Station, decoder ffmpeg.Support) Station {
 	return Station{
-		Added: station.Added, Name: station.Name, URL: station.URL, Genre: station.Genre, Codec: station.Codec,
+		Name: station.Name, URL: station.URL, Genre: station.Genre, Codec: station.Codec,
 		Country: station.Country, Kbps: station.Kbps, Decoder: decoder, ID: station.ID, Variable: station.Variable,
 		Favorite: false,
 	}

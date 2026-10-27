@@ -141,7 +141,4 @@ func TestLogFails(t *testing.T) {
 
 	_, err = plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.Error(t, err)
-
-	_, err = plays.LastPlayed(ctx, []Key{{Source: "local", Ref: "/a"}})
-	require.Error(t, err)
 }

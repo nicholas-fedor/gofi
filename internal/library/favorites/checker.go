@@ -35,8 +35,7 @@ type Checker interface {
 
 // StoreChecker tells which favorites can still play from what a database records and the local
 // files: a track as a playlist entry can, an album or an artist while its source is there, and a
-// station while the station the user added is there, under its ID and with the time it was
-// added.
+// station while the station the user added is there, under its ID.
 type StoreChecker struct {
 	// db is the database.
 	db *store.Store
@@ -73,14 +72,14 @@ func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]playlists.
 		return nil, err
 	}
 
-	added, err := c.stations(ctx)
+	stations, err := c.stations(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	found := make([]playlists.Availability, 0, len(favs))
 	for i := range favs {
-		found = append(found, availability(&favs[i], keys, added))
+		found = append(found, availability(&favs[i], keys, stations))
 	}
 
 	err = c.checkTracks(ctx, favs, found)
@@ -160,33 +159,33 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 	return nil
 }
 
-// stations returns the IDs of the stations the user added, with when each was added.
+// stations returns the IDs of the stations the user added.
 //
 // Parameters:
 //   - ctx: bounds the query.
 //
 // Returns:
-//   - map[string]int64: the time each was added, in Unix seconds, by its ID in decimal.
+//   - map[string]bool: the IDs, in decimal.
 //   - error: the query failure.
-func (c *StoreChecker) stations(ctx context.Context) (map[string]int64, error) {
-	rows, err := c.db.Read().QueryContext(ctx, `SELECT id, added FROM radio_stations`)
+func (c *StoreChecker) stations(ctx context.Context) (map[string]bool, error) {
+	rows, err := c.db.Read().QueryContext(ctx, `SELECT id FROM radio_stations`)
 	if err != nil {
 		return nil, fmt.Errorf("list stations: %w", err)
 	}
 
 	defer rows.Close()
 
-	found := make(map[string]int64)
+	found := make(map[string]bool)
 
 	for rows.Next() {
-		var id, added int64
+		var id int64
 
-		err = rows.Scan(&id, &added)
+		err = rows.Scan(&id)
 		if err != nil {
 			return nil, fmt.Errorf("list stations: %w", err)
 		}
 
-		found[strconv.FormatInt(id, 10)] = added
+		found[strconv.FormatInt(id, 10)] = true
 	}
 
 	err = rows.Err()
@@ -199,21 +198,19 @@ func (c *StoreChecker) stations(ctx context.Context) (map[string]int64, error) {
 
 // availability tells whether a favorite other than a track can still play: an album or an artist
 // while its source is there, and a station while the station the user added is there, under its
-// ID and added when the favorite says. A track is marked [playlists.SourceGone] until
-// [StoreChecker.checkTracks] marks it.
+// ID. A track is marked [playlists.SourceGone] until [StoreChecker.checkTracks] marks it.
 //
 // Parameters:
 //   - fav: the favorite.
 //   - keys: the source keys of the accounts the database keeps.
-//   - added: when each station was added, in Unix seconds, by its ID in decimal.
+//   - stations: the IDs of the stations the user added, in decimal.
 //
 // Returns:
 //   - playlists.Availability: whether it can still play.
-func availability(fav *Favorite, keys map[string]bool, added map[string]int64) playlists.Availability {
+func availability(fav *Favorite, keys, stations map[string]bool) playlists.Availability {
 	switch fav.Kind {
 	case KindStation:
-		at, ok := added[fav.Ref]
-		if ok && (fav.StationAdded.IsZero() || at == fav.StationAdded.Unix()) {
+		if stations[fav.Ref] {
 			return playlists.Available
 		}
 

@@ -6,14 +6,11 @@ package history
 import (
 	"context"
 	"database/sql"
-	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"math"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -51,68 +48,6 @@ func (l *Log) List(ctx context.Context, query media.ListQuery) (media.Page[Play]
 	}
 
 	return media.Page[Play]{Items: plays, Total: total}, nil
-}
-
-// LastPlayed returns when each of a page of rows last started a play that counted, in one query
-// however many there are, so a listing can show it as it shows them. A station is found by its
-// ID, as a play keeps it, and only its plays since the station with that ID was added count, so
-// a station that takes the ID of a removed one never shows the removed one's plays.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//   - keys: the rows' sources and refs.
-//
-// Returns:
-//   - map[Key]time.Time: when each key's last play started. A key never played has no entry.
-//   - error: the query failure.
-func (l *Log) LastPlayed(ctx context.Context, keys []Key) (map[Key]time.Time, error) {
-	found := make(map[Key]time.Time, len(keys))
-	if len(keys) == 0 {
-		return found, nil
-	}
-
-	// A ref holds raw bytes, such as a file path that is not UTF-8, so each goes as hex.
-	pairs := make([][2]string, 0, len(keys))
-	for _, key := range keys {
-		pairs = append(pairs, [2]string{key.Source, hex.EncodeToString([]byte(key.Ref))})
-	}
-
-	// An array of strings always encodes, so Marshal cannot fail.
-	list, _ := json.Marshal(pairs)
-
-	rows, err := l.db.Read().QueryContext(ctx, `SELECT source, ref, max(started) FROM plays
-		WHERE ref != X'' AND (source, ref) IN (SELECT value ->> 0, unhex(value ->> 1) FROM json_each(?1))
-			AND (source != ?2 OR EXISTS (SELECT 1 FROM radio_stations r
-				WHERE CAST(r.id AS TEXT) = CAST(plays.ref AS TEXT) AND r.added <= plays.started))
-		GROUP BY source, ref`, string(list), source.RadioKey)
-	if err != nil {
-		return nil, fmt.Errorf("find plays: %w", err)
-	}
-
-	defer rows.Close()
-
-	for rows.Next() {
-		var (
-			key     Key
-			ref     []byte
-			started int64
-		)
-
-		err = rows.Scan(&key.Source, &ref, &started)
-		if err != nil {
-			return nil, fmt.Errorf("find plays: %w", err)
-		}
-
-		key.Ref = string(ref)
-		found[key] = time.Unix(started, 0)
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("find plays: %w", err)
-	}
-
-	return found, nil
 }
 
 // scanPlay reads one play row.

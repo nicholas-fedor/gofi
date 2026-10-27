@@ -19,8 +19,8 @@ import (
 
 // TestStoreChecker covers telling which favorites can still play from the database and the
 // local files: a local file and a moved one, a server's album and artist while its account is
-// there and after it is removed, the local files' artist, a station while it is there, and once
-// it is removed and a later station takes its ID, and a favorite of no kind.
+// there and after it is removed, the local files' artist, a station while it is there and once it
+// is removed, and a favorite of no kind.
 func TestStoreChecker(t *testing.T) {
 	t.Parallel()
 
@@ -63,10 +63,9 @@ func TestStoreChecker(t *testing.T) {
 		{Kind: AnyKind, Source: "local", Ref: "x"},
 	}
 
-	// The highest ID is given again, so a later station, added an hour on, takes the removed one's.
+	// A later station takes an ID of its own, so the removed station's favorite stays missing.
 	_, err = stations.Add(ctx, db, "Lush", "https://ice.somafm.com/lush")
 	require.NoError(t, err)
-	exec(t, db, `UPDATE radio_stations SET added = added + 3600 WHERE name = 'Lush'`)
 
 	found, err := NewChecker(db, os.Stat).Check(ctx, favs)
 	require.NoError(t, err)
@@ -74,10 +73,6 @@ func TestStoreChecker(t *testing.T) {
 		playlists.Available, playlists.Missing, playlists.Available, playlists.SourceGone, playlists.Available,
 		playlists.Available, playlists.Missing, playlists.SourceGone,
 	}, found)
-
-	lush, err := stations.Find(ctx, db, "Lush")
-	require.NoError(t, err)
-	assert.Equal(t, gone.ID, lush.ID, "the removed station's ID is given again")
 
 	found, err = NewChecker(db, os.Stat).Check(ctx, nil)
 	require.NoError(t, err)

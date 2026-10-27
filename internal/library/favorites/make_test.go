@@ -105,7 +105,6 @@ func TestFromListings(t *testing.T) {
 	})
 	assert.Equal(t, Key{Source: "radio", Ref: "7", Kind: KindStation}, station.Key())
 	assert.Equal(t, "Groove Salad", station.Title)
-	assert.Equal(t, testNow, station.StationAdded)
 	require.NoError(t, check(&station))
 }
 
