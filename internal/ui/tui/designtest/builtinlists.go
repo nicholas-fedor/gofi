@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // boardFavorite is one favorite the Favorites board shows.
@@ -129,7 +129,7 @@ func BoardFavorites() []favorites.Favorite {
 //   - gofi.Plays: the plays, each with whether it can still play.
 //
 //nolint:mnd // The counts, ages and lengths are the boards' data.
-func BoardPlays() gofi.Plays {
+func BoardPlays() library.Plays {
 	hour, day := time.Hour, 24*time.Hour
 	shown := []boardPlay{
 		{boardDissolvedGirl, boardArtist, YouTubeKey, 2 * time.Minute, playlists.Available},
@@ -155,7 +155,7 @@ func BoardPlays() gofi.Plays {
 		shown = append(shown, boardPlay{"Track", "Artist", source.LocalKey, age, playlists.Available})
 	}
 
-	plays := gofi.Plays{
+	plays := library.Plays{
 		Plays: make([]history.Play, 0, len(shown)), Found: make([]playlists.Availability, 0, len(shown)),
 	}
 

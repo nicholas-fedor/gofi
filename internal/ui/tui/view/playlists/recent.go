@@ -4,9 +4,9 @@
 package playlists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -31,7 +31,7 @@ const (
 //
 // Returns:
 //   - []string: one name per play.
-func playOrigins(plays *gofi.Plays, name func(key string) string) []string {
+func playOrigins(plays *library.Plays, name func(key string) string) []string {
 	origins := make([]string, 0, len(plays.Plays))
 
 	for i := range plays.Plays {

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package gofi
+package library
 
 import (
 	"context"
@@ -17,13 +17,13 @@ import (
 )
 
 // Lists lists gofi's own lists as a source's playlists: Favorites and Recently played first,
-// while gofi keeps them, and then the user's playlists, as [Source] lists them.
+// while gofi keeps them, and then the user's playlists.
 type Lists struct {
 	// own keeps the user's playlists, and tells which plays can still play as it tells it of
 	// their entries.
 	own *playlists.Library
 	// lists are the user's playlists, as the source lists them from own.
-	lists *Source
+	lists *ownPlaylists
 	// favs are the favorites, or nil to list no Favorites.
 	favs *favorites.Library
 	// plays are the plays, or nil to list no Recently played.
@@ -56,7 +56,7 @@ var _ source.PlaylistBrowser = (*Lists)(nil)
 // Returns:
 //   - *Lists: the lists.
 func NewLists(own *playlists.Library, favs *favorites.Library, plays *history.Log) *Lists {
-	return &Lists{own: own, lists: NewSource(own), favs: favs, plays: plays}
+	return &Lists{own: own, lists: newOwnPlaylists(own), favs: favs, plays: plays}
 }
 
 // Favorites returns every favorite, newest first, each with whether it can still play, as the

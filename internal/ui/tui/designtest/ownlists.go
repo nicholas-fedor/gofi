@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // The sample data of the boards of gofi's own lists.
@@ -41,11 +41,11 @@ func OwnPlaylistRows() []media.Playlist {
 
 	rows = append(rows,
 		media.Playlist{
-			Source: source.PlaylistsKey, Ref: gofi.FavoritesRef, Title: "Favorites", Owner: gofi.Owner, Count: 128,
-			Duration: HMS(8, 41, 12),
+			Source: source.PlaylistsKey, Ref: library.FavoritesRef, Title: "Favorites", Owner: library.Owner,
+			Count: 128, Duration: HMS(8, 41, 12),
 		},
 		media.Playlist{
-			Source: source.PlaylistsKey, Ref: gofi.RecentRef, Title: "Recently played", Owner: gofi.Owner,
+			Source: source.PlaylistsKey, Ref: library.RecentRef, Title: "Recently played", Owner: library.Owner,
 			Count: PlayCount, Duration: 0,
 		},
 	)
@@ -65,7 +65,7 @@ func OwnPlaylistRows() []media.Playlist {
 
 	for _, each := range mine {
 		rows = append(rows, media.Playlist{
-			Source: source.PlaylistsKey, Ref: gofi.Ref(each.id), Title: each.title, Owner: gofi.Owner,
+			Source: source.PlaylistsKey, Ref: library.Ref(each.id), Title: each.title, Owner: library.Owner,
 			Count: each.tracks, Duration: each.length,
 		})
 	}

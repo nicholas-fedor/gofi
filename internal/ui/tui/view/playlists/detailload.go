@@ -9,18 +9,18 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
-// Builtins lists the rows of gofi's built-in lists, as [gofi.Lists] does, which the details of
+// Builtins lists the rows of gofi's built-in lists, as [library.Lists] does, which the details of
 // Favorites and Recently played show.
 type Builtins interface {
 	// Favorites returns every favorite, newest first, each with whether it can still play.
 	Favorites(ctx context.Context) ([]favorites.Favorite, error)
 	// Recent returns every play, newest first, each with whether it can still play.
-	Recent(ctx context.Context) (gofi.Plays, error)
+	Recent(ctx context.Context) (library.Plays, error)
 }
 
 // openDetail opens the detail of the playlist under the cursor and asks its source for the
@@ -57,7 +57,7 @@ func (s *State) reloadDetail() tea.Cmd {
 
 	ctx, gen := s.generation()
 
-	if mine, ok := src.Lists.(Builtins); ok && gofi.BuiltIn(detail.album.Ref) {
+	if mine, ok := src.Lists.(Builtins); ok && library.BuiltIn(detail.album.Ref) {
 		detail.start(gen)
 
 		return loadBuiltin(ctx, gen, mine, &detail.album)
@@ -90,7 +90,7 @@ func (s *State) refreshDetail() tea.Cmd {
 
 	detail.list.Gen = gen
 
-	if mine, isOwn := src.Lists.(Builtins); isOwn && gofi.BuiltIn(detail.album.Ref) {
+	if mine, isOwn := src.Lists.(Builtins); isOwn && library.BuiltIn(detail.album.Ref) {
 		return loadBuiltin(ctx, gen, mine, &detail.album)
 	}
 
@@ -132,9 +132,9 @@ func (s *State) landDetail(msg *tracksMsg) {
 	switch {
 	case detail.entries != nil:
 		detail.origins = entryOrigins(detail.entries, s.deps.SourceName)
-	case detail.builtin() == gofi.FavoritesRef:
+	case detail.builtin() == library.FavoritesRef:
 		detail.origins = favoriteOrigins(detail.favorites, s.deps.SourceName)
-	case detail.builtin() == gofi.RecentRef:
+	case detail.builtin() == library.RecentRef:
 		detail.origins = playOrigins(&detail.plays, s.deps.SourceName)
 	default:
 		// The other playlists' tracks all play from the playlist's source.

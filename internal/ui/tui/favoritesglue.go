@@ -11,11 +11,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/toast"
@@ -181,7 +181,7 @@ func favoriteOf(
 
 		return favorites.FromStation(&station), nil
 	case row.play != nil:
-		item := gofi.PlayItem(row.play)
+		item := library.PlayItem(row.play)
 
 		return favorites.FromItem(&item, favorites.KindTrack) //nolint:wrapcheck // The kinds' errors say what failed.
 	default:

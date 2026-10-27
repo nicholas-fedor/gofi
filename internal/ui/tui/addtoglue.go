@@ -8,11 +8,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -110,7 +110,7 @@ func (m *Model) addRequest(row *actionRow) (playlistsview.AddRequest, bool) {
 	case row.item != nil:
 		return itemRequest(row.item), true
 	case row.play != nil:
-		return itemRequest(new(gofi.PlayItem(row.play))), true
+		return itemRequest(new(library.PlayItem(row.play))), true
 	case row.favorite != nil && row.kind == favorites.KindTrack:
 		return itemRequest(new(playback.ItemOf(row.favorite.AsTrack()))), true
 	case row.favorite != nil && row.kind == favorites.KindAlbum:

@@ -9,16 +9,16 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // PlaylistLister is a source's playlists served from memory, as a server's or YouTube's are, which
-// records what it is asked. It lists the rows of gofi's built-in lists too, as [gofi.Lists]
+// records what it is asked. It lists the rows of gofi's built-in lists too, as [library.Lists]
 // does, from its favorites and plays. Its calls fail with the context's error once the context
 // ends, as a server's would.
 type PlaylistLister struct {
@@ -37,7 +37,7 @@ type PlaylistLister struct {
 	// Asked records the playlist refs PlaylistTracks was asked for, in order.
 	Asked []string
 	// Plays are the plays Recent lists.
-	Plays gofi.Plays
+	Plays library.Plays
 }
 
 // PlaylistLibrary is gofi's own playlists kept in memory, which records the changes it is asked
@@ -140,13 +140,13 @@ func (l *PlaylistLister) Playlists(
 // Returns:
 //   - gofi.Plays: the plays.
 //   - error: the context's error, or Err.
-func (l *PlaylistLister) Recent(ctx context.Context) (gofi.Plays, error) {
+func (l *PlaylistLister) Recent(ctx context.Context) (library.Plays, error) {
 	err := l.failure(ctx)
 	if err != nil {
-		return gofi.Plays{Plays: nil, Found: nil}, err
+		return library.Plays{Plays: nil, Found: nil}, err
 	}
 
-	return gofi.Plays{Plays: slices.Clone(l.Plays.Plays), Found: slices.Clone(l.Plays.Found)}, nil
+	return library.Plays{Plays: slices.Clone(l.Plays.Plays), Found: slices.Clone(l.Plays.Found)}, nil
 }
 
 // failure returns why a call fails.

@@ -10,10 +10,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // Act hands the items that play a playlist to the controller, such as playing them or adding
@@ -120,8 +120,8 @@ func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
 func itemsOf(
 	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own Library, from media.Origin,
 ) ([]playback.Item, error) {
-	if own != nil && !gofi.BuiltIn(from.Ref) {
-		id, err := gofi.ParseRef(from.Ref)
+	if own != nil && !library.BuiltIn(from.Ref) {
+		id, err := library.ParseRef(from.Ref)
 		if err != nil {
 			return nil, fmt.Errorf("load playlist: %w", err)
 		}

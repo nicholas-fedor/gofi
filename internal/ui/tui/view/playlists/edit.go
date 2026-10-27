@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -185,7 +185,7 @@ func (s *State) editsList() bool {
 func (s *State) ownRow() (media.Album, bool) {
 	playlist, ok := s.playlists.Row(s.list.Cursor)
 
-	return playlist, ok && !gofi.BuiltIn(playlist.Ref)
+	return playlist, ok && !library.BuiltIn(playlist.Ref)
 }
 
 // moveEntry moves the entry under the cursor of a playlist's detail one place down or up, with

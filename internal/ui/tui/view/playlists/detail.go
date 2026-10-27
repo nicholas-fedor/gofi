@@ -11,11 +11,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
@@ -40,7 +40,7 @@ type detail struct {
 	gone func(key, ref string) media.Availability
 	// plays are the plays the Recently played detail lists, one per track, with whether each can
 	// still play, or none for any other detail.
-	plays gofi.Plays
+	plays library.Plays
 	// entries are the entries of one of gofi's own playlists, one per track, each with whether it
 	// can still play, or nil for any other playlist.
 	entries []playlists.Entry
@@ -78,7 +78,7 @@ func newDetail(playlist *media.Album, deps *Deps) *detail {
 		entries:   nil,
 		origins:   nil,
 		favorites: nil,
-		plays:     gofi.Plays{Plays: nil, Found: nil},
+		plays:     library.Plays{Plays: nil, Found: nil},
 		now:       deps.Now,
 		gone:      deps.Gone,
 	}
@@ -177,7 +177,7 @@ func (s *detail) land(msg *tracksMsg) bool {
 
 	s.entries = slices.Clone(msg.entries)
 	s.favorites = slices.Clone(msg.favorites)
-	s.plays = gofi.Plays{Plays: slices.Clone(msg.plays.Plays), Found: slices.Clone(msg.plays.Found)}
+	s.plays = library.Plays{Plays: slices.Clone(msg.plays.Plays), Found: slices.Clone(msg.plays.Found)}
 
 	return true
 }
@@ -275,7 +275,7 @@ func (s *detail) queue() []playback.Item {
 func (s *detail) start(gen uint64) {
 	s.list.Start(gen)
 
-	s.entries, s.favorites, s.plays = nil, nil, gofi.Plays{Plays: nil, Found: nil}
+	s.entries, s.favorites, s.plays = nil, nil, library.Plays{Plays: nil, Found: nil}
 }
 
 // trackQueue returns one queue item per track of the detail, in order: a playlist's, as queueOf
@@ -338,6 +338,6 @@ func loadTracks(ctx context.Context, gen uint64, loader tracksLoader, playlist *
 func emptyTracks(key, ref string, gen uint64) tracksMsg {
 	return tracksMsg{
 		err: nil, key: key, ref: ref, tracks: nil, entries: nil, favorites: nil,
-		plays: gofi.Plays{Plays: nil, Found: nil}, gen: gen,
+		plays: library.Plays{Plays: nil, Found: nil}, gen: gen,
 	}
 }

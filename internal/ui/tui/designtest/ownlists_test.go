@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // TestOwnLists covers the boards of gofi's own lists: the built-in lists first, Late Night under
@@ -21,8 +21,8 @@ func TestOwnLists(t *testing.T) {
 
 	rows := OwnPlaylistRows()
 	require.Len(t, rows, OwnRows)
-	assert.Equal(t, []string{gofi.FavoritesRef, gofi.RecentRef}, []string{rows[0].Ref, rows[1].Ref})
-	assert.Equal(t, gofi.Ref(LateNightID), rows[OwnCursor].Ref)
+	assert.Equal(t, []string{library.FavoritesRef, library.RecentRef}, []string{rows[0].Ref, rows[1].Ref})
+	assert.Equal(t, library.Ref(LateNightID), rows[OwnCursor].Ref)
 
 	entries := LateNightEntries()
 	require.Len(t, entries, LateNightTracks)

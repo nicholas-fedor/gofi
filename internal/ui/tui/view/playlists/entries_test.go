@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -34,7 +34,7 @@ func TestLoadEntries(t *testing.T) {
 	assert.Equal(t, late.Ref, msg.ref)
 	require.Len(t, msg.entries, designtest.LateNightTracks)
 	require.Len(t, msg.tracks, designtest.LateNightTracks)
-	assert.Equal(t, gofi.Track(&msg.entries[3].Item), msg.tracks[3])
+	assert.Equal(t, library.Track(&msg.entries[3].Item), msg.tracks[3])
 
 	bad := media.Album{Source: source.PlaylistsKey, Ref: "nope"}
 
@@ -43,7 +43,7 @@ func TestLoadEntries(t *testing.T) {
 	require.Error(t, msg.err)
 	assert.Nil(t, msg.entries)
 
-	other := media.Album{Source: source.PlaylistsKey, Ref: gofi.Ref(99)}
+	other := media.Album{Source: source.PlaylistsKey, Ref: library.Ref(99)}
 
 	msg, ok = loadEntries(t.Context(), 4, lib, &other)().(tracksMsg)
 	require.True(t, ok)

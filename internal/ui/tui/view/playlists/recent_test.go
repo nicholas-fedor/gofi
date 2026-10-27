@@ -8,10 +8,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -20,7 +20,7 @@ import (
 func TestPlayOrigins(t *testing.T) {
 	t.Parallel()
 
-	plays := gofi.Plays{
+	plays := library.Plays{
 		Plays: []history.Play{
 			{Source: designtest.YouTubeKey}, {Source: designtest.GoneServerKey}, {Source: source.RadioKey},
 		},

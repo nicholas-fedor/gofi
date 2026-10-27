@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 )
@@ -23,14 +23,14 @@ func TestBuiltinDetail(t *testing.T) {
 	t.Parallel()
 
 	favs := builtinRig(t, 0).s.detail
-	assert.Equal(t, gofi.FavoritesRef, favs.builtin())
+	assert.Equal(t, library.FavoritesRef, favs.builtin())
 	assert.False(t, favs.own())
 	assert.True(t, favs.sourced())
 	assert.Equal(t, []string{"♪", "◉", "♪", "◎", "♫"}, favs.numbers()[:5])
 	assert.Equal(t, favoritesHint, detailHint(favs))
 
 	recent := builtinRig(t, 1).s.detail
-	assert.Equal(t, gofi.RecentRef, recent.builtin())
+	assert.Equal(t, library.RecentRef, recent.builtin())
 	assert.Equal(t, []string{"♪", "♪", "◎"}, recent.numbers()[:3])
 	assert.Equal(t, albumdetail.BackHint, detailHint(recent))
 
@@ -63,7 +63,7 @@ func TestBuiltinQueue(t *testing.T) {
 	item, ok := favs.builtinItem(0)
 	require.True(t, ok)
 	assert.Equal(t, "Reckoner", item.Title)
-	assert.Equal(t, media.Origin{Source: source.PlaylistsKey, Ref: gofi.FavoritesRef}, item.From)
+	assert.Equal(t, media.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}, item.From)
 
 	for _, at := range []int{1, 3, 5, -1, len(favs.list.Tracks)} {
 		_, ok = favs.builtinItem(at)

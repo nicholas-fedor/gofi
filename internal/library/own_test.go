@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package gofi
+package library
 
 import (
 	"context"
@@ -72,7 +72,7 @@ func songItem(title string) playback.Item {
 // Returns:
 //   - *Source: the source.
 //   - *playlists.Library: its library.
-func sourceOf(t *testing.T, names ...string) (*Source, *playlists.Library) {
+func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library) {
 	t.Helper()
 
 	ctx := t.Context()
@@ -91,7 +91,7 @@ func sourceOf(t *testing.T, names ...string) (*Source, *playlists.Library) {
 		require.NoError(t, err)
 	}
 
-	return NewSource(lib), lib
+	return newOwnPlaylists(lib), lib
 }
 
 // TestPlaylists covers listing the playlists by name in pages: each is owned by gofi, under the
@@ -179,6 +179,6 @@ func TestPlaylistsFail(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.Close())
 
-	_, err = NewSource(playlists.NewLibrary(db)).Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
+	_, err = newOwnPlaylists(playlists.NewLibrary(db)).Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 1})
 	require.Error(t, err)
 }

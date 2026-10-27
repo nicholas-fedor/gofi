@@ -9,12 +9,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -39,7 +39,7 @@ func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *medi
 
 		var err error
 
-		if ref == gofi.FavoritesRef {
+		if ref == library.FavoritesRef {
 			msg.favorites, err = lists.Favorites(ctx)
 			for i := range msg.favorites {
 				msg.tracks = append(msg.tracks, msg.favorites[i].AsTrack())
@@ -47,7 +47,7 @@ func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *medi
 		} else {
 			msg.plays, err = lists.Recent(ctx)
 			for i := range msg.plays.Plays {
-				msg.tracks = append(msg.tracks, gofi.PlayTrack(&msg.plays.Plays[i]))
+				msg.tracks = append(msg.tracks, library.PlayTrack(&msg.plays.Plays[i]))
 			}
 		}
 
@@ -84,7 +84,7 @@ func builtinRow(detail *detail, at int, number string, raw *playback.Item) table
 	}
 
 	switch {
-	case detail.builtin() == gofi.FavoritesRef && at < len(detail.favorites):
+	case detail.builtin() == library.FavoritesRef && at < len(detail.favorites):
 		fav := &detail.favorites[at]
 
 		row.Cells[len(row.Cells)-1] = favoriteLength(fav)
@@ -117,7 +117,7 @@ func builtinMeta(detail *detail) string {
 		return ""
 	}
 
-	if detail.builtin() == gofi.RecentRef {
+	if detail.builtin() == library.RecentRef {
 		return format.Plural(len(detail.plays.Plays), playsNoun)
 	}
 
@@ -148,7 +148,7 @@ func builtinMeta(detail *detail) string {
 // Returns:
 //   - string: noFavoritesCopy or noPlaysCopy.
 func builtinEmptyCopy(detail *detail) string {
-	if detail.builtin() == gofi.RecentRef {
+	if detail.builtin() == library.RecentRef {
 		return noPlaysCopy
 	}
 

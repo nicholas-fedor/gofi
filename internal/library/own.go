@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package gofi
+package library
 
 import (
 	"context"
@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Source lists gofi's own playlists.
-type Source struct {
+// ownPlaylists lists the user's playlists, which gofi keeps.
+type ownPlaylists struct {
 	// lib keeps the playlists.
 	lib *playlists.Library
 }
@@ -28,17 +28,17 @@ const Owner = "gofi"
 var ErrBadRef = errors.New("not a playlist reference")
 
 // The user's playlists are a source's playlists.
-var _ source.PlaylistBrowser = (*Source)(nil)
+var _ source.PlaylistBrowser = (*ownPlaylists)(nil)
 
-// NewSource returns the source of the playlists lib keeps.
+// newOwnPlaylists returns the lister of the playlists lib keeps.
 //
 // Parameters:
 //   - lib: the playlists.
 //
 // Returns:
 //   - *Source: the source.
-func NewSource(lib *playlists.Library) *Source {
-	return &Source{lib: lib}
+func newOwnPlaylists(lib *playlists.Library) *ownPlaylists {
+	return &ownPlaylists{lib: lib}
 }
 
 // PlaylistTracks returns the tracks of the playlist whose ref is playlist, in playlist order,
@@ -51,7 +51,7 @@ func NewSource(lib *playlists.Library) *Source {
 // Returns:
 //   - []media.Track: the tracks.
 //   - error: [ErrBadRef], [playlists.ErrNoPlaylist], or the query failure.
-func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
 	id, err := ParseRef(playlist)
 	if err != nil {
 		return nil, err
@@ -81,7 +81,7 @@ func (s *Source) PlaylistTracks(ctx context.Context, playlist string) ([]media.T
 //   - media.Page[media.Playlist]: the playlists, with the count of every playlist as the
 //     total.
 //   - error: the query failure.
-func (s *Source) Playlists(ctx context.Context, query media.ListQuery) (media.Page[media.Playlist], error) {
+func (s *ownPlaylists) Playlists(ctx context.Context, query media.ListQuery) (media.Page[media.Playlist], error) {
 	all, err := s.lib.List(ctx)
 	if err != nil {
 		return media.Page[media.Playlist]{}, fmt.Errorf("list playlists: %w", err)

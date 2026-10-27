@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -128,12 +128,12 @@ func trackTable(area *layout.Rect, numbers []string, detail *detail) table.Table
 	number, title, length := tbl.Columns[0], tbl.Columns[1], tbl.Columns[2]
 
 	switch detail.builtin() {
-	case gofi.RecentRef:
+	case library.RecentRef:
 		number.Title = ""
 		length = table.Column{
 			Title: playedTitle, Col: area.Col + area.Width - 1 - playedWidth, Width: playedWidth, AlignRight: true,
 		}
-	case gofi.FavoritesRef:
+	case library.FavoritesRef:
 		number.Title = ""
 	default:
 		// The other playlists number their tracks and give their lengths.

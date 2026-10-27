@@ -11,7 +11,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
+	"github.com/nicholas-fedor/gofi/internal/library"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -114,22 +114,22 @@ func (_c *MockBuiltins_Favorites_Call) RunAndReturn(run func(ctx context.Context
 }
 
 // Recent provides a mock function for the type MockBuiltins
-func (_mock *MockBuiltins) Recent(ctx context.Context) (gofi.Plays, error) {
+func (_mock *MockBuiltins) Recent(ctx context.Context) (library.Plays, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Recent")
 	}
 
-	var r0 gofi.Plays
+	var r0 library.Plays
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (gofi.Plays, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (library.Plays, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) gofi.Plays); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) library.Plays); ok {
 		r0 = returnFunc(ctx)
 	} else {
-		r0 = ret.Get(0).(gofi.Plays)
+		r0 = ret.Get(0).(library.Plays)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
 		r1 = returnFunc(ctx)
@@ -163,12 +163,12 @@ func (_c *MockBuiltins_Recent_Call) Run(run func(ctx context.Context)) *MockBuil
 	return _c
 }
 
-func (_c *MockBuiltins_Recent_Call) Return(plays gofi.Plays, err error) *MockBuiltins_Recent_Call {
+func (_c *MockBuiltins_Recent_Call) Return(plays library.Plays, err error) *MockBuiltins_Recent_Call {
 	_c.Call.Return(plays, err)
 	return _c
 }
 
-func (_c *MockBuiltins_Recent_Call) RunAndReturn(run func(ctx context.Context) (gofi.Plays, error)) *MockBuiltins_Recent_Call {
+func (_c *MockBuiltins_Recent_Call) RunAndReturn(run func(ctx context.Context) (library.Plays, error)) *MockBuiltins_Recent_Call {
 	_c.Call.Return(run)
 	return _c
 }

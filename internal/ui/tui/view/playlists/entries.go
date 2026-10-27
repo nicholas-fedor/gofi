@@ -9,10 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // loadEntries returns the command that loads every entry of one of gofi's own playlists for its
@@ -32,7 +32,7 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *media.A
 	return func() tea.Msg {
 		msg := emptyTracks(key, ref, gen)
 
-		id, err := gofi.ParseRef(ref)
+		id, err := library.ParseRef(ref)
 		if err == nil {
 			var page media.Page[playlists.Entry]
 
@@ -49,7 +49,7 @@ func loadEntries(ctx context.Context, gen uint64, lib Library, playlist *media.A
 
 		msg.tracks = make([]media.Track, 0, len(msg.entries))
 		for i := range msg.entries {
-			msg.tracks = append(msg.tracks, gofi.Track(&msg.entries[i].Item))
+			msg.tracks = append(msg.tracks, library.Track(&msg.entries[i].Item))
 		}
 
 		return msg

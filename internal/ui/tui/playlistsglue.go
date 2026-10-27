@@ -9,10 +9,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -125,7 +125,7 @@ func ownLibrary(opts *modelOptions) playlistsview.Library {
 }
 
 // ownSource returns the source of gofi's own playlists, which the Playlists view lists first. It
-// lists playlists alone, as [gofi.Lists] lists them: Favorites and Recently played, while gofi
+// lists playlists alone, as [library.Lists] lists them: Favorites and Recently played, while gofi
 // keeps them, and the user's playlists. It is always there, and has no covers.
 //
 // Parameters:
@@ -140,7 +140,7 @@ func ownSource(opts *modelOptions) *source.Connection {
 	}
 
 	return &source.Connection{
-		Browser: nil, Lists: gofi.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Artists: nil,
+		Browser: nil, Lists: library.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Artists: nil,
 		Tracks: nil, Warm: nil, Avail: nil, Refresh: nil, Err: nil,
 		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Host: "", Sorts: nil,
 		Status: source.StatusConnected, InSearch: false, PlaylistsOnly: true,

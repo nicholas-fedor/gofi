@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists/mocks"
@@ -30,17 +30,17 @@ func TestLoadBuiltin(t *testing.T) {
 	require.True(t, ok)
 	require.NoError(t, msg.err)
 	assert.Equal(t, uint64(3), msg.gen)
-	assert.Equal(t, gofi.FavoritesRef, msg.ref)
+	assert.Equal(t, library.FavoritesRef, msg.ref)
 	assert.Len(t, msg.favorites, len(lister.Favs))
 	assert.Equal(t, lister.Favs[0].AsTrack(), msg.tracks[0])
 
 	msg, ok = loadBuiltin(t.Context(), 3, lister, &recent)().(tracksMsg)
 	require.True(t, ok)
 	assert.Len(t, msg.plays.Plays, designtest.PlayCount)
-	assert.Equal(t, gofi.PlayTrack(&lister.Plays.Plays[0]), msg.tracks[0])
+	assert.Equal(t, library.PlayTrack(&lister.Plays.Plays[0]), msg.tracks[0])
 
 	failing := mocks.NewMockBuiltins(t)
-	failing.EXPECT().Recent(t.Context()).Return(gofi.Plays{}, errRefused).Once()
+	failing.EXPECT().Recent(t.Context()).Return(library.Plays{}, errRefused).Once()
 
 	msg, ok = loadBuiltin(t.Context(), 3, failing, &recent)().(tracksMsg)
 	require.True(t, ok)

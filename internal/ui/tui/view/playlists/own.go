@@ -4,11 +4,11 @@
 package playlists
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
@@ -26,9 +26,9 @@ const (
 // builtin returns which of gofi's built-in lists the detail shows.
 //
 // Returns:
-//   - string: [gofi.FavoritesRef], [gofi.RecentRef], or "" for any other playlist.
+//   - string: [library.FavoritesRef], [library.RecentRef], or "" for any other playlist.
 func (s *detail) builtin() string {
-	if s.album.Source == source.PlaylistsKey && gofi.BuiltIn(s.album.Ref) {
+	if s.album.Source == source.PlaylistsKey && library.BuiltIn(s.album.Ref) {
 		return s.album.Ref
 	}
 
@@ -70,10 +70,10 @@ func (s *detail) builtinPlays(at int) bool {
 	}
 
 	switch s.builtin() {
-	case gofi.FavoritesRef:
+	case library.FavoritesRef:
 		return at < len(s.favorites) && s.favorites[at].Kind == favorites.KindTrack &&
 			s.favorites[at].Availability == playlists.Available
-	case gofi.RecentRef:
+	case library.RecentRef:
 		return s.playPlays(at)
 	default:
 		return false
@@ -135,14 +135,14 @@ func (s *detail) marked(at int, favs Favorites) bool {
 //   - []string: one per track.
 func (s *detail) numbers() []string {
 	switch s.builtin() {
-	case gofi.FavoritesRef:
+	case library.FavoritesRef:
 		icons := make([]string, 0, len(s.favorites))
 		for i := range s.favorites {
 			icons = append(icons, kindIcon(s.favorites[i].Kind))
 		}
 
 		return icons
-	case gofi.RecentRef:
+	case library.RecentRef:
 		icons := make([]string, 0, len(s.plays.Plays))
 		for i := range s.plays.Plays {
 			icons = append(icons, playIcon(s.plays.Plays[i].Source))
@@ -159,7 +159,7 @@ func (s *detail) numbers() []string {
 // Returns:
 //   - bool: whether it does.
 func (s *detail) own() bool {
-	return s.album.Source == source.PlaylistsKey && !gofi.BuiltIn(s.album.Ref)
+	return s.album.Source == source.PlaylistsKey && !library.BuiltIn(s.album.Ref)
 }
 
 // playPlays reports whether the play of Recently played at a place is of a track that can still
@@ -197,7 +197,7 @@ func (s *detail) sourced() bool {
 //   - string: the key line, which ends with [albumdetail.BackHint].
 func detailHint(detail *detail) string {
 	switch {
-	case detail.builtin() == gofi.FavoritesRef:
+	case detail.builtin() == library.FavoritesRef:
 		return favoritesHint
 	case detail.own():
 		return ownPlaylistHint

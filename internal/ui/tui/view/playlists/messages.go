@@ -6,10 +6,10 @@ package playlists
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/gofi"
 )
 
 // pageMsg delivers one page of a source's playlists, one row per playlist, or why it could not
@@ -43,7 +43,7 @@ type tracksMsg struct {
 	// favorites are the favorites of the Favorites detail, one per track, or nil.
 	favorites []favorites.Favorite
 	// plays are the plays of the Recently played detail, one per track, or none.
-	plays gofi.Plays
+	plays library.Plays
 	// gen is the generation the tracks were asked for in.
 	gen uint64
 }
