@@ -10,17 +10,16 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Adder signs in to the Subsonic servers the dialog asks for, adds them and signs in to them
-// again, as the accounts manager does. Its calls run outside the update loop. Credentials go only
-// to the secrets store, and a password outlives no call.
-type Adder interface {
+// Accounts signs in to the Subsonic servers the dialogs ask for, adds them, signs in to them
+// again and edits them, as the accounts manager does. Its calls run outside the update loop.
+// Credentials go only to the secrets store, and a password outlives no call.
+type Accounts interface {
 	// Test signs in to a source of kind as adding it would, storing nothing.
 	Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error)
 	// Add signs in to a source of kind, adds it under a name no source has, and registers its
@@ -28,23 +27,17 @@ type Adder interface {
 	Add(ctx context.Context, kind, method string, in *signin.Inputs) (accounts.Connection, signin.Result, error)
 	// SignInAgain signs in to the source with key again and stores the new credentials for it.
 	SignInAgain(ctx context.Context, key, method string, in *signin.Inputs) (accounts.Connection, error)
-}
-
-// Editor tests and saves the edits of the Subsonic servers the Edit dialog asks for. Its calls
-// run outside the update loop.
-type Editor interface {
-	// EditSubsonic gives the Subsonic server with key its new name, address, user and password.
-	EditSubsonic(ctx context.Context, key, name string, edit *subsonic.Edit) (accounts.Connection, error)
-	// TestSubsonicEdit logs in to the Subsonic server with key as the edit would, storing nothing.
-	TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (signin.Result, error)
+	// Edit gives the source with key its new name and records the edit, signing in again when
+	// the edit gives a password.
+	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (accounts.Connection, error)
+	// TestEdit signs in to the source with key as the edit would, storing nothing.
+	TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error)
 }
 
 // Deps is what the dialogs call outside themselves.
 type Deps struct {
-	// Adder logs in to the servers Add Navidrome / Subsonic adds and signs in to again.
-	Adder Adder
-	// Editor tests and saves the edits of the Edit dialog.
-	Editor Editor
+	// Accounts signs in to the servers the dialogs add, sign in to again and edit.
+	Accounts Accounts
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }

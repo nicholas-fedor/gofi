@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
 // waiting is a step that waits on the user, which [Finish] cannot take.
@@ -89,4 +91,36 @@ func TestFinish(t *testing.T) {
 	_, err = Finish(t.Context(), flow)
 	require.ErrorIs(t, err, ErrNeedsUser)
 	assert.True(t, flow.closed, "the flow is closed")
+}
+
+// TestInputsHasSecret covers what counts as a secret given: a field with a value does, and no
+// field or only empty ones do not.
+func TestInputsHasSecret(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		in   Inputs
+		want bool
+	}{
+		{name: "none", in: Inputs{Text: map[string]string{FieldUser: "nick"}, Secrets: nil}, want: false},
+		{
+			name: "empty", want: false,
+			in: Inputs{Text: nil, Secrets: map[string]secrets.Secret{FieldPassword: {}}},
+		},
+		{
+			name: "given", want: true,
+			in: Inputs{Text: nil, Secrets: map[string]secrets.Secret{
+				FieldPassword: {}, "apikey": secrets.New("key"),
+			}},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, test.want, test.in.HasSecret())
+		})
+	}
 }

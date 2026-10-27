@@ -18,6 +18,10 @@ import (
 type Kind interface {
 	// Begin starts signing in with one of the kind's methods and what the user gave for it.
 	Begin(ctx context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error)
+	// Check signs in with an account's stored credentials, at its address and as its user.
+	Check(
+		ctx context.Context, acct *Account, stored map[string]secrets.Secret, client *http.Client,
+	) (signin.Result, error)
 }
 
 // Record stores the account a sign-in found under name, with its credentials in the secrets
@@ -57,7 +61,12 @@ func Record(
 //   - signin.Result: what the sign-in found.
 //   - error: [ErrUnknownKind], or the sign-in's failure.
 func (m *Manager) Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error) {
-	return m.signIn(ctx, kind, method, in)
+	signer, err := m.kind(kind)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	return signIn(ctx, signer, method, in, m.http)
 }
 
 // Add signs in to a source of kind, stores it under a name no source has, built from the name
@@ -85,7 +94,7 @@ func (m *Manager) Add(
 		return Connection{}, signin.Result{}, err
 	}
 
-	found, err := m.signIn(ctx, kind, method, in)
+	found, err := m.Test(ctx, kind, method, in)
 	if err != nil {
 		return Connection{}, signin.Result{}, err
 	}
@@ -118,17 +127,32 @@ func (m *Manager) Add(
 //     failure, or the database or secrets failure.
 func (m *Manager) SignInAgain(ctx context.Context, key, method string, in *signin.Inputs) (Connection, error) {
 	return m.Relink(ctx, key, func(creds secrets.Store, acct *Account) (Account, error) {
-		found, err := m.signIn(ctx, acct.Kind, method, in)
+		signer, err := m.kind(acct.Kind)
 		if err != nil {
 			return Account{}, err
 		}
 
-		again := *acct
-
-		again.URL, again.User, again.Extra = found.URL, found.User, found.Extra
-
-		return Relink(ctx, m.db, creds, &again, found.Secrets)
+		return signInAgain(ctx, m.db, creds, signer, acct, method, in, m.http)
 	})
+}
+
+// kind returns the kind of the sources named kind.
+//
+// Parameters:
+//   - kind: the kind's name, such as [KindSubsonic].
+//
+// Returns:
+//   - Kind: the kind.
+//   - error: [ErrUnknownKind] for a kind the manager was not given.
+//
+//nolint:ireturn // The manager holds each kind by the Kind contract.
+func (m *Manager) kind(kind string) (Kind, error) {
+	signer, ok := m.kinds[kind]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, kind)
+	}
+
+	return signer, nil
 }
 
 // signIn signs in to a source of kind with method, taking every step of the sign-in.
@@ -138,17 +162,15 @@ func (m *Manager) SignInAgain(ctx context.Context, key, method string, in *signi
 //   - kind: the source's kind.
 //   - method: the sign-in method.
 //   - in: what the user gave.
+//   - client: the HTTP client.
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: [ErrUnknownKind], or the sign-in's failure.
-func (m *Manager) signIn(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error) {
-	signer, ok := m.kinds[kind]
-	if !ok {
-		return signin.Result{}, fmt.Errorf("%w: %q", ErrUnknownKind, kind)
-	}
-
-	flow, err := signer.Begin(ctx, method, in, m.http)
+//   - error: the sign-in's failure.
+func signIn(
+	ctx context.Context, kind Kind, method string, in *signin.Inputs, client *http.Client,
+) (signin.Result, error) {
+	flow, err := kind.Begin(ctx, method, in, client)
 	if err != nil {
 		return signin.Result{}, err //nolint:wrapcheck // The kind's failure says what failed.
 	}
@@ -159,4 +181,36 @@ func (m *Manager) signIn(ctx context.Context, kind, method string, in *signin.In
 	}
 
 	return found, nil
+}
+
+// signInAgain signs in to an account's service again and stores the credentials, the address,
+// the user and the details the sign-in found for it, as [Relink] does.
+//
+// Parameters:
+//   - ctx: bounds the sign-in and the writes.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - kind: the account's kind.
+//   - acct: the account.
+//   - method: the sign-in method.
+//   - in: what the user gave.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - Account: the account as stored.
+//   - error: the sign-in's failure, or the failure of [Relink].
+func signInAgain(
+	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, acct *Account, method string,
+	in *signin.Inputs, client *http.Client,
+) (Account, error) {
+	found, err := signIn(ctx, kind, method, in, client)
+	if err != nil {
+		return Account{}, err
+	}
+
+	again := *acct
+
+	again.URL, again.User, again.Extra = found.URL, found.User, found.Extra
+
+	return Relink(ctx, db, creds, &again, found.Secrets)
 }

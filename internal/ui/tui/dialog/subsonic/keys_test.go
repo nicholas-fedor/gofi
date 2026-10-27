@@ -19,7 +19,7 @@ import (
 func TestDialogKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewSubsonic(), nil))
+	d := New(deps(t, designtest.NewSubsonic()))
 
 	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)

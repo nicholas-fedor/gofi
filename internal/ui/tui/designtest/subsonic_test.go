@@ -42,12 +42,10 @@ func TestSubsonic(t *testing.T) {
 	_, err = adder.SignInAgain(t.Context(), ServerKey, subsonic.MethodPassword, in)
 	require.ErrorIs(t, err, errTest)
 
-	edit := subsonic.Edit{Password: password, URL: "https://music.home.lan", User: "nick"}
-
-	_, err = adder.EditSubsonic(t.Context(), ServerKey, "Home", &edit)
+	_, err = adder.Edit(t.Context(), ServerKey, "Home", subsonic.MethodPassword, in)
 	require.ErrorIs(t, err, errTest)
 
-	found, err = adder.TestSubsonicEdit(t.Context(), ServerKey, &edit)
+	found, err = adder.TestEdit(t.Context(), ServerKey, subsonic.MethodPassword, in)
 	require.NoError(t, err)
 	assert.Equal(t, boardAlbums, found.Albums)
 

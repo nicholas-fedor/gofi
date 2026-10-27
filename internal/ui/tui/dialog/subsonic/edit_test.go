@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic/mocks"
@@ -39,10 +40,10 @@ func TestNewEdit(t *testing.T) {
 func TestEditLand(t *testing.T) {
 	t.Parallel()
 
-	editor := mocks.NewMockEditor(t)
+	editor := mocks.NewMockAccounts(t)
 	d := editDialog(t, editor)
 
-	editor.EXPECT().EditSubsonic(mock.Anything, designtest.ServerKey, boardServerName, mock.Anything).
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, boardServerName, subsonic.MethodPassword, mock.Anything).
 		Return(accounts.Connection{}, nil).Once()
 
 	stale := d.save()

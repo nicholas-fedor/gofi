@@ -138,6 +138,20 @@ func Finish(ctx context.Context, flow Flow) (Result, error) {
 	return done.Result, nil
 }
 
+// HasSecret reports whether the user gave a secret, such as a password.
+//
+// Returns:
+//   - bool: whether a secret field holds a value.
+func (in *Inputs) HasSecret() bool {
+	for _, secret := range in.Secrets {
+		if !secret.Empty() {
+			return true
+		}
+	}
+
+	return false
+}
+
 // step marks Done as a step.
 func (Done) step() {}
 

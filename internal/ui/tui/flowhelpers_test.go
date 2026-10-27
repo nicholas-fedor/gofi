@@ -56,8 +56,8 @@ const (
 
 // The fakes stand in for the admins.
 var (
-	_ subsonicdialog.Adder = (*designtest.Subsonic)(nil)
-	_ LibrarySetup         = (*fakeSetup)(nil)
+	_ subsonicdialog.Accounts = (*designtest.Subsonic)(nil)
+	_ LibrarySetup            = (*fakeSetup)(nil)
 )
 
 // errFake is a failure the fakes return.

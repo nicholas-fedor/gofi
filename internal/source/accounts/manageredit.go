@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // Change records a kind's part of a change to an account, such as a new address or a new
@@ -21,8 +22,8 @@ import (
 //   - error: the failure to record the change.
 type Change func(creds secrets.Store, acct *Account) (Account, error)
 
-// Edit checks a new name before anything changes, records the kind's part of an edit through
-// update, and renames the account when the name changed, as gofi source edit does.
+// EditWith checks a new name before anything changes, records the kind's part of an edit
+// through update, and renames the account when the name changed, as gofi source edit does.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -35,7 +36,9 @@ type Change func(creds secrets.Store, acct *Account) (Account, error)
 //   - Account: the account as stored.
 //   - error: [ErrNoAccount], a name [CheckRename] refuses, or the failure of update or of the
 //     rename.
-func (m *Manager) Edit(ctx context.Context, key, name string, creds secrets.Store, update Change) (Account, error) {
+func (m *Manager) EditWith(
+	ctx context.Context, key, name string, creds secrets.Store, update Change,
+) (Account, error) {
 	acct, err := m.ByKey(ctx, key)
 	if err != nil {
 		return Account{}, err
@@ -61,6 +64,74 @@ func (m *Manager) Edit(ctx context.Context, key, name string, creds secrets.Stor
 	return Rename(ctx, m.db, &edited, name)
 }
 
+// Edit edits the source with key through [Revise]: it checks a new name before anything
+// changes, records the edit, renames the source when the name changed, then builds its server
+// again and registers its player in place of the old one.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - key: the source's key.
+//   - name: the new name, or the current one.
+//   - method: the sign-in method for an edit that gives a secret.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - Connection: the source's new connection.
+//   - error: the secrets store failure, [ErrNoAccount], a name [CheckRename] refuses,
+//     [ErrUnknownKind], or the failure of [Revise] or of the rename.
+func (m *Manager) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (Connection, error) {
+	return m.EditServer(ctx, key, name, func(creds secrets.Store, acct *Account) (Account, error) {
+		kind, err := m.kind(acct.Kind)
+		if err != nil {
+			return Account{}, err
+		}
+
+		return Revise(ctx, m.db, creds, kind, acct, method, in, m.http)
+	})
+}
+
+// TestEdit signs in to the source with key as [Manager.Edit] would, and stores nothing: again
+// with method for an edit that gives a secret, or else with the stored credentials at the
+// address and as the user the edit leaves.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - key: the source's key.
+//   - method: the sign-in method for an edit that gives a secret.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - signin.Result: what the sign-in found.
+//   - error: [ErrNoAccount], [ErrUnknownKind], [ErrBadURL], [ErrURLSecrets], the secrets store
+//     failure, or the sign-in's failure.
+func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error) {
+	acct, err := m.ByKey(ctx, key)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	if in.HasSecret() {
+		return m.Test(ctx, acct.Kind, method, in)
+	}
+
+	kind, err := m.kind(acct.Kind)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	edited, err := revised(&acct, in)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	creds, err := m.OpenSecrets(ctx)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	return check(ctx, creds, kind, &edited, m.http)
+}
+
 // EditServer edits a server: it checks the new name before anything changes, records the
 // kind's part through update, renames the server when the name changed, then builds its server
 // again and registers its playback source in place of the old one.
@@ -81,7 +152,7 @@ func (m *Manager) EditServer(ctx context.Context, key, name string, update Chang
 		return Connection{}, err
 	}
 
-	edited, err := m.Edit(ctx, key, name, creds, update)
+	edited, err := m.EditWith(ctx, key, name, creds, update)
 	if err != nil {
 		return Connection{}, err
 	}
@@ -131,7 +202,7 @@ func (m *Manager) Relink(ctx context.Context, key string, update Change) (Connec
 //   - Account: the account as stored.
 //   - error: [ErrNoAccount], a name [CheckRename] refuses, or the rename's failure.
 func (m *Manager) Rename(ctx context.Context, key, name string) (Account, error) {
-	return m.Edit(ctx, key, name, nil, keep)
+	return m.EditWith(ctx, key, name, nil, keep)
 }
 
 // RenameSource gives a server a new name and builds its server again, as the Plex edit does.

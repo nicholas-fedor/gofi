@@ -56,18 +56,18 @@ func (d *Dialog) add() tea.Cmd {
 	d.adding, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	adder, gen, relink := d.deps.Adder, d.gen, d.relink
+	accts, gen, relink := d.deps.Accounts, d.gen, d.relink
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		if relink != "" {
-			conn, err := adder.SignInAgain(ctx, relink, subsonic.MethodPassword, filled.inputs())
+			conn, err := accts.SignInAgain(ctx, relink, subsonic.MethodPassword, filled.inputs())
 
 			return signindialog.ServerAddedMsg{
 				Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 			}
 		}
 
-		conn, found, err := adder.Add(ctx, accounts.KindSubsonic, subsonic.MethodPassword, filled.inputs())
+		conn, found, err := accts.Add(ctx, accounts.KindSubsonic, subsonic.MethodPassword, filled.inputs())
 
 		return signindialog.ServerAddedMsg{
 			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
@@ -109,23 +109,23 @@ func (d *Dialog) test() tea.Cmd {
 
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	adder, gen := d.deps.Adder, d.gen
+	accts, gen := d.deps.Accounts, d.gen
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		found, err := adder.Test(ctx, accounts.KindSubsonic, subsonic.MethodPassword, filled.inputs())
+		found, err := accts.Test(ctx, accounts.KindSubsonic, subsonic.MethodPassword, filled.inputs())
 
 		return testedMsg{err: err, owner: d, found: found, gen: gen}
 	})
 }
 
 // edit returns what the fields hold, or puts in the status line the first one left empty that
-// the edit needs: the name and the address.
+// the edit needs: the name and the address. An empty password keeps the stored credentials.
 //
 // Returns:
 //   - string: the name.
-//   - subsonic.Edit: the address, the user and the password.
+//   - credentials: the address, the user and the password.
 //   - bool: whether the name and the address hold something.
-func (d *EditDialog) edit() (string, subsonic.Edit, bool) {
+func (d *EditDialog) edit() (string, credentials, bool) {
 	name := strings.TrimSpace(d.name.Text())
 
 	switch {
@@ -134,10 +134,10 @@ func (d *EditDialog) edit() (string, subsonic.Edit, bool) {
 	case d.url.Empty():
 		d.status = form.Status{Text: status.MissingCopy + "server URL", Tone: form.ToneFailed}
 	default:
-		return name, subsonic.Edit{Password: d.password.Secret(), URL: d.url.Text(), User: d.user.Text()}, true
+		return name, credentials{url: d.url.Text(), user: d.user.Text(), password: d.password.Secret()}, true
 	}
 
-	return "", subsonic.Edit{}, false
+	return "", credentials{}, false
 }
 
 // save starts saving the edit, unless a save is in flight or the name or the address is empty.
@@ -146,7 +146,7 @@ func (d *EditDialog) edit() (string, subsonic.Edit, bool) {
 // Returns:
 //   - tea.Cmd: the save, which delivers a [signindialog.SourceEditedMsg], or nil.
 func (d *EditDialog) save() tea.Cmd {
-	name, edit, ok := d.edit()
+	name, filled, ok := d.edit()
 	if !ok || d.saving {
 		return nil
 	}
@@ -156,10 +156,10 @@ func (d *EditDialog) save() tea.Cmd {
 	d.saving, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	editor, gen, key := d.deps.Editor, d.gen, d.source
+	accts, gen, key := d.deps.Accounts, d.gen, d.source
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, err := editor.EditSubsonic(ctx, key, name, &edit)
+		conn, err := accts.Edit(ctx, key, name, subsonic.MethodPassword, filled.inputs())
 
 		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 	})
@@ -171,7 +171,7 @@ func (d *EditDialog) save() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the test, which delivers a testedMsg, or nil.
 func (d *EditDialog) test() tea.Cmd {
-	_, edit, ok := d.edit()
+	_, filled, ok := d.edit()
 	if !ok || d.saving {
 		return nil
 	}
@@ -180,10 +180,10 @@ func (d *EditDialog) test() tea.Cmd {
 
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	editor, gen, key := d.deps.Editor, d.gen, d.source
+	accts, gen, key := d.deps.Accounts, d.gen, d.source
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		found, err := editor.TestSubsonicEdit(ctx, key, &edit)
+		found, err := accts.TestEdit(ctx, key, subsonic.MethodPassword, filled.inputs())
 
 		return testedMsg{err: err, owner: d, found: found, gen: gen}
 	})

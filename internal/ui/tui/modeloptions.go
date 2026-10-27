@@ -62,12 +62,10 @@ type modelOptions struct {
 	Radio RadioOptions
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
 	Admin sourcesview.Admin
-	// SignIn signs in to the sources the add and sign-in dialogs ask for, adds them and signs in
-	// to them again. A model without it opens no add flow and signs in to no source again.
-	SignIn subsonicdialog.Adder
-	// Subsonic edits the Subsonic servers the Edit dialog asks for. A model without it edits no
-	// Subsonic server.
-	Subsonic subsonicdialog.Editor
+	// SignIn signs in to the sources the add, sign-in and Edit dialogs ask for, adds them, signs
+	// in to them again and edits them. A model without it opens no add flow, signs in to no
+	// source again and edits no Subsonic server.
+	SignIn subsonicdialog.Accounts
 	// Jellyfin adds, signs in to again and edits the Jellyfin servers the flows ask for, or is
 	// nil.
 	Jellyfin jellyfinServers

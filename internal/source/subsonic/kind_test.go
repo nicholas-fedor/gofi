@@ -13,10 +13,29 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// registered collects the playback sources the manager registers, by key.
+type registered map[string]source.Player
+
+// managed is an accounts manager of Subsonic servers over a fresh database, with what it works
+// through.
+type managed struct {
+	// accts signs in to the servers, adds them and edits them.
+	accts *accounts.Manager
+	// db is the database.
+	db *store.Store
+	// enlisted are the players registered.
+	enlisted registered
+}
+
+// managedTotal is the album count the token server sends to the manager's logins.
+const managedTotal = 2104
 
 // passwordInputs returns the inputs of a password sign-in to the server at rawURL as tokenUser.
 //
@@ -75,9 +94,67 @@ func addServer(t *testing.T, db *store.Store, creds secrets.Store, name, rawURL 
 	return added
 }
 
+// Register records a source.
+//
+// Parameters:
+//   - name: the key.
+//   - player: the source's player.
+func (r registered) Register(name string, player source.Player) {
+	r[name] = player
+}
+
+// openManager returns an accounts manager of Subsonic servers over a fresh database whose
+// secrets store opens through open, with the database and the playback sources it registers.
+//
+// Parameters:
+//   - t: the test.
+//   - open: opens the secrets store, or nil for none.
+//
+// Returns:
+//   - *managed: the manager, the database and the sources registered.
+func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, error)) *managed {
+	t.Helper()
+
+	db := openStore(t)
+	enlisted := registered{}
+	accts := accounts.NewManager(&accounts.ManagerOptions{
+		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
+		DB: db, Settings: settings.New(db, settings.Builtin()),
+		Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: Open}),
+		Kinds:     map[string]accounts.Kind{accounts.KindSubsonic: Kind{}},
+	})
+
+	return &managed{accts: accts, db: db, enlisted: enlisted}
+}
+
+// memoryOpener returns an opener of creds.
+//
+// Parameters:
+//   - creds: the store to open.
+//
+// Returns:
+//   - func(context.Context) (secrets.Store, error): the opener.
+func memoryOpener(creds secrets.Store) func(context.Context) (secrets.Store, error) {
+	return func(context.Context) (secrets.Store, error) { return creds, nil }
+}
+
+// keptInputs returns the inputs of an edit to the address rawURL as tokenUser, which keeps the
+// stored token.
+//
+// Parameters:
+//   - rawURL: the server's address.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func keptInputs(rawURL string) *signin.Inputs {
+	return &signin.Inputs{
+		Text: map[string]string{signin.FieldURL: rawURL, signin.FieldUser: tokenUser}, Secrets: nil,
+	}
+}
+
 // TestKindBegin covers a password sign-in, whose result keeps the salted token and never the
-// password, names the account after the software and sums the server up, a refused password,
-// and a method the kind does not offer.
+// password, names the account after the software and sums the server up, a refused password, a
+// password with no user, and a method the kind does not offer.
 func TestKindBegin(t *testing.T) {
 	t.Parallel()
 
@@ -100,11 +177,17 @@ func TestKindBegin(t *testing.T) {
 	_, err = signIn(t, server.URL, "wrong")
 	require.ErrorIs(t, err, ErrBadCredentials)
 
+	noUser := passwordInputs(server.URL, tokenPassword)
+	noUser.Text[signin.FieldUser] = ""
+
+	_, err = Kind{}.Begin(t.Context(), MethodPassword, noUser, nil)
+	require.ErrorIs(t, err, ErrNoUser)
+
 	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, tokenPassword), httpx.NewClient())
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
-// TestKindAPIKey covers an API key sign-in, which keeps the key alone.
+// TestKindAPIKey covers starting an API key sign-in, which sends nothing until its step.
 func TestKindAPIKey(t *testing.T) {
 	t.Parallel()
 
@@ -114,15 +197,43 @@ func TestKindAPIKey(t *testing.T) {
 		},
 	}
 
-	flow, err := Kind{}.Begin(t.Context(), MethodAPIKey, in, httpx.NewClient())
+	flow, err := Kind{}.Begin(t.Context(), MethodAPIKey, in, nil)
 	require.NoError(t, err)
 	require.NoError(t, flow.Close())
+}
 
-	auth := APIKeyAuth(secrets.New("key-1"))
-	found := result("https://music.example", &auth, &Login{Software: Software{Type: "", API: "1.16.1"}, Albums: 3})
-	assert.Equal(t, []string{"apikey"}, keysOf(found.Secrets))
-	assert.Equal(t, "Subsonic API 1.16.1", found.Summary, "a server that names no software names its API")
-	assert.Equal(t, Name, found.Name)
+// TestKindCheck covers logging in with the stored credentials: the salted token as its user,
+// which reports what the server runs, the token as another user, which the server refuses, and
+// the refusals before anything is sent: an API key with a user and credentials that are missing.
+func TestKindCheck(t *testing.T) {
+	t.Parallel()
+
+	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
+	server := tokenServer(t, "12")
+	added := addServer(t, db, creds, "Navidrome", server.URL)
+
+	stored, err := accounts.Credentials(ctx, creds, &added)
+	require.NoError(t, err)
+
+	found, err := Kind{}.Check(ctx, &added, stored, httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, "Navidrome 0.58.0", found.Summary)
+	assert.Equal(t, 12, found.Albums)
+	assert.Equal(t, server.URL, found.URL)
+
+	other := added
+	other.User = "someone"
+
+	_, err = Kind{}.Check(ctx, &other, stored, httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials, "the token belongs to its user")
+
+	keyed := APIKeyAuth(secrets.New("k3y"))
+
+	_, err = Kind{}.Check(ctx, &added, keyed.Fields(), nil)
+	require.ErrorIs(t, err, ErrKeyHasNoUser)
+
+	_, err = Kind{}.Check(ctx, &added, nil, nil)
+	require.ErrorIs(t, err, ErrNoCredentials)
 }
 
 // TestKindRecord covers storing what a sign-in found, which keeps the software and the salted
@@ -204,18 +315,61 @@ func TestKindThroughManager(t *testing.T) {
 	assert.Len(t, all, 2, "a refused add stores nothing")
 }
 
-// keysOf returns the field names of credentials.
-//
-// Parameters:
-//   - fields: the credentials.
-//
-// Returns:
-//   - []string: the names, in no order.
-func keysOf(fields map[string]secrets.Secret) []string {
-	keys := make([]string, 0, len(fields))
-	for key := range fields {
-		keys = append(keys, key)
-	}
+// TestKindEdit covers the accounts manager editing a Subsonic server: a test of an edit with the
+// stored token and with a new password, an edit to a new address that renames the server, keeps
+// its token and registers it again under its key, and the edits that change nothing: a name
+// another server has and a refused password. A test of a server needs it to exist, then the
+// secrets store.
+func TestKindEdit(t *testing.T) {
+	t.Parallel()
 
-	return keys
+	server, moved, creds, ctx := tokenServer(t, "2104"), tokenServer(t, ""), secretstest.NewMemory(), t.Context()
+	m := openManager(t, memoryOpener(creds))
+
+	first, _, err := m.accts.Add(ctx, accounts.KindSubsonic, MethodPassword, passwordInputs(server.URL, tokenPassword))
+	require.NoError(t, err)
+
+	second, _, err := m.accts.Add(ctx, accounts.KindSubsonic, MethodPassword, passwordInputs(server.URL, tokenPassword))
+	require.NoError(t, err)
+
+	key := first.Acct.Key()
+
+	found, err := m.accts.TestEdit(ctx, key, MethodPassword, keptInputs(server.URL))
+	require.NoError(t, err)
+	assert.Equal(t, managedTotal, found.Albums, "the stored token logs in")
+
+	_, err = m.accts.TestEdit(ctx, key, MethodPassword, passwordInputs(server.URL, tokenPassword))
+	require.NoError(t, err)
+
+	before := creds.Items()
+
+	delete(m.enlisted, key)
+
+	edited, err := m.accts.Edit(ctx, key, "Home", MethodPassword, keptInputs(moved.URL))
+	require.NoError(t, err)
+	assert.Equal(t, "Home", edited.Acct.Name)
+	assert.Equal(t, moved.URL, edited.Acct.URL)
+	assert.Equal(t, key, edited.Acct.Key(), "the key stays")
+	assert.Contains(t, m.enlisted, key, "the server is registered again")
+	assert.Equal(t, before, creds.Items(), "a new address keeps the token")
+
+	_, err = m.accts.Edit(ctx, key, second.Acct.Name, MethodPassword, keptInputs(moved.URL))
+	require.ErrorIs(t, err, accounts.ErrExists)
+
+	_, err = m.accts.Edit(ctx, key, "Other", MethodPassword, passwordInputs(moved.URL, "wrong"))
+	require.ErrorIs(t, err, ErrBadCredentials)
+
+	all, err := accounts.List(ctx, m.db)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Home", second.Acct.Name}, []string{all[0].Name, all[1].Name},
+		"a failed edit renames nothing")
+
+	_, err = m.accts.TestEdit(ctx, "subsonic:99", MethodPassword, keptInputs(server.URL))
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+
+	closed := openManager(t, nil)
+	kept := addServer(t, closed.db, secretstest.NewMemory(), "Navidrome", server.URL)
+
+	_, err = closed.accts.TestEdit(ctx, kept.Key(), MethodPassword, keptInputs(server.URL))
+	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }

@@ -19,11 +19,11 @@ import (
 // boardServerName is what the Sources board calls its Navidrome server.
 const boardServerName = "Navidrome"
 
-// deps returns the dialogs' dependencies over adder and editor, with their calls run at once.
-func deps(t *testing.T, adder Adder, editor Editor) Deps {
+// deps returns the dialogs' dependencies over accts, with their calls run at once.
+func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
-	return Deps{Adder: adder, Editor: editor, Run: designtest.Run(t)}
+	return Deps{Accounts: accts, Run: designtest.Run(t)}
 }
 
 // boardServer returns the Navidrome server the Sources board lists, with its address and user.
@@ -40,10 +40,10 @@ func typeInto(d *Dialog, text string) {
 
 // filledDialog returns the dialog with the board's address, user and password typed in, over
 // adder, with the focus on the password.
-func filledDialog(t *testing.T, adder Adder) *Dialog {
+func filledDialog(t *testing.T, adder Accounts) *Dialog {
 	t.Helper()
 
-	d := New(deps(t, adder, nil))
+	d := New(deps(t, adder))
 
 	typeInto(d, "https://music.home.lan")
 	d.Key(keymap.Enter, "")
@@ -58,10 +58,10 @@ func filledDialog(t *testing.T, adder Adder) *Dialog {
 
 // editDialog returns the Edit dialog of the board's Navidrome server with editor, its address
 // and user filled in.
-func editDialog(t *testing.T, editor Editor) *EditDialog {
+func editDialog(t *testing.T, editor Accounts) *EditDialog {
 	t.Helper()
 
-	return NewEdit(deps(t, nil, editor), boardServer())
+	return NewEdit(deps(t, editor), boardServer())
 }
 
 // TestNew covers Add Navidrome / Subsonic as it opens: titled for an add, its fields empty, Add
@@ -69,7 +69,7 @@ func editDialog(t *testing.T, editor Editor) *EditDialog {
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewSubsonic(), nil))
+	d := New(deps(t, designtest.NewSubsonic()))
 
 	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
 	assert.Equal(t, signindialog.AddSourceCopy, d.action)
@@ -84,7 +84,7 @@ func TestNew(t *testing.T) {
 func TestNewSignIn(t *testing.T) {
 	t.Parallel()
 
-	d := NewSignIn(deps(t, designtest.NewSubsonic(), nil), boardServer())
+	d := NewSignIn(deps(t, designtest.NewSubsonic()), boardServer())
 
 	assert.Equal(t, "Sign in to Navidrome", d.title)
 	assert.Equal(t, signindialog.SignInCopy, d.action)

@@ -11,12 +11,13 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
 // editSubsonic changes a Subsonic server's address, user or password through
-// [subsonic.Update].
+// [accounts.Revise], filling in what the flags leave out from the server as it is.
 //
 // Parameters:
 //   - ctx: bounds the login and the writes.
@@ -36,11 +37,14 @@ func editSubsonic(
 		return "", nil
 	}
 
-	server := subsonic.Edit{
-		URL: cmp.Or(change.URL, acct.URL), User: cmp.Or(change.User, acct.User), Password: secrets.Secret{},
+	in := signin.Inputs{
+		Text: map[string]string{
+			signin.FieldURL: cmp.Or(change.URL, acct.URL), signin.FieldUser: cmp.Or(change.User, acct.User),
+		},
+		Secrets: map[string]secrets.Secret{},
 	}
 
-	err := warnPlain(out, server.URL)
+	err := warnPlain(out, in.Text[signin.FieldURL])
 	if err != nil {
 		return "", err
 	}
@@ -51,13 +55,15 @@ func editSubsonic(
 	}
 
 	if change.Password {
-		server.Password, err = opts.Ask("Password for " + server.User + ": ")(ctx)
+		in.Secrets[signin.FieldPassword], err = opts.Ask("Password for " + in.Text[signin.FieldUser] + ": ")(ctx)
 		if err != nil {
 			return "", fmt.Errorf("ask for password: %w", err)
 		}
 	}
 
-	updated, err := subsonic.Update(ctx, sess.Store, store, acct, &server, opts.HTTP)
+	updated, err := accounts.Revise(
+		ctx, sess.Store, store, subsonic.Kind{}, acct, subsonic.MethodPassword, &in, opts.HTTP,
+	)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}

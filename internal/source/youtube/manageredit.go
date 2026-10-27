@@ -43,7 +43,7 @@ func (m *Manager) EditYouTube(ctx context.Context, key, name string, login Login
 		}
 	}
 
-	edited, err := m.accounts.Edit(ctx, key, name, creds,
+	edited, err := m.accounts.EditWith(ctx, key, name, creds,
 		func(_ secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 			return Update(ctx, m.accounts.DB(), acct, login)
 		})
@@ -86,7 +86,7 @@ func (m *Manager) EditYouTubeGoogle(
 		return Connection{}, err
 	}
 
-	edited, err := m.accounts.Edit(ctx, key, name, creds,
+	edited, err := m.accounts.EditWith(ctx, key, name, creds,
 		func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
 			return link.RelinkWith(ctx, m.accounts.DB(), creds, acct, cookies)
 		})

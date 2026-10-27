@@ -12,10 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestManagerEdit covers an edit that records the kind's part and renames the account, an edit
+// TestManagerEditWith covers an edit that records the kind's part and renames the account, an edit
 // that keeps the name, and the refusals that change nothing: a name another source has, a name
 // gofi keeps, a failing update and a key no source has.
-func TestManagerEdit(t *testing.T) {
+func TestManagerEditWith(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
@@ -24,28 +24,28 @@ func TestManagerEdit(t *testing.T) {
 		return Update(ctx, f.db, acct, "https://moved.home.lan", acct.User)
 	}
 
-	edited, err := f.manager.Edit(ctx, f.navidrome, "Home", nil, moved)
+	edited, err := f.manager.EditWith(ctx, f.navidrome, "Home", nil, moved)
 	require.NoError(t, err)
 	assert.Equal(t, "Home", edited.Name)
 	assert.Equal(t, "https://moved.home.lan", edited.URL)
 	assert.Equal(t, f.navidrome, edited.Key(), "the key stays")
 
-	same, err := f.manager.Edit(ctx, f.navidrome, "Home", nil, keep)
+	same, err := f.manager.EditWith(ctx, f.navidrome, "Home", nil, keep)
 	require.NoError(t, err)
 	assert.Equal(t, "Home", same.Name)
 
-	_, err = f.manager.Edit(ctx, f.navidrome, "Jellyfin", nil, keep)
+	_, err = f.manager.EditWith(ctx, f.navidrome, "Jellyfin", nil, keep)
 	require.ErrorIs(t, err, ErrExists)
 
-	_, err = f.manager.Edit(ctx, f.navidrome, LocalName, nil, keep)
+	_, err = f.manager.EditWith(ctx, f.navidrome, LocalName, nil, keep)
 	require.ErrorIs(t, err, ErrReservedName)
 
-	_, err = f.manager.Edit(ctx, f.navidrome, "Other", nil, func(secrets.Store, *Account) (Account, error) {
+	_, err = f.manager.EditWith(ctx, f.navidrome, "Other", nil, func(secrets.Store, *Account) (Account, error) {
 		return Account{}, errRefused
 	})
 	require.ErrorIs(t, err, errRefused)
 
-	_, err = f.manager.Edit(ctx, "plex:9", "Other", nil, keep)
+	_, err = f.manager.EditWith(ctx, "plex:9", "Other", nil, keep)
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	acct, err := f.manager.ByKey(ctx, f.navidrome)

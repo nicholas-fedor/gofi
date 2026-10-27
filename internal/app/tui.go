@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -49,7 +48,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 			Terminals: terminal.NewFinder(terminal.SystemDirs()), Platform: platform.Here(),
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
-		SignIn: keep.accounts, Subsonic: subsonic.NewManager(keep.accounts),
+		SignIn:   keep.accounts,
 		Jellyfin: jellyfin.NewManager(keep.accounts),
 		Plex:     plex.NewManager(keep.accounts, cmp.Or(over.PlexTV, plex.DefaultTV)),
 		YouTube: youtube.NewManager(keep.accounts, &youtube.ManagerOptions{

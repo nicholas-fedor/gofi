@@ -87,7 +87,7 @@ func TestDialogSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := NewSignIn(deps(t, adder, nil), boardServer())
+	d := NewSignIn(deps(t, adder), boardServer())
 	d.Paste(designtest.BoardPassword)
 
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -107,7 +107,7 @@ func TestDialogFailures(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := New(deps(t, adder, nil))
+	d := New(deps(t, adder))
 
 	d.focus.At = AddControl
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -151,7 +151,7 @@ func TestDialogFailures(t *testing.T) {
 func TestEditSave(t *testing.T) {
 	t.Parallel()
 
-	editor := mocks.NewMockEditor(t)
+	editor := mocks.NewMockAccounts(t)
 	d := editDialog(t, editor)
 
 	d.name = form.NewInput(" ")
@@ -168,9 +168,11 @@ func TestEditSave(t *testing.T) {
 	d.url = form.NewInput("https://music.home.lan")
 	d.password.Insert(designtest.BoardPassword)
 
-	editor.EXPECT().EditSubsonic(mock.Anything, designtest.ServerKey, "Home", mock.MatchedBy(func(edit *subsonic.Edit) bool {
-		return edit.URL == "https://music.home.lan" && edit.User == "nick" && edit.Password.Reveal() == designtest.BoardPassword
-	})).Return(accounts.Connection{}, accounts.ErrExists).Once()
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonic.MethodPassword,
+		mock.MatchedBy(func(in *signin.Inputs) bool {
+			return in.Text[signin.FieldURL] == "https://music.home.lan" && in.Text[signin.FieldUser] == "nick" &&
+				in.Secrets[signin.FieldPassword].Reveal() == designtest.BoardPassword
+		})).Return(accounts.Connection{}, accounts.ErrExists).Once()
 
 	save := d.save()
 	assert.True(t, d.password.Empty(), "the password leaves its field")
@@ -179,7 +181,7 @@ func TestEditSave(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, save))
 	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
 
-	editor.EXPECT().EditSubsonic(mock.Anything, designtest.ServerKey, "Home", mock.Anything).
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonic.MethodPassword, mock.Anything).
 		Return(accounts.Connection{}, nil).Once()
 
 	d.focus.At = editPasswordControl
@@ -192,10 +194,10 @@ func TestEditSave(t *testing.T) {
 func TestEditTest(t *testing.T) {
 	t.Parallel()
 
-	editor := mocks.NewMockEditor(t)
+	editor := mocks.NewMockAccounts(t)
 	d := editDialog(t, editor)
 
-	editor.EXPECT().TestSubsonicEdit(mock.Anything, designtest.ServerKey, mock.Anything).
+	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, subsonic.MethodPassword, mock.Anything).
 		Return(signin.Result{Summary: "Navidrome 0.58", Albums: 1}, nil).Once()
 
 	d.focus.At = editTestControl
@@ -204,7 +206,7 @@ func TestEditTest(t *testing.T) {
 	assert.False(t, designtest.Landed(t, d, cmd))
 	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 1 album", Tone: form.ToneDone}, d.status)
 
-	editor.EXPECT().TestSubsonicEdit(mock.Anything, designtest.ServerKey, mock.Anything).
+	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, subsonic.MethodPassword, mock.Anything).
 		Return(signin.Result{}, subsonic.ErrBadCredentials).Once()
 
 	stale := d.test()

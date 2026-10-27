@@ -24,7 +24,7 @@ func (m *Model) openAddSource() {
 // Parameters:
 //   - src: the server, with its address and user.
 func (m *Model) openSubsonicEdit(src *signin.Source) {
-	if m.opts.Subsonic == nil {
+	if m.opts.SignIn == nil {
 		return
 	}
 
@@ -44,12 +44,11 @@ func (m *Model) openSubsonicSignIn(src *signin.Source) {
 	m.openDialog(subsonicdialog.NewSignIn(m.subsonicDeps(), src))
 }
 
-// subsonicDeps returns what the Subsonic dialogs call: the model's sign-in, which adds the servers
-// and signs in to them again, its Subsonic servers, which edits them, and how the model runs
-// their calls.
+// subsonicDeps returns what the Subsonic dialogs call: the model's sign-in, which adds the servers,
+// signs in to them again and edits them, and how the model runs their calls.
 //
 // Returns:
 //   - subsonicdialog.Deps: the dependencies.
 func (m *Model) subsonicDeps() subsonicdialog.Deps {
-	return subsonicdialog.Deps{Adder: m.opts.SignIn, Editor: m.opts.Subsonic, Run: m.run}
+	return subsonicdialog.Deps{Accounts: m.opts.SignIn, Run: m.run}
 }

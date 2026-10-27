@@ -48,7 +48,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		src, ok := board.set.byKey(designtest.ServerKey)
 		require.True(t, ok)
 
-		vw.dialog = subsonicdialog.NewEdit(subsonicdialog.Deps{Adder: nil, Editor: nil, Run: testRun(t)},
+		vw.dialog = subsonicdialog.NewEdit(subsonicdialog.Deps{Accounts: nil, Run: testRun(t)},
 			signinSource(&src, vw.sources.Server(designtest.ServerKey)))
 	case "sources-120x36-youtube-google-off":
 		youtubeGoogleOffBoard(t).show(vw)

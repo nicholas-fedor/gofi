@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // TestCheckURL covers the server addresses an edit accepts, as the server clients accept them
@@ -149,4 +150,67 @@ func TestUpdate(t *testing.T) {
 	found, err = Find(ctx, db, "home")
 	require.NoError(t, err)
 	assert.Equal(t, "https://music2.example", found.URL, "a refused update changes nothing")
+}
+
+// TestRevise covers recording an edit through a kind: an edit that changes nothing, which checks
+// nothing, a new address that keeps the user and the credentials once the kind accepts them, a
+// refused check and an address that holds credentials, which change nothing, and a new password,
+// which signs in again and stores what the sign-in found.
+func TestRevise(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db, creds := openStore(t), secretstest.NewMemory()
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
+
+	added, err := Add(ctx, db, creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t0k3n")})
+	require.NoError(t, err)
+
+	same := &signin.Inputs{Text: map[string]string{signin.FieldURL: added.URL, signin.FieldUser: "nick"}, Secrets: nil}
+
+	unchanged, err := Revise(ctx, db, creds, kind, &added, signin.FieldPassword, same, nil)
+	require.NoError(t, err)
+	assert.Equal(t, added, unchanged)
+	assert.Empty(t, kind.checked, "an edit that changes nothing sends nothing")
+
+	moved := &signin.Inputs{Text: map[string]string{signin.FieldURL: " https://moved.example "}, Secrets: nil}
+
+	revised, err := Revise(ctx, db, creds, kind, &added, signin.FieldPassword, moved, nil)
+	require.NoError(t, err)
+	assert.Equal(t, "https://moved.example", revised.URL)
+	assert.Equal(t, "nick", revised.User)
+	require.Len(t, kind.checked, 1)
+	assert.Equal(t, "https://moved.example", kind.checked[0].URL, "the kind checks the new address")
+
+	kind.err = errRefused
+	elsewhere := &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://elsewhere.example"}, Secrets: nil}
+
+	_, err = Revise(ctx, db, creds, kind, &revised, signin.FieldPassword, elsewhere, nil)
+	require.ErrorIs(t, err, errRefused)
+
+	kind.err = nil
+	leaky := &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://nick:pw@music.example"}, Secrets: nil}
+
+	_, err = Revise(ctx, db, creds, kind, &revised, signin.FieldPassword, leaky, nil)
+	require.ErrorIs(t, err, ErrURLSecrets)
+
+	found, err := Find(ctx, db, "home")
+	require.NoError(t, err)
+	assert.Equal(t, "https://moved.example", found.URL, "a refused edit changes nothing")
+
+	kind.found = signin.Result{
+		Secrets: map[string]secrets.Secret{"token": secrets.New("n3w")}, Extra: nil, Name: "", URL: found.URL,
+		User: "other", Software: "", Summary: "", Albums: 0,
+	}
+	given := passwordIn("other")
+	given.Secrets = map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")}
+
+	again, err := Revise(ctx, db, creds, kind, &found, signin.FieldPassword, given, nil)
+	require.NoError(t, err)
+	assert.Equal(t, added.ID, again.ID)
+	assert.Equal(t, "other", again.User)
+
+	token, err := creds.Get(ctx, secrets.Item(added.ID, "token"))
+	require.NoError(t, err)
+	assert.Equal(t, "n3w", token.Reveal())
 }

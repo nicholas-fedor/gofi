@@ -28,7 +28,7 @@ import (
 func subsonicWith(t *testing.T, address string, focus int) *subsonicdialog.Dialog {
 	t.Helper()
 
-	d := subsonicdialog.New(subsonicdialog.Deps{Adder: designtest.NewSubsonic(), Editor: nil, Run: testRun(t)})
+	d := subsonicdialog.New(subsonicdialog.Deps{Accounts: designtest.NewSubsonic(), Run: testRun(t)})
 
 	d.Paste(address)
 	d.Click(subsonicdialog.UserControl)

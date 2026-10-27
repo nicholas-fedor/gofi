@@ -5,12 +5,11 @@ package subsonic
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
@@ -28,8 +27,14 @@ const (
 	MethodAPIKey = "api-key"
 	// FieldAPIKey is the API key, a secret, which [MethodAPIKey] takes and the secrets store keeps.
 	FieldAPIKey = "apikey"
-	// apiCopy names a server that does not name its software, before its API version.
-	apiCopy = "Subsonic API "
+)
+
+var (
+	// ErrNoUser is returned for a Subsonic password with no user name.
+	ErrNoUser = errors.New("a user name is needed with a password")
+	// ErrKeyHasNoUser is returned for a user name given to a Subsonic source that logs in with an
+	// API key, which sends no user.
+	ErrKeyHasNoUser = errors.New("a source that logs in with an API key has no user name (give a password)")
 )
 
 // Subsonic servers are a kind of source the accounts manager signs in to.
@@ -46,7 +51,7 @@ var _ accounts.Kind = Kind{}
 //
 // Returns:
 //   - signin.Flow: the flow.
-//   - error: [signin.ErrUnknownMethod], or a password that makes no token.
+//   - error: [signin.ErrUnknownMethod], [ErrNoUser], or a password that makes no token.
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
 func (Kind) Begin(_ context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error) {
@@ -54,9 +59,14 @@ func (Kind) Begin(_ context.Context, method string, in *signin.Inputs, client *h
 
 	switch method {
 	case MethodPassword:
+		user := in.Text[signin.FieldUser]
+		if user == "" {
+			return nil, ErrNoUser
+		}
+
 		var err error
 
-		auth, err = TokenAuth(in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword])
+		auth, err = TokenAuth(user, in.Secrets[signin.FieldPassword])
 		if err != nil {
 			return nil, fmt.Errorf("log in: %w", err)
 		}
@@ -78,39 +88,35 @@ func (Kind) Begin(_ context.Context, method string, in *signin.Inputs, client *h
 	}), nil
 }
 
-// result returns what a login found, to store and to show: the account's credential fields,
-// never the password they came from, its name after the server's software, and a summary such as
-// Navidrome 0.58.
+// Check logs in to a Subsonic server at the account's address with its stored salted token, as
+// its user, or with its stored API key, which takes no user.
 //
 // Parameters:
-//   - rawURL: the server's address.
-//   - auth: the credentials that logged in.
-//   - login: what the server reported.
+//   - ctx: bounds the login.
+//   - acct: the account.
+//   - stored: the stored credential fields.
+//   - client: sends the login.
 //
 // Returns:
-//   - signin.Result: the result.
-func result(rawURL string, auth *Auth, login *Login) signin.Result {
-	return signin.Result{
-		Secrets: auth.Fields(), Extra: nil, Name: serverName(login.Software.Type, Name), URL: rawURL, User: auth.User,
-		Software: login.Software.Type, Summary: softwareLabel(&login.Software), Albums: login.Albums,
-	}
-}
-
-// softwareLabel names a server's software and version, such as Navidrome 0.58.
-//
-// Parameters:
-//   - software: what the server reported.
-//
-// Returns:
-//   - string: the label, or Subsonic API and its version when the server does not name its
-//     software.
-func softwareLabel(software *Software) string {
-	if software.Type == "" {
-		return apiCopy + software.API
+//   - signin.Result: what the login found.
+//   - error: [ErrNoCredentials], [ErrKeyHasNoUser] for an API key with a user, or a [LogIn]
+//     failure such as [ErrBadCredentials].
+func (Kind) Check(
+	ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client,
+) (signin.Result, error) {
+	auth, err := AuthFromFields(acct.User, stored)
+	if err != nil {
+		return signin.Result{}, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	first, size := utf8.DecodeRuneInString(software.Type)
-	label := string(unicode.ToUpper(first)) + software.Type[size:]
+	if !auth.APIKey.Empty() && acct.User != "" {
+		return signin.Result{}, ErrKeyHasNoUser
+	}
 
-	return strings.TrimSpace(label + " " + software.Version)
+	login, err := LogIn(ctx, acct.URL, auth, client)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	return result(acct.URL, &auth, &login), nil
 }

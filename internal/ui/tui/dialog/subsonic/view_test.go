@@ -27,7 +27,7 @@ func board(t *testing.T) *Dialog {
 	t.Helper()
 
 	adder := designtest.NewSubsonic()
-	d := New(deps(t, adder, nil))
+	d := New(deps(t, adder))
 
 	d.url = form.NewInput("https://music.home.lan")
 	d.user = form.NewInput("nick")

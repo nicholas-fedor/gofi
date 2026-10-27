@@ -8,9 +8,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -148,6 +151,109 @@ func Update(ctx context.Context, db *store.Store, acct *Account, rawURL, user st
 	}
 
 	return updated, nil
+}
+
+// Revise records an edit of an account of kind in place, keeping its ID, so the queue's songs of
+// the source still play. An edit that gives a secret, such as a new password, signs in again
+// with method and stores what the sign-in found, as [Relink] does. Any other edit takes the
+// address and the user it gives, and keeps those it leaves out of in.Text. The stored
+// credentials sign in at them before they are recorded, and an edit that changes neither sends
+// nothing.
+//
+// Parameters:
+//   - ctx: bounds the sign-in and the writes.
+//   - db: the database.
+//   - creds: the secrets store.
+//   - kind: the account's kind.
+//   - acct: the account.
+//   - method: the sign-in method for an edit that gives a secret, one the kind offers.
+//   - in: what the edit gives.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - Account: the account as stored.
+//   - error: [ErrBadURL], [ErrURLSecrets], the sign-in's failure, [ErrNoAccount], or the secrets
+//     or database failure. Nothing is stored then.
+func Revise(
+	ctx context.Context, db *store.Store, creds secrets.Store, kind Kind, acct *Account, method string,
+	in *signin.Inputs, client *http.Client,
+) (Account, error) {
+	if in.HasSecret() {
+		return signInAgain(ctx, db, creds, kind, acct, method, in, client)
+	}
+
+	edited, err := revised(acct, in)
+	if err != nil {
+		return Account{}, err
+	}
+
+	if edited.URL == acct.URL && edited.User == acct.User {
+		return *acct, nil
+	}
+
+	_, err = check(ctx, creds, kind, &edited, client)
+	if err != nil {
+		return Account{}, err
+	}
+
+	return Update(ctx, db, acct, edited.URL, edited.User)
+}
+
+// check signs in with an account's stored credentials, at its address and as its user.
+//
+// Parameters:
+//   - ctx: bounds the reads and the sign-in.
+//   - creds: the secrets store.
+//   - kind: the account's kind.
+//   - acct: the account.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - signin.Result: what the sign-in found.
+//   - error: the secrets failure, or the sign-in's failure.
+func check(
+	ctx context.Context, creds secrets.Store, kind Kind, acct *Account, client *http.Client,
+) (signin.Result, error) {
+	stored, err := Credentials(ctx, creds, acct)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	found, err := kind.Check(ctx, acct, stored, client)
+	if err != nil {
+		return signin.Result{}, err //nolint:wrapcheck // The kind's failure says what failed.
+	}
+
+	return found, nil
+}
+
+// revised returns an account with the address and the user an edit gives, keeping those it
+// leaves out of in.Text.
+//
+// Parameters:
+//   - acct: the account.
+//   - in: what the edit gives.
+//
+// Returns:
+//   - Account: the account after the edit.
+//   - error: [ErrBadURL] or [ErrURLSecrets].
+func revised(acct *Account, in *signin.Inputs) (Account, error) {
+	edited := *acct
+
+	if rawURL, ok := in.Text[signin.FieldURL]; ok {
+		checked, err := CheckURL(rawURL)
+		if err != nil {
+			return Account{}, err
+		}
+
+		edited.URL = checked
+	}
+
+	if user, ok := in.Text[signin.FieldUser]; ok {
+		edited.User = user
+	}
+
+	return edited, nil
 }
 
 // checkTaken refuses a name another source has, in any case.

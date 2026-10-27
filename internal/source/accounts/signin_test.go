@@ -18,14 +18,16 @@ import (
 )
 
 // fakeKind signs in to a source of its own in one step, finding what the test says, and
-// records the inputs of each sign-in.
+// records the inputs of each sign-in and the accounts it checks.
 type fakeKind struct {
-	// err fails each sign-in when set.
+	// err fails each sign-in and check when set.
 	err error
-	// found is what each sign-in finds.
+	// found is what each sign-in and check finds.
 	found signin.Result
 	// users are the users each sign-in was given, in order.
 	users []string
+	// checked are the accounts each check signed in as, in order.
+	checked []Account
 }
 
 // The fake is a kind the manager signs in to.
@@ -48,6 +50,22 @@ func (k *fakeKind) Begin(_ context.Context, method string, in *signin.Inputs, _ 
 	k.users = append(k.users, in.Text[signin.FieldUser])
 
 	return signin.Once(func(context.Context) (signin.Result, error) { return k.found, k.err }), nil
+}
+
+// Check records the account and finds what the test says.
+//
+// Parameters:
+//   - acct: the account.
+//
+// Returns:
+//   - signin.Result: found.
+//   - error: err.
+func (k *fakeKind) Check(
+	_ context.Context, acct *Account, _ map[string]secrets.Secret, _ *http.Client,
+) (signin.Result, error) {
+	k.checked = append(k.checked, *acct)
+
+	return k.found, k.err
 }
 
 // signInFixture returns a manager whose kind subsonic is kind, over a fresh database, and the
@@ -97,7 +115,7 @@ func passwordIn(user string) *signin.Inputs {
 func TestManagerSignIn(t *testing.T) {
 	t.Parallel()
 
-	kind := &fakeKind{err: nil, users: nil, found: signin.Result{
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{
 		Secrets: map[string]secrets.Secret{"token": secrets.New("t1")}, Extra: map[string]string{"userId": "u"},
 		Name: "Navidrome", URL: "https://music.home.lan", User: "nick", Software: "navidrome", Summary: "Navidrome 0.58",
 		Albums: 12,
@@ -153,7 +171,7 @@ func TestManagerSignIn(t *testing.T) {
 func TestManagerAddClosed(t *testing.T) {
 	t.Parallel()
 
-	kind := &fakeKind{err: nil, users: nil, found: signin.Result{}}
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 	db := openStore(t)
 	manager := NewManager(&ManagerOptions{
 		Registry: recorder{}, Queue: nil, Creds: secrets.NewHolder(nil, nil, nil), HTTP: http.DefaultClient,
@@ -164,4 +182,54 @@ func TestManagerAddClosed(t *testing.T) {
 	_, _, err := manager.Add(t.Context(), KindSubsonic, signin.FieldPassword, passwordIn("nick"))
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 	assert.Empty(t, kind.users, "nothing signs in")
+}
+
+// TestManagerTestEdit covers testing an edit through a kind: one that gives a password signs in
+// again and needs no secrets store, one that keeps the credentials checks them at the address
+// and as the user the edit leaves, and the refusals: an address that holds credentials, a source
+// no kind serves and a key no source has.
+func TestManagerTestEdit(t *testing.T) {
+	t.Parallel()
+
+	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{Summary: "Navidrome 0.58"}}
+	manager, creds, _ := signInFixture(t, kind)
+	ctx := t.Context()
+
+	added, err := Add(ctx, manager.DB(), creds, navidrome(), map[string]secrets.Secret{"token": secrets.New("t")})
+	require.NoError(t, err)
+
+	given := passwordIn("other")
+	given.Secrets = map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")}
+
+	found, err := manager.TestEdit(ctx, added.Key(), signin.FieldPassword, given)
+	require.NoError(t, err)
+	assert.Equal(t, "Navidrome 0.58", found.Summary)
+	assert.Equal(t, []string{"other"}, kind.users)
+	assert.Empty(t, kind.checked)
+
+	moved := &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://moved.example"}, Secrets: nil}
+
+	_, err = manager.TestEdit(ctx, added.Key(), signin.FieldPassword, moved)
+	require.NoError(t, err)
+	require.Len(t, kind.checked, 1)
+	assert.Equal(t, "https://moved.example", kind.checked[0].URL)
+	assert.Equal(t, "nick", kind.checked[0].User, "an edit that leaves the user out keeps it")
+
+	leaky := &signin.Inputs{Text: map[string]string{signin.FieldURL: "https://nick:pw@music.example"}, Secrets: nil}
+
+	_, err = manager.TestEdit(ctx, added.Key(), signin.FieldPassword, leaky)
+	require.ErrorIs(t, err, ErrURLSecrets)
+
+	_, err = manager.TestEdit(ctx, "subsonic:99", signin.FieldPassword, moved)
+	require.ErrorIs(t, err, ErrNoAccount)
+
+	other := navidrome()
+	other.Kind, other.Name = KindPlex, "plex"
+
+	plex, err := Add(ctx, manager.DB(), creds, other, nil)
+	require.NoError(t, err)
+
+	_, err = manager.TestEdit(ctx, plex.Key(), signin.FieldPassword, moved)
+	require.ErrorIs(t, err, ErrUnknownKind)
+	assert.Len(t, kind.checked, 1, "only the first edit that keeps the credentials was checked")
 }

@@ -11,7 +11,9 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -127,6 +129,84 @@ func (_c *MockKind_Begin_Call) Return(flow signin.Flow, err error) *MockKind_Beg
 }
 
 func (_c *MockKind_Begin_Call) RunAndReturn(run func(ctx context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error)) *MockKind_Begin_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Check provides a mock function for the type MockKind
+func (_mock *MockKind) Check(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client) (signin.Result, error) {
+	ret := _mock.Called(ctx, acct, stored, client)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Check")
+	}
+
+	var r0 signin.Result
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, map[string]secrets.Secret, *http.Client) (signin.Result, error)); ok {
+		return returnFunc(ctx, acct, stored, client)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, map[string]secrets.Secret, *http.Client) signin.Result); ok {
+		r0 = returnFunc(ctx, acct, stored, client)
+	} else {
+		r0 = ret.Get(0).(signin.Result)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *accounts.Account, map[string]secrets.Secret, *http.Client) error); ok {
+		r1 = returnFunc(ctx, acct, stored, client)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockKind_Check_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Check'
+type MockKind_Check_Call struct {
+	*mock.Call
+}
+
+// Check is a helper method to define mock.On call
+//   - ctx context.Context
+//   - acct *accounts.Account
+//   - stored map[string]secrets.Secret
+//   - client *http.Client
+func (_e *MockKind_Expecter) Check(ctx any, acct any, stored any, client any) *MockKind_Check_Call {
+	return &MockKind_Check_Call{Call: _e.mock.On("Check", ctx, acct, stored, client)}
+}
+
+func (_c *MockKind_Check_Call) Run(run func(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client)) *MockKind_Check_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *accounts.Account
+		if args[1] != nil {
+			arg1 = args[1].(*accounts.Account)
+		}
+		var arg2 map[string]secrets.Secret
+		if args[2] != nil {
+			arg2 = args[2].(map[string]secrets.Secret)
+		}
+		var arg3 *http.Client
+		if args[3] != nil {
+			arg3 = args[3].(*http.Client)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockKind_Check_Call) Return(result signin.Result, err error) *MockKind_Check_Call {
+	_c.Call.Return(result, err)
+	return _c
+}
+
+func (_c *MockKind_Check_Call) RunAndReturn(run func(ctx context.Context, acct *accounts.Account, stored map[string]secrets.Secret, client *http.Client) (signin.Result, error)) *MockKind_Check_Call {
 	_c.Call.Return(run)
 	return _c
 }

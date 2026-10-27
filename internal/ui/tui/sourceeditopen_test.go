@@ -90,7 +90,7 @@ func TestOpenEdit(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 	assert.Nil(t, rig.model.openEditFlow("nowhere:1"))
 
-	rig.model.opts.Subsonic = nil
+	rig.model.opts.SignIn = nil
 	rig.send(t, sourcesview.EditAskMsg{Key: "zed:9"})
 	assert.Nil(t, rig.model.view.dialog, "no editor, no edit")
 
