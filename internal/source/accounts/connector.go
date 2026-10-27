@@ -33,7 +33,7 @@ type Opener func(
 
 // Registrar receives playback sources by key.
 type Registrar interface {
-	Register(name string, src source.Source)
+	Register(key string, player source.Player)
 }
 
 // Connection is an account and the server built from its stored credentials, or the reason the
@@ -122,7 +122,9 @@ func (c Connector) Enlist(
 		return Connection{Server: nil, Err: fmt.Errorf("connect %s: %w", acct.Name, err), Acct: *acct}
 	}
 
-	registrar.Register(acct.Key(), server.Source())
+	player := server.Source()
+
+	registrar.Register(acct.Key(), source.Player{Open: player, Seek: player, Warm: nil})
 
 	return Connection{Server: server, Err: nil, Acct: *acct}
 }

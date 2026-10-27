@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // prefiller is a stream body that can wait until it has read ahead, as [readahead.Reader] can.
@@ -61,13 +60,12 @@ var _ decode.Redialer = (*redialer)(nil)
 func (o *Opener) OpenAt(
 	ctx context.Context, item *playback.Item, offset time.Duration,
 ) (*decode.Decoded, time.Duration, error) {
-	src, err := o.sources.Lookup(item.Source)
+	player, err := o.sources.Lookup(item.Source)
 	if err != nil {
 		return nil, 0, err //nolint:wrapcheck // The registry's failure names the unknown source.
 	}
 
-	seeker, ok := src.(source.Seeker)
-	if !ok {
+	if player.Seek == nil {
 		return nil, 0, fmt.Errorf("%s source: %w", item.Source, media.ErrNotSeekable)
 	}
 
@@ -80,7 +78,7 @@ func (o *Opener) OpenAt(
 		return dec, 0, nil
 	}
 
-	stream, err := seeker.OpenAt(ctx, item.Ref, offset)
+	stream, err := player.Seek.OpenAt(ctx, item.Ref, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("%s source: %w", item.Source, err)
 	}

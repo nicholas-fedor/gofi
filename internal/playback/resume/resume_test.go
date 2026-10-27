@@ -53,7 +53,7 @@ func newPlayer(t *testing.T) *player {
 	sink := audiotest.NewSink(engine, output.DefaultSampleRate, 4096)
 
 	registry := source.NewRegistry()
-	registry.Register(source.LocalKey, &local.Source{})
+	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}})
 
 	ctrl := playback.New(sink, engine, open.New(registry, nil, nil), playback.Options{
 		Rand: rand.New(rand.NewPCG(3, 4)),

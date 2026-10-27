@@ -19,15 +19,15 @@ import (
 )
 
 // registered collects the playback sources the manager registers, by key.
-type registered map[string]source.Source
+type registered map[string]source.Player
 
 // Register records a source.
 //
 // Parameters:
 //   - name: the key.
-//   - src: the source.
-func (r registered) Register(name string, src source.Source) {
-	r[name] = src
+//   - player: the source's player.
+func (r registered) Register(name string, player source.Player) {
+	r[name] = player
 }
 
 // openManager returns a manager of the Jellyfin servers over a fresh database whose secrets store

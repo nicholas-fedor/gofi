@@ -103,7 +103,7 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	}
 
 	registry := source.NewRegistry()
-	registry.Register(source.LocalKey, &local.Source{})
+	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}, Seek: nil, Warm: nil})
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

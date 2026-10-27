@@ -49,24 +49,22 @@ func (_m *MockSources) EXPECT() *MockSources_Expecter {
 }
 
 // Lookup provides a mock function for the type MockSources
-func (_mock *MockSources) Lookup(key string) (source.Source, error) {
+func (_mock *MockSources) Lookup(key string) (source.Player, error) {
 	ret := _mock.Called(key)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Lookup")
 	}
 
-	var r0 source.Source
+	var r0 source.Player
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(string) (source.Source, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(string) (source.Player, error)); ok {
 		return returnFunc(key)
 	}
-	if returnFunc, ok := ret.Get(0).(func(string) source.Source); ok {
+	if returnFunc, ok := ret.Get(0).(func(string) source.Player); ok {
 		r0 = returnFunc(key)
 	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(source.Source)
-		}
+		r0 = ret.Get(0).(source.Player)
 	}
 	if returnFunc, ok := ret.Get(1).(func(string) error); ok {
 		r1 = returnFunc(key)
@@ -100,12 +98,12 @@ func (_c *MockSources_Lookup_Call) Run(run func(key string)) *MockSources_Lookup
 	return _c
 }
 
-func (_c *MockSources_Lookup_Call) Return(source1 source.Source, err error) *MockSources_Lookup_Call {
-	_c.Call.Return(source1, err)
+func (_c *MockSources_Lookup_Call) Return(player source.Player, err error) *MockSources_Lookup_Call {
+	_c.Call.Return(player, err)
 	return _c
 }
 
-func (_c *MockSources_Lookup_Call) RunAndReturn(run func(key string) (source.Source, error)) *MockSources_Lookup_Call {
+func (_c *MockSources_Lookup_Call) RunAndReturn(run func(key string) (source.Player, error)) *MockSources_Lookup_Call {
 	_c.Call.Return(run)
 	return _c
 }

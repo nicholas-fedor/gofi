@@ -213,7 +213,7 @@ func TestManagerEnlistAndRegister(t *testing.T) {
 	assert.Contains(t, f.registered, f.jellyfin)
 	assert.Equal(t, []string{"Jellyfin=t"}, f.opened)
 
-	f.manager.Register("youtube:7", sourcemocks.NewMockSource(t))
+	f.manager.Register("youtube:7", source.Player{Open: sourcemocks.NewMockSource(t)})
 	assert.Contains(t, f.registered, "youtube:7")
 }
 

@@ -142,7 +142,8 @@ func TestOpenerOpenAt(t *testing.T) {
 	t.Parallel()
 
 	reg := source.NewRegistry()
-	reg.Register("server", &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second})
+	server := &seekingSource{lead: 300 * time.Millisecond, length: 3 * time.Second}
+	reg.Register("server", source.Player{Open: server, Seek: server})
 
 	item := &playback.Item{Source: "server", Ref: "song"}
 	require.True(t, New(reg, nil, nil).CanOpenAt(item))
@@ -179,7 +180,8 @@ func TestOpenerOpenAtBetweenFrames(t *testing.T) {
 	// The stream starts on a frame, as at a cue point, and the offset falls 0.4 ms past one.
 	lead := 300*time.Millisecond + 400*time.Microsecond
 	reg := source.NewRegistry()
-	reg.Register("server", &seekingSource{lead: lead, length: 3 * time.Second})
+	server := &seekingSource{lead: lead, length: 3 * time.Second}
+	reg.Register("server", source.Player{Open: server, Seek: server})
 
 	offset := 1500*time.Millisecond + 400*time.Microsecond
 
@@ -198,7 +200,8 @@ func TestOpenerOpenAtPrimes(t *testing.T) {
 
 	primed := &atomic.Int32{}
 	reg := source.NewRegistry()
-	reg.Register("server", primingSource{primed: primed})
+	server := primingSource{primed: primed}
+	reg.Register("server", source.Player{Open: server, Seek: server})
 
 	dec, _, err := New(reg, nil, nil).OpenAt(t.Context(), &playback.Item{Source: "server", Ref: "song"}, time.Second)
 	require.NoError(t, err)
@@ -232,7 +235,7 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	t.Parallel()
 
 	reg := source.NewRegistry()
-	reg.Register("plain", plainSource{})
+	reg.Register("plain", source.Player{Open: plainSource{}})
 
 	plain := &playback.Item{Source: "plain", Ref: "x"}
 	assert.False(t, New(reg, nil, nil).CanOpenAt(plain))
@@ -257,7 +260,7 @@ func TestOpenerOpenLive(t *testing.T) {
 		src.redials <- wavFrom(100, 50)
 
 		reg := source.NewRegistry()
-		reg.Register("radio", src)
+		reg.Register("radio", source.Player{Open: src})
 
 		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)
@@ -291,7 +294,7 @@ func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 		src.redials <- wavFrom(100, 50)
 
 		reg := source.NewRegistry()
-		reg.Register("radio", src)
+		reg.Register("radio", source.Player{Open: src})
 
 		dec, err := New(reg, nil, nil).Open(t.Context(), &playback.Item{Source: "radio", Ref: "station"})
 		require.NoError(t, err)

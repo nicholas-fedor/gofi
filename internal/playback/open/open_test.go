@@ -54,8 +54,9 @@ func TestOpenerUnavailable(t *testing.T) {
 	t.Parallel()
 
 	reg := source.NewRegistry()
-	reg.Register("youtube", warmingSource{plainSource: plainSource{}, gone: map[string]bool{"removed": true}})
-	reg.Register("local", plainSource{})
+	videos := warmingSource{plainSource: plainSource{}, gone: map[string]bool{"removed": true}}
+	reg.Register("youtube", source.Player{Open: videos, Warm: videos})
+	reg.Register("local", source.Player{Open: plainSource{}})
 
 	// cases pairs an item with whether it is unavailable.
 	cases := []struct {
@@ -100,8 +101,8 @@ func TestOpenerRecordsLive(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		feed := &media.LiveFeed{Info: media.Live{Name: "SomaFM: Groove Salad"}}
 		reg := source.NewRegistry()
-		reg.Register("radio", &liveSource{redials: make(chan []byte), first: wavFrom(0, 50), feed: feed})
-		reg.Register("plain", plainSource{})
+		reg.Register("radio", source.Player{Open: &liveSource{redials: make(chan []byte), first: wavFrom(0, 50), feed: feed}})
+		reg.Register("plain", source.Player{Open: plainSource{}})
 
 		rec := &recorder{refs: nil, lives: nil}
 		opener := New(reg, nil, rec)

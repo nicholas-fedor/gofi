@@ -764,19 +764,19 @@ func (_c *MockServer_Search_Call) RunAndReturn(run func(ctx context.Context, que
 }
 
 // Source provides a mock function for the type MockServer
-func (_mock *MockServer) Source() source.Source {
+func (_mock *MockServer) Source() source.Seekable {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Source")
 	}
 
-	var r0 source.Source
-	if returnFunc, ok := ret.Get(0).(func() source.Source); ok {
+	var r0 source.Seekable
+	if returnFunc, ok := ret.Get(0).(func() source.Seekable); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(source.Source)
+			r0 = ret.Get(0).(source.Seekable)
 		}
 	}
 	return r0
@@ -799,12 +799,12 @@ func (_c *MockServer_Source_Call) Run(run func()) *MockServer_Source_Call {
 	return _c
 }
 
-func (_c *MockServer_Source_Call) Return(source1 source.Source) *MockServer_Source_Call {
-	_c.Call.Return(source1)
+func (_c *MockServer_Source_Call) Return(seekable source.Seekable) *MockServer_Source_Call {
+	_c.Call.Return(seekable)
 	return _c
 }
 
-func (_c *MockServer_Source_Call) RunAndReturn(run func() source.Source) *MockServer_Source_Call {
+func (_c *MockServer_Source_Call) RunAndReturn(run func() source.Seekable) *MockServer_Source_Call {
 	_c.Call.Return(run)
 	return _c
 }

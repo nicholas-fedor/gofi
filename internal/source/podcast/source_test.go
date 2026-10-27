@@ -176,7 +176,7 @@ func TestRegistryResume(t *testing.T) {
 	src, _, episodes := subscribed(t, newHost(t))
 
 	registry := source.NewRegistry()
-	registry.Register(source.PodcastKey, src)
+	registry.Register(source.PodcastKey, source.Player{Open: src, Seek: src})
 
 	item := playback.Item{Source: source.PodcastKey, Ref: podcasts.Ref(episodes["Ranged"].ID), Title: "Ranged"}
 	require.True(t, open.New(registry, nil, nil).CanOpenAt(&item))

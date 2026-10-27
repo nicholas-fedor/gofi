@@ -196,14 +196,14 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 	return m.creds.Open(ctx)
 }
 
-// Register registers the playback source of a source that is no server, such as YouTube, under
-// key, in place of any there.
+// Register registers the player of a source that is no server, such as YouTube, under key, in
+// place of any there.
 //
 // Parameters:
 //   - key: the source's key.
-//   - src: the playback source.
-func (m *Manager) Register(key string, src source.Source) {
-	m.registry.Register(key, src)
+//   - player: the source's player.
+func (m *Manager) Register(key string, player source.Player) {
+	m.registry.Register(key, player)
 }
 
 // Remove deletes a source's credentials and its record, then its songs from the live queue,

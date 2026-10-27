@@ -47,9 +47,9 @@ func TestRegistryTellsFFmpegUsers(t *testing.T) {
 	registry := NewRegistry()
 	early, late := &ffmpegUser{told: nil}, &ffmpegUser{told: nil}
 
-	registry.Register("early", early)
+	registry.Register("early", Player{Open: early})
 	registry.UseFFmpeg(true)
-	registry.Register("late", late)
+	registry.Register("late", Player{Open: late})
 	registry.UseFFmpeg(false)
 
 	assert.Equal(t, []bool{false, true, false}, early.told)

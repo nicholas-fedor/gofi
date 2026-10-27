@@ -14,10 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Sources look up the source registered under a key, as the source registry does.
+// Sources look up the player registered under a key, as the source registry does.
 type Sources interface {
-	// Lookup returns the source registered under key.
-	Lookup(key string) (source.Source, error)
+	// Lookup returns the player registered under key.
+	Lookup(key string) (source.Player, error)
 }
 
 // Recorder keeps what a live stream said about itself as it opened, such as the details of the
@@ -66,16 +66,11 @@ func New(srcs Sources, ff *ffmpeg.Decoder, rec Recorder) *Opener {
 //   - item: the item.
 //
 // Returns:
-//   - bool: whether the source is a [Seeker].
+//   - bool: whether the source's player can seek.
 func (o *Opener) CanOpenAt(item *playback.Item) bool {
-	src, err := o.sources.Lookup(item.Source)
-	if err != nil {
-		return false
-	}
+	player, err := o.sources.Lookup(item.Source)
 
-	_, ok := src.(source.Seeker)
-
-	return ok
+	return err == nil && player.Seek != nil
 }
 
 // Open opens item through its source and decodes it. A live stream, such as an internet radio
@@ -83,12 +78,12 @@ func (o *Opener) CanOpenAt(item *playback.Item) bool {
 // says about itself is recorded before the decoder is returned, so the snapshot that shows it
 // comes after the record, and the decoder carries the stream's feed.
 func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
-	src, err := o.sources.Lookup(item.Source)
+	player, err := o.sources.Lookup(item.Source)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The registry's failure names the unknown source.
 	}
 
-	stream, err := src.Open(ctx, item.Ref)
+	stream, err := player.Open.Open(ctx, item.Ref)
 	if err != nil {
 		return nil, fmt.Errorf("%s source: %w", item.Source, err)
 	}
@@ -116,21 +111,16 @@ func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded
 	return decoded, nil
 }
 
-// Unavailable reports whether item's source found it cannot play, as a [source.Warmer] reports it, so
+// Unavailable reports whether item's source found it cannot play, as its warmer reports it, so
 // the controller passes over it. It sends no request.
 //
 // Parameters:
 //   - item: the item.
 //
 // Returns:
-//   - bool: whether the item's source is a Warmer that knows the item is unavailable.
+//   - bool: whether the item's source has a warmer that knows the item is unavailable.
 func (o *Opener) Unavailable(item *playback.Item) bool {
-	src, err := o.sources.Lookup(item.Source)
-	if err != nil {
-		return false
-	}
+	player, err := o.sources.Lookup(item.Source)
 
-	warmer, ok := src.(source.Warmer)
-
-	return ok && warmer.Unavailable(item.Ref)
+	return err == nil && player.Warm != nil && player.Warm.Unavailable(item.Ref)
 }

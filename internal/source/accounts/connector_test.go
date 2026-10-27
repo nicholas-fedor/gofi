@@ -20,7 +20,7 @@ import (
 )
 
 // recorder collects registered sources by key.
-type recorder map[string]source.Source
+type recorder map[string]source.Player
 
 // errRefused is the failure the refusing opener returns.
 var errRefused = errors.New("refused")
@@ -29,9 +29,9 @@ var errRefused = errors.New("refused")
 //
 // Parameters:
 //   - name: the source key.
-//   - src: the source.
-func (r recorder) Register(name string, src source.Source) {
-	r[name] = src
+//   - player: the source's player.
+func (r recorder) Register(name string, player source.Player) {
+	r[name] = player
 }
 
 // stubOpener returns an opener that hands out a server with its own playback source, and
@@ -50,7 +50,7 @@ func stubOpener(t *testing.T, got *[]string) Opener {
 		*got = append(*got, acct.Name+"="+fields["token"].Reveal())
 
 		server := sourcemocks.NewMockServer(t)
-		server.EXPECT().Source().Return(sourcemocks.NewMockSource(t)).Maybe()
+		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Maybe()
 
 		return server, nil
 	}

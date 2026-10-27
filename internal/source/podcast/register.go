@@ -56,7 +56,9 @@ func Register(
 	pods := podcasts.NewLibrary(db, opts.HTTP)
 	creds := useSecrets(ctx, db, pods, opts, log)
 
-	registrar.Register(source.PodcastKey, NewSource(db, opts.HTTP, pods))
+	episodes := NewSource(db, opts.HTTP, pods)
+
+	registrar.Register(source.PodcastKey, source.Player{Open: episodes, Seek: episodes, Warm: nil})
 
 	sealed, err := pods.Seal(ctx)
 

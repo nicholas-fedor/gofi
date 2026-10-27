@@ -40,5 +40,5 @@ type Server interface {
 	//   - error: the failure to search.
 	Search(ctx context.Context, query string, limit int) (media.Results, error)
 	// Source returns the playback source for the server's songs.
-	Source() Source
+	Source() Seekable
 }

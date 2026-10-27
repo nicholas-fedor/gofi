@@ -26,15 +26,14 @@ type FFmpegUser interface {
 	UseFFmpeg(found bool)
 }
 
-// Registry maps source names to sources. It is safe for
-// concurrent use, so a server the user adds while gofi runs registers beside the controller's
-// opens.
+// Registry holds the player of each source by the source's key. It is safe for concurrent use,
+// so a server the user adds while gofi runs registers beside the controller's opens.
 type Registry struct {
-	// sources holds the sources by name.
-	sources map[string]Source
+	// players holds the players by key.
+	players map[string]Player
 	// ffmpeg reports whether ffmpeg decodes the formats gofi has no native decoder for.
 	ffmpeg bool
-	// mu guards sources and ffmpeg.
+	// mu guards players and ffmpeg.
 	mu sync.RWMutex
 }
 
@@ -49,40 +48,42 @@ var ErrSignIn = errors.New("sign in again")
 
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
-	return &Registry{sources: make(map[string]Source), ffmpeg: false, mu: sync.RWMutex{}}
+	return &Registry{players: make(map[string]Player), ffmpeg: false, mu: sync.RWMutex{}}
 }
 
-// Lookup returns the source registered under name.
+// Lookup returns the player registered under key.
 //
 // Parameters:
-//   - name: the source's key.
+//   - key: the source's key, such as local or navidrome:3.
 //
 // Returns:
-//   - Source: the source.
-//   - error: [ErrUnknownSource] for a name no source is registered under.
-//
-//nolint:ireturn // Sources register as the interface.
-func (r *Registry) Lookup(name string) (Source, error) {
+//   - Player: the player.
+//   - error: [ErrUnknownSource] when nothing is registered under key.
+func (r *Registry) Lookup(key string) (Player, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	src, ok := r.sources[name]
+	player, ok := r.players[key]
 	if !ok {
-		return nil, fmt.Errorf("%w: %q", ErrUnknownSource, name)
+		return Player{}, fmt.Errorf("%w: %q", ErrUnknownSource, key)
 	}
 
-	return src, nil
+	return player, nil
 }
 
-// Register adds src under name, replacing any source with the same name. A source that is an
+// Register adds the player of a source under its key, in place of any there. A source that is an
 // [FFmpegUser] learns whether ffmpeg is installed.
-func (r *Registry) Register(name string, src Source) {
+//
+// Parameters:
+//   - key: the source's key.
+//   - player: the source's player.
+func (r *Registry) Register(key string, player Player) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	r.sources[name] = src
+	r.players[key] = player
 
-	if user, ok := src.(FFmpegUser); ok {
+	if user, ok := player.Open.(FFmpegUser); ok {
 		user.UseFFmpeg(r.ffmpeg)
 	}
 }
@@ -98,8 +99,8 @@ func (r *Registry) UseFFmpeg(found bool) {
 
 	r.ffmpeg = found
 
-	for _, src := range r.sources {
-		if user, ok := src.(FFmpegUser); ok {
+	for _, player := range r.players {
+		if user, ok := player.Open.(FFmpegUser); ok {
 			user.UseFFmpeg(found)
 		}
 	}

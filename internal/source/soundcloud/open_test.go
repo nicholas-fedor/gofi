@@ -40,7 +40,7 @@ const trackLength = 4 * time.Second
 //   - *playback.Item: the item.
 func registered(src *Source, id int) (*source.Registry, *playback.Item) {
 	reg := source.NewRegistry()
-	reg.Register(src.key, src)
+	reg.Register(src.key, source.Player{Open: src, Seek: src})
 
 	return reg, &playback.Item{Source: src.key, Ref: soundcloudtest.TrackURN(id)}
 }

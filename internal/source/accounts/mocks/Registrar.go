@@ -49,8 +49,8 @@ func (_m *MockRegistrar) EXPECT() *MockRegistrar_Expecter {
 }
 
 // Register provides a mock function for the type MockRegistrar
-func (_mock *MockRegistrar) Register(name string, src source.Source) {
-	_mock.Called(name, src)
+func (_mock *MockRegistrar) Register(key string, player source.Player) {
+	_mock.Called(key, player)
 	return
 }
 
@@ -60,21 +60,21 @@ type MockRegistrar_Register_Call struct {
 }
 
 // Register is a helper method to define mock.On call
-//   - name string
-//   - src source.Source
-func (_e *MockRegistrar_Expecter) Register(name any, src any) *MockRegistrar_Register_Call {
-	return &MockRegistrar_Register_Call{Call: _e.mock.On("Register", name, src)}
+//   - key string
+//   - player source.Player
+func (_e *MockRegistrar_Expecter) Register(key any, player any) *MockRegistrar_Register_Call {
+	return &MockRegistrar_Register_Call{Call: _e.mock.On("Register", key, player)}
 }
 
-func (_c *MockRegistrar_Register_Call) Run(run func(name string, src source.Source)) *MockRegistrar_Register_Call {
+func (_c *MockRegistrar_Register_Call) Run(run func(key string, player source.Player)) *MockRegistrar_Register_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 string
 		if args[0] != nil {
 			arg0 = args[0].(string)
 		}
-		var arg1 source.Source
+		var arg1 source.Player
 		if args[1] != nil {
-			arg1 = args[1].(source.Source)
+			arg1 = args[1].(source.Player)
 		}
 		run(
 			arg0,
@@ -89,7 +89,7 @@ func (_c *MockRegistrar_Register_Call) Return() *MockRegistrar_Register_Call {
 	return _c
 }
 
-func (_c *MockRegistrar_Register_Call) RunAndReturn(run func(name string, src source.Source)) *MockRegistrar_Register_Call {
+func (_c *MockRegistrar_Register_Call) RunAndReturn(run func(key string, player source.Player)) *MockRegistrar_Register_Call {
 	_c.Run(run)
 	return _c
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -53,7 +54,7 @@ func Enlist(
 		return Connection{Source: nil, Err: err, Acct: *acct}
 	}
 
-	registrar.Register(acct.Key(), src)
+	registrar.Register(acct.Key(), source.Player{Open: src, Seek: src, Warm: nil})
 
 	return Connection{Source: src, Err: nil, Acct: *acct}
 }

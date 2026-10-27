@@ -279,6 +279,6 @@ func (s *server) Refresh(ctx context.Context) (*MediaServer, error) {
 //
 // Returns:
 //   - sources.Source: the source.
-func (s *server) Source() source.Source { //nolint:ireturn // The sources.Server interface returns it.
+func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
 	return NewSource(s)
 }

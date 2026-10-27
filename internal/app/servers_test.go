@@ -24,7 +24,7 @@ import (
 )
 
 // recorder collects registered sources by key.
-type recorder map[string]source.Source
+type recorder map[string]source.Player
 
 // counter is an HTTP transport that counts the requests it is asked to send, and sends none.
 type counter struct {
@@ -36,9 +36,9 @@ type counter struct {
 //
 // Parameters:
 //   - name: the key.
-//   - src: the source.
-func (r recorder) Register(name string, src source.Source) {
-	r[name] = src
+//   - player: the source's player.
+func (r recorder) Register(name string, player source.Player) {
+	r[name] = player
 }
 
 // RoundTrip counts a request and fails it.

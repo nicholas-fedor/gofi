@@ -245,7 +245,7 @@ func TestHLSStationReconnects(t *testing.T) {
 	src.backoff = backoff{first: 10 * time.Millisecond, limit: 20 * time.Millisecond, giveUp: 5 * time.Second, stall: time.Second, headers: time.Second}
 
 	registry := source.NewRegistry()
-	registry.Register(source.RadioKey, src)
+	registry.Register(source.RadioKey, source.Player{Open: src})
 
 	dec, err := open.New(registry, nil, nil).Open(t.Context(), &playback.Item{Source: source.RadioKey, Ref: server.URL + "/live"})
 	require.NoError(t, err)
@@ -301,7 +301,7 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 
 			registry := source.NewRegistry()
 			registry.UseFFmpeg(ff != nil)
-			registry.Register(source.RadioKey, NewSource(httpx.NewClient()))
+			registry.Register(source.RadioKey, source.Player{Open: NewSource(httpx.NewClient())})
 
 			dec, err := open.New(registry, ff, nil).Open(t.Context(), &playback.Item{Source: source.RadioKey, Ref: server.URL + "/live"})
 			require.NoError(t, err)

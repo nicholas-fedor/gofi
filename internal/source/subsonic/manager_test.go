@@ -20,7 +20,7 @@ import (
 )
 
 // registered collects the playback sources the manager registers, by key.
-type registered map[string]source.Source
+type registered map[string]source.Player
 
 // managedTotal is the album count the token server sends to the manager's logins.
 const managedTotal = 2104
@@ -29,9 +29,9 @@ const managedTotal = 2104
 //
 // Parameters:
 //   - name: the key.
-//   - src: the source.
-func (r registered) Register(name string, src source.Source) {
-	r[name] = src
+//   - player: the source's player.
+func (r registered) Register(name string, player source.Player) {
+	r[name] = player
 }
 
 // openManager returns a manager of the Subsonic servers over a fresh database whose secrets store

@@ -21,15 +21,15 @@ import (
 )
 
 // managed collects the playback sources the manager registers, by key.
-type managed map[string]source.Source
+type managed map[string]source.Player
 
 // Register records a source.
 //
 // Parameters:
 //   - name: the key.
-//   - src: the source.
-func (r managed) Register(name string, src source.Source) {
-	r[name] = src
+//   - player: the source's player.
+func (r managed) Register(name string, player source.Player) {
+	r[name] = player
 }
 
 // openManager returns a manager of the Plex servers over a fresh database whose secrets store

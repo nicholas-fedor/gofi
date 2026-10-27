@@ -49,8 +49,8 @@ func TestOpenerOpen(t *testing.T) {
 	t.Parallel()
 
 	reg := source.NewRegistry()
-	reg.Register(source.LocalKey, &local.Source{})
-	reg.Register("remote", failingSource{})
+	reg.Register(source.LocalKey, source.Player{Open: &local.Source{}})
+	reg.Register("remote", source.Player{Open: failingSource{}})
 
 	t.Run("decodes a local file", func(t *testing.T) {
 		t.Parallel()
@@ -111,7 +111,7 @@ func TestOpenerRegisterWhileOpening(t *testing.T) {
 	}()
 
 	for range 100 {
-		reg.Register("remote", failingSource{})
+		reg.Register("remote", source.Player{Open: failingSource{}})
 	}
 
 	<-done
@@ -128,7 +128,7 @@ func TestOpenerOpenFFmpeg(t *testing.T) {
 	item := local.Item(fixture(t, "aac-44k.m4a"))
 
 	registry := source.NewRegistry()
-	registry.Register(source.LocalKey, &local.Source{})
+	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}})
 
 	_, err := open.New(registry, nil, nil).Open(t.Context(), &item)
 	require.ErrorIs(t, err, decode.ErrNeedsFFmpeg)
