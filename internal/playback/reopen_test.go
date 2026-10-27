@@ -152,8 +152,12 @@ func TestSeekReopensRemote(t *testing.T) {
 	st = h.play(t, 100)
 	assert.Equal(t, 2110*time.Millisecond, st.Position)
 
-	opened, closed := h.opener.counts()
-	assert.Equal(t, opened-2, closed, "the replaced track is closed, the reopened and next ones play on")
+	// The replaced track closes on a worker, off the controller goroutine.
+	require.Eventually(t, func() bool {
+		opened, closed := h.opener.counts()
+
+		return opened-2 == closed
+	}, eventually, time.Millisecond, "the replaced track is closed, the reopened and next ones play on")
 }
 
 // TestRapidSeeksCancel covers seeks that come faster than the server answers, as a held key
