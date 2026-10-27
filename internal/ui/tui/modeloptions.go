@@ -24,13 +24,6 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// subsonicServers adds the Subsonic servers the add flows ask for, signs in to them again, and
-// edits them for the Sources view's Edit dialog.
-type subsonicServers interface {
-	subsonicdialog.Adder
-	subsonicdialog.Editor
-}
-
 // jellyfinServers adds the Jellyfin servers the flows ask for, signs in to them again, and edits
 // them for the Sources view's Edit dialog.
 type jellyfinServers interface {
@@ -69,9 +62,12 @@ type modelOptions struct {
 	Radio RadioOptions
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
 	Admin sourcesview.Admin
-	// Subsonic adds, signs in to again and edits the Subsonic servers the dialogs ask for. A
-	// model without it opens no add flow and edits no Subsonic server.
-	Subsonic subsonicServers
+	// SignIn signs in to the sources the add and sign-in dialogs ask for, adds them and signs in
+	// to them again. A model without it opens no add flow and signs in to no source again.
+	SignIn subsonicdialog.Adder
+	// Subsonic edits the Subsonic servers the Edit dialog asks for. A model without it edits no
+	// Subsonic server.
+	Subsonic subsonicdialog.Editor
 	// Jellyfin adds, signs in to again and edits the Jellyfin servers the flows ask for, or is
 	// nil.
 	Jellyfin jellyfinServers

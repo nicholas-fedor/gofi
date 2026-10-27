@@ -17,8 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -113,65 +111,4 @@ func TestLogIn(t *testing.T) {
 
 	_, err = LogIn(ctx, "music.example", passwordAuth(t, tokenPassword), httpx.NewClient())
 	require.ErrorIs(t, err, ErrBadURL)
-}
-
-// TestAdd covers adding a server, which keeps only the salted token and its salt in the
-// secrets store and records the software the server names, and the adds that store nothing: a
-// bad name, a refused password, and a name already taken.
-func TestAdd(t *testing.T) {
-	t.Parallel()
-
-	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
-	server := tokenServer(t, "12")
-
-	added, login, err := Add(ctx, db, creds, "Navidrome", server.URL, passwordAuth(t, tokenPassword),
-		httpx.NewClient())
-	require.NoError(t, err)
-	assert.Equal(t, 12, login.Albums)
-	assert.Equal(t, "navidrome", added.Server)
-	assert.Equal(t, tokenUser, added.User)
-	assert.Equal(t, []string{"salt", "token"}, added.Fields)
-
-	for item, value := range creds.Items() {
-		assert.NotEqual(t, tokenPassword, value.Reveal(), "the password is not stored, %s", item)
-	}
-
-	_, _, err = Add(ctx, db, creds, "local", server.URL, passwordAuth(t, tokenPassword), httpx.NewClient())
-	require.ErrorIs(t, err, accounts.ErrReservedName)
-
-	_, _, err = Add(ctx, db, creds, "Other", server.URL, passwordAuth(t, "wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadCredentials)
-
-	_, _, err = Add(ctx, db, creds, "Navidrome", server.URL, passwordAuth(t, tokenPassword), httpx.NewClient())
-	require.ErrorIs(t, err, accounts.ErrExists)
-
-	all, err := accounts.List(ctx, db)
-	require.NoError(t, err)
-	assert.Len(t, all, 1, "only the first add stored an account")
-	assert.Len(t, creds.Items(), 2, "only the first add stored credentials")
-}
-
-// TestRelink covers signing in to a Subsonic source again, which keeps its ID and
-// stores the new salted token, and a refused password, which changes nothing.
-func TestRelink(t *testing.T) {
-	t.Parallel()
-
-	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
-	server := tokenServer(t, "")
-
-	added, _, err := Add(ctx, db, creds, "Navidrome", server.URL, passwordAuth(t, tokenPassword),
-		httpx.NewClient())
-	require.NoError(t, err)
-
-	before := creds.Items()
-
-	_, err = Relink(ctx, db, creds, &added, server.URL, passwordAuth(t, "wrong"), httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadCredentials)
-	assert.Equal(t, before, creds.Items(), "a refused login stores nothing")
-
-	relinked, err := Relink(ctx, db, creds, &added, server.URL, passwordAuth(t, tokenPassword),
-		httpx.NewClient())
-	require.NoError(t, err)
-	assert.Equal(t, added.ID, relinked.ID)
-	assert.NotEqual(t, before, creds.Items(), "a new salt and token are stored")
 }

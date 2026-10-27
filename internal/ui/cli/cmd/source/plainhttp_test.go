@@ -107,7 +107,7 @@ func TestAddWarnsAboutPlainHTTP(t *testing.T) {
 	opts.HTTP = rerouted(t, navidrome(t).URL)
 	require.NoError(t, addSubsonic(ctx, &out, sess, "home", "http://music.example.com:4533",
 		subsonicLogin{User: "nick", APIKey: false}, opts))
-	assert.Equal(t, plainWarning+"Added home (navidrome 0.53.3).\n", out.String())
+	assert.Equal(t, plainWarning+"Added home (Navidrome 0.53.3).\n", out.String())
 
 	out.Reset()
 

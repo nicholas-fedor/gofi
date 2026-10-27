@@ -32,8 +32,6 @@ const (
 	fieldSalt = "salt"
 	// fieldToken holds the salted token.
 	fieldToken = "token"
-	// fieldAPIKey holds an API key.
-	fieldAPIKey = "apikey"
 )
 
 // saltBytes is the size of a new salt before hex encoding.
@@ -92,7 +90,7 @@ func APIKeyAuth(key secrets.Secret) Auth {
 //   - Auth: the credentials.
 //   - error: [ErrNoCredentials] when the fields hold neither an API key nor a token and salt.
 func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error) {
-	if key, ok := fields[fieldAPIKey]; ok && !key.Empty() {
+	if key, ok := fields[FieldAPIKey]; ok && !key.Empty() {
 		return APIKeyAuth(key), nil
 	}
 
@@ -110,7 +108,7 @@ func AuthFromFields(user string, fields map[string]secrets.Secret) (Auth, error)
 //   - map[string]secrets.Secret: the API key, or the salt and token.
 func (a *Auth) Fields() map[string]secrets.Secret {
 	if !a.APIKey.Empty() {
-		return map[string]secrets.Secret{fieldAPIKey: a.APIKey}
+		return map[string]secrets.Secret{FieldAPIKey: a.APIKey}
 	}
 
 	return map[string]secrets.Secret{fieldSalt: a.Salt, fieldToken: a.Token}

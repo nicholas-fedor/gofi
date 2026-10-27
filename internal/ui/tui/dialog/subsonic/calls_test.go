@@ -12,10 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -92,10 +93,10 @@ func TestDialogSignIn(t *testing.T) {
 	cmd, _ := d.Key(keymap.Enter, "")
 	require.NotNil(t, cmd)
 
-	added, ok := cmd().(signin.ServerAddedMsg)
+	added, ok := cmd().(signindialog.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, added.Relinked)
-	assert.Equal(t, signin.NoCount, added.Albums)
+	assert.Equal(t, signindialog.NoCount, added.Albums)
 	assert.Equal(t, designtest.ServerKey, adder.Forms[0].User, "the sign-in names the server")
 }
 
@@ -139,7 +140,7 @@ func TestDialogFailures(t *testing.T) {
 	assert.False(t, d.adding)
 	assert.Equal(t, form.Status{Text: "No secrets store to keep the credentials in", Tone: form.ToneFailed}, d.status)
 
-	_, closed, ok = d.Land(signin.ServerAddedMsg{Err: nil, Conn: accounts.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
+	_, closed, ok = d.Land(signindialog.ServerAddedMsg{Err: nil, Conn: accounts.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
 	assert.True(t, ok)
 	assert.False(t, closed, "an add the dialog no longer waits for closes nothing")
 }
@@ -195,7 +196,7 @@ func TestEditTest(t *testing.T) {
 	d := editDialog(t, editor)
 
 	editor.EXPECT().TestSubsonicEdit(mock.Anything, designtest.ServerKey, mock.Anything).
-		Return(subsonic.Login{Software: subsonic.Software{Type: "navidrome", Version: "0.58"}, Albums: 1}, nil).Once()
+		Return(signin.Result{Summary: "Navidrome 0.58", Albums: 1}, nil).Once()
 
 	d.focus.At = editTestControl
 	cmd, _ := d.press()
@@ -204,7 +205,7 @@ func TestEditTest(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Connected · Navidrome 0.58 · 1 album", Tone: form.ToneDone}, d.status)
 
 	editor.EXPECT().TestSubsonicEdit(mock.Anything, designtest.ServerKey, mock.Anything).
-		Return(subsonic.Login{}, subsonic.ErrBadCredentials).Once()
+		Return(signin.Result{}, subsonic.ErrBadCredentials).Once()
 
 	stale := d.test()
 	assert.False(t, designtest.Landed(t, d, d.test()))

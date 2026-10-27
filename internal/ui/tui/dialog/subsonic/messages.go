@@ -4,7 +4,7 @@
 package subsonic
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -14,8 +14,8 @@ type testedMsg struct {
 	err error
 	// owner is the dialog that asked, which alone takes the outcome.
 	owner any
-	// login is what the server reported.
-	login subsonic.Login
+	// found is what the login found.
+	found signin.Result
 	// gen is the call's number.
 	gen uint64
 }

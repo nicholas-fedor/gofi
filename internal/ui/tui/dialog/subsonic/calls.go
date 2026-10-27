@@ -10,13 +10,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// credentials is what the dialog's fields hold, taken for one call.
+// credentials is what the dialog's fields hold, taken for one call, as a password sign-in takes
+// them.
 type credentials struct {
 	// password is the account's password.
 	password secrets.Secret
@@ -26,11 +29,22 @@ type credentials struct {
 	user string
 }
 
+// inputs returns the fields as a password sign-in takes them.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func (c credentials) inputs() *signin.Inputs {
+	return &signin.Inputs{
+		Text:    map[string]string{signin.FieldURL: c.url, signin.FieldUser: c.user},
+		Secrets: map[string]secrets.Secret{signin.FieldPassword: c.password},
+	}
+}
+
 // add starts adding the server, unless an add is in flight or a field is empty. The password
 // leaves its field for the call, and the field is wiped.
 //
 // Returns:
-//   - tea.Cmd: the add, which delivers a [signin.ServerAddedMsg], or nil.
+//   - tea.Cmd: the add, which delivers a [signindialog.ServerAddedMsg], or nil.
 func (d *Dialog) add() tea.Cmd {
 	filled, ok := d.login()
 	if !ok || d.adding {
@@ -46,16 +60,18 @@ func (d *Dialog) add() tea.Cmd {
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		if relink != "" {
-			conn, err := adder.RelinkSubsonic(ctx, relink, filled.url, filled.user, filled.password)
+			conn, err := adder.SignInAgain(ctx, relink, subsonic.MethodPassword, filled.inputs())
 
-			return signin.ServerAddedMsg{
-				Err: err, Conn: conn, Owner: d, Albums: signin.NoCount, Gen: gen, Relinked: true,
+			return signindialog.ServerAddedMsg{
+				Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 			}
 		}
 
-		conn, found, err := adder.AddSubsonic(ctx, filled.url, filled.user, filled.password)
+		conn, found, err := adder.Add(ctx, accounts.KindSubsonic, subsonic.MethodPassword, filled.inputs())
 
-		return signin.ServerAddedMsg{Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false}
+		return signindialog.ServerAddedMsg{
+			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
+		}
 	})
 }
 
@@ -96,9 +112,9 @@ func (d *Dialog) test() tea.Cmd {
 	adder, gen := d.deps.Adder, d.gen
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		found, err := adder.TestSubsonic(ctx, filled.url, filled.user, filled.password)
+		found, err := adder.Test(ctx, accounts.KindSubsonic, subsonic.MethodPassword, filled.inputs())
 
-		return testedMsg{err: err, owner: d, login: found, gen: gen}
+		return testedMsg{err: err, owner: d, found: found, gen: gen}
 	})
 }
 
@@ -128,7 +144,7 @@ func (d *EditDialog) edit() (string, subsonic.Edit, bool) {
 // The password leaves its field for the call, and the field is wiped.
 //
 // Returns:
-//   - tea.Cmd: the save, which delivers a [signin.SourceEditedMsg], or nil.
+//   - tea.Cmd: the save, which delivers a [signindialog.SourceEditedMsg], or nil.
 func (d *EditDialog) save() tea.Cmd {
 	name, edit, ok := d.edit()
 	if !ok || d.saving {
@@ -145,7 +161,7 @@ func (d *EditDialog) save() tea.Cmd {
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		conn, err := editor.EditSubsonic(ctx, key, name, &edit)
 
-		return signin.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
+		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 	})
 }
 
@@ -167,8 +183,8 @@ func (d *EditDialog) test() tea.Cmd {
 	editor, gen, key := d.deps.Editor, d.gen, d.source
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		login, err := editor.TestSubsonicEdit(ctx, key, &edit)
+		found, err := editor.TestSubsonicEdit(ctx, key, &edit)
 
-		return testedMsg{err: err, owner: d, login: login, gen: gen}
+		return testedMsg{err: err, owner: d, found: found, gen: gen}
 	})
 }

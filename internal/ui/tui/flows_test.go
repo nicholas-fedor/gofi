@@ -69,7 +69,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 
 	rig.model = newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.New(rig.log),
-		Admin: rig.admin, Subsonic: rig.adder, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
+		Admin: rig.admin, SignIn: rig.adder, Subsonic: rig.adder, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
 		Radio: RadioOptions{Stations: rig.stations, Listing: nil, Directory: nil, Picks: nil},
 	})
 

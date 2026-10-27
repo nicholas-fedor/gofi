@@ -31,3 +31,11 @@ func servers(ff *ffmpeg.Decoder) accounts.Connector {
 		accounts.KindPlex:     plex.Open,
 	})
 }
+
+// kinds returns the kind of each source the manager signs in to.
+//
+// Returns:
+//   - map[string]accounts.Kind: the kinds, by kind.
+func kinds() map[string]accounts.Kind {
+	return map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}}
+}

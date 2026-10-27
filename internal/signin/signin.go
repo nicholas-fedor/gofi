@@ -1,0 +1,175 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package signin
+
+import (
+	"context"
+	"errors"
+
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+)
+
+// Inputs are what the user gave for one sign-in method, by field name.
+type Inputs struct {
+	// Text holds the fields shown as typed, such as the server's address.
+	Text map[string]string
+	// Secrets holds the fields kept from view, such as a password, which reach no log, no error
+	// and no store but the secrets store.
+	Secrets map[string]secrets.Secret
+}
+
+// Flow is one sign-in under way. The caller takes its steps with Next until [Done], and closes it
+// once it is done with it, whether it finished or not.
+type Flow interface {
+	// Next takes the flow's next step. It may wait on the service, such as a login request.
+	Next(ctx context.Context) (Step, error)
+	// Close ends the flow and drops what it holds, such as a code the service gave.
+	Close() error
+}
+
+// Step is one step of a [Flow], such as [Done].
+type Step interface {
+	// step marks the step types.
+	step()
+}
+
+// Done is the last step of a flow, with its result.
+type Done struct {
+	// Result is what the sign-in found.
+	Result Result
+}
+
+// Result is what a sign-in found: the account to store, with its credentials, and what to show
+// of it. The credentials are the ones the service hands out for later calls, such as a salted
+// token, never a password the user typed.
+type Result struct {
+	// Secrets are the credentials to keep in the secrets store, by field name.
+	Secrets map[string]secrets.Secret
+	// Extra are the account's details that are no credentials, such as a user ID, by name.
+	Extra map[string]string
+	// Name is a name for the account the user did not name, such as the server's software.
+	Name string
+	// URL is the address the account reaches its service at.
+	URL string
+	// User is the account's user on the service, or "".
+	User string
+	// Software is the software the service runs, such as navidrome, or "".
+	Software string
+	// Summary says what signed in, for the user, such as Navidrome 0.58.
+	Summary string
+	// Albums is how many albums the source holds, or [UnknownCount] when it does not say.
+	Albums int
+}
+
+// once is a flow of one step, which signs in when it is taken.
+type once struct {
+	// signIn signs in.
+	signIn func(ctx context.Context) (Result, error)
+	// taken reports whether the step was taken.
+	taken bool
+}
+
+// UnknownCount is a count a service does not give.
+const UnknownCount = -1
+
+// The names of the fields most sign-in methods take.
+const (
+	// FieldURL is the address of the service, as typed.
+	FieldURL = "url"
+	// FieldUser is the user on the service, as typed.
+	FieldUser = "user"
+	// FieldPassword is the user's password, a secret.
+	FieldPassword = "password"
+)
+
+var (
+	// ErrFlowDone is returned by Next once a flow has handed out its last step.
+	ErrFlowDone = errors.New("the sign-in is done")
+	// ErrNeedsUser is returned by [Finish] for a flow that waits on the user, such as one that
+	// shows a code to enter on another device.
+	ErrNeedsUser = errors.New("the sign-in needs the user")
+	// ErrUnknownMethod is returned for a sign-in method a kind does not offer.
+	ErrUnknownMethod = errors.New("unknown sign-in method")
+)
+
+// The step types.
+var _ Step = Done{Result: Result{}}
+
+// The flow of one step.
+var _ Flow = (*once)(nil)
+
+// Once returns a flow of one step, for a service that signs in in one request, such as a login
+// with a password: the flow's only step is [Done] with what signIn found.
+//
+// Parameters:
+//   - signIn: signs in, when the step is taken.
+//
+// Returns:
+//   - Flow: the flow.
+//
+//nolint:ireturn,iface // A kind's Begin hands out the Flow contract, not the one-step type behind it.
+func Once(signIn func(ctx context.Context) (Result, error)) Flow {
+	return &once{signIn: signIn, taken: false}
+}
+
+// Finish takes the steps of a flow that asks nothing of the user until it is done, and closes it.
+//
+// Parameters:
+//   - ctx: bounds the steps.
+//   - flow: the flow.
+//
+// Returns:
+//   - Result: what the sign-in found.
+//   - error: a step's failure, or [ErrNeedsUser] for a step the user must take part in.
+func Finish(ctx context.Context, flow Flow) (Result, error) {
+	defer func() { _ = flow.Close() }()
+
+	step, err := flow.Next(ctx)
+	if err != nil {
+		return Result{}, err //nolint:wrapcheck // The flow's failure says what failed.
+	}
+
+	done, ok := step.(Done)
+	if !ok {
+		return Result{}, ErrNeedsUser
+	}
+
+	return done.Result, nil
+}
+
+// step marks Done as a step.
+func (Done) step() {}
+
+// Close does nothing, since the flow holds nothing.
+//
+// Returns:
+//   - error: nil.
+func (*once) Close() error {
+	return nil
+}
+
+// Next signs in, once.
+//
+// Parameters:
+//   - ctx: bounds the sign-in.
+//
+// Returns:
+//   - Step: [Done] with what the sign-in found.
+//   - error: the sign-in's failure, or [ErrFlowDone] once the step was taken.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (o *once) Next(ctx context.Context) (Step, error) {
+	if o.taken {
+		return nil, ErrFlowDone
+	}
+
+	o.taken = true
+
+	result, err := o.signIn(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return Done{Result: result}, nil
+}

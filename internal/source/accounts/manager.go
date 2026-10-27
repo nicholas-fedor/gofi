@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -46,6 +47,8 @@ type Manager struct {
 	cfg *settings.Settings
 	// connector builds the servers added or edited.
 	connector Connector
+	// kinds sign in to the sources of each kind, by kind.
+	kinds map[string]Kind
 }
 
 // ManagerOptions is what [NewManager] builds the manager from.
@@ -64,6 +67,8 @@ type ManagerOptions struct {
 	Settings *settings.Settings
 	// Connector builds the servers added or edited.
 	Connector Connector
+	// Kinds sign in to the sources of each kind, by kind, such as [KindSubsonic].
+	Kinds map[string]Kind
 }
 
 // nameSuffixStart is the number the second source of a name ends in.
@@ -76,14 +81,14 @@ var _ QueueEditor = (*playback.Controller)(nil)
 //
 // Parameters:
 //   - opts: the registry, the live queue, the secrets store, the HTTP client, the store, the
-//     settings and the connector.
+//     settings, the connector and the kinds.
 //
 // Returns:
 //   - *Manager: the manager.
 func NewManager(opts *ManagerOptions) *Manager {
 	return &Manager{
 		registry: opts.Registry, queue: opts.Queue, creds: opts.Creds, http: opts.HTTP,
-		db: opts.DB, cfg: opts.Settings, connector: opts.Connector,
+		db: opts.DB, cfg: opts.Settings, connector: opts.Connector, kinds: maps.Clone(opts.Kinds),
 	}
 }
 

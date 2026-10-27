@@ -5,7 +5,7 @@ package subsonic
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -27,22 +27,22 @@ func (d *EditDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 	shown := []form.Field{
 		{Tag: dialog.ControlZone{Index: editNameControl}, Input: &d.name, Label: form.NameCopy, Focused: at == 0},
 		{
-			Tag: dialog.ControlZone{Index: editURLControl}, Input: &d.url, Label: signin.ServerURLCopy,
+			Tag: dialog.ControlZone{Index: editURLControl}, Input: &d.url, Label: signindialog.ServerURLCopy,
 			Focused: at == editURLControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: editUserControl}, Input: &d.user, Label: signin.UsernameCopy,
+			Tag: dialog.ControlZone{Index: editUserControl}, Input: &d.user, Label: signindialog.UsernameCopy,
 			Focused: at == editUserControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: editPasswordControl}, Input: &d.password, Label: signin.PasswordCopy,
+			Tag: dialog.ControlZone{Index: editPasswordControl}, Input: &d.password, Label: signindialog.PasswordCopy,
 			Focused: at == editPasswordControl,
 		},
 	}
 
 	form.Draw(cv, &box, shown, &d.status,
 		[]form.Button{{
-			Tag: dialog.ControlZone{Index: editTestControl}, Label: signin.TestCopy, Kind: form.ButtonSecondary,
+			Tag: dialog.ControlZone{Index: editTestControl}, Label: signindialog.TestCopy, Kind: form.ButtonSecondary,
 			Focused: at == editTestControl,
 		}},
 		[]form.Button{

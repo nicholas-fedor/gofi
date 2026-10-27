@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
@@ -16,15 +17,15 @@ import (
 // memory, as the Add Navidrome / Subsonic board's server answers. It keeps the passwords it is given so the
 // tests can check where they went.
 type Subsonic struct {
-	// TestErr fails TestSubsonic when set.
+	// TestErr fails Test and TestSubsonicEdit when set.
 	TestErr error
-	// AddErr fails AddSubsonic, RelinkSubsonic and EditSubsonic when set.
+	// AddErr fails Add, SignInAgain and EditSubsonic when set.
 	AddErr error
 	// Forms records each form asked about, in order.
 	Forms []SubsonicForm
-	// Login is what TestSubsonic, TestSubsonicEdit and AddSubsonic return.
-	Login subsonic.Login
-	// Conn is what AddSubsonic, RelinkSubsonic and EditSubsonic return.
+	// Found is what Test, TestSubsonicEdit and Add return.
+	Found signin.Result
+	// Conn is what Add, SignInAgain and EditSubsonic return.
 	Conn accounts.Connection
 	// mu guards Forms.
 	mu sync.Mutex
@@ -56,31 +57,27 @@ func NewSubsonic() *Subsonic {
 
 	return &Subsonic{
 		TestErr: nil, AddErr: nil, Conn: conn,
-		Login: subsonic.Login{
-			Software: subsonic.Software{Type: "navidrome", Version: "0.58", API: "1.16.1", OpenSubsonic: true},
-			Albums:   boardAlbums,
+		Found: signin.Result{
+			Secrets: nil, Extra: nil, Name: "Navidrome", URL: "", User: "", Software: "navidrome",
+			Summary: "Navidrome 0.58", Albums: boardAlbums,
 		},
 		Forms: nil, mu: sync.Mutex{},
 	}
 }
 
-// AddSubsonic records the form and returns Conn and Login, or AddErr.
+// Add records the form and returns Conn and Found, or AddErr.
 //
 // Parameters:
-//   - rawURL: the server address.
-//   - user: the account name.
-//   - password: the password.
+//   - in: the form.
 //
 // Returns:
 //   - accounts.Connection: Conn.
-//   - subsonic.Login: Login.
+//   - signin.Result: Found.
 //   - error: AddErr.
-func (f *Subsonic) AddSubsonic(
-	_ context.Context, rawURL, user string, password secrets.Secret,
-) (accounts.Connection, subsonic.Login, error) {
-	f.record(rawURL, user, password)
+func (f *Subsonic) Add(_ context.Context, _, _ string, in *signin.Inputs) (accounts.Connection, signin.Result, error) {
+	f.record(in.Text[signin.FieldURL], in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword])
 
-	return f.Conn, f.Login, f.AddErr
+	return f.Conn, f.Found, f.AddErr
 }
 
 // EditSubsonic records the edit's form, with the key as its user, and returns Conn, or AddErr.
@@ -98,43 +95,36 @@ func (f *Subsonic) EditSubsonic(_ context.Context, key, _ string, edit *subsonic
 	return f.Conn, f.AddErr
 }
 
-// RelinkSubsonic records the form, with the key as its user, and returns Conn, or AddErr.
+// SignInAgain records the form, with the key as its user, and returns Conn, or AddErr.
 //
 // Parameters:
 //   - key: the server's key.
-//   - rawURL: the server address.
-//   - password: the password.
+//   - in: the form.
 //
 // Returns:
 //   - accounts.Connection: Conn.
 //   - error: AddErr.
-func (f *Subsonic) RelinkSubsonic(
-	_ context.Context, key, rawURL, _ string, password secrets.Secret,
-) (accounts.Connection, error) {
-	f.record(rawURL, key, password)
+func (f *Subsonic) SignInAgain(_ context.Context, key, _ string, in *signin.Inputs) (accounts.Connection, error) {
+	f.record(in.Text[signin.FieldURL], key, in.Secrets[signin.FieldPassword])
 
 	return f.Conn, f.AddErr
 }
 
-// TestSubsonic records the form and returns Login, or TestErr.
+// Test records the form and returns Found, or TestErr.
 //
 // Parameters:
-//   - rawURL: the server address.
-//   - user: the account name.
-//   - password: the password.
+//   - in: the form.
 //
 // Returns:
-//   - subsonic.Login: Login.
+//   - signin.Result: Found.
 //   - error: TestErr.
-func (f *Subsonic) TestSubsonic(
-	_ context.Context, rawURL, user string, password secrets.Secret,
-) (subsonic.Login, error) {
-	f.record(rawURL, user, password)
+func (f *Subsonic) Test(_ context.Context, _, _ string, in *signin.Inputs) (signin.Result, error) {
+	f.record(in.Text[signin.FieldURL], in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword])
 
-	return f.Login, f.TestErr
+	return f.Found, f.TestErr
 }
 
-// TestSubsonicEdit records the edit's form, with the key as its user, and returns Login, or
+// TestSubsonicEdit records the edit's form, with the key as its user, and returns Found, or
 // TestErr.
 //
 // Parameters:
@@ -142,12 +132,12 @@ func (f *Subsonic) TestSubsonic(
 //   - edit: the address, the user and the password after the edit.
 //
 // Returns:
-//   - subsonic.Login: Login.
+//   - signin.Result: Found.
 //   - error: TestErr.
-func (f *Subsonic) TestSubsonicEdit(_ context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error) {
+func (f *Subsonic) TestSubsonicEdit(_ context.Context, key string, edit *subsonic.Edit) (signin.Result, error) {
 	f.record(edit.URL, key, edit.Password)
 
-	return f.Login, f.TestErr
+	return f.Found, f.TestErr
 }
 
 // record keeps a form.

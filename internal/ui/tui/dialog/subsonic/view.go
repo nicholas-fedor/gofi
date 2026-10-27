@@ -4,10 +4,10 @@
 package subsonic
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -33,20 +33,20 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	form.Draw(cv, &box, []form.Field{
 		{
-			Tag: dialog.ControlZone{Index: URLControl}, Input: &d.url, Label: signin.ServerURLCopy,
+			Tag: dialog.ControlZone{Index: URLControl}, Input: &d.url, Label: signindialog.ServerURLCopy,
 			Focused: at == URLControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: UserControl}, Input: &d.user, Label: signin.UsernameCopy,
+			Tag: dialog.ControlZone{Index: UserControl}, Input: &d.user, Label: signindialog.UsernameCopy,
 			Focused: at == UserControl,
 		},
 		{
-			Tag: dialog.ControlZone{Index: PasswordControl}, Input: &d.password, Label: signin.PasswordCopy,
+			Tag: dialog.ControlZone{Index: PasswordControl}, Input: &d.password, Label: signindialog.PasswordCopy,
 			Focused: at == PasswordControl,
 		},
 	}, &d.status,
 		[]form.Button{{
-			Tag: dialog.ControlZone{Index: TestControl}, Label: signin.TestCopy, Kind: form.ButtonSecondary,
+			Tag: dialog.ControlZone{Index: TestControl}, Label: signindialog.TestCopy, Kind: form.ButtonSecondary,
 			Focused: at == TestControl,
 		}},
 		[]form.Button{
@@ -79,47 +79,25 @@ func (d *Dialog) Gaps() []int {
 //
 // Parameters:
 //   - err: the test's failure, or nil.
-//   - login: what the server reported.
+//   - found: what the login found.
 //
 // Returns:
 //   - form.Status: the status line.
-func loginStatus(err error, login *subsonic.Login) form.Status {
+func loginStatus(err error, found *signin.Result) form.Status {
 	if err != nil {
 		return status.Failed(err)
 	}
 
-	text := loggedInCopy + style.Separator + softwareLabel(&login.Software)
+	text := loggedInCopy + style.Separator + found.Summary
 
 	switch {
-	case login.Albums == 1:
-		text += style.Separator + format.Thousands(login.Albums) + albumCopy
-	case login.Albums >= 0:
-		text += style.Separator + format.Thousands(login.Albums) + albumsCopy
+	case found.Albums == 1:
+		text += style.Separator + format.Thousands(found.Albums) + albumCopy
+	case found.Albums >= 0:
+		text += style.Separator + format.Thousands(found.Albums) + albumsCopy
 	default:
 		// The server does not count its albums.
 	}
 
 	return form.Status{Text: text, Tone: form.ToneDone}
-}
-
-// softwareLabel names a Subsonic server's software and version for the status line, such as
-// Navidrome 0.58.
-//
-// Parameters:
-//   - server: what the server reported.
-//
-// Returns:
-//   - string: the label, or "Subsonic API" and its version when the server does not name its
-//     software.
-func softwareLabel(server *subsonic.Software) string {
-	if server.Type == "" {
-		return subsonicAPICopy + server.API
-	}
-
-	label := format.Capitalized(server.Type)
-	if server.Version != "" {
-		label += " " + server.Version
-	}
-
-	return label
 }

@@ -71,7 +71,17 @@ func Update(
 			return accounts.Account{}, fmt.Errorf("log in: %w", authErr)
 		}
 
-		return Relink(ctx, db, creds, acct, rawURL, auth, client)
+		_, err = LogIn(ctx, rawURL, auth, client)
+		if err != nil {
+			return accounts.Account{}, err
+		}
+
+		again := *acct
+
+		again.URL, again.User = rawURL, auth.User
+
+		//nolint:wrapcheck // accounts errors say what failed.
+		return accounts.Relink(ctx, db, creds, &again, auth.Fields())
 	}
 
 	if rawURL == acct.URL && edit.User == acct.User {

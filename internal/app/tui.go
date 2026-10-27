@@ -49,8 +49,9 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 			Terminals: terminal.NewFinder(terminal.SystemDirs()), Platform: platform.Here(),
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
-		Subsonic: subsonic.NewManager(keep.accounts), Jellyfin: jellyfin.NewManager(keep.accounts),
-		Plex: plex.NewManager(keep.accounts, cmp.Or(over.PlexTV, plex.DefaultTV)),
+		SignIn: keep.accounts, Subsonic: subsonic.NewManager(keep.accounts),
+		Jellyfin: jellyfin.NewManager(keep.accounts),
+		Plex:     plex.NewManager(keep.accounts, cmp.Or(over.PlexTV, plex.DefaultTV)),
 		YouTube: youtube.NewManager(keep.accounts, &youtube.ManagerOptions{
 			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.links, Poll: 0,
 			Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},

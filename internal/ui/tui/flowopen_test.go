@@ -89,7 +89,7 @@ func TestOpenFlowsWithout(t *testing.T) {
 	t.Parallel()
 
 	rig, _, _ := signInRig(t)
-	rig.model.opts.Jellyfin, rig.model.opts.Plex, rig.model.opts.Subsonic = nil, nil, nil
+	rig.model.opts.Jellyfin, rig.model.opts.Plex, rig.model.opts.SignIn = nil, nil, nil
 
 	for _, key := range []string{designtest.PlexKey, designtest.JellyfinKey, designtest.ServerKey} {
 		assert.Nil(t, rig.model.openSignIn(key))

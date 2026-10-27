@@ -6,7 +6,7 @@ package subsonic
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -75,9 +75,9 @@ const editFields = 4
 //
 // Returns:
 //   - *EditDialog: the dialog.
-func NewEdit(deps Deps, src *signin.Source) *EditDialog {
+func NewEdit(deps Deps, src *signindialog.Source) *EditDialog {
 	return &EditDialog{
-		deps: deps, source: src.Key, title: signin.EditTitleCopy + src.Name,
+		deps: deps, source: src.Key, title: signindialog.EditTitleCopy + src.Name,
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(src.Name),
 		url: form.NewInput(src.URL), user: form.NewInput(src.User), password: form.NewMaskedInput(),
 		focus: form.Focus{At: editNameControl, Count: editControls}, gen: 0, saving: false,
@@ -104,10 +104,10 @@ func (d *EditDialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 	switch msg := msg.(type) {
 	case testedMsg:
-		d.status = loginStatus(msg.err, &msg.login)
+		d.status = loginStatus(msg.err, &msg.found)
 
 		return nil, false, true
-	case signin.SourceEditedMsg:
+	case signindialog.SourceEditedMsg:
 		d.saving = false
 
 		if msg.Err == nil {

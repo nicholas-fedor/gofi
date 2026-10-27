@@ -10,9 +10,8 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -52,53 +51,53 @@ func (_m *MockAdder) EXPECT() *MockAdder_Expecter {
 	return &MockAdder_Expecter{mock: &_m.Mock}
 }
 
-// AddSubsonic provides a mock function for the type MockAdder
-func (_mock *MockAdder) AddSubsonic(ctx context.Context, rawURL string, user string, password secrets.Secret) (accounts.Connection, subsonic.Login, error) {
-	ret := _mock.Called(ctx, rawURL, user, password)
+// Add provides a mock function for the type MockAdder
+func (_mock *MockAdder) Add(ctx context.Context, kind string, method string, in *signin.Inputs) (accounts.Connection, signin.Result, error) {
+	ret := _mock.Called(ctx, kind, method, in)
 
 	if len(ret) == 0 {
-		panic("no return value specified for AddSubsonic")
+		panic("no return value specified for Add")
 	}
 
 	var r0 accounts.Connection
-	var r1 subsonic.Login
+	var r1 signin.Result
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) (accounts.Connection, subsonic.Login, error)); ok {
-		return returnFunc(ctx, rawURL, user, password)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (accounts.Connection, signin.Result, error)); ok {
+		return returnFunc(ctx, kind, method, in)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) accounts.Connection); ok {
-		r0 = returnFunc(ctx, rawURL, user, password)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) accounts.Connection); ok {
+		r0 = returnFunc(ctx, kind, method, in)
 	} else {
 		r0 = ret.Get(0).(accounts.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, secrets.Secret) subsonic.Login); ok {
-		r1 = returnFunc(ctx, rawURL, user, password)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) signin.Result); ok {
+		r1 = returnFunc(ctx, kind, method, in)
 	} else {
-		r1 = ret.Get(1).(subsonic.Login)
+		r1 = ret.Get(1).(signin.Result)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, string, string, secrets.Secret) error); ok {
-		r2 = returnFunc(ctx, rawURL, user, password)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string, string, *signin.Inputs) error); ok {
+		r2 = returnFunc(ctx, kind, method, in)
 	} else {
 		r2 = ret.Error(2)
 	}
 	return r0, r1, r2
 }
 
-// MockAdder_AddSubsonic_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddSubsonic'
-type MockAdder_AddSubsonic_Call struct {
+// MockAdder_Add_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Add'
+type MockAdder_Add_Call struct {
 	*mock.Call
 }
 
-// AddSubsonic is a helper method to define mock.On call
+// Add is a helper method to define mock.On call
 //   - ctx context.Context
-//   - rawURL string
-//   - user string
-//   - password secrets.Secret
-func (_e *MockAdder_Expecter) AddSubsonic(ctx any, rawURL any, user any, password any) *MockAdder_AddSubsonic_Call {
-	return &MockAdder_AddSubsonic_Call{Call: _e.mock.On("AddSubsonic", ctx, rawURL, user, password)}
+//   - kind string
+//   - method string
+//   - in *signin.Inputs
+func (_e *MockAdder_Expecter) Add(ctx any, kind any, method any, in any) *MockAdder_Add_Call {
+	return &MockAdder_Add_Call{Call: _e.mock.On("Add", ctx, kind, method, in)}
 }
 
-func (_c *MockAdder_AddSubsonic_Call) Run(run func(ctx context.Context, rawURL string, user string, password secrets.Secret)) *MockAdder_AddSubsonic_Call {
+func (_c *MockAdder_Add_Call) Run(run func(ctx context.Context, kind string, method string, in *signin.Inputs)) *MockAdder_Add_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -112,9 +111,9 @@ func (_c *MockAdder_AddSubsonic_Call) Run(run func(ctx context.Context, rawURL s
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 secrets.Secret
+		var arg3 *signin.Inputs
 		if args[3] != nil {
-			arg3 = args[3].(secrets.Secret)
+			arg3 = args[3].(*signin.Inputs)
 		}
 		run(
 			arg0,
@@ -126,58 +125,57 @@ func (_c *MockAdder_AddSubsonic_Call) Run(run func(ctx context.Context, rawURL s
 	return _c
 }
 
-func (_c *MockAdder_AddSubsonic_Call) Return(connection accounts.Connection, login subsonic.Login, err error) *MockAdder_AddSubsonic_Call {
-	_c.Call.Return(connection, login, err)
+func (_c *MockAdder_Add_Call) Return(connection accounts.Connection, result signin.Result, err error) *MockAdder_Add_Call {
+	_c.Call.Return(connection, result, err)
 	return _c
 }
 
-func (_c *MockAdder_AddSubsonic_Call) RunAndReturn(run func(ctx context.Context, rawURL string, user string, password secrets.Secret) (accounts.Connection, subsonic.Login, error)) *MockAdder_AddSubsonic_Call {
+func (_c *MockAdder_Add_Call) RunAndReturn(run func(ctx context.Context, kind string, method string, in *signin.Inputs) (accounts.Connection, signin.Result, error)) *MockAdder_Add_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// RelinkSubsonic provides a mock function for the type MockAdder
-func (_mock *MockAdder) RelinkSubsonic(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (accounts.Connection, error) {
-	ret := _mock.Called(ctx, key, rawURL, user, password)
+// SignInAgain provides a mock function for the type MockAdder
+func (_mock *MockAdder) SignInAgain(ctx context.Context, key string, method string, in *signin.Inputs) (accounts.Connection, error) {
+	ret := _mock.Called(ctx, key, method, in)
 
 	if len(ret) == 0 {
-		panic("no return value specified for RelinkSubsonic")
+		panic("no return value specified for SignInAgain")
 	}
 
 	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) (accounts.Connection, error)); ok {
-		return returnFunc(ctx, key, rawURL, user, password)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (accounts.Connection, error)); ok {
+		return returnFunc(ctx, key, method, in)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, string, secrets.Secret) accounts.Connection); ok {
-		r0 = returnFunc(ctx, key, rawURL, user, password)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) accounts.Connection); ok {
+		r0 = returnFunc(ctx, key, method, in)
 	} else {
 		r0 = ret.Get(0).(accounts.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, string, secrets.Secret) error); ok {
-		r1 = returnFunc(ctx, key, rawURL, user, password)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) error); ok {
+		r1 = returnFunc(ctx, key, method, in)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockAdder_RelinkSubsonic_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RelinkSubsonic'
-type MockAdder_RelinkSubsonic_Call struct {
+// MockAdder_SignInAgain_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SignInAgain'
+type MockAdder_SignInAgain_Call struct {
 	*mock.Call
 }
 
-// RelinkSubsonic is a helper method to define mock.On call
+// SignInAgain is a helper method to define mock.On call
 //   - ctx context.Context
 //   - key string
-//   - rawURL string
-//   - user string
-//   - password secrets.Secret
-func (_e *MockAdder_Expecter) RelinkSubsonic(ctx any, key any, rawURL any, user any, password any) *MockAdder_RelinkSubsonic_Call {
-	return &MockAdder_RelinkSubsonic_Call{Call: _e.mock.On("RelinkSubsonic", ctx, key, rawURL, user, password)}
+//   - method string
+//   - in *signin.Inputs
+func (_e *MockAdder_Expecter) SignInAgain(ctx any, key any, method any, in any) *MockAdder_SignInAgain_Call {
+	return &MockAdder_SignInAgain_Call{Call: _e.mock.On("SignInAgain", ctx, key, method, in)}
 }
 
-func (_c *MockAdder_RelinkSubsonic_Call) Run(run func(ctx context.Context, key string, rawURL string, user string, password secrets.Secret)) *MockAdder_RelinkSubsonic_Call {
+func (_c *MockAdder_SignInAgain_Call) Run(run func(ctx context.Context, key string, method string, in *signin.Inputs)) *MockAdder_SignInAgain_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -191,76 +189,71 @@ func (_c *MockAdder_RelinkSubsonic_Call) Run(run func(ctx context.Context, key s
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 string
+		var arg3 *signin.Inputs
 		if args[3] != nil {
-			arg3 = args[3].(string)
-		}
-		var arg4 secrets.Secret
-		if args[4] != nil {
-			arg4 = args[4].(secrets.Secret)
+			arg3 = args[3].(*signin.Inputs)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
 			arg3,
-			arg4,
 		)
 	})
 	return _c
 }
 
-func (_c *MockAdder_RelinkSubsonic_Call) Return(connection accounts.Connection, err error) *MockAdder_RelinkSubsonic_Call {
+func (_c *MockAdder_SignInAgain_Call) Return(connection accounts.Connection, err error) *MockAdder_SignInAgain_Call {
 	_c.Call.Return(connection, err)
 	return _c
 }
 
-func (_c *MockAdder_RelinkSubsonic_Call) RunAndReturn(run func(ctx context.Context, key string, rawURL string, user string, password secrets.Secret) (accounts.Connection, error)) *MockAdder_RelinkSubsonic_Call {
+func (_c *MockAdder_SignInAgain_Call) RunAndReturn(run func(ctx context.Context, key string, method string, in *signin.Inputs) (accounts.Connection, error)) *MockAdder_SignInAgain_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// TestSubsonic provides a mock function for the type MockAdder
-func (_mock *MockAdder) TestSubsonic(ctx context.Context, rawURL string, user string, password secrets.Secret) (subsonic.Login, error) {
-	ret := _mock.Called(ctx, rawURL, user, password)
+// Test provides a mock function for the type MockAdder
+func (_mock *MockAdder) Test(ctx context.Context, kind string, method string, in *signin.Inputs) (signin.Result, error) {
+	ret := _mock.Called(ctx, kind, method, in)
 
 	if len(ret) == 0 {
-		panic("no return value specified for TestSubsonic")
+		panic("no return value specified for Test")
 	}
 
-	var r0 subsonic.Login
+	var r0 signin.Result
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) (subsonic.Login, error)); ok {
-		return returnFunc(ctx, rawURL, user, password)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (signin.Result, error)); ok {
+		return returnFunc(ctx, kind, method, in)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, secrets.Secret) subsonic.Login); ok {
-		r0 = returnFunc(ctx, rawURL, user, password)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) signin.Result); ok {
+		r0 = returnFunc(ctx, kind, method, in)
 	} else {
-		r0 = ret.Get(0).(subsonic.Login)
+		r0 = ret.Get(0).(signin.Result)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, secrets.Secret) error); ok {
-		r1 = returnFunc(ctx, rawURL, user, password)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) error); ok {
+		r1 = returnFunc(ctx, kind, method, in)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockAdder_TestSubsonic_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'TestSubsonic'
-type MockAdder_TestSubsonic_Call struct {
+// MockAdder_Test_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Test'
+type MockAdder_Test_Call struct {
 	*mock.Call
 }
 
-// TestSubsonic is a helper method to define mock.On call
+// Test is a helper method to define mock.On call
 //   - ctx context.Context
-//   - rawURL string
-//   - user string
-//   - password secrets.Secret
-func (_e *MockAdder_Expecter) TestSubsonic(ctx any, rawURL any, user any, password any) *MockAdder_TestSubsonic_Call {
-	return &MockAdder_TestSubsonic_Call{Call: _e.mock.On("TestSubsonic", ctx, rawURL, user, password)}
+//   - kind string
+//   - method string
+//   - in *signin.Inputs
+func (_e *MockAdder_Expecter) Test(ctx any, kind any, method any, in any) *MockAdder_Test_Call {
+	return &MockAdder_Test_Call{Call: _e.mock.On("Test", ctx, kind, method, in)}
 }
 
-func (_c *MockAdder_TestSubsonic_Call) Run(run func(ctx context.Context, rawURL string, user string, password secrets.Secret)) *MockAdder_TestSubsonic_Call {
+func (_c *MockAdder_Test_Call) Run(run func(ctx context.Context, kind string, method string, in *signin.Inputs)) *MockAdder_Test_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -274,9 +267,9 @@ func (_c *MockAdder_TestSubsonic_Call) Run(run func(ctx context.Context, rawURL 
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 secrets.Secret
+		var arg3 *signin.Inputs
 		if args[3] != nil {
-			arg3 = args[3].(secrets.Secret)
+			arg3 = args[3].(*signin.Inputs)
 		}
 		run(
 			arg0,
@@ -288,12 +281,12 @@ func (_c *MockAdder_TestSubsonic_Call) Run(run func(ctx context.Context, rawURL 
 	return _c
 }
 
-func (_c *MockAdder_TestSubsonic_Call) Return(login subsonic.Login, err error) *MockAdder_TestSubsonic_Call {
-	_c.Call.Return(login, err)
+func (_c *MockAdder_Test_Call) Return(result signin.Result, err error) *MockAdder_Test_Call {
+	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *MockAdder_TestSubsonic_Call) RunAndReturn(run func(ctx context.Context, rawURL string, user string, password secrets.Secret) (subsonic.Login, error)) *MockAdder_TestSubsonic_Call {
+func (_c *MockAdder_Test_Call) RunAndReturn(run func(ctx context.Context, kind string, method string, in *signin.Inputs) (signin.Result, error)) *MockAdder_Test_Call {
 	_c.Call.Return(run)
 	return _c
 }

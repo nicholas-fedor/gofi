@@ -10,11 +10,12 @@ import (
 	"unicode"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// Manager adds, tests, signs in to again and edits the Subsonic servers of the running gofi,
-// through the manager of its sources. A password becomes a salted token and goes no further.
+// Manager edits the Subsonic servers of the running gofi, through the manager of its sources. A
+// password becomes a salted token and goes no further.
 type Manager struct {
 	// accounts finds, names, stores and registers the servers.
 	accounts *accounts.Manager
@@ -32,52 +33,6 @@ const Name = "Subsonic"
 //   - *Manager: the manager.
 func NewManager(accts *accounts.Manager) *Manager {
 	return &Manager{accounts: accts}
-}
-
-// AddSubsonic logs in to a Subsonic server and adds it through [Add], named after the software
-// it runs, then builds its server and registers its playback source as startup does.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - rawURL: the server address.
-//   - user: the account name.
-//   - password: the account's password.
-//
-// Returns:
-//   - accounts.Connection: the new server's connection, which carries why its server could not be
-//     built when that failed after the add.
-//   - Login: what the server reported.
-//   - error: [secrets.ErrNotOpen] or the failure to open the secrets store, a login failure such as
-//     [ErrBadCredentials], or the database or secrets failure. Nothing is stored then.
-func (m *Manager) AddSubsonic(
-	ctx context.Context, rawURL, user string, password secrets.Secret,
-) (accounts.Connection, Login, error) {
-	creds, err := m.accounts.OpenSecrets(ctx)
-	if err != nil {
-		return accounts.Connection{}, Login{}, err
-	}
-
-	auth, err := TokenAuth(user, password)
-	if err != nil {
-		return accounts.Connection{}, Login{}, fmt.Errorf("log in: %w", err)
-	}
-
-	login, err := LogIn(ctx, rawURL, auth, m.accounts.Client())
-	if err != nil {
-		return accounts.Connection{}, Login{}, err
-	}
-
-	name, err := m.accounts.FreeName(ctx, serverName(login.Software.Type, Name))
-	if err != nil {
-		return accounts.Connection{}, Login{}, err
-	}
-
-	added, login, err := Add(ctx, m.accounts.DB(), creds, name, rawURL, auth, m.accounts.Client())
-	if err != nil {
-		return accounts.Connection{}, Login{}, err
-	}
-
-	return m.accounts.Enlist(ctx, creds, &added), login, nil
 }
 
 // EditSubsonic records a new name, address, user and password for a Subsonic server through
@@ -101,53 +56,6 @@ func (m *Manager) EditSubsonic(ctx context.Context, key, name string, edit *Edit
 		})
 }
 
-// RelinkSubsonic logs in to the Subsonic server with key again with a salted token made from the
-// password, and stores the new credentials for it, keeping its ID and name.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - key: the server's key.
-//   - rawURL: the server address.
-//   - user: the account name.
-//   - password: the account's password.
-//
-// Returns:
-//   - accounts.Connection: the server's new connection.
-//   - error: the secrets store failure, a login failure, or the relink's failure.
-func (m *Manager) RelinkSubsonic(
-	ctx context.Context, key, rawURL, user string, password secrets.Secret,
-) (accounts.Connection, error) {
-	auth, err := TokenAuth(user, password)
-	if err != nil {
-		return accounts.Connection{}, fmt.Errorf("log in: %w", err)
-	}
-
-	return m.accounts.Relink(ctx, key, func(creds secrets.Store, acct *accounts.Account) (accounts.Account, error) {
-		return Relink(ctx, m.accounts.DB(), creds, acct, rawURL, auth, m.accounts.Client())
-	})
-}
-
-// TestSubsonic logs in to a Subsonic server with a salted token made from the password and
-// reports what it says. Nothing reaches the secrets store or the database.
-//
-// Parameters:
-//   - ctx: bounds the calls.
-//   - rawURL: the server address.
-//   - user: the account name.
-//   - password: the account's password.
-//
-// Returns:
-//   - Login: what the server reported.
-//   - error: a login failure such as [ErrBadCredentials], or the call failure.
-func (m *Manager) TestSubsonic(ctx context.Context, rawURL, user string, password secrets.Secret) (Login, error) {
-	auth, err := TokenAuth(user, password)
-	if err != nil {
-		return Login{}, fmt.Errorf("log in: %w", err)
-	}
-
-	return LogIn(ctx, rawURL, auth, m.accounts.Client())
-}
-
 // TestSubsonicEdit logs in to a Subsonic server at the edit's address as its user: with a salted
 // token made from a new password, or with the stored credentials when the password is empty.
 // Nothing reaches the secrets store or the database.
@@ -161,32 +69,52 @@ func (m *Manager) TestSubsonic(ctx context.Context, rawURL, user string, passwor
 //   - Login: what the server reported.
 //   - error: the secrets store failure, [accounts.ErrNoAccount], or a login failure such as
 //     [ErrBadCredentials].
-func (m *Manager) TestSubsonicEdit(ctx context.Context, key string, edit *Edit) (Login, error) {
+func (m *Manager) TestSubsonicEdit(ctx context.Context, key string, edit *Edit) (signin.Result, error) {
+	auth, err := m.editAuth(ctx, key, edit)
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	login, err := LogIn(ctx, edit.URL, auth, m.accounts.Client())
+	if err != nil {
+		return signin.Result{}, err
+	}
+
+	return result(edit.URL, &auth, &login), nil
+}
+
+// editAuth returns the credentials an edit logs in with: a salted token made from its new
+// password, or the stored credentials when the password is empty.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - key: the server's key.
+//   - edit: the edit.
+//
+// Returns:
+//   - Auth: the credentials.
+//   - error: the secrets store failure, [accounts.ErrNoAccount], or credentials that are missing.
+func (m *Manager) editAuth(ctx context.Context, key string, edit *Edit) (Auth, error) {
 	if !edit.Password.Empty() {
-		return m.TestSubsonic(ctx, edit.URL, edit.User, edit.Password)
+		auth, err := TokenAuth(edit.User, edit.Password)
+		if err != nil {
+			return Auth{}, fmt.Errorf("log in: %w", err)
+		}
+
+		return auth, nil
 	}
 
 	creds, err := m.accounts.OpenSecrets(ctx)
 	if err != nil {
-		return Login{}, err
+		return Auth{}, err
 	}
 
 	acct, err := m.accounts.ByKey(ctx, key)
 	if err != nil {
-		return Login{}, err
+		return Auth{}, err
 	}
 
-	fields, err := accounts.Credentials(ctx, creds, &acct)
-	if err != nil {
-		return Login{}, err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	auth, err := AuthFromFields(edit.User, fields)
-	if err != nil {
-		return Login{}, fmt.Errorf("log in: %w", err)
-	}
-
-	return LogIn(ctx, edit.URL, auth, m.accounts.Client())
+	return storedAuth(ctx, creds, &acct, edit.User)
 }
 
 // serverName returns the source name for a server that names its software: the software's name

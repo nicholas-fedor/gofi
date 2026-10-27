@@ -1,0 +1,92 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package signin
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// waiting is a step that waits on the user, which [Finish] cannot take.
+type waiting struct{}
+
+// stuck is a flow whose only step waits on the user, and which records being closed.
+type stuck struct {
+	// closed reports whether the flow was closed.
+	closed bool
+}
+
+// errRefused stands in for a service that refuses a sign-in.
+var errRefused = errors.New("refused")
+
+// step marks waiting as a step.
+func (waiting) step() {}
+
+// Next hands out the waiting step.
+//
+// Returns:
+//   - Step: the waiting step.
+//   - error: nil.
+func (*stuck) Next(context.Context) (Step, error) {
+	return waiting{}, nil
+}
+
+// Close records the close.
+//
+// Returns:
+//   - error: nil.
+func (s *stuck) Close() error {
+	s.closed = true
+
+	return nil
+}
+
+// TestOnce covers a flow of one step: it signs in when the step is taken, hands out the result
+// in Done, and refuses a second step.
+func TestOnce(t *testing.T) {
+	t.Parallel()
+
+	calls := 0
+	flow := Once(func(context.Context) (Result, error) {
+		calls++
+
+		return Result{Name: "Navidrome", Albums: UnknownCount}, nil
+	})
+
+	assert.Zero(t, calls, "nothing happens before the step is taken")
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, Done{Result: Result{Name: "Navidrome", Albums: UnknownCount}}, step)
+
+	_, err = flow.Next(t.Context())
+	require.ErrorIs(t, err, ErrFlowDone)
+	assert.Equal(t, 1, calls)
+	require.NoError(t, flow.Close())
+}
+
+// TestFinish covers taking a flow to its result, a sign-in that fails, and a flow that waits on
+// the user, each of which closes the flow.
+func TestFinish(t *testing.T) {
+	t.Parallel()
+
+	found, err := Finish(t.Context(), Once(func(context.Context) (Result, error) {
+		return Result{Summary: "Navidrome 0.58"}, nil
+	}))
+	require.NoError(t, err)
+	assert.Equal(t, "Navidrome 0.58", found.Summary)
+
+	_, err = Finish(t.Context(), Once(func(context.Context) (Result, error) { return Result{}, errRefused }))
+	require.ErrorIs(t, err, errRefused)
+
+	flow := &stuck{closed: false}
+
+	_, err = Finish(t.Context(), flow)
+	require.ErrorIs(t, err, ErrNeedsUser)
+	assert.True(t, flow.closed, "the flow is closed")
+}

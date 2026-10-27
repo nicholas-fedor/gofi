@@ -8,30 +8,26 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Adder logs in to the Subsonic servers the dialog asks for, and adds them. Its calls run
-// outside the update loop. Credentials go only to the secrets store, and a password outlives no
-// call.
+// Adder signs in to the Subsonic servers the dialog asks for, adds them and signs in to them
+// again, as the accounts manager does. Its calls run outside the update loop. Credentials go only
+// to the secrets store, and a password outlives no call.
 type Adder interface {
-	// TestSubsonic logs in to a Subsonic server at rawURL as user and reports what it says,
-	// storing nothing.
-	TestSubsonic(ctx context.Context, rawURL, user string, password secrets.Secret) (subsonic.Login, error)
-	// AddSubsonic logs in to a Subsonic server at rawURL as user, adds it under a name no
-	// source has, and registers its playback source.
-	AddSubsonic(
-		ctx context.Context, rawURL, user string, password secrets.Secret,
-	) (accounts.Connection, subsonic.Login, error)
-	// RelinkSubsonic logs in to the Subsonic server with key again and stores the new
-	// credentials for it.
-	RelinkSubsonic(ctx context.Context, key, rawURL, user string, password secrets.Secret) (accounts.Connection, error)
+	// Test signs in to a source of kind as adding it would, storing nothing.
+	Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error)
+	// Add signs in to a source of kind, adds it under a name no source has, and registers its
+	// player.
+	Add(ctx context.Context, kind, method string, in *signin.Inputs) (accounts.Connection, signin.Result, error)
+	// SignInAgain signs in to the source with key again and stores the new credentials for it.
+	SignInAgain(ctx context.Context, key, method string, in *signin.Inputs) (accounts.Connection, error)
 }
 
 // Editor tests and saves the edits of the Subsonic servers the Edit dialog asks for. Its calls
@@ -40,7 +36,7 @@ type Editor interface {
 	// EditSubsonic gives the Subsonic server with key its new name, address, user and password.
 	EditSubsonic(ctx context.Context, key, name string, edit *subsonic.Edit) (accounts.Connection, error)
 	// TestSubsonicEdit logs in to the Subsonic server with key as the edit would, storing nothing.
-	TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error)
+	TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (signin.Result, error)
 }
 
 // Deps is what the dialogs call outside themselves.
@@ -113,8 +109,6 @@ const (
 	albumsCopy = " albums"
 	// albumCopy follows a count of one album.
 	albumCopy = " album"
-	// subsonicAPICopy names a server that does not name its software, before its API version.
-	subsonicAPICopy = "Subsonic API "
 )
 
 // The dialogs are open dialogs that name their blank rows.
@@ -137,7 +131,7 @@ func New(deps Deps) *Dialog {
 		deps: deps, status: form.Status{Text: "", Tone: form.ToneNone}, url: form.NewInput(""),
 		user: form.NewInput(""), password: form.NewMaskedInput(),
 		focus: form.Focus{At: URLControl, Count: Controls}, relink: "", title: title,
-		action: signin.AddSourceCopy, gen: 0, adding: false,
+		action: signindialog.AddSourceCopy, gen: 0, adding: false,
 	}
 }
 
@@ -150,10 +144,10 @@ func New(deps Deps) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewSignIn(deps Deps, src *signin.Source) *Dialog {
+func NewSignIn(deps Deps, src *signindialog.Source) *Dialog {
 	signIn := New(deps)
 
-	signIn.relink, signIn.title, signIn.action = src.Key, signin.Title(src.Name), signin.SignInCopy
+	signIn.relink, signIn.title, signIn.action = src.Key, signindialog.Title(src.Name), signindialog.SignInCopy
 	signIn.url, signIn.user = form.NewInput(src.URL), form.NewInput(src.User)
 	signIn.focus.At = PasswordControl
 
@@ -188,10 +182,10 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 
 	switch msg := msg.(type) {
 	case testedMsg:
-		d.status = loginStatus(msg.err, &msg.login)
+		d.status = loginStatus(msg.err, &msg.found)
 
 		return nil, false, true
-	case signin.ServerAddedMsg:
+	case signindialog.ServerAddedMsg:
 		d.adding = false
 
 		if msg.Err == nil {

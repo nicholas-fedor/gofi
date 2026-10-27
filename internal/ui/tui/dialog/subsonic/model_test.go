@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -27,8 +27,8 @@ func deps(t *testing.T, adder Adder, editor Editor) Deps {
 }
 
 // boardServer returns the Navidrome server the Sources board lists, with its address and user.
-func boardServer() *signin.Source {
-	return &signin.Source{Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "nick"}
+func boardServer() *signindialog.Source {
+	return &signindialog.Source{Key: designtest.ServerKey, Name: boardServerName, URL: "https://music.home.lan", User: "nick"}
 }
 
 // typeInto types text into the dialog one key press at a time.
@@ -72,7 +72,7 @@ func TestNew(t *testing.T) {
 	d := New(deps(t, designtest.NewSubsonic(), nil))
 
 	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
-	assert.Equal(t, signin.AddSourceCopy, d.action)
+	assert.Equal(t, signindialog.AddSourceCopy, d.action)
 	assert.True(t, d.url.Empty())
 	assert.True(t, d.password.Masked())
 	assert.Equal(t, URLControl, d.Focus())
@@ -87,7 +87,7 @@ func TestNewSignIn(t *testing.T) {
 	d := NewSignIn(deps(t, designtest.NewSubsonic(), nil), boardServer())
 
 	assert.Equal(t, "Sign in to Navidrome", d.title)
-	assert.Equal(t, signin.SignInCopy, d.action)
+	assert.Equal(t, signindialog.SignInCopy, d.action)
 	assert.Equal(t, "https://music.home.lan", d.url.Text())
 	assert.Equal(t, "nick", d.user.Text())
 	assert.Equal(t, PasswordControl, d.Focus())

@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
@@ -22,17 +24,22 @@ func TestSubsonic(t *testing.T) {
 	adder := NewSubsonic()
 	password := secrets.New(BoardPassword)
 
-	login, err := adder.TestSubsonic(t.Context(), "https://music.home.lan", "nick", password)
+	in := &signin.Inputs{
+		Text:    map[string]string{signin.FieldURL: "https://music.home.lan", signin.FieldUser: "nick"},
+		Secrets: map[string]secrets.Secret{signin.FieldPassword: password},
+	}
+
+	found, err := adder.Test(t.Context(), accounts.KindSubsonic, subsonic.MethodPassword, in)
 	require.NoError(t, err)
-	assert.Equal(t, "navidrome", login.Software.Type)
-	assert.Equal(t, boardAlbums, login.Albums)
+	assert.Equal(t, "Navidrome 0.58", found.Summary)
+	assert.Equal(t, boardAlbums, found.Albums)
 
 	adder.AddErr = errTest
 
-	_, _, err = adder.AddSubsonic(t.Context(), "https://music.home.lan", "nick", password)
+	_, _, err = adder.Add(t.Context(), accounts.KindSubsonic, subsonic.MethodPassword, in)
 	require.ErrorIs(t, err, errTest)
 
-	_, err = adder.RelinkSubsonic(t.Context(), ServerKey, "https://music.home.lan", "nick", password)
+	_, err = adder.SignInAgain(t.Context(), ServerKey, subsonic.MethodPassword, in)
 	require.ErrorIs(t, err, errTest)
 
 	edit := subsonic.Edit{Password: password, URL: "https://music.home.lan", User: "nick"}
@@ -40,9 +47,9 @@ func TestSubsonic(t *testing.T) {
 	_, err = adder.EditSubsonic(t.Context(), ServerKey, "Home", &edit)
 	require.ErrorIs(t, err, errTest)
 
-	login, err = adder.TestSubsonicEdit(t.Context(), ServerKey, &edit)
+	found, err = adder.TestSubsonicEdit(t.Context(), ServerKey, &edit)
 	require.NoError(t, err)
-	assert.Equal(t, boardAlbums, login.Albums)
+	assert.Equal(t, boardAlbums, found.Albums)
 
 	require.Len(t, adder.Forms, 5)
 	assert.Equal(t, SubsonicForm{Password: password, URL: "https://music.home.lan", User: ServerKey}, adder.Forms[2])

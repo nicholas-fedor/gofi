@@ -17,16 +17,14 @@ import (
 
 // TestUpdate covers editing a Subsonic source: an empty password keeps the stored token,
 // which logs in at the new address before it is recorded, a new password stores a new salted
-// token through the add's path, and an edit that changes nothing sends nothing.
+// token, and an edit that changes nothing sends nothing.
 func TestUpdate(t *testing.T) {
 	t.Parallel()
 
 	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
 	first, second := tokenServer(t, ""), tokenServer(t, "")
 
-	added, _, err := Add(ctx, db, creds, "Navidrome", first.URL, passwordAuth(t, tokenPassword),
-		httpx.NewClient())
-	require.NoError(t, err)
+	added := addServer(t, db, creds, "Navidrome", first.URL)
 
 	before := creds.Items()
 

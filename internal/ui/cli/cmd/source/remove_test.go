@@ -28,7 +28,7 @@ func TestSourceLifecycle(t *testing.T) {
 	var out bytes.Buffer
 
 	require.NoError(t, addSubsonic(ctx, &out, sess, "home", server.URL, subsonicLogin{User: "nick", APIKey: false}, opts))
-	assert.Equal(t, "Added home (navidrome 0.53.3).\n", out.String())
+	assert.Equal(t, "Added home (Navidrome 0.53.3).\n", out.String())
 
 	for item, value := range store.Items() {
 		assert.NotEqual(t, password, value.Reveal(), "the password is not stored, %s", item)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -32,7 +33,7 @@ func board(t *testing.T) *Dialog {
 	d.user = form.NewInput("nick")
 	d.password.Insert(designtest.BoardPassword)
 	d.focus.At = PasswordControl
-	d.status = loginStatus(nil, &adder.Login)
+	d.status = loginStatus(nil, &adder.Found)
 
 	return d
 }
@@ -65,16 +66,18 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, form.Gaps(fields), board(t).Gaps())
 }
 
-// TestLoginStatus covers the status line of a login: the album count in the singular and
-// plural, none when the server does not count, the API version for a server that names no
-// software, and the failure.
+// TestLoginStatus covers the status line of a login: the server's summary with the album count
+// in the singular and plural, none when the server does not count, and the failure.
 func TestLoginStatus(t *testing.T) {
 	t.Parallel()
 
-	one := subsonic.Login{Software: subsonic.Software{Type: "gonic"}, Albums: 1}
+	one := signin.Result{Summary: "Gonic", Albums: 1}
 	assert.Equal(t, "Connected · Gonic · 1 album", loginStatus(nil, &one).Text)
 
-	unknown := subsonic.Login{Software: subsonic.Software{API: "1.16.1"}, Albums: subsonic.TotalUnknown}
+	many := signin.Result{Summary: "Gonic", Albums: 2104}
+	assert.Equal(t, "Connected · Gonic · 2,104 albums", loginStatus(nil, &many).Text)
+
+	unknown := signin.Result{Summary: "Subsonic API 1.16.1", Albums: signin.UnknownCount}
 	assert.Equal(t, "Connected · Subsonic API 1.16.1", loginStatus(nil, &unknown).Text)
 
 	failed := loginStatus(subsonic.ErrBadURL, &one)

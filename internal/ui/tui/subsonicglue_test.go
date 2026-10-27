@@ -146,7 +146,7 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.model.opts.Subsonic = nil
+	rig.model.opts.SignIn = nil
 
 	rig.model.openAddSource()
 	assert.Nil(t, rig.model.view.dialog)

@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	mock "github.com/stretchr/testify/mock"
@@ -130,22 +131,22 @@ func (_c *MockEditor_EditSubsonic_Call) RunAndReturn(run func(ctx context.Contex
 }
 
 // TestSubsonicEdit provides a mock function for the type MockEditor
-func (_mock *MockEditor) TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error) {
+func (_mock *MockEditor) TestSubsonicEdit(ctx context.Context, key string, edit *subsonic.Edit) (signin.Result, error) {
 	ret := _mock.Called(ctx, key, edit)
 
 	if len(ret) == 0 {
 		panic("no return value specified for TestSubsonicEdit")
 	}
 
-	var r0 subsonic.Login
+	var r0 signin.Result
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *subsonic.Edit) (subsonic.Login, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *subsonic.Edit) (signin.Result, error)); ok {
 		return returnFunc(ctx, key, edit)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *subsonic.Edit) subsonic.Login); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, *subsonic.Edit) signin.Result); ok {
 		r0 = returnFunc(ctx, key, edit)
 	} else {
-		r0 = ret.Get(0).(subsonic.Login)
+		r0 = ret.Get(0).(signin.Result)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, string, *subsonic.Edit) error); ok {
 		r1 = returnFunc(ctx, key, edit)
@@ -191,12 +192,12 @@ func (_c *MockEditor_TestSubsonicEdit_Call) Run(run func(ctx context.Context, ke
 	return _c
 }
 
-func (_c *MockEditor_TestSubsonicEdit_Call) Return(login subsonic.Login, err error) *MockEditor_TestSubsonicEdit_Call {
-	_c.Call.Return(login, err)
+func (_c *MockEditor_TestSubsonicEdit_Call) Return(result signin.Result, err error) *MockEditor_TestSubsonicEdit_Call {
+	_c.Call.Return(result, err)
 	return _c
 }
 
-func (_c *MockEditor_TestSubsonicEdit_Call) RunAndReturn(run func(ctx context.Context, key string, edit *subsonic.Edit) (subsonic.Login, error)) *MockEditor_TestSubsonicEdit_Call {
+func (_c *MockEditor_TestSubsonicEdit_Call) RunAndReturn(run func(ctx context.Context, key string, edit *subsonic.Edit) (signin.Result, error)) *MockEditor_TestSubsonicEdit_Call {
 	_c.Call.Return(run)
 	return _c
 }

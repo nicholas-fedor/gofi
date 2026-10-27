@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
@@ -27,22 +28,22 @@ type subsonicLogin struct {
 // ErrNoUser is returned when a password login has no user name.
 var ErrNoUser = errors.New("a user name is needed (pass --user, or --api-key to log in with a key)")
 
-// addSubsonic logs in to a Subsonic server and adds it as a source through [subsonic.Add].
+// addSubsonic signs in to a Subsonic server and adds it as a source through [accounts.Record].
 // The password is turned into a salted token and dropped. Nothing is stored unless the server
 // accepts the login. An address at plain http outside a private network gets a warning first.
 //
 // Parameters:
-//   - ctx: bounds the login and the writes.
-//   - out: where the result is reported.
-//   - sess: the session.
-//   - name: the source name.
-//   - rawURL: the server address.
-//   - login: the user name, or an API key login.
-//   - opts: the secrets store, the prompt and the HTTP client.
+//   - ctx: bounds the prompts and the calls.
+//   - out: where the warning and the result go.
+//   - sess: the session with the store.
+//   - name: the source's name.
+//   - rawURL: the server's address.
+//   - login: the user, or that an API key logs in.
+//   - opts: the command's options.
 //
 // Returns:
-//   - error: [accounts.ErrBadName] or [accounts.ErrReservedName] before anything is asked,
-//     [ErrNoUser], a login failure such as [subsonic.ErrBadCredentials], or the failure.
+//   - error: a name [accounts.CheckName] refuses, [ErrNoUser], a login failure such as
+//     [subsonic.ErrBadCredentials], or the failure.
 func addSubsonic(
 	ctx context.Context, out io.Writer, sess *session.Session, name, rawURL string, login subsonicLogin,
 	opts *options,
@@ -66,48 +67,63 @@ func addSubsonic(
 		return err
 	}
 
-	auth, err := subsonicAuth(ctx, login, opts.Ask)
+	method, in, err := subsonicInputs(ctx, rawURL, login, opts.Ask)
 	if err != nil {
 		return err
 	}
 
-	_, added, err := subsonic.Add(ctx, sess.Store, store, name, rawURL, auth, opts.HTTP)
+	flow, err := subsonic.Kind{}.Begin(ctx, method, in, opts.HTTP)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	return output.Line(out, "Added %s (%s).\n", name, added.Software.String())
+	found, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return fmt.Errorf("add %s: %w", name, err)
+	}
+
+	_, err = accounts.Record(ctx, sess.Store, store, accounts.KindSubsonic, name, &found)
+	if err != nil {
+		return fmt.Errorf("add %s: %w", name, err)
+	}
+
+	return output.Line(out, "Added %s (%s).\n", name, found.Summary)
 }
 
-// subsonicAuth asks for the password or API key and builds the credentials.
+// subsonicInputs asks for the password or the API key and returns the sign-in it makes.
 //
 // Parameters:
-//   - ctx: bounds the question.
-//   - login: the user name, or an API key login.
-//   - ask: asks the question.
+//   - ctx: bounds the prompt.
+//   - rawURL: the server's address.
+//   - login: the user, or that an API key logs in.
+//   - ask: asks for a secret.
 //
 // Returns:
-//   - subsonic.Auth: the credentials.
-//   - error: the prompt failure.
-func subsonicAuth(ctx context.Context, login subsonicLogin, ask secrets.Asker) (subsonic.Auth, error) {
+//   - string: the sign-in method, [subsonic.MethodPassword] or [subsonic.MethodAPIKey].
+//   - *signin.Inputs: what the sign-in takes.
+//   - error: the prompt's failure.
+func subsonicInputs(
+	ctx context.Context, rawURL string, login subsonicLogin, ask secrets.Asker,
+) (string, *signin.Inputs, error) {
 	if login.APIKey {
 		key, err := ask("API key: ")(ctx)
 		if err != nil {
-			return subsonic.Auth{}, fmt.Errorf("ask for API key: %w", err)
+			return "", nil, fmt.Errorf("ask for API key: %w", err)
 		}
 
-		return subsonic.APIKeyAuth(key), nil
+		return subsonic.MethodAPIKey, &signin.Inputs{
+			Text:    map[string]string{signin.FieldURL: rawURL},
+			Secrets: map[string]secrets.Secret{subsonic.FieldAPIKey: key},
+		}, nil
 	}
 
 	password, err := ask("Password for " + login.User + ": ")(ctx)
 	if err != nil {
-		return subsonic.Auth{}, fmt.Errorf("ask for password: %w", err)
+		return "", nil, fmt.Errorf("ask for password: %w", err)
 	}
 
-	auth, err := subsonic.TokenAuth(login.User, password)
-	if err != nil {
-		return subsonic.Auth{}, fmt.Errorf("log in: %w", err)
-	}
-
-	return auth, nil
+	return subsonic.MethodPassword, &signin.Inputs{
+		Text:    map[string]string{signin.FieldURL: rawURL, signin.FieldUser: login.User},
+		Secrets: map[string]secrets.Secret{signin.FieldPassword: password},
+	}, nil
 }
