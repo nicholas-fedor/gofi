@@ -13,6 +13,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
@@ -67,17 +68,21 @@ func newWatcher(out sender, cfg settings.Reader, log *zerolog.Logger) *watcher {
 	return &watcher{sentAt: time.Time{}, out: out, cfg: cfg, log: log, shown: track{title: "", id: 0}, failed: false}
 }
 
-// offer shows the current track of st at once when the gap since the last notification has
-// passed. Otherwise it returns when the gap ends, for the watch to look at the latest snapshot
-// again then.
+// offer shows the current track of st at once when it plays a track not yet shown and the gap
+// since the last notification has passed. When the gap has not passed, it returns when the gap
+// ends, for the watch to look at the latest snapshot again then.
 //
 // Parameters:
 //   - ctx: bounds the setting read and the send.
-//   - st: a snapshot whose track is due.
+//   - st: the snapshot.
 //
 // Returns:
-//   - <-chan [time.Time]: receives when the gap ends, or nil when the track showed.
+//   - <-chan [time.Time]: receives when the gap ends, or nil when the track showed or is not due.
 func (w *watcher) offer(ctx context.Context, st *playback.State) <-chan time.Time {
+	if !w.wanted(st) {
+		return nil
+	}
+
 	wait := time.Until(w.sentAt.Add(minGap))
 	if wait > 0 {
 		return time.After(wait)
@@ -141,17 +146,21 @@ func (w *watcher) wanted(st *playback.State) bool {
 	return st.Heard() && st.Index() >= 0 && trackOf(st) != w.shown
 }
 
-// watch shows notifications for the snapshots of states until it closes or ctx ends. The first
-// snapshot only sets what is on. A track that turns up within the gap after a notification waits
-// for the gap to end, and then shows only if it is still playing.
+// watch shows notifications for the snapshots of states until it closes, ctx ends, or the bus
+// connection closes. The first snapshot only sets what is on. A track that turns up within the
+// gap after a notification waits for the gap to end, and then shows only if it is still playing.
 //
 // Parameters:
 //   - ctx: cancellation for the watch.
 //   - states: the subscription.
-func (w *watcher) watch(ctx context.Context, states <-chan playback.State) {
+//   - lost: closed once the bus connection closes.
+//
+// Returns:
+//   - error: [sessionbus.ErrLost] when the connection closed first.
+func (w *watcher) watch(ctx context.Context, states <-chan playback.State, lost <-chan struct{}) error {
 	first, ok := <-states
 	if !ok {
-		return
+		return nil
 	}
 
 	w.shown = trackOf(&first)
@@ -164,15 +173,17 @@ func (w *watcher) watch(ctx context.Context, states <-chan playback.State) {
 	for {
 		select {
 		case <-ctx.Done():
-			return
+			return nil
+		case <-lost:
+			return sessionbus.ErrLost
 		case st, open := <-states:
 			if !open {
-				return
+				return nil
 			}
 
 			latest = st
 
-			if due == nil && w.wanted(&latest) {
+			if due == nil {
 				due = w.offer(ctx, &latest)
 			}
 		case <-due:

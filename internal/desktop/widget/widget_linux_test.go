@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus/sessionbustest"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -181,7 +182,13 @@ func startRig(t *testing.T, first *playback.State, serving bool) *rig {
 	t.Cleanup(func() {
 		cancel()
 		close(r.ctrl.states)
-		assert.NoError(t, <-r.done)
+
+		// The test's context ends before its cleanups and stops the bus daemon with it, so the
+		// object ends either with its subscription or with its connection.
+		err := <-r.done
+		if err != nil {
+			assert.ErrorIs(t, err, sessionbus.ErrLost)
+		}
 	})
 
 	require.Eventually(t, func() bool {
@@ -331,6 +338,41 @@ func newWidget(t *testing.T, ctrl Controller, buf *bytes.Buffer) *widget {
 	return &widget{
 		ctx: t.Context(), ctrl: ctrl, app: nil, art: nil, now: time.Now, log: &log, props: nil,
 		sent: publisher{last: snapshot{}, still: "", published: false},
+	}
+}
+
+// TestServeLostBus covers a connection that closes under the object, as when the bus daemon
+// stops: serve returns an error, so that its supervisor connects again.
+func TestServeLostBus(t *testing.T) {
+	t.Parallel()
+
+	address := sessionbustest.Start(t)
+	conn := sessionbustest.Dial(t, address)
+	client := sessionbustest.Dial(t, address)
+	ctrl := &fakeCtrl{err: nil, states: make(chan playback.State, 1), calls: nil, mu: sync.Mutex{}}
+	done := make(chan error, 1)
+
+	var buf bytes.Buffer
+
+	ctrl.states <- playingAt(0)
+
+	go func() { done <- newWidget(t, ctrl, &buf).serve(conn, ctrl.states) }()
+
+	require.Eventually(t, func() bool {
+		var owned bool
+
+		err := client.BusObject().Call("org.freedesktop.DBus.NameHasOwner", 0, BusName).Store(&owned)
+
+		return err == nil && owned
+	}, waitTimeout, 5*time.Millisecond, "the object claims its name")
+
+	require.NoError(t, conn.Close())
+
+	select {
+	case err := <-done:
+		require.ErrorIs(t, err, sessionbus.ErrLost)
+	case <-time.After(waitTimeout):
+		require.FailNow(t, "the object went on without its bus")
 	}
 }
 

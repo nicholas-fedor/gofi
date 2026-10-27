@@ -21,7 +21,8 @@ import (
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus.
+//   - error: a failure wrapping [sessionbus.ErrUnreachable] when the session has no bus, or
+//     [sessionbus.ErrLost] once its connection closes.
 func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error {
 	conn, err := sessionbus.Connect(ctx)
 	if err != nil {
@@ -30,7 +31,10 @@ func (n *Notifier) Run(ctx context.Context, states <-chan playback.State) error 
 
 	defer func() { _ = conn.Close() }()
 
-	newWatcher(newDesktop(conn), n.cfg, n.log).watch(ctx, states)
+	err = newWatcher(newDesktop(conn), n.cfg, n.log).watch(ctx, states, conn.Context().Done())
+	if err != nil {
+		return fmt.Errorf("notifications: %w", err)
+	}
 
 	return nil
 }

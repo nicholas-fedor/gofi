@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -48,7 +49,7 @@ func watching(
 	states, done := make(chan playback.State), make(chan struct{})
 
 	go func() {
-		newWatcher(out, cfg, log).watch(t.Context(), states)
+		_ = newWatcher(out, cfg, log).watch(t.Context(), states, nil)
 		close(done)
 	}()
 
@@ -262,8 +263,9 @@ func TestWatchSendFailure(t *testing.T) {
 	})
 }
 
-// TestWatchEnds covers the ends of a watch: a subscription closed before its first snapshot,
-// and a context that ends while the subscription stays open.
+// TestWatchEnds covers the ends of a watch: a subscription closed before its first snapshot, a
+// context that ends while the subscription stays open, and a bus connection that closes, which
+// ends the watch with an error so its supervisor connects again.
 func TestWatchEnds(t *testing.T) {
 	t.Parallel()
 
@@ -273,22 +275,28 @@ func TestWatchEnds(t *testing.T) {
 
 		closed := make(chan playback.State)
 		close(closed)
-		w.watch(t.Context(), closed)
+		require.NoError(t, w.watch(t.Context(), closed, nil))
 
 		ctx, cancel := context.WithCancel(t.Context())
 		states := make(chan playback.State, 1)
 		states <- *queue(playback.StatusPlaying, 1)
 
-		done := make(chan struct{})
+		done := make(chan error, 1)
 
-		go func() {
-			w.watch(ctx, states)
-			close(done)
-		}()
+		go func() { done <- w.watch(ctx, states, nil) }()
 
 		synctest.Wait()
 		cancel()
-		<-done
+		require.NoError(t, <-done)
+
+		lost := make(chan struct{})
+		states <- *queue(playback.StatusPlaying, 1)
+
+		go func() { done <- w.watch(t.Context(), states, lost) }()
+
+		synctest.Wait()
+		close(lost)
+		require.ErrorIs(t, <-done, sessionbus.ErrLost)
 
 		assert.Empty(t, out.sends())
 	})

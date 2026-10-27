@@ -158,7 +158,7 @@ func (w *widget) publish(st *playback.State) {
 //   - states: the snapshots, the current one first.
 //
 // Returns:
-//   - error: the export or name failure.
+//   - error: the export or name failure, or [sessionbus.ErrLost] once the connection closes.
 func (w *widget) serve(conn *dbus.Conn, states <-chan playback.State) error {
 	first, ok := <-states
 	if !ok {
@@ -186,11 +186,20 @@ func (w *widget) serve(conn *dbus.Conn, states <-chan playback.State) error {
 		return ErrNameTaken
 	}
 
-	for st := range states {
-		w.publish(&st)
-	}
+	lost := conn.Context().Done()
 
-	return nil
+	for {
+		select {
+		case <-lost:
+			return fmt.Errorf("widget: %w", sessionbus.ErrLost)
+		case st, ok := <-states:
+			if !ok {
+				return nil
+			}
+
+			w.publish(&st)
+		}
+	}
 }
 
 // set sets the Snapshot property, which signals the change. A signal that cannot be sent, as on
