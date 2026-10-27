@@ -14,8 +14,6 @@ import (
 // than albums, and the library servers, whose playlists list beside their albums. A wrapper
 // around a source's browser, such as a listing cache, implements it exactly when the browser
 // behind it does, so callers find it by type assertion on either.
-//
-//nolint:iface // PlaylistBrowser is a plug-in contract. Its implementers and consumers live in other packages.
 type PlaylistBrowser interface {
 	// Playlists returns one page of the playlists the source keeps for the user. A page shorter
 	// than q.Limit ends the listing, and an offset at or past the end returns an empty page. A

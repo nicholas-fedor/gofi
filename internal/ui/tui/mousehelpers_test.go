@@ -14,7 +14,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -104,15 +103,15 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: []roster.Source{
-			{
+		Sources: []source.Connection{
+			withCapabilities(source.Connection{
 				Browser: browser, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 				Sorts: local.AlbumSorts(), Status: source.StatusConnected, InSearch: true,
-			},
-			{
+			}),
+			withCapabilities(source.Connection{
 				Browser: server, Searcher: tested, Err: nil, Key: "server:1", Name: "server 1", Kind: "subsonic",
 				Sorts: nil, Status: source.StatusConnected, InSearch: true,
-			},
+			}),
 		},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(), Admin: admin, Mouse: true,
 	})

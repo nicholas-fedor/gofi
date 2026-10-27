@@ -156,7 +156,7 @@ func TestSourceSetRefresh(t *testing.T) {
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Albums(mock.Anything, query).Return(page, nil).Times(2)
 
-		set := newSourceSet(t.Context(), []roster.Source{roster.Local(nil, true), roster.Server(&accounts.Connection{
+		set := newSourceSet(t.Context(), []source.Connection{roster.Local(nil, true), roster.Server(&accounts.Connection{
 			Server: server, Err: nil, Acct: accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true},
 		})})
 		require.True(t, set.next(), "the server follows the local files")
@@ -269,7 +269,7 @@ func TestSourceSetParticipants(t *testing.T) {
 	list[1].InSearch = false
 
 	down := roster.Unreachable{Err: errors.New("connect den: unknown source kind")}
-	list = append(list, roster.Source{
+	list = append(list, source.Connection{
 		Browser: down, Searcher: down, Err: down.Err, Key: "tape:7", Name: "den", Kind: "tape",
 		Status: source.StatusOffline, InSearch: true,
 	})

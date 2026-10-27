@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -81,15 +80,15 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 	files := listingBrowser(source.LocalKey, 40, 40)
 	server := &sampleBrowser{fakeBrowser: listingBrowser("server:1", 150, 150), sample: paging.DefaultPageSize, refreshes: 0}
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []roster.Source{
-			{
+		Sources: []source.Connection{
+			withCapabilities(source.Connection{
 				Browser: files, Sorts: local.AlbumSorts(), Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 				Status: source.StatusConnected, InSearch: true,
-			},
-			{
+			}),
+			withCapabilities(source.Connection{
 				Browser: server, Sorts: media.AlbumSorts(), Key: "server:1", Name: "server 1", Kind: "subsonic",
 				Status: source.StatusUnchecked, InSearch: true,
-			},
+			}),
 		},
 		Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 	})

@@ -157,7 +157,7 @@ func TestYouTubeAdmin(t *testing.T) {
 
 	src, err := missing.AddYouTube(ctx)
 	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
-	assert.Equal(t, Source{}, src)
+	assert.Equal(t, source.Connection{}, src)
 
 	_, err = missing.AddYouTubeCookies(ctx, browsers.Cookies{Browser: "firefox", Profile: ""})
 	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp)
@@ -168,16 +168,16 @@ func TestYouTubeAdmin(t *testing.T) {
 func TestWithServices(t *testing.T) {
 	t.Parallel()
 
-	named := func(names ...string) []Source {
-		list := make([]Source, 0, len(names))
+	named := func(names ...string) []source.Connection {
+		list := make([]source.Connection, 0, len(names))
 		for _, name := range names {
-			list = append(list, Source{Name: name, Key: name})
+			list = append(list, source.Connection{Name: name, Key: name})
 		}
 
 		return list
 	}
 
-	names := func(list []Source) []string {
+	names := func(list []source.Connection) []string {
 		out := make([]string, 0, len(list))
 		for i := range list {
 			out = append(out, list[i].Name)

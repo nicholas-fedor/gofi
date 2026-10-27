@@ -285,42 +285,41 @@ func fakePage[T any](req request, entry func(n int) T) media.Page[T] {
 	return media.Page[T]{Items: items, Total: fakeTotal}
 }
 
-// ask makes the call req stands for on b.
+// ask makes the call req stands for on conn.
 //
 // Parameters:
 //   - ctx: the context of the call.
-//   - b: the browser to call.
+//   - conn: the connection to call.
 //   - req: the request.
 //
 // Returns:
 //   - answer: what the call returned.
-//   - error: the call's failure, or errNoListing when b lacks the listing req asks for.
-func ask(ctx context.Context, b source.Browser, req request) (answer, error) {
+//   - error: the call's failure, or errNoListing when conn lacks the listing req asks for.
+func ask(ctx context.Context, conn source.Connection, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:
-		page, err := b.Albums(ctx, media.AlbumQuery{Artist: req.ref, Offset: req.offset, Limit: req.limit, Sort: req.sort})
+		query := media.AlbumQuery{Artist: req.ref, Offset: req.offset, Limit: req.limit, Sort: req.sort}
+		page, err := conn.Browser.Albums(ctx, query)
 
 		return answer{albums: page, tracks: nil}, err
 	case kindAlbumTracks:
-		tracks, err := b.AlbumTracks(ctx, req.ref)
+		tracks, err := conn.Browser.AlbumTracks(ctx, req.ref)
 
 		return answer{albums: media.Page[media.Album]{}, tracks: tracks}, err
 	case kindArtists:
-		lister, ok := b.(source.ArtistBrowser)
-		if !ok {
+		if conn.Artists == nil {
 			return answer{}, errNoListing
 		}
 
-		page, err := lister.Artists(ctx, media.ListQuery{Offset: req.offset, Limit: req.limit})
+		page, err := conn.Artists.Artists(ctx, media.ListQuery{Offset: req.offset, Limit: req.limit})
 
 		return answer{artists: page}, err
 	case kindTracks:
-		lister, ok := b.(source.TrackBrowser)
-		if !ok {
+		if conn.Tracks == nil {
 			return answer{}, errNoListing
 		}
 
-		page, err := lister.Tracks(ctx, media.ListQuery{Offset: req.offset, Limit: req.limit})
+		page, err := conn.Tracks.Tracks(ctx, media.ListQuery{Offset: req.offset, Limit: req.limit})
 
 		return answer{trackPage: page}, err
 	default:
@@ -328,21 +327,43 @@ func ask(ctx context.Context, b source.Browser, req request) (answer, error) {
 	}
 }
 
-// askAll makes each request on b in turn and checks that every call gets the fake browser's
+// askAll makes each request on conn in turn and checks that every call gets the fake browser's
 // answer.
 //
 // Parameters:
 //   - t: the test.
-//   - b: the browser to call.
+//   - conn: the connection to call.
 //   - reqs: the requests.
-func askAll(t *testing.T, b source.Browser, reqs ...request) {
+func askAll(t *testing.T, conn source.Connection, reqs ...request) {
 	t.Helper()
 
 	for _, req := range reqs {
-		got, err := ask(t.Context(), b, req)
+		got, err := ask(t.Context(), conn, req)
 		require.NoError(t, err)
 		assert.Equal(t, answerTo(req), got, "answer to %+v", req)
 	}
+}
+
+// browsing returns a connection that only browses b, as a cache from [New] does.
+//
+// Parameters:
+//   - b: the cache.
+//
+// Returns:
+//   - source.Connection: the connection.
+func browsing(b *Browser) source.Connection {
+	return source.Connection{Browser: b}
+}
+
+// listing returns a connection that browses f and lists its artists and its tracks.
+//
+// Parameters:
+//   - f: the fake browser.
+//
+// Returns:
+//   - source.Connection: the connection.
+func listing(f *fakeBrowser) source.Connection {
+	return source.Connection{Browser: f, Artists: f, Tracks: f}
 }
 
 // assertBounded checks that the map and the list of b hold the same answers, and at most b's

@@ -53,7 +53,7 @@ var _ SoundCloudManager = (*soundcloud.Manager)(nil)
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the add's failure.
-func (a SoundCloudAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Link) (Source, error) {
+func (a SoundCloudAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Link) (source.Connection, error) {
 	return listedSoundCloud(a.SoundCloudManager.AddSoundCloud(ctx, link))
 }
 
@@ -68,7 +68,9 @@ func (a SoundCloudAdmin) AddSoundCloud(ctx context.Context, link *soundcloud.Lin
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the relink's failure.
-func (a SoundCloudAdmin) RelinkSoundCloud(ctx context.Context, key string, link *soundcloud.Link) (Source, error) {
+func (a SoundCloudAdmin) RelinkSoundCloud(
+	ctx context.Context, key string, link *soundcloud.Link,
+) (source.Connection, error) {
 	return listedSoundCloud(a.SoundCloudManager.RelinkSoundCloud(ctx, key, link))
 }
 
@@ -82,9 +84,9 @@ func (a SoundCloudAdmin) RelinkSoundCloud(ctx context.Context, key string, link 
 // Returns:
 //   - Source: the source, or the zero Source when err is set.
 //   - error: err.
-func listedSoundCloud(conn soundcloud.Connection, err error) (Source, error) {
+func listedSoundCloud(conn soundcloud.Connection, err error) (source.Connection, error) {
 	if err != nil {
-		return Source{}, err
+		return source.Connection{}, err
 	}
 
 	return soundcloudSource(&conn), nil
@@ -117,9 +119,10 @@ func SoundCloudName(name string) string {
 //
 // Returns:
 //   - Source: the source the TUI lists.
-func soundcloudSource(conn *soundcloud.Connection) Source {
-	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: []media.AlbumSort{media.SortAdded},
+func soundcloudSource(conn *soundcloud.Connection) source.Connection {
+	src := source.Connection{
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Warm: nil, Avail: nil,
+		Refresh: nil, Err: conn.Err, Sorts: []media.AlbumSort{media.SortAdded},
 		Key: conn.Acct.Key(), Name: SoundCloudName(conn.Acct.Name), Kind: conn.Acct.Kind, Host: soundcloudHost,
 		Status: source.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: true,
 	}
@@ -134,6 +137,7 @@ func soundcloudSource(conn *soundcloud.Connection) Source {
 	}
 
 	src.Browser, src.Lists, src.Searcher, src.Art = conn.Source, conn.Source, conn.Source, conn.Source
+	src.Avail = conn.Source
 
 	return src
 }
@@ -145,8 +149,8 @@ func soundcloudSource(conn *soundcloud.Connection) Source {
 //
 // Returns:
 //   - []Source: the sources, in the order of conns.
-func soundcloudSources(conns []soundcloud.Connection) []Source {
-	list := make([]Source, 0, len(conns))
+func soundcloudSources(conns []soundcloud.Connection) []source.Connection {
+	list := make([]source.Connection, 0, len(conns))
 	for i := range conns {
 		list = append(list, soundcloudSource(&conns[i]))
 	}

@@ -123,7 +123,8 @@ func newFakeLineup(t *testing.T, browsers ...source.Browser) *fakeLineup {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
 
-		list = append(list, Source{Browser: browser, Key: key, Name: name})
+		lister, _ := browser.(source.ArtistBrowser)
+		list = append(list, Source{Browser: browser, Artists: lister, Key: key, Name: name})
 	}
 
 	ctx, cancel := context.WithCancel(t.Context())

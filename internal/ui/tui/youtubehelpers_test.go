@@ -14,12 +14,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // The fake stands in for the admin.
-var _ youtubeAdder = (*designtest.YouTube[roster.Source])(nil)
+var _ youtubeAdder = (*designtest.YouTube[source.Connection])(nil)
 
 // newFakeYouTube returns an adder that finds the boards' yt-dlp with Deno, starts its sign-ins
 // against a fresh fake Google, and adds the boards' YouTube source.
@@ -29,10 +28,10 @@ var _ youtubeAdder = (*designtest.YouTube[roster.Source])(nil)
 //
 // Returns:
 //   - *designtest.YouTube[roster.Source]: the adder.
-func newFakeYouTube(t *testing.T) *designtest.YouTube[roster.Source] {
+func newFakeYouTube(t *testing.T) *designtest.YouTube[source.Connection] {
 	t.Helper()
 
-	return designtest.NewYouTube(t, roster.Source{
+	return designtest.NewYouTube(t, source.Connection{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: "youtube", Host: youtubeHost, InSearch: true,
 		Status: source.StatusUnchecked,
 	})
@@ -47,7 +46,7 @@ func newFakeYouTube(t *testing.T) *designtest.YouTube[roster.Source] {
 //
 // Returns:
 //   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
+func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
 	t.Helper()
 
 	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeGoogle)
@@ -73,7 +72,7 @@ func youtubeFormBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
 //
 // Returns:
 //   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
+func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
 	t.Helper()
 
 	adder := newFakeYouTube(t)
@@ -109,8 +108,8 @@ func youtubeCodeBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
 //
 // Returns:
 //   - youtubedialog.Deps[roster.Source]: the dependencies.
-func testYouTubeDeps(t *testing.T, adder youtubeAdder, now func() time.Time) youtubedialog.Deps[roster.Source] {
+func testYouTubeDeps(t *testing.T, adder youtubeAdder, now func() time.Time) youtubedialog.Deps[source.Connection] {
 	t.Helper()
 
-	return youtubedialog.Deps[roster.Source]{Parent: t.Context(), Adder: adder, Editor: adder, Run: testRun(t), Now: now}
+	return youtubedialog.Deps[source.Connection]{Parent: t.Context(), Adder: adder, Editor: adder, Run: testRun(t), Now: now}
 }

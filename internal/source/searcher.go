@@ -11,8 +11,6 @@ import (
 
 // Searcher finds the artists, albums and tracks of one source that match a query. It stays
 // apart from [Browser], so a source can be browsed before it can be searched.
-//
-//nolint:iface // Searcher is a plug-in contract. Its implementers and consumers live in other packages.
 type Searcher interface {
 	// Search returns up to limit matches of each kind for query, in the source's own order of
 	// relevance. Each match carries the source's key. It stops and returns an error once ctx is

@@ -72,7 +72,7 @@ func connection(t *testing.T, id int64, name, kind string, inSearch bool, err er
 }
 
 // shown returns what the sidebar shows of each source, in order.
-func shown(list []Source) []listed {
+func shown(list []source.Connection) []listed {
 	all := make([]listed, 0, len(list))
 	for i := range list {
 		src := &list[i]
@@ -313,7 +313,7 @@ func TestLocalSource(t *testing.T) {
 
 	assert.Equal(t, listed{
 		err: nil, key: "local", name: "Local", kind: "local", status: source.StatusConnected, inSearch: true,
-	}, shown([]Source{src})[0])
+	}, shown([]source.Connection{src})[0])
 	assert.False(t, Local(db, false).InSearch)
 	assert.IsType(t, &local.Catalog{}, src.Browser)
 	assert.Same(t, src.Browser, src.Searcher, "one catalog browses and searches")

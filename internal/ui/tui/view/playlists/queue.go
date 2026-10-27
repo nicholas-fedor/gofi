@@ -38,10 +38,10 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 	}
 
 	_, gen := s.deps.Lineup.Generation()
-	key, own := src.Key, s.own(src)
+	key, own, warm := src.Key, s.own(src), src.Warm
 
 	return s.deps.Load(key, gen, func(ctx context.Context) ([]playback.Item, error) {
-		return itemsOf(ctx, lister, own, media.Origin{Source: key, Ref: ref})
+		return itemsOf(ctx, lister, warm, own, media.Origin{Source: key, Ref: ref})
 	}, act)
 }
 
@@ -110,6 +110,7 @@ func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
 // Parameters:
 //   - ctx: bounds the requests.
 //   - lister: the playlist's source.
+//   - warm: knows which of the source's tracks cannot play, or is nil.
 //   - own: gofi's own playlists when the playlist is one of them, or nil.
 //   - from: the playlist, as its source's key and its Ref.
 //
@@ -117,7 +118,7 @@ func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
 //   - []playback.Item: the items, in playlist order.
 //   - error: the failure to load them.
 func itemsOf(
-	ctx context.Context, lister source.PlaylistBrowser, own Library, from media.Origin,
+	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own Library, from media.Origin,
 ) ([]playback.Item, error) {
 	if own != nil && !gofi.BuiltIn(from.Ref) {
 		id, err := gofi.ParseRef(from.Ref)
@@ -138,8 +139,8 @@ func itemsOf(
 		return nil, fmt.Errorf("load playlist: %w", err)
 	}
 
-	if warmer, ok := lister.(source.Warmer); ok {
-		tracks = slices.DeleteFunc(tracks, func(track media.Track) bool { return warmer.Unavailable(track.Ref) })
+	if warm != nil {
+		tracks = slices.DeleteFunc(tracks, func(track media.Track) bool { return warm.Unavailable(track.Ref) })
 	}
 
 	return queueOf(tracks, from), nil

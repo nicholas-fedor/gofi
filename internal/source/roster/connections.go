@@ -108,7 +108,7 @@ func (u Unreachable) Search(context.Context, string, int) (media.Results, error)
 //
 // Returns:
 //   - []Source: the sources, in display order.
-func (c *Connections) Sources(ctx context.Context, cfg *settings.Settings, log *zerolog.Logger) []Source {
+func (c *Connections) Sources(ctx context.Context, cfg *settings.Settings, log *zerolog.Logger) []source.Connection {
 	services := append(youtubeSources(c.YouTube), soundcloudSources(c.SoundCloud)...)
 
 	return withServices(connectSources(c.DB, c.Servers, localInSearch(ctx, cfg, log)), services)
@@ -126,15 +126,15 @@ func (c *Connections) Sources(ctx context.Context, cfg *settings.Settings, log *
 //
 // Returns:
 //   - []Source: the sources, in display order.
-func connectSources(db *store.Store, conns []accounts.Connection, searchLocal bool) []Source {
-	servers := make([]Source, 0, len(conns))
+func connectSources(db *store.Store, conns []accounts.Connection, searchLocal bool) []source.Connection {
+	servers := make([]source.Connection, 0, len(conns))
 	for i := range conns {
 		servers = append(servers, Server(&conns[i]))
 	}
 
 	slices.SortFunc(servers, CompareServers)
 
-	return append([]Source{Local(db, searchLocal)}, servers...)
+	return append([]source.Connection{Local(db, searchLocal)}, servers...)
 }
 
 // CompareServers orders servers as the TUI lists them: alphabetically by name, ignoring case.
@@ -145,7 +145,9 @@ func connectSources(db *store.Store, conns []accounts.Connection, searchLocal bo
 //
 // Returns:
 //   - int: negative when a comes first, positive when b does, and zero for the same source.
-func CompareServers(a, b Source) int {
+//
+//nolint:gocritic // slices.SortFunc hands the comparison its elements by value.
+func CompareServers(a, b source.Connection) int {
 	return cmp.Or(
 		strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
 		strings.Compare(a.Name, b.Name),
@@ -183,11 +185,12 @@ func localInSearch(ctx context.Context, cfg *settings.Settings, log *zerolog.Log
 //
 // Returns:
 //   - Source: the source, registered under [source.LocalKey].
-func Local(db *store.Store, inSearch bool) Source {
+func Local(db *store.Store, inSearch bool) source.Connection {
 	catalog := local.NewCatalog(db, source.LocalKey)
 
-	return Source{
-		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Err: nil, Sorts: local.AlbumSorts(),
+	return source.Connection{
+		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Artists: catalog, Tracks: catalog, Warm: nil,
+		Avail: nil, Refresh: nil, Err: nil, Sorts: local.AlbumSorts(),
 		Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 		Status: source.StatusConnected, InSearch: inSearch,
 		PlaylistsOnly: false,
@@ -205,9 +208,10 @@ func Local(db *store.Store, inSearch bool) Source {
 //
 // Returns:
 //   - Source: the source, registered under the account's [accounts.Account.Key].
-func Server(conn *accounts.Connection) Source {
-	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err, Sorts: media.AlbumSorts(),
+func Server(conn *accounts.Connection) source.Connection {
+	src := source.Connection{
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Warm: nil, Avail: nil,
+		Refresh: nil, Err: conn.Err, Sorts: media.AlbumSorts(),
 		Key: conn.Acct.Key(), Name: conn.Acct.Name, Kind: conn.Acct.Kind, Host: serverHost(conn.Acct.URL),
 		Status: source.StatusUnchecked, InSearch: conn.Acct.InSearch, PlaylistsOnly: false,
 	}
@@ -220,14 +224,8 @@ func Server(conn *accounts.Connection) Source {
 		return src
 	}
 
-	src.Browser = cache.Wrap(conn.Server, cache.DefaultTTL, cache.DefaultSize)
+	src.Browser, src.Artists, src.Tracks, src.Lists = conn.Server, conn.Server, conn.Server, conn.Server
+	src.Searcher, src.Art = conn.Server, conn.Server
 
-	if lists, ok := src.Browser.(source.PlaylistBrowser); ok {
-		src.Lists = lists
-	}
-
-	src.Searcher = conn.Server
-	src.Art = conn.Server
-
-	return src
+	return cache.Wrap(&src, cache.DefaultTTL, cache.DefaultSize)
 }

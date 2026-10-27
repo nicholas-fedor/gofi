@@ -17,20 +17,14 @@ import (
 //   - source.Warmer: the source.
 //   - bool: whether it is one.
 //
-//nolint:ireturn // The source is found by the optional interface it implements.
+//nolint:ireturn // The connection holds its warmer as the interface.
 func (m *Model) warmer(key string) (source.Warmer, bool) {
 	src, ok := m.lineup.byKey(key)
-	if !ok {
+	if !ok || src.Warm == nil {
 		return nil, false
 	}
 
-	for _, part := range []any{src.Searcher, src.Lists} {
-		if warmer, is := part.(source.Warmer); is {
-			return warmer, true
-		}
-	}
-
-	return nil, false
+	return src.Warm, true
 }
 
 // checker returns the source with key when its listings keep the tracks it cannot play in full.
@@ -42,20 +36,14 @@ func (m *Model) warmer(key string) (source.Warmer, bool) {
 //   - source.AvailabilityChecker: the source.
 //   - bool: whether it is one.
 //
-//nolint:ireturn // The source is found by the optional interface it implements.
+//nolint:ireturn // The connection holds its checker as the interface.
 func (m *Model) checker(key string) (source.AvailabilityChecker, bool) {
 	src, ok := m.lineup.byKey(key)
-	if !ok {
+	if !ok || src.Avail == nil {
 		return nil, false
 	}
 
-	for _, part := range []any{src.Searcher, src.Lists} {
-		if checker, is := part.(source.AvailabilityChecker); is {
-			return checker, true
-		}
-	}
-
-	return nil, false
+	return src.Avail, true
 }
 
 // unavailable reports how much of a track its source lets gofi play: unavailable for a track

@@ -15,14 +15,14 @@ import (
 //
 // Parameters:
 //   - src: the server. A key the set already holds changes nothing.
-func (s *sourceSet) add(src roster.Source) {
-	if slices.ContainsFunc(s.list, func(each roster.Source) bool { return each.Key == src.Key }) {
+func (s *sourceSet) add(src *source.Connection) {
+	if slices.ContainsFunc(s.list, func(each source.Connection) bool { return each.Key == src.Key }) {
 		return
 	}
 
-	index := s.place(&src)
+	index := s.place(src)
 
-	s.list = slices.Insert(s.list, index, src)
+	s.list = slices.Insert(s.list, index, *src)
 
 	if index <= s.index && len(s.list) > 1 {
 		s.index++
@@ -38,8 +38,8 @@ func (s *sourceSet) add(src roster.Source) {
 //
 // Returns:
 //   - bool: whether the server is the active source.
-func (s *sourceSet) replace(src roster.Source) bool {
-	index := slices.IndexFunc(s.list, func(each roster.Source) bool { return each.Key == src.Key })
+func (s *sourceSet) replace(src *source.Connection) bool {
+	index := slices.IndexFunc(s.list, func(each source.Connection) bool { return each.Key == src.Key })
 	if index < 0 {
 		return false
 	}
@@ -47,13 +47,13 @@ func (s *sourceSet) replace(src roster.Source) bool {
 	active, renamed := index == s.index, s.list[index].Name != src.Name
 	activeKey := s.list[s.index].Key
 
-	s.list[index] = src
+	s.list[index] = *src
 	s.forget(src.Key)
 
 	if renamed {
 		s.list = slices.Delete(s.list, index, index+1)
-		s.list = slices.Insert(s.list, s.place(&src), src)
-		s.index = max(slices.IndexFunc(s.list, func(each roster.Source) bool { return each.Key == activeKey }), 0)
+		s.list = slices.Insert(s.list, s.place(src), *src)
+		s.index = max(slices.IndexFunc(s.list, func(each source.Connection) bool { return each.Key == activeKey }), 0)
 	}
 
 	return active
@@ -67,7 +67,7 @@ func (s *sourceSet) replace(src roster.Source) bool {
 //
 // Returns:
 //   - int: the position.
-func (s *sourceSet) place(src *roster.Source) int {
+func (s *sourceSet) place(src *source.Connection) int {
 	for i := range s.list {
 		if s.list[i].Key != source.LocalKey && roster.CompareServers(*src, s.list[i]) < 0 {
 			return i
@@ -87,7 +87,7 @@ func (s *sourceSet) place(src *roster.Source) int {
 // Returns:
 //   - bool: whether the active source changed.
 func (s *sourceSet) drop(key string) bool {
-	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index < 0 {
 		return false
 	}
@@ -116,7 +116,7 @@ func (s *sourceSet) drop(key string) bool {
 //   - key: the key of the source. A key the set does not hold changes nothing.
 //   - on: whether the source is in search.
 func (s *sourceSet) markInSearch(key string, on bool) {
-	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index >= 0 {
 		s.list[index].InSearch = on
 	}

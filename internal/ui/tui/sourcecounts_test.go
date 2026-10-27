@@ -210,7 +210,7 @@ func TestForgetEveryCount(t *testing.T) {
 	}
 
 	set.drop("s1")
-	set.replace(list[2])
+	set.replace(&list[2])
 
 	for _, key := range []string{"s1", "s2"} {
 		for _, kind := range kinds {

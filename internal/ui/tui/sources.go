@@ -9,7 +9,6 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
@@ -33,9 +32,9 @@ type sourceSet struct {
 	counts map[sourceCount]int
 	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
 	// is no source of the sidebar, the search or the views that list albums.
-	own *roster.Source
+	own *source.Connection
 	// list holds the sources, the local files first and then the servers by name.
-	list []roster.Source
+	list []source.Connection
 	// index is the position of the active source in list.
 	index int
 	// gen counts the generations, starting at 1.
@@ -51,7 +50,7 @@ type sourceSet struct {
 //
 // Returns:
 //   - *sourceSet: the set.
-func newSourceSet(ctx context.Context, list []roster.Source) *sourceSet {
+func newSourceSet(ctx context.Context, list []source.Connection) *sourceSet {
 	genCtx, cancel := context.WithCancel(ctx)
 
 	return &sourceSet{
@@ -70,7 +69,7 @@ func newSourceSet(ctx context.Context, list []roster.Source) *sourceSet {
 // Returns:
 //   - bool: false, changing nothing, when the set holds no source with key.
 func (s *sourceSet) activate(key string) bool {
-	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index < 0 {
 		return false
 	}
@@ -86,9 +85,9 @@ func (s *sourceSet) activate(key string) bool {
 // Returns:
 //   - roster.Source: the source.
 //   - bool: false when the set holds no source.
-func (s *sourceSet) active() (roster.Source, bool) {
+func (s *sourceSet) active() (source.Connection, bool) {
 	if len(s.list) == 0 {
-		return roster.Source{}, false
+		return source.Connection{}, false
 	}
 
 	return s.list[s.index], true
@@ -98,7 +97,7 @@ func (s *sourceSet) active() (roster.Source, bool) {
 //
 // Returns:
 //   - []roster.Source: the sources, in a new slice.
-func (s *sourceSet) all() []roster.Source {
+func (s *sourceSet) all() []source.Connection {
 	return slices.Clone(s.list)
 }
 
@@ -119,10 +118,10 @@ func (s *sourceSet) bump() {
 // Returns:
 //   - roster.Source: the source.
 //   - bool: false when the set holds no source with key.
-func (s *sourceSet) byKey(key string) (roster.Source, bool) {
-	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
+func (s *sourceSet) byKey(key string) (source.Connection, bool) {
+	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index < 0 {
-		return roster.Source{}, false
+		return source.Connection{}, false
 	}
 
 	return s.list[index], true
@@ -138,7 +137,7 @@ func (s *sourceSet) byKey(key string) (roster.Source, bool) {
 //   - bool: whether the active source changed. Choosing the active source, a source that keeps
 //     playlists alone, or a key the set does not hold, changes nothing.
 func (s *sourceSet) choose(key string) bool {
-	index := slices.IndexFunc(s.list, func(src roster.Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index < 0 || index == s.index || s.list[index].PlaylistsOnly {
 		return false
 	}
@@ -200,10 +199,8 @@ func (s *sourceSet) previous() bool {
 // new generation, so the listing is asked for again.
 func (s *sourceSet) refresh() {
 	src, ok := s.active()
-	if ok {
-		if cached, ok := src.Browser.(interface{ Refresh() }); ok {
-			cached.Refresh()
-		}
+	if ok && src.Refresh != nil {
+		src.Refresh()
 	}
 
 	s.bump()

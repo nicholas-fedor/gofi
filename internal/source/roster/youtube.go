@@ -87,7 +87,7 @@ var _ YouTubeManager = (*youtube.Manager)(nil)
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the add's failure.
-func (a YouTubeAdmin) AddYouTube(ctx context.Context) (Source, error) {
+func (a YouTubeAdmin) AddYouTube(ctx context.Context) (source.Connection, error) {
 	return listedYouTube(a.YouTubeManager.AddYouTube(ctx))
 }
 
@@ -101,7 +101,7 @@ func (a YouTubeAdmin) AddYouTube(ctx context.Context) (Source, error) {
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the add's failure.
-func (a YouTubeAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (Source, error) {
+func (a YouTubeAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Cookies) (source.Connection, error) {
 	return listedYouTube(a.YouTubeManager.AddYouTubeCookies(ctx, cookies))
 }
 
@@ -118,7 +118,7 @@ func (a YouTubeAdmin) AddYouTubeCookies(ctx context.Context, cookies browsers.Co
 //   - error: the wait's or the add's failure.
 func (a YouTubeAdmin) AddYouTubeGoogle(
 	ctx context.Context, link *youtube.GoogleLink, cookies *browsers.Cookies,
-) (Source, error) {
+) (source.Connection, error) {
 	return listedYouTube(a.YouTubeManager.AddYouTubeGoogle(ctx, link, cookies))
 }
 
@@ -133,7 +133,9 @@ func (a YouTubeAdmin) AddYouTubeGoogle(
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the edit's failure.
-func (a YouTubeAdmin) EditYouTube(ctx context.Context, key, name string, login youtube.Login) (Source, error) {
+func (a YouTubeAdmin) EditYouTube(
+	ctx context.Context, key, name string, login youtube.Login,
+) (source.Connection, error) {
 	return listedYouTube(a.YouTubeManager.EditYouTube(ctx, key, name, login))
 }
 
@@ -152,7 +154,7 @@ func (a YouTubeAdmin) EditYouTube(ctx context.Context, key, name string, login y
 //   - error: the wait's or the edit's failure.
 func (a YouTubeAdmin) EditYouTubeGoogle(
 	ctx context.Context, key, name string, link *youtube.GoogleLink, cookies *browsers.Cookies,
-) (Source, error) {
+) (source.Connection, error) {
 	return listedYouTube(a.YouTubeManager.EditYouTubeGoogle(ctx, key, name, link, cookies))
 }
 
@@ -167,7 +169,9 @@ func (a YouTubeAdmin) EditYouTubeGoogle(
 // Returns:
 //   - Source: the source the TUI lists.
 //   - error: the wait's or the relink's failure.
-func (a YouTubeAdmin) RelinkYouTube(ctx context.Context, key string, link *youtube.GoogleLink) (Source, error) {
+func (a YouTubeAdmin) RelinkYouTube(
+	ctx context.Context, key string, link *youtube.GoogleLink,
+) (source.Connection, error) {
 	return listedYouTube(a.YouTubeManager.RelinkYouTube(ctx, key, link))
 }
 
@@ -180,9 +184,9 @@ func (a YouTubeAdmin) RelinkYouTube(ctx context.Context, key string, link *youtu
 // Returns:
 //   - Source: the source, or the zero Source when err is set.
 //   - error: err.
-func listedYouTube(conn youtube.Connection, err error) (Source, error) {
+func listedYouTube(conn youtube.Connection, err error) (source.Connection, error) {
 	if err != nil {
-		return Source{}, err
+		return source.Connection{}, err
 	}
 
 	return youtubeSource(&conn), nil
@@ -217,9 +221,10 @@ func youtubeName(name string) string {
 //
 // Returns:
 //   - Source: the source, keyed by the account's [accounts.Account.Key].
-func youtubeSource(conn *youtube.Connection) Source {
-	src := Source{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Err: conn.Err,
+func youtubeSource(conn *youtube.Connection) source.Connection {
+	src := source.Connection{
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Warm: nil, Avail: nil,
+		Refresh: nil, Err: conn.Err,
 		Sorts: []media.AlbumSort{media.SortAdded}, Key: conn.Acct.Key(), Name: youtubeName(conn.Acct.Name),
 		Kind: conn.Acct.Kind, Host: youtubeHost, Status: source.StatusUnchecked, InSearch: conn.Acct.InSearch,
 		PlaylistsOnly: true,
@@ -234,6 +239,7 @@ func youtubeSource(conn *youtube.Connection) Source {
 	}
 
 	src.Browser, src.Lists, src.Searcher, src.Art = conn.Source, conn.Source, conn.Source, conn.Source
+	src.Warm = conn.Source
 
 	return src
 }
@@ -245,8 +251,8 @@ func youtubeSource(conn *youtube.Connection) Source {
 //
 // Returns:
 //   - []Source: the sources, in the order of conns.
-func youtubeSources(conns []youtube.Connection) []Source {
-	list := make([]Source, 0, len(conns))
+func youtubeSources(conns []youtube.Connection) []source.Connection {
+	list := make([]source.Connection, 0, len(conns))
 	for i := range conns {
 		list = append(list, youtubeSource(&conns[i]))
 	}
@@ -263,7 +269,7 @@ func youtubeSources(conns []youtube.Connection) []Source {
 //
 // Returns:
 //   - []Source: the lineup with them.
-func withServices(lineup, more []Source) []Source {
+func withServices(lineup, more []source.Connection) []source.Connection {
 	if len(more) == 0 || len(lineup) == 0 {
 		return append(lineup, more...)
 	}

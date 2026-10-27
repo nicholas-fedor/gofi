@@ -112,5 +112,5 @@ func TestSoundCloudAdmin(t *testing.T) {
 
 	none, err := admin.RelinkSoundCloud(ctx, "soundcloud:99", again)
 	require.ErrorIs(t, err, accounts.ErrNoAccount)
-	assert.Equal(t, Source{}, none)
+	assert.Equal(t, source.Connection{}, none)
 }

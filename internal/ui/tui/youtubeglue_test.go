@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -38,7 +37,7 @@ import (
 // Returns:
 //   - *flowRig: the rig.
 //   - *designtest.YouTube[roster.Source]: the adder.
-func youtubeRig(t *testing.T) (*flowRig, *designtest.YouTube[roster.Source]) {
+func youtubeRig(t *testing.T) (*flowRig, *designtest.YouTube[source.Connection]) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
@@ -67,7 +66,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	add, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+	add, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, add), "✓ yt-dlp", "the check landed")
 
@@ -92,21 +91,21 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 	rig, adder := youtubeRig(t)
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
-	old := roster.Source{
+	old := source.Connection{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
 		Searcher: &designtest.TestedServer{Err: nil, Tests: 0},
 	}
-	rig.model.lineup.add(old)
+	rig.model.lineup.add(&old)
 
 	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
-	adder.Source = roster.Source{
+	adder.Source = source.Connection{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
 		InSearch: true, Searcher: renewed,
 	}
 
 	_, cmd := rig.model.Update(signin.AgainMsg{Key: boardYouTubeKey})
 
-	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 	require.True(t, ok, "Sign in opens the Google sign-in")
 	assert.Contains(t, drawnDialog(t, again), "Sign in to YouTube")
 
@@ -133,7 +132,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	drain(t, rig.model, rig.model.openYouTube(youtube.ModeBoth))
 
-	_, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+	_, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 	require.True(t, ok)
 
 	rig.send(t, tea.PasteMsg{Content: designtest.BoardClientID})
@@ -151,7 +150,7 @@ func TestYouTubeKeyringFlow(t *testing.T) {
 
 	drain(t, rig.model, rig.model.openServerFlow(keyring.Flow()))
 
-	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 	require.True(t, ok)
 	assert.Equal(t, youtube.ModeBoth, again.Mode())
 
@@ -167,15 +166,15 @@ func TestLandYouTube(t *testing.T) {
 
 	rig, _ := youtubeRig(t)
 
-	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg[roster.Source]{Err: context.Canceled}))
+	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg[source.Connection]{Err: context.Canceled}))
 	assert.NotContains(t, rig.log.String(), "could not save the YouTube source")
 
-	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg[roster.Source]{Err: errors.New("disk full")}))
+	assert.Nil(t, rig.model.landYouTube(&youtubedialog.AddedMsg[source.Connection]{Err: errors.New("disk full")}))
 	assert.Contains(t, rig.log.String(), "could not save the YouTube source")
 
 	none := &Model{opts: modelOptions{YouTube: nil}}
 	assert.Nil(t, none.openYouTube(youtube.ModeNone), "a model with nothing to add YouTube with opens nothing")
-	assert.Nil(t, none.openYouTubeSignIn(&roster.Source{}))
+	assert.Nil(t, none.openYouTubeSignIn(&source.Connection{}))
 }
 
 // landCookiesLogin has the Sources view of a rig read the details of the YouTube source of the
@@ -194,7 +193,7 @@ func TestOpenYouTubeEditGoogle(t *testing.T) {
 	t.Parallel()
 
 	rig, _ := youtubeRig(t)
-	rig.model.lineup.add(roster.Source{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube})
+	rig.model.lineup.add(&source.Connection{Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube})
 	landCookiesLogin(t, rig)
 
 	assert.Nil(t, rig.model.openServerFlow(serverFlow{key: "youtube:99", kind: flowEditYouTubeGoogle}))
@@ -202,7 +201,7 @@ func TestOpenYouTubeEditGoogle(t *testing.T) {
 
 	assert.NotNil(t, rig.model.openServerFlow(serverFlow{key: boardYouTubeKey, kind: flowEditYouTubeGoogle}))
 
-	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, d), "Edit YouTube")
 	assert.Equal(t, youtube.ModeBoth, d.Mode())
@@ -216,7 +215,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	src := roster.Source{Key: boardYouTubeKey, Name: youtube.Name}
+	src := source.Connection{Key: boardYouTubeKey, Name: youtube.Name}
 
 	assert.Nil(t, rig.model.openYouTubeEdit(&src))
 	assert.Nil(t, rig.model.view.dialog)
@@ -226,7 +225,7 @@ func TestOpenYouTubeEdit(t *testing.T) {
 
 	assert.NotNil(t, rig.model.openYouTubeEdit(&src))
 
-	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+	d, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, d), "Edit YouTube")
 	assert.Equal(t, youtube.ModeCookies, d.Mode())
@@ -243,7 +242,7 @@ func TestYouTubeKeyringFlowWithoutForm(t *testing.T) {
 
 	drain(t, rig.model, rig.model.openServerFlow(serverFlow{form: nil, key: "", kind: flowYouTubeGoogle}))
 
-	empty, ok := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+	empty, ok := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 	require.True(t, ok)
 	assert.Equal(t, youtube.ModeGoogle, empty.Mode())
 	assert.NotContains(t, drawnDialog(t, empty), status.MissingCopy, "nothing is asked for again")

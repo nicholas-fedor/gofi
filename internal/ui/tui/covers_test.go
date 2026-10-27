@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -413,7 +412,7 @@ func kittyModel(t *testing.T, themeName string) *Model {
 	require.NoError(t, err)
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []roster.Source{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: themeName, Appearance: "dark",
+		Sources: []source.Connection{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: themeName, Appearance: "dark",
 		Log: zerolog.Nop(), Covers: knownCovers(), CoverArt: "kitty",
 	})
 
@@ -617,7 +616,7 @@ func sixelModel(t *testing.T, mouse bool) *Model {
 	require.NoError(t, err)
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []roster.Source{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: "gofi", Appearance: "dark",
+		Sources: []source.Connection{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: "gofi", Appearance: "dark",
 		Log: zerolog.Nop(), Covers: knownCovers(), CoverArt: "sixel", Mouse: mouse,
 	})
 

@@ -15,7 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -41,17 +40,17 @@ func newGlueArtists(
 ) (*artists.State, *sourceSet, *mocks.MockControls) {
 	t.Helper()
 
-	list := make([]roster.Source, 0, len(browsers))
+	list := make([]source.Connection, 0, len(browsers))
 	for i, browser := range browsers {
 		key, name := source.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
 
-		list = append(list, roster.Source{
+		list = append(list, withCapabilities(source.Connection{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
 			Status: source.StatusUnchecked, InSearch: true,
-		})
+		}))
 	}
 
 	set := newSourceSet(t.Context(), list)
@@ -99,7 +98,7 @@ func openGlueArtists(s *artists.State, set *sourceSet) tea.Cmd {
 		return s.Open(nil)
 	}
 
-	return s.Open(&artists.Source{Browser: src.Browser, Key: src.Key, Name: src.Name})
+	return s.Open(&artists.Source{Browser: src.Browser, Artists: src.Artists, Key: src.Key, Name: src.Name})
 }
 
 // settleGlueArtists runs cmd and every command the messages it delivers start, feeding the

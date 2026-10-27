@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // TestNew covers New taking the ttl and size it is given as they are. A ttl of zero or less, or
@@ -53,7 +54,7 @@ func TestNew(t *testing.T) {
 			assert.Equal(t, tt.size, cached.size)
 
 			page, tracks := albumsReq("", 0, 100), tracksReq("al-1")
-			askAll(t, cached, page, tracks, page, tracks, page, tracks)
+			askAll(t, browsing(cached), page, tracks, page, tracks, page, tracks)
 
 			assert.Equal(t, map[request]int{page: tt.want, tracks: tt.want}, next.counts())
 			assertBounded(t, cached)
@@ -123,7 +124,7 @@ func TestBrowserEvicts(t *testing.T) {
 					want++
 				}
 
-				askAll(t, cached, s.req)
+				askAll(t, browsing(cached), s.req)
 				assert.Equal(t, want, next.count(s.req), "calls after step %d", i)
 				assertBounded(t, cached)
 			}
@@ -169,7 +170,7 @@ func TestBrowserDoesNotKeepFailures(t *testing.T) {
 			next.failWith(tt.fail)
 
 			for _, req := range []request{page, tracks} {
-				got, err := ask(ctx, cached, req)
+				got, err := ask(ctx, browsing(cached), req)
 				if tt.fail == nil {
 					require.NoError(t, err)
 					assert.Equal(t, answerTo(req), got)
@@ -183,7 +184,7 @@ func TestBrowserDoesNotKeepFailures(t *testing.T) {
 			}
 
 			next.failWith(nil)
-			askAll(t, cached, page, tracks, page, tracks)
+			askAll(t, browsing(cached), page, tracks, page, tracks)
 
 			assert.Equal(t, map[request]int{page: 2, tracks: 2}, next.counts())
 			assertBounded(t, cached)
@@ -244,7 +245,7 @@ func TestBrowserInFlight(t *testing.T) {
 				for range tt.callers {
 					for _, req := range reqs {
 						go func() {
-							got, err := ask(ctx, cached, req)
+							got, err := ask(ctx, browsing(cached), req)
 							results <- result{err: err, got: got, req: req}
 						}()
 
@@ -270,7 +271,7 @@ func TestBrowserInFlight(t *testing.T) {
 				}
 
 				for _, req := range reqs {
-					askAll(t, cached, req, req)
+					askAll(t, browsing(cached), req, req)
 					assert.Equal(t, tt.want, next.count(req), "calls for %+v", req)
 				}
 
@@ -356,7 +357,8 @@ func TestBrowserConcurrent(t *testing.T) {
 
 	next := newFakeBrowser()
 	cached := New(next, time.Minute, size)
-	listed := listingCache{Browser: cached, artists: next, tracks: next}
+	cached.artists, cached.tracks = next, next
+	listed := source.Connection{Browser: cached, Artists: cached, Tracks: cached}
 
 	// errs holds each goroutine's failure, checked once they are all done.
 	errs := make([]error, workers)

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -48,15 +49,15 @@ type plexServers interface {
 // adds the YouTube sources they ask for, signs in to a source's Google account again, and edits a
 // source. It hands back the source the TUI lists, and the tests fake it by hand.
 type youtubeAdder interface {
-	youtubedialog.Adder[roster.Source]
-	youtubedialog.Editor[roster.Source]
+	youtubedialog.Adder[source.Connection]
+	youtubedialog.Editor[source.Connection]
 }
 
 // soundcloudAdder starts the sign-ins the SoundCloud dialogs ask for, adds the SoundCloud sources
 // they approve, signs in to a source again, and renames one. It hands back the source the TUI
 // lists, and the tests fake it by hand.
 type soundcloudAdder interface {
-	soundclouddialog.Adder[roster.Source]
+	soundclouddialog.Adder[source.Connection]
 	soundclouddialog.Renamer
 }
 
@@ -124,7 +125,7 @@ type modelOptions struct {
 	Output output.Device
 	// Sources are the sources the TUI browses, in display order: the local files first, then
 	// the servers by name. The first one is active at startup.
-	Sources []roster.Source
+	Sources []source.Connection
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell

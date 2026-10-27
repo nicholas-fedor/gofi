@@ -6,6 +6,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -204,7 +205,9 @@ func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
 		return nil
 	}
 
-	return m.replaceSource(roster.Server(&msg.Conn))
+	src := roster.Server(&msg.Conn)
+
+	return m.replaceSource(&src)
 }
 
 // replaceSource puts a source signed in to again or edited in the old one's place in the sources
@@ -217,7 +220,7 @@ func (m *Model) landRelink(msg *signin.ServerAddedMsg) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands that test the source and list the sources again.
-func (m *Model) replaceSource(src roster.Source) tea.Cmd {
+func (m *Model) replaceSource(src *source.Connection) tea.Cmd {
 	var refresh tea.Cmd
 
 	focused, _ := m.view.sources.Focused()
@@ -255,7 +258,7 @@ func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
 		m.lineup.tallied(src.Key, kindAlbums, msg.Albums)
 	}
 
-	return m.joinSource(src)
+	return m.joinSource(&src)
 }
 
 // joinSource adds a new source to the sources in display order and tests it at once, so its card
@@ -266,7 +269,7 @@ func (m *Model) landServer(msg *signin.ServerAddedMsg) tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the commands that test the source and list the sources.
-func (m *Model) joinSource(src roster.Source) tea.Cmd {
+func (m *Model) joinSource(src *source.Connection) tea.Cmd {
 	m.lineup.add(src)
 
 	return tea.Batch(m.sourcesChanged(sourcesview.ChangedMsg{Switched: false}), m.view.sources.Open(),

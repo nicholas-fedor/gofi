@@ -3,7 +3,7 @@
 
 package tui
 
-import "github.com/nicholas-fedor/gofi/internal/source/roster"
+import "github.com/nicholas-fedor/gofi/internal/source"
 
 // playlistSources returns the sources the Playlists view lists, in the order of its source menu:
 // gofi's own playlists first, then the sources that list albums as well, which are the servers,
@@ -12,8 +12,8 @@ import "github.com/nicholas-fedor/gofi/internal/source/roster"
 //
 // Returns:
 //   - []roster.Source: the sources, in a new slice.
-func (s *sourceSet) playlistSources() []roster.Source {
-	listed := make([]roster.Source, 0, len(s.list)+1)
+func (s *sourceSet) playlistSources() []source.Connection {
+	listed := make([]source.Connection, 0, len(s.list)+1)
 	if s.own != nil {
 		listed = append(listed, *s.own)
 	}
@@ -39,7 +39,7 @@ func (s *sourceSet) playlistSources() []roster.Source {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (s *sourceSet) ownTotal(src *roster.Source) (int, bool) {
+func (s *sourceSet) ownTotal(src *source.Connection) (int, bool) {
 	if src.PlaylistsOnly {
 		return s.playlistTotal(src.Key)
 	}
@@ -70,7 +70,7 @@ func (s *sourceSet) refreshKey(key string) {
 		return
 	}
 
-	if cached, ok := src.Browser.(interface{ Refresh() }); ok {
-		cached.Refresh()
+	if src.Refresh != nil {
+		src.Refresh()
 	}
 }

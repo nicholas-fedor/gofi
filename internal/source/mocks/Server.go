@@ -260,6 +260,72 @@ func (_c *MockServer_Art_Call) RunAndReturn(run func(ctx context.Context, album 
 	return _c
 }
 
+// Artists provides a mock function for the type MockServer
+func (_mock *MockServer) Artists(ctx context.Context, q media.ListQuery) (media.Page[media.Artist], error) {
+	ret := _mock.Called(ctx, q)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Artists")
+	}
+
+	var r0 media.Page[media.Artist]
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) (media.Page[media.Artist], error)); ok {
+		return returnFunc(ctx, q)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) media.Page[media.Artist]); ok {
+		r0 = returnFunc(ctx, q)
+	} else {
+		r0 = ret.Get(0).(media.Page[media.Artist])
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, media.ListQuery) error); ok {
+		r1 = returnFunc(ctx, q)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_Artists_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Artists'
+type MockServer_Artists_Call struct {
+	*mock.Call
+}
+
+// Artists is a helper method to define mock.On call
+//   - ctx context.Context
+//   - q media.ListQuery
+func (_e *MockServer_Expecter) Artists(ctx any, q any) *MockServer_Artists_Call {
+	return &MockServer_Artists_Call{Call: _e.mock.On("Artists", ctx, q)}
+}
+
+func (_c *MockServer_Artists_Call) Run(run func(ctx context.Context, q media.ListQuery)) *MockServer_Artists_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 media.ListQuery
+		if args[1] != nil {
+			arg1 = args[1].(media.ListQuery)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_Artists_Call) Return(page media.Page[media.Artist], err error) *MockServer_Artists_Call {
+	_c.Call.Return(page, err)
+	return _c
+}
+
+func (_c *MockServer_Artists_Call) RunAndReturn(run func(ctx context.Context, q media.ListQuery) (media.Page[media.Artist], error)) *MockServer_Artists_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Describe provides a mock function for the type MockServer
 func (_mock *MockServer) Describe(ctx context.Context) (string, error) {
 	ret := _mock.Called(ctx)
@@ -316,6 +382,140 @@ func (_c *MockServer_Describe_Call) Return(s string, err error) *MockServer_Desc
 }
 
 func (_c *MockServer_Describe_Call) RunAndReturn(run func(ctx context.Context) (string, error)) *MockServer_Describe_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// PlaylistTracks provides a mock function for the type MockServer
+func (_mock *MockServer) PlaylistTracks(ctx context.Context, playlist string) ([]media.Track, error) {
+	ret := _mock.Called(ctx, playlist)
+
+	if len(ret) == 0 {
+		panic("no return value specified for PlaylistTracks")
+	}
+
+	var r0 []media.Track
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]media.Track, error)); ok {
+		return returnFunc(ctx, playlist)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []media.Track); ok {
+		r0 = returnFunc(ctx, playlist)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]media.Track)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, playlist)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_PlaylistTracks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'PlaylistTracks'
+type MockServer_PlaylistTracks_Call struct {
+	*mock.Call
+}
+
+// PlaylistTracks is a helper method to define mock.On call
+//   - ctx context.Context
+//   - playlist string
+func (_e *MockServer_Expecter) PlaylistTracks(ctx any, playlist any) *MockServer_PlaylistTracks_Call {
+	return &MockServer_PlaylistTracks_Call{Call: _e.mock.On("PlaylistTracks", ctx, playlist)}
+}
+
+func (_c *MockServer_PlaylistTracks_Call) Run(run func(ctx context.Context, playlist string)) *MockServer_PlaylistTracks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_PlaylistTracks_Call) Return(tracks []media.Track, err error) *MockServer_PlaylistTracks_Call {
+	_c.Call.Return(tracks, err)
+	return _c
+}
+
+func (_c *MockServer_PlaylistTracks_Call) RunAndReturn(run func(ctx context.Context, playlist string) ([]media.Track, error)) *MockServer_PlaylistTracks_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Playlists provides a mock function for the type MockServer
+func (_mock *MockServer) Playlists(ctx context.Context, q media.ListQuery) (media.Page[media.Playlist], error) {
+	ret := _mock.Called(ctx, q)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Playlists")
+	}
+
+	var r0 media.Page[media.Playlist]
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) (media.Page[media.Playlist], error)); ok {
+		return returnFunc(ctx, q)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) media.Page[media.Playlist]); ok {
+		r0 = returnFunc(ctx, q)
+	} else {
+		r0 = ret.Get(0).(media.Page[media.Playlist])
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, media.ListQuery) error); ok {
+		r1 = returnFunc(ctx, q)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_Playlists_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Playlists'
+type MockServer_Playlists_Call struct {
+	*mock.Call
+}
+
+// Playlists is a helper method to define mock.On call
+//   - ctx context.Context
+//   - q media.ListQuery
+func (_e *MockServer_Expecter) Playlists(ctx any, q any) *MockServer_Playlists_Call {
+	return &MockServer_Playlists_Call{Call: _e.mock.On("Playlists", ctx, q)}
+}
+
+func (_c *MockServer_Playlists_Call) Run(run func(ctx context.Context, q media.ListQuery)) *MockServer_Playlists_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 media.ListQuery
+		if args[1] != nil {
+			arg1 = args[1].(media.ListQuery)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_Playlists_Call) Return(page media.Page[media.Playlist], err error) *MockServer_Playlists_Call {
+	_c.Call.Return(page, err)
+	return _c
+}
+
+func (_c *MockServer_Playlists_Call) RunAndReturn(run func(ctx context.Context, q media.ListQuery) (media.Page[media.Playlist], error)) *MockServer_Playlists_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -605,6 +805,72 @@ func (_c *MockServer_Source_Call) Return(source1 source.Source) *MockServer_Sour
 }
 
 func (_c *MockServer_Source_Call) RunAndReturn(run func() source.Source) *MockServer_Source_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Tracks provides a mock function for the type MockServer
+func (_mock *MockServer) Tracks(ctx context.Context, q media.ListQuery) (media.Page[media.Track], error) {
+	ret := _mock.Called(ctx, q)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Tracks")
+	}
+
+	var r0 media.Page[media.Track]
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) (media.Page[media.Track], error)); ok {
+		return returnFunc(ctx, q)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, media.ListQuery) media.Page[media.Track]); ok {
+		r0 = returnFunc(ctx, q)
+	} else {
+		r0 = ret.Get(0).(media.Page[media.Track])
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, media.ListQuery) error); ok {
+		r1 = returnFunc(ctx, q)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockServer_Tracks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Tracks'
+type MockServer_Tracks_Call struct {
+	*mock.Call
+}
+
+// Tracks is a helper method to define mock.On call
+//   - ctx context.Context
+//   - q media.ListQuery
+func (_e *MockServer_Expecter) Tracks(ctx any, q any) *MockServer_Tracks_Call {
+	return &MockServer_Tracks_Call{Call: _e.mock.On("Tracks", ctx, q)}
+}
+
+func (_c *MockServer_Tracks_Call) Run(run func(ctx context.Context, q media.ListQuery)) *MockServer_Tracks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 media.ListQuery
+		if args[1] != nil {
+			arg1 = args[1].(media.ListQuery)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockServer_Tracks_Call) Return(page media.Page[media.Track], err error) *MockServer_Tracks_Call {
+	_c.Call.Return(page, err)
+	return _c
+}
+
+func (_c *MockServer_Tracks_Call) RunAndReturn(run func(ctx context.Context, q media.ListQuery) (media.Page[media.Track], error)) *MockServer_Tracks_Call {
 	_c.Call.Return(run)
 	return _c
 }

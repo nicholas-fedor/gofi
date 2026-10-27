@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
@@ -142,7 +141,7 @@ func (m *Model) playlistSourceKey(key string) (tea.Cmd, bool) {
 //
 // Returns:
 //   - tea.Cmd: the command.
-func (m *Model) loadAlbum(src *roster.Source, ref string, fn albumAction) tea.Cmd {
+func (m *Model) loadAlbum(src *source.Connection, ref string, fn albumAction) tea.Cmd {
 	_, gen := m.lineup.generation()
 	browser, key, ctrl := src.Browser, src.Key, m.ctrl
 

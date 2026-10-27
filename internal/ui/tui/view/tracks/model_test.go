@@ -152,9 +152,12 @@ func (l *fakeLineup) refresh() {
 	l.gen++
 }
 
-// trackSource returns a connected source with key and name that browses through browser.
+// trackSource returns a connected source with key and name that browses through browser, and
+// lists its tracks when browser does.
 func trackSource(key, name string, browser source.Browser) Source {
-	return Source{Browser: browser, Err: nil, Key: key, Name: name}
+	lister, _ := browser.(source.TrackBrowser)
+
+	return Source{Browser: browser, Tracks: lister, Err: nil, Key: key, Name: name}
 }
 
 // listingTracks returns a browser that lists n tracks of the source with key and reports total.

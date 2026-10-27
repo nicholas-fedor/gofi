@@ -31,7 +31,9 @@ func (m *Model) landEdit(msg *signin.SourceEditedMsg) tea.Cmd {
 		return nil
 	}
 
-	return m.replaceSource(roster.Server(&msg.Conn))
+	src := roster.Server(&msg.Conn)
+
+	return m.replaceSource(&src)
 }
 
 // openEdit opens what the Edit button of a source's card opens: the Settings view's Library

@@ -89,7 +89,9 @@ func (m *Model) openArtists() tea.Cmd {
 		return m.view.artists.Open(nil)
 	}
 
-	return m.view.artists.Open(&artists.Source{Browser: src.Browser, Key: src.Key, Name: src.Name})
+	return m.view.artists.Open(&artists.Source{
+		Browser: src.Browser, Artists: src.Artists, Key: src.Key, Name: src.Name,
+	})
 }
 
 // drawArtistsTab draws the Artists view's panel with the source picker in its top border, and

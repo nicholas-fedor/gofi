@@ -9,7 +9,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -223,7 +222,7 @@ func playlistEntries(set *sourceSet) []menuEntry {
 //
 // Returns:
 //   - menuEntry: the entry.
-func menuEntryOf(src *roster.Source, total func(key string) (int, bool)) menuEntry {
+func menuEntryOf(src *source.Connection, total func(key string) (int, bool)) menuEntry {
 	count, counted := total(src.Key)
 
 	return menuEntry{

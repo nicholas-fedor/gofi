@@ -22,6 +22,9 @@ import (
 type Source struct {
 	// Lists lists the source's playlists and their tracks.
 	Lists source.PlaylistBrowser
+	// Warm knows which of the source's tracks cannot play, or is nil for a source that never
+	// finds out ahead of playing.
+	Warm source.Warmer
 	// Key is the source's key, such as "gofi" or "youtube:4".
 	Key string
 	// Name is the source's display name, such as "Navidrome".
@@ -226,5 +229,5 @@ func (s *State) sourceOf(key string) (Source, bool) {
 		}
 	}
 
-	return Source{Lists: nil, Key: "", Name: ""}, false
+	return Source{Lists: nil, Warm: nil, Key: "", Name: ""}, false
 }

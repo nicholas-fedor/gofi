@@ -37,7 +37,7 @@ type sourcesBoard struct {
 // from.
 type boardSource struct {
 	// src is the source.
-	src roster.Source
+	src source.Connection
 	// acct is its account.
 	acct accounts.Account
 }
@@ -56,7 +56,7 @@ func (b *sourcesBoard) show(vw *view) {
 
 // testSources returns the Sources view of list with an admin that answers nothing, whose calls
 // run at once under the test's context and whose failures are logged nowhere.
-func testSources(t *testing.T, list []roster.Source) *sourcesview.State {
+func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 	t.Helper()
 
 	log := zerolog.Nop()
@@ -68,7 +68,7 @@ func testSources(t *testing.T, list []roster.Source) *sourcesview.State {
 // calls run at once under the test's context, the source set it shows, the admin, and the buffer
 // its failures are logged to.
 func loggedSources(
-	t *testing.T, list []roster.Source,
+	t *testing.T, list []source.Connection,
 ) (*sourcesview.State, *sourceSet, *designtest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
@@ -85,8 +85,8 @@ func loggedSources(
 // boardLineup returns the sources the Sources board lists: the local files, Jellyfin and
 // Navidrome connected and in search, and Plex out of search with its credentials missing.
 // Jellyfin and Navidrome answer their tests through server.
-func boardLineup(server *designtest.TestedServer) []roster.Source {
-	return []roster.Source{
+func boardLineup(server *designtest.TestedServer) []source.Connection {
+	return []source.Connection{
 		{
 			Browser: nil, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 			Status: source.StatusConnected, InSearch: true,
@@ -125,7 +125,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	admin := designtest.BoardSourceAdmin()
 
 	for _, each := range more {
-		set.add(each.src)
+		set.add(&each.src)
 		admin.Listed = append(admin.Listed, each.acct)
 	}
 
@@ -156,7 +156,7 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 //   - boardSource: the source and its account.
 func youtubeBoardSource(acct accounts.Account) boardSource {
 	return boardSource{
-		src: roster.Source{
+		src: source.Connection{
 			Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardYouTubeKey,
 			Name: youtube.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,

@@ -123,6 +123,7 @@ func TestRefreshSource(t *testing.T) {
 	cached := &refreshingBrowser{fakeBrowser: files, refreshes: 0}
 	m, _ := browsingModel(t, files)
 	m.lineup.list[0].Browser = cached
+	m.lineup.list[0] = withCapabilities(m.lineup.list[0])
 
 	_, old := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	require.NotNil(t, old)

@@ -11,150 +11,54 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// artistCache is a [Browser] in front of a browser that also lists its artists.
-type artistCache struct {
-	// Browser is the cache, which also keeps the listing pages.
-	*Browser
-
-	// artists is the browser behind the cache, which lists its artists.
-	artists source.ArtistBrowser
-}
-
-// trackCache is a [Browser] in front of a browser that also lists its tracks.
-type trackCache struct {
-	// Browser is the cache, which also keeps the listing pages.
-	*Browser
-
-	// tracks is the browser behind the cache, which lists its tracks.
-	tracks source.TrackBrowser
-}
-
-// listingCache is a [Browser] in front of a browser that also lists its artists and its
-// tracks.
-type listingCache struct {
-	// Browser is the cache, which also keeps the listing pages.
-	*Browser
-
-	// artists is the browser behind the cache, which lists its artists.
-	artists source.ArtistBrowser
-	// tracks is the browser behind the cache, which lists its tracks.
-	tracks source.TrackBrowser
-}
-
-// Each wrapper caches the listings of the browser behind it.
-var (
-	_ source.ArtistBrowser = artistCache{Browser: nil, artists: nil}
-	_ source.TrackBrowser  = trackCache{Browser: nil, tracks: nil}
-	_ source.ArtistBrowser = listingCache{Browser: nil, artists: nil, tracks: nil}
-	_ source.TrackBrowser  = listingCache{Browser: nil, artists: nil, tracks: nil}
-)
-
-// Wrap returns a cache in front of next, as [New] does, that also caches the optional listings
-// next implements: [source.ArtistBrowser], [source.TrackBrowser] and
-// [source.PlaylistBrowser]. The cache implements each of them only when next does, so a type
-// assertion on it answers as one on next would. Like a [Browser], it has a Refresh method that
-// drops every kept answer, listings included.
+// Wrap returns conn with its browser and each of its listings answered through one cache in
+// front of them, as [New] keeps them: its artists, its tracks and its playlists. A listing conn
+// lacks stays nil. Its Refresh drops every kept answer, listings included.
 //
 // Parameters:
-//   - next: the browser that answers what the cache does not hold.
+//   - conn: the connection whose browser and listings answer what the cache does not hold. It
+//     stays as it is.
 //   - ttl: how long an answer stays fresh, such as [DefaultTTL].
 //   - size: the most answers kept at once, such as [DefaultSize].
 //
 // Returns:
-//   - sources.Browser: the cache, which implements the listings of next.
-//
-//nolint:ireturn // The listings next implements decide the type, which callers find by type assertion.
-func Wrap(next source.Browser, ttl time.Duration, size int) source.Browser {
-	cached := New(next, ttl, size)
-	artists, listsArtists := next.(source.ArtistBrowser)
-	tracks, listsTracks := next.(source.TrackBrowser)
+//   - source.Connection: a copy of conn, answered through the cache.
+func Wrap(conn *source.Connection, ttl time.Duration, size int) source.Connection {
+	cached := New(conn.Browser, ttl, size)
 
-	if playlists, ok := next.(source.PlaylistBrowser); ok {
-		return withPlaylists(cached, playlists, artists, tracks)
+	cached.artists, cached.tracks, cached.playlists = conn.Artists, conn.Tracks, conn.Lists
+
+	wrapped := *conn
+
+	wrapped.Browser, wrapped.Refresh = cached, cached.Refresh
+
+	if conn.Artists != nil {
+		wrapped.Artists = cached
 	}
 
-	switch {
-	case listsArtists && listsTracks:
-		return listingCache{Browser: cached, artists: artists, tracks: tracks}
-	case listsArtists:
-		return artistCache{Browser: cached, artists: artists}
-	case listsTracks:
-		return trackCache{Browser: cached, tracks: tracks}
-	default:
-		return cached
+	if conn.Tracks != nil {
+		wrapped.Tracks = cached
 	}
+
+	if conn.Lists != nil {
+		wrapped.Lists = cached
+	}
+
+	return wrapped
 }
 
-// Artists returns one page of artists. It answers from the cache when it holds a fresh answer
-// to the same query, and asks the browser behind it otherwise.
+// Artists returns one page of the artists behind the cache, which [Wrap] has only for a
+// connection that lists its artists. It answers from the cache when it holds a fresh answer to
+// the same query.
 //
 // Parameters:
-//   - ctx: bounds the call to the browser behind the cache.
+//   - ctx: bounds the call to the listing behind the cache.
 //   - query: the page to return.
 //
 // Returns:
 //   - media.Page[media.Artist]: the page, whose artists the caller may change.
-//   - error: the failure the browser behind the cache returned.
-func (c artistCache) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
-	return c.listArtists(ctx, c.artists, query)
-}
-
-// Tracks returns one page of tracks. It answers from the cache when it holds a fresh answer to
-// the same query, and asks the browser behind it otherwise.
-//
-// Parameters:
-//   - ctx: bounds the call to the browser behind the cache.
-//   - query: the page to return.
-//
-// Returns:
-//   - media.Page[media.Track]: the page, whose tracks the caller may change.
-//   - error: the failure the browser behind the cache returned.
-func (c trackCache) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
-	return c.listTracks(ctx, c.tracks, query)
-}
-
-// Artists returns one page of artists. It answers from the cache when it holds a fresh answer
-// to the same query, and asks the browser behind it otherwise.
-//
-// Parameters:
-//   - ctx: bounds the call to the browser behind the cache.
-//   - query: the page to return.
-//
-// Returns:
-//   - media.Page[media.Artist]: the page, whose artists the caller may change.
-//   - error: the failure the browser behind the cache returned.
-func (c listingCache) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
-	return c.listArtists(ctx, c.artists, query)
-}
-
-// Tracks returns one page of tracks. It answers from the cache when it holds a fresh answer to
-// the same query, and asks the browser behind it otherwise.
-//
-// Parameters:
-//   - ctx: bounds the call to the browser behind the cache.
-//   - query: the page to return.
-//
-// Returns:
-//   - media.Page[media.Track]: the page, whose tracks the caller may change.
-//   - error: the failure the browser behind the cache returned.
-func (c listingCache) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
-	return c.listTracks(ctx, c.tracks, query)
-}
-
-// listArtists returns one page of the artists of lister, which is the browser behind the
-// cache. It answers from the cache when it holds a fresh answer to the same query.
-//
-// Parameters:
-//   - ctx: bounds the call to lister.
-//   - lister: the browser behind the cache.
-//   - query: the page to return.
-//
-// Returns:
-//   - media.Page[media.Artist]: the page, whose artists the caller may change.
-//   - error: the failure lister returned.
-func (b *Browser) listArtists(
-	ctx context.Context, lister source.ArtistBrowser, query media.ListQuery,
-) (media.Page[media.Artist], error) {
+//   - error: the failure the listing behind the cache returned.
+func (b *Browser) Artists(ctx context.Context, query media.ListQuery) (media.Page[media.Artist], error) {
 	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: media.SortAdded, kind: kindArtists}
 
 	held, gen, ok := b.lookup(req)
@@ -162,7 +66,7 @@ func (b *Browser) listArtists(
 		return held.clone().artists, nil
 	}
 
-	page, err := lister.Artists(ctx, query)
+	page, err := b.artists.Artists(ctx, query)
 	if err != nil {
 		return media.Page[media.Artist]{}, err //nolint:wrapcheck // The cache passes the error through.
 	}
@@ -175,20 +79,18 @@ func (b *Browser) listArtists(
 	return page, nil
 }
 
-// listTracks returns one page of the tracks of lister, which is the browser behind the cache.
-// It answers from the cache when it holds a fresh answer to the same query.
+// Tracks returns one page of the tracks behind the cache, which [Wrap] has only for a
+// connection that lists its tracks. It answers from the cache when it holds a fresh answer to
+// the same query.
 //
 // Parameters:
-//   - ctx: bounds the call to lister.
-//   - lister: the browser behind the cache.
+//   - ctx: bounds the call to the listing behind the cache.
 //   - query: the page to return.
 //
 // Returns:
 //   - media.Page[media.Track]: the page, whose tracks the caller may change.
-//   - error: the failure lister returned.
-func (b *Browser) listTracks(
-	ctx context.Context, lister source.TrackBrowser, query media.ListQuery,
-) (media.Page[media.Track], error) {
+//   - error: the failure the listing behind the cache returned.
+func (b *Browser) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
 	req := request{ref: "", offset: query.Offset, limit: query.Limit, sort: media.SortAdded, kind: kindTracks}
 
 	held, gen, ok := b.lookup(req)
@@ -196,7 +98,7 @@ func (b *Browser) listTracks(
 		return held.clone().trackPage, nil
 	}
 
-	page, err := lister.Tracks(ctx, query)
+	page, err := b.tracks.Tracks(ctx, query)
 	if err != nil {
 		return media.Page[media.Track]{}, err //nolint:wrapcheck // The cache passes the error through.
 	}

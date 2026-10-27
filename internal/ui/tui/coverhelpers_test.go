@@ -22,7 +22,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -130,12 +129,12 @@ func quadrants() *image.RGBA {
 //
 // Returns:
 //   - roster.Source: the source.
-func coverSource(t *testing.T, albums []media.Album) roster.Source {
+func coverSource(t *testing.T, albums []media.Album) source.Connection {
 	t.Helper()
 
 	browser := &fakeBrowser{listing: albums, total: len(albums)}
 
-	return roster.Source{
+	return source.Connection{
 		Browser: browser, Searcher: nil, Art: sourcemocks.NewMockArtFetcher(t), Err: nil, Key: source.LocalKey,
 		Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 	}
@@ -179,14 +178,14 @@ func coverAlbums(n int) []media.Album {
 //
 // Returns:
 //   - *Model: the model.
-func artModel(t *testing.T, width, height int, loader artwork.CoverLoader, themeName string, src roster.Source) *Model {
+func artModel(t *testing.T, width, height int, loader artwork.CoverLoader, themeName string, src source.Connection) *Model {
 	t.Helper()
 
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []roster.Source{src}, Themes: themes, Theme: themeName, Appearance: "dark", Log: zerolog.Nop(),
+		Sources: []source.Connection{src}, Themes: themes, Theme: themeName, Appearance: "dark", Log: zerolog.Nop(),
 		Covers: loader, CoverArt: "blocks",
 	})
 

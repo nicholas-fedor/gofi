@@ -132,64 +132,51 @@ func playlistTracksReq(playlist string) request {
 	return request{ref: playlist, offset: 0, limit: 0, sort: media.SortAdded, kind: kindPlaylistTracks}
 }
 
-// TestWrapPlaylists covers the cache Wrap returns implementing the playlist listing exactly
-// when the browser behind it does, beside each mix of the other listings, and keeping Refresh.
+// TestWrapPlaylists covers the connection Wrap returns keeping the playlist listing exactly
+// when the connection behind it has it, beside each mix of the other listings, and gaining
+// Refresh.
 func TestWrapPlaylists(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the browser behind the cache in each case and the listings it offers.
+	// tests lists the connection behind the cache in each case and the listings it has.
 	tests := []struct {
-		// hide shows the cache only some listings, by embedding them in an anonymous struct.
-		hide func(f *fakeBrowser, p *fakePlaylists) source.Browser
+		// conn returns the connection over the fakes, with some of their listings.
+		conn func(f *fakeBrowser, p *fakePlaylists) source.Connection
 		// name names the case.
 		name string
-		// artists is whether the browser lists its artists.
+		// artists is whether the connection lists its artists.
 		artists bool
-		// tracks is whether the browser lists its tracks.
+		// tracks is whether the connection lists its tracks.
 		tracks bool
-		// playlists is whether the browser lists its playlists.
+		// playlists is whether the connection lists its playlists.
 		playlists bool
 	}{
 		{
 			name: "no playlists",
-			hide: func(f *fakeBrowser, _ *fakePlaylists) source.Browser { return struct{ source.Browser }{f} },
+			conn: func(f *fakeBrowser, _ *fakePlaylists) source.Connection { return source.Connection{Browser: f} },
 		},
 		{
 			name: "playlists only", playlists: true,
-			hide: func(f *fakeBrowser, p *fakePlaylists) source.Browser {
-				return struct {
-					source.Browser
-					source.PlaylistBrowser
-				}{f, p}
+			conn: func(f *fakeBrowser, p *fakePlaylists) source.Connection {
+				return source.Connection{Browser: f, Lists: p}
 			},
 		},
 		{
 			name: "artists and playlists", artists: true, playlists: true,
-			hide: func(f *fakeBrowser, p *fakePlaylists) source.Browser {
-				return struct {
-					source.Browser
-					source.ArtistBrowser
-					source.PlaylistBrowser
-				}{f, f, p}
+			conn: func(f *fakeBrowser, p *fakePlaylists) source.Connection {
+				return source.Connection{Browser: f, Artists: f, Lists: p}
 			},
 		},
 		{
 			name: "tracks and playlists", tracks: true, playlists: true,
-			hide: func(f *fakeBrowser, p *fakePlaylists) source.Browser {
-				return struct {
-					source.Browser
-					source.TrackBrowser
-					source.PlaylistBrowser
-				}{f, f, p}
+			conn: func(f *fakeBrowser, p *fakePlaylists) source.Connection {
+				return source.Connection{Browser: f, Tracks: f, Lists: p}
 			},
 		},
 		{
 			name: "every listing", artists: true, tracks: true, playlists: true,
-			hide: func(f *fakeBrowser, p *fakePlaylists) source.Browser {
-				return struct {
-					*fakeBrowser
-					source.PlaylistBrowser
-				}{f, p}
+			conn: func(f *fakeBrowser, p *fakePlaylists) source.Connection {
+				return source.Connection{Browser: f, Artists: f, Tracks: f, Lists: p}
 			},
 		},
 	}
@@ -199,24 +186,19 @@ func TestWrapPlaylists(t *testing.T) {
 			t.Parallel()
 
 			next, lists := newFakeBrowser(), newFakePlaylists()
-			cached := Wrap(tt.hide(next, lists), DefaultTTL, DefaultSize)
+			cached := Wrap(new(tt.conn(next, lists)), DefaultTTL, DefaultSize)
 
-			_, artists := cached.(source.ArtistBrowser)
-			_, tracks := cached.(source.TrackBrowser)
-			lister, playlists := cached.(source.PlaylistBrowser)
-			_, refreshes := cached.(interface{ Refresh() })
-
-			assert.Equal(t, tt.artists, artists, "lists artists")
-			assert.Equal(t, tt.tracks, tracks, "lists tracks")
-			assert.Equal(t, tt.playlists, playlists, "lists playlists")
-			assert.True(t, refreshes, "refreshes")
+			assert.Equal(t, tt.artists, cached.Artists != nil, "lists artists")
+			assert.Equal(t, tt.tracks, cached.Tracks != nil, "lists tracks")
+			assert.Equal(t, tt.playlists, cached.Lists != nil, "lists playlists")
+			assert.NotNil(t, cached.Refresh, "refreshes")
 
 			askAll(t, cached, albumsReq("", 0, 10), albumsReq("", 0, 10))
 			assert.Equal(t, 1, next.count(albumsReq("", 0, 10)))
 
 			if tt.playlists {
 				for range 2 {
-					_, err := lister.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
+					_, err := cached.Lists.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
 					require.NoError(t, err)
 				}
 
@@ -233,13 +215,8 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 	t.Parallel()
 
 	next, lists := newFakeBrowser(), newFakePlaylists()
-	cached := Wrap(struct {
-		*fakeBrowser
-		source.PlaylistBrowser
-	}{next, lists}, DefaultTTL, DefaultSize)
-
-	lister, ok := cached.(source.PlaylistBrowser)
-	require.True(t, ok)
+	cached := Wrap(&source.Connection{Browser: next, Lists: lists}, DefaultTTL, DefaultSize)
+	lister := cached.Lists
 
 	first := media.ListQuery{Offset: 0, Limit: 2}
 	second := media.ListQuery{Offset: 2, Limit: 2}
@@ -268,13 +245,11 @@ func TestWrapPlaylistHitsAndRefresh(t *testing.T) {
 
 	assert.Equal(t, 1, lists.count(playlistTracksReq("pl-1")))
 
-	albumTracks, err := cached.AlbumTracks(t.Context(), "pl-1")
+	albumTracks, err := cached.Browser.AlbumTracks(t.Context(), "pl-1")
 	require.NoError(t, err)
 	assert.Equal(t, answerTo(tracksReq("pl-1")).tracks, albumTracks, "an album's tracks are not a playlist's")
 
-	refresher, ok := cached.(interface{ Refresh() })
-	require.True(t, ok)
-	refresher.Refresh()
+	cached.Refresh()
 
 	_, err = lister.Playlists(t.Context(), first)
 	require.NoError(t, err)

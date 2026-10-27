@@ -12,8 +12,6 @@ import (
 // likely to play. A warm plays nothing and keeps nothing on disk. It also learns which items the
 // source cannot play at all, which it reports from then on, so a list can show them and skip
 // them without asking the source again.
-//
-//nolint:iface // Warmer is a plug-in contract. Its implementers and consumers live in other packages.
 type Warmer interface {
 	// Warm readies ref so a later open starts sooner. Warms of the same ref at the same time
 	// share one run, and a source bounds how many run at once.

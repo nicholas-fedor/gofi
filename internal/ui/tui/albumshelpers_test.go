@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
@@ -38,10 +37,10 @@ func newBoardAlbums(t *testing.T, src *albumsview.Source, width, height int) *al
 	t.Helper()
 
 	log := zerolog.Nop()
-	set := newSourceSet(t.Context(), []roster.Source{{
+	set := newSourceSet(t.Context(), []source.Connection{withCapabilities(source.Connection{
 		Browser: src.Browser, Searcher: nil, Err: nil, Key: src.Key, Name: src.Name, Kind: src.Key,
 		Status: source.StatusUnchecked, InSearch: true, Sorts: src.Sorts,
-	}})
+	})})
 
 	s := albumsview.New(albumsview.Deps{
 		Lineup: albumsSourceSet{set: set},

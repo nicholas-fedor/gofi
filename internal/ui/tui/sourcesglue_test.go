@@ -65,7 +65,7 @@ func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
 
 	set := newSourceSet(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
-	set.add(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src)
+	set.add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
 	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
 	set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 
@@ -174,7 +174,7 @@ func TestSourcesTestBuiltServer(t *testing.T) {
 				Acct: accounts.Account{ID: 3, Name: boardServerName, Kind: accounts.KindSubsonic, InSearch: true},
 			}
 
-			s, set, _, _ := loggedSources(t, []roster.Source{roster.Server(&conn)})
+			s, set, _, _ := loggedSources(t, []source.Connection{roster.Server(&conn)})
 
 			cmd, taken := s.Key("t")
 			require.True(t, taken)
@@ -202,7 +202,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 	for key, kept := range map[string]bool{"youtube:5": true, "youtube:6": false} {
 		rig := newFlowRig(t, false)
 		adder := newFakeYouTube(t)
-		src := roster.Source{Key: key, Name: youtube.Name}
+		src := source.Connection{Key: key, Name: youtube.Name}
 
 		rig.model.opts.YouTube = adder
 		rig.admin.Listed = []accounts.Account{
@@ -214,7 +214,7 @@ func TestOpenYouTubeEditKeptGoogle(t *testing.T) {
 		cmd := rig.model.openYouTubeEdit(&src)
 		require.NotNil(t, cmd)
 
-		_, open := rig.model.view.dialog.(*youtubedialog.Dialog[roster.Source])
+		_, open := rig.model.view.dialog.(*youtubedialog.Dialog[source.Connection])
 		require.True(t, open)
 
 		batch, isBatch := cmd().(tea.BatchMsg)
@@ -298,7 +298,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	t.Parallel()
 
 	rig := newMouseRig(t, 120, 36)
-	rig.m.lineup.add(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src)
+	rig.m.lineup.add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
 	rig.admin.Listed = []accounts.Account{designtest.YouTubeGoogleAccount()}
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))

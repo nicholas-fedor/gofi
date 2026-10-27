@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -153,7 +152,7 @@ func newListsRig(t *testing.T) *listsRig {
 	plays := history.NewLog(db)
 	kept := stations.NewLibrary(db, favs)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: []roster.Source{{
+		Sources: []source.Connection{{
 			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: source.LocalKey,
 			Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		}},

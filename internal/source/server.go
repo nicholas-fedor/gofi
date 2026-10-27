@@ -19,6 +19,9 @@ import (
 //nolint:iface // Server is a plug-in contract. Its implementers and consumers live in other packages.
 type Server interface {
 	Browser
+	ArtistBrowser
+	TrackBrowser
+	PlaylistBrowser
 	ArtFetcher
 	Reporter
 

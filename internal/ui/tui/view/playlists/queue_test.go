@@ -20,27 +20,24 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
-// warmLister is a source's playlists whose source found some tracks cannot play, as YouTube
-// finds a removed video.
-type warmLister struct {
-	// PlaylistLister serves the playlists and their tracks.
-	*designtest.PlaylistLister
-
+// warmer is a source that found some of its tracks cannot play, as YouTube finds a removed
+// video.
+type warmer struct {
 	// gone holds the Refs of the tracks found unavailable.
 	gone map[string]bool
 }
 
 // The fake finds tracks unavailable as YouTube does.
-var _ source.Warmer = warmLister{}
+var _ source.Warmer = warmer{}
 
 // Warm readies nothing.
-func (warmLister) Warm(context.Context, string) error {
+func (warmer) Warm(context.Context, string) error {
 	return nil
 }
 
 // Unavailable reports whether the track was found unavailable.
-func (l warmLister) Unavailable(ref string) bool {
-	return l.gone[ref]
+func (w warmer) Unavailable(ref string) bool {
+	return w.gone[ref]
 }
 
 // TestAddFromList covers a and A on the list, which add the tracks of the playlist under the
@@ -117,24 +114,24 @@ func TestItemsOf(t *testing.T) {
 	lister, lib := youtubeLister(), ownLibrary()
 	own := media.Origin{Source: source.PlaylistsKey, Ref: gofi.Ref(designtest.LateNightID)}
 
-	_, err := itemsOf(t.Context(), lister, lib, media.Origin{Source: source.PlaylistsKey, Ref: "nope"})
+	_, err := itemsOf(t.Context(), lister, nil, lib, media.Origin{Source: source.PlaylistsKey, Ref: "nope"})
 	require.Error(t, err, "the Ref names no playlist")
 
 	lib.Err = errRefused
-	_, err = itemsOf(t.Context(), lister, lib, own)
+	_, err = itemsOf(t.Context(), lister, nil, lib, own)
 	require.ErrorIs(t, err, errRefused)
 
 	lister.Err = errRefused
-	_, err = itemsOf(t.Context(), lister, nil, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	_, err = itemsOf(t.Context(), lister, nil, nil, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 	require.ErrorIs(t, err, errRefused)
 
 	lister.Err = nil
 	tracks := designtest.LikedTracks()[:3]
 	lister.Tracks = tracks
-	warm := warmLister{PlaylistLister: lister, gone: map[string]bool{tracks[1].Ref: true}}
+	warm := warmer{gone: map[string]bool{tracks[1].Ref: true}}
 	from := media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
 
-	items, err := itemsOf(t.Context(), warm, nil, from)
+	items, err := itemsOf(t.Context(), lister, warm, nil, from)
 	require.NoError(t, err)
 	require.Len(t, items, 2, "the video found unavailable is left out")
 	assert.Equal(t, []string{tracks[0].Ref, tracks[2].Ref}, []string{items[0].Ref, items[1].Ref})

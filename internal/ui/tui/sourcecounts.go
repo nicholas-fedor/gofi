@@ -6,7 +6,6 @@ package tui
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
 // countKind is what a source's count counts: its albums, artists, tracks or playlists.
@@ -102,7 +101,7 @@ func (s *sourceSet) playlistTotal(key string) (int, bool) {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether the sidebar shows a count.
-func (s *sourceSet) sidebarCount(src *roster.Source, kind countKind) (int, bool) {
+func (s *sourceSet) sidebarCount(src *source.Connection, kind countKind) (int, bool) {
 	if src.PlaylistsOnly && kind != kindPlaylists {
 		return 0, false
 	}

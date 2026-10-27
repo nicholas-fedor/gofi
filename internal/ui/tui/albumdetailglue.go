@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -61,7 +61,7 @@ func (l albumDetailSourceSet) Report(gen uint64, key string, err error) {
 //
 // Returns:
 //   - tea.Cmd: the command that loads the tracks.
-func (m *Model) openAlbumDetail(album *media.Album, src *roster.Source) tea.Cmd {
+func (m *Model) openAlbumDetail(album *media.Album, src *source.Connection) tea.Cmd {
 	m.view.detail = albumdetail.New(album, albumdetail.Deps{
 		Lineup: albumDetailSourceSet{set: m.lineup}, Ctrl: m.ctrl, Call: m.call, Log: &m.log,
 	})

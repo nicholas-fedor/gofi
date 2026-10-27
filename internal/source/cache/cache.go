@@ -22,11 +22,17 @@ import (
 // Answers are copied in and out, so callers cannot change what the cache holds. A Browser is
 // safe for concurrent use, and it never holds its lock while it waits on the browser behind it.
 //
-// A Browser caches the [source.Browser] methods only. [Wrap] also caches the optional
-// listings of the browser behind it: its artists, its tracks and its playlists.
+// A Browser from [New] caches the [source.Browser] methods. A Browser from [Wrap] also caches
+// the listings of the connection behind it: its artists, its tracks and its playlists.
 type Browser struct {
 	// next answers the requests the cache holds no fresh answer to.
 	next source.Browser
+	// artists lists the artists behind the cache, or is nil.
+	artists source.ArtistBrowser
+	// tracks lists the tracks behind the cache, or is nil.
+	tracks source.TrackBrowser
+	// playlists lists the playlists behind the cache, or is nil.
+	playlists source.PlaylistBrowser
 	// entries holds the kept answers by request.
 	entries map[request]*entry
 	// order holds the kept requests, most recently used first.
@@ -113,12 +119,17 @@ const (
 	DefaultSize = 256
 )
 
-var _ source.Browser = (*Browser)(nil)
+// The cache answers the browser and every listing.
+var (
+	_ source.Browser         = (*Browser)(nil)
+	_ source.ArtistBrowser   = (*Browser)(nil)
+	_ source.TrackBrowser    = (*Browser)(nil)
+	_ source.PlaylistBrowser = (*Browser)(nil)
+)
 
 // New returns a cache in front of next that keeps at most size answers, each fresh for ttl. A
-// ttl of zero or less, or a size below one, keeps nothing, so every call reaches next. The
-// cache has only the [source.Browser] methods, whatever else next implements. [Wrap] keeps the
-// optional listings of next.
+// ttl of zero or less, or a size below one, keeps nothing, so every call reaches next. It caches
+// the [source.Browser] methods only, and [Wrap] caches the listings of a connection too.
 //
 // Parameters:
 //   - next: the browser that answers what the cache does not hold.
@@ -129,8 +140,8 @@ var _ source.Browser = (*Browser)(nil)
 //   - *Browser: the cache.
 func New(next source.Browser, ttl time.Duration, size int) *Browser {
 	return &Browser{
-		next: next, entries: make(map[request]*entry), order: list.New(), ttl: ttl, size: size,
-		generation: 0, mu: sync.Mutex{},
+		next: next, artists: nil, tracks: nil, playlists: nil, entries: make(map[request]*entry), order: list.New(),
+		ttl: ttl, size: size, generation: 0, mu: sync.Mutex{},
 	}
 }
 

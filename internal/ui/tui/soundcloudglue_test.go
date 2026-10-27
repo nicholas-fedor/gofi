@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -34,7 +33,7 @@ import (
 // Returns:
 //   - *flowRig: the rig.
 //   - *designtest.SoundCloud[roster.Source]: the adder.
-func soundcloudRig(t *testing.T) (*flowRig, *designtest.SoundCloud[roster.Source]) {
+func soundcloudRig(t *testing.T) (*flowRig, *designtest.SoundCloud[source.Connection]) {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
@@ -97,7 +96,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 
 	rig.send(t, keyCode(tea.KeyEnter))
 
-	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog[roster.Source])
+	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog[source.Connection])
 	require.True(t, ok)
 
 	send(rig.model, tea.PasteMsg{Content: soundcloudtest.ClientID})
@@ -138,7 +137,7 @@ func TestAddSoundCloudGate(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog, "nothing opens before the store answers")
 
 	rig.send(t, check())
-	assert.IsType(t, &soundclouddialog.Dialog[roster.Source]{}, rig.model.view.dialog)
+	assert.IsType(t, &soundclouddialog.Dialog[source.Connection]{}, rig.model.view.dialog)
 
 	locked := gateRig(t, fmt.Errorf("open secrets: %w", secrets.ErrUnavailable))
 	locked.model.opts.SoundCloud = designtest.NewSoundCloud(t, boardSoundCloudSource())
@@ -159,11 +158,11 @@ func TestSoundCloudSignInFromCard(t *testing.T) {
 	t.Parallel()
 
 	rig, adder := soundcloudRig(t)
-	rig.model.lineup.add(boardSoundCloudSource())
+	rig.model.lineup.add(new(boardSoundCloudSource()))
 
 	start := send(rig.model, signin.AgainMsg{Key: boardSoundCloudKey})
 
-	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog[roster.Source])
+	dialog, ok := rig.model.view.dialog.(*soundclouddialog.Dialog[source.Connection])
 	require.True(t, ok)
 	shown := drawnDialog(t, dialog)
 	assert.Contains(t, shown, "Sign in to SoundCloud")
@@ -190,7 +189,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	tested := &designtest.TestedServer{Err: nil, Tests: 0}
 	src := boardSoundCloudSource()
 	src.Searcher = tested
-	rig.model.lineup.add(src)
+	rig.model.lineup.add(&src)
 
 	rig.send(t, sourcesview.EditAskMsg{Key: boardSoundCloudKey})
 
@@ -220,16 +219,16 @@ func TestSoundCloudOutcomes(t *testing.T) {
 
 	rig, adder := soundcloudRig(t)
 
-	rig.send(t, soundclouddialog.AddedMsg[roster.Source]{Err: errors.New("store down"), Owner: nil, Source: roster.Source{}, Gen: 0})
+	rig.send(t, soundclouddialog.AddedMsg[source.Connection]{Err: errors.New("store down"), Owner: nil, Source: source.Connection{}, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not save the SoundCloud source")
 
-	rig.send(t, soundclouddialog.AddedMsg[roster.Source]{Err: context.Canceled, Owner: nil, Source: roster.Source{}, Gen: 0})
+	rig.send(t, soundclouddialog.AddedMsg[source.Connection]{Err: context.Canceled, Owner: nil, Source: source.Connection{}, Gen: 0})
 
-	rig.model.lineup.add(boardSoundCloudSource())
+	rig.model.lineup.add(new(boardSoundCloudSource()))
 
 	relinked := boardSoundCloudSource()
 	relinked.Status = source.StatusUnchecked
-	rig.send(t, soundclouddialog.AddedMsg[roster.Source]{Err: nil, Owner: nil, Source: relinked, Gen: 0, Relinked: true})
+	rig.send(t, soundclouddialog.AddedMsg[source.Connection]{Err: nil, Owner: nil, Source: relinked, Gen: 0, Relinked: true})
 
 	_, ok := rig.model.lineup.byKey(boardSoundCloudKey)
 	assert.True(t, ok)
@@ -237,7 +236,7 @@ func TestSoundCloudOutcomes(t *testing.T) {
 	rig.send(t, soundclouddialog.RenamedMsg{Err: errors.New("taken"), Owner: nil, Key: boardSoundCloudKey, Gen: 0})
 	assert.Contains(t, rig.log.String(), "could not rename the SoundCloud source")
 
-	closedDialog := soundclouddialog.NewSignIn(soundclouddialog.Deps[roster.Source]{
+	closedDialog := soundclouddialog.NewSignIn(soundclouddialog.Deps[source.Connection]{
 		Parent: t.Context(), Adder: adder, Renamer: adder, Run: testRun(t),
 	}, &signin.Source{Key: boardSoundCloudKey, Name: soundcloud.Name, URL: "", User: ""})
 	start := closedDialog.Open()

@@ -6,6 +6,7 @@ package tui
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 
@@ -13,7 +14,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -76,7 +76,7 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 //
 // Returns:
 //   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
+func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[source.Connection] {
 	t.Helper()
 
 	d := youtubedialog.New(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow), youtube.ModeCookies)
@@ -99,7 +99,7 @@ func browserMenuBoard(t *testing.T) *youtubedialog.Dialog[roster.Source] {
 //
 // Returns:
 //   - *youtubedialog.Dialog[roster.Source]: the dialog.
-func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog[roster.Source] {
+func editYouTubeBoard(t *testing.T, board *sourcesBoard) *youtubedialog.Dialog[source.Connection] {
 	t.Helper()
 
 	src, ok := board.set.byKey(boardYouTubeKey)

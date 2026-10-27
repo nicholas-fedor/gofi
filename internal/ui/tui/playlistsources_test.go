@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
 // refreshingPlaylists is a server's browser that keeps its answers, as the listing cache does,
@@ -37,9 +36,10 @@ func TestPlaylistSourceSet(t *testing.T) {
 	t.Parallel()
 
 	server := &refreshingPlaylists{fakePlaylists: newFakePlaylists()}
-	files := roster.Source{Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName}
-	set := newSourceSet(t.Context(), []roster.Source{
-		files, youtubeLister(newFakePlaylists()), {Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"},
+	files := source.Connection{Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName}
+	set := newSourceSet(t.Context(), []source.Connection{
+		files, youtubeLister(newFakePlaylists()),
+		withCapabilities(source.Connection{Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"}),
 	})
 
 	assert.NotEqual(t, source.PlaylistsKey, set.playlistSources()[0].Key, "no gofi without its library")

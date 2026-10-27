@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -86,7 +85,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	files := &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: []roster.Source{{
+		Sources: []source.Connection{{
 			Browser: files, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Sorts: local.AlbumSorts(),
 			Status: source.StatusConnected, InSearch: true,
 		}},

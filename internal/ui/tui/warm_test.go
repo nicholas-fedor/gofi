@@ -122,6 +122,7 @@ func warmModel(t *testing.T, gone ...string) (*Model, *warmLister, *mocks.MockCo
 
 	src := youtubeLister(lister.fakePlaylists)
 	src.Browser, src.Lists = lister, lister
+	src = withCapabilities(src)
 
 	m, ctrl := playlistsModelWith(t, nil, src)
 

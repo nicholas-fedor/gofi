@@ -9,8 +9,6 @@ import "github.com/nicholas-fedor/gofi/internal/media"
 // SoundCloud's, which lists a track it serves only as a preview and one it blocks for the
 // account, so the TUI can show them dimmed. [Source.Open] refuses such a track. A source that
 // leaves those tracks out of its listings leaves the interface out.
-//
-//nolint:iface // AvailabilityChecker is a plug-in contract. Its implementers and consumers live in other packages.
 type AvailabilityChecker interface {
 	// Availability returns how much of a track the source lets gofi play, as its listings last
 	// said.

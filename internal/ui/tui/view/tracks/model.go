@@ -20,8 +20,10 @@ import (
 // Source is a source the Tracks view lists: its key, its display name, its browser, and why it
 // could not be connected.
 type Source struct {
-	// Browser lists the source's albums, and its tracks when it is a [source.TrackBrowser].
+	// Browser lists the source's albums.
 	Browser source.Browser
+	// Tracks lists the source's tracks, or is nil for a source that cannot.
+	Tracks source.TrackBrowser
 	// Err is why the source could not be connected, or nil.
 	Err error
 	// Key is the source's key, such as "local".
@@ -322,7 +324,7 @@ func (s *State) sync(src *Source) bool {
 		return false
 	}
 
-	lister, lists := src.Browser.(source.TrackBrowser)
+	lister, lists := src.Tracks, src.Tracks != nil
 	if s.favorites && s.deps.Favorites != nil {
 		lister, lists = s.deps.Favorites(src.Key), true
 	}

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
@@ -83,12 +82,12 @@ func boardListing(key string, length, at int, named []boardAlbum) []media.Album 
 
 // lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
 // no expectations, so switching or refreshing that calls a source fails the test.
-func lineup(t *testing.T, n int) []roster.Source {
+func lineup(t *testing.T, n int) []source.Connection {
 	t.Helper()
 
-	list := make([]roster.Source, 0, n)
+	list := make([]source.Connection, 0, n)
 	for i := range n {
-		list = append(list, roster.Source{
+		list = append(list, source.Connection{
 			Browser: sourcemocks.NewMockBrowser(t), Searcher: sourcemocks.NewMockSearcher(t), Err: nil,
 			Key: "s" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i), Kind: "subsonic",
 			Status: source.StatusUnchecked, InSearch: true,
@@ -115,17 +114,17 @@ func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockCo
 	themes, err := theme.Builtin()
 	require.NoError(tb, err)
 
-	srcs := make([]roster.Source, 0, len(browsers))
+	srcs := make([]source.Connection, 0, len(browsers))
 	for i, browser := range browsers {
 		key, name := source.LocalKey, localName
 		if i > 0 {
 			key, name = "server:"+strconv.Itoa(i), "server "+strconv.Itoa(i)
 		}
 
-		srcs = append(srcs, roster.Source{
+		srcs = append(srcs, withCapabilities(source.Connection{
 			Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key,
 			Status: source.StatusUnchecked, InSearch: true,
-		})
+		}))
 	}
 
 	ctrl := mocks.NewMockControls(tb)
@@ -174,4 +173,34 @@ func testCall(t *testing.T) callFunc {
 			return nil
 		}
 	}
+}
+
+// withCapabilities returns conn with the capabilities its parts implement, so a fake declares
+// them by its methods: the artist and track listings and the refresh of its browser, and the
+// warmer and the availability of its playlists or its searcher.
+//
+// Parameters:
+//   - conn: the connection, with its parts set.
+//
+// Returns:
+//   - source.Connection: conn with its capabilities.
+func withCapabilities(conn source.Connection) source.Connection {
+	conn.Artists, _ = conn.Browser.(source.ArtistBrowser)
+	conn.Tracks, _ = conn.Browser.(source.TrackBrowser)
+
+	if cached, ok := conn.Browser.(interface{ Refresh() }); ok {
+		conn.Refresh = cached.Refresh
+	}
+
+	for _, part := range []any{conn.Searcher, conn.Lists} {
+		if warm, ok := part.(source.Warmer); ok && conn.Warm == nil {
+			conn.Warm = warm
+		}
+
+		if avail, ok := part.(source.AvailabilityChecker); ok && conn.Avail == nil {
+			conn.Avail = avail
+		}
+	}
+
+	return conn
 }

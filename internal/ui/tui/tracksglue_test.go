@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -28,11 +27,11 @@ import (
 )
 
 // trackSource returns a connected source with key and name that browses through browser.
-func trackSource(key, name string, browser source.Browser) roster.Source {
-	return roster.Source{
+func trackSource(key, name string, browser source.Browser) source.Connection {
+	return withCapabilities(source.Connection{
 		Browser: browser, Searcher: nil, Err: nil, Key: key, Name: name, Kind: key, Status: source.StatusConnected,
 		InSearch: true,
-	}
+	})
 }
 
 // listingTracks returns a browser that lists n tracks of the source with key and reports total.
@@ -60,7 +59,7 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 //   - *tracks.State: the view.
 //   - *sourceSet: the source set it lists under.
 //   - *mocks.MockControls: the controller mock.
-func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...roster.Source) (
+func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...source.Connection) (
 	*tracks.State, *sourceSet, *mocks.MockControls,
 ) {
 	t.Helper()
@@ -105,7 +104,7 @@ func glueTracksSource(set *sourceSet) *tracks.Source {
 		return nil
 	}
 
-	return &tracks.Source{Browser: src.Browser, Err: src.Err, Key: src.Key, Name: src.Name}
+	return &tracks.Source{Browser: src.Browser, Tracks: src.Tracks, Err: src.Err, Key: src.Key, Name: src.Name}
 }
 
 // landGlueTrackPages runs cmd and every command the pages it delivers start, landing each page in

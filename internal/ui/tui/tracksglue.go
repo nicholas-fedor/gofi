@@ -92,7 +92,7 @@ func (m *Model) tracksSource() *tracks.Source {
 		return nil
 	}
 
-	return &tracks.Source{Browser: src.Browser, Err: src.Err, Key: src.Key, Name: src.Name}
+	return &tracks.Source{Browser: src.Browser, Tracks: src.Tracks, Err: src.Err, Key: src.Key, Name: src.Name}
 }
 
 // openTracks opens the Tracks view on the active source.

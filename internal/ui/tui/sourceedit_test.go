@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
 // TestSourceSetDrop covers removing a source from the set: the active source stays active when
@@ -72,19 +71,19 @@ func TestSourceSetDrop(t *testing.T) {
 func TestSourceSetAdd(t *testing.T) {
 	t.Parallel()
 
-	server := func(key, name string) roster.Source {
-		return roster.Source{Key: key, Name: name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: true}
+	server := func(key, name string) source.Connection {
+		return source.Connection{Key: key, Name: name, Kind: "subsonic", Status: source.StatusUnchecked, InSearch: true}
 	}
 
-	set := newSourceSet(t.Context(), []roster.Source{
+	set := newSourceSet(t.Context(), []source.Connection{
 		{Key: source.LocalKey, Name: localName, Kind: source.LocalKey}, server("b:1", "beta"), server("d:2", "Delta"),
 	})
 	require.True(t, set.activate("d:2"))
 
-	set.add(server("a:3", "Alpha"))
-	set.add(server("c:4", "charlie"))
-	set.add(server("z:5", "Zulu"))
-	set.add(server("c:4", "again"))
+	set.add(new(server("a:3", "Alpha")))
+	set.add(new(server("c:4", "charlie")))
+	set.add(new(server("z:5", "Zulu")))
+	set.add(new(server("c:4", "again")))
 
 	keys := make([]string, 0, 6)
 	for _, src := range set.all() {
@@ -98,7 +97,7 @@ func TestSourceSetAdd(t *testing.T) {
 	assert.Equal(t, "d:2", active.Key)
 
 	alone := newSourceSet(t.Context(), nil)
-	alone.add(server("a:1", "Alpha"))
+	alone.add(new(server("a:1", "Alpha")))
 
 	only, ok := alone.active()
 	require.True(t, ok)
@@ -115,7 +114,7 @@ func TestSourceSetReplace(t *testing.T) {
 	set.tallied("s1", kindAlbums, 7)
 	require.True(t, set.activate("s1"))
 
-	assert.True(t, set.replace(roster.Source{Key: "s1", Name: "again", Status: source.StatusUnchecked}))
+	assert.True(t, set.replace(&source.Connection{Key: "s1", Name: "again", Status: source.StatusUnchecked}))
 
 	src, ok := set.byKey("s1")
 	require.True(t, ok)
@@ -124,8 +123,8 @@ func TestSourceSetReplace(t *testing.T) {
 	_, counted := set.total("s1")
 	assert.False(t, counted)
 
-	assert.False(t, set.replace(roster.Source{Key: "s2", Name: "other"}))
-	assert.False(t, set.replace(roster.Source{Key: "s9", Name: "nowhere"}))
+	assert.False(t, set.replace(&source.Connection{Key: "s2", Name: "other"}))
+	assert.False(t, set.replace(&source.Connection{Key: "s9", Name: "nowhere"}))
 	assert.Len(t, set.all(), 3)
 }
 
@@ -152,7 +151,7 @@ func TestSourceSetMarkInSearch(t *testing.T) {
 func TestSourceSetReplaceRenamed(t *testing.T) {
 	t.Parallel()
 
-	set := newSourceSet(t.Context(), []roster.Source{
+	set := newSourceSet(t.Context(), []source.Connection{
 		{Key: source.LocalKey, Name: localName},
 		{Key: "a:1", Name: "Alpha"},
 		{Key: "m:2", Name: "Mid"},
@@ -160,7 +159,7 @@ func TestSourceSetReplaceRenamed(t *testing.T) {
 	})
 	require.True(t, set.activate("m:2"))
 
-	assert.False(t, set.replace(roster.Source{Key: "a:1", Name: "Yankee"}))
+	assert.False(t, set.replace(&source.Connection{Key: "a:1", Name: "Yankee"}))
 
 	keys := make([]string, 0, 4)
 	for _, src := range set.all() {
@@ -173,7 +172,7 @@ func TestSourceSetReplaceRenamed(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, "m:2", active.Key, "the active source stays active")
 
-	assert.True(t, set.replace(roster.Source{Key: "m:2", Name: "Aardvark"}))
+	assert.True(t, set.replace(&source.Connection{Key: "m:2", Name: "Aardvark"}))
 
 	active, _ = set.active()
 	assert.Equal(t, "m:2", active.Key)

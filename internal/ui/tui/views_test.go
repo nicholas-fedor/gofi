@@ -19,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -177,7 +176,7 @@ func sourcesModel(t *testing.T) (*Model, *designtest.SourceAdmin) {
 
 	admin := designtest.NewSourceAdmin()
 	admin.Setting, admin.Music = secrets.BackendKeyring, []string{"/music"}
-	lineup := []roster.Source{
+	lineup := []source.Connection{
 		{
 			Browser: listingBrowser(source.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,
 			Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,

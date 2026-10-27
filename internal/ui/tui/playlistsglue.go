@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/gofi"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -134,14 +133,15 @@ func ownLibrary(opts *modelOptions) playlistsview.Library {
 //
 // Returns:
 //   - *roster.Source: the source, or nil without playlists.
-func ownSource(opts *modelOptions) *roster.Source {
+func ownSource(opts *modelOptions) *source.Connection {
 	lib := opts.Playlists
 	if lib == nil {
 		return nil
 	}
 
-	return &roster.Source{
-		Browser: nil, Lists: gofi.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Err: nil,
+	return &source.Connection{
+		Browser: nil, Lists: gofi.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Artists: nil,
+		Tracks: nil, Warm: nil, Avail: nil, Refresh: nil, Err: nil,
 		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Host: "", Sorts: nil,
 		Status: source.StatusConnected, InSearch: false, PlaylistsOnly: true,
 	}
@@ -158,7 +158,7 @@ func (m *Model) playlistSources() []playlistsview.Source {
 	for i := range listed {
 		src := &listed[i]
 
-		offered = append(offered, playlistsview.Source{Lists: src.Lists, Key: src.Key, Name: src.Name})
+		offered = append(offered, playlistsview.Source{Lists: src.Lists, Warm: src.Warm, Key: src.Key, Name: src.Name})
 	}
 
 	return offered
@@ -208,7 +208,7 @@ func (m *Model) foundPlaylist(key, ref string, fn albumAction) tea.Cmd {
 	}
 
 	ctrl := m.ctrl
-	listed := playlistsview.Source{Lists: src.Lists, Key: src.Key, Name: src.Name}
+	listed := playlistsview.Source{Lists: src.Lists, Warm: src.Warm, Key: src.Key, Name: src.Name}
 
 	return m.view.lists.LoadFrom(&listed, ref, func(ctx context.Context, items []playback.Item) error {
 		return fn(ctx, ctrl, items)

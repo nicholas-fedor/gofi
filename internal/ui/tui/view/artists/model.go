@@ -36,9 +36,10 @@ type pick struct {
 
 // Source is a source the Artists view lists: its key, its display name and its browser.
 type Source struct {
-	// Browser lists the source's albums and their tracks, and its artists when it is a
-	// [source.ArtistBrowser].
+	// Browser lists the source's albums and their tracks.
 	Browser source.Browser
+	// Artists lists the source's artists, or is nil for a source that cannot.
+	Artists source.ArtistBrowser
 	// Key is the source's key, such as "local".
 	Key string
 	// Name is the source's display name, such as "Local".
@@ -311,10 +312,7 @@ func (s *State) reset(src *Source, gen uint64) {
 	s.albums.Reset()
 	s.clearTracks()
 
-	s.browser, s.lister = src.Browser, nil
-	if lister, ok := src.Browser.(source.ArtistBrowser); ok {
-		s.lister = lister
-	}
+	s.browser, s.lister = src.Browser, src.Artists
 
 	s.sourceKey, s.source, s.gen = src.Key, src.Name, gen
 	s.artistList, s.albumList = paging.Position{Cursor: 0, Offset: 0}, paging.Position{Cursor: 0, Offset: 0}

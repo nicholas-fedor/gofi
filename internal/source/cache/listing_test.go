@@ -22,48 +22,35 @@ var (
 	_ source.TrackBrowser  = (*fakeBrowser)(nil)
 )
 
-// TestWrap covers the cache Wrap returns implementing each optional listing only when the
-// browser behind it does, keeping Refresh either way, and caching every method it has.
+// TestWrap covers the connection Wrap returns keeping each listing exactly when the connection
+// behind it has it, gaining Refresh either way, and caching every method it has.
 func TestWrap(t *testing.T) {
 	t.Parallel()
 
-	// tests lists the browser behind the cache in each case and the listings it offers.
+	// tests lists the connection behind the cache in each case and the listings it has.
 	tests := []struct {
-		// hide shows the cache only some methods of the fake, by embedding it in an anonymous struct.
-		hide func(f *fakeBrowser) source.Browser
+		// conn returns the connection over the fake, with some of its listings.
+		conn func(f *fakeBrowser) source.Connection
 		// name names the case.
 		name string
-		// artists is whether the browser lists its artists.
+		// artists is whether the connection lists its artists.
 		artists bool
-		// tracks is whether the browser lists its tracks.
+		// tracks is whether the connection lists its tracks.
 		tracks bool
 	}{
 		{
 			name: "a browser alone", artists: false, tracks: false,
-			hide: func(f *fakeBrowser) source.Browser { return struct{ source.Browser }{f} },
+			conn: func(f *fakeBrowser) source.Connection { return source.Connection{Browser: f} },
 		},
 		{
 			name: "a browser that lists artists", artists: true, tracks: false,
-			hide: func(f *fakeBrowser) source.Browser {
-				return struct {
-					source.Browser
-					source.ArtistBrowser
-				}{f, f}
-			},
+			conn: func(f *fakeBrowser) source.Connection { return source.Connection{Browser: f, Artists: f} },
 		},
 		{
 			name: "a browser that lists tracks", artists: false, tracks: true,
-			hide: func(f *fakeBrowser) source.Browser {
-				return struct {
-					source.Browser
-					source.TrackBrowser
-				}{f, f}
-			},
+			conn: func(f *fakeBrowser) source.Connection { return source.Connection{Browser: f, Tracks: f} },
 		},
-		{
-			name: "a browser that lists both", artists: true, tracks: true,
-			hide: func(f *fakeBrowser) source.Browser { return f },
-		},
+		{name: "a browser that lists both", artists: true, tracks: true, conn: listing},
 	}
 
 	for _, tt := range tests {
@@ -71,19 +58,13 @@ func TestWrap(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := Wrap(tt.hide(next), DefaultTTL, DefaultSize)
+			cached := Wrap(new(tt.conn(next)), DefaultTTL, DefaultSize)
 
-			_, artists := cached.(source.ArtistBrowser)
-			_, tracks := cached.(source.TrackBrowser)
-			_, refreshes := cached.(interface{ Refresh() })
-
-			assert.Equal(t, tt.artists, artists, "lists artists")
-			assert.Equal(t, tt.tracks, tracks, "lists tracks")
-			assert.True(t, refreshes, "refreshes")
-
-			if !tt.artists && !tt.tracks {
-				assert.IsType(t, &Browser{}, cached)
-			}
+			assert.Equal(t, tt.artists, cached.Artists != nil, "lists artists")
+			assert.Equal(t, tt.tracks, cached.Tracks != nil, "lists tracks")
+			assert.Nil(t, cached.Lists, "lists no playlists")
+			assert.NotNil(t, cached.Refresh, "refreshes")
+			assert.IsType(t, &Browser{}, cached.Browser)
 
 			reqs := []request{albumsReq("", 0, 10), tracksReq("al-1")}
 			if tt.artists {
@@ -159,7 +140,7 @@ func TestWrapHitsAndMisses(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := Wrap(next, DefaultTTL, DefaultSize)
+			cached := Wrap(new(listing(next)), DefaultTTL, DefaultSize)
 
 			askAll(t, cached, tt.reqs...)
 
@@ -180,14 +161,11 @@ func TestWrapRefreshAndTTL(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		next := newFakeBrowser()
-		cached := Wrap(next, time.Minute, DefaultSize)
+		cached := Wrap(new(listing(next)), time.Minute, DefaultSize)
 		reqs := []request{artistsReq(0, 10), trackPageReq(0, 10)}
 
-		refresher, ok := cached.(interface{ Refresh() })
-		require.True(t, ok)
-
 		askAll(t, cached, reqs...)
-		refresher.Refresh()
+		cached.Refresh()
 		askAll(t, cached, reqs...)
 		time.Sleep(time.Minute - time.Nanosecond)
 		askAll(t, cached, reqs...)
@@ -221,7 +199,7 @@ func TestWrapDoesNotKeepFailures(t *testing.T) {
 			t.Parallel()
 
 			next := newFakeBrowser()
-			cached := Wrap(next, time.Minute, 16)
+			cached := Wrap(new(listing(next)), time.Minute, 16)
 			reqs := []request{artistsReq(0, 10), trackPageReq(0, 10)}
 
 			ctx, cancel := context.WithCancel(t.Context())
@@ -278,7 +256,7 @@ func TestWrapCopies(t *testing.T) {
 			req := tt.req
 
 			next := newFakeBrowser()
-			cached := Wrap(next, time.Minute, 16)
+			cached := Wrap(new(listing(next)), time.Minute, 16)
 
 			for i := range 3 {
 				got, err := ask(t.Context(), cached, req)
