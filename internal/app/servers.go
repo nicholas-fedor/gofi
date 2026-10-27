@@ -4,20 +4,30 @@
 package app
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
-// servers returns the connector with the opener of every kind of music server gofi plays from.
+// servers returns the connector with the opener of every kind of music server gofi plays from. A
+// Jellyfin server sends the formats ffmpeg decodes as they are while ffmpeg is installed.
+//
+// Parameters:
+//   - ff: ffmpeg, or nil when it is not installed.
 //
 // Returns:
 //   - accounts.Connector: the connector.
-func servers() accounts.Connector {
+func servers(ff *ffmpeg.Decoder) accounts.Connector {
+	openJellyfin := jellyfin.Open
+	if ff != nil {
+		openJellyfin = jellyfin.OpenWithFFmpeg
+	}
+
 	return accounts.NewConnector(map[string]accounts.Opener{
 		accounts.KindSubsonic: subsonic.Open,
-		accounts.KindJellyfin: jellyfin.Open,
+		accounts.KindJellyfin: openJellyfin,
 		accounts.KindPlex:     plex.Open,
 	})
 }

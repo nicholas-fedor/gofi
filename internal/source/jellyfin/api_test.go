@@ -104,8 +104,9 @@ func TestSourceOpen(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestSourceOpenWithFFmpeg covers the formats the server sends as they are while ffmpeg is
-// installed, such as WavPack, and the formats gofi decodes alone once ffmpeg is gone again.
+// TestSourceOpenWithFFmpeg covers the formats the server sends as they are: those ffmpeg decodes
+// too, such as WavPack, for a server opened with ffmpeg installed, and those gofi decodes alone
+// otherwise.
 func TestSourceOpenWithFFmpeg(t *testing.T) {
 	t.Parallel()
 
@@ -122,20 +123,16 @@ func TestSourceOpenWithFFmpeg(t *testing.T) {
 		w.Header().Set("Content-Type", "audio/x-wavpack")
 		_, _ = w.Write([]byte("wvpk"))
 	})
-	source := NewSource(newClient(t, server, testToken), testUserID)
+	client := newClient(t, server, testToken)
 
-	source.UseFFmpeg(true)
-
-	stream, err := source.Open(t.Context(), "s1")
-	require.NoError(t, err)
-	require.NoError(t, stream.Body.Close())
-	assert.Equal(t, media.CodecWavPack, stream.Codec)
-
-	source.UseFFmpeg(false)
-
-	stream, err = source.Open(t.Context(), "s1")
-	require.NoError(t, err)
-	require.NoError(t, stream.Body.Close())
+	for _, src := range []*Source{
+		{client: client, userID: testUserID, containers: ffmpegContainers}, NewSource(client, testUserID),
+	} {
+		stream, err := src.Open(t.Context(), "s1")
+		require.NoError(t, err)
+		require.NoError(t, stream.Body.Close())
+		assert.Equal(t, media.CodecWavPack, stream.Codec)
+	}
 
 	mu.Lock()
 	defer mu.Unlock()

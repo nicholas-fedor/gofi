@@ -300,7 +300,6 @@ func TestHLSThroughFFmpeg(t *testing.T) {
 			server := newHLSStation(t, station)
 
 			registry := source.NewRegistry()
-			registry.UseFFmpeg(ff != nil)
 			registry.Register(source.RadioKey, source.Player{Open: NewSource(httpx.NewClient())})
 
 			dec, err := open.New(registry, ff, nil).Open(t.Context(), &playback.Item{Source: source.RadioKey, Ref: server.URL + "/live"})

@@ -66,7 +66,8 @@ func Update(
 		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
 	}
 
-	server, err := newServer(&moved, fields, client)
+	// The server is only checked, never played from, so the formats it sends do not matter.
+	server, err := newServer(&moved, fields, client, streamContainers)
 	if err != nil {
 		return accounts.Account{}, fmt.Errorf("%s: %w", acct.Name, err)
 	}

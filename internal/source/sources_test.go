@@ -9,14 +9,15 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// ffmpegUser is a source that records what the registry tells it of ffmpeg.
-type ffmpegUser struct {
-	// told is each thing the registry said, in order.
-	told []bool
+// silent is a source that opens nothing.
+type silent struct {
+	// name tells one silent source from another.
+	name string
 }
 
 // errNoStream is the failure of a source that opens nothing.
@@ -25,33 +26,31 @@ var errNoStream = errors.New("no stream")
 // Open opens nothing.
 //
 // Returns:
-//   - *Stream: nil.
+//   - *media.Stream: nil.
 //   - error: always errNoStream.
-func (*ffmpegUser) Open(context.Context, string) (*media.Stream, error) {
+func (silent) Open(context.Context, string) (*media.Stream, error) {
 	return nil, errNoStream
 }
 
-// UseFFmpeg records what the registry said.
-//
-// Parameters:
-//   - found: whether ffmpeg is installed.
-func (u *ffmpegUser) UseFFmpeg(found bool) {
-	u.told = append(u.told, found)
-}
-
-// TestRegistryTellsFFmpegUsers covers a source that depends on ffmpeg learning whether it is
-// installed: as it registers, before ffmpeg is set and after, and whenever ffmpeg is set again.
-func TestRegistryTellsFFmpegUsers(t *testing.T) {
+// TestRegistry covers looking a player up by its source's key, a later player under the same
+// key replacing the first, and a key nothing is registered under.
+func TestRegistry(t *testing.T) {
 	t.Parallel()
 
 	registry := NewRegistry()
-	early, late := &ffmpegUser{told: nil}, &ffmpegUser{told: nil}
+	registry.Register("local", Player{Open: silent{name: "first"}})
 
-	registry.Register("early", Player{Open: early})
-	registry.UseFFmpeg(true)
-	registry.Register("late", Player{Open: late})
-	registry.UseFFmpeg(false)
+	player, err := registry.Lookup("local")
+	require.NoError(t, err)
+	assert.Equal(t, silent{name: "first"}, player.Open)
+	assert.Nil(t, player.Seek, "the player cannot seek")
 
-	assert.Equal(t, []bool{false, true, false}, early.told)
-	assert.Equal(t, []bool{true, false}, late.told)
+	registry.Register("local", Player{Open: silent{name: "second"}})
+
+	player, err = registry.Lookup("local")
+	require.NoError(t, err)
+	assert.Equal(t, silent{name: "second"}, player.Open)
+
+	_, err = registry.Lookup("nowhere")
+	require.ErrorIs(t, err, ErrUnknownSource)
 }

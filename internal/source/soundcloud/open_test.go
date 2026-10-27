@@ -176,7 +176,6 @@ func TestOpenAAC(t *testing.T) {
 	}
 
 	reg, item := registered(src, soundcloudtest.OnlyAAC)
-	reg.UseFFmpeg(ff != nil)
 
 	dec, err := open.New(reg, ff, nil).Open(t.Context(), item)
 	require.NoError(t, err)

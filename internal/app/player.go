@@ -55,6 +55,10 @@ type player struct {
 
 // playerDevices are what the controller plays through.
 type playerDevices struct {
+	// engine mixes the tracks the controller plays.
+	engine *audio.Engine
+	// sink is the audio output's sink, which the controller drives.
+	sink output.Sink
 	// ffmpeg decodes the formats with no native decoder, or is nil when it is not installed.
 	ffmpeg *ffmpeg.Decoder
 	// output is the audio output the controller plays through.
@@ -98,9 +102,14 @@ type mode struct {
 // Returns:
 //   - error: the failure that stopped the player, or nil when the frontend returned cleanly.
 func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, log *zerolog.Logger, run *mode) error {
-	srcs, feed := registerSources(ctx, sess, servers(), log), scrobble.NewFeed()
+	devices, err := openDevices(ctx, sess)
+	if err != nil {
+		return err
+	}
 
-	ctrl, devices, err := openController(ctx, sess, srcs, log)
+	srcs, feed := registerSources(ctx, sess, servers(devices.ffmpeg), log), scrobble.NewFeed()
+
+	ctrl, err := newController(ctx, sess, srcs, &devices, log)
 	if err != nil {
 		return err
 	}
@@ -207,40 +216,28 @@ func waitForStop(ctx context.Context, _ *player) error {
 	return nil
 }
 
-// openController opens the audio device at the configured sample rate and builds the playback
-// controller on it, playing from the registered sources at the configured ReplayGain, with the
-// podcasts' episodes resuming where they were left. ffmpeg decodes straight to the rate a track
-// plays at. Without it, the formats only ffmpeg reads fail to open, and gofi doctor says why.
+// openDevices opens the audio device at the configured sample rate and finds ffmpeg, which
+// decodes straight to the rate a track plays at. Without it, the formats only ffmpeg reads fail to
+// open, and gofi doctor says why.
 //
 // Parameters:
-//   - ctx: cancellation for the settings reads and the device open.
+//   - ctx: cancellation for the settings read, the device open and the look for ffmpeg.
 //   - sess: the session with the settings.
-//   - srcs: the registered sources and the podcasts.
-//   - log: receives the station details that fail to fill.
 //
 // Returns:
-//   - *playback.Controller: the controller, not yet running.
-//   - playerDevices: the ffmpeg decoder and the audio output.
+//   - playerDevices: the engine, the sink, the ffmpeg decoder and the audio output.
 //   - error: the settings or audio device failure.
-func openController(
-	ctx context.Context, sess *session.Session, srcs *playerSources, log *zerolog.Logger,
-) (*playback.Controller, playerDevices, error) {
-	// The first track plays at its gain from its first frame, before the watch starts.
-	gain, err := replaygain.Read(ctx, sess.Settings)
-	if err != nil {
-		return nil, playerDevices{}, fmt.Errorf("read ReplayGain: %w", err)
-	}
-
+func openDevices(ctx context.Context, sess *session.Session) (playerDevices, error) {
 	rate, err := sess.Settings.SampleRate(ctx)
 	if err != nil {
-		return nil, playerDevices{}, fmt.Errorf("read sample rate: %w", err)
+		return playerDevices{}, fmt.Errorf("read sample rate: %w", err)
 	}
 
 	engine, sink, err := audio.Open(ctx, audio.OpenOptions{
 		AppName: build.Name, SampleRate: rate, Null: e2eenv.Read().NullAudio,
 	})
 	if err != nil {
-		return nil, playerDevices{}, fmt.Errorf("%w (run gofi doctor)", err)
+		return playerDevices{}, fmt.Errorf("%w (run gofi doctor)", err)
 	}
 
 	ff, err := ffmpeg.Find(ctx, engine.DecodeRate())
@@ -248,12 +245,36 @@ func openController(
 		ff = nil
 	}
 
-	srcs.registry.UseFFmpeg(ff != nil)
+	return playerDevices{engine: engine, sink: sink, ffmpeg: ff, output: sink.Device()}, nil
+}
+
+// newController builds the playback controller on the opened devices, playing from the
+// registered sources at the configured ReplayGain, with the podcasts' episodes resuming where
+// they were left.
+//
+// Parameters:
+//   - ctx: cancellation for the settings reads.
+//   - sess: the session with the settings.
+//   - srcs: the registered sources and the podcasts.
+//   - devices: the opened devices.
+//   - log: receives the station details that fail to fill.
+//
+// Returns:
+//   - *playback.Controller: the controller, not yet running.
+//   - error: the settings failure.
+func newController(
+	ctx context.Context, sess *session.Session, srcs *playerSources, devices *playerDevices, log *zerolog.Logger,
+) (*playback.Controller, error) {
+	// The first track plays at its gain from its first frame, before the watch starts.
+	gain, err := replaygain.Read(ctx, sess.Settings)
+	if err != nil {
+		return nil, fmt.Errorf("read ReplayGain: %w", err)
+	}
 
 	recorder := stations.NewRecorder(sess.Store, log)
-	ctrl := playback.New(sink, engine, open.New(srcs.registry, ff, recorder), playback.Options{
-		Rand: nil, Tick: 0, Gain: gain, Resumer: srcs.pods,
-	})
+	opener := open.New(srcs.registry, devices.ffmpeg, recorder)
 
-	return ctrl, playerDevices{ffmpeg: ff, output: sink.Device()}, nil
+	return playback.New(devices.sink, devices.engine, opener, playback.Options{
+		Rand: nil, Tick: 0, Gain: gain, Resumer: srcs.pods,
+	}), nil
 }

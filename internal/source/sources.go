@@ -18,22 +18,12 @@ type Source interface {
 	Open(ctx context.Context, ref string) (*media.Stream, error)
 }
 
-// FFmpegUser is a source whose streams depend on whether ffmpeg is installed, such as a server
-// that sends the formats only ffmpeg decodes as they are, and transcodes them otherwise. The
-// registry tells it as it registers, and again whenever ffmpeg is set.
-type FFmpegUser interface {
-	// UseFFmpeg says whether ffmpeg decodes the formats gofi has no native decoder for.
-	UseFFmpeg(found bool)
-}
-
 // Registry holds the player of each source by the source's key. It is safe for concurrent use,
 // so a server the user adds while gofi runs registers beside the controller's opens.
 type Registry struct {
 	// players holds the players by key.
 	players map[string]Player
-	// ffmpeg reports whether ffmpeg decodes the formats gofi has no native decoder for.
-	ffmpeg bool
-	// mu guards players and ffmpeg.
+	// mu guards players.
 	mu sync.RWMutex
 }
 
@@ -48,7 +38,7 @@ var ErrSignIn = errors.New("sign in again")
 
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
-	return &Registry{players: make(map[string]Player), ffmpeg: false, mu: sync.RWMutex{}}
+	return &Registry{players: make(map[string]Player), mu: sync.RWMutex{}}
 }
 
 // Lookup returns the player registered under key.
@@ -71,8 +61,7 @@ func (r *Registry) Lookup(key string) (Player, error) {
 	return player, nil
 }
 
-// Register adds the player of a source under its key, in place of any there. A source that is an
-// [FFmpegUser] learns whether ffmpeg is installed.
+// Register adds the player of a source under its key, in place of any there.
 //
 // Parameters:
 //   - key: the source's key.
@@ -82,26 +71,4 @@ func (r *Registry) Register(key string, player Player) {
 	defer r.mu.Unlock()
 
 	r.players[key] = player
-
-	if user, ok := player.Open.(FFmpegUser); ok {
-		user.UseFFmpeg(r.ffmpeg)
-	}
-}
-
-// UseFFmpeg tells the sources that depend on it whether ffmpeg decodes the formats gofi has no
-// native decoder for, such as AAC and Opus.
-//
-// Parameters:
-//   - found: whether ffmpeg is installed.
-func (r *Registry) UseFFmpeg(found bool) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	r.ffmpeg = found
-
-	for _, player := range r.players {
-		if user, ok := player.Open.(FFmpegUser); ok {
-			user.UseFFmpeg(found)
-		}
-	}
 }

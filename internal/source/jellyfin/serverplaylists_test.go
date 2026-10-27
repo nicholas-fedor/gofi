@@ -74,7 +74,7 @@ func connectedPlaylists(t *testing.T, lists []Item) (*server, *counter) {
 	}
 
 	server, err := newServer(&acct, map[string]secrets.Secret{FieldToken: secrets.New(serverToken)},
-		client)
+		client, streamContainers)
 	require.NoError(t, err)
 
 	return server, count

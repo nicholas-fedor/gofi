@@ -26,6 +26,8 @@ type server struct {
 	userID string
 	// key is the source key the server's artists, albums and tracks carry.
 	key string
+	// containers are the formats the server sends as they are, for its playback source.
+	containers string
 }
 
 // Jellyfin source details.
@@ -40,6 +42,7 @@ const (
 
 var (
 	_ accounts.Opener      = Open
+	_ accounts.Opener      = OpenWithFFmpeg
 	_ source.Server        = (*server)(nil)
 	_ search.KindSearcher  = (*server)(nil)
 	_ source.ArtistBrowser = (*server)(nil)
@@ -47,7 +50,8 @@ var (
 )
 
 // Open builds a Jellyfin server from an account's credential fields, without contacting it. It
-// is the [accounts.Opener] for [accounts.KindJellyfin].
+// is the [accounts.Opener] for [accounts.KindJellyfin] while ffmpeg is not installed: the server
+// sends the formats gofi decodes itself as they are and transcodes the rest to MP3.
 //
 // Parameters:
 //   - acct: the account.
@@ -63,7 +67,32 @@ var (
 func Open(
 	acct *accounts.Account, fields map[string]secrets.Secret, _ secrets.Store, client *http.Client,
 ) (source.Server, error) {
-	server, err := newServer(acct, fields, client)
+	server, err := newServer(acct, fields, client, streamContainers)
+	if err != nil {
+		return nil, err
+	}
+
+	return server, nil
+}
+
+// OpenWithFFmpeg builds a Jellyfin server as [Open] does, for gofi with ffmpeg installed: the
+// server also sends the formats ffmpeg decodes as they are, such as ALAC and WavPack.
+//
+// Parameters:
+//   - acct: the account.
+//   - fields: the stored credential fields.
+//   - _: the secrets store, which a Jellyfin server does not need.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Server: the server.
+//   - error: [accounts.ErrMissingDetails], or a bad URL.
+//
+//nolint:ireturn // OpenWithFFmpeg is an accounts.Opener, which returns the source.Server contract.
+func OpenWithFFmpeg(
+	acct *accounts.Account, fields map[string]secrets.Secret, _ secrets.Store, client *http.Client,
+) (source.Server, error) {
+	server, err := newServer(acct, fields, client, ffmpegContainers)
 	if err != nil {
 		return nil, err
 	}
@@ -77,12 +106,13 @@ func Open(
 //   - acct: the account.
 //   - fields: the stored credential fields.
 //   - client: the HTTP client.
+//   - containers: the formats the server sends as they are.
 //
 // Returns:
 //   - *server: the server.
 //   - error: [accounts.ErrMissingDetails], or a bad URL.
 func newServer(
-	acct *accounts.Account, fields map[string]secrets.Secret, client *http.Client,
+	acct *accounts.Account, fields map[string]secrets.Secret, client *http.Client, containers string,
 ) (*server, error) {
 	token := fields[FieldToken]
 	userID, deviceID := acct.Extra[ExtraUser], acct.Extra[ExtraDevice]
@@ -96,7 +126,7 @@ func newServer(
 		return nil, fmt.Errorf("%s: %w", acct.Name, err)
 	}
 
-	return &server{client: jf, userID: userID, key: acct.Key()}, nil
+	return &server{client: jf, userID: userID, key: acct.Key(), containers: containers}, nil
 }
 
 // AlbumTracks returns an album's tracks, by disc and then by track. Each track's Ref is its
@@ -186,7 +216,7 @@ func (s *server) Describe(ctx context.Context) (string, error) {
 // Returns:
 //   - source.Seekable: the source.
 func (s *server) Source() source.Seekable { //nolint:ireturn // The source.Server interface returns it.
-	return NewSource(s.client, s.userID)
+	return &Source{client: s.client, userID: s.userID, containers: s.containers}
 }
 
 // album turns an album item into a listed album. Its track count is unknown, because Jellyfin
