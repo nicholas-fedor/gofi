@@ -9,7 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -25,11 +26,11 @@ import (
 //
 // Returns:
 //   - *Dialog: the dialog, titled Edit and the server's name.
-func NewEdit(deps Deps, src *signin.Source) *Dialog {
+func NewEdit(deps Deps, src *signindialog.Source) *Dialog {
 	edit := New(deps)
 
 	edit.editing = src.Key
-	edit.title, edit.action = signin.EditTitleCopy+src.Name, dialog.SaveCopy
+	edit.title, edit.action = signindialog.EditTitleCopy+src.Name, dialog.SaveCopy
 	edit.name, edit.url = form.NewInput(src.Name), form.NewInput(src.URL)
 	edit.user, edit.signedIn = form.NewInput(src.User), src.User
 	edit.focus = edit.ring(nameControl)
@@ -107,7 +108,7 @@ func (d *Dialog) ring(control int) form.Focus {
 // stops first.
 //
 // Returns:
-//   - tea.Cmd: the edit, which delivers a [signin.SourceEditedMsg], or nil.
+//   - tea.Cmd: the edit, which delivers a [signindialog.SourceEditedMsg], or nil.
 func (d *Dialog) save() tea.Cmd {
 	if d.url.Empty() {
 		d.status = form.Status{Text: status.MissingCopy + "server URL", Tone: form.ToneFailed}
@@ -131,12 +132,12 @@ func (d *Dialog) save() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	editor, gen, key, rawURL := d.deps.Editor, d.gen, d.editing, d.url.Text()
+	accts, gen, key, in := d.deps.Accounts, d.gen, d.editing, urlInputs(d.url.Text())
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		conn, err := editor.EditJellyfin(ctx, key, name, rawURL)
+		conn, err := accts.Edit(ctx, key, name, jellyfin.MethodPassword, in)
 
-		return signin.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
+		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 	})
 }
 

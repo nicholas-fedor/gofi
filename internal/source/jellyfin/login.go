@@ -11,8 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Login is a login a Jellyfin server accepted: the token, the user it signs in as, the
@@ -103,65 +101,6 @@ func StartQuickConnect(
 	}
 
 	return &QuickConnect{client: jf, qc: qc, url: rawURL, deviceID: deviceID}, nil
-}
-
-// Add adds a Jellyfin server the user signed in to as a source. Only the access token
-// reaches the secrets store.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - name: the source name.
-//   - login: the login.
-//
-// Returns:
-//   - accounts.Account: the added account.
-//   - error: [accounts.ErrBadName], [accounts.ErrExists], or the database or secrets failure.
-func Add(
-	ctx context.Context, db *store.Store, creds secrets.Store, name string, login *Login,
-) (accounts.Account, error) {
-	acct := accounts.Account{
-		Added: time.Time{}, Kind: accounts.KindJellyfin, Name: name, URL: login.URL, User: login.Auth.UserName,
-		Server: accounts.KindJellyfin, Fields: nil, ID: 0, InSearch: true,
-		Extra: map[string]string{ExtraUser: login.Auth.UserID, ExtraDevice: login.DeviceID},
-	}
-
-	added, err := accounts.Add(ctx, db, creds, &acct, testFields(login))
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	return added, nil
-}
-
-// Relink stores a new login for a Jellyfin source the user signed in to again, keeping
-// its ID and name.
-//
-// Parameters:
-//   - ctx: bounds the writes.
-//   - db: the database.
-//   - creds: the secrets store.
-//   - acct: the source's account.
-//   - login: the login.
-//
-// Returns:
-//   - accounts.Account: the account as stored.
-//   - error: [accounts.ErrNoAccount], or the database or secrets failure.
-func Relink(
-	ctx context.Context, db *store.Store, creds secrets.Store, acct *accounts.Account, login *Login,
-) (accounts.Account, error) {
-	again := *acct
-
-	again.URL, again.User = login.URL, login.Auth.UserName
-	again.Extra = map[string]string{ExtraUser: login.Auth.UserID, ExtraDevice: login.DeviceID}
-
-	relinked, err := accounts.Relink(ctx, db, creds, &again, testFields(login))
-	if err != nil {
-		return accounts.Account{}, err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	return relinked, nil
 }
 
 // Code returns the code the user enters in Jellyfin.
@@ -255,15 +194,4 @@ func describe(
 	}
 
 	return Login{Auth: *login, Info: info, URL: rawURL, DeviceID: deviceID}, nil
-}
-
-// testFields returns the credential fields of a login: the access token alone.
-//
-// Parameters:
-//   - login: the login.
-//
-// Returns:
-//   - map[string]secrets.Secret: the fields.
-func testFields(login *Login) map[string]secrets.Secret {
-	return map[string]secrets.Secret{FieldToken: login.Auth.Token}
 }

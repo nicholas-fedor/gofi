@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // TestFinishing covers the work after an approval outliving the wait's cancellation, bounded by
@@ -30,4 +32,29 @@ func TestFinishing(t *testing.T) {
 
 	cancel()
 	assert.ErrorIs(t, ctx.Err(), context.Canceled)
+}
+
+// TestApproved covers the step after a sign-in's approval: its result comes with a context that
+// a cancel of the step's context leaves running, and a refused sign-in comes with neither.
+func TestApproved(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	flow := signin.Once(func(context.Context) (signin.Result, error) { return signin.Result{Name: "den"}, nil })
+
+	found, finishing, release, err := approved(ctx, flow)
+	require.NoError(t, err)
+	t.Cleanup(release)
+
+	cancel()
+
+	assert.Equal(t, "den", found.Name)
+	require.NoError(t, finishing.Err(), "a cancel after the approval leaves the store running")
+
+	refused := signin.Once(func(context.Context) (signin.Result, error) { return signin.Result{}, errRefused })
+
+	_, finishing, release, err = approved(t.Context(), refused)
+	require.ErrorIs(t, err, errRefused)
+	assert.Nil(t, finishing)
+	assert.Nil(t, release)
 }

@@ -13,7 +13,7 @@ import (
 func TestStartedCall(t *testing.T) {
 	t.Parallel()
 
-	d := New(Deps{Parent: t.Context(), Adder: nil, Editor: nil, Run: nil})
+	d := New(Deps{Parent: t.Context(), Accounts: nil, Run: nil})
 
 	owner, gen := startedMsg{owner: d, gen: 4}.Call()
 	assert.Same(t, d, owner)

@@ -23,7 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
@@ -31,7 +30,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
 
@@ -160,9 +158,7 @@ type Options struct {
 	Library MusicLibrary
 	// SignIn signs in to the sources the add, sign-in and Edit dialogs ask for, adds them, signs
 	// in to them again and edits them.
-	SignIn subsonicdialog.Accounts
-	// Jellyfin adds, signs in to again and edits the Jellyfin servers the flows ask for.
-	Jellyfin jellyfinServers
+	SignIn signInAccounts
 	// Plex links, links again and renames the Plex servers the flows ask for.
 	Plex plexServers
 	// YouTube adds, signs in to again and edits the YouTube sources the dialogs ask for.
@@ -206,17 +202,16 @@ type Options struct {
 // themes, the linker links the scrobbling services, and the managers of each kind of server serve
 // its dialogs.
 var (
-	_ artwork.CoverLoader     = (*covers.Cache)(nil)
-	_ StationDirectory        = (*browser.Client)(nil)
-	_ ClickNoter              = (*stations.Picks)(nil)
-	_ StationLister           = (*stations.Library)(nil)
-	_ LibraryScanner          = (*local.Indexer)(nil)
-	_ MusicLibrary            = (*local.Indexer)(nil)
-	_ ThemeKeeper             = theme.Keeper{}
-	_ ScrobbleLinker          = (*scrobble.Linker)(nil)
-	_ subsonicdialog.Accounts = (*accounts.Manager)(nil)
-	_ jellyfinServers         = (*jellyfin.Manager)(nil)
-	_ plexServers             = (*plex.Manager)(nil)
+	_ artwork.CoverLoader = (*covers.Cache)(nil)
+	_ StationDirectory    = (*browser.Client)(nil)
+	_ ClickNoter          = (*stations.Picks)(nil)
+	_ StationLister       = (*stations.Library)(nil)
+	_ LibraryScanner      = (*local.Indexer)(nil)
+	_ MusicLibrary        = (*local.Indexer)(nil)
+	_ ThemeKeeper         = theme.Keeper{}
+	_ ScrobbleLinker      = (*scrobble.Linker)(nil)
+	_ signInAccounts      = (*accounts.Manager)(nil)
+	_ plexServers         = (*plex.Manager)(nil)
 )
 
 // New returns the root model of the TUI: it reads the ui settings, the themes the user imported
@@ -265,7 +260,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 
 	cfg := &modelOptions{
 		Log: opts.Log, Radio: opts.Radio, Admin: newSourcesAdmin(opts),
-		SignIn: opts.SignIn, Jellyfin: opts.Jellyfin, Plex: opts.Plex, YouTube: nil,
+		SignIn: opts.SignIn, Plex: opts.Plex, YouTube: nil,
 		SoundCloud: nil,
 		Secrets:    opts.Secrets, ThemeFiles: opts.ThemeFiles, Setup: opts.Library, Covers: opts.Covers,
 		FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,

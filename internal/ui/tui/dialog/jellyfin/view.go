@@ -6,7 +6,7 @@ package jellyfin
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -95,10 +95,10 @@ func (d *Dialog) drawName(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 func (d *Dialog) drawPassword(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	at := d.at()
 	fields := []form.Field{
-		{Tag: d.zone(urlControl), Input: &d.url, Label: signin.ServerURLCopy, Focused: at == urlControl},
-		{Tag: d.zone(userControl), Input: &d.user, Label: signin.UsernameCopy, Focused: at == userControl},
+		{Tag: d.zone(urlControl), Input: &d.url, Label: signindialog.ServerURLCopy, Focused: at == urlControl},
+		{Tag: d.zone(userControl), Input: &d.user, Label: signindialog.UsernameCopy, Focused: at == userControl},
 		{
-			Tag: d.zone(passwordControl), Input: &d.password, Label: signin.PasswordCopy,
+			Tag: d.zone(passwordControl), Input: &d.password, Label: signindialog.PasswordCopy,
 			Focused: at == passwordControl,
 		},
 	}
@@ -146,16 +146,16 @@ func (d *Dialog) drawQuickConnect(cv *canvas.Canvas, box *layout.Rect, pal *styl
 		d.drawName(cv, box, pal)
 	}
 
-	cv.Text(col, box.Row+form.Top+shift, signin.ServerURLCopy, label, width)
+	cv.Text(col, box.Row+form.Top+shift, signindialog.ServerURLCopy, label, width)
 
 	fill := layout.Rect{Col: col, Row: box.Row + form.Top + shift + 1, Width: width, Height: 1}
 	form.DrawField(cv, &fill, &form.Field{
-		Tag: d.zone(urlControl), Input: &d.url, Label: signin.ServerURLCopy, Focused: at == urlControl,
+		Tag: d.zone(urlControl), Input: &d.url, Label: signindialog.ServerURLCopy, Focused: at == urlControl,
 	}, pal)
 
-	if d.qc != nil {
+	if d.code != "" {
 		cv.Text(col, box.Row+quickCodeLabelRow+shift, quickConnectCodeCopy, label, width)
-		signin.DrawCode(cv, box, box.Row+quickCodeRow+shift, d.qc.Code(), pal)
+		signindialog.DrawCode(cv, box, box.Row+quickCodeRow+shift, d.code, pal)
 	}
 
 	right := []form.Button{{

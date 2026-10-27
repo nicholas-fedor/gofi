@@ -11,58 +11,63 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
 
-// TestJellyfin covers the fake starting Quick Connect against its server with the board's code,
-// adding, signing in and editing with it or a password, recording each call, and a held wait
-// ending with its context.
+// TestJellyfin covers the fake's Quick Connect showing the board's code, adding, signing in and
+// editing with it or a password, recording each call, and a held wait ending with its context.
 func TestJellyfin(t *testing.T) {
 	t.Parallel()
 
-	adder := NewJellyfin(t)
+	adder, ctx := NewJellyfin(t), t.Context()
+	quick := &signin.Inputs{Text: map[string]string{signin.FieldURL: BoardJellyfinURL}, Secrets: nil}
+	password := &signin.Inputs{
+		Text:    map[string]string{signin.FieldURL: BoardJellyfinURL, signin.FieldUser: "nick"},
+		Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New("pw")},
+	}
 
-	qc, err := adder.StartJellyfin(t.Context(), adder.Server.URL)
+	flow, err := adder.Begin(ctx, accounts.KindJellyfin, jellyfin.MethodQuickConnect, quick)
 	require.NoError(t, err)
-	assert.Equal(t, BoardQuickCode, qc.Code())
 
-	conn, err := adder.AddJellyfin(t.Context(), qc)
+	step, err := flow.Next(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, signin.Prompt{Code: BoardQuickCode}, step)
+
+	conn, _, err := adder.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
 	assert.Equal(t, accounts.KindJellyfin, conn.Acct.Kind)
 
-	_, err = adder.RelinkJellyfin(t.Context(), "jellyfin:5", qc)
+	flow, err = adder.BeginAgain(ctx, "jellyfin:5", jellyfin.MethodPassword, password)
 	require.NoError(t, err)
 
-	_, err = adder.AddJellyfinPassword(t.Context(), BoardJellyfinURL, "nick", secrets.New("pw"))
+	_, err = adder.SignInAgain(ctx, "jellyfin:5", flow)
 	require.NoError(t, err)
 
-	_, err = adder.RelinkJellyfinPassword(t.Context(), "jellyfin:5", BoardJellyfinURL, "nick", secrets.New("pw"))
+	_, err = adder.Edit(ctx, "jellyfin:5", "Den", jellyfin.MethodPassword, quick)
 	require.NoError(t, err)
 
-	edit, err := adder.StartJellyfinEdit(t.Context(), "jellyfin:5", adder.Server.URL)
-	require.NoError(t, err)
-	assert.Equal(t, BoardQuickCode, edit.Code())
-
-	_, err = adder.EditJellyfin(t.Context(), "jellyfin:5", "Den", BoardJellyfinURL)
+	_, err = adder.Edit(ctx, "jellyfin:5", "Den", jellyfin.MethodPassword, password)
 	require.NoError(t, err)
 
-	_, err = adder.EditJellyfinPassword(t.Context(), "jellyfin:5", "Den", BoardJellyfinURL, "nick", secrets.New("pw"))
+	flow, err = adder.BeginAgain(ctx, "jellyfin:5", jellyfin.MethodQuickConnect, quick)
 	require.NoError(t, err)
 
-	_, err = adder.EditJellyfinQuick(t.Context(), "jellyfin:5", "Den", edit)
+	_, err = flow.Next(ctx)
 	require.NoError(t, err)
 
 	adder.Hold = true
 
-	held, stop := context.WithCancel(t.Context())
+	held, stop := context.WithCancel(ctx)
 	stop()
 
-	_, err = adder.AddJellyfin(held, qc)
+	_, err = adder.EditSignIn(held, "jellyfin:5", "Den", flow)
 	require.ErrorIs(t, err, context.Canceled)
+	require.NoError(t, flow.Close())
 
 	assert.Equal(t, []string{
-		"start", "add", "relink jellyfin:5", "password nick pw", "relink-password jellyfin:5 nick pw",
-		"start-edit jellyfin:5", "edit jellyfin:5 Den", "edit-password jellyfin:5 nick pw", "edit-quick jellyfin:5",
-		"add",
+		"start", "add", "password-again jellyfin:5 nick pw", "relink jellyfin:5", "edit jellyfin:5 Den",
+		"edit-password jellyfin:5 nick pw", "start-again jellyfin:5", "edit-quick jellyfin:5",
 	}, adder.Calls)
 }

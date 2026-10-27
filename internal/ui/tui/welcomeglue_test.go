@@ -100,7 +100,7 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 
 	rig := newFlowRig(t, true)
 	plexLinker := designtest.NewPlex(t)
-	rig.model.opts.Jellyfin, rig.model.opts.Plex = designtest.NewJellyfin(t), plexLinker
+	rig.model.opts.Plex = plexLinker
 	w := rig.model.view.welcome
 
 	focusWelcome(t, w, welcomedialog.Jellyfin)

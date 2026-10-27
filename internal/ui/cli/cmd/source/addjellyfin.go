@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -20,7 +19,7 @@ var errNoJellyfinUser = errors.New(
 	"a user name is needed (pass --user, or --quick-connect to approve gofi in Jellyfin)",
 )
 
-// addJellyfin logs in to a Jellyfin server and adds it as a source through [jellyfin.Add]. A
+// addJellyfin logs in to a Jellyfin server and adds it as a source through [accounts.Record]. A
 // password is traded for an access token and dropped, and Quick Connect brings a token without
 // one. Nothing is stored unless the server accepts the login. An address at plain http outside a
 // private network gets a warning first.
@@ -61,20 +60,15 @@ func addJellyfin(
 		return err
 	}
 
-	deviceID, err := accounts.NewDeviceID()
-	if err != nil {
-		return err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	signedIn, err := signInJellyfin(ctx, out, rawURL, deviceID, login, opts)
+	found, err := signInJellyfin(ctx, out, rawURL, nil, login, opts)
 	if err != nil {
 		return fmt.Errorf("log in to %s: %w", name, err)
 	}
 
-	_, err = jellyfin.Add(ctx, sess.Store, store, name, &signedIn)
+	_, err = accounts.Record(ctx, sess.Store, store, accounts.KindJellyfin, name, &found)
 	if err != nil {
 		return fmt.Errorf("add %s: %w", name, err)
 	}
 
-	return output.Line(out, "Added %s (jellyfin %s).\n", name, signedIn.Info.Version)
+	return output.Line(out, "Added %s (%s).\n", name, found.Summary)
 }

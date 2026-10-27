@@ -11,29 +11,29 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
 // boardJellyfinKey is the key of the Jellyfin server the Sources board lists.
 const boardJellyfinKey = "jellyfin:2"
 
-// deps returns the dialogs' dependencies over adder and editor, with their calls run at once
+// deps returns the dialogs' dependencies over accts, with their calls run at once
 // under the test's context.
-func deps(t *testing.T, adder Adder, editor Editor) Deps {
+func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
-	return Deps{Parent: t.Context(), Adder: adder, Editor: editor, Run: designtest.Run(t)}
+	return Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t)}
 }
 
 // newTestDialog returns Add Jellyfin over adder, for a new server, or for the server src to sign
 // in to again, with the board's address and user.
-func newTestDialog(t *testing.T, adder Adder, src *signin.Source) *Dialog {
+func newTestDialog(t *testing.T, adder Accounts, src *signindialog.Source) *Dialog {
 	t.Helper()
 
-	d := New(deps(t, adder, nil))
+	d := New(deps(t, adder))
 	if src != nil {
-		d = NewSignIn(deps(t, adder, nil), src)
+		d = NewSignIn(deps(t, adder), src)
 	}
 
 	t.Cleanup(d.Release)
@@ -47,7 +47,7 @@ func TestJellyfinSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewJellyfin(t)
-	src := &signin.Source{Key: boardJellyfinKey, Name: "Jellyfin", URL: designtest.BoardJellyfinURL, User: "nick"}
+	src := &signindialog.Source{Key: boardJellyfinKey, Name: "Jellyfin", URL: designtest.BoardJellyfinURL, User: "nick"}
 	d := newTestDialog(t, adder, src)
 
 	assert.Equal(t, "Sign in to Jellyfin", d.title)
@@ -57,7 +57,7 @@ func TestJellyfinSignIn(t *testing.T) {
 	wait, _, _ := d.Land(start())
 
 	msg := wait()
-	added, ok := msg.(signin.ServerAddedMsg)
+	added, ok := msg.(signindialog.ServerAddedMsg)
 	require.True(t, ok)
 	assert.True(t, added.Relinked)
 
@@ -69,8 +69,10 @@ func TestJellyfinSignIn(t *testing.T) {
 	cmd, _ := d.Key(keymap.Enter, "")
 	d.Land(cmd())
 
-	assert.Equal(t, []string{"start", "relink " + boardJellyfinKey, "relink-password " + boardJellyfinKey + " nick pw"},
-		adder.Calls)
+	assert.Equal(t, []string{
+		"start-again " + boardJellyfinKey, "relink " + boardJellyfinKey,
+		"password-again " + boardJellyfinKey + " nick pw", "relink " + boardJellyfinKey,
+	}, adder.Calls)
 }
 
 // TestJellyfinLand covers a message that is no outcome of the dialog's left alone.

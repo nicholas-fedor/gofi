@@ -60,19 +60,59 @@ func (d *Dialog) add() tea.Cmd {
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		if relink != "" {
-			conn, err := accts.SignInAgain(ctx, relink, subsonic.MethodPassword, filled.inputs())
+			conn, err := signInAgain(ctx, accts, relink, filled.inputs())
 
 			return signindialog.ServerAddedMsg{
 				Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 			}
 		}
 
-		conn, found, err := accts.Add(ctx, accounts.KindSubsonic, subsonic.MethodPassword, filled.inputs())
+		conn, found, err := add(ctx, accts, filled.inputs())
 
 		return signindialog.ServerAddedMsg{
 			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
 		}
 	})
+}
+
+// add signs in to a new Subsonic server with a password and adds it.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - accts: signs in and adds the server.
+//   - in: the address, the user and the password.
+//
+// Returns:
+//   - accounts.Connection: the server's connection.
+//   - signin.Result: what the sign-in found.
+//   - error: the start's or the add's failure.
+func add(ctx context.Context, accts Accounts, in *signin.Inputs) (accounts.Connection, signin.Result, error) {
+	flow, err := accts.Begin(ctx, accounts.KindSubsonic, subsonic.MethodPassword, in)
+	if err != nil {
+		return accounts.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
+	}
+
+	return accts.Add(ctx, accounts.KindSubsonic, flow) //nolint:wrapcheck // The status line says what failed.
+}
+
+// signInAgain signs in to the Subsonic server with key again with a password.
+//
+// Parameters:
+//   - ctx: bounds the calls.
+//   - accts: signs in and stores the new credentials.
+//   - key: the server's key.
+//   - in: the address, the user and the password.
+//
+// Returns:
+//   - accounts.Connection: the server's new connection.
+//   - error: the start's or the sign-in's failure.
+func signInAgain(ctx context.Context, accts Accounts, key string, in *signin.Inputs) (accounts.Connection, error) {
+	flow, err := accts.BeginAgain(ctx, key, subsonic.MethodPassword, in)
+	if err != nil {
+		return accounts.Connection{}, err //nolint:wrapcheck // The status line says what failed.
+	}
+
+	return accts.SignInAgain(ctx, key, flow) //nolint:wrapcheck // The status line says what failed.
 }
 
 // login returns what the fields hold, or puts in the status line the first field left empty.

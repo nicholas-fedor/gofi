@@ -10,13 +10,14 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
 
-// editJellyfin changes a Jellyfin server's address, keeping its token, or signs in to it again
-// with a password or Quick Connect, through [jellyfin.Update]. A new sign-in keeps the device the
-// server knows gofi by.
+// editJellyfin changes a Jellyfin server's address, keeping its token, through
+// [accounts.Revise], or signs in to it again with a password or Quick Connect and stores the new
+// token through [accounts.RecordAgain]. A new sign-in keeps the device the server knows gofi by.
 //
 // Parameters:
 //   - ctx: bounds the sign-in and the writes.
@@ -36,9 +37,9 @@ func editJellyfin(
 		return "", nil
 	}
 
-	server := jellyfin.Edit{Login: nil, URL: cmp.Or(change.URL, acct.URL)}
+	rawURL := cmp.Or(change.URL, acct.URL)
 
-	err := warnPlain(out, server.URL)
+	err := warnPlain(out, rawURL)
 	if err != nil {
 		return "", err
 	}
@@ -48,51 +49,31 @@ func editJellyfin(
 		return "", err
 	}
 
+	var updated accounts.Account
+
 	if change.Password || change.QuickConnect {
-		server.Login, err = signInJellyfinAgain(ctx, out, acct, server.URL, change, opts)
-		if err != nil {
-			return "", err
+		login := jellyfinLogin{
+			User: cmp.Or(change.User, acct.User), Poll: change.Poll, Wait: change.Wait,
+			QuickConnect: change.QuickConnect,
 		}
+
+		found, signInErr := signInJellyfin(ctx, out, rawURL, acct, &login, opts)
+		if signInErr != nil {
+			return "", fmt.Errorf("log in: %w", signInErr)
+		}
+
+		updated, err = accounts.RecordAgain(ctx, sess.Store, store, acct, &found)
+	} else {
+		in := signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: nil}
+
+		updated, err = accounts.Revise(
+			ctx, sess.Store, store, jellyfin.Kind{Poll: defaultPoll}, acct, jellyfin.MethodPassword, &in, opts.HTTP,
+		)
 	}
 
-	updated, err := jellyfin.Update(ctx, sess.Store, store, acct, &server, opts.HTTP)
 	if err != nil {
 		return "", err //nolint:wrapcheck // The caller names the source.
 	}
 
 	return serverSummary(&updated), nil
-}
-
-// signInJellyfinAgain signs in to a Jellyfin server again, with the password it asks for or
-// through Quick Connect, keeping the device the server knows gofi by.
-//
-// Parameters:
-//   - ctx: bounds the sign-in.
-//   - out: where the Quick Connect code goes.
-//   - acct: the source.
-//   - rawURL: the address to sign in at.
-//   - change: the user, the way to sign in and the timing.
-//   - opts: the prompt and the HTTP client.
-//
-// Returns:
-//   - *jellyfin.Login: the sign-in.
-//   - error: errNotApproved, or the prompt or sign-in failure.
-func signInJellyfinAgain(
-	ctx context.Context, out io.Writer, acct *accounts.Account, rawURL string, change *edit, opts *options,
-) (*jellyfin.Login, error) {
-	deviceID, err := jellyfin.Device(acct)
-	if err != nil {
-		return nil, err //nolint:wrapcheck // jellyfin errors already say what failed.
-	}
-
-	login := jellyfinLogin{
-		User: cmp.Or(change.User, acct.User), Poll: change.Poll, Wait: change.Wait, QuickConnect: change.QuickConnect,
-	}
-
-	signedIn, err := signInJellyfin(ctx, out, rawURL, deviceID, &login, opts)
-	if err != nil {
-		return nil, fmt.Errorf("log in: %w", err)
-	}
-
-	return &signedIn, nil
 }

@@ -42,7 +42,9 @@ var _ Kind = (*fakeKind)(nil)
 // Returns:
 //   - signin.Flow: the flow.
 //   - error: [signin.ErrUnknownMethod].
-func (k *fakeKind) Begin(_ context.Context, method string, in *signin.Inputs, _ *http.Client) (signin.Flow, error) {
+func (k *fakeKind) Begin(
+	_ context.Context, method string, in *signin.Inputs, _ *Account, _ *http.Client,
+) (signin.Flow, error) {
 	if method != signin.FieldPassword {
 		return nil, signin.ErrUnknownMethod
 	}
@@ -107,6 +109,53 @@ func passwordIn(user string) *signin.Inputs {
 	return &signin.Inputs{Text: map[string]string{signin.FieldUser: user}, Secrets: nil}
 }
 
+// addThrough adds the source a password sign-in as in finds through manager, as the add
+// dialog does.
+//
+// Parameters:
+//   - t: the test.
+//   - manager: the manager.
+//   - method: the sign-in method.
+//   - in: the inputs.
+//
+// Returns:
+//   - Connection: the source's connection.
+//   - signin.Result: what the sign-in found.
+//   - error: the start's or the add's failure.
+func addThrough(t *testing.T, manager *Manager, method string, in *signin.Inputs) (Connection, signin.Result, error) {
+	t.Helper()
+
+	flow, err := manager.Begin(t.Context(), KindSubsonic, method, in)
+	if err != nil {
+		return Connection{}, signin.Result{}, err
+	}
+
+	return manager.Add(t.Context(), KindSubsonic, flow)
+}
+
+// signInAgainThrough signs in to the source with key again through manager, as the sign-in
+// dialog does.
+//
+// Parameters:
+//   - t: the test.
+//   - manager: the manager.
+//   - key: the source's key.
+//   - in: the inputs.
+//
+// Returns:
+//   - Connection: the source's new connection.
+//   - error: the start's or the sign-in's failure.
+func signInAgainThrough(t *testing.T, manager *Manager, key string, in *signin.Inputs) (Connection, error) {
+	t.Helper()
+
+	flow, err := manager.BeginAgain(t.Context(), key, signin.FieldPassword, in)
+	if err != nil {
+		return Connection{}, err
+	}
+
+	return manager.SignInAgain(t.Context(), key, flow)
+}
+
 // TestManagerSignIn covers the manager's sign-ins through a kind: a test, which stores nothing,
 // an add, which stores the account the sign-in found under a free name with its credentials and
 // registers it, a second add of the same name, signing in again, which keeps the account's ID and
@@ -128,7 +177,7 @@ func TestManagerSignIn(t *testing.T) {
 	assert.Equal(t, 12, tested.Albums)
 	assert.Empty(t, creds.Items(), "a test stores nothing")
 
-	first, found, err := manager.Add(ctx, KindSubsonic, signin.FieldPassword, passwordIn("nick"))
+	first, found, err := addThrough(t, manager, signin.FieldPassword, passwordIn("nick"))
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome 0.58", found.Summary)
 	assert.Equal(t, "Navidrome", first.Acct.Name)
@@ -137,13 +186,13 @@ func TestManagerSignIn(t *testing.T) {
 	assert.Contains(t, registered, first.Acct.Key())
 	assert.Len(t, creds.Items(), 1)
 
-	second, _, err := manager.Add(ctx, KindSubsonic, signin.FieldPassword, passwordIn("nick"))
+	second, _, err := addThrough(t, manager, signin.FieldPassword, passwordIn("nick"))
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome-2", second.Acct.Name)
 
 	kind.found.URL, kind.found.Secrets = "https://moved.home.lan", map[string]secrets.Secret{"token": secrets.New("t2")}
 
-	again, err := manager.SignInAgain(ctx, first.Acct.Key(), signin.FieldPassword, passwordIn("nick"))
+	again, err := signInAgainThrough(t, manager, first.Acct.Key(), passwordIn("nick"))
 	require.NoError(t, err)
 	assert.Equal(t, first.Acct.ID, again.Acct.ID)
 	assert.Equal(t, "https://moved.home.lan", again.Acct.URL)
@@ -152,12 +201,12 @@ func TestManagerSignIn(t *testing.T) {
 	_, err = manager.Test(ctx, "funkwhale", signin.FieldPassword, passwordIn("nick"))
 	require.ErrorIs(t, err, ErrUnknownKind)
 
-	_, _, err = manager.Add(ctx, KindSubsonic, "pin", passwordIn("nick"))
+	_, err = manager.Begin(ctx, KindSubsonic, "pin", passwordIn("nick"))
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 
 	kind.err = errRefused
 
-	_, _, err = manager.Add(ctx, KindSubsonic, signin.FieldPassword, passwordIn("nick"))
+	_, _, err = addThrough(t, manager, signin.FieldPassword, passwordIn("nick"))
 	require.ErrorIs(t, err, errRefused)
 
 	all, err := List(ctx, manager.DB())
@@ -166,8 +215,8 @@ func TestManagerSignIn(t *testing.T) {
 	assert.Equal(t, []string{"nick", "nick", "nick", "nick", "nick"}, kind.users)
 }
 
-// TestManagerAddClosed covers an add with no secrets store, which fails before the sign-in, so
-// nothing reaches the service.
+// TestManagerAddClosed covers starting an add with no secrets store, which fails before the
+// sign-in begins, so nothing reaches the service.
 func TestManagerAddClosed(t *testing.T) {
 	t.Parallel()
 
@@ -179,7 +228,7 @@ func TestManagerAddClosed(t *testing.T) {
 		Kinds: map[string]Kind{KindSubsonic: kind},
 	})
 
-	_, _, err := manager.Add(t.Context(), KindSubsonic, signin.FieldPassword, passwordIn("nick"))
+	_, err := manager.Begin(t.Context(), KindSubsonic, signin.FieldPassword, passwordIn("nick"))
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 	assert.Empty(t, kind.users, "nothing signs in")
 }

@@ -36,10 +36,17 @@ func TestSubsonic(t *testing.T) {
 
 	adder.AddErr = errTest
 
-	_, _, err = adder.Add(t.Context(), accounts.KindSubsonic, subsonic.MethodPassword, in)
-	require.ErrorIs(t, err, errTest)
+	flow, err := adder.Begin(t.Context(), accounts.KindSubsonic, subsonic.MethodPassword, in)
+	require.NoError(t, err)
 
-	_, err = adder.SignInAgain(t.Context(), ServerKey, subsonic.MethodPassword, in)
+	_, found, err = adder.Add(t.Context(), accounts.KindSubsonic, flow)
+	require.ErrorIs(t, err, errTest)
+	assert.Equal(t, boardAlbums, found.Albums)
+
+	flow, err = adder.BeginAgain(t.Context(), ServerKey, subsonic.MethodPassword, in)
+	require.NoError(t, err)
+
+	_, err = adder.SignInAgain(t.Context(), ServerKey, flow)
 	require.ErrorIs(t, err, errTest)
 
 	_, err = adder.Edit(t.Context(), ServerKey, "Home", subsonic.MethodPassword, in)

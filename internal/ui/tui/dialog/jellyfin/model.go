@@ -8,59 +8,42 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// Adder signs in to the Jellyfin servers the dialog asks for, adds them, and signs in to them
-// again. Its calls run outside the update loop. The token goes only to the secrets store.
-type Adder interface {
-	// StartJellyfin starts a Quick Connect sign-in to the server at rawURL.
-	StartJellyfin(ctx context.Context, rawURL string) (*jellyfin.QuickConnect, error)
-	// AddJellyfin waits for the user to approve the Quick Connect code, then adds the server.
-	AddJellyfin(ctx context.Context, qc *jellyfin.QuickConnect) (accounts.Connection, error)
-	// RelinkJellyfin waits for the user to approve the Quick Connect code, then stores the new
-	// token for the server with key.
-	RelinkJellyfin(ctx context.Context, key string, qc *jellyfin.QuickConnect) (accounts.Connection, error)
-	// AddJellyfinPassword logs in with a password and adds the server.
-	AddJellyfinPassword(ctx context.Context, rawURL, user string, password secrets.Secret) (accounts.Connection, error)
-	// RelinkJellyfinPassword logs in with a password and stores the new token for the server
-	// with key.
-	RelinkJellyfinPassword(
-		ctx context.Context, key, rawURL, user string, password secrets.Secret,
-	) (accounts.Connection, error)
-}
-
-// Editor saves the edits of the Jellyfin servers the Edit dialog asks for, signing in again with
-// Quick Connect or a password when the edit does. Its calls run outside the update loop.
-type Editor interface {
-	// EditJellyfin gives the Jellyfin server with key its new name and address, keeping its token.
-	EditJellyfin(ctx context.Context, key, name, rawURL string) (accounts.Connection, error)
-	// StartJellyfinEdit starts a Quick Connect sign-in to the server at rawURL, as the device the
-	// tokens of the server with key are tied to.
-	StartJellyfinEdit(ctx context.Context, key, rawURL string) (*jellyfin.QuickConnect, error)
-	// EditJellyfinQuick waits for the user to approve the Quick Connect code, then saves the edit
-	// with the new token.
-	EditJellyfinQuick(ctx context.Context, key, name string, qc *jellyfin.QuickConnect) (accounts.Connection, error)
-	// EditJellyfinPassword logs in with a password, then saves the edit with the new token.
-	EditJellyfinPassword(
-		ctx context.Context, key, name, rawURL, user string, password secrets.Secret,
-	) (accounts.Connection, error)
+// Accounts signs in to the Jellyfin servers the dialogs ask for, adds them, signs in to them
+// again and edits them, as the accounts manager does. Its calls run outside the update loop. The
+// token goes only to the secrets store.
+type Accounts interface {
+	// Begin starts signing in to a new source of kind.
+	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
+	// BeginAgain starts signing in to the source with key again.
+	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
+	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
+	// registers its player.
+	Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error)
+	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
+	// source with key.
+	SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error)
+	// Edit gives the source with key its new name and records the edit, signing in again when
+	// the edit gives a password.
+	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (accounts.Connection, error)
+	// EditSignIn finishes a sign-in BeginAgain started, then gives the source with key its new
+	// name and the new credentials.
+	EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (accounts.Connection, error)
 }
 
 // Deps is what the dialogs call outside themselves.
 type Deps struct {
 	// Parent is the context the waits for approval derive from.
 	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
-	// Adder signs in to the servers Add Jellyfin adds and signs in to again.
-	Adder Adder
-	// Editor saves the edits of the Edit dialog.
-	Editor Editor
+	// Accounts signs in to the servers the dialogs add, sign in to again and edit.
+	Accounts Accounts
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
@@ -77,8 +60,10 @@ type Dialog struct {
 	deps Deps
 	// cancel stops the wait for approval, or is nil while none runs.
 	cancel context.CancelFunc
-	// qc is the Quick Connect sign-in whose code shows, or nil.
-	qc *jellyfin.QuickConnect
+	// flow is the Quick Connect sign-in whose code shows, or nil.
+	flow signin.Flow
+	// code is the code the user approves in Jellyfin, or "".
+	code string
 	// relink is the key of the server the dialog signs in to again, or "" for a new server.
 	relink string
 	// editing is the key of the server the dialog edits, or "" outside an edit.
@@ -169,10 +154,10 @@ var (
 //   - *Dialog: the dialog.
 func New(deps Deps) *Dialog {
 	return &Dialog{
-		deps: deps, cancel: nil, qc: nil,
+		deps: deps, cancel: nil, flow: nil, code: "",
 		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), url: form.NewInput(""),
 		user: form.NewInput(""), password: form.NewMaskedInput(), relink: "", editing: "", signedIn: "",
-		title: title, action: signin.AddSourceCopy,
+		title: title, action: signindialog.AddSourceCopy,
 		focus: form.Focus{At: urlControl, Count: quickControls}, gen: 0, withPassword: false, busy: false,
 	}
 }
@@ -186,10 +171,10 @@ func New(deps Deps) *Dialog {
 //
 // Returns:
 //   - *Dialog: the dialog.
-func NewSignIn(deps Deps, src *signin.Source) *Dialog {
+func NewSignIn(deps Deps, src *signindialog.Source) *Dialog {
 	signIn := New(deps)
 
-	signIn.relink, signIn.title, signIn.action = src.Key, signin.Title(src.Name), signin.SignInCopy
+	signIn.relink, signIn.title, signIn.action = src.Key, signindialog.Title(src.Name), signindialog.SignInCopy
 	signIn.url, signIn.user = form.NewInput(src.URL), form.NewInput(src.User)
 
 	return signIn
@@ -211,6 +196,10 @@ func NewSignIn(deps Deps, src *signin.Source) *Dialog {
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
+		if started, ok := msg.(startedMsg); ok && started.flow != nil {
+			_ = started.flow.Close()
+		}
+
 		return nil, false, mine
 	}
 
@@ -224,12 +213,12 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 			return nil, false, true
 		}
 
-		return d.wait(msg.qc), false, true
-	case signin.ServerAddedMsg:
+		return d.wait(msg.flow, msg.code), false, true
+	case signindialog.ServerAddedMsg:
 		d.busy = false
 
 		return nil, d.added(msg.Err), true
-	case signin.SourceEditedMsg:
+	case signindialog.SourceEditedMsg:
 		d.busy = false
 
 		return nil, d.added(msg.Err), true

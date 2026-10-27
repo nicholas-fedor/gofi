@@ -24,11 +24,11 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// jellyfinServers adds the Jellyfin servers the flows ask for, signs in to them again, and edits
-// them for the Sources view's Edit dialog.
-type jellyfinServers interface {
-	jellyfindialog.Adder
-	jellyfindialog.Editor
+// signInAccounts signs in to the servers the Subsonic and Jellyfin dialogs ask for, adds them,
+// signs in to them again and edits them, as the accounts manager does.
+type signInAccounts interface {
+	subsonicdialog.Accounts
+	jellyfindialog.Accounts
 }
 
 // plexServers links the Plex servers the flows ask for, links them again, and renames them for
@@ -62,13 +62,10 @@ type modelOptions struct {
 	Radio RadioOptions
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
 	Admin sourcesview.Admin
-	// SignIn signs in to the sources the add, sign-in and Edit dialogs ask for, adds them, signs
-	// in to them again and edits them. A model without it opens no add flow, signs in to no
-	// source again and edits no Subsonic server.
-	SignIn subsonicdialog.Accounts
-	// Jellyfin adds, signs in to again and edits the Jellyfin servers the flows ask for, or is
-	// nil.
-	Jellyfin jellyfinServers
+	// SignIn signs in to the servers the add, sign-in and Edit dialogs ask for, adds them, signs
+	// in to them again and edits them. A model without it opens no add flow, and signs in to and
+	// edits no Subsonic or Jellyfin server.
+	SignIn signInAccounts
 	// Plex links, links again and renames the Plex servers the flows ask for, or is nil.
 	Plex plexServers
 	// YouTube adds the YouTube sources the add flow asks for, or is nil to offer no YouTube.

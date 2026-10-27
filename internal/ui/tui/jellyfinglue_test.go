@@ -23,7 +23,7 @@ func jellyfinBoard(t *testing.T) *jellyfindialog.Dialog {
 	adder := designtest.NewJellyfin(t)
 	adder.Hold = true
 
-	d := jellyfindialog.New(jellyfindialog.Deps{Parent: t.Context(), Adder: adder, Editor: nil, Run: testRun(t)})
+	d := jellyfindialog.New(jellyfindialog.Deps{Parent: t.Context(), Accounts: adder, Run: testRun(t)})
 	d.Paste(designtest.BoardJellyfinURL)
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -51,7 +51,7 @@ func TestOpenJellyfin(t *testing.T) {
 	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
 
 	rig.model.closeDialog()
-	rig.model.opts.Jellyfin = nil
+	rig.model.opts.SignIn = nil
 
 	rig.model.openJellyfin()
 	assert.Nil(t, rig.model.view.dialog)

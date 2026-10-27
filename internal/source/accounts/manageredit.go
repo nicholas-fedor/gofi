@@ -110,13 +110,13 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 		return signin.Result{}, err
 	}
 
-	if in.HasSecret() {
-		return m.Test(ctx, acct.Kind, method, in)
-	}
-
 	kind, err := m.kind(acct.Kind)
 	if err != nil {
 		return signin.Result{}, err
+	}
+
+	if in.HasSecret() {
+		return signIn(ctx, kind, method, in, &acct, m.http)
 	}
 
 	edited, err := revised(&acct, in)
@@ -130,6 +130,32 @@ func (m *Manager) TestEdit(ctx context.Context, key, method string, in *signin.I
 	}
 
 	return check(ctx, creds, kind, &edited, m.http)
+}
+
+// EditSignIn takes the last step of a sign-in [Manager.BeginAgain] started for the source with
+// key, then edits the source as [Manager.EditServer] does: it gives it name and stores what the
+// sign-in found through [RecordAgain]. A cancel stops the step but not the edit that follows it.
+//
+// Parameters:
+//   - ctx: bounds the step.
+//   - key: the source's key.
+//   - name: the new name, or the current one.
+//   - flow: the sign-in, whose prompts the user was shown. EditSignIn closes it.
+//
+// Returns:
+//   - Connection: the source's new connection.
+//   - error: the sign-in's failure, or the failure of [Manager.EditServer].
+func (m *Manager) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (Connection, error) {
+	found, ctx, cancel, err := approved(ctx, flow)
+	if err != nil {
+		return Connection{}, err
+	}
+
+	defer cancel()
+
+	return m.EditServer(ctx, key, name, func(creds secrets.Store, acct *Account) (Account, error) {
+		return RecordAgain(ctx, m.db, creds, acct, &found)
+	})
 }
 
 // EditServer edits a server: it checks the new name before anything changes, records the

@@ -4,14 +4,17 @@
 package jellyfin
 
 import (
+	"cmp"
 	"context"
 	"errors"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -44,8 +47,8 @@ func (d *Dialog) added(err error) bool {
 // saves the name and the address, keeping the token.
 //
 // Returns:
-//   - tea.Cmd: the login and add, which delivers a [signin.ServerAddedMsg], the edit, which delivers a
-//     [signin.SourceEditedMsg], or nil.
+//   - tea.Cmd: the login and add, which delivers a [signindialog.ServerAddedMsg], the edit, which
+//     delivers a [signindialog.SourceEditedMsg], or nil.
 func (d *Dialog) login() tea.Cmd {
 	if d.editing != "" && d.password.Empty() {
 		return d.save()
@@ -67,40 +70,40 @@ func (d *Dialog) login() tea.Cmd {
 		return nil
 	}
 
-	rawURL, user, password := d.url.Text(), d.user.Text(), d.password.Secret()
+	in := &signin.Inputs{
+		Text:    map[string]string{signin.FieldURL: d.url.Text(), signin.FieldUser: d.user.Text()},
+		Secrets: map[string]secrets.Secret{signin.FieldPassword: d.password.Secret()},
+	}
 
 	d.password.Wipe()
 
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	adder, editor, gen, relink, editing := d.deps.Adder, d.deps.Editor, d.gen, d.relink, d.editing
+	accts, gen, relink, editing := d.deps.Accounts, d.gen, d.relink, d.editing
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		var (
-			conn accounts.Connection
-			err  error
-		)
+		if editing != "" {
+			conn, err := accts.Edit(ctx, editing, name, jellyfin.MethodPassword, in)
 
-		switch {
-		case editing != "":
-			conn, err = editor.EditJellyfinPassword(ctx, editing, name, rawURL, user, password)
-
-			return signin.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
-		case relink != "":
-			conn, err = adder.RelinkJellyfinPassword(ctx, relink, rawURL, user, password)
-		default:
-			conn, err = adder.AddJellyfinPassword(ctx, rawURL, user, password)
+			return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 		}
 
-		return signin.ServerAddedMsg{
-			Err: err, Conn: conn, Owner: d, Albums: signin.NoCount, Gen: gen, Relinked: relink != "",
+		flow, err := begin(ctx, accts, relink, jellyfin.MethodPassword, in)
+		if err != nil {
+			return signindialog.ServerAddedMsg{
+				Err: err, Conn: accounts.Connection{}, Owner: d, Albums: signindialog.NoCount, Gen: gen,
+				Relinked: relink != "",
+			}
 		}
+
+		return finish(ctx, accts, flow, d, gen, relink)
 	})
 }
 
-// start starts a Quick Connect sign-in, unless the address or an edit's name is empty or one is
-// starting. An edit signs in as the device the server's tokens are tied to.
+// start starts a Quick Connect sign-in and takes its first step, which gives the code, unless
+// the address or an edit's name is empty or one is starting. An edit and a sign-in again sign
+// in as the device the server's tokens are tied to.
 //
 // Returns:
 //   - tea.Cmd: the start, which delivers a startedMsg, or nil.
@@ -120,25 +123,29 @@ func (d *Dialog) start() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	adder, editor, gen, rawURL, editing := d.deps.Adder, d.deps.Editor, d.gen, d.url.Text(), d.editing
+	accts, gen, in, again := d.deps.Accounts, d.gen, urlInputs(d.url.Text()), cmp.Or(d.editing, d.relink)
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		var (
-			qc  *jellyfin.QuickConnect
-			err error
-		)
-
-		if editing != "" {
-			qc, err = editor.StartJellyfinEdit(ctx, editing, rawURL)
-		} else {
-			qc, err = adder.StartJellyfin(ctx, rawURL)
+		flow, err := begin(ctx, accts, again, jellyfin.MethodQuickConnect, in)
+		if err != nil {
+			return startedMsg{err: err, flow: nil, code: "", owner: d, gen: gen}
 		}
 
-		return startedMsg{err: err, qc: qc, owner: d, gen: gen}
+		step, err := flow.Next(ctx)
+		prompt, ok := step.(signin.Prompt)
+
+		if err != nil || !ok {
+			_ = flow.Close()
+
+			return startedMsg{err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, code: "", owner: d, gen: gen}
+		}
+
+		return startedMsg{err: nil, flow: flow, code: prompt.Code, owner: d, gen: gen}
 	})
 }
 
-// stopWait stops the wait for approval and drops the code.
+// stopWait stops the wait for approval and drops the code. The wait closes the sign-in as it
+// ends.
 func (d *Dialog) stopWait() {
 	if d.cancel != nil {
 		d.cancel()
@@ -146,46 +153,101 @@ func (d *Dialog) stopWait() {
 		d.cancel = nil
 	}
 
-	d.qc = nil
+	d.flow, d.code = nil, ""
 }
 
 // wait shows a sign-in's code and waits for its approval, under a context of its own that the
 // dialog cancels when it closes or the address changes.
 //
 // Parameters:
-//   - qc: the sign-in.
+//   - flow: the sign-in, past its code.
+//   - code: the code to approve.
 //
 // Returns:
-//   - tea.Cmd: the wait, then the add or the sign-in, which delivers a [signin.ServerAddedMsg], or the
-//     edit, which delivers a [signin.SourceEditedMsg].
-func (d *Dialog) wait(qc *jellyfin.QuickConnect) tea.Cmd {
+//   - tea.Cmd: the wait, then the add or the sign-in, which delivers a
+//     [signindialog.ServerAddedMsg], or the edit, which delivers a [signindialog.SourceEditedMsg].
+func (d *Dialog) wait(flow signin.Flow, code string) tea.Cmd {
 	ctx, cancel := context.WithCancel(d.deps.Parent)
 
-	d.qc, d.cancel = qc, cancel
+	d.flow, d.code, d.cancel = flow, code, cancel
 	d.status = form.Status{Text: waitingCopy, Tone: form.ToneBusy}
 
-	adder, editor, gen, relink, editing := d.deps.Adder, d.deps.Editor, d.gen, d.relink, d.editing
+	accts, gen, relink, editing := d.deps.Accounts, d.gen, d.relink, d.editing
 	name, _ := d.editName()
 
 	return func() tea.Msg {
-		var (
-			conn accounts.Connection
-			err  error
-		)
+		if editing != "" {
+			conn, err := accts.EditSignIn(ctx, editing, name, flow)
 
-		switch {
-		case editing != "":
-			conn, err = editor.EditJellyfinQuick(ctx, editing, name, qc)
-
-			return signin.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
-		case relink != "":
-			conn, err = adder.RelinkJellyfin(ctx, relink, qc)
-		default:
-			conn, err = adder.AddJellyfin(ctx, qc)
+			return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 		}
 
-		return signin.ServerAddedMsg{
-			Err: err, Conn: conn, Owner: d, Albums: signin.NoCount, Gen: gen, Relinked: relink != "",
+		return finish(ctx, accts, flow, d, gen, relink)
+	}
+}
+
+// begin starts a sign-in with method: to the server with key again, or to a new server when key
+// is "".
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - accts: starts the sign-in.
+//   - key: the server's key, or "".
+//   - method: the sign-in method.
+//   - in: what the dialog gives.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: the start's failure.
+//
+//nolint:ireturn // The accounts manager hands out the flow of a sign-in.
+func begin(ctx context.Context, accts Accounts, key, method string, in *signin.Inputs) (signin.Flow, error) {
+	if key != "" {
+		return accts.BeginAgain(ctx, key, method, in) //nolint:wrapcheck // The status line says what failed.
+	}
+
+	return accts.Begin(ctx, accounts.KindJellyfin, method, in) //nolint:wrapcheck // The status line says what failed.
+}
+
+// finish finishes a sign-in begin started: it adds the server, or signs in to the server with
+// key again.
+//
+// Parameters:
+//   - ctx: bounds the sign-in's last step.
+//   - accts: adds the server or stores the new token.
+//   - flow: the sign-in.
+//   - owner: the dialog that asked.
+//   - gen: the call's number.
+//   - key: the server's key, or "" for a new server.
+//
+// Returns:
+//   - signindialog.ServerAddedMsg: the outcome.
+func finish(
+	ctx context.Context, accts Accounts, flow signin.Flow, owner *Dialog, gen uint64, key string,
+) signindialog.ServerAddedMsg {
+	if key != "" {
+		conn, err := accts.SignInAgain(ctx, key, flow)
+
+		return signindialog.ServerAddedMsg{
+			Err: err, Conn: conn, Owner: owner, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 		}
 	}
+
+	conn, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
+
+	return signindialog.ServerAddedMsg{
+		Err: err, Conn: conn, Owner: owner, Albums: signindialog.NoCount, Gen: gen, Relinked: false,
+	}
+}
+
+// urlInputs returns the inputs that give only a server address: a Quick Connect sign-in's, or
+// an edit's that keeps the token.
+//
+// Parameters:
+//   - rawURL: the server address.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func urlInputs(rawURL string) *signin.Inputs {
+	return &signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: nil}
 }

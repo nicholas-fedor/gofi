@@ -4,7 +4,7 @@
 package jellyfin
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -12,10 +12,12 @@ import (
 type startedMsg struct {
 	// err is the failure, or nil.
 	err error
-	// qc is the sign-in.
-	qc *jellyfin.QuickConnect
+	// flow is the sign-in, waiting for approval, or nil.
+	flow signin.Flow
 	// owner is the dialog that asked.
 	owner any
+	// code is the code the user approves in Jellyfin.
+	code string
 	// gen is the call's number.
 	gen uint64
 }

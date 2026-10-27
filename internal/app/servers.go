@@ -37,5 +37,7 @@ func servers(ff *ffmpeg.Decoder) accounts.Connector {
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
 func kinds() map[string]accounts.Kind {
-	return map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}}
+	return map[string]accounts.Kind{
+		accounts.KindSubsonic: subsonic.Kind{}, accounts.KindJellyfin: jellyfin.Kind{Poll: accounts.SignInPoll},
+	}
 }

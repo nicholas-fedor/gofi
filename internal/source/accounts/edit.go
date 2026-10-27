@@ -179,7 +179,12 @@ func Revise(
 	in *signin.Inputs, client *http.Client,
 ) (Account, error) {
 	if in.HasSecret() {
-		return signInAgain(ctx, db, creds, kind, acct, method, in, client)
+		found, err := signIn(ctx, kind, method, in, acct, client)
+		if err != nil {
+			return Account{}, err
+		}
+
+		return RecordAgain(ctx, db, creds, acct, &found)
 	}
 
 	edited, err := revised(acct, in)

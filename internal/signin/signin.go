@@ -34,6 +34,13 @@ type Step interface {
 	step()
 }
 
+// Prompt is a step that asks the user to do something outside gofi, such as entering a code in
+// the service. The flow's next step waits until the user did it.
+type Prompt struct {
+	// Code is what the user enters, such as 482193.
+	Code string
+}
+
 // Done is the last step of a flow, with its result.
 type Done struct {
 	// Result is what the sign-in found.
@@ -94,7 +101,10 @@ var (
 )
 
 // The step types.
-var _ Step = Done{Result: Result{}}
+var (
+	_ Step = Prompt{Code: ""}
+	_ Step = Done{Result: Result{}}
+)
 
 // The flow of one step.
 var _ Flow = (*once)(nil)
@@ -113,7 +123,9 @@ func Once(signIn func(ctx context.Context) (Result, error)) Flow {
 	return &once{signIn: signIn, taken: false}
 }
 
-// Finish takes the steps of a flow that asks nothing of the user until it is done, and closes it.
+// Finish takes the last step of a flow that asks nothing more of the user, and closes it. That
+// is the only step of a flow that asks nothing of the user, or the step that follows the
+// [Prompt] the user was shown, which waits until the user did what it asked.
 //
 // Parameters:
 //   - ctx: bounds the steps.
@@ -151,6 +163,9 @@ func (in *Inputs) HasSecret() bool {
 
 	return false
 }
+
+// step marks Prompt as a step.
+func (Prompt) step() {}
 
 // step marks Done as a step.
 func (Done) step() {}

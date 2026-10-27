@@ -39,8 +39,7 @@ func addingRig(t *testing.T, width, height int) *mouseRig {
 	t.Helper()
 
 	rig := newMouseRig(t, width, height)
-	rig.m.opts.SignIn = designtest.NewSubsonic()
-	rig.m.opts.Jellyfin, rig.m.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
+	rig.m.opts.SignIn, rig.m.opts.Plex = designtest.NewAccounts(t), designtest.NewPlex(t)
 	rig.m.opts.YouTube, rig.m.opts.SoundCloud = newFakeYouTube(t), designtest.NewSoundCloud(t, boardSoundCloudSource())
 
 	pressAndLoad(t, rig.m, tabPress(tabSources))
@@ -188,7 +187,7 @@ func TestAddMenuOpens(t *testing.T) {
 	t.Parallel()
 
 	rig := newMouseRig(t, 120, 36)
-	rig.m.opts.SignIn = designtest.NewSubsonic()
+	rig.m.opts.SignIn = designtest.NewAccounts(t)
 
 	pressAndLoad(t, rig.m, keyRune('/'))
 	require.True(t, rig.m.view.search.Showing())

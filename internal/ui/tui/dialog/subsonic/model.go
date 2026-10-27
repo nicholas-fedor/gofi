@@ -22,11 +22,16 @@ import (
 type Accounts interface {
 	// Test signs in to a source of kind as adding it would, storing nothing.
 	Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error)
-	// Add signs in to a source of kind, adds it under a name no source has, and registers its
-	// player.
-	Add(ctx context.Context, kind, method string, in *signin.Inputs) (accounts.Connection, signin.Result, error)
-	// SignInAgain signs in to the source with key again and stores the new credentials for it.
-	SignInAgain(ctx context.Context, key, method string, in *signin.Inputs) (accounts.Connection, error)
+	// Begin starts signing in to a new source of kind.
+	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
+	// BeginAgain starts signing in to the source with key again.
+	BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error)
+	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
+	// registers its player.
+	Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error)
+	// SignInAgain finishes a sign-in BeginAgain started and stores the new credentials for the
+	// source with key.
+	SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error)
 	// Edit gives the source with key its new name and records the edit, signing in again when
 	// the edit gives a password.
 	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (accounts.Connection, error)

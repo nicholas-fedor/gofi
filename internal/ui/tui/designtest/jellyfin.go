@@ -5,24 +5,21 @@ package designtest
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 )
 
-// Jellyfin is a Jellyfin adder and editor whose sign-ins start against a fake Quick Connect
-// server and whose adds and edits answer from memory. A held wait lasts until its context ends.
+// Jellyfin is a manager of Jellyfin servers whose Quick Connect sign-ins show the board's code
+// and whose adds and edits answer from memory. A held wait for approval lasts until its context
+// ends.
 type Jellyfin struct {
 	// Err fails every add, edit and sign-in when set.
 	Err error
-	// Server is the fake Quick Connect server the sign-ins start against.
-	Server *httptest.Server
 	// Calls records each call, as its name, then the key or user, then the password.
 	Calls []string
 	// Conn is what the adds and edits return.
@@ -31,6 +28,17 @@ type Jellyfin struct {
 	mu sync.Mutex
 	// Hold makes the waits for approval last until their context ends.
 	Hold bool
+}
+
+// jellyfinFlow is a sign-in of the fake: a password's one step, or Quick Connect's code and then
+// its wait for approval.
+type jellyfinFlow struct {
+	// fake holds the wait while held.
+	fake *Jellyfin
+	// prompted reports whether the code was handed out.
+	prompted bool
+	// quick reports whether the sign-in is by Quick Connect.
+	quick bool
 }
 
 // The board's Quick Connect code and the address of its server.
@@ -43,48 +51,17 @@ const (
 	jellyfinID = 5
 )
 
-// NewJellyfin returns a Jellyfin adder over a fake Quick Connect server.
-//
-// Parameters:
-//   - t: the test, which closes the server as it ends.
-//
-// Returns:
-//   - *Jellyfin: the adder.
-func NewJellyfin(t *testing.T) *Jellyfin {
-	t.Helper()
-
-	return &Jellyfin{
-		Err: nil, Server: QuickConnectServer(t), Conn: JellyfinConn(), Calls: nil, Hold: false, mu: sync.Mutex{},
-	}
-}
-
-// QuickConnectServer starts a fake Jellyfin whose Quick Connect gives the board's code, closed
-// when the test ends.
+// NewJellyfin returns a manager of Jellyfin servers that answers from memory.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
-//   - *[httptest.Server]: the server.
-func QuickConnectServer(t *testing.T) *httptest.Server {
+//   - *Jellyfin: the manager.
+func NewJellyfin(t *testing.T) *Jellyfin {
 	t.Helper()
 
-	server := httptest.NewServer(http.HandlerFunc(func(resp http.ResponseWriter, req *http.Request) {
-		resp.Header().Set("Content-Type", "application/json")
-
-		switch req.URL.Path {
-		case "/QuickConnect/Enabled":
-			_, _ = resp.Write([]byte("true")) //nolint:errcheck // The client side of the test reports a failed write.
-		case "/QuickConnect/Initiate":
-			//nolint:errcheck // The client side of the test reports a failed write.
-			_, _ = resp.Write([]byte(`{"Secret":"qc-1","Code":"` + BoardQuickCode + `"}`))
-		default:
-			http.NotFound(resp, req)
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	return server
+	return &Jellyfin{Err: nil, Conn: JellyfinConn(), Calls: nil, Hold: false, mu: sync.Mutex{}}
 }
 
 // JellyfinConn returns the connection of the Jellyfin server the fakes add.
@@ -101,166 +78,133 @@ func JellyfinConn() accounts.Connection {
 	return conn
 }
 
-// AddJellyfin records the call and waits while held, then returns Conn, or Err.
+// Add records the call and finishes the sign-in, then returns Conn, or Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
+//   - flow: the sign-in.
 //
 // Returns:
 //   - accounts.Connection: Conn.
+//   - signin.Result: an empty result.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) AddJellyfin(ctx context.Context, _ *jellyfin.QuickConnect) (accounts.Connection, error) {
-	return f.finish(ctx, "add")
+func (f *Jellyfin) Add(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+	conn, err := f.finish(ctx, "add", flow)
+
+	return conn, signin.Result{}, err
 }
 
-// AddJellyfinPassword records the call and returns Conn, or Err.
+// Begin records the start, as start for Quick Connect or as the user and password, and starts a
+// sign-in.
 //
 // Parameters:
-//   - user: the account name.
-//   - password: the password.
+//   - method: the sign-in method.
+//   - in: the address, or the user and password.
 //
 // Returns:
-//   - accounts.Connection: Conn.
-//   - error: Err.
-func (f *Jellyfin) AddJellyfinPassword(
-	_ context.Context, _, user string, password secrets.Secret,
-) (accounts.Connection, error) {
-	f.record("password " + user + " " + password.Reveal())
+//   - signin.Flow: the sign-in.
+//   - error: nil.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *Jellyfin) Begin(_ context.Context, _, method string, in *signin.Inputs) (signin.Flow, error) {
+	if method == jellyfin.MethodQuickConnect {
+		f.record("start")
+	} else {
+		f.record("password " + in.Text[signin.FieldUser] + " " + in.Secrets[signin.FieldPassword].Reveal())
+	}
 
-	return f.Conn, f.Err
+	return &jellyfinFlow{fake: f, prompted: false, quick: method == jellyfin.MethodQuickConnect}, nil
 }
 
-// EditJellyfin records the call and returns Conn, or Err.
+// BeginAgain records the start with the server's key, and starts a sign-in.
+//
+// Parameters:
+//   - key: the server's key.
+//   - method: the sign-in method.
+//   - in: the address, or the user and password.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: nil.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *Jellyfin) BeginAgain(_ context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
+	if method == jellyfin.MethodQuickConnect {
+		f.record("start-again " + key)
+	} else {
+		f.record("password-again " + key + " " + in.Text[signin.FieldUser] + " " +
+			in.Secrets[signin.FieldPassword].Reveal())
+	}
+
+	return &jellyfinFlow{fake: f, prompted: false, quick: method == jellyfin.MethodQuickConnect}, nil
+}
+
+// Edit records the edit, with the user and password when it gives one, and returns Conn, or Err.
 //
 // Parameters:
 //   - key: the server's key.
 //   - name: the new name.
+//   - in: the address, or the address, the user and the password.
 //
 // Returns:
 //   - accounts.Connection: Conn.
 //   - error: Err.
-func (f *Jellyfin) EditJellyfin(_ context.Context, key, name, _ string) (accounts.Connection, error) {
-	f.record("edit " + key + " " + name)
+func (f *Jellyfin) Edit(_ context.Context, key, name, _ string, in *signin.Inputs) (accounts.Connection, error) {
+	if in.HasSecret() {
+		f.record("edit-password " + key + " " + in.Text[signin.FieldUser] + " " +
+			in.Secrets[signin.FieldPassword].Reveal())
+	} else {
+		f.record("edit " + key + " " + name)
+	}
 
 	return f.Conn, f.Err
 }
 
-// EditJellyfinPassword records the call and returns Conn, or Err.
-//
-// Parameters:
-//   - key: the server's key.
-//   - user: the account name.
-//   - password: the password.
-//
-// Returns:
-//   - accounts.Connection: Conn.
-//   - error: Err.
-func (f *Jellyfin) EditJellyfinPassword(
-	_ context.Context, key, _, _, user string, password secrets.Secret,
-) (accounts.Connection, error) {
-	f.record("edit-password " + key + " " + user + " " + password.Reveal())
-
-	return f.Conn, f.Err
-}
-
-// EditJellyfinQuick records the call and waits while held, then returns Conn, or Err.
+// EditSignIn records the call and finishes the sign-in, then returns Conn, or Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
 //   - key: the server's key.
+//   - flow: the sign-in.
 //
 // Returns:
 //   - accounts.Connection: Conn.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) EditJellyfinQuick(
-	ctx context.Context, key, _ string, _ *jellyfin.QuickConnect,
-) (accounts.Connection, error) {
-	return f.finish(ctx, "edit-quick "+key)
+func (f *Jellyfin) EditSignIn(ctx context.Context, key, _ string, flow signin.Flow) (accounts.Connection, error) {
+	return f.finish(ctx, "edit-quick "+key, flow)
 }
 
-// RelinkJellyfin records the call and waits while held, then returns Conn, or Err.
+// SignInAgain records the call and finishes the sign-in, then returns Conn, or Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
 //   - key: the server's key.
+//   - flow: the sign-in.
 //
 // Returns:
 //   - accounts.Connection: Conn.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) RelinkJellyfin(
-	ctx context.Context, key string, _ *jellyfin.QuickConnect,
-) (accounts.Connection, error) {
-	return f.finish(ctx, "relink "+key)
+func (f *Jellyfin) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+	return f.finish(ctx, "relink "+key, flow)
 }
 
-// RelinkJellyfinPassword records the call and returns Conn, or Err.
-//
-// Parameters:
-//   - key: the server's key.
-//   - user: the account name.
-//   - password: the password.
-//
-// Returns:
-//   - accounts.Connection: Conn.
-//   - error: Err.
-func (f *Jellyfin) RelinkJellyfinPassword(
-	_ context.Context, key, _, user string, password secrets.Secret,
-) (accounts.Connection, error) {
-	f.record("relink-password " + key + " " + user + " " + password.Reveal())
-
-	return f.Conn, f.Err
-}
-
-// StartJellyfin starts a real sign-in against the fake server.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//
-// Returns:
-//   - *jellyfin.QuickConnect: the sign-in.
-//   - error: the call failure.
-func (f *Jellyfin) StartJellyfin(ctx context.Context, _ string) (*jellyfin.QuickConnect, error) {
-	f.record("start")
-
-	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
-	return jellyfin.StartQuickConnect(ctx, f.Server.URL, "dev-1", httpx.NewClient())
-}
-
-// StartJellyfinEdit starts a real sign-in against the fake server, as the device of the server
-// with key.
-//
-// Parameters:
-//   - ctx: bounds the call.
-//   - key: the server's key.
-//
-// Returns:
-//   - *jellyfin.QuickConnect: the sign-in.
-//   - error: the call failure.
-func (f *Jellyfin) StartJellyfinEdit(ctx context.Context, key, _ string) (*jellyfin.QuickConnect, error) {
-	f.record("start-edit " + key)
-
-	//nolint:wrapcheck // The fake hands back the client's failure, as the manager does.
-	return jellyfin.StartQuickConnect(ctx, f.Server.URL, "dev-1", httpx.NewClient())
-}
-
-// finish records a call, waits while held, and returns Conn, or Err.
+// finish records a call and finishes the sign-in, which waits while held, then returns Conn, or
+// Err.
 //
 // Parameters:
 //   - ctx: ends a held wait.
 //   - call: the call's record.
+//   - flow: the sign-in.
 //
 // Returns:
 //   - accounts.Connection: Conn.
 //   - error: Err, or the end of a held wait.
-func (f *Jellyfin) finish(ctx context.Context, call string) (accounts.Connection, error) {
+func (f *Jellyfin) finish(ctx context.Context, call string, flow signin.Flow) (accounts.Connection, error) {
 	f.record(call)
 
-	if f.Hold {
-		<-ctx.Done()
-
-		var none accounts.Connection
-
-		return none, ctx.Err() //nolint:wrapcheck // A held wait ends as its context does.
+	_, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return accounts.Connection{}, err //nolint:wrapcheck // A held wait ends as its context does.
 	}
 
 	return f.Conn, f.Err
@@ -274,5 +218,40 @@ func (f *Jellyfin) record(call string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	f.Calls = append(f.Calls, call)
+	f.Calls = append(f.Calls, strings.TrimSpace(call))
+}
+
+// Close does nothing.
+//
+// Returns:
+//   - error: nil.
+func (*jellyfinFlow) Close() error {
+	return nil
+}
+
+// Next hands out the board's code first for Quick Connect, then waits while the fake holds, then
+// finishes.
+//
+// Parameters:
+//   - ctx: ends a held wait.
+//
+// Returns:
+//   - signin.Step: [signin.Prompt] with the board's code, then [signin.Done].
+//   - error: the end of a held wait.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (j *jellyfinFlow) Next(ctx context.Context) (signin.Step, error) {
+	if j.quick && !j.prompted {
+		j.prompted = true
+
+		return signin.Prompt{Code: BoardQuickCode}, nil
+	}
+
+	if j.quick && j.fake.Hold {
+		<-ctx.Done()
+
+		return nil, ctx.Err() //nolint:wrapcheck // A held wait ends as its context does.
+	}
+
+	return signin.Done{Result: signin.Result{}}, nil
 }

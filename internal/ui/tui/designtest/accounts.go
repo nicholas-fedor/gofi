@@ -1,0 +1,191 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package designtest
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+)
+
+// Accounts is a manager of Subsonic and Jellyfin servers that hands each call to the fake of the
+// server's kind, by the kind or by the kind its key starts with, as the accounts manager hands it
+// to the kind.
+type Accounts struct {
+	// Subsonic answers the calls for Subsonic servers.
+	Subsonic *Subsonic
+	// Jellyfin answers the calls for Jellyfin servers.
+	Jellyfin *Jellyfin
+}
+
+// NewAccounts returns a manager over a new Subsonic fake and a new Jellyfin fake.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *Accounts: the manager.
+func NewAccounts(t *testing.T) *Accounts {
+	t.Helper()
+
+	return &Accounts{Subsonic: NewSubsonic(), Jellyfin: NewJellyfin(t)}
+}
+
+// Add hands the add to the fake of kind.
+//
+// Parameters:
+//   - ctx: bounds the sign-in.
+//   - kind: the server's kind.
+//   - flow: the sign-in.
+//
+// Returns:
+//   - accounts.Connection: the fake's connection.
+//   - signin.Result: what the fake found.
+//   - error: the fake's failure.
+func (a *Accounts) Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+	if kind == accounts.KindJellyfin {
+		return a.Jellyfin.Add(ctx, kind, flow)
+	}
+
+	return a.Subsonic.Add(ctx, kind, flow)
+}
+
+// Begin hands the start to the fake of kind.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - kind: the server's kind.
+//   - method: the sign-in method.
+//   - in: the form.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: the fake's failure.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (a *Accounts) Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error) {
+	if kind == accounts.KindJellyfin {
+		return a.Jellyfin.Begin(ctx, kind, method, in)
+	}
+
+	return a.Subsonic.Begin(ctx, kind, method, in)
+}
+
+// BeginAgain hands the start to the fake of the server with key.
+//
+// Parameters:
+//   - ctx: bounds the start.
+//   - key: the server's key.
+//   - method: the sign-in method.
+//   - in: the form.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: the fake's failure.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (a *Accounts) BeginAgain(ctx context.Context, key, method string, in *signin.Inputs) (signin.Flow, error) {
+	if jellyfinKey(key) {
+		return a.Jellyfin.BeginAgain(ctx, key, method, in)
+	}
+
+	return a.Subsonic.BeginAgain(ctx, key, method, in)
+}
+
+// Edit hands the edit to the fake of the server with key.
+//
+// Parameters:
+//   - ctx: bounds the edit.
+//   - key: the server's key.
+//   - name: the new name.
+//   - method: the sign-in method.
+//   - in: the form.
+//
+// Returns:
+//   - accounts.Connection: the fake's connection.
+//   - error: the fake's failure.
+func (a *Accounts) Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (accounts.Connection, error) {
+	if jellyfinKey(key) {
+		return a.Jellyfin.Edit(ctx, key, name, method, in)
+	}
+
+	return a.Subsonic.Edit(ctx, key, name, method, in)
+}
+
+// EditSignIn hands the edit to the Jellyfin fake, the one kind whose edit signs in by steps.
+//
+// Parameters:
+//   - ctx: bounds the sign-in.
+//   - key: the server's key.
+//   - name: the new name.
+//   - flow: the sign-in.
+//
+// Returns:
+//   - accounts.Connection: the fake's connection.
+//   - error: the fake's failure.
+func (a *Accounts) EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (accounts.Connection, error) {
+	return a.Jellyfin.EditSignIn(ctx, key, name, flow)
+}
+
+// SignInAgain hands the sign-in to the fake of the server with key.
+//
+// Parameters:
+//   - ctx: bounds the sign-in.
+//   - key: the server's key.
+//   - flow: the sign-in.
+//
+// Returns:
+//   - accounts.Connection: the fake's connection.
+//   - error: the fake's failure.
+func (a *Accounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+	if jellyfinKey(key) {
+		return a.Jellyfin.SignInAgain(ctx, key, flow)
+	}
+
+	return a.Subsonic.SignInAgain(ctx, key, flow)
+}
+
+// Test hands the test to the Subsonic fake, the one kind the dialogs test.
+//
+// Parameters:
+//   - ctx: bounds the test.
+//   - kind: the server's kind.
+//   - method: the sign-in method.
+//   - in: the form.
+//
+// Returns:
+//   - signin.Result: what the fake found.
+//   - error: the fake's failure.
+func (a *Accounts) Test(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Result, error) {
+	return a.Subsonic.Test(ctx, kind, method, in)
+}
+
+// TestEdit hands the test to the Subsonic fake, the one kind the dialogs test.
+//
+// Parameters:
+//   - ctx: bounds the test.
+//   - key: the server's key.
+//   - method: the sign-in method.
+//   - in: the form.
+//
+// Returns:
+//   - signin.Result: what the fake found.
+//   - error: the fake's failure.
+func (a *Accounts) TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error) {
+	return a.Subsonic.TestEdit(ctx, key, method, in)
+}
+
+// jellyfinKey reports whether key is a Jellyfin server's.
+//
+// Parameters:
+//   - key: the server's key.
+//
+// Returns:
+//   - bool: whether the key starts with the Jellyfin kind.
+func jellyfinKey(key string) bool {
+	return strings.HasPrefix(key, accounts.KindJellyfin+":")
+}

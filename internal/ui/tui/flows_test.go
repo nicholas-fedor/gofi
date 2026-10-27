@@ -23,7 +23,9 @@ import (
 type flowRig struct {
 	// model is the model.
 	model *Model
-	// adder records the servers added.
+	// accts hands the sign-ins to the fake of each server's kind.
+	accts *designtest.Accounts
+	// adder records the Subsonic servers added.
 	adder *designtest.Subsonic
 	// setup records the folders kept.
 	setup *fakeSetup
@@ -43,8 +45,9 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 	themes, err := theme.Builtin()
 	require.NoError(t, err)
 
+	accts := designtest.NewAccounts(t)
 	rig := &flowRig{
-		model: nil, adder: designtest.NewSubsonic(), setup: newFakeSetup(), stations: designtest.NewStations(),
+		model: nil, accts: accts, adder: accts.Subsonic, setup: newFakeSetup(), stations: designtest.NewStations(),
 		admin: designtest.NewSourceAdmin(), log: &strings.Builder{},
 	}
 	srcs := []source.Connection{
@@ -69,7 +72,7 @@ func newFlowRig(t *testing.T, welcome bool) *flowRig {
 
 	rig.model = newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
 		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.New(rig.log),
-		Admin: rig.admin, SignIn: rig.adder, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
+		Admin: rig.admin, SignIn: rig.accts, Setup: rig.setup, Welcome: welcome, Folder: "~/Music",
 		Radio: RadioOptions{Stations: rig.stations, Listing: nil, Directory: nil, Picks: nil},
 	})
 

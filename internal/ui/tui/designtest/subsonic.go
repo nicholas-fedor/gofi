@@ -64,19 +64,56 @@ func NewSubsonic() *Subsonic {
 	}
 }
 
-// Add records the form and returns Conn and Found, or AddErr.
+// Add finishes the sign-in and returns Conn and Found, or AddErr.
+//
+// Parameters:
+//   - ctx: bounds the sign-in.
+//   - flow: the sign-in Begin started.
+//
+// Returns:
+//   - accounts.Connection: Conn.
+//   - signin.Result: Found.
+//   - error: the flow's failure, or AddErr.
+func (f *Subsonic) Add(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+	_, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return accounts.Connection{}, signin.Result{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+	}
+
+	return f.Conn, f.Found, f.AddErr
+}
+
+// Begin records the form and starts a sign-in that finds Found.
 //
 // Parameters:
 //   - in: the form.
 //
 // Returns:
-//   - accounts.Connection: Conn.
-//   - signin.Result: Found.
-//   - error: AddErr.
-func (f *Subsonic) Add(_ context.Context, _, _ string, in *signin.Inputs) (accounts.Connection, signin.Result, error) {
+//   - signin.Flow: the sign-in.
+//   - error: nil.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *Subsonic) Begin(_ context.Context, _, _ string, in *signin.Inputs) (signin.Flow, error) {
 	f.record(in.Text[signin.FieldURL], in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword])
 
-	return f.Conn, f.Found, f.AddErr
+	return f.flow(), nil
+}
+
+// BeginAgain records the form, with the key as its user, and starts a sign-in that finds Found.
+//
+// Parameters:
+//   - key: the server's key.
+//   - in: the form.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//   - error: nil.
+//
+//nolint:ireturn // The fake hands out the flow, as the accounts manager does.
+func (f *Subsonic) BeginAgain(_ context.Context, key, _ string, in *signin.Inputs) (signin.Flow, error) {
+	f.record(in.Text[signin.FieldURL], key, in.Secrets[signin.FieldPassword])
+
+	return f.flow(), nil
 }
 
 // Edit records the edit's form, with the key as its user, and returns Conn, or AddErr.
@@ -94,17 +131,20 @@ func (f *Subsonic) Edit(_ context.Context, key, _, _ string, in *signin.Inputs) 
 	return f.Conn, f.AddErr
 }
 
-// SignInAgain records the form, with the key as its user, and returns Conn, or AddErr.
+// SignInAgain finishes the sign-in and returns Conn, or AddErr.
 //
 // Parameters:
-//   - key: the server's key.
-//   - in: the form.
+//   - ctx: bounds the sign-in.
+//   - flow: the sign-in BeginAgain started.
 //
 // Returns:
 //   - accounts.Connection: Conn.
-//   - error: AddErr.
-func (f *Subsonic) SignInAgain(_ context.Context, key, _ string, in *signin.Inputs) (accounts.Connection, error) {
-	f.record(in.Text[signin.FieldURL], key, in.Secrets[signin.FieldPassword])
+//   - error: the flow's failure, or AddErr.
+func (f *Subsonic) SignInAgain(ctx context.Context, _ string, flow signin.Flow) (accounts.Connection, error) {
+	_, err := signin.Finish(ctx, flow)
+	if err != nil {
+		return accounts.Connection{}, err //nolint:wrapcheck // The fake hands back the flow's failure.
+	}
 
 	return f.Conn, f.AddErr
 }
@@ -136,6 +176,18 @@ func (f *Subsonic) TestEdit(_ context.Context, key, _ string, in *signin.Inputs)
 	f.record(in.Text[signin.FieldURL], key, in.Secrets[signin.FieldPassword])
 
 	return f.Found, f.TestErr
+}
+
+// flow returns a sign-in of one step that finds Found.
+//
+// Returns:
+//   - signin.Flow: the sign-in.
+//
+//nolint:ireturn // A flow is handed out by its contract.
+func (f *Subsonic) flow() signin.Flow {
+	found := f.Found
+
+	return signin.Once(func(context.Context) (signin.Result, error) { return found, nil })
 }
 
 // record keeps a form.

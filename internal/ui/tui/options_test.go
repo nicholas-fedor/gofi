@@ -55,7 +55,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 		Library: local.NewIndexer(&local.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
-		SignIn: nil, Jellyfin: nil, Plex: nil, YouTube: nil, SoundCloud: nil, Secrets: nil, ThemeFiles: nil,
+		SignIn: nil, Plex: nil, YouTube: nil, SoundCloud: nil, Secrets: nil, ThemeFiles: nil,
 		Covers: nil, FFmpeg: nil, Settings: sess.Settings, Output: testOutput,
 		Playlists: nil, Favorites: nil, History: nil,
 	}

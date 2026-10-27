@@ -1,0 +1,314 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package jellyfin
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+)
+
+// registered collects the playback sources the manager registers, by key.
+type registered map[string]source.Player
+
+// testPoll is how long the tests' Quick Connect waits sleep between checks.
+const testPoll = time.Millisecond
+
+// Register records a source.
+//
+// Parameters:
+//   - name: the key.
+//   - player: the source's player.
+func (r registered) Register(name string, player source.Player) {
+	r[name] = player
+}
+
+// openManager returns an accounts manager of Jellyfin servers over a fresh database whose secrets
+// store opens through open, with the playback sources it registers.
+//
+// Parameters:
+//   - t: the test.
+//   - open: opens the secrets store, or nil for none.
+//
+// Returns:
+//   - *accounts.Manager: the manager.
+//   - registered: the playback sources registered.
+func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, error)) (*accounts.Manager, registered) {
+	t.Helper()
+
+	db := openStore(t)
+	enlisted := registered{}
+	accts := accounts.NewManager(&accounts.ManagerOptions{
+		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
+		DB: db, Settings: settings.New(db, settings.Builtin()),
+		Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindJellyfin: Open}),
+		Kinds:     map[string]accounts.Kind{accounts.KindJellyfin: Kind{Poll: testPoll}},
+	})
+
+	return accts, enlisted
+}
+
+// memoryOpener returns an opener of creds.
+//
+// Parameters:
+//   - creds: the store to open.
+//
+// Returns:
+//   - func(context.Context) (secrets.Store, error): the opener.
+func memoryOpener(creds secrets.Store) func(context.Context) (secrets.Store, error) {
+	return func(context.Context) (secrets.Store, error) { return creds, nil }
+}
+
+// urlInputs returns the inputs of a Quick Connect sign-in, or of an edit that keeps the token, at
+// rawURL.
+//
+// Parameters:
+//   - rawURL: the server address.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func urlInputs(rawURL string) *signin.Inputs {
+	return &signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: nil}
+}
+
+// passwordInputs returns the inputs of a password sign-in as nick at rawURL.
+//
+// Parameters:
+//   - rawURL: the server address.
+//   - password: the password.
+//
+// Returns:
+//   - *signin.Inputs: the inputs.
+func passwordInputs(rawURL, password string) *signin.Inputs {
+	return &signin.Inputs{
+		Text:    map[string]string{signin.FieldURL: rawURL, signin.FieldUser: "nick"},
+		Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New(password)},
+	}
+}
+
+// prompted takes a Quick Connect flow's first step, which must show the fake's code.
+//
+// Parameters:
+//   - t: the test.
+//   - flow: the flow.
+//   - err: the failure of the flow's start.
+//
+// Returns:
+//   - signin.Flow: the flow, waiting for approval.
+func prompted(t *testing.T, flow signin.Flow, err error) signin.Flow {
+	t.Helper()
+
+	require.NoError(t, err)
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, signin.Prompt{Code: signInCode}, step)
+
+	return flow
+}
+
+// TestKindPassword covers a password sign-in, which keeps the token alone and a new device for
+// a new server, the device of a server signed in to again, and a method the kind does not offer.
+func TestKindPassword(t *testing.T) {
+	t.Parallel()
+
+	server := newSignInFake(t, 0)
+
+	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), MethodPassword,
+		passwordInputs(server.URL, signInPassword), nil, httpx.NewClient())
+	require.NoError(t, err)
+
+	found, err := signin.Finish(t.Context(), flow)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]secrets.Secret{FieldToken: secrets.New(signInToken)}, found.Secrets)
+	assert.Equal(t, Name, found.Name)
+	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
+	assert.Equal(t, "nick", found.User)
+	assert.NotEmpty(t, found.Extra[ExtraDevice])
+
+	existing := accounts.Account{Extra: map[string]string{ExtraDevice: "device-1"}}
+
+	flow, err = Kind{Poll: testPoll}.Begin(t.Context(), MethodPassword,
+		passwordInputs(server.URL, signInPassword), &existing, httpx.NewClient())
+	require.NoError(t, err)
+
+	found, err = signin.Finish(t.Context(), flow)
+	require.NoError(t, err)
+	assert.Equal(t, "device-1", found.Extra[ExtraDevice], "a sign-in again keeps the device")
+
+	_, err = Kind{Poll: testPoll}.Begin(t.Context(), "pin", urlInputs(server.URL), nil, nil)
+	require.ErrorIs(t, err, signin.ErrUnknownMethod)
+}
+
+// TestKindQuickConnect covers a Quick Connect sign-in: its first step shows the code, its second
+// waits for the approval and finds the token, and it has no third.
+func TestKindQuickConnect(t *testing.T) {
+	t.Parallel()
+
+	server := newSignInFake(t, 2)
+	flow, err := Kind{Poll: testPoll}.Begin(t.Context(), MethodQuickConnect, urlInputs(server.URL), nil,
+		httpx.NewClient())
+	flow = prompted(t, flow, err)
+
+	step, err := flow.Next(t.Context())
+	require.NoError(t, err)
+
+	done, ok := step.(signin.Done)
+	require.True(t, ok)
+	assert.Equal(t, signInToken, done.Result.Secrets[FieldToken].Reveal())
+
+	_, err = flow.Next(t.Context())
+	require.ErrorIs(t, err, signin.ErrFlowDone)
+	require.NoError(t, flow.Close())
+}
+
+// TestKindCheck covers checking the stored token at a new address, and a token the server
+// refuses.
+func TestKindCheck(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	server := newSignInFake(t, 0)
+	_, creds, added := jellyfinFixture(t, server.URL, signInToken)
+
+	stored, err := accounts.Credentials(ctx, creds, &added)
+	require.NoError(t, err)
+
+	found, err := Kind{Poll: testPoll}.Check(ctx, &added, stored, httpx.NewClient())
+	require.NoError(t, err)
+	assert.Equal(t, "Jellyfin 10.11.0", found.Summary)
+	assert.Equal(t, added.Extra, found.Extra)
+
+	revoked := map[string]secrets.Secret{FieldToken: secrets.New("revoked")}
+
+	_, err = Kind{Poll: testPoll}.Check(ctx, &added, revoked, httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadCredentials)
+}
+
+// TestKindThroughManager covers the accounts manager signing in to Jellyfin servers: a Quick
+// Connect add, which names the server Jellyfin, a password add, which names the second
+// Jellyfin-2, the token being all that is stored, both sign-ins again, which keep the server's
+// ID and device, a refused password, and a server that is gone.
+func TestKindThroughManager(t *testing.T) {
+	t.Parallel()
+
+	server, creds, ctx := newSignInFake(t, 0), secretstest.NewMemory(), t.Context()
+	accts, enlisted := openManager(t, memoryOpener(creds))
+
+	flow, err := accts.Begin(ctx, accounts.KindJellyfin, MethodQuickConnect, urlInputs(server.URL))
+	flow = prompted(t, flow, err)
+
+	first, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
+	require.NoError(t, err)
+	require.NoError(t, first.Err)
+	assert.Equal(t, Name, first.Acct.Name)
+
+	flow, err = accts.Begin(ctx, accounts.KindJellyfin, MethodPassword, passwordInputs(server.URL, signInPassword))
+	require.NoError(t, err)
+
+	second, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
+	require.NoError(t, err)
+	assert.Equal(t, "Jellyfin-2", second.Acct.Name)
+	assert.Len(t, enlisted, 2)
+
+	for item, value := range creds.Items() {
+		assert.Equal(t, signInToken, value.Reveal(), "only the token is stored, %s", item)
+	}
+
+	key, device := first.Acct.Key(), first.Acct.Extra[ExtraDevice]
+
+	flow, err = accts.BeginAgain(ctx, key, MethodQuickConnect, urlInputs(server.URL))
+	flow = prompted(t, flow, err)
+
+	relinked, err := accts.SignInAgain(ctx, key, flow)
+	require.NoError(t, err)
+	assert.Equal(t, first.Acct.ID, relinked.Acct.ID)
+	assert.Equal(t, device, relinked.Acct.Extra[ExtraDevice], "the server keeps one device for gofi")
+
+	flow, err = accts.BeginAgain(ctx, key, MethodPassword, passwordInputs(server.URL, "wrong"))
+	require.NoError(t, err)
+
+	_, err = accts.SignInAgain(ctx, key, flow)
+	require.ErrorIs(t, err, ErrBadCredentials)
+
+	_, err = accts.BeginAgain(ctx, "jellyfin:99", MethodPassword, passwordInputs(server.URL, signInPassword))
+	require.ErrorIs(t, err, accounts.ErrNoAccount)
+
+	closed, _ := openManager(t, nil)
+
+	_, err = closed.Begin(ctx, accounts.KindJellyfin, MethodQuickConnect, urlInputs(server.URL))
+	require.ErrorIs(t, err, secrets.ErrNotOpen, "nothing reaches the server without a secrets store")
+}
+
+// TestKindEdit covers editing a Jellyfin server through the accounts manager: a rename at a new
+// address that keeps the token, a password sign-in again, and one by Quick Connect, each of which
+// keeps its key, and the edits that fail: a name gofi keeps and a refused password.
+func TestKindEdit(t *testing.T) {
+	t.Parallel()
+
+	server, moved, creds, ctx := newSignInFake(t, 0), newSignInFake(t, 0), secretstest.NewMemory(), t.Context()
+	accts, _ := openManager(t, memoryOpener(creds))
+
+	flow, err := accts.Begin(ctx, accounts.KindJellyfin, MethodPassword, passwordInputs(server.URL, signInPassword))
+	require.NoError(t, err)
+
+	added, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
+	require.NoError(t, err)
+
+	key := added.Acct.Key()
+
+	renamed, err := accts.Edit(ctx, key, "Den", MethodPassword, urlInputs(moved.URL))
+	require.NoError(t, err)
+	assert.Equal(t, "Den", renamed.Acct.Name)
+	assert.Equal(t, moved.URL, renamed.Acct.URL)
+	assert.Equal(t, "nick", renamed.Acct.User, "the edit keeps the user")
+
+	signed, err := accts.Edit(ctx, key, "Den", MethodPassword, passwordInputs(server.URL, signInPassword))
+	require.NoError(t, err)
+	assert.Equal(t, added.Acct.ID, signed.Acct.ID)
+	assert.Equal(t, server.URL, signed.Acct.URL)
+
+	flow, err = accts.BeginAgain(ctx, key, MethodQuickConnect, urlInputs(server.URL))
+	flow = prompted(t, flow, err)
+
+	quick, err := accts.EditSignIn(ctx, key, "Attic", flow)
+	require.NoError(t, err)
+	assert.Equal(t, "Attic", quick.Acct.Name)
+	assert.Equal(t, key, quick.Acct.Key())
+
+	_, err = accts.Edit(ctx, key, "local", MethodPassword, urlInputs(server.URL))
+	require.ErrorIs(t, err, accounts.ErrReservedName)
+
+	_, err = accts.Edit(ctx, key, "Attic", MethodPassword, passwordInputs(server.URL, "wrong"))
+	require.ErrorIs(t, err, ErrBadCredentials)
+}
+
+// TestDevice covers the device a sign-in ties its token to: a new one for a new server or one
+// that records none, and the stored one for a server signed in to again.
+func TestDevice(t *testing.T) {
+	t.Parallel()
+
+	fresh, err := device(nil)
+	require.NoError(t, err)
+	assert.NotEmpty(t, fresh)
+
+	none, err := device(&accounts.Account{Extra: nil})
+	require.NoError(t, err)
+	assert.NotEqual(t, fresh, none)
+
+	kept, err := device(&accounts.Account{Extra: map[string]string{ExtraDevice: "device-1"}})
+	require.NoError(t, err)
+	assert.Equal(t, "device-1", kept)
+}

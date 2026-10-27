@@ -39,7 +39,7 @@ func editRig(t *testing.T) *flowRig {
 	t.Helper()
 
 	rig := newFlowRig(t, false)
-	rig.model.opts.Jellyfin, rig.model.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
+	rig.model.opts.Plex = designtest.NewPlex(t)
 	rig.model.opts.YouTube = newFakeYouTube(t)
 
 	for _, src := range []source.Connection{

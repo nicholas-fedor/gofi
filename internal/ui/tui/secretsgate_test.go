@@ -47,7 +47,7 @@ func gateRig(t *testing.T, err error) *flowRig {
 
 	rig := newFlowRig(t, false)
 	rig.model.opts.Secrets = &fakeKeeper{err: err}
-	rig.model.opts.Jellyfin, rig.model.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
+	rig.model.opts.Plex = designtest.NewPlex(t)
 
 	return rig
 }
@@ -98,7 +98,7 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 			assert.IsType(t, tt.want, rig.model.view.dialog)
 
 			direct := newFlowRig(t, false)
-			direct.model.opts.Jellyfin, direct.model.opts.Plex = designtest.NewJellyfin(t), designtest.NewPlex(t)
+			direct.model.opts.Plex = designtest.NewPlex(t)
 			direct.model.withSecrets(tt.flow)
 			assert.IsType(t, tt.want, direct.model.view.dialog, "a model without a keeper opens it at once")
 		})

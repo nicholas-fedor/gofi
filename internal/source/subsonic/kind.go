@@ -47,6 +47,7 @@ var _ accounts.Kind = Kind{}
 //   - _: unused, since nothing happens before the step.
 //   - method: [MethodPassword] or [MethodAPIKey].
 //   - in: the address, and the user and password, or the API key.
+//   - _: the server signed in to again, which a login does not need.
 //   - client: sends the login.
 //
 // Returns:
@@ -54,7 +55,9 @@ var _ accounts.Kind = Kind{}
 //   - error: [signin.ErrUnknownMethod], [ErrNoUser], or a password that makes no token.
 //
 //nolint:ireturn // A kind hands out the flow of its sign-in.
-func (Kind) Begin(_ context.Context, method string, in *signin.Inputs, client *http.Client) (signin.Flow, error) {
+func (Kind) Begin(
+	_ context.Context, method string, in *signin.Inputs, _ *accounts.Account, client *http.Client,
+) (signin.Flow, error) {
 	var auth Auth
 
 	switch method {

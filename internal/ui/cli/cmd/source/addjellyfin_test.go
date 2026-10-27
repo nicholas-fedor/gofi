@@ -104,7 +104,7 @@ func TestJellyfinLifecycle(t *testing.T) {
 	var out bytes.Buffer
 
 	require.NoError(t, addJellyfin(ctx, &out, sess, "den", server.URL, nickLogin(), opts))
-	assert.Equal(t, "Added den (jellyfin 10.11.0).\n", out.String())
+	assert.Equal(t, "Added den (Jellyfin 10.11.0).\n", out.String())
 
 	items := store.Items()
 	require.Len(t, items, 1)
@@ -170,7 +170,7 @@ func TestAddJellyfinQuickConnect(t *testing.T) {
 	login := &jellyfinLogin{User: "", Poll: time.Millisecond, Wait: 5 * time.Second, QuickConnect: true}
 	require.NoError(t, addJellyfin(ctx, &out, sess, "den", fakeJellyfin(t, true).URL, login, opts))
 	assert.Contains(t, out.String(), "482193")
-	assert.Contains(t, out.String(), "Added den (jellyfin 10.11.0).")
+	assert.Contains(t, out.String(), "Added den (Jellyfin 10.11.0).")
 
 	items := store.Items()
 	require.Len(t, items, 1)

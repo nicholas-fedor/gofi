@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -30,7 +30,7 @@ func board(t *testing.T) *Dialog {
 
 	_, _, ok := d.Land(d.start()())
 	require.True(t, ok)
-	require.NotNil(t, d.qc)
+	require.NotNil(t, d.flow)
 
 	return d
 }
@@ -66,11 +66,11 @@ func TestJellyfinDrawModes(t *testing.T) {
 	d.Key(keymap.Enter, "")
 
 	frame = drawnJellyfin(t, d)
-	for _, want := range []string{signin.ServerURLCopy, signin.UsernameCopy, signin.PasswordCopy, quickConnectCopy, "Cancel    Add source"} {
+	for _, want := range []string{signindialog.ServerURLCopy, signindialog.UsernameCopy, signindialog.PasswordCopy, quickConnectCopy, "Cancel    Add source"} {
 		assert.Contains(t, frame, want)
 	}
 
-	signIn := newTestDialog(t, designtest.NewJellyfin(t), &signin.Source{Key: boardJellyfinKey, Name: "Den", URL: designtest.BoardJellyfinURL, User: "nick"})
+	signIn := newTestDialog(t, designtest.NewJellyfin(t), &signindialog.Source{Key: boardJellyfinKey, Name: "Den", URL: designtest.BoardJellyfinURL, User: "nick"})
 	signIn.focus.At = usePasswordControl
 	signIn.Key(keymap.Enter, "")
 	assert.Contains(t, drawnJellyfin(t, signIn), "Cancel    Sign in")

@@ -10,13 +10,13 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin/mocks"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -32,12 +32,23 @@ import (
 //
 // Returns:
 //   - *Dialog: the dialog.
-func jellyfinEdit(t *testing.T, editor Editor) *Dialog {
+func jellyfinEdit(t *testing.T, editor Accounts) *Dialog {
 	t.Helper()
 
-	return NewEdit(deps(t, nil, editor), &signin.Source{
+	return NewEdit(deps(t, editor), &signindialog.Source{
 		Key: boardJellyfinKey, Name: "Jellyfin", URL: designtest.BoardJellyfinURL, User: "nick",
 	})
+}
+
+// atURL matches the inputs that give the address rawURL.
+//
+// Parameters:
+//   - rawURL: the address.
+//
+// Returns:
+//   - any: the matcher.
+func atURL(rawURL string) any {
+	return mock.MatchedBy(func(in *signin.Inputs) bool { return in.Text[signin.FieldURL] == rawURL })
 }
 
 // TestNewJellyfinEdit covers the dialog as it opens: titled Edit and the server's name, Save in
@@ -73,7 +84,7 @@ func TestNewJellyfinEdit(t *testing.T) {
 func TestJellyfinEditSave(t *testing.T) {
 	t.Parallel()
 
-	editor := mocks.NewMockEditor(t)
+	editor := mocks.NewMockAccounts(t)
 	d := jellyfinEdit(t, editor)
 
 	d.name = form.NewInput("")
@@ -85,13 +96,13 @@ func TestJellyfinEditSave(t *testing.T) {
 
 	d.name = form.NewInput("Den")
 
-	editor.EXPECT().EditJellyfin(mock.Anything, boardJellyfinKey, "Den", designtest.BoardJellyfinURL).
+	editor.EXPECT().Edit(mock.Anything, boardJellyfinKey, "Den", jellyfin.MethodPassword, atURL(designtest.BoardJellyfinURL)).
 		Return(accounts.Connection{}, accounts.ErrReservedName).Once()
 
 	assert.False(t, designtest.Landed(t, d, d.save()))
 	assert.Equal(t, form.Status{Text: "The names local and gofi are taken", Tone: form.ToneFailed}, d.status)
 
-	editor.EXPECT().EditJellyfin(mock.Anything, boardJellyfinKey, "Den", designtest.BoardJellyfinURL).
+	editor.EXPECT().Edit(mock.Anything, boardJellyfinKey, "Den", jellyfin.MethodPassword, atURL(designtest.BoardJellyfinURL)).
 		Return(designtest.JellyfinConn(), nil).Once()
 
 	assert.True(t, designtest.Landed(t, d, d.save()))
@@ -111,11 +122,12 @@ func TestJellyfinEditSave(t *testing.T) {
 func TestJellyfinEditPassword(t *testing.T) {
 	t.Parallel()
 
-	editor := mocks.NewMockEditor(t)
+	editor := mocks.NewMockAccounts(t)
 	d := jellyfinEdit(t, editor)
 	d.switchMode()
 
-	editor.EXPECT().EditJellyfin(mock.Anything, boardJellyfinKey, "Jellyfin", designtest.BoardJellyfinURL).
+	editor.EXPECT().Edit(mock.Anything, boardJellyfinKey, "Jellyfin", jellyfin.MethodPassword,
+		atURL(designtest.BoardJellyfinURL)).
 		Return(designtest.JellyfinConn(), nil).Once()
 
 	d.focus.At = addControl + 1
@@ -124,8 +136,10 @@ func TestJellyfinEditPassword(t *testing.T) {
 
 	d.password.Insert(designtest.BoardPassword)
 
-	editor.EXPECT().EditJellyfinPassword(mock.Anything, boardJellyfinKey, "Jellyfin", designtest.BoardJellyfinURL, "nick",
-		mock.Anything).Return(designtest.JellyfinConn(), nil).Once()
+	editor.EXPECT().Edit(mock.Anything, boardJellyfinKey, "Jellyfin", jellyfin.MethodPassword,
+		mock.MatchedBy(func(in *signin.Inputs) bool {
+			return in.Text[signin.FieldUser] == "nick" && in.Secrets[signin.FieldPassword].Reveal() == designtest.BoardPassword
+		})).Return(designtest.JellyfinConn(), nil).Once()
 
 	cmd = d.login()
 	assert.True(t, d.password.Empty())
@@ -137,16 +151,16 @@ func TestJellyfinEditPassword(t *testing.T) {
 func TestJellyfinEditQuickConnect(t *testing.T) {
 	t.Parallel()
 
-	server := designtest.QuickConnectServer(t)
-	qc, err := jellyfin.StartQuickConnect(t.Context(), server.URL, "dev-1", httpx.NewClient())
+	flow, err := designtest.NewJellyfin(t).Begin(t.Context(), accounts.KindJellyfin, jellyfin.MethodQuickConnect, nil)
 	require.NoError(t, err)
 
-	editor := mocks.NewMockEditor(t)
+	editor := mocks.NewMockAccounts(t)
 	d := jellyfinEdit(t, editor)
 	d.name = form.NewInput(" Den ")
 
-	editor.EXPECT().StartJellyfinEdit(mock.Anything, boardJellyfinKey, designtest.BoardJellyfinURL).Return(qc, nil).Once()
-	editor.EXPECT().EditJellyfinQuick(mock.Anything, boardJellyfinKey, "Den", qc).Return(designtest.JellyfinConn(), nil).Once()
+	editor.EXPECT().BeginAgain(mock.Anything, boardJellyfinKey, jellyfin.MethodQuickConnect,
+		atURL(designtest.BoardJellyfinURL)).Return(flow, nil).Once()
+	editor.EXPECT().EditSignIn(mock.Anything, boardJellyfinKey, "Den", flow).Return(designtest.JellyfinConn(), nil).Once()
 
 	d.focus.At = urlControl + 1
 	start, _ := d.press()
@@ -155,7 +169,7 @@ func TestJellyfinEditQuickConnect(t *testing.T) {
 	wait, closed, ok := d.Land(start())
 	require.True(t, ok)
 	assert.False(t, closed)
-	assert.NotNil(t, d.qc)
+	assert.Equal(t, designtest.BoardQuickCode, d.code)
 	assert.True(t, designtest.Landed(t, d, wait), "the approval saves the edit")
 
 	t.Cleanup(d.Release)

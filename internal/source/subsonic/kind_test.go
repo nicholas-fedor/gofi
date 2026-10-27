@@ -65,7 +65,7 @@ func passwordInputs(rawURL, password string) *signin.Inputs {
 func signIn(t *testing.T, rawURL, password string) (signin.Result, error) {
 	t.Helper()
 
-	flow, err := Kind{}.Begin(t.Context(), MethodPassword, passwordInputs(rawURL, password), httpx.NewClient())
+	flow, err := Kind{}.Begin(t.Context(), MethodPassword, passwordInputs(rawURL, password), nil, httpx.NewClient())
 	require.NoError(t, err)
 
 	return signin.Finish(t.Context(), flow)
@@ -138,6 +138,49 @@ func memoryOpener(creds secrets.Store) func(context.Context) (secrets.Store, err
 	return func(context.Context) (secrets.Store, error) { return creds, nil }
 }
 
+// addThrough adds the server the inputs sign in to through the manager, as the add dialog does.
+//
+// Parameters:
+//   - t: the test.
+//   - accts: the manager.
+//   - in: the inputs of a password sign-in.
+//
+// Returns:
+//   - accounts.Connection: the server's connection.
+//   - signin.Result: what the sign-in found.
+//   - error: the add's failure.
+func addThrough(
+	t *testing.T, accts *accounts.Manager, in *signin.Inputs,
+) (accounts.Connection, signin.Result, error) {
+	t.Helper()
+
+	flow, err := accts.Begin(t.Context(), accounts.KindSubsonic, MethodPassword, in)
+	require.NoError(t, err)
+
+	return accts.Add(t.Context(), accounts.KindSubsonic, flow)
+}
+
+// signInAgainThrough signs in to the server with key again through the manager, as the sign-in
+// dialog does.
+//
+// Parameters:
+//   - t: the test.
+//   - accts: the manager.
+//   - key: the server's key.
+//   - in: the inputs of a password sign-in.
+//
+// Returns:
+//   - accounts.Connection: the server's new connection.
+//   - error: the sign-in's failure.
+func signInAgainThrough(t *testing.T, accts *accounts.Manager, key string, in *signin.Inputs) (accounts.Connection, error) {
+	t.Helper()
+
+	flow, err := accts.BeginAgain(t.Context(), key, MethodPassword, in)
+	require.NoError(t, err)
+
+	return accts.SignInAgain(t.Context(), key, flow)
+}
+
 // keptInputs returns the inputs of an edit to the address rawURL as tokenUser, which keeps the
 // stored token.
 //
@@ -180,10 +223,10 @@ func TestKindBegin(t *testing.T) {
 	noUser := passwordInputs(server.URL, tokenPassword)
 	noUser.Text[signin.FieldUser] = ""
 
-	_, err = Kind{}.Begin(t.Context(), MethodPassword, noUser, nil)
+	_, err = Kind{}.Begin(t.Context(), MethodPassword, noUser, nil, nil)
 	require.ErrorIs(t, err, ErrNoUser)
 
-	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, tokenPassword), httpx.NewClient())
+	_, err = Kind{}.Begin(t.Context(), "pin", passwordInputs(server.URL, tokenPassword), nil, httpx.NewClient())
 	require.ErrorIs(t, err, signin.ErrUnknownMethod)
 }
 
@@ -197,7 +240,7 @@ func TestKindAPIKey(t *testing.T) {
 		},
 	}
 
-	flow, err := Kind{}.Begin(t.Context(), MethodAPIKey, in, nil)
+	flow, err := Kind{}.Begin(t.Context(), MethodAPIKey, in, nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, flow.Close())
 }
@@ -285,13 +328,13 @@ func TestKindThroughManager(t *testing.T) {
 	assert.Equal(t, managedTotal, tested.Albums)
 	assert.Empty(t, creds.Items(), "a test stores nothing")
 
-	first, found, err := accts.Add(ctx, accounts.KindSubsonic, MethodPassword, passwordInputs(server.URL, tokenPassword))
+	first, found, err := addThrough(t, accts, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 	require.NoError(t, first.Err)
 	assert.Equal(t, "Navidrome", first.Acct.Name)
 	assert.Equal(t, managedTotal, found.Albums)
 
-	second, _, err := accts.Add(ctx, accounts.KindSubsonic, MethodPassword, passwordInputs(server.URL, tokenPassword))
+	second, _, err := addThrough(t, accts, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome-2", second.Acct.Name)
 	assert.Equal(t, 1, opens)
@@ -299,15 +342,15 @@ func TestKindThroughManager(t *testing.T) {
 
 	before := creds.Items()
 
-	relinked, err := accts.SignInAgain(ctx, first.Acct.Key(), MethodPassword, passwordInputs(server.URL, tokenPassword))
+	relinked, err := signInAgainThrough(t, accts, first.Acct.Key(), passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 	assert.Equal(t, first.Acct.ID, relinked.Acct.ID)
 	assert.NotEqual(t, before, creds.Items(), "a new salt and token are stored")
 
-	_, err = accts.SignInAgain(ctx, first.Acct.Key(), MethodPassword, passwordInputs(server.URL, "wrong"))
+	_, err = signInAgainThrough(t, accts, first.Acct.Key(), passwordInputs(server.URL, "wrong"))
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	_, _, err = accts.Add(ctx, accounts.KindSubsonic, MethodPassword, passwordInputs(server.URL, "wrong"))
+	_, _, err = addThrough(t, accts, passwordInputs(server.URL, "wrong"))
 	require.ErrorIs(t, err, ErrBadCredentials)
 
 	all, err := accounts.List(ctx, db)
@@ -326,10 +369,10 @@ func TestKindEdit(t *testing.T) {
 	server, moved, creds, ctx := tokenServer(t, "2104"), tokenServer(t, ""), secretstest.NewMemory(), t.Context()
 	m := openManager(t, memoryOpener(creds))
 
-	first, _, err := m.accts.Add(ctx, accounts.KindSubsonic, MethodPassword, passwordInputs(server.URL, tokenPassword))
+	first, _, err := addThrough(t, m.accts, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 
-	second, _, err := m.accts.Add(ctx, accounts.KindSubsonic, MethodPassword, passwordInputs(server.URL, tokenPassword))
+	second, _, err := addThrough(t, m.accts, passwordInputs(server.URL, tokenPassword))
 	require.NoError(t, err)
 
 	key := first.Acct.Key()

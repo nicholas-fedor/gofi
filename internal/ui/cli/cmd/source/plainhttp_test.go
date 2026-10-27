@@ -113,7 +113,7 @@ func TestAddWarnsAboutPlainHTTP(t *testing.T) {
 
 	opts.HTTP = rerouted(t, fakeJellyfin(t, true).URL)
 	require.NoError(t, addJellyfin(ctx, &out, sess, "den", "http://jellyfin.example.com:8096", nickLogin(), opts))
-	assert.Equal(t, plainWarning+"Added den (jellyfin 10.11.0).\n", out.String())
+	assert.Equal(t, plainWarning+"Added den (Jellyfin 10.11.0).\n", out.String())
 
 	require.ErrorIs(t, addSubsonic(ctx, failingWriter{}, sess, "again", "http://music.example.com",
 		subsonicLogin{User: "nick", APIKey: false}, opts), errWrite, "a warning that cannot be shown stops the add")

@@ -18,8 +18,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // signInFake is a Jellyfin server that takes nick's password or a Quick Connect approved after
@@ -158,43 +156,4 @@ func TestServerQuickConnect(t *testing.T) {
 
 	_, err = slow.Wait(short, time.Millisecond)
 	require.ErrorIs(t, err, context.DeadlineExceeded)
-}
-
-// TestAddAndRelink covers adding a Jellyfin server, which keeps only its token, then
-// signing in to it again, which keeps its ID and name and takes the new token and device.
-func TestAddAndRelink(t *testing.T) {
-	t.Parallel()
-
-	db, creds, ctx := openStore(t), secretstest.NewMemory(), t.Context()
-
-	login := Login{
-		Auth: Auth{Token: secrets.New("first"), UserID: "user-1", UserName: "nick"},
-		Info: Info{Name: "den", Version: "10.11.0"}, URL: "https://jf.example", DeviceID: "dev-1",
-	}
-
-	added, err := Add(ctx, db, creds, "Jellyfin", &login)
-	require.NoError(t, err)
-	assert.Equal(t, accounts.KindJellyfin, added.Kind)
-	assert.Equal(t, "dev-1", added.Extra[ExtraDevice])
-	assert.Equal(t, []string{FieldToken}, added.Fields)
-
-	_, err = Add(ctx, db, creds, "Jellyfin", &login)
-	require.ErrorIs(t, err, accounts.ErrExists)
-
-	login.Auth.Token, login.DeviceID = secrets.New("second"), "dev-2"
-
-	relinked, err := Relink(ctx, db, creds, &added, &login)
-	require.NoError(t, err)
-	assert.Equal(t, added.ID, relinked.ID)
-	assert.Equal(t, "dev-2", relinked.Extra[ExtraDevice])
-
-	token, err := creds.Get(ctx, secrets.Item(added.ID, FieldToken))
-	require.NoError(t, err)
-	assert.Equal(t, "second", token.Reveal())
-
-	gone := added
-	gone.ID = 99
-
-	_, err = Relink(ctx, db, creds, &gone, &login)
-	require.ErrorIs(t, err, accounts.ErrNoAccount)
 }

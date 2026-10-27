@@ -52,8 +52,8 @@ func (_m *MockAccounts) EXPECT() *MockAccounts_Expecter {
 }
 
 // Add provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) Add(ctx context.Context, kind string, method string, in *signin.Inputs) (accounts.Connection, signin.Result, error) {
-	ret := _mock.Called(ctx, kind, method, in)
+func (_mock *MockAccounts) Add(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error) {
+	ret := _mock.Called(ctx, kind, flow)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Add")
@@ -62,21 +62,21 @@ func (_mock *MockAccounts) Add(ctx context.Context, kind string, method string, 
 	var r0 accounts.Connection
 	var r1 signin.Result
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (accounts.Connection, signin.Result, error)); ok {
-		return returnFunc(ctx, kind, method, in)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (accounts.Connection, signin.Result, error)); ok {
+		return returnFunc(ctx, kind, flow)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) accounts.Connection); ok {
-		r0 = returnFunc(ctx, kind, method, in)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) accounts.Connection); ok {
+		r0 = returnFunc(ctx, kind, flow)
 	} else {
 		r0 = ret.Get(0).(accounts.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) signin.Result); ok {
-		r1 = returnFunc(ctx, kind, method, in)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, signin.Flow) signin.Result); ok {
+		r1 = returnFunc(ctx, kind, flow)
 	} else {
 		r1 = ret.Get(1).(signin.Result)
 	}
-	if returnFunc, ok := ret.Get(2).(func(context.Context, string, string, *signin.Inputs) error); ok {
-		r2 = returnFunc(ctx, kind, method, in)
+	if returnFunc, ok := ret.Get(2).(func(context.Context, string, signin.Flow) error); ok {
+		r2 = returnFunc(ctx, kind, flow)
 	} else {
 		r2 = ret.Error(2)
 	}
@@ -91,13 +91,87 @@ type MockAccounts_Add_Call struct {
 // Add is a helper method to define mock.On call
 //   - ctx context.Context
 //   - kind string
-//   - method string
-//   - in *signin.Inputs
-func (_e *MockAccounts_Expecter) Add(ctx any, kind any, method any, in any) *MockAccounts_Add_Call {
-	return &MockAccounts_Add_Call{Call: _e.mock.On("Add", ctx, kind, method, in)}
+//   - flow signin.Flow
+func (_e *MockAccounts_Expecter) Add(ctx any, kind any, flow any) *MockAccounts_Add_Call {
+	return &MockAccounts_Add_Call{Call: _e.mock.On("Add", ctx, kind, flow)}
 }
 
-func (_c *MockAccounts_Add_Call) Run(run func(ctx context.Context, kind string, method string, in *signin.Inputs)) *MockAccounts_Add_Call {
+func (_c *MockAccounts_Add_Call) Run(run func(ctx context.Context, kind string, flow signin.Flow)) *MockAccounts_Add_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 signin.Flow
+		if args[2] != nil {
+			arg2 = args[2].(signin.Flow)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccounts_Add_Call) Return(connection accounts.Connection, result signin.Result, err error) *MockAccounts_Add_Call {
+	_c.Call.Return(connection, result, err)
+	return _c
+}
+
+func (_c *MockAccounts_Add_Call) RunAndReturn(run func(ctx context.Context, kind string, flow signin.Flow) (accounts.Connection, signin.Result, error)) *MockAccounts_Add_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Begin provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) Begin(ctx context.Context, kind string, method string, in *signin.Inputs) (signin.Flow, error) {
+	ret := _mock.Called(ctx, kind, method, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Begin")
+	}
+
+	var r0 signin.Flow
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (signin.Flow, error)); ok {
+		return returnFunc(ctx, kind, method, in)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) signin.Flow); ok {
+		r0 = returnFunc(ctx, kind, method, in)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(signin.Flow)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) error); ok {
+		r1 = returnFunc(ctx, kind, method, in)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccounts_Begin_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Begin'
+type MockAccounts_Begin_Call struct {
+	*mock.Call
+}
+
+// Begin is a helper method to define mock.On call
+//   - ctx context.Context
+//   - kind string
+//   - method string
+//   - in *signin.Inputs
+func (_e *MockAccounts_Expecter) Begin(ctx any, kind any, method any, in any) *MockAccounts_Begin_Call {
+	return &MockAccounts_Begin_Call{Call: _e.mock.On("Begin", ctx, kind, method, in)}
+}
+
+func (_c *MockAccounts_Begin_Call) Run(run func(ctx context.Context, kind string, method string, in *signin.Inputs)) *MockAccounts_Begin_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -125,12 +199,92 @@ func (_c *MockAccounts_Add_Call) Run(run func(ctx context.Context, kind string, 
 	return _c
 }
 
-func (_c *MockAccounts_Add_Call) Return(connection accounts.Connection, result signin.Result, err error) *MockAccounts_Add_Call {
-	_c.Call.Return(connection, result, err)
+func (_c *MockAccounts_Begin_Call) Return(flow signin.Flow, err error) *MockAccounts_Begin_Call {
+	_c.Call.Return(flow, err)
 	return _c
 }
 
-func (_c *MockAccounts_Add_Call) RunAndReturn(run func(ctx context.Context, kind string, method string, in *signin.Inputs) (accounts.Connection, signin.Result, error)) *MockAccounts_Add_Call {
+func (_c *MockAccounts_Begin_Call) RunAndReturn(run func(ctx context.Context, kind string, method string, in *signin.Inputs) (signin.Flow, error)) *MockAccounts_Begin_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// BeginAgain provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) BeginAgain(ctx context.Context, key string, method string, in *signin.Inputs) (signin.Flow, error) {
+	ret := _mock.Called(ctx, key, method, in)
+
+	if len(ret) == 0 {
+		panic("no return value specified for BeginAgain")
+	}
+
+	var r0 signin.Flow
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (signin.Flow, error)); ok {
+		return returnFunc(ctx, key, method, in)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) signin.Flow); ok {
+		r0 = returnFunc(ctx, key, method, in)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(signin.Flow)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) error); ok {
+		r1 = returnFunc(ctx, key, method, in)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccounts_BeginAgain_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'BeginAgain'
+type MockAccounts_BeginAgain_Call struct {
+	*mock.Call
+}
+
+// BeginAgain is a helper method to define mock.On call
+//   - ctx context.Context
+//   - key string
+//   - method string
+//   - in *signin.Inputs
+func (_e *MockAccounts_Expecter) BeginAgain(ctx any, key any, method any, in any) *MockAccounts_BeginAgain_Call {
+	return &MockAccounts_BeginAgain_Call{Call: _e.mock.On("BeginAgain", ctx, key, method, in)}
+}
+
+func (_c *MockAccounts_BeginAgain_Call) Run(run func(ctx context.Context, key string, method string, in *signin.Inputs)) *MockAccounts_BeginAgain_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 *signin.Inputs
+		if args[3] != nil {
+			arg3 = args[3].(*signin.Inputs)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccounts_BeginAgain_Call) Return(flow signin.Flow, err error) *MockAccounts_BeginAgain_Call {
+	_c.Call.Return(flow, err)
+	return _c
+}
+
+func (_c *MockAccounts_BeginAgain_Call) RunAndReturn(run func(ctx context.Context, key string, method string, in *signin.Inputs) (signin.Flow, error)) *MockAccounts_BeginAgain_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -220,8 +374,8 @@ func (_c *MockAccounts_Edit_Call) RunAndReturn(run func(ctx context.Context, key
 }
 
 // SignInAgain provides a mock function for the type MockAccounts
-func (_mock *MockAccounts) SignInAgain(ctx context.Context, key string, method string, in *signin.Inputs) (accounts.Connection, error) {
-	ret := _mock.Called(ctx, key, method, in)
+func (_mock *MockAccounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error) {
+	ret := _mock.Called(ctx, key, flow)
 
 	if len(ret) == 0 {
 		panic("no return value specified for SignInAgain")
@@ -229,16 +383,16 @@ func (_mock *MockAccounts) SignInAgain(ctx context.Context, key string, method s
 
 	var r0 accounts.Connection
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) (accounts.Connection, error)); ok {
-		return returnFunc(ctx, key, method, in)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) (accounts.Connection, error)); ok {
+		return returnFunc(ctx, key, flow)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, *signin.Inputs) accounts.Connection); ok {
-		r0 = returnFunc(ctx, key, method, in)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, signin.Flow) accounts.Connection); ok {
+		r0 = returnFunc(ctx, key, flow)
 	} else {
 		r0 = ret.Get(0).(accounts.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, *signin.Inputs) error); ok {
-		r1 = returnFunc(ctx, key, method, in)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, signin.Flow) error); ok {
+		r1 = returnFunc(ctx, key, flow)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -253,13 +407,12 @@ type MockAccounts_SignInAgain_Call struct {
 // SignInAgain is a helper method to define mock.On call
 //   - ctx context.Context
 //   - key string
-//   - method string
-//   - in *signin.Inputs
-func (_e *MockAccounts_Expecter) SignInAgain(ctx any, key any, method any, in any) *MockAccounts_SignInAgain_Call {
-	return &MockAccounts_SignInAgain_Call{Call: _e.mock.On("SignInAgain", ctx, key, method, in)}
+//   - flow signin.Flow
+func (_e *MockAccounts_Expecter) SignInAgain(ctx any, key any, flow any) *MockAccounts_SignInAgain_Call {
+	return &MockAccounts_SignInAgain_Call{Call: _e.mock.On("SignInAgain", ctx, key, flow)}
 }
 
-func (_c *MockAccounts_SignInAgain_Call) Run(run func(ctx context.Context, key string, method string, in *signin.Inputs)) *MockAccounts_SignInAgain_Call {
+func (_c *MockAccounts_SignInAgain_Call) Run(run func(ctx context.Context, key string, flow signin.Flow)) *MockAccounts_SignInAgain_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -269,19 +422,14 @@ func (_c *MockAccounts_SignInAgain_Call) Run(run func(ctx context.Context, key s
 		if args[1] != nil {
 			arg1 = args[1].(string)
 		}
-		var arg2 string
+		var arg2 signin.Flow
 		if args[2] != nil {
-			arg2 = args[2].(string)
-		}
-		var arg3 *signin.Inputs
-		if args[3] != nil {
-			arg3 = args[3].(*signin.Inputs)
+			arg2 = args[2].(signin.Flow)
 		}
 		run(
 			arg0,
 			arg1,
 			arg2,
-			arg3,
 		)
 	})
 	return _c
@@ -292,7 +440,7 @@ func (_c *MockAccounts_SignInAgain_Call) Return(connection accounts.Connection, 
 	return _c
 }
 
-func (_c *MockAccounts_SignInAgain_Call) RunAndReturn(run func(ctx context.Context, key string, method string, in *signin.Inputs) (accounts.Connection, error)) *MockAccounts_SignInAgain_Call {
+func (_c *MockAccounts_SignInAgain_Call) RunAndReturn(run func(ctx context.Context, key string, flow signin.Flow) (accounts.Connection, error)) *MockAccounts_SignInAgain_Call {
 	_c.Call.Return(run)
 	return _c
 }

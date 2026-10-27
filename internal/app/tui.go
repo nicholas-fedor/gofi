@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
@@ -48,9 +47,8 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 			Terminals: terminal.NewFinder(terminal.SystemDirs()), Platform: platform.Here(),
 		},
 		Accounts: keep.accounts, Backend: sess, Library: keep.library,
-		SignIn:   keep.accounts,
-		Jellyfin: jellyfin.NewManager(keep.accounts),
-		Plex:     plex.NewManager(keep.accounts, cmp.Or(over.PlexTV, plex.DefaultTV)),
+		SignIn: keep.accounts,
+		Plex:   plex.NewManager(keep.accounts, cmp.Or(over.PlexTV, plex.DefaultTV)),
 		YouTube: youtube.NewManager(keep.accounts, &youtube.ManagerOptions{
 			Find: ytdlp.FindRunner, Probe: ytdlp.Probe, Links: srcs.links, Poll: 0,
 			Endpoints: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},

@@ -37,8 +37,8 @@ func TestJellyfinQuickConnect(t *testing.T) {
 
 	wait, _, ok := d.Land(start())
 	require.True(t, ok)
-	require.NotNil(t, d.qc)
-	assert.Equal(t, designtest.BoardQuickCode, d.qc.Code())
+	require.NotNil(t, d.flow)
+	assert.Equal(t, designtest.BoardQuickCode, d.code)
 	assert.Equal(t, form.Status{Text: waitingCopy, Tone: form.ToneBusy}, d.status)
 
 	_, closed, ok = d.Land(wait())
@@ -62,7 +62,7 @@ func TestJellyfinStopsWaiting(t *testing.T) {
 	wait, _, _ := d.Land(start())
 
 	d.Key("x", "x")
-	assert.Nil(t, d.qc, "a changed address drops the code")
+	assert.Nil(t, d.flow, "a changed address drops the code")
 
 	_, closed, ok := d.Land(wait())
 	require.True(t, ok)
@@ -76,9 +76,9 @@ func TestJellyfinStopsWaiting(t *testing.T) {
 	wait, _, _ = d.Land(start())
 	d.Land(wait())
 	assert.Equal(t, form.Status{Text: "Quick Connect is off on this server", Tone: form.ToneFailed}, d.status)
-	assert.Nil(t, d.qc)
+	assert.Nil(t, d.flow)
 
-	_, _, ok = d.Land(startedMsg{err: nil, qc: nil, owner: nil, gen: 0})
+	_, _, ok = d.Land(startedMsg{err: nil, flow: nil, code: "", owner: nil, gen: 0})
 	assert.False(t, ok, "another dialog's outcome is not this one's")
 }
 
@@ -120,7 +120,7 @@ func TestJellyfinPassword(t *testing.T) {
 
 	_, closed, _ := d.Land(cmd())
 	assert.True(t, closed)
-	assert.Equal(t, []string{"password nick " + designtest.BoardPassword}, adder.Calls)
+	assert.Equal(t, []string{"password nick " + designtest.BoardPassword, "add"}, adder.Calls)
 
 	d.focus.At = quickConnectControl
 	d.Key(keymap.Enter, "")
