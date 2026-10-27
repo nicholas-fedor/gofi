@@ -10,6 +10,7 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/httpx"
@@ -44,8 +45,8 @@ type playerSources struct {
 	directory *browser.Client
 	// picks are the stations played from Browse without being added.
 	picks *stations.Picks
-	// connector builds the music servers.
-	connector accounts.Connector
+	// kinds sign in to the music servers and build them, by kind.
+	kinds map[string]accounts.Kind
 	// http is the HTTP client the sources and the keepers share, with its connections.
 	http *http.Client
 	// conns are the music servers and the YouTube and SoundCloud sources the user added.
@@ -60,22 +61,23 @@ type playerSources struct {
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
 //   - sess: the session with the accounts and the secrets settings.
-//   - connector: builds the music servers.
+//   - ff: ffmpeg, which a Jellyfin server sends more formats as they are for, or nil.
 //   - log: the logger for failures.
 //
 // Returns:
 //   - *playerSources: the sources.
 func registerSources(
-	ctx context.Context, sess *session.Session, connector accounts.Connector, log *zerolog.Logger,
+	ctx context.Context, sess *session.Session, ff *ffmpeg.Decoder, log *zerolog.Logger,
 ) *playerSources {
 	over := e2eenv.Read()
+	servers := kinds(over.PlexTV, ff)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
 	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil})
 	registry.Register(source.RadioKey, source.Player{Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil})
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
-	conns, creds := connector.Start(ctx, sess.Store, onTerminal, registry, client, log)
+	conns, creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
 	links := youtube.NewLinkHolder()
 	videos := youtube.Register(ctx, sess.Store, registry, &youtube.RegisterOptions{
 		Creds: creds, Find: ytdlp.FindRunner, HTTP: client, Links: links,
@@ -89,7 +91,7 @@ func registerSources(
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links,
 		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
-		conns:     roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks, DB: sess.Store},
-		connector: connector, http: client,
+		conns: roster.Connections{Servers: conns, YouTube: videos, SoundCloud: tracks, DB: sess.Store},
+		kinds: servers, http: client,
 	}
 }

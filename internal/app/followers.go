@@ -40,7 +40,7 @@ import (
 //   - wg: tracks the followers.
 //   - sess: the session with the settings and the store.
 //   - ctrl: the controller they follow.
-//   - srcs: the radio directory, the secrets store, the connector and the podcasts.
+//   - srcs: the radio directory, the secrets store and the podcasts.
 //   - feed: carries the scrobbler's reports to the TUI.
 //   - log: receives their failures.
 func follow(

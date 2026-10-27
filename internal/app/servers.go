@@ -13,37 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
-// servers returns the connector with the opener of every kind of music server gofi plays from. A
-// Jellyfin server sends the formats ffmpeg decodes as they are while ffmpeg is installed.
-//
-// Parameters:
-//   - ff: ffmpeg, or nil when it is not installed.
-//
-// Returns:
-//   - accounts.Connector: the connector.
-func servers(ff *ffmpeg.Decoder) accounts.Connector {
-	openJellyfin := jellyfin.Open
-	if ff != nil {
-		openJellyfin = jellyfin.OpenWithFFmpeg
-	}
-
-	return accounts.NewConnector(map[string]accounts.Opener{
-		accounts.KindSubsonic: subsonic.Open,
-		accounts.KindJellyfin: openJellyfin,
-		accounts.KindPlex:     plex.Open,
-	})
-}
-
-// kinds returns the kind of each source the manager signs in to.
+// kinds returns the kind of each music server gofi signs in to and plays from. A Jellyfin server
+// sends the formats ffmpeg decodes as they are while ffmpeg is installed.
 //
 // Parameters:
 //   - tv: plex.tv's address, or "" for [plex.DefaultTV].
+//   - ff: ffmpeg, or nil when it is not installed.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
-func kinds(tv string) map[string]accounts.Kind {
+func kinds(tv string, ff *ffmpeg.Decoder) map[string]accounts.Kind {
 	return map[string]accounts.Kind{
-		accounts.KindSubsonic: subsonic.Kind{}, accounts.KindJellyfin: jellyfin.Kind{Poll: accounts.SignInPoll},
-		accounts.KindPlex: plex.Kind{TV: cmp.Or(tv, plex.DefaultTV), Poll: accounts.SignInPoll},
+		accounts.KindSubsonic: subsonic.Kind{},
+		accounts.KindJellyfin: jellyfin.Kind{Poll: accounts.SignInPoll, FFmpeg: ff != nil},
+		accounts.KindPlex:     plex.Kind{TV: cmp.Or(tv, plex.DefaultTV), Poll: accounts.SignInPoll},
 	}
 }

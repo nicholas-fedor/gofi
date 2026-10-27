@@ -5,6 +5,8 @@ package subsonic
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -120,8 +122,7 @@ func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, er
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
-		Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: Open}),
-		Kinds:     map[string]accounts.Kind{accounts.KindSubsonic: Kind{}},
+		Kinds: map[string]accounts.Kind{accounts.KindSubsonic: Kind{}},
 	})
 
 	return &managed{accts: accts, db: db, enlisted: enlisted}
@@ -415,4 +416,40 @@ func TestKindEdit(t *testing.T) {
 
 	_, err = closed.accts.TestEdit(ctx, kept.Key(), MethodPassword, keptInputs(server.URL))
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
+}
+
+// TestKindConnect covers a server built from an API key, which sends no request until asked, then
+// checked, and the refusals: a key the server refuses on its first call, missing credentials
+// and a bad URL.
+func TestKindConnect(t *testing.T) {
+	t.Parallel()
+
+	fake := httptest.NewServer(http.HandlerFunc(fakeCatalog{albums: 1, total: true}.serve))
+	t.Cleanup(fake.Close)
+
+	client, count := countingClient()
+	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
+
+	server, err := Kind{}.Connect(&acct, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, nil, client)
+	require.NoError(t, err)
+	assert.Zero(t, count.total(), "opening sends no request")
+
+	software, err := server.Describe(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "navidrome", software)
+
+	refused, err := Kind{}.Connect(&acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}, nil, client)
+	require.NoError(t, err)
+
+	_, err = refused.Describe(t.Context())
+	require.ErrorIs(t, err, ErrBadCredentials)
+
+	_, err = Kind{}.Connect(&acct, map[string]secrets.Secret{}, nil, client)
+	require.ErrorIs(t, err, ErrNoCredentials)
+
+	bad := acct
+	bad.URL = "music.example"
+
+	_, err = Kind{}.Connect(&bad, map[string]secrets.Secret{"apikey": secrets.New(testKey)}, nil, client)
+	require.ErrorIs(t, err, ErrBadURL)
 }

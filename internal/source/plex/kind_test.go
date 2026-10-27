@@ -60,8 +60,7 @@ func openManager(
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
-		Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindPlex: Open}),
-		Kinds:     map[string]accounts.Kind{accounts.KindPlex: Kind{TV: tv, Poll: testPoll}},
+		Kinds: map[string]accounts.Kind{accounts.KindPlex: Kind{TV: tv, Poll: testPoll}},
 	})
 
 	return accts, db, enlisted
@@ -235,4 +234,35 @@ func TestKindCheck(t *testing.T) {
 	found, err := Kind{TV: fake.URL(), Poll: testPoll}.Check(ctx, &added.Acct, stored, creds, httpx.NewClient())
 	require.NoError(t, err)
 	assert.Equal(t, added.Acct.Extra, found.Extra)
+}
+
+// TestKindConnect covers the refusals for missing details and bad addresses.
+func TestKindConnect(t *testing.T) {
+	t.Parallel()
+
+	acct := accounts.Account{
+		Kind: accounts.KindPlex, Name: "den", URL: "https://den.example:32400",
+		Extra: map[string]string{ExtraClient: "c", ExtraMachine: "m"},
+	}
+	fields := map[string]secrets.Secret{FieldToken: secrets.New("t"), FieldAccount: secrets.New("a")}
+	client := httpx.NewClient()
+
+	_, err := Kind{}.Connect(&acct, fields, secretstest.NewMemory(), client)
+	require.NoError(t, err)
+
+	_, err = Kind{}.Connect(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, accounts.ErrMissingDetails)
+
+	_, err = Kind{}.Connect(&acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, accounts.ErrMissingDetails, "no account token")
+
+	bad := acct
+	bad.URL = "den.example"
+	_, err = Kind{}.Connect(&bad, fields, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, ErrBadResponse)
+
+	badTV := acct
+	badTV.Extra = map[string]string{ExtraClient: "c", ExtraMachine: "m", ExtraTV: "::"}
+	_, err = Kind{}.Connect(&badTV, fields, secretstest.NewMemory(), client)
+	require.ErrorIs(t, err, ErrBadResponse)
 }

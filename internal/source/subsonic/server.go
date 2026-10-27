@@ -40,38 +40,12 @@ type server struct {
 const subsonicPage = 500
 
 var (
-	_ accounts.Opener        = Open
 	_ source.Server          = (*server)(nil)
 	_ search.KindSearcher    = (*server)(nil)
 	_ source.ArtistBrowser   = (*server)(nil)
 	_ source.TrackBrowser    = (*server)(nil)
 	_ source.PlaylistBrowser = (*server)(nil)
 )
-
-// Open builds a Subsonic server from an account's credential fields, without contacting it. It
-// is the [accounts.Opener] for [accounts.KindSubsonic].
-//
-// Parameters:
-//   - acct: the account.
-//   - fields: the stored credential fields.
-//   - _: the secrets store, which a Subsonic server does not need.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - source.Server: the server.
-//   - error: missing credentials or a bad URL.
-//
-//nolint:ireturn // Open is an accounts.Opener, which returns the source.Server contract.
-func Open(
-	acct *accounts.Account, fields map[string]secrets.Secret, _ secrets.Store, client *http.Client,
-) (source.Server, error) {
-	server, err := newServer(acct, fields, client)
-	if err != nil {
-		return nil, err
-	}
-
-	return server, nil
-}
 
 // newServer builds a Subsonic server from an account's credential fields.
 //

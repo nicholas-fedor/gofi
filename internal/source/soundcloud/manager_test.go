@@ -53,7 +53,7 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	registry := source.NewRegistry()
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: registry, Queue: nil, Creds: secrets.NewHolder(creds, nil, nil), HTTP: fake.Client(),
-		DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
+		DB: db, Settings: settings.New(db, settings.Builtin()),
 	})
 
 	return &managerFixture{
@@ -181,7 +181,7 @@ func TestManagerStartFailsClosed(t *testing.T) {
 	db := f.db
 	closed := NewManager(accounts.NewManager(&accounts.ManagerOptions{
 		Registry: f.registry, Queue: nil, Creds: secrets.NewHolder(nil, nil, nil), HTTP: f.fake.Client(),
-		DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
+		DB: db, Settings: settings.New(db, settings.Builtin()),
 	}), "127.0.0.1:0", "")
 
 	_, err := closed.StartSoundCloud(t.Context(), secrets.New(soundcloudtest.ClientID),

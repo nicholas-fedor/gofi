@@ -53,8 +53,7 @@ func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, er
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
-		Connector: accounts.NewConnector(map[string]accounts.Opener{accounts.KindJellyfin: Open}),
-		Kinds:     map[string]accounts.Kind{accounts.KindJellyfin: Kind{Poll: testPoll}},
+		Kinds: map[string]accounts.Kind{accounts.KindJellyfin: Kind{Poll: testPoll}},
 	})
 
 	return accts, enlisted
@@ -311,4 +310,33 @@ func TestDevice(t *testing.T) {
 	kept, err := device(&accounts.Account{Extra: map[string]string{ExtraDevice: "device-1"}})
 	require.NoError(t, err)
 	assert.Equal(t, "device-1", kept)
+}
+
+// TestKindConnect covers a server built from complete details, which sends ffmpeg's formats as
+// they are only with ffmpeg installed, and the refusals for missing details or a bad URL.
+func TestKindConnect(t *testing.T) {
+	t.Parallel()
+
+	acct := accounts.Account{
+		Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example",
+		Extra: map[string]string{ExtraUser: "u1", ExtraDevice: "d1"},
+	}
+	fields := map[string]secrets.Secret{FieldToken: secrets.New("tok")}
+
+	for ffmpeg, want := range map[bool]string{false: streamContainers, true: ffmpegContainers} {
+		server, err := Kind{FFmpeg: ffmpeg}.Connect(&acct, fields, nil, httpx.NewClient())
+		require.NoError(t, err)
+
+		src, ok := server.Source().(*Source)
+		require.True(t, ok)
+		assert.Equal(t, want, src.containers, "with ffmpeg: %v", ffmpeg)
+	}
+
+	_, err := Kind{}.Connect(&acct, map[string]secrets.Secret{}, nil, httpx.NewClient())
+	require.ErrorIs(t, err, accounts.ErrMissingDetails)
+
+	bad := acct
+	bad.URL = "jf.example"
+	_, err = Kind{}.Connect(&bad, fields, nil, httpx.NewClient())
+	require.ErrorIs(t, err, ErrBadURL)
 }

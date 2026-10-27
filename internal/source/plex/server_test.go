@@ -340,7 +340,7 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 		FieldToken: secrets.New("server-token-1"), FieldAccount: secrets.New("account-token-1"),
 	}
 
-	server, err := Open(&acct, fields, secretstest.NewMemory(), client)
+	server, err := Kind{}.Connect(&acct, fields, secretstest.NewMemory(), client)
 	require.NoError(t, err)
 
 	_, err = server.Describe(t.Context())
@@ -352,37 +352,6 @@ func TestServerRefusesPublicHTTP(t *testing.T) {
 	}
 
 	assert.Zero(t, transport.sent.Load(), "no request left gofi")
-}
-
-// TestOpen covers the refusals for missing details and bad addresses.
-func TestOpen(t *testing.T) {
-	t.Parallel()
-
-	acct := accounts.Account{
-		Kind: accounts.KindPlex, Name: "den", URL: "https://den.example:32400",
-		Extra: map[string]string{ExtraClient: "c", ExtraMachine: "m"},
-	}
-	fields := map[string]secrets.Secret{FieldToken: secrets.New("t"), FieldAccount: secrets.New("a")}
-	client := httpx.NewClient()
-
-	_, err := Open(&acct, fields, secretstest.NewMemory(), client)
-	require.NoError(t, err)
-
-	_, err = Open(&acct, map[string]secrets.Secret{}, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, accounts.ErrMissingDetails)
-
-	_, err = Open(&acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, accounts.ErrMissingDetails, "no account token")
-
-	bad := acct
-	bad.URL = "den.example"
-	_, err = Open(&bad, fields, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, ErrBadResponse)
-
-	badTV := acct
-	badTV.Extra = map[string]string{ExtraClient: "c", ExtraMachine: "m", ExtraTV: "::"}
-	_, err = Open(&badTV, fields, secretstest.NewMemory(), client)
-	require.ErrorIs(t, err, ErrBadResponse)
 }
 
 // TestServerSignIn covers which failures of a connected server's calls, playback included,

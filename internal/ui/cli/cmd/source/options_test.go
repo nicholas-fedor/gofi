@@ -76,8 +76,8 @@ func fixture(t *testing.T, replies ...string) (*session.Session, *secretstest.Me
 		},
 		Ask:  answers(replies...),
 		HTTP: httpx.NewClient(),
-		Connector: accounts.NewConnector(map[string]accounts.Opener{
-			accounts.KindSubsonic: subsonic.Open, accounts.KindJellyfin: jellyfin.Open, accounts.KindPlex: plex.Open,
+		Connector: accounts.NewConnector(map[string]accounts.Kind{
+			accounts.KindSubsonic: subsonic.Kind{}, accounts.KindJellyfin: jellyfin.Kind{}, accounts.KindPlex: plex.Kind{},
 		}),
 	}
 

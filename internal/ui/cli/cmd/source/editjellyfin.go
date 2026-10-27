@@ -66,9 +66,9 @@ func editJellyfin(
 	} else {
 		in := signin.Inputs{Text: map[string]string{signin.FieldURL: rawURL}, Secrets: nil}
 
-		updated, err = accounts.Revise(
-			ctx, sess.Store, store, jellyfin.Kind{Poll: defaultPoll}, acct, jellyfin.MethodPassword, &in, opts.HTTP,
-		)
+		kind := jellyfin.Kind{Poll: defaultPoll, FFmpeg: false}
+
+		updated, err = accounts.Revise(ctx, sess.Store, store, kind, acct, jellyfin.MethodPassword, &in, opts.HTTP)
 	}
 
 	if err != nil {

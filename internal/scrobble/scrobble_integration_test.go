@@ -188,7 +188,7 @@ func TestSecretsNeverLeak(t *testing.T) {
 		// reports then fail against an address that cannot be reached.
 		client := &http.Client{Transport: routes{host(lb.URL()): lb.Client().Transport, host(fm.URL()): fm.Client().Transport}}
 		players := source.NewRegistry()
-		connector := accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: subsonic.Open})
+		connector := accounts.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
 		require.NoError(t, connector.Enlist(ctx, creds, &acct, players, client).Err)
 
 		lb.Fail(http.StatusServiceUnavailable)

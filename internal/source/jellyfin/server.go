@@ -41,64 +41,11 @@ const (
 )
 
 var (
-	_ accounts.Opener      = Open
-	_ accounts.Opener      = OpenWithFFmpeg
 	_ source.Server        = (*server)(nil)
 	_ search.KindSearcher  = (*server)(nil)
 	_ source.ArtistBrowser = (*server)(nil)
 	_ source.TrackBrowser  = (*server)(nil)
 )
-
-// Open builds a Jellyfin server from an account's credential fields, without contacting it. It
-// is the [accounts.Opener] for [accounts.KindJellyfin] while ffmpeg is not installed: the server
-// sends the formats gofi decodes itself as they are and transcodes the rest to MP3.
-//
-// Parameters:
-//   - acct: the account.
-//   - fields: the stored credential fields.
-//   - _: the secrets store, which a Jellyfin server does not need.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - source.Server: the server.
-//   - error: [accounts.ErrMissingDetails], or a bad URL.
-//
-//nolint:ireturn // Open is an accounts.Opener, which returns the source.Server contract.
-func Open(
-	acct *accounts.Account, fields map[string]secrets.Secret, _ secrets.Store, client *http.Client,
-) (source.Server, error) {
-	server, err := newServer(acct, fields, client, streamContainers)
-	if err != nil {
-		return nil, err
-	}
-
-	return server, nil
-}
-
-// OpenWithFFmpeg builds a Jellyfin server as [Open] does, for gofi with ffmpeg installed: the
-// server also sends the formats ffmpeg decodes as they are, such as ALAC and WavPack.
-//
-// Parameters:
-//   - acct: the account.
-//   - fields: the stored credential fields.
-//   - _: the secrets store, which a Jellyfin server does not need.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - source.Server: the server.
-//   - error: [accounts.ErrMissingDetails], or a bad URL.
-//
-//nolint:ireturn // OpenWithFFmpeg is an accounts.Opener, which returns the source.Server contract.
-func OpenWithFFmpeg(
-	acct *accounts.Account, fields map[string]secrets.Secret, _ secrets.Store, client *http.Client,
-) (source.Server, error) {
-	server, err := newServer(acct, fields, client, ffmpegContainers)
-	if err != nil {
-		return nil, err
-	}
-
-	return server, nil
-}
 
 // newServer builds a Jellyfin server from an account's token and details.
 //

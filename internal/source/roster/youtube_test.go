@@ -44,7 +44,7 @@ func youtubeAdminOver(
 	api := googletest.New(t, opts)
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: source.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
-		HTTP: api.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
+		HTTP: api.Client(), DB: db, Settings: settings.New(db, settings.Builtin()),
 	})
 
 	return YouTubeAdmin{YouTubeManager: youtube.NewManager(accts, &youtube.ManagerOptions{

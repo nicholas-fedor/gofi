@@ -104,10 +104,10 @@ func TestSourceOpen(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestSourceOpenWithFFmpeg covers the formats the server sends as they are: those ffmpeg decodes
+// TestSourceFFmpegFormats covers the formats the server sends as they are: those ffmpeg decodes
 // too, such as WavPack, for a server opened with ffmpeg installed, and those gofi decodes alone
 // otherwise.
-func TestSourceOpenWithFFmpeg(t *testing.T) {
+func TestSourceFFmpegFormats(t *testing.T) {
 	t.Parallel()
 
 	var (

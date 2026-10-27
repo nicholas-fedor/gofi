@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
@@ -175,6 +176,30 @@ func (Kind) Check(
 		Secrets: stored, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User,
 		Software: accounts.KindPlex, Summary: Name, Albums: signin.UnknownCount,
 	}, nil
+}
+
+// Connect builds a Plex server from an account's stored tokens, without contacting it.
+//
+// Parameters:
+//   - acct: the account.
+//   - stored: the stored credential fields.
+//   - creds: the secrets store, which keeps renewed tokens.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Server: the server.
+//   - error: [accounts.ErrMissingDetails], or a bad address.
+//
+//nolint:ireturn // A kind builds the source.Server contract.
+func (Kind) Connect(
+	acct *accounts.Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client,
+) (source.Server, error) {
+	server, err := newServer(acct, stored, creds, client)
+	if err != nil {
+		return nil, err
+	}
+
+	return server, nil
 }
 
 // Close drops the account token, which only the sign-in holds.

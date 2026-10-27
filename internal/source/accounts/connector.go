@@ -15,22 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Opener builds the server of one kind from an account and its stored credential fields,
-// without contacting it.
-//
-// Parameters:
-//   - acct: the account.
-//   - fields: the stored credential fields.
-//   - creds: the secrets store, which keeps the credentials a server renews.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - source.Server: the server, whose items carry the account's [Account.Key].
-//   - error: [ErrMissingDetails], or details the server cannot use, such as a bad address.
-type Opener func(
-	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
-) (source.Server, error)
-
 // Registrar receives playback sources by key.
 type Registrar interface {
 	Register(key string, player source.Player)
@@ -48,25 +32,25 @@ type Connection struct {
 	Acct Account
 }
 
-// Connector builds the servers of accounts with the [Opener] of each kind. The zero Connector
-// knows no kind.
+// Connector builds the servers of accounts with the [Kind] of each. The zero Connector knows no
+// kind.
 type Connector struct {
-	// openers are the openers by account kind.
-	openers map[string]Opener
+	// kinds are the kinds, by account kind.
+	kinds map[string]Kind
 }
 
-// ErrUnknownKind is returned for an account kind the connector has no opener for.
+// ErrUnknownKind is returned for an account kind the connector and the manager were not given.
 var ErrUnknownKind = errors.New("unknown source kind")
 
-// NewConnector returns a connector that builds each kind's servers with its opener.
+// NewConnector returns a connector that builds the servers of each kind with that kind.
 //
 // Parameters:
-//   - openers: the openers by account kind, such as [KindSubsonic].
+//   - kinds: the kinds, by account kind, such as [KindSubsonic].
 //
 // Returns:
 //   - Connector: the connector.
-func NewConnector(openers map[string]Opener) Connector {
-	return Connector{openers: maps.Clone(openers)}
+func NewConnector(kinds map[string]Kind) Connector {
+	return Connector{kinds: maps.Clone(kinds)}
 }
 
 // Connect builds the server of an account from its stored credentials. It reads the
@@ -87,7 +71,7 @@ func NewConnector(openers map[string]Opener) Connector {
 func (c Connector) Connect(
 	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
 ) (source.Server, error) {
-	open, ok := c.openers[acct.Kind]
+	kind, ok := c.kinds[acct.Kind]
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind)
 	}
@@ -97,7 +81,7 @@ func (c Connector) Connect(
 		return nil, err
 	}
 
-	return open(acct, fields, creds, client)
+	return kind.Connect(acct, fields, creds, client) //nolint:wrapcheck // The kind's failure says what failed.
 }
 
 // Enlist builds the server of one account and adds its playback source to registrar under the

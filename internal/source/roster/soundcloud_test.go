@@ -84,7 +84,7 @@ func TestSoundCloudAdmin(t *testing.T) {
 	fake := soundcloudtest.New(t, nil)
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: source.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(secretstest.NewMemory(), nil, nil),
-		HTTP: fake.Client(), DB: db, Settings: settings.New(db, settings.Builtin()), Connector: accounts.NewConnector(nil),
+		HTTP: fake.Client(), DB: db, Settings: settings.New(db, settings.Builtin()),
 	})
 	admin := SoundCloudAdmin{SoundCloudManager: soundcloud.NewManager(accts, "127.0.0.1:0", "")}
 

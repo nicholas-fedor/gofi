@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -45,10 +44,8 @@ type Manager struct {
 	db *store.Store
 	// cfg is the settings, which keep the music folders in search or leave them out.
 	cfg *settings.Settings
-	// connector builds the servers added or edited.
+	// connector builds the servers added or edited, with the kinds that sign in to them.
 	connector Connector
-	// kinds sign in to the sources of each kind, by kind.
-	kinds map[string]Kind
 }
 
 // ManagerOptions is what [NewManager] builds the manager from.
@@ -65,9 +62,8 @@ type ManagerOptions struct {
 	DB *store.Store
 	// Settings are the settings.
 	Settings *settings.Settings
-	// Connector builds the servers added or edited.
-	Connector Connector
-	// Kinds sign in to the sources of each kind, by kind, such as [KindSubsonic].
+	// Kinds sign in to the sources of each kind and build their servers, by kind, such as
+	// [KindSubsonic].
 	Kinds map[string]Kind
 }
 
@@ -81,14 +77,14 @@ var _ QueueEditor = (*playback.Controller)(nil)
 //
 // Parameters:
 //   - opts: the registry, the live queue, the secrets store, the HTTP client, the store, the
-//     settings, the connector and the kinds.
+//     settings and the kinds.
 //
 // Returns:
 //   - *Manager: the manager.
 func NewManager(opts *ManagerOptions) *Manager {
 	return &Manager{
 		registry: opts.Registry, queue: opts.Queue, creds: opts.Creds, http: opts.HTTP,
-		db: opts.DB, cfg: opts.Settings, connector: opts.Connector, kinds: maps.Clone(opts.Kinds),
+		db: opts.DB, cfg: opts.Settings, connector: NewConnector(opts.Kinds),
 	}
 }
 

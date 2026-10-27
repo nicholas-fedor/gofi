@@ -12,9 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
@@ -52,30 +50,6 @@ func TestServerTrack(t *testing.T) {
 	item.ID = ""
 	_, ok = server.track(&item)
 	assert.False(t, ok)
-}
-
-// TestOpen covers a server built from complete details, and the refusals for
-// missing details or a bad URL.
-func TestOpen(t *testing.T) {
-	t.Parallel()
-
-	acct := accounts.Account{
-		Kind: accounts.KindJellyfin, Name: "den", URL: "https://jf.example",
-		Extra: map[string]string{ExtraUser: "u1", ExtraDevice: "d1"},
-	}
-	fields := map[string]secrets.Secret{FieldToken: secrets.New("tok")}
-
-	server, err := Open(&acct, fields, nil, httpx.NewClient())
-	require.NoError(t, err)
-	assert.NotNil(t, server.Source())
-
-	_, err = Open(&acct, map[string]secrets.Secret{}, nil, httpx.NewClient())
-	require.ErrorIs(t, err, accounts.ErrMissingDetails)
-
-	bad := acct
-	bad.URL = "jf.example"
-	_, err = Open(&bad, fields, nil, httpx.NewClient())
-	require.ErrorIs(t, err, ErrBadURL)
 }
 
 // TestServerDescribe covers what gofi source test asks of the server: that it runs Jellyfin

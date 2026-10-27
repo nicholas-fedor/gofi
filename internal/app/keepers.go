@@ -47,7 +47,7 @@ type keepers struct {
 //
 // Parameters:
 //   - sess: the session with the settings and the store.
-//   - srcs: the registered sources, the secrets store startup opened, and the connector.
+//   - srcs: the registered sources, the secrets store startup opened, and the kinds of server.
 //   - ctrl: the controller, whose queue loses the songs of a removed source.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - events: tell the TUI of each change.
@@ -67,7 +67,7 @@ func newKeepers(
 	keep := &keepers{
 		accounts: accounts.NewManager(&accounts.ManagerOptions{
 			Registry: srcs.registry, Queue: ctrl, Creds: creds, HTTP: client, DB: sess.Store, Settings: sess.Settings,
-			Connector: srcs.connector, Kinds: kinds(over.PlexTV),
+			Kinds: srcs.kinds,
 		}),
 		secrets:  creds,
 		scrobble: scrobble.NewLinker(sess.Store, creds, ends, client),

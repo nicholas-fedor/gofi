@@ -75,7 +75,7 @@ func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
 func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner, error)) *Manager {
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: f.registry, Queue: nil, Creds: creds, HTTP: f.api.Client(),
-		DB: f.db, Settings: settings.New(f.db, settings.Builtin()), Connector: accounts.NewConnector(nil),
+		DB: f.db, Settings: settings.New(f.db, settings.Builtin()),
 	})
 
 	return NewManager(accts, &ManagerOptions{

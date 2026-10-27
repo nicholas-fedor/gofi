@@ -4,6 +4,7 @@
 package accounts
 
 import (
+	"context"
 	"errors"
 	"maps"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 )
@@ -34,16 +36,58 @@ func (r recorder) Register(name string, player source.Player) {
 	r[name] = player
 }
 
-// stubOpener returns an opener that hands out a server with its own playback source, and
-// records the details it was called with.
+// connectKind is a kind that only builds servers, with its function.
+type connectKind func(
+	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
+) (source.Server, error)
+
+// Begin refuses every sign-in.
+//
+// Returns:
+//   - signin.Flow: nil.
+//   - error: [signin.ErrUnknownMethod].
+func (connectKind) Begin(context.Context, string, *signin.Inputs, *Account, *http.Client) (signin.Flow, error) {
+	return nil, signin.ErrUnknownMethod
+}
+
+// Check refuses every check.
+//
+// Returns:
+//   - signin.Result: nothing.
+//   - error: errRefused.
+func (connectKind) Check(
+	context.Context, *Account, map[string]secrets.Secret, secrets.Store, *http.Client,
+) (signin.Result, error) {
+	return signin.Result{}, errRefused
+}
+
+// Connect builds the server with the kind's function.
+//
+// Parameters:
+//   - acct: the account.
+//   - fields: the stored credential fields.
+//   - creds: the secrets store.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Server: the function's server.
+//   - error: the function's failure.
+func (k connectKind) Connect(
+	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
+) (source.Server, error) {
+	return k(acct, fields, creds, client)
+}
+
+// stubOpener returns a kind that hands out a server with its own playback source, and records
+// the details it was called with.
 //
 // Parameters:
 //   - t: the test.
 //   - got: receives the account and the token field each call opens with.
 //
 // Returns:
-//   - Opener: the opener.
-func stubOpener(t *testing.T, got *[]string) Opener {
+//   - connectKind: the kind.
+func stubOpener(t *testing.T, got *[]string) connectKind {
 	t.Helper()
 
 	return func(acct *Account, fields map[string]secrets.Secret, _ secrets.Store, _ *http.Client) (source.Server, error) {
@@ -80,19 +124,19 @@ func TestConnect(t *testing.T) {
 
 	var opened []string
 
-	openers := map[string]Opener{KindJellyfin: stubOpener(t, &opened)}
+	openers := map[string]Kind{KindJellyfin: stubOpener(t, &opened)}
 	connector := NewConnector(openers)
-	openers[KindJellyfin] = refusingOpener
+	openers[KindJellyfin] = connectKind(refusingOpener)
 
 	server, err := connector.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.NoError(t, err)
 	assert.NotNil(t, server)
 	assert.Equal(t, []string{"den=tok"}, opened)
 
-	_, err = Connector{openers: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
+	_, err = Connector{kinds: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, err, ErrUnknownKind, "the zero connector knows no kind")
 
-	_, err = NewConnector(map[string]Opener{KindJellyfin: refusingOpener}).Connect(ctx, creds, &acct, http.DefaultClient)
+	_, err = NewConnector(map[string]Kind{KindJellyfin: connectKind(refusingOpener)}).Connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, err, errRefused)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, "token")))
@@ -118,7 +162,7 @@ func TestEnlist(t *testing.T) {
 	var opened []string
 
 	registered := recorder{}
-	conn := NewConnector(map[string]Opener{KindSubsonic: stubOpener(t, &opened)}).
+	conn := NewConnector(map[string]Kind{KindSubsonic: stubOpener(t, &opened)}).
 		Enlist(ctx, creds, &acct, registered, http.DefaultClient)
 	require.NoError(t, conn.Err)
 	assert.NotNil(t, conn.Server)
@@ -126,7 +170,7 @@ func TestEnlist(t *testing.T) {
 	assert.Contains(t, registered, acct.Key())
 
 	missing := recorder{}
-	conn = NewConnector(map[string]Opener{KindSubsonic: refusingOpener}).
+	conn = NewConnector(map[string]Kind{KindSubsonic: connectKind(refusingOpener)}).
 		Enlist(ctx, creds, &acct, missing, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
 	require.ErrorContains(t, conn.Err, "connect home")
@@ -158,9 +202,9 @@ func TestRegister(t *testing.T) {
 
 	var opened []string
 
-	connector := NewConnector(map[string]Opener{
-		KindSubsonic: stubOpener(t, &opened), KindJellyfin: refusingOpener,
-		KindYouTube: refusingOpener, KindSoundCloud: refusingOpener,
+	connector := NewConnector(map[string]Kind{
+		KindSubsonic: stubOpener(t, &opened), KindJellyfin: connectKind(refusingOpener),
+		KindYouTube: connectKind(refusingOpener), KindSoundCloud: connectKind(refusingOpener),
 	})
 	registered := recorder{}
 

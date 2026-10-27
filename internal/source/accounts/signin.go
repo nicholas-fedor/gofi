@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -21,6 +22,11 @@ type Kind interface {
 	Begin(
 		ctx context.Context, method string, in *signin.Inputs, existing *Account, client *http.Client,
 	) (signin.Flow, error)
+	// Connect builds the server of an account from its stored credentials, without contacting
+	// it. The secrets store keeps the tokens a service renews.
+	Connect(
+		acct *Account, stored map[string]secrets.Secret, creds secrets.Store, client *http.Client,
+	) (source.Server, error)
 	// Check signs in with an account's stored credentials, at its address and as its user. The
 	// secrets store keeps the tokens a service renews on the way.
 	Check(
@@ -251,7 +257,7 @@ func (m *Manager) SignInAgain(ctx context.Context, key string, flow signin.Flow)
 //
 //nolint:ireturn // The manager holds each kind by the Kind contract.
 func (m *Manager) kind(kind string) (Kind, error) {
-	signer, ok := m.kinds[kind]
+	signer, ok := m.connector.kinds[kind]
 	if !ok {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, kind)
 	}

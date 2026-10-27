@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
@@ -124,4 +125,28 @@ func (Kind) Check(
 	}
 
 	return result(acct.URL, &auth, &login), nil
+}
+
+// Connect builds a Subsonic server from an account's stored credentials, without contacting it.
+//
+// Parameters:
+//   - acct: the account.
+//   - stored: the stored credential fields.
+//   - _: the secrets store, which a Subsonic server does not need.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Server: the server.
+//   - error: missing credentials or a bad URL.
+//
+//nolint:ireturn // A kind builds the source.Server contract.
+func (Kind) Connect(
+	acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store, client *http.Client,
+) (source.Server, error) {
+	server, err := newServer(acct, stored, client)
+	if err != nil {
+		return nil, err
+	}
+
+	return server, nil
 }

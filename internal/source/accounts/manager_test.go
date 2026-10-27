@@ -136,7 +136,7 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	opener := stubOpener(t, &f.opened)
 	f.manager = NewManager(&ManagerOptions{
 		Registry: f.registered, Queue: f.queue, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
-		DB: db, Settings: f.cfg, Connector: NewConnector(map[string]Opener{KindSubsonic: opener, KindJellyfin: opener}),
+		DB: db, Settings: f.cfg, Kinds: map[string]Kind{KindSubsonic: opener, KindJellyfin: opener},
 	})
 
 	return f

@@ -119,7 +119,7 @@ func addNavidrome(t *testing.T, r *rig, fake *navidrome) (accounts.Account, stri
 	}, auth.Fields())
 	require.NoError(t, err)
 
-	connector := accounts.NewConnector(map[string]accounts.Opener{accounts.KindSubsonic: subsonic.Open})
+	connector := accounts.NewConnector(map[string]accounts.Kind{accounts.KindSubsonic: subsonic.Kind{}})
 	conn := connector.Enlist(t.Context(), r.creds, &acct, r.players, r.deps.HTTP)
 	require.NoError(t, conn.Err)
 

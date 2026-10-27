@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
@@ -22,6 +23,9 @@ import (
 type Kind struct {
 	// Poll is how long a Quick Connect sign-in waits between its checks for approval.
 	Poll time.Duration
+	// FFmpeg reports whether ffmpeg is installed, so the servers also send the formats ffmpeg
+	// decodes as they are, such as ALAC and WavPack.
+	FFmpeg bool
 }
 
 // quickConnect is a Quick Connect sign-in under way. Its first step starts the sign-in and hands
@@ -141,6 +145,37 @@ func (Kind) Check(
 		Secrets: stored, Extra: acct.Extra, Name: Name, URL: acct.URL, User: acct.User,
 		Software: accounts.KindJellyfin, Summary: summary(&info), Albums: signin.UnknownCount,
 	}, nil
+}
+
+// Connect builds a Jellyfin server from an account's token and details, without contacting it.
+// The server sends the formats gofi decodes itself as they are, and with ffmpeg installed also
+// the ones ffmpeg decodes, and transcodes the rest to MP3.
+//
+// Parameters:
+//   - acct: the account.
+//   - stored: the stored credential fields.
+//   - _: the secrets store, which a Jellyfin server does not need.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Server: the server.
+//   - error: [accounts.ErrMissingDetails], or a bad URL.
+//
+//nolint:ireturn // A kind builds the source.Server contract.
+func (k Kind) Connect(
+	acct *accounts.Account, stored map[string]secrets.Secret, _ secrets.Store, client *http.Client,
+) (source.Server, error) {
+	containers := streamContainers
+	if k.FFmpeg {
+		containers = ffmpegContainers
+	}
+
+	server, err := newServer(acct, stored, client, containers)
+	if err != nil {
+		return nil, err
+	}
+
+	return server, nil
 }
 
 // Close drops the code, which the server forgets on its own.

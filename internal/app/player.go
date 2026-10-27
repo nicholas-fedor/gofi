@@ -107,7 +107,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 		return err
 	}
 
-	srcs, feed := registerSources(ctx, sess, servers(devices.ffmpeg), log), scrobble.NewFeed()
+	srcs, feed := registerSources(ctx, sess, devices.ffmpeg, log), scrobble.NewFeed()
 
 	ctrl, err := newController(ctx, sess, srcs, &devices, log)
 	if err != nil {

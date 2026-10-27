@@ -98,7 +98,7 @@ func TestServers(t *testing.T) {
 	client.Transport = count
 	registered := recorder{}
 
-	conns, err := servers(nil).Register(ctx, db, creds, registered, client)
+	conns, err := accounts.NewConnector(kinds("", nil)).Register(ctx, db, creds, registered, client)
 	require.NoError(t, err)
 	require.Len(t, conns, 3)
 

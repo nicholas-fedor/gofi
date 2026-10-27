@@ -64,7 +64,9 @@ func signInJellyfin(
 		in.Text[signin.FieldUser], in.Secrets[signin.FieldPassword] = login.User, password
 	}
 
-	flow, err := jellyfin.Kind{Poll: cmp.Or(login.Poll, defaultPoll)}.Begin(ctx, method, &in, existing, opts.HTTP)
+	kind := jellyfin.Kind{Poll: cmp.Or(login.Poll, defaultPoll), FFmpeg: false}
+
+	flow, err := kind.Begin(ctx, method, &in, existing, opts.HTTP)
 	if err != nil {
 		return signin.Result{}, err //nolint:wrapcheck // The caller names the source.
 	}

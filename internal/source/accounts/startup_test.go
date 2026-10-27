@@ -81,7 +81,7 @@ func TestStartServers(t *testing.T) {
 	var opened []string
 
 	registered := recorder{}
-	connector := NewConnector(map[string]Opener{KindJellyfin: stubOpener(t, &opened)})
+	connector := NewConnector(map[string]Kind{KindJellyfin: stubOpener(t, &opened)})
 
 	conns, creds := connector.Start(ctx, f.db, f.open, registered, http.DefaultClient, &f.log)
 	require.Len(t, conns, 2)

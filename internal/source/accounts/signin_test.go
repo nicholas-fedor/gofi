@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // fakeKind signs in to a source of its own in one step, finding what the test says, and
@@ -28,6 +29,8 @@ type fakeKind struct {
 	users []string
 	// checked are the accounts each check signed in as, in order.
 	checked []Account
+	// connect builds the servers, or is nil for none.
+	connect connectKind
 }
 
 // The fake is a kind the manager signs in to.
@@ -70,6 +73,27 @@ func (k *fakeKind) Check(
 	return k.found, k.err
 }
 
+// Connect builds the server with connect.
+//
+// Parameters:
+//   - acct: the account.
+//   - fields: the stored credential fields.
+//   - creds: the secrets store.
+//   - client: the HTTP client.
+//
+// Returns:
+//   - source.Server: the server.
+//   - error: errRefused without connect, or its failure.
+func (k *fakeKind) Connect(
+	acct *Account, fields map[string]secrets.Secret, creds secrets.Store, client *http.Client,
+) (source.Server, error) {
+	if k.connect == nil {
+		return nil, errRefused
+	}
+
+	return k.connect(acct, fields, creds, client)
+}
+
 // signInFixture returns a manager whose kind subsonic is kind, over a fresh database, and the
 // secrets store and the players it registers.
 //
@@ -81,18 +105,17 @@ func (k *fakeKind) Check(
 //   - *Manager: the manager.
 //   - *secretstest.Memory: the secrets store.
 //   - recorder: the players registered.
-func signInFixture(t *testing.T, kind Kind) (*Manager, *secretstest.Memory, recorder) {
+func signInFixture(t *testing.T, kind *fakeKind) (*Manager, *secretstest.Memory, recorder) {
 	t.Helper()
 
 	db, creds, registered := openStore(t), secretstest.NewMemory(), recorder{}
 	var got []string
 
-	opener := stubOpener(t, &got)
+	kind.connect = stubOpener(t, &got)
 	manager := NewManager(&ManagerOptions{
 		Registry: registered, Queue: nil, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
 		DB: db, Settings: settings.New(db, settings.Builtin()),
-		Connector: NewConnector(map[string]Opener{KindSubsonic: opener}),
-		Kinds:     map[string]Kind{KindSubsonic: kind},
+		Kinds: map[string]Kind{KindSubsonic: kind},
 	})
 
 	return manager, creds, registered
@@ -224,8 +247,7 @@ func TestManagerAddClosed(t *testing.T) {
 	db := openStore(t)
 	manager := NewManager(&ManagerOptions{
 		Registry: recorder{}, Queue: nil, Creds: secrets.NewHolder(nil, nil, nil), HTTP: http.DefaultClient,
-		DB: db, Settings: settings.New(db, settings.Builtin()), Connector: NewConnector(nil),
-		Kinds: map[string]Kind{KindSubsonic: kind},
+		DB: db, Settings: settings.New(db, settings.Builtin()), Kinds: map[string]Kind{KindSubsonic: kind},
 	})
 
 	_, err := manager.Begin(t.Context(), KindSubsonic, signin.FieldPassword, passwordIn("nick"))
