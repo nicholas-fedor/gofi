@@ -61,6 +61,10 @@ func TestThemeCommands(t *testing.T) {
 
 	ghostty := strings.Join(lines, "\n") + "\n"
 
+	// The themes directory outlives the test, so a run starts with no theme imported.
+	themesDir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "gofi", "themes")
+	require.NoError(t, os.RemoveAll(themesDir))
+
 	path := filepath.Join(t.TempDir(), "rose-pine-moon")
 	require.NoError(t, os.WriteFile(path, []byte(ghostty), 0o600))
 
@@ -71,7 +75,6 @@ func TestThemeCommands(t *testing.T) {
 	_, err = gofi(t, "theme", "import", path, "--keep-original")
 	require.NoError(t, err)
 
-	themesDir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "gofi", "themes")
 	kept, err := theme.LoadDir(themesDir, nil)
 	require.NoError(t, err)
 	require.Len(t, kept, 2)
