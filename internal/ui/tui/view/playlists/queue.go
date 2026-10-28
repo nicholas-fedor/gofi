@@ -6,7 +6,6 @@ package playlists
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -41,7 +40,7 @@ func (s *State) LoadFrom(src *Source, ref string, act Act) tea.Cmd {
 	key, own, warm := src.Key, s.own(src), src.Warm
 
 	return s.deps.Load(key, gen, func(ctx context.Context) ([]playback.Item, error) {
-		return itemsOf(ctx, lister, warm, own, media.Origin{Source: key, Ref: ref})
+		return library.PlaylistItems(ctx, lister, warm, own, media.Origin{Source: key, Ref: ref})
 	}, act)
 }
 
@@ -103,49 +102,6 @@ func addAll(ctx context.Context, ctrl Controls, items []playback.Item) error {
 	return nil
 }
 
-// itemsOf loads the queue items that play a playlist: the entries of one of gofi's own playlists
-// that can play, as [playlists.Library.Items] gives them, or another source's tracks as queueOf
-// queues them, without the ones the source found cannot play.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - lister: the playlist's source.
-//   - warm: knows which of the source's tracks cannot play, or is nil.
-//   - own: gofi's own playlists when the playlist is one of them, or nil.
-//   - from: the playlist, as its source's key and its Ref.
-//
-// Returns:
-//   - []playback.Item: the items, in playlist order.
-//   - error: the failure to load them.
-func itemsOf(
-	ctx context.Context, lister source.PlaylistBrowser, warm source.Warmer, own Library, from media.Origin,
-) ([]playback.Item, error) {
-	if own != nil && !library.BuiltIn(from.Ref) {
-		id, err := library.ParseRef(from.Ref)
-		if err != nil {
-			return nil, fmt.Errorf("load playlist: %w", err)
-		}
-
-		items, _, err := own.Items(ctx, id)
-		if err != nil {
-			return nil, fmt.Errorf("load playlist: %w", err)
-		}
-
-		return items, nil
-	}
-
-	tracks, err := lister.PlaylistTracks(ctx, from.Ref)
-	if err != nil {
-		return nil, fmt.Errorf("load playlist: %w", err)
-	}
-
-	if warm != nil {
-		tracks = slices.DeleteFunc(tracks, func(track media.Track) bool { return warm.Unavailable(track.Ref) })
-	}
-
-	return queueOf(tracks, from), nil
-}
-
 // originOf returns the origin of the items a playlist's row queues.
 //
 // Parameters:
@@ -155,43 +111,4 @@ func itemsOf(
 //   - media.Origin: the key of the playlist's source and its Ref.
 func originOf(playlist *media.Album) media.Origin {
 	return media.Origin{Source: playlist.Source, Ref: playlist.Ref}
-}
-
-// playsFrom reports whether the current item plays from a playlist: it names the playlist as
-// where it was queued from, as queueOf and gofi's own playlists queue it.
-//
-// Parameters:
-//   - item: the current item, or the zero item.
-//   - playlist: the playlist's row.
-//
-// Returns:
-//   - bool: whether the item plays from the playlist.
-func playsFrom(item *playback.Item, playlist *media.Album) bool {
-	return item.From.Ref != "" && item.From == originOf(playlist)
-}
-
-// queueOf returns the queue items that play a playlist's tracks or videos, in playlist order.
-// Each item keeps its own album, and names the playlist as where it is queued from, so the view
-// and the playlist's detail mark the playlist and the entry the current item plays from. gofi's
-// own playlists queue their entries as [playlists.Library.Entries] gives them, each under its own
-// source and naming the playlist already.
-//
-// Parameters:
-//   - tracks: the playlist's tracks.
-//   - from: the playlist, as its source's key and its Ref.
-//
-// Returns:
-//   - []playback.Item: one item per track.
-func queueOf(tracks []media.Track, from media.Origin) []playback.Item {
-	items := make([]playback.Item, 0, len(tracks))
-
-	for i := range tracks {
-		item := playback.ItemOf(tracks[i])
-
-		item.From = from
-
-		items = append(items, item)
-	}
-
-	return items
 }

@@ -93,7 +93,7 @@ func playlistRow(playlist *media.Album, playing *playback.Item) table.Row {
 			playlist.Title, playlist.Artist, videosText(playlist.Tracks), format.Length(playlist.Duration),
 		},
 		Note:     nil,
-		Playing:  playsFrom(playing, playlist),
+		Playing:  playing.IsFrom(originOf(playlist)),
 		Pending:  false,
 		Favorite: false,
 	}
@@ -112,7 +112,7 @@ func cardRow(playlist *media.Album, playing *playback.Item) table.Row {
 	return table.Row{
 		Cells:    []string{playlist.Title, playlist.Artist, caption.PlaylistCount(playlist.Source, playlist.Tracks)},
 		Note:     nil,
-		Playing:  playsFrom(playing, playlist),
+		Playing:  playing.IsFrom(originOf(playlist)),
 		Pending:  false,
 		Favorite: false,
 	}

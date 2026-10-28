@@ -4,8 +4,6 @@
 package settings
 
 import (
-	"slices"
-
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
@@ -50,26 +48,13 @@ func (s *State) Folders() []string {
 //   - string: the account, or "" while it is not known.
 //   - int: how many plays wait for the service.
 func (s *State) Link(service string) (bool, string, int) {
-	linked, user, queued := false, "", 0
-
 	var reports []scrobble.ServiceReport
 
 	if s.deps.Scrobble != nil {
 		reports = s.deps.Scrobble.Report().Services
-
-		at := slices.IndexFunc(reports, func(each scrobble.ServiceReport) bool { return each.Service == service })
-		if at >= 0 {
-			linked, queued = reports[at].Linked, reports[at].Queued
-		}
 	}
 
-	if at := slices.IndexFunc(s.links, func(each scrobble.Status) bool { return each.Service == service }); at >= 0 {
-		linked, user = s.links[at].Linked, s.links[at].User
+	status := scrobble.StatusOf(service, s.links, reports)
 
-		if len(reports) == 0 {
-			queued = s.links[at].Queued
-		}
-	}
-
-	return linked, user, queued
+	return status.Linked, status.User, status.Queued
 }

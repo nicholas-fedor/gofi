@@ -5,36 +5,11 @@ package radio
 
 import (
 	"maps"
-	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/player"
 )
-
-// FailedStations returns the stations a playback snapshot's error names as failing to open or
-// play.
-//
-// Parameters:
-//   - st: the snapshot.
-//
-// Returns:
-//   - []string: the stations' stream addresses, in the error's order.
-//   - bool: whether the error names an entry, and every entry it names is a station still in the
-//     queue.
-func FailedStations(st *playback.State) ([]string, bool) {
-	ids := playback.Failed(st.Err)
-	streams := make([]string, 0, len(ids))
-
-	for _, id := range ids {
-		at := slices.IndexFunc(st.Queue, func(entry playback.Entry) bool { return entry.ID == id })
-		if at >= 0 && st.Queue[at].Item.Source == source.RadioKey {
-			streams = append(streams, st.Queue[at].Item.Ref)
-		}
-	}
-
-	return streams, len(ids) > 0 && len(streams) == len(ids)
-}
 
 // FailedStreams returns the stream addresses of the stations that would not play since gofi
 // started and have not played since, which Browse marks.
@@ -56,7 +31,7 @@ func (s *State) noteFailures(st *playback.State) {
 		delete(s.failed, item.Ref)
 	}
 
-	streams, _ := FailedStations(st)
+	streams, _ := stations.Failed(st)
 
 	for _, stream := range streams {
 		s.failed[stream] = true

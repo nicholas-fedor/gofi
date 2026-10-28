@@ -90,23 +90,10 @@ func albumRow(album *media.Album, playing *playback.Item, now time.Time) table.R
 			tracksText(album.Tracks), album.Genre, format.AddedAgo(album.Added, now),
 		},
 		Note:     nil,
-		Playing:  isPlaying(playing, album),
+		Playing:  playing.IsOfAlbum(album),
 		Pending:  false,
 		Favorite: false,
 	}
-}
-
-// isPlaying reports whether the current item comes from album. An album held by two sources is
-// marked only in the list of the source the item plays from.
-//
-// Parameters:
-//   - item: the current item, or the zero item.
-//   - album: the album of a table row.
-//
-// Returns:
-//   - bool: whether the item plays from album's source and belongs to it.
-func isPlaying(item *playback.Item, album *media.Album) bool {
-	return item.Source == album.Source && item.Album == album.Title && item.Artist == album.Artist
 }
 
 // loadingRow returns the row shown while the first page of albums or playlists loads.

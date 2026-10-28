@@ -201,7 +201,7 @@ func trackRow(track *media.Track, playing *playback.Item) table.Row {
 	return table.Row{
 		Cells:    []string{track.Title, track.Artist, track.Album, format.Length(track.Duration)},
 		Note:     nil,
-		Playing:  playing.Source == track.Source && playing.Ref == track.Ref,
+		Playing:  playing.IsTrack(track),
 		Pending:  false,
 		Favorite: false,
 	}

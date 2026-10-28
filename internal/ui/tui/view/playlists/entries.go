@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // loadEntries returns the command that loads every entry of one of gofi's own playlists for its
@@ -97,38 +96,4 @@ func originName(found availability.Availability, source string, name func(key st
 	default:
 		return ""
 	}
-}
-
-// ownQueue returns the queue items that play a gofi playlist's entries from one of them: the
-// entries that can still play, in playlist order, and where the one at entry, or the first after
-// it that can play, sits among them.
-//
-// Parameters:
-//   - entries: the playlist's entries.
-//   - entry: the entry to play from.
-//
-// Returns:
-//   - []playback.Item: the items that can play.
-//   - int: the index of the item to play first, len(items) when no entry from entry on can play.
-func ownQueue(entries []playlists.Entry, entry int) ([]playback.Item, int) {
-	items := make([]playback.Item, 0, len(entries))
-	start := -1
-
-	for i := range entries {
-		if entries[i].Availability != availability.Available {
-			continue
-		}
-
-		if i >= entry && start < 0 {
-			start = len(items)
-		}
-
-		items = append(items, entries[i].Item)
-	}
-
-	if start < 0 {
-		start = len(items)
-	}
-
-	return items, start
 }

@@ -4,6 +4,7 @@
 package radiobrowse
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -59,7 +60,8 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *State, offset int, sh
 		}
 
 		mark := radio.RowMarks{
-			Playing: plays(shown.playing, &found), Failed: false, Favorite: favorite(&found, shown.streams),
+			Playing: stations.PlaysStream(shown.playing, found.StreamURL()), Failed: false,
+			Favorite: favorite(&found, shown.streams),
 		}
 
 		mark.Failed = !mark.Playing && shown.failed[found.StreamURL()]
@@ -143,7 +145,8 @@ func offline(pal *style.Palette) []style.Segment {
 //   - radio.RowStyles: the row's styles.
 func plainStyles(found *directory.Station, playing *playback.Item, pal *style.Palette) radio.RowStyles {
 	plain := table.PlainStyles(&table.Row{
-		Cells: nil, Note: nil, Playing: plays(playing, found), Pending: false, Favorite: false,
+		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, found.StreamURL()), Pending: false,
+		Favorite: false,
 	}, pal)
 
 	return radio.RowStyles{
@@ -151,18 +154,6 @@ func plainStyles(found *directory.Station, playing *playback.Item, pal *style.Pa
 		Decoder: plain.Other, Marker: plain.Marker, Favorite: plain.Favorite,
 		Failed: pal.Style(theme.Error, theme.Background, false),
 	}
-}
-
-// plays reports whether the current item plays a station Browse found.
-//
-// Parameters:
-//   - playing: the current station's item, or the zero item.
-//   - found: the station.
-//
-// Returns:
-//   - bool: whether the item streams the station's stream URL.
-func plays(playing *playback.Item, found *directory.Station) bool {
-	return playing.Ref != "" && playing.Ref == found.StreamURL()
 }
 
 // favorite reports whether a station Browse found is a favorite: one of the favorite stations

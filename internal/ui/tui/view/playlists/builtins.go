@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -15,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -97,7 +97,7 @@ func builtinRow(detail *detail, at int, number string, raw *playback.Item) table
 		row.Cells[len(row.Cells)-1] = format.PlayedAgo(play.Started, detail.now())
 		row.Pending = at < len(detail.plays.Found) && detail.plays.Found[at] != availability.Available
 		row.Playing = at == 0 && raw.Source == play.Source &&
-			(raw.Ref == play.Ref || (play.Source == source.RadioKey && raw.Title == play.Title))
+			(raw.Ref == play.Ref || stations.PlaysNamed(raw, play.Title))
 	default:
 		// The row's list has not loaded with it.
 	}

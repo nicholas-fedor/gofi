@@ -26,14 +26,14 @@ func TestAvailabilityOf(t *testing.T) {
 	assert.True(t, isGone(soundCloudAvailability, &preview))
 }
 
-// TestAvailableQueue covers the queue items of a list without its tracks known to be unavailable,
+// TestTrackQueueFrom covers the queue items of a list without its tracks known to be unavailable,
 // which start at the track under the cursor or the first after it that can play, or past the end
 // when none can.
-func TestAvailableQueue(t *testing.T) {
+func TestTrackQueueFrom(t *testing.T) {
 	t.Parallel()
 
-	tracks := soundCloudDetail(t).list.Tracks
-	items := queueOf(tracks, media.Origin{Source: designtest.SoundCloudKey, Ref: "likes"})
+	detail := soundCloudDetail(t)
+	items := detail.trackQueue()
 
 	// tests lists the cursors with the start each gives.
 	tests := []struct {
@@ -50,14 +50,17 @@ func TestAvailableQueue(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			kept, start := availableQueue(items, tracks, tt.cursor, soundCloudAvailability)
+			kept, start := soundCloudDetail(t).queueFrom(tt.cursor)
 
 			assert.Equal(t, []playback.Item{items[2]}, kept)
 			assert.Equal(t, tt.start, start)
 		})
 	}
 
-	kept, start := availableQueue(items, tracks, 1, nil)
+	unchecked := soundCloudDetail(t)
+	unchecked.gone = nil
+
+	kept, start := unchecked.queueFrom(1)
 	assert.Equal(t, items, kept, "without a check every track plays")
 	assert.Equal(t, 1, start)
 }

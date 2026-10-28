@@ -70,11 +70,11 @@ func TestBuiltinQueue(t *testing.T) {
 		assert.False(t, ok, "row %d plays no track", at)
 	}
 
-	items, start := favs.builtinStart(3)
+	items, start := favs.queueFrom(3)
 	require.NotEmpty(t, items)
 	assert.Equal(t, "Hyperballad", items[start].Title, "the first track after the station that can play")
 
-	items, start = favs.builtinStart(len(favs.list.Tracks))
+	items, start = favs.queueFrom(len(favs.list.Tracks))
 	assert.Len(t, items, start, "no track plays from past the end")
 
 	recent := builtinRig(t, 1).s.detail

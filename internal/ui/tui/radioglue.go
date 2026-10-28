@@ -182,7 +182,7 @@ func favoriteStations(ctx context.Context, favs *favorites.Library, listed []sta
 // Returns:
 //   - tea.Cmd: the toast's timer, or nil.
 func (m *Model) playToast(st *playback.State) tea.Cmd {
-	if _, alone := radio.FailedStations(st); alone {
+	if _, alone := stations.Failed(st); alone {
 		return m.view.toasts.FailBrief(st.Err, toast.PlayTitle)
 	}
 

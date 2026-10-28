@@ -109,7 +109,7 @@ func TestDetailText(t *testing.T) {
 
 	s := likedRig(t).s.detail
 	from := media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
-	playing := queueOf(s.list.Tracks, from)[designtest.PlayingVideo]
+	playing := playback.ListQueue(s.list.Tracks, from)[designtest.PlayingVideo]
 
 	row := detailRow(s, designtest.PlayingVideo, "6", &playing)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.Cells)

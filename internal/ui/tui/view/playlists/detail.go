@@ -214,20 +214,7 @@ func (s *detail) play() tea.Cmd {
 		return nil
 	}
 
-	var (
-		items []playback.Item
-		start int
-	)
-
-	switch {
-	case s.entries != nil:
-		items, start = ownQueue(s.entries, s.list.Pos.Cursor)
-	case s.builtin() != "":
-		items, start = s.builtinStart(s.list.Pos.Cursor)
-	default:
-		items, start = availableQueue(s.trackQueue(), s.list.Tracks, s.list.Pos.Cursor, s.gone)
-	}
-
+	items, start := s.queueFrom(s.list.Pos.Cursor)
 	if start >= len(items) {
 		return nil
 	}
@@ -245,27 +232,44 @@ func (s *detail) play() tea.Cmd {
 }
 
 // queue returns the queue items that play the detail's tracks: a playlist's that its source does
-// not know to be unavailable, as queueOf makes them, the entries of one of gofi's own playlists
+// not know to be unavailable, as [playback.ListQueue] makes them, the entries of one of gofi's own playlists
 // that can still play, as they are, or the tracks of Favorites or Recently played that can.
 //
 // Returns:
 //   - []playback.Item: the items, in order.
 func (s *detail) queue() []playback.Item {
-	if s.builtin() != "" {
-		items, _ := s.builtinStart(0)
-
-		return items
-	}
-
-	if s.entries != nil {
-		items, _ := ownQueue(s.entries, 0)
-
-		return items
-	}
-
-	items, _ := availableQueue(s.trackQueue(), s.list.Tracks, 0, s.gone)
+	items, _ := s.queueFrom(0)
 
 	return items
+}
+
+// queueFrom returns the queue that plays the detail's rows from one of them, as
+// [playback.QueueFrom] makes it: the entries of one of gofi's own playlists that can still play,
+// as they are, the tracks of Favorites or Recently played that can, or a playlist's tracks that
+// its source does not know to be unavailable, as [playback.ListQueue] makes them.
+//
+// Parameters:
+//   - from: the row to play from.
+//
+// Returns:
+//   - []playback.Item: the items that can play.
+//   - int: the index of the item to play first, len of the items when no row from from on can
+//     play.
+func (s *detail) queueFrom(from int) ([]playback.Item, int) {
+	switch {
+	case s.builtin() != "":
+		return playback.QueueFrom(len(s.list.Tracks), s.builtinItem, from)
+	case s.entries != nil:
+		return playback.QueueFrom(len(s.entries), func(at int) (playback.Item, bool) {
+			return s.entries[at].Item, s.entries[at].Availability == availability.Available
+		}, from)
+	default:
+		items := s.trackQueue()
+
+		return playback.QueueFrom(len(items), func(at int) (playback.Item, bool) {
+			return items[at], at >= len(s.list.Tracks) || !isGone(s.gone, &s.list.Tracks[at])
+		}, from)
+	}
 }
 
 // start readies the detail for tracks asked for in a generation: it drops the tracks, entries,
@@ -280,14 +284,15 @@ func (s *detail) start(gen uint64) {
 	s.entries, s.favorites, s.plays = nil, nil, library.Plays{Plays: nil, Found: nil}
 }
 
-// trackQueue returns one queue item per track of the detail, in order: a playlist's, as queueOf
-// makes them, or an entry's of one of gofi's own playlists, as it is, whether it can play or not.
+// trackQueue returns one queue item per track of the detail, in order: a playlist's, as
+// [playback.ListQueue] makes them, or an entry's of one of gofi's own playlists, as it is, whether
+// it can play or not.
 //
 // Returns:
 //   - []playback.Item: one item per track.
 func (s *detail) trackQueue() []playback.Item {
 	if s.entries == nil {
-		return queueOf(s.list.Tracks, originOf(&s.album))
+		return playback.ListQueue(s.list.Tracks, originOf(&s.album))
 	}
 
 	items := make([]playback.Item, 0, len(s.entries))

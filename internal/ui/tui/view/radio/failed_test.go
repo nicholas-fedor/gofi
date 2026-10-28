@@ -43,45 +43,6 @@ func failedPlayback(st *playback.State, name, stream string) playback.State {
 	return failed
 }
 
-// TestFailedStations covers reading the stations out of a snapshot's error: a station alone, a
-// track beside it, an entry no longer queued, and no error.
-func TestFailedStations(t *testing.T) {
-	t.Parallel()
-
-	st := designtest.RadioPlayback()
-	station := failedPlayback(&st, "Talk Radio Europe", "https://example.com/tre")
-
-	track := station
-	track.Queue = append(slices.Clone(station.Queue), playback.Entry{
-		Item: playback.Item{Source: "local", Ref: "a.flac", Title: "Angel"}, ID: failedEntry + 1,
-	})
-	track.Err = errors.Join(station.Err, &playback.PlayError{
-		Err: errUnreachable, Op: "open", Title: "Angel", ID: failedEntry + 1,
-	})
-
-	gone := station
-	gone.Queue = st.Queue
-
-	for name, tc := range map[string]struct {
-		st    *playback.State
-		want  []string
-		alone bool
-	}{
-		"station":  {st: &station, want: []string{"https://example.com/tre"}, alone: true},
-		"tracks":   {st: &track, want: []string{"https://example.com/tre"}, alone: false},
-		"unqueued": {st: &gone, want: []string{}, alone: false},
-		"none":     {st: &st, want: []string{}, alone: false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			streams, alone := FailedStations(tc.st)
-			assert.Equal(t, tc.want, streams)
-			assert.Equal(t, tc.alone, alone)
-		})
-	}
-}
-
 // TestRadioNoteFailures covers the stations the view marks: a station that fails stays marked
 // while it opens again and while it redials, and is unmarked once it is heard. The marks it hands
 // out are its own copy.

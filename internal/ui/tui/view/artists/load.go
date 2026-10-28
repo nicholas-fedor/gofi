@@ -11,9 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -121,47 +119,6 @@ func (s *State) pickArtist() tea.Cmd {
 	s.albums.Reset(pickKey(s.artists.Key(), s.artist.seq), gen, pager)
 
 	return s.loadAlbums()
-}
-
-// allItems loads every track of an artist as queue items: each of the artist's albums in
-// an order, and each album's tracks in disc and track order.
-//
-// Parameters:
-//   - ctx: bounds the requests.
-//   - browser: the browser of the artist's source.
-//   - artist: the Ref of the artist.
-//   - order: the order of the albums, such as the one the Albums column lists them in.
-//
-// Returns:
-//   - []playback.Item: the artist's tracks.
-//   - error: the failure to list the albums or their tracks.
-func allItems(
-	ctx context.Context, browser source.Browser, artist string, order media.AlbumSort,
-) ([]playback.Item, error) {
-	var items []playback.Item
-
-	for offset := 0; ; offset += paging.DefaultPageSize {
-		query := media.AlbumQuery{Artist: artist, Offset: offset, Limit: paging.DefaultPageSize, Sort: order}
-
-		page, err := browser.Albums(ctx, query)
-		if err != nil {
-			return nil, fmt.Errorf("load albums: %w", err)
-		}
-
-		for i := range page.Items {
-			tracks, err := source.AlbumItems(ctx, browser, page.Items[i].Ref)
-			if err != nil {
-				return nil, err //nolint:wrapcheck // AlbumItems says which album failed to load.
-			}
-
-			items = append(items, tracks...)
-		}
-
-		end := offset + len(page.Items)
-		if len(page.Items) < paging.DefaultPageSize || (page.Total >= 0 && end >= page.Total) {
-			return items, nil
-		}
-	}
 }
 
 // albumPager returns what asks a source for a page of an artist's albums, in an order.

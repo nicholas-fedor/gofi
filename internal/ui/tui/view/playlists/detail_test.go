@@ -158,7 +158,7 @@ func TestDetailKeys(t *testing.T) {
 
 	r := likedRig(t)
 	detail := r.s.detail
-	items := queueOf(detail.list.Tracks, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	items := playback.ListQueue(detail.list.Tracks, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
@@ -219,7 +219,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 
 	r := builtinRig(t, designtest.OwnCursor)
 	entries := designtest.LateNightEntries()
-	playable, _ := ownQueue(entries, 0)
+	playable, _ := (&detail{entries: entries}).queueFrom(0)
 	require.Len(t, playable, designtest.LateNightTracks-2, "both Glory Box entries come from the removed server")
 
 	mock.InOrder(
@@ -240,7 +240,9 @@ func TestOwnPlaylistPlay(t *testing.T) {
 	assert.Nil(t, detail.addTrack()())
 	assert.Nil(t, detail.addAlbum()())
 
-	items, start := ownQueue(nil, 0)
+	detail.entries = []playlists.Entry{}
+
+	items, start := detail.queueFrom(0)
 	assert.Empty(t, items)
 	assert.Equal(t, 0, start, "an empty playlist plays nothing")
 }
@@ -253,7 +255,7 @@ func TestFavoritesPlay(t *testing.T) {
 
 	r := builtinRig(t, 0)
 	detail := r.s.detail
-	queued, _ := detail.builtinStart(0)
+	queued, _ := detail.queueFrom(0)
 	first, ok := detail.builtinItem(0)
 	require.True(t, ok)
 

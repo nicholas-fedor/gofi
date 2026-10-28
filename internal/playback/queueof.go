@@ -49,3 +49,28 @@ func QueueOf(tracks []media.Track) []Item {
 
 	return items
 }
+
+// ListQueue returns the queue items that play a list's tracks, such as a playlist's, in list
+// order. Each item keeps its own album and names the list as where it was queued from, so the
+// list's views mark the list and the entry the current item plays from. A list's tracks come from
+// many albums, so no item counts the tracks of its disc.
+//
+// Parameters:
+//   - tracks: the list's tracks.
+//   - from: the list, as its source's key and its ref.
+//
+// Returns:
+//   - []Item: one item per track.
+func ListQueue(tracks []media.Track, from media.Origin) []Item {
+	items := make([]Item, 0, len(tracks))
+
+	for i := range tracks {
+		item := ItemOf(tracks[i])
+
+		item.From = from
+
+		items = append(items, item)
+	}
+
+	return items
+}

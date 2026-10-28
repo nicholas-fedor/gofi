@@ -28,7 +28,7 @@ func TrackRow(number string, track *media.Track, playing *playback.Item) table.R
 	return table.Row{
 		Cells:    []string{number, track.Title, format.Length(track.Duration)},
 		Note:     nil,
-		Playing:  plays(playing, track),
+		Playing:  playing.IsTrack(track),
 		Pending:  false,
 		Favorite: false,
 	}
@@ -200,17 +200,4 @@ func cursorStyles(pal *style.Palette) table.Styles {
 	return table.Styles{
 		Primary: pal.Cursor, Secondary: pal.CursorBold, Other: pal.Cursor, Marker: pal.Cursor, Favorite: pal.Cursor,
 	}
-}
-
-// plays reports whether the current item is the track. A track two sources hold is marked only in
-// the detail of the source the item plays from.
-//
-// Parameters:
-//   - item: the current item, or the zero item.
-//   - track: the track of a table row.
-//
-// Returns:
-//   - bool: whether the item comes from the track's source and has its Ref.
-func plays(item *playback.Item, track *media.Track) bool {
-	return item.Ref != "" && item.Source == track.Source && item.Ref == track.Ref
 }

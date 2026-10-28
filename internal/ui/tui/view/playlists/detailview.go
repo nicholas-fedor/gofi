@@ -194,7 +194,7 @@ func detailRow(detail *detail, at int, number string, playing *playback.Item) ta
 	track := &detail.list.Tracks[at]
 	row := albumdetail.TrackRow(number, track, playing)
 
-	if !playsFrom(playing, &detail.album) {
+	if !playing.IsFrom(originOf(&detail.album)) {
 		row.Playing = false
 	}
 

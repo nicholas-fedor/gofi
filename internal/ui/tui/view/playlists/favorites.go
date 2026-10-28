@@ -5,8 +5,8 @@ package playlists
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -65,9 +65,11 @@ func favoriteOrigins(favs []favorites.Favorite, name func(key string) string) []
 func favoritePlays(fav *favorites.Favorite, raw *playback.Item) bool {
 	switch fav.Kind {
 	case favorites.KindTrack:
-		return raw.Ref != "" && raw.Source == fav.Source && raw.Ref == fav.Ref
+		track := fav.AsTrack()
+
+		return raw.IsTrack(&track)
 	case favorites.KindStation:
-		return raw.Source == source.RadioKey && raw.Title == fav.Title
+		return stations.PlaysNamed(raw, fav.Title)
 	case favorites.AnyKind, favorites.KindAlbum, favorites.KindArtist:
 		return false
 	default:

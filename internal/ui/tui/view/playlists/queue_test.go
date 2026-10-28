@@ -49,7 +49,7 @@ func TestAddFromList(t *testing.T) {
 	lister := youtubeLister()
 	r := newRig(t, nil, youtubeSource(lister))
 	row := designtest.YouTubePlaylistRows()[1]
-	items := queueOf(lister.Tracks, media.Origin{Source: row.Source, Ref: row.Ref})
+	items := playback.ListQueue(lister.Tracks, media.Origin{Source: row.Source, Ref: row.Ref})
 
 	r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
@@ -102,39 +102,7 @@ func TestLoadFrom(t *testing.T) {
 	lister.Tracks = designtest.LikedTracks()[:2]
 	settle(t, r.s, r.s.LoadFrom(&src, library.FavoritesRef, act))
 	assert.Equal(t, []string{library.FavoritesRef}, lister.Asked)
-	assert.Equal(t, queueOf(lister.Tracks, media.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}), acted)
-}
-
-// TestItemsOf covers the failures to load a playlist's items, a Ref that names no playlist of
-// gofi's own, a library that fails and a source that fails, and a source's tracks found
-// unavailable, which are left out.
-func TestItemsOf(t *testing.T) {
-	t.Parallel()
-
-	lister, lib := youtubeLister(), ownLibrary()
-	own := media.Origin{Source: source.PlaylistsKey, Ref: library.Ref(designtest.LateNightID)}
-
-	_, err := itemsOf(t.Context(), lister, nil, lib, media.Origin{Source: source.PlaylistsKey, Ref: "nope"})
-	require.Error(t, err, "the Ref names no playlist")
-
-	lib.Err = errRefused
-	_, err = itemsOf(t.Context(), lister, nil, lib, own)
-	require.ErrorIs(t, err, errRefused)
-
-	lister.Err = errRefused
-	_, err = itemsOf(t.Context(), lister, nil, nil, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
-	require.ErrorIs(t, err, errRefused)
-
-	lister.Err = nil
-	tracks := designtest.LikedTracks()[:3]
-	lister.Tracks = tracks
-	warm := warmer{gone: map[string]bool{tracks[1].Ref: true}}
-	from := media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef}
-
-	items, err := itemsOf(t.Context(), lister, warm, nil, from)
-	require.NoError(t, err)
-	require.Len(t, items, 2, "the video found unavailable is left out")
-	assert.Equal(t, []string{tracks[0].Ref, tracks[2].Ref}, []string{items[0].Ref, items[1].Ref})
+	assert.Equal(t, playback.ListQueue(lister.Tracks, media.Origin{Source: source.PlaylistsKey, Ref: library.FavoritesRef}), acted)
 }
 
 // TestOwn covers gofi's own playlists found for their source alone, and none while gofi keeps
@@ -156,7 +124,7 @@ func TestAddAll(t *testing.T) {
 	t.Parallel()
 
 	r := newRig(t, nil)
-	items := queueOf(designtest.LikedTracks()[:1], media.Origin{Source: designtest.YouTubeKey, Ref: "PL1"})
+	items := playback.ListQueue(designtest.LikedTracks()[:1], media.Origin{Source: designtest.YouTubeKey, Ref: "PL1"})
 
 	r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once()
 	r.ctrl.EXPECT().Add(mock.Anything, []playback.Item(nil)).Return(errRefused).Once()
@@ -165,9 +133,9 @@ func TestAddAll(t *testing.T) {
 	require.ErrorIs(t, addAll(t.Context(), r.ctrl, nil), errRefused)
 }
 
-// TestQueueOf covers the queue items of a playlist's videos, which keep their own albums and name
-// the playlist as where they were queued from, and the playing marker those items give it.
-func TestQueueOf(t *testing.T) {
+// TestPlaylistOrigin covers a playlist's videos queued as list items naming the playlist, and
+// the playing marker those items give it.
+func TestPlaylistOrigin(t *testing.T) {
 	t.Parallel()
 
 	row := AlbumOf(&media.Playlist{
@@ -176,17 +144,17 @@ func TestQueueOf(t *testing.T) {
 	})
 
 	videos := designtest.LikedTracks()[:2]
-	items := queueOf(videos, originOf(&row))
+	items := playback.ListQueue(videos, originOf(&row))
 	require.Len(t, items, 2)
 	assert.Equal(t, videos[1].Ref, items[1].Ref)
 	assert.Equal(t, media.Origin{Source: designtest.YouTubeKey, Ref: "PL1"}, items[1].From)
 	assert.Equal(t, videos[1].AlbumRef, items[1].AlbumRef)
-	assert.True(t, playsFrom(&items[0], &row))
+	assert.True(t, items[0].IsFrom(originOf(&row)))
 
 	other := items[0]
 	other.From.Source = "youtube:6"
-	assert.False(t, playsFrom(&other, &row), "another account's playlist is not the one playing")
-	assert.False(t, playsFrom(&playback.Item{}, &media.Album{}), "nothing plays from no playlist")
+	assert.False(t, other.IsFrom(originOf(&row)), "another account's playlist is not the one playing")
+	assert.False(t, (&playback.Item{}).IsFrom(originOf(&media.Album{})), "nothing plays from no playlist")
 	assert.Equal(t, playlists.Origin(3), originOf(&media.Album{Source: source.PlaylistsKey, Ref: library.Ref(3)}))
 }
 

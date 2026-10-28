@@ -7,8 +7,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
+
+// albumPage is how many of an artist's albums [ArtistItems] asks for at once.
+const albumPage = 100
 
 // AlbumItems loads an album's tracks as queue items, each knowing where it sits on the album, as
 // [playback.QueueOf] makes them.
@@ -28,4 +32,45 @@ func AlbumItems(ctx context.Context, browser Browser, album string) ([]playback.
 	}
 
 	return playback.QueueOf(tracks), nil
+}
+
+// ArtistItems loads every track of an artist as queue items: each of the artist's albums in an
+// order, a page of 100 albums at a time, and each album's tracks as [AlbumItems] loads them.
+//
+// Parameters:
+//   - ctx: bounds the requests.
+//   - browser: the browser of the artist's source.
+//   - artist: the Ref of the artist.
+//   - order: the order of the albums, such as the one the Albums column lists them in.
+//
+// Returns:
+//   - []playback.Item: the artist's tracks.
+//   - error: the failure to list the albums or their tracks.
+func ArtistItems(
+	ctx context.Context, browser Browser, artist string, order media.AlbumSort,
+) ([]playback.Item, error) {
+	var items []playback.Item
+
+	for offset := 0; ; offset += albumPage {
+		query := media.AlbumQuery{Artist: artist, Offset: offset, Limit: albumPage, Sort: order}
+
+		page, err := browser.Albums(ctx, query)
+		if err != nil {
+			return nil, fmt.Errorf("load albums: %w", err)
+		}
+
+		for i := range page.Items {
+			tracks, err := AlbumItems(ctx, browser, page.Items[i].Ref)
+			if err != nil {
+				return nil, err
+			}
+
+			items = append(items, tracks...)
+		}
+
+		end := offset + len(page.Items)
+		if len(page.Items) < albumPage || (page.Total >= 0 && end >= page.Total) {
+			return items, nil
+		}
+	}
 }

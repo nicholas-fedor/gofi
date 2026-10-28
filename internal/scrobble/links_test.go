@@ -113,3 +113,21 @@ func TestLinkFailures(t *testing.T) {
 func keys(items map[string]secrets.Secret) []string {
 	return slices.Sorted(maps.Keys(items))
 }
+
+// TestStatusOf covers how a service stands: linked with its account from the links, its queue
+// from the report, the links' queue before the first report, the report alone before the links
+// are read, and a service neither knows.
+func TestStatusOf(t *testing.T) {
+	t.Parallel()
+
+	links := []Status{{Service: ListenBrainz, User: "nick", Queued: 9, Linked: true}}
+	reports := []ServiceReport{{Service: ListenBrainz, Queued: 3, Linked: true}, {Service: Lastfm, Queued: 2}}
+
+	assert.Equal(t, Status{Service: ListenBrainz, User: "nick", Queued: 3, Linked: true},
+		StatusOf(ListenBrainz, links, reports))
+	assert.Equal(t, Status{Service: ListenBrainz, User: "nick", Queued: 9, Linked: true},
+		StatusOf(ListenBrainz, links, nil), "the links count the plays before the first report")
+	assert.Equal(t, Status{Service: Lastfm, User: "", Queued: 2, Linked: false},
+		StatusOf(Lastfm, nil, reports), "the report alone before the links are read")
+	assert.Equal(t, Status{Service: Servers, User: "", Queued: 0, Linked: false}, StatusOf(Servers, nil, nil))
+}

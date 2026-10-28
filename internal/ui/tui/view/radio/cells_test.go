@@ -114,22 +114,3 @@ func TestRadioDecoderToken(t *testing.T) {
 		assert.Equal(t, tt.want, decoderToken(tt.decoder))
 	}
 }
-
-// TestRadioPlays covers a station being marked only by the item that streams its URL, and the
-// zero item marking none.
-func TestRadioPlays(t *testing.T) {
-	t.Parallel()
-
-	listed := boardStations()
-	playing := playback.Item{
-		Source: source.RadioKey, Ref: designtest.RadioStream, Title: "", Artist: "", Album: "", Year: 0, Duration: 0,
-	}
-
-	assert.True(t, plays(&playing, &listed[0]))
-	assert.False(t, plays(&playing, &listed[1]))
-
-	unnamed := Station{
-		Name: "", URL: "", Genre: "", Codec: "", Country: "", Kbps: 0, Decoder: ffmpeg.SupportUnknown, Variable: false,
-	}
-	assert.False(t, plays(&playback.Item{}, &unnamed), "nothing playing marks no station")
-}

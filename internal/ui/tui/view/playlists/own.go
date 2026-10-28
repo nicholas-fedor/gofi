@@ -80,40 +80,6 @@ func (s *detail) builtinPlays(at int) bool {
 	}
 }
 
-// builtinStart returns the queue items that play Favorites or Recently played from a row: the
-// tracks that can still play, in order, and where the one at the row, or the first after it that
-// can play, sits among them.
-//
-// Parameters:
-//   - at: the row to play from.
-//
-// Returns:
-//   - []playback.Item: the items.
-//   - int: the index of the item to play first, len(items) when no track from the row on can play.
-func (s *detail) builtinStart(at int) ([]playback.Item, int) {
-	items := make([]playback.Item, 0, len(s.list.Tracks))
-	start := -1
-
-	for i := range s.list.Tracks {
-		item, ok := s.builtinItem(i)
-		if !ok {
-			continue
-		}
-
-		if i >= at && start < 0 {
-			start = len(items)
-		}
-
-		items = append(items, item)
-	}
-
-	if start < 0 {
-		start = len(items)
-	}
-
-	return items, start
-}
-
 // marked reports whether the track at a place shows the favorite's mark, which no row of
 // Favorites or Recently played shows.
 //

@@ -142,3 +142,24 @@ func TestQueueOfPlaces(t *testing.T) {
 		})
 	}
 }
+
+// TestListQueue covers the queue items of a list's tracks: each keeps its own album and ref and
+// names the list as where it was queued from.
+func TestListQueue(t *testing.T) {
+	t.Parallel()
+
+	from := media.Origin{Source: "youtube:5", Ref: "PL1"}
+	tracks := []media.Track{
+		{Source: "youtube:5", Ref: "v1", AlbumRef: "a1", Disc: 2},
+		{Source: "youtube:5", Ref: "v2", AlbumRef: "a2"},
+	}
+
+	items := ListQueue(tracks, from)
+
+	assert.Len(t, items, 2)
+	assert.Equal(t, "v2", items[1].Ref)
+	assert.Equal(t, "a2", items[1].AlbumRef)
+	assert.Equal(t, from, items[1].From)
+	assert.Zero(t, items[0].TrackCount, "no item counts its disc")
+	assert.Empty(t, ListQueue(nil, from))
+}

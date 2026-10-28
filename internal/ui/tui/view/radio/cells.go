@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -204,7 +205,8 @@ func stationStream(station *Station) media.Live {
 //   - RowStyles: the row's styles.
 func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) RowStyles {
 	plain := table.PlainStyles(&table.Row{
-		Cells: nil, Note: nil, Playing: plays(playing, station), Pending: false, Favorite: station.Favorite,
+		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, station.URL), Pending: false,
+		Favorite: station.Favorite,
 	}, pal)
 
 	return RowStyles{
@@ -233,7 +235,7 @@ func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) R
 func rowLook(
 	station *Station, playing *playback.Item, failed map[string]bool, pal *style.Palette,
 ) (RowMarks, RowStyles) {
-	marks := RowMarks{Playing: plays(playing, station), Failed: false, Favorite: station.Favorite}
+	marks := RowMarks{Playing: stations.PlaysStream(playing, station.URL), Failed: false, Favorite: station.Favorite}
 
 	marks.Failed = !marks.Playing && failed[station.URL]
 
@@ -263,16 +265,4 @@ func decoderToken(decoder ffmpeg.Support) theme.Token {
 	default:
 		return theme.TextMuted
 	}
-}
-
-// plays reports whether the current item plays a station.
-//
-// Parameters:
-//   - playing: the current station's item, or the zero item.
-//   - station: the station of a row.
-//
-// Returns:
-//   - bool: whether the item streams the station's URL.
-func plays(playing *playback.Item, station *Station) bool {
-	return playing.Ref != "" && playing.Ref == station.URL
 }

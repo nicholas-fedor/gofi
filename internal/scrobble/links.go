@@ -42,6 +42,36 @@ const (
 // ErrUnknownService is returned for a service gofi cannot link.
 var ErrUnknownService = errors.New("unknown scrobbling service (use listenbrainz or lastfm)")
 
+// StatusOf returns how a service stands: linked and its account from the links read, with the
+// plays the scrobbler's latest report counts, or from the report alone before the links are read.
+// With no report, the links count the plays too.
+//
+// Parameters:
+//   - service: the service, such as [ListenBrainz].
+//   - links: the links read, as [Statuses] returns them, or nil before they are read.
+//   - reports: the services of the scrobbler's latest report, or nil before the first one.
+//
+// Returns:
+//   - Status: the service's status, unlinked and with nothing queued when neither knows it.
+func StatusOf(service string, links []Status, reports []ServiceReport) Status {
+	status := Status{Service: service, User: "", Queued: 0, Linked: false}
+
+	at := slices.IndexFunc(reports, func(each ServiceReport) bool { return each.Service == service })
+	if at >= 0 {
+		status.Linked, status.Queued = reports[at].Linked, reports[at].Queued
+	}
+
+	if at := slices.IndexFunc(links, func(each Status) bool { return each.Service == service }); at >= 0 {
+		status.Linked, status.User = links[at].Linked, links[at].User
+
+		if len(reports) == 0 {
+			status.Queued = links[at].Queued
+		}
+	}
+
+	return status
+}
+
 // anyLinked reports whether a scrobbling service is linked, so gofi opens the secrets store at
 // start even without a music server.
 //

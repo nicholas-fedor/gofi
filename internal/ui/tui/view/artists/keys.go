@@ -222,7 +222,7 @@ func (s *State) withArtist(act actFunc) tea.Cmd {
 	order := s.deps.Order()
 
 	return s.load(func(ctx context.Context, browser source.Browser) ([]playback.Item, error) {
-		return allItems(ctx, browser, artist.Ref, order)
+		return source.ArtistItems(ctx, browser, artist.Ref, order)
 	}, act)
 }
 

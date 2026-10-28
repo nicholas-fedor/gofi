@@ -5,7 +5,6 @@ package playlists
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
@@ -35,44 +34,6 @@ func availabilityOf(gone func(key, ref string) media.Availability, track *media.
 	}
 
 	return gone(track.Source, track.Ref)
-}
-
-// availableQueue leaves the tracks known to be unavailable out of a list's queue items, so
-// playing the list skips them without asking their source, and finds where the track under the
-// cursor, or the first after it that can play, lands.
-//
-// Parameters:
-//   - items: one queue item per track, in order.
-//   - tracks: the tracks.
-//   - cursor: the track under the cursor.
-//   - gone: the check, or nil for none.
-//
-// Returns:
-//   - []playback.Item: the items that can play, in order.
-//   - int: the index of the one to start at, len of the items when none from the cursor on can.
-func availableQueue(
-	items []playback.Item, tracks []media.Track, cursor int, gone func(key, ref string) media.Availability,
-) ([]playback.Item, int) {
-	kept := make([]playback.Item, 0, len(items))
-	start := -1
-
-	for i := range items {
-		if i < len(tracks) && isGone(gone, &tracks[i]) {
-			continue
-		}
-
-		if i >= cursor && start < 0 {
-			start = len(kept)
-		}
-
-		kept = append(kept, items[i])
-	}
-
-	if start < 0 {
-		start = len(kept)
-	}
-
-	return kept, start
 }
 
 // isGone reports whether a track is known not to play in full, through gone when there is one.

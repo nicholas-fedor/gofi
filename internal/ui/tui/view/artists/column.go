@@ -276,7 +276,7 @@ func trackLine(number string, track *media.Track, playing *playback.Item) column
 	return columnLine{
 		cells:    []string{number, track.Title, length},
 		gap:      gapNone,
-		playing:  playing.Ref != "" && playing.Source == track.Source && playing.Ref == track.Ref,
+		playing:  playing.IsTrack(track),
 		pending:  false,
 		favorite: false,
 	}

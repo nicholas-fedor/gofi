@@ -74,19 +74,19 @@ func TestEntryOrigins(t *testing.T) {
 	assert.Empty(t, originName(availability.Availability(9), source.LocalKey, nil))
 }
 
-// TestOwnQueue covers the queue items of a gofi playlist's entries that can still play, from the
-// one at an entry or the first after it that can, or past the end when none can.
-func TestOwnQueue(t *testing.T) {
+// TestEntryQueueFrom covers the queue items of a gofi playlist's entries that can still play,
+// from the one at an entry or the first after it that can, or past the end when none can.
+func TestEntryQueueFrom(t *testing.T) {
 	t.Parallel()
 
 	entries := designtest.LateNightEntries()
 
-	items, start := ownQueue(entries, 4)
+	items, start := (&detail{entries: entries}).queueFrom(4)
 	assert.Len(t, items, designtest.LateNightTracks-2)
 	assert.Equal(t, 4, start, "the entry after Glory Box plays first")
 	assert.Equal(t, entries[5].Item, items[start])
 
-	items, start = ownQueue(entries[4:5], 0)
+	items, start = (&detail{entries: entries[4:5]}).queueFrom(0)
 	assert.Empty(t, items)
 	assert.Equal(t, 0, start, "no entry can play")
 }
