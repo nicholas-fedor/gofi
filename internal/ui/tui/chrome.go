@@ -10,12 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
-	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
 // tab is one of the library sections in the tab strip.
@@ -57,32 +52,11 @@ const (
 	crumbGap = 2
 	// helpCopy follows the help key in the header.
 	helpCopy = "help"
+	// queueTitle names the Queue view.
+	queueTitle = "Queue"
+	// sourcesTitle names the Sources view.
+	sourcesTitle = "Sources"
 )
-
-// icon returns the glyph the sidebar shows before the view's name.
-//
-// Returns:
-//   - string: the icon, or "" for the Sources view, which the sidebar heads its sources with.
-func (t tab) icon() string {
-	switch t {
-	case tabArtists:
-		return style.IconArtists
-	case tabAlbums:
-		return style.IconAlbums
-	case tabTracks:
-		return style.IconTracks
-	case tabQueue:
-		return style.IconQueue
-	case tabRadio:
-		return style.IconRadio
-	case tabPlaylists:
-		return style.IconPlaylists
-	case tabSources:
-		return ""
-	default:
-		return ""
-	}
-}
 
 // key returns the key that opens the tab.
 //
@@ -92,37 +66,18 @@ func (t tab) key() string {
 	return strconv.Itoa(int(t))
 }
 
-// title returns the tab's name.
-//
-// Returns:
-//   - string: the name shown in the tab strip and the breadcrumb.
-func (t tab) title() string {
-	switch t {
-	case tabArtists:
-		return artists.Title
-	case tabAlbums:
-		return albumsview.Title
-	case tabTracks:
-		return tracks.Title
-	case tabQueue:
-		return "Queue"
-	case tabRadio:
-		return radio.Title
-	case tabSources:
-		return "Sources"
-	case tabPlaylists:
-		return playlistsview.Title
-	default:
-		return ""
-	}
-}
-
-// tabs returns every tab in strip order.
+// tabs returns every tab in strip order, which is the order of their numbers.
 //
 // Returns:
 //   - []tab: the tabs.
 func tabs() []tab {
-	return []tab{tabArtists, tabAlbums, tabTracks, tabPlaylists, tabQueue, tabRadio, tabSources}
+	every := make([]tab, 0, int(tabSources))
+
+	for each := tabArtists; each <= tabSources; each++ {
+		every = append(every, each)
+	}
+
+	return every
 }
 
 // drawHeader draws the top row: the breadcrumb, the search box and the help hint. The box takes
@@ -192,14 +147,16 @@ func drawCrumbs(cv *canvas.Canvas, crumbs []string, end int, pal *style.Palette)
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - row: the row to draw on.
+//   - specs: the tabs, in strip order.
 //   - active: the open tab.
 //   - pal: the styles to draw with.
-func drawTabs(cv *canvas.Canvas, row int, active tab, pal *style.Palette) {
+func drawTabs(cv *canvas.Canvas, row int, specs []tabSpec, active tab, pal *style.Palette) {
 	cv.Fill(0, row, cv.Width(), 1, pal.Style(theme.Text, theme.Surface, false))
 
 	col := tabsCol
 
-	for _, each := range tabs() {
+	for i := range specs {
+		each := specs[i].kind
 		numberStyle := pal.Style(theme.TextDim, theme.Surface, false)
 		nameStyle := pal.Style(theme.Text, theme.Surface, false)
 
@@ -212,7 +169,7 @@ func drawTabs(cv *canvas.Canvas, row int, active tab, pal *style.Palette) {
 		start := col
 
 		col += cv.Text(col, row, " "+each.key()+" ", numberStyle, -1)
-		col += cv.Text(col, row, each.title()+" ", nameStyle, -1)
+		col += cv.Text(col, row, specs[i].title+" ", nameStyle, -1)
 
 		cv.Mark(start, row, col-start, 1, tabZone{tab: each})
 

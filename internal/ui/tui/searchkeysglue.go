@@ -21,7 +21,7 @@ import (
 // Returns:
 //   - bool: whether the open view has a find, which opened.
 func (m *Model) openFind() bool {
-	kind, ok := findKind(m.view.tab)
+	kind, ok := m.view.findKind(m.view.tab)
 	if !ok {
 		return false
 	}
@@ -89,21 +89,13 @@ func (m *Model) searchKey(msg tea.KeyPressMsg) tea.Cmd {
 //   - search.Kind: albums for the Albums view, artists for the Artists view, tracks for the
 //     Tracks view and playlists for the Playlists view.
 //   - bool: false for a view with no find.
-func findKind(open tab) (search.Kind, bool) {
-	switch open {
-	case tabAlbums:
-		return search.KindAlbums, true
-	case tabArtists:
-		return search.KindArtists, true
-	case tabTracks:
-		return search.KindTracks, true
-	case tabPlaylists:
-		return search.KindPlaylists, true
-	case tabQueue, tabRadio, tabSources:
-		return search.KindAll, false
-	default:
+func (vw *view) findKind(open tab) (search.Kind, bool) {
+	spec := vw.spec(open)
+	if !spec.finds {
 		return search.KindAll, false
 	}
+
+	return spec.find, true
 }
 
 // isTabKey reports whether a key opens a tab.

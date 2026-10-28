@@ -47,23 +47,8 @@ func drawMainPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 //   - vw: the TUI state.
 //   - pal: the styles to draw with.
 func drawTabPanel(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette) {
-	switch vw.tab {
-	case tabAlbums:
-		drawAlbumsTab(cv, area, st, vw, pal)
-	case tabPlaylists:
-		drawPlaylistsTab(cv, area, st, vw, pal)
-	case tabArtists:
-		drawArtistsTab(cv, area, st, vw, pal)
-	case tabTracks:
-		drawTracksTab(cv, area, st, vw, pal)
-	case tabQueue:
-		drawQueueTab(cv, area, st, vw, pal)
-	case tabRadio:
-		drawRadioTab(cv, area, st, vw, pal)
-	case tabSources:
-		drawSourcesTab(cv, area, vw, pal)
-	default:
-		// No other views exist.
+	if draw := vw.spec(vw.tab).draw; draw != nil {
+		draw(cv, area, st, vw, pal)
 	}
 }
 

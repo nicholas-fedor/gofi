@@ -58,11 +58,10 @@ func (m *Model) browse(key string) tea.Cmd {
 	}
 }
 
-// sourceKey handles the keys that change the source the open view lists: the active source on
-// the Albums, Artists and Tracks views, and the Playlists view's own source there. [ and ] switch
-// to the source before or after it, and the source menu key opens the source menu over the
-// panel's source picker. The album detail, which has no source picker, takes [ and ] but leaves
-// the source menu key, and so does the playlist detail.
+// sourceKey hands the keys that change the source the open view lists to that view's tab: the
+// active source on the Albums, Artists and Tracks views, as [Model.activeSourceKey] takes them,
+// and the Playlists view's own source, as [Model.playlistSourceKey] does. The other views list no
+// source and take none of them.
 //
 // Parameters:
 //   - key: the key press.
@@ -71,17 +70,25 @@ func (m *Model) browse(key string) tea.Cmd {
 //   - tea.Cmd: the commands for the new source's first pages, or nil.
 //   - bool: whether the key changes the source on the open view.
 func (m *Model) sourceKey(key string) (tea.Cmd, bool) {
-	switch m.view.tab {
-	case tabAlbums, tabArtists, tabTracks:
-		// These views list the active source.
-	case tabPlaylists:
-		return m.playlistSourceKey(key)
-	case tabQueue, tabRadio, tabSources:
-		return nil, false
-	default:
-		return nil, false
+	if sourceKey := m.view.spec(m.view.tab).sourceKey; sourceKey != nil {
+		return sourceKey(m, key)
 	}
 
+	return nil, false
+}
+
+// activeSourceKey handles the keys that change the active source on the Albums, Artists and
+// Tracks views: [ and ] switch to the source before or after it, and the source menu key opens the
+// source menu over the panel's source picker. The album detail, which has no source picker,
+// takes [ and ] but leaves the source menu key.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the commands for the new source's first pages, or nil.
+//   - bool: whether the key changes the active source.
+func (m *Model) activeSourceKey(key string) (tea.Cmd, bool) {
 	switch key {
 	case "[":
 		return m.switchSource(m.lineup.previous), true

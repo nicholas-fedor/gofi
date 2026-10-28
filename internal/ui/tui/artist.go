@@ -76,7 +76,7 @@ func crumbsOf(vw *view) []string {
 		return crumbs
 	}
 
-	crumbs := []string{vw.tab.title()}
+	crumbs := []string{vw.spec(vw.tab).title}
 
 	switch {
 	case vw.tab == tabArtists:

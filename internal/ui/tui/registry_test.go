@@ -1,0 +1,43 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// titleOf returns a tab's name, as the view's table of tabs holds it.
+//
+// Parameters:
+//   - open: the tab.
+//
+// Returns:
+//   - string: the name.
+func titleOf(open tab) string {
+	vw := view{tabs: tabSpecs()}
+
+	return vw.spec(open).title
+}
+
+// TestTabSpecs covers the table of tabs: one entry for each tab, in the order of their numbers,
+// each with a name and a panel to draw, and the zero entry for no tab.
+func TestTabSpecs(t *testing.T) {
+	t.Parallel()
+
+	specs := tabSpecs()
+	require.Len(t, specs, len(tabs()))
+
+	vw := view{tabs: specs}
+
+	for i, each := range tabs() {
+		assert.Equal(t, each, specs[i].kind, "the table follows the tabs' numbers")
+		assert.NotEmpty(t, vw.spec(each).title)
+		assert.NotNil(t, vw.spec(each).draw)
+	}
+
+	assert.Equal(t, tab(0), vw.spec(0).kind)
+}

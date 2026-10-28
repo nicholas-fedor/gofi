@@ -75,7 +75,7 @@ func seedCanvas(rows []string, box layout.Rect, pal *style.Palette) *canvas.Canv
 func TestHelpGroups(t *testing.T) {
 	t.Parallel()
 
-	groups := helpGroups(&view{tab: tabAlbums})
+	groups := helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums})
 	described := map[string]string{}
 
 	assert.Len(t, groups, 3)
@@ -107,7 +107,7 @@ func TestHelpGroups(t *testing.T) {
 func TestViewHelp(t *testing.T) {
 	t.Parallel()
 
-	vw := view{tab: tabSources}
+	vw := view{tabs: tabSpecs(), tab: tabSources}
 	groups := viewHelp(&vw)
 	require.Len(t, groups, 1)
 	assert.Equal(t, "SOURCES", groups[0].Title)
@@ -145,7 +145,7 @@ func TestDrawHelpBoard(t *testing.T) {
 	require.Len(t, frame, 36)
 	require.NotEqual(t, cutRows(frame, box), cutRows(strings.Split(cv.Plain(), "\n"), box))
 
-	help.Draw(cv, &area, helpGroups(&view{tab: tabAlbums}), pal)
+	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)
 
 	got := strings.Split(cv.Plain(), "\n")
 
@@ -171,7 +171,7 @@ func TestDrawHelpStyles(t *testing.T) {
 	cv.Text(1, 32, "▀", canvas.Style{FG: art, BG: art}, 1)
 	cv.Fill(2, 32, 1, 1, pal.Art)
 
-	help.Draw(cv, &area, helpGroups(&view{tab: tabAlbums}), pal)
+	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)
 
 	// tests lists cells with the style the board gives them.
 	tests := []struct {
@@ -221,7 +221,7 @@ func TestDrawHelpCompact(t *testing.T) {
 	area := dialogArea(80, 24)
 	box := layout.Rect{Col: 1, Row: 3, Width: 77, Height: 15}
 
-	help.Draw(cv, &area, helpGroups(&view{tab: tabAlbums}), pal)
+	help.Draw(cv, &area, helpGroups(&view{tabs: tabSpecs(), tab: tabAlbums}), pal)
 
 	assert.Equal(t, []string{
 		"╭─ Keyboard shortcuts ──────────────────────────────────────────────────────╮",

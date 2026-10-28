@@ -122,17 +122,11 @@ func (vw *view) countKind() countKind {
 		return kindAlbums
 	}
 
-	switch vw.tab {
-	case tabArtists:
-		return kindArtists
-	case tabTracks:
-		return kindTracks
-	case tabPlaylists:
-		return kindPlaylists
-	default:
-		// The Albums, Queue, Radio and Sources views count albums.
-		return kindAlbums
+	if count := vw.spec(vw.tab).count; count != 0 {
+		return count
 	}
+
+	return kindAlbums
 }
 
 // countsOf returns the counts a source's listings reported, by what they count, leaving out the

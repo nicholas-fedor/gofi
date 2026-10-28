@@ -21,11 +21,11 @@ func TestTooSmall(t *testing.T) {
 	st := designtest.State()
 
 	for _, size := range [][2]int{{29, 24}, {80, 4}, {10, 2}} {
-		got := render(size[0], size[1], &st, &view{}, designtest.Palette(t)).Plain()
+		got := render(size[0], size[1], &st, &view{tabs: tabSpecs()}, designtest.Palette(t)).Plain()
 		assert.True(t, strings.HasPrefix(got, " gofi"), "%v", size)
 	}
 
-	got := render(30, 5, &st, &view{}, designtest.Palette(t)).Plain()
+	got := render(30, 5, &st, &view{tabs: tabSpecs()}, designtest.Palette(t)).Plain()
 	assert.Contains(t, got, "Dissolved Girl", "30x5 is the smallest player")
 }
 
@@ -37,7 +37,7 @@ func TestCursorRowUsesSelectionColors(t *testing.T) {
 	st := designtest.State()
 	p := designtest.Palette(t)
 
-	out := render(37, 12, &st, &view{cursor: 1}, p).Render()
+	out := render(37, 12, &st, &view{tabs: tabSpecs(), cursor: 1}, p).Render()
 	rows := strings.Split(out, "\n")
 
 	assert.Contains(t, rows[3], "48;2;31;74;83", "the second up next row is the cursor row")

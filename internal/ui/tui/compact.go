@@ -44,7 +44,7 @@ func drawCompact(cv *canvas.Canvas, st *playback.State, vw *view, pal *style.Pal
 	}
 
 	drawHeader(cv, crumbsOf(vw), &box, &place, pal)
-	drawTabs(cv, 1, active, pal)
+	drawTabs(cv, 1, vw.tabs, active, pal)
 
 	area := mainPanelRect(width, height)
 	drawMainPanel(cv, &area, st, vw, pal)

@@ -68,23 +68,8 @@ func (m *Model) openTab(next tab) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the view starts as it opens, or nil.
 func (m *Model) readyTab(next tab) tea.Cmd {
-	switch next {
-	case tabArtists:
-		return m.openArtists()
-	case tabTracks:
-		return m.openTracks()
-	case tabQueue:
-		m.view.queue.Open(&m.state)
-	case tabRadio:
-		return m.view.radio.Open()
-	case tabSources:
-		return m.view.sources.Open()
-	case tabPlaylists:
-		return m.view.lists.Open()
-	case tabAlbums:
-		// The Albums view keeps its state while it is closed.
-	default:
-		// No other views exist.
+	if ready := m.view.spec(next).ready; ready != nil {
+		return ready(m)
 	}
 
 	return nil
@@ -178,22 +163,11 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	switch m.view.tab {
-	case tabArtists:
-		return m.view.artists.Key(key)
-	case tabPlaylists:
-		return m.playlistsViewKey(key)
-	case tabAlbums:
-		return m.albumsViewKey(key)
-	case tabRadio:
-		return m.radioKey(key)
-	case tabSources:
-		return m.view.sources.Key(key)
-	case tabTracks, tabQueue:
-		return nil, false
-	default:
-		return nil, false
+	if viewKey := m.view.spec(m.view.tab).viewKey; viewKey != nil {
+		return viewKey(m, key)
 	}
+
+	return nil, false
 }
 
 // viewMsg handles the messages of the views other than the Search view: the artists, albums
@@ -321,26 +295,9 @@ func (m *Model) sourcesChanged(msg sourcesview.ChangedMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 func (m *Model) tabKey(key string) tea.Cmd {
-	switch m.view.tab {
-	case tabAlbums:
-		if m.view.detail != nil {
-			cmd, _ := m.view.detail.Key(key)
-
-			return cmd
-		}
-
-		return m.albumsKey(key)
-	case tabPlaylists:
-		cmd, _ := m.view.lists.Key(key)
-
-		return cmd
-	case tabTracks:
-		return m.trackKey(key)
-	case tabQueue:
-		return m.queueKey(key)
-	case tabArtists, tabRadio, tabSources:
-		return nil
-	default:
-		return nil
+	if tabKey := m.view.spec(m.view.tab).key; tabKey != nil {
+		return tabKey(m, key)
 	}
+
+	return nil
 }

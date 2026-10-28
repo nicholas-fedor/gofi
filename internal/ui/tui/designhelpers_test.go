@@ -51,6 +51,7 @@ func designView(t *testing.T, file string) view {
 	t.Helper()
 
 	vw := view{
+		tabs: tabSpecs(),
 		lists: playlistsview.New(playlistsview.Deps{
 			Parent: t.Context(), Sources: func() []playlistsview.Source { return nil },
 		}),

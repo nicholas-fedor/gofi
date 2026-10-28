@@ -236,14 +236,9 @@ func (m *Model) takePick(pick theme.Pick) {
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the open view, or nil.
 func (m *Model) reopenTab() tea.Cmd {
-	switch m.view.tab {
-	case tabArtists:
-		return m.openArtists()
-	case tabTracks:
-		return m.openTracks()
-	case tabAlbums, tabPlaylists, tabQueue, tabRadio, tabSources:
-		return nil
-	default:
-		return nil
+	if reopen := m.view.spec(m.view.tab).reopen; reopen != nil {
+		return reopen(m)
 	}
+
+	return nil
 }

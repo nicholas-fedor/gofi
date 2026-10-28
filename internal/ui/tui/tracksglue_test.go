@@ -190,7 +190,7 @@ func TestTracksMenus(t *testing.T) {
 	texts := func(width int) []string {
 		all := make([]string, 0, 5)
 
-		for _, seg := range tracksMenus(state, &view{}, width, pal) {
+		for _, seg := range tracksMenus(state, &view{tabs: tabSpecs()}, width, pal) {
 			all = append(all, seg.Text)
 		}
 
@@ -201,7 +201,7 @@ func TestTracksMenus(t *testing.T) {
 	assert.Equal(t, []string{"source ", "Local ▾", " · ", "sort ", "Artist ▾"}, texts(layout.FullMinWidth-layout.SidebarWidth))
 
 	fresh, _, _ := newGlueTracks(t, listRows(36), nil)
-	assert.Empty(t, tracksMenus(fresh, &view{}, layout.CompactMinWidth, pal))
+	assert.Empty(t, tracksMenus(fresh, &view{tabs: tabSpecs()}, layout.CompactMinWidth, pal))
 }
 
 // TestDrawTracksTab covers the Tracks panel reproducing the main panel of the 120x36 Tracks board
@@ -213,7 +213,7 @@ func TestDrawTracksTab(t *testing.T) {
 	want := designtest.Region(t, "tracks-120x36.txt", &area)
 	st := designtest.TracksPlayback()
 	pal := designtest.Palette(t)
-	vw := view{tracks: boardTrackView(t), sort: newSortMenu()}
+	vw := view{tabs: tabSpecs(), tracks: boardTrackView(t), sort: newSortMenu()}
 	panel := layout.Rect{Col: 0, Row: 0, Width: area.Width, Height: area.Height}
 
 	cv := canvas.New(area.Width, area.Height, pal.Base)

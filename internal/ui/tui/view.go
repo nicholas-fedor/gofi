@@ -78,6 +78,9 @@ type view struct {
 	// lineup lists every source as the sidebar shows it, in display order, with its status and
 	// its count of the kind the open view counts. The model lists them again after every message.
 	lineup []menuEntry
+	// tabs are the tabs of the strip and the sidebar, with how each opens, keys and draws, built
+	// once.
+	tabs []tabSpec
 	// scrobble holds the scrobbler's latest report and the services whose queued plays a toast
 	// reported.
 	scrobble scrobbleState
@@ -154,6 +157,7 @@ func newView(opts *modelOptions) view {
 		sort:       newSortMenu(),
 		addTo:      playlistsview.NewAddTo(nil, nil),
 		tab:        tabAlbums,
+		tabs:       tabSpecs(),
 		active:     0,
 		cursor:     0,
 		upNext:     player.UpNextScroll{},

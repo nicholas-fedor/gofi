@@ -112,7 +112,7 @@ func TestQueueKeys(t *testing.T) {
 		{Item: angel, ID: 1}, {Item: stations.Item("Groove Salad", "https://groove.example/stream", "", 0), ID: 2},
 	}}
 
-	vw := view{tab: tabAlbums}
+	vw := view{tabs: tabSpecs(), tab: tabAlbums}
 	assert.Empty(t, queueKeys(nil, &vw, &st))
 
 	vw.tab = tabQueue
@@ -130,7 +130,7 @@ func TestSearchKeys(t *testing.T) {
 	t.Parallel()
 
 	found := designtest.SearchResults()
-	vw := view{search: boardSearch(t, &searchBoard{
+	vw := view{tabs: tabSpecs(), search: boardSearch(t, &searchBoard{
 		members: designtest.IdleSearchMembers(t), query: "boards", rows: 0,
 		asker: designtest.SearchAsker{
 			Answers: map[string]search.Answer{source.LocalKey: {Results: found}},

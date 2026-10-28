@@ -38,10 +38,11 @@ func TestFindKind(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(tt.open.title(), func(t *testing.T) {
+		t.Run(titleOf(tt.open), func(t *testing.T) {
 			t.Parallel()
 
-			kind, ok := findKind(tt.open)
+			vw := view{tabs: tabSpecs()}
+			kind, ok := vw.findKind(tt.open)
 			assert.Equal(t, tt.kind, kind)
 			assert.Equal(t, tt.ok, ok)
 		})
@@ -72,7 +73,7 @@ func TestFind(t *testing.T) {
 
 	for _, size := range [][2]int{{120, 36}, {200, 50}} {
 		for _, tt := range tests {
-			t.Run(fmt.Sprintf("%s %dx%d", tt.open.title(), size[0], size[1]), func(t *testing.T) {
+			t.Run(fmt.Sprintf("%s %dx%d", titleOf(tt.open), size[0], size[1]), func(t *testing.T) {
 				t.Parallel()
 
 				m, _, fakes := searchModel(t)
@@ -119,7 +120,7 @@ func TestFindNowhere(t *testing.T) {
 	for _, each := range []tab{tabQueue, tabRadio} {
 		pressAndLoad(t, m, tabPress(each))
 		pressAndLoad(t, m, keyRune('f'))
-		assert.False(t, m.view.search.Showing(), "view %s has no find", each.title())
+		assert.False(t, m.view.search.Showing(), "view %s has no find", titleOf(each))
 	}
 }
 

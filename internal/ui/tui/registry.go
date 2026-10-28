@@ -1,0 +1,225 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package tui
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
+	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
+)
+
+// tabSpec is one tab of the strip and the sidebar: what it is called and how the TUI opens,
+// keys and draws it. A function left nil means the tab has nothing of that kind.
+type tabSpec struct {
+	// ready readies the view as the tab opens, or is nil for a view that keeps its state.
+	ready func(m *Model) tea.Cmd
+	// reopen lists the active source again after a new generation, or is nil for a view that
+	// lists no source of its own.
+	reopen func(m *Model) tea.Cmd
+	// viewKey takes the keys the view binds before the global keys do, or is nil.
+	viewKey func(m *Model, key string) (tea.Cmd, bool)
+	// key takes the keys the global keys leave, or is nil.
+	key func(m *Model, key string) tea.Cmd
+	// sourceKey takes the keys that change the source the view lists, or is nil for a view that
+	// lists no source.
+	sourceKey func(m *Model, key string) (tea.Cmd, bool)
+	// sorts reports whether the sort menu opens over the view, or is nil for a view without one.
+	sorts func(m *Model) bool
+	// row returns the row under the cursor that the shared keys act on, or is nil for a view whose
+	// rows the shared keys find elsewhere.
+	row func(vw *view) (actionRow, bool)
+	// draw draws the view's panel.
+	draw func(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *view, pal *style.Palette)
+	// title is the tab's name in the strip, the sidebar and the breadcrumb.
+	title string
+	// icon is the glyph the sidebar shows before the name, or "" for none.
+	icon string
+	// find is the kind of match a find in the view asks for, when finds is true.
+	find search.Kind
+	// count is what the sidebar counts for each source while the view shows.
+	count countKind
+	// kind is the tab.
+	kind tab
+	// finds reports whether the view has a find.
+	finds bool
+}
+
+// tabSpecs returns every tab, in the order of the strip and the sidebar.
+//
+// Returns:
+//   - []tabSpec: the tabs.
+func tabSpecs() []tabSpec {
+	return append(browsingTabs(), ownTabs()...)
+}
+
+// browsingTabs returns the tabs that browse a source, in strip order: Artists, Albums, Tracks
+// and Playlists.
+//
+// Returns:
+//   - []tabSpec: the tabs.
+func browsingTabs() []tabSpec {
+	return []tabSpec{
+		{
+			ready: (*Model).openArtists, reopen: (*Model).openArtists,
+			viewKey: func(m *Model, key string) (tea.Cmd, bool) { return m.view.artists.Key(key) },
+			key:     nil, sourceKey: (*Model).activeSourceKey, sorts: nil,
+			row:  func(vw *view) (actionRow, bool) { return artistsRow(vw.artists) },
+			draw: drawArtistsTab, title: artists.Title, icon: style.IconArtists, find: search.KindArtists,
+			count: kindArtists, kind: tabArtists, finds: true,
+		},
+		{
+			ready: nil, reopen: nil, viewKey: (*Model).albumsViewKey, key: albumsTabKey,
+			sourceKey: (*Model).activeSourceKey,
+			sorts:     func(m *Model) bool { return m.view.detail == nil },
+			row:       albumsActionRow, draw: drawAlbumsTab, title: albumsview.Title, icon: style.IconAlbums,
+			find: search.KindAlbums, count: kindAlbums, kind: tabAlbums, finds: true,
+		},
+		{
+			ready: (*Model).openTracks, reopen: (*Model).openTracks, viewKey: nil,
+			key:       func(m *Model, key string) tea.Cmd { return m.trackKey(key) },
+			sourceKey: (*Model).activeSourceKey,
+			sorts:     func(m *Model) bool { return m.view.sort.liked },
+			row:       tracksActionRow, draw: drawTracksTab, title: tracks.Title, icon: style.IconTracks,
+			find: search.KindTracks, count: kindTracks, kind: tabTracks, finds: true,
+		},
+		{
+			ready:   func(m *Model) tea.Cmd { return m.view.lists.Open() },
+			reopen:  nil,
+			viewKey: (*Model).playlistsViewKey,
+			key: func(m *Model, key string) tea.Cmd {
+				cmd, _ := m.view.lists.Key(key)
+
+				return cmd
+			},
+			sourceKey: (*Model).playlistSourceKey, sorts: nil,
+			row:  func(vw *view) (actionRow, bool) { return listsRow(vw.lists) },
+			draw: drawPlaylistsTab, title: playlistsview.Title, icon: style.IconPlaylists,
+			find: search.KindPlaylists, count: kindPlaylists, kind: tabPlaylists, finds: true,
+		},
+	}
+}
+
+// ownTabs returns the tabs that show what gofi itself keeps, in strip order: the Queue, Radio
+// and Sources views.
+//
+// Returns:
+//   - []tabSpec: the tabs.
+func ownTabs() []tabSpec {
+	return []tabSpec{
+		{
+			ready: func(m *Model) tea.Cmd {
+				m.view.queue.Open(&m.state)
+
+				return nil
+			},
+			reopen: nil, viewKey: nil, key: (*Model).queueKey, sourceKey: nil, sorts: nil,
+			// The Queue view's entries are in the playback state, where actionRow finds them.
+			row: nil, draw: drawQueueTab, title: queueTitle, icon: style.IconQueue, find: search.KindAll,
+			count: kindAlbums, kind: tabQueue, finds: false,
+		},
+		{
+			ready:   func(m *Model) tea.Cmd { return m.view.radio.Open() },
+			reopen:  nil,
+			viewKey: (*Model).radioKey, key: nil, sourceKey: nil, sorts: nil, row: radioActionRow,
+			draw: drawRadioTab, title: radio.Title, icon: style.IconRadio, find: search.KindAll,
+			count: kindAlbums, kind: tabRadio, finds: false,
+		},
+		{
+			ready:   func(m *Model) tea.Cmd { return m.view.sources.Open() },
+			reopen:  nil,
+			viewKey: func(m *Model, key string) (tea.Cmd, bool) { return m.view.sources.Key(key) },
+			key:     nil, sourceKey: nil, sorts: nil, row: nil,
+			draw: func(cv *canvas.Canvas, area *layout.Rect, _ *playback.State, vw *view, pal *style.Palette) {
+				drawSourcesTab(cv, area, vw, pal)
+			},
+			// The sidebar heads its sources with the Sources view, so it shows no icon.
+			title: sourcesTitle, icon: "", find: search.KindAll, count: kindAlbums, kind: tabSources,
+			finds: false,
+		},
+	}
+}
+
+// spec returns what a tab is, from the table the view keeps.
+//
+// Parameters:
+//   - t: the tab.
+//
+// Returns:
+//   - tabSpec: the tab's entry, or the zero tabSpec for no tab.
+func (vw *view) spec(t tab) tabSpec {
+	for i := range vw.tabs {
+		if vw.tabs[i].kind == t {
+			return vw.tabs[i]
+		}
+	}
+
+	return tabSpec{}
+}
+
+// albumsTabKey takes the Albums tab's keys the global keys leave: the album detail's while it
+// shows, the list's or the grid's otherwise.
+//
+// Parameters:
+//   - model: the model.
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+func albumsTabKey(model *Model, key string) tea.Cmd {
+	if model.view.detail != nil {
+		cmd, _ := model.view.detail.Key(key)
+
+		return cmd
+	}
+
+	return model.albumsKey(key)
+}
+
+// tracksActionRow returns the track under the Tracks view's cursor.
+//
+// Parameters:
+//   - vw: the TUI state.
+//
+// Returns:
+//   - actionRow: the row.
+//   - bool: whether the cursor is on a track.
+func tracksActionRow(vw *view) (actionRow, bool) {
+	row := rowOf(favorites.KindTrack)
+	track, ok := vw.tracks.Focused()
+
+	row.track = track
+
+	return row, ok
+}
+
+// radioActionRow returns the station under the Radio view's cursor, unless Browse shows.
+//
+// Parameters:
+//   - vw: the TUI state.
+//
+// Returns:
+//   - actionRow: the row.
+//   - bool: whether the cursor is on a station the keys act on.
+func radioActionRow(vw *view) (actionRow, bool) {
+	listed, ok := vw.radio.Focused()
+	if vw.browse.Showing() || !ok {
+		return actionRow{}, false
+	}
+
+	row := rowOf(favorites.KindStation)
+
+	row.station = listed
+
+	return row, true
+}

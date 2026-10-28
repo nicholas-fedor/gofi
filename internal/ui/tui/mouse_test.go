@@ -221,7 +221,7 @@ func TestBoardZonesCompact(t *testing.T) {
 
 	zones := commonZones(24 - compactPlayerRows)
 	for _, each := range tabs() {
-		zones = append(zones, boardZone{name: "tab " + each.title(), text: each.key() + " " + each.title(), check: onTab(each)})
+		zones = append(zones, boardZone{name: "tab " + titleOf(each), text: each.key() + " " + titleOf(each), check: onTab(each)})
 	}
 
 	runBoardZones(t, 80, 24, zones)

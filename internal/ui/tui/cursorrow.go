@@ -68,37 +68,11 @@ func (m *Model) actionRow() (actionRow, bool) {
 //   - actionRow: the row.
 //   - bool: whether the cursor is on a row the keys act on.
 func (vw *view) tabRow() (actionRow, bool) {
-	switch vw.tab {
-	case tabAlbums:
-		return albumsActionRow(vw)
-	case tabPlaylists:
-		return listsRow(vw.lists)
-	case tabTracks:
-		row := rowOf(favorites.KindTrack)
-		track, ok := vw.tracks.Focused()
-
-		row.track = track
-
-		return row, ok
-	case tabArtists:
-		return artistsRow(vw.artists)
-	case tabRadio:
-		listed, ok := vw.radio.Focused()
-		if vw.browse.Showing() || !ok {
-			return actionRow{}, false
-		}
-
-		row := rowOf(favorites.KindStation)
-
-		row.station = listed
-
-		return row, true
-	case tabQueue, tabSources:
-		// The Queue view's entries are in the playback state, where actionRow finds them.
-		return actionRow{}, false
-	default:
-		return actionRow{}, false
+	if row := vw.spec(vw.tab).row; row != nil {
+		return row(vw)
 	}
+
+	return actionRow{}, false
 }
 
 // playingRow returns the current item as the row the keys act on: its station for a radio

@@ -194,7 +194,7 @@ func TestArtistsInModel(t *testing.T) {
 		pressAndLoad(t, m, keyCode(tea.KeyDown))
 	}
 
-	assert.Equal(t, []string{tabArtists.title(), "Massive Attack"}, crumbsOf(&m.view))
+	assert.Equal(t, []string{titleOf(tabArtists), "Massive Attack"}, crumbsOf(&m.view))
 
 	for _, key := range []tea.KeyPressMsg{keyCode(tea.KeyRight), keyRune('j'), keyRune('j'), keyCode(tea.KeyRight)} {
 		pressAndLoad(t, m, key)

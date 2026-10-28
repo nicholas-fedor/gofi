@@ -174,10 +174,10 @@ func TestCrumbsOf(t *testing.T) {
 		// want is the breadcrumb after the app name.
 		want []string
 	}{
-		{name: "search", vw: view{search: shownSearch(t), tab: tabAlbums, albums: filtered}, want: []string{"Search"}},
-		{name: "artist", vw: view{tab: tabAlbums, albums: filtered}, want: []string{"Albums", designtest.AlbumsArtist}},
-		{name: "other tab", vw: view{tab: tabTracks, albums: filtered}, want: []string{"Tracks"}},
-		{name: "albums", vw: view{tab: tabAlbums, albums: every}, want: []string{"Albums"}},
+		{name: "search", vw: view{tabs: tabSpecs(), search: shownSearch(t), tab: tabAlbums, albums: filtered}, want: []string{"Search"}},
+		{name: "artist", vw: view{tabs: tabSpecs(), tab: tabAlbums, albums: filtered}, want: []string{"Albums", designtest.AlbumsArtist}},
+		{name: "other tab", vw: view{tabs: tabSpecs(), tab: tabTracks, albums: filtered}, want: []string{"Tracks"}},
+		{name: "albums", vw: view{tabs: tabSpecs(), tab: tabAlbums, albums: every}, want: []string{"Albums"}},
 	}
 
 	for _, tt := range tests {

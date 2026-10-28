@@ -220,7 +220,7 @@ func TestWelcomeClicks(t *testing.T) {
 func TestFlowHolds(t *testing.T) {
 	t.Parallel()
 
-	vw := view{welcome: nil, dialog: nil}
+	vw := view{tabs: tabSpecs(), welcome: nil, dialog: nil}
 	assert.False(t, vw.flowHolds(120, 36))
 
 	vw.welcome = &welcomedialog.Dialog{}

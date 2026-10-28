@@ -93,7 +93,8 @@ func drawSidebar(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *v
 			row += sourcesGap
 		}
 
-		item := viewItem(each, st, &surface)
+		spec := vw.spec(each)
+		item := viewItem(&spec, st, &surface)
 
 		switch {
 		case each == open:
@@ -304,13 +305,14 @@ func drawSidebarItem(cv *canvas.Canvas, inside *layout.Rect, row int, item *side
 // Sources view.
 //
 // Parameters:
-//   - each: the view.
+//   - spec: the view's tab.
 //   - st: the playback state, whose queue length the Queue view shows.
 //   - pal: the styles on the sidebar's surface.
 //
 // Returns:
 //   - sidebarItem: the row.
-func viewItem(each tab, st *playback.State, pal *style.Palette) sidebarItem {
+func viewItem(spec *tabSpec, st *playback.State, pal *style.Palette) sidebarItem {
+	each := spec.kind
 	if each == tabSources {
 		return sidebarItem{
 			icon: "", name: sourcesHeader, note: "", label: each.key(), iconStyle: pal.Dim, nameStyle: pal.DimBold,
@@ -324,7 +326,7 @@ func viewItem(each tab, st *playback.State, pal *style.Palette) sidebarItem {
 	}
 
 	return sidebarItem{
-		icon: each.icon(), name: each.title(), note: note, label: each.key(), iconStyle: pal.Muted,
+		icon: spec.icon, name: spec.title, note: note, label: each.key(), iconStyle: pal.Muted,
 		nameStyle: pal.Text, noteStyle: pal.Dim, labelStyle: pal.Dim,
 	}
 }

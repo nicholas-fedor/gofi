@@ -116,7 +116,7 @@ func TestAlbumsMsg(t *testing.T) {
 func TestAlbumsActionRow(t *testing.T) {
 	t.Parallel()
 
-	vw := view{albums: localBoardAlbums(t, layout.FullMinWidth, 36)}
+	vw := view{tabs: tabSpecs(), albums: localBoardAlbums(t, layout.FullMinWidth, 36)}
 
 	row, ok := albumsActionRow(&vw)
 	require.True(t, ok)

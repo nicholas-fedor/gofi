@@ -191,7 +191,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 
 	r.key(t, radio.BrowseKey)
 	require.True(t, r.m.view.browse.Showing())
-	assert.Equal(t, []string{tabRadio.title(), radiobrowse.Title}, crumbsOf(&r.m.view))
+	assert.Equal(t, []string{titleOf(tabRadio), radiobrowse.Title}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "gofi › Radio › Browse")
 	assert.Contains(t, r.screen(), "Browse 100+ stations", "the first page leaves the end unknown")
 	assert.Contains(t, r.screen(), "1–22 of 100+")
@@ -201,7 +201,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 
 	r.key(t, keymap.Esc)
 	assert.False(t, r.m.view.browse.Showing())
-	assert.Equal(t, []string{tabRadio.title()}, crumbsOf(&r.m.view))
+	assert.Equal(t, []string{titleOf(tabRadio)}, crumbsOf(&r.m.view))
 	assert.Contains(t, r.screen(), "Radio 9 stations")
 
 	r.key(t, radio.BrowseKey)
@@ -209,7 +209,7 @@ func TestRadioBrowseOpens(t *testing.T) {
 	assert.Len(t, r.dir.Asked(), asked, "Browse keeps its stations")
 
 	r.key(t, "2")
-	assert.Equal(t, []string{tabAlbums.title()}, crumbsOf(&r.m.view), "the breadcrumb follows the open view")
+	assert.Equal(t, []string{titleOf(tabAlbums)}, crumbsOf(&r.m.view), "the breadcrumb follows the open view")
 }
 
 // TestRadioBrowseTyping covers the search field taking every key but ctrl+c while it has focus:
@@ -275,7 +275,7 @@ func TestRadioStateNil(t *testing.T) {
 	assert.False(t, none.Picking())
 	none.ClosePicker()
 
-	vw := view{tab: tabRadio, radio: nil, browse: nil}
+	vw := view{tabs: tabSpecs(), tab: tabRadio, radio: nil, browse: nil}
 	assert.Nil(t, radioCrumbs(&vw))
 	assert.NotContains(t, strings.Join(crumbsOf(&vw), " "), radiobrowse.Title)
 }

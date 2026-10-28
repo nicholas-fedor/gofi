@@ -258,7 +258,7 @@ func TestAlbumDetailMarks(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	panel := designtest.DetailPanel()
-	vw := view{detail: detailBoardState(t), marks: marks.New()}
+	vw := view{tabs: tabSpecs(), detail: detailBoardState(t), marks: marks.New()}
 	album := designtest.DetailAlbum()
 	track := designtest.DetailTracks()[0]
 

@@ -64,16 +64,9 @@ func (m *Model) menuKey(key string) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether the open view has a sort picker with a menu.
 func (m *Model) sortAllowed() bool {
-	switch m.view.tab {
-	case tabAlbums:
-		return m.view.detail == nil
-	case tabTracks:
-		return m.view.sort.liked
-	case tabArtists, tabPlaylists, tabQueue, tabRadio, tabSources:
-		return false
-	default:
-		return false
-	}
+	sorts := m.view.spec(m.view.tab).sorts
+
+	return sorts != nil && sorts(m)
 }
 
 // openSort opens the sort menu with the cursor on the entry in use, and closes the source menu,
