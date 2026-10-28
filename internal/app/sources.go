@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -23,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/podcast"
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 )
 
 // playerSources are what the player plays from, registered before the TUI takes the terminal,
@@ -36,7 +36,7 @@ type playerSources struct {
 	// pods are the podcasts.
 	pods *podcasts.Library
 	// directory is the radio-browser.info client, which finds its servers at its first request.
-	directory *browser.Client
+	directory *directory.Client
 	// picks are the stations played from Browse without being added.
 	picks *stations.Picks
 	// kinds sign in to the music servers and build them, by kind.
@@ -76,7 +76,7 @@ func registerSources(
 
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods,
-		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
+		directory: directory.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, http: client,
 	}
 }

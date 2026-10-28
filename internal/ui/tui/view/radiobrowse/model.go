@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -18,13 +18,13 @@ import (
 // Directory finds stations in radio-browser.info. Its calls run outside the update loop.
 type Directory interface {
 	// Search returns the working stations that match query.
-	Search(ctx context.Context, query *browser.Query) ([]browser.Station, error)
+	Search(ctx context.Context, query *directory.Query) ([]directory.Station, error)
 	// Tags returns the tags with the most working stations.
-	Tags(ctx context.Context) ([]browser.Count, error)
+	Tags(ctx context.Context) ([]directory.Count, error)
 	// Countries returns the countries with working stations.
-	Countries(ctx context.Context) ([]browser.Count, error)
+	Countries(ctx context.Context) ([]directory.Count, error)
 	// Languages returns the languages working stations speak.
-	Languages(ctx context.Context) ([]browser.Count, error)
+	Languages(ctx context.Context) ([]directory.Count, error)
 }
 
 // Noter remembers the radio-browser.info ID of a station played straight from Browse, so its
@@ -80,7 +80,7 @@ type State struct {
 	// lists holds the tag, country and language lists the pickers offer, by picker.
 	lists map[Picker]*choiceList
 	// results holds the stations of the query that have loaded.
-	results *paging.Window[browser.Station]
+	results *paging.Window[directory.Station]
 	// asked is the search text the results are for.
 	asked string
 	// filters are the tag, country, language, codec and sort the query asks for.
@@ -117,7 +117,7 @@ type State struct {
 func New(ctx context.Context, deps Deps) *State {
 	return &State{
 		root: ctx, deps: deps, ctx: nil, cancel: nil, lists: make(map[Picker]*choiceList),
-		results: paging.NewWindow[browser.Station](paging.DefaultPageSize), asked: "", query: form.NewInput(""),
+		results: paging.NewWindow[directory.Station](paging.DefaultPageSize), asked: "", query: form.NewInput(""),
 		filters: filters{tag: "", country: "", language: "", codec: "", sort: sortPopular},
 		picker:  pickerMenu{kind: PickTag, cursor: 0, open: false}, pos: paging.Position{Cursor: 0, Offset: 0},
 		rows: 0, gen: 0, typed: 0, typing: false, shown: false,

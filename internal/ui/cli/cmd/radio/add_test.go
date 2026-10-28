@@ -14,15 +14,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 )
 
 // fipDetails are what radio-browser lists of FIP, as a pick adds it.
 var fipDetails = stations.Details{
 	Genre: "jazz / eclectic", Country: "FR", Codec: "AAC", Homepage: "https://www.radiofrance.fr/fip",
-	UUID: browsertest.FIP, Kbps: 192, Variable: false,
+	UUID: directorytest.FIP, Kbps: 192, Variable: false,
 }
 
 // TestAddStation covers adding stations with and without a genre and a country while no gofi
@@ -99,7 +99,7 @@ func TestAddPickedAlone(t *testing.T) {
 	assert.Equal(t, "Added FIP.\n", out.String())
 
 	require.NoError(t, addPicked(ctx, &out, finder, data, " Groove Salad ", &radioflags.AddFlags{
-		FromBrowser: browsertest.GrooveSalad, Genre: "Ambient / downtempo", Country: "ca",
+		FromBrowser: directorytest.GrooveSalad, Genre: "Ambient / downtempo", Country: "ca",
 	}))
 
 	err := addPicked(ctx, &out, finder, data, "", &radioflags.AddFlags{FromBrowser: "56f6bfc1"})
@@ -115,14 +115,14 @@ func TestAddPickedAlone(t *testing.T) {
 	assert.Equal(t, "AAC", fip.Codec)
 	assert.Equal(t, 192, fip.Kbps)
 	assert.Equal(t, fipDetails.Homepage, fip.Homepage)
-	assert.Equal(t, browsertest.FIP, fip.UUID)
+	assert.Equal(t, directorytest.FIP, fip.UUID)
 
 	groove, err := stations.Find(ctx, sess.Store, "Groove Salad")
 	require.NoError(t, err)
 	assert.Equal(t, "https://ice.somafm.com/groovesalad-128-mp3", groove.URL, "the resolved stream")
 	assert.Equal(t, "Ambient / downtempo", groove.Genre)
 	assert.Equal(t, "CA", groove.Country)
-	assert.Equal(t, browsertest.GrooveSalad, groove.UUID)
+	assert.Equal(t, directorytest.GrooveSalad, groove.UUID)
 }
 
 // TestAddPickedRefusals covers an ID no search names and a station the directory does not list,
@@ -136,11 +136,11 @@ func TestAddPickedRefusals(t *testing.T) {
 	var out bytes.Buffer
 
 	err := addPicked(t.Context(), &out, finder, data, "", &radioflags.AddFlags{FromBrowser: "56f6bfc1"})
-	require.ErrorIs(t, err, browser.ErrUnknownID)
+	require.ErrorIs(t, err, directory.ErrUnknownID)
 
 	err = addPicked(t.Context(), &out, finder, data, "",
 		&radioflags.AddFlags{FromBrowser: "00000000-0000-4000-8000-000000000000"})
-	require.ErrorIs(t, err, browser.ErrNotFound)
+	require.ErrorIs(t, err, directory.ErrNotFound)
 	assert.Contains(t, listed(t, data), "No stations yet", "nothing is added")
 }
 
@@ -163,10 +163,10 @@ func TestAddPickedWithInstance(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, addPicked(t.Context(), &out, finder, data, "", &radioflags.AddFlags{FromBrowser: browsertest.FIP}))
+	require.NoError(t, addPicked(t.Context(), &out, finder, data, "", &radioflags.AddFlags{FromBrowser: directorytest.FIP}))
 	assert.Equal(t, "Added FIP.\n", out.String())
 
-	err := addPicked(t.Context(), &out, finder, data, "Mine", &radioflags.AddFlags{FromBrowser: browsertest.FIP})
+	err := addPicked(t.Context(), &out, finder, data, "Mine", &radioflags.AddFlags{FromBrowser: directorytest.FIP})
 	require.Error(t, err)
 	assert.Equal(t, stations.ErrExists.Error(), err.Error())
 }

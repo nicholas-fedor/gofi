@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -51,23 +51,23 @@ func (_m *MockStationDirectory) EXPECT() *MockStationDirectory_Expecter {
 }
 
 // Countries provides a mock function for the type MockStationDirectory
-func (_mock *MockStationDirectory) Countries(ctx context.Context) ([]browser.Count, error) {
+func (_mock *MockStationDirectory) Countries(ctx context.Context) ([]directory.Count, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Countries")
 	}
 
-	var r0 []browser.Count
+	var r0 []directory.Count
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]browser.Count, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]directory.Count, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []browser.Count); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []directory.Count); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]browser.Count)
+			r0 = ret.Get(0).([]directory.Count)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -102,34 +102,34 @@ func (_c *MockStationDirectory_Countries_Call) Run(run func(ctx context.Context)
 	return _c
 }
 
-func (_c *MockStationDirectory_Countries_Call) Return(counts []browser.Count, err error) *MockStationDirectory_Countries_Call {
+func (_c *MockStationDirectory_Countries_Call) Return(counts []directory.Count, err error) *MockStationDirectory_Countries_Call {
 	_c.Call.Return(counts, err)
 	return _c
 }
 
-func (_c *MockStationDirectory_Countries_Call) RunAndReturn(run func(ctx context.Context) ([]browser.Count, error)) *MockStationDirectory_Countries_Call {
+func (_c *MockStationDirectory_Countries_Call) RunAndReturn(run func(ctx context.Context) ([]directory.Count, error)) *MockStationDirectory_Countries_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Languages provides a mock function for the type MockStationDirectory
-func (_mock *MockStationDirectory) Languages(ctx context.Context) ([]browser.Count, error) {
+func (_mock *MockStationDirectory) Languages(ctx context.Context) ([]directory.Count, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Languages")
 	}
 
-	var r0 []browser.Count
+	var r0 []directory.Count
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]browser.Count, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]directory.Count, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []browser.Count); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []directory.Count); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]browser.Count)
+			r0 = ret.Get(0).([]directory.Count)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -164,37 +164,37 @@ func (_c *MockStationDirectory_Languages_Call) Run(run func(ctx context.Context)
 	return _c
 }
 
-func (_c *MockStationDirectory_Languages_Call) Return(counts []browser.Count, err error) *MockStationDirectory_Languages_Call {
+func (_c *MockStationDirectory_Languages_Call) Return(counts []directory.Count, err error) *MockStationDirectory_Languages_Call {
 	_c.Call.Return(counts, err)
 	return _c
 }
 
-func (_c *MockStationDirectory_Languages_Call) RunAndReturn(run func(ctx context.Context) ([]browser.Count, error)) *MockStationDirectory_Languages_Call {
+func (_c *MockStationDirectory_Languages_Call) RunAndReturn(run func(ctx context.Context) ([]directory.Count, error)) *MockStationDirectory_Languages_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Search provides a mock function for the type MockStationDirectory
-func (_mock *MockStationDirectory) Search(ctx context.Context, query *browser.Query) ([]browser.Station, error) {
+func (_mock *MockStationDirectory) Search(ctx context.Context, query *directory.Query) ([]directory.Station, error) {
 	ret := _mock.Called(ctx, query)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Search")
 	}
 
-	var r0 []browser.Station
+	var r0 []directory.Station
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *browser.Query) ([]browser.Station, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *directory.Query) ([]directory.Station, error)); ok {
 		return returnFunc(ctx, query)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *browser.Query) []browser.Station); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *directory.Query) []directory.Station); ok {
 		r0 = returnFunc(ctx, query)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]browser.Station)
+			r0 = ret.Get(0).([]directory.Station)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *browser.Query) error); ok {
+	if returnFunc, ok := ret.Get(1).(func(context.Context, *directory.Query) error); ok {
 		r1 = returnFunc(ctx, query)
 	} else {
 		r1 = ret.Error(1)
@@ -209,20 +209,20 @@ type MockStationDirectory_Search_Call struct {
 
 // Search is a helper method to define mock.On call
 //   - ctx context.Context
-//   - query *browser.Query
+//   - query *directory.Query
 func (_e *MockStationDirectory_Expecter) Search(ctx any, query any) *MockStationDirectory_Search_Call {
 	return &MockStationDirectory_Search_Call{Call: _e.mock.On("Search", ctx, query)}
 }
 
-func (_c *MockStationDirectory_Search_Call) Run(run func(ctx context.Context, query *browser.Query)) *MockStationDirectory_Search_Call {
+func (_c *MockStationDirectory_Search_Call) Run(run func(ctx context.Context, query *directory.Query)) *MockStationDirectory_Search_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 *browser.Query
+		var arg1 *directory.Query
 		if args[1] != nil {
-			arg1 = args[1].(*browser.Query)
+			arg1 = args[1].(*directory.Query)
 		}
 		run(
 			arg0,
@@ -232,34 +232,34 @@ func (_c *MockStationDirectory_Search_Call) Run(run func(ctx context.Context, qu
 	return _c
 }
 
-func (_c *MockStationDirectory_Search_Call) Return(stations []browser.Station, err error) *MockStationDirectory_Search_Call {
+func (_c *MockStationDirectory_Search_Call) Return(stations []directory.Station, err error) *MockStationDirectory_Search_Call {
 	_c.Call.Return(stations, err)
 	return _c
 }
 
-func (_c *MockStationDirectory_Search_Call) RunAndReturn(run func(ctx context.Context, query *browser.Query) ([]browser.Station, error)) *MockStationDirectory_Search_Call {
+func (_c *MockStationDirectory_Search_Call) RunAndReturn(run func(ctx context.Context, query *directory.Query) ([]directory.Station, error)) *MockStationDirectory_Search_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Tags provides a mock function for the type MockStationDirectory
-func (_mock *MockStationDirectory) Tags(ctx context.Context) ([]browser.Count, error) {
+func (_mock *MockStationDirectory) Tags(ctx context.Context) ([]directory.Count, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Tags")
 	}
 
-	var r0 []browser.Count
+	var r0 []directory.Count
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]browser.Count, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]directory.Count, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []browser.Count); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []directory.Count); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]browser.Count)
+			r0 = ret.Get(0).([]directory.Count)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -294,12 +294,12 @@ func (_c *MockStationDirectory_Tags_Call) Run(run func(ctx context.Context)) *Mo
 	return _c
 }
 
-func (_c *MockStationDirectory_Tags_Call) Return(counts []browser.Count, err error) *MockStationDirectory_Tags_Call {
+func (_c *MockStationDirectory_Tags_Call) Return(counts []directory.Count, err error) *MockStationDirectory_Tags_Call {
 	_c.Call.Return(counts, err)
 	return _c
 }
 
-func (_c *MockStationDirectory_Tags_Call) RunAndReturn(run func(ctx context.Context) ([]browser.Count, error)) *MockStationDirectory_Tags_Call {
+func (_c *MockStationDirectory_Tags_Call) RunAndReturn(run func(ctx context.Context) ([]directory.Count, error)) *MockStationDirectory_Tags_Call {
 	_c.Call.Return(run)
 	return _c
 }

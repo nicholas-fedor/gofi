@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 )
 
@@ -52,7 +52,7 @@ func TestSearchStations(t *testing.T) {
 
 	station, err := finder.Station(t.Context(), "3b5d7f9a")
 	require.NoError(t, err)
-	assert.Equal(t, browsertest.Arte, station.UUID, "the search is remembered")
+	assert.Equal(t, directorytest.Arte, station.UUID, "the search is remembered")
 }
 
 // TestSearchCriteria covers what each search asks the directory: a top list without criteria,
@@ -136,7 +136,7 @@ func TestSearchRefusals(t *testing.T) {
 
 	fake.Fail(http.StatusServiceUnavailable)
 
-	require.ErrorIs(t, search("fip", searchDefaults()), browser.ErrUnavailable)
+	require.ErrorIs(t, search("fip", searchDefaults()), directory.ErrUnavailable)
 }
 
 // TestShorten covers long names and tags ending in an ellipsis within their column.

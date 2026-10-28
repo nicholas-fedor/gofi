@@ -10,7 +10,7 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -39,18 +39,18 @@ var errBadList = errors.New("lists are tags, countries or languages")
 //
 // Returns:
 //   - error: errBadList, [ErrBadLimit], the directory's failure, or the write failure.
-func browseList(ctx context.Context, out io.Writer, client *browser.Client, list string, limit int) error {
+func browseList(ctx context.Context, out io.Writer, client *directory.Client, list string, limit int) error {
 	if limit < 0 || limit > maxLimit {
 		return fmt.Errorf("%w: %d", ErrBadLimit, limit)
 	}
 
 	var (
-		entries []browser.Count
+		entries []directory.Count
 		header  []string
 		err     error
 	)
 
-	row := func(entry *browser.Count) []string { return []string{entry.Name, strconv.Itoa(entry.Stations)} }
+	row := func(entry *directory.Count) []string { return []string{entry.Name, strconv.Itoa(entry.Stations)} }
 
 	switch list {
 	case listTags:
@@ -59,7 +59,7 @@ func browseList(ctx context.Context, out io.Writer, client *browser.Client, list
 	case listCountries:
 		header = []string{"CODE", "COUNTRY", "STATIONS"}
 		entries, err = client.Countries(ctx)
-		row = func(entry *browser.Count) []string {
+		row = func(entry *directory.Count) []string {
 			return []string{entry.Code, entry.Name, strconv.Itoa(entry.Stations)}
 		}
 	case listLanguages:

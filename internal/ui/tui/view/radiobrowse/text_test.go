@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -56,12 +56,12 @@ func TestBrowseLayout(t *testing.T) {
 func TestBrowseCellTexts(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, hlsCopy, codecText(&browser.Station{Codec: "UNKNOWN", HLS: true}))
-	assert.Empty(t, codecText(&browser.Station{Codec: "unknown"}))
-	assert.Equal(t, "AAC+", codecText(&browser.Station{Codec: "AAC+"}))
+	assert.Equal(t, hlsCopy, codecText(&directory.Station{Codec: "UNKNOWN", HLS: true}))
+	assert.Empty(t, codecText(&directory.Station{Codec: "unknown"}))
+	assert.Equal(t, "AAC+", codecText(&directory.Station{Codec: "AAC+"}))
 
-	assert.Empty(t, kbpsText(&browser.Station{Bitrate: 0}))
-	assert.Equal(t, "1441", kbpsText(&browser.Station{Bitrate: 1441}))
+	assert.Empty(t, kbpsText(&directory.Station{Bitrate: 0}))
+	assert.Equal(t, "1441", kbpsText(&directory.Station{Bitrate: 1441}))
 
 	// tests lists tags, a width and what the list shows.
 	tests := []struct {

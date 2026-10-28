@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package browser
+package directory
 
 import (
 	"net/http"
@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 )
 
 // newFinder returns a finder that asks a fake radio-browser and remembers its searches in a file
@@ -25,11 +25,11 @@ import (
 //
 // Returns:
 //   - Finder: the finder.
-//   - *browsertest.Fake: the fake, which lists [browsertest.Stations].
-func newFinder(t *testing.T) (Finder, *browsertest.Fake) {
+//   - *directorytest.Fake: the fake, which lists [directorytest.Stations].
+func newFinder(t *testing.T) (Finder, *directorytest.Fake) {
 	t.Helper()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 
 	memory := filepath.Join(t.TempDir(), "cache", "radio-search.json")
 
@@ -95,7 +95,7 @@ func TestFinderStation(t *testing.T) {
 
 	finder, _ := newFinder(t)
 
-	station, err := finder.Station(t.Context(), strings.ToUpper(browsertest.FIP))
+	station, err := finder.Station(t.Context(), strings.ToUpper(directorytest.FIP))
 	require.NoError(t, err)
 	assert.Equal(t, "FIP", station.Name)
 
@@ -108,7 +108,7 @@ func TestFinderStation(t *testing.T) {
 
 	station, err = finder.Station(t.Context(), "3b5d7f9a")
 	require.NoError(t, err)
-	assert.Equal(t, browsertest.Arte, station.UUID)
+	assert.Equal(t, directorytest.Arte, station.UUID)
 
 	_, err = finder.Station(t.Context(), "00000000-0000-4000-8000-000000000000")
 	require.ErrorIs(t, err, ErrNotFound)
@@ -121,15 +121,15 @@ func TestResolve(t *testing.T) {
 
 	finder, _ := newFinder(t)
 
-	id, err := finder.resolve(" " + strings.ToUpper(browsertest.FIP) + " ")
+	id, err := finder.resolve(" " + strings.ToUpper(directorytest.FIP) + " ")
 	require.NoError(t, err)
-	assert.Equal(t, browsertest.FIP, id, "a full id needs no search")
+	assert.Equal(t, directorytest.FIP, id, "a full id needs no search")
 
 	_, err = finder.resolve("56f6bfc1")
 	require.ErrorIs(t, err, ErrUnknownID, "no search is remembered")
 
 	require.NoError(t, finder.Remember([]Station{
-		{UUID: browsertest.FIP}, {UUID: browsertest.Paradise}, {UUID: "9a1c3e5f-0000-4000-8000-000000000000"},
+		{UUID: directorytest.FIP}, {UUID: directorytest.Paradise}, {UUID: "9a1c3e5f-0000-4000-8000-000000000000"},
 	}))
 
 	info, err := os.Stat(finder.Memory)
@@ -138,14 +138,14 @@ func TestResolve(t *testing.T) {
 
 	id, err = finder.resolve("56F6BFC1")
 	require.NoError(t, err)
-	assert.Equal(t, browsertest.FIP, id)
+	assert.Equal(t, directorytest.FIP, id)
 
 	_, err = finder.resolve("9a1c3e5f")
 	require.ErrorIs(t, err, ErrAmbiguousID)
 
 	id, err = finder.resolve("9a1c3e5f-7")
 	require.NoError(t, err)
-	assert.Equal(t, browsertest.Paradise, id)
+	assert.Equal(t, directorytest.Paradise, id)
 
 	for _, unknown := range []string{"0f2e4d6c", "56f", ""} {
 		_, err = finder.resolve(unknown)
@@ -179,13 +179,13 @@ func TestShortIDs(t *testing.T) {
 
 	assert.Empty(t, ShortIDs(nil))
 	assert.Equal(t, []string{"56f6bfc1", "9a1c3e5f"}, ShortIDs([]Station{
-		{UUID: browsertest.FIP}, {UUID: browsertest.Paradise},
+		{UUID: directorytest.FIP}, {UUID: directorytest.Paradise},
 	}))
 	assert.Equal(t, []string{"56f6bfc1-0", "56f6bfc1-1"}, ShortIDs([]Station{
-		{UUID: browsertest.FIP}, {UUID: "56f6bfc1-1b2c-4c7f-a7b4-1d6b2a0c3e01"},
+		{UUID: directorytest.FIP}, {UUID: "56f6bfc1-1b2c-4c7f-a7b4-1d6b2a0c3e01"},
 	}))
-	assert.Equal(t, []string{browsertest.FIP, browsertest.FIP}, ShortIDs([]Station{
-		{UUID: browsertest.FIP}, {UUID: browsertest.FIP},
+	assert.Equal(t, []string{directorytest.FIP, directorytest.FIP}, ShortIDs([]Station{
+		{UUID: directorytest.FIP}, {UUID: directorytest.FIP},
 	}), "the same station twice shows its whole id")
 }
 

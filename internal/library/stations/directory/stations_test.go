@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package browser
+package directory
 
 import (
 	"net/http"
@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 )
 
 // TestSearchParameters covers a search sending each criterion it was given and no other, the
@@ -20,7 +20,7 @@ import (
 func TestSearchParameters(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
 	_, err := client.Search(t.Context(), &Query{
@@ -49,7 +49,7 @@ func TestSearchParameters(t *testing.T) {
 func TestSearchDecoding(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
 	found, err := client.Search(t.Context(), &Query{Order: OrderName})
@@ -65,7 +65,7 @@ func TestSearchDecoding(t *testing.T) {
 
 	groove := found[3]
 	assert.Equal(t, Station{
-		UUID: browsertest.GrooveSalad, Name: "SomaFM Groove Salad", URL: "https://somafm.com/groovesalad.pls",
+		UUID: directorytest.GrooveSalad, Name: "SomaFM Groove Salad", URL: "https://somafm.com/groovesalad.pls",
 		ResolvedURL: "https://ice.somafm.com/groovesalad-128-mp3", Homepage: "https://somafm.com/groovesalad/",
 		Favicon: "", CountryCode: "US", Codec: "MP3", Tags: []string{"ambient", "chillout", "downtempo"},
 		Languages: []string{"english"}, Bitrate: 128, Votes: 9000, ClickCount: 300, HLS: false, LastCheckOK: true,
@@ -80,19 +80,19 @@ func TestSearchDecoding(t *testing.T) {
 func TestTopLists(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
 	clicked, err := client.TopClicked(t.Context(), 2)
 	require.NoError(t, err)
 	require.Len(t, clicked, 2)
-	assert.Equal(t, browsertest.FIP, clicked[0].UUID)
-	assert.Equal(t, browsertest.GrooveSalad, clicked[1].UUID)
+	assert.Equal(t, directorytest.FIP, clicked[0].UUID)
+	assert.Equal(t, directorytest.GrooveSalad, clicked[1].UUID)
 
 	voted, err := client.TopVoted(t.Context(), 0)
 	require.NoError(t, err)
 	require.Len(t, voted, 4)
-	assert.Equal(t, browsertest.GrooveSalad, voted[0].UUID)
+	assert.Equal(t, directorytest.GrooveSalad, voted[0].UUID)
 
 	requests := fake.Requests()
 	assert.Equal(t, "/json/stations/topclick", requests[0].Path)
@@ -106,15 +106,15 @@ func TestTopLists(t *testing.T) {
 func TestStationByID(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
-	fip, err := client.Station(t.Context(), " "+strings.ToUpper(browsertest.FIP)+" ")
+	fip, err := client.Station(t.Context(), " "+strings.ToUpper(directorytest.FIP)+" ")
 	require.NoError(t, err)
 	assert.Equal(t, "FIP", fip.Name)
-	assert.Equal(t, url.Values{"uuids": {browsertest.FIP}}, fake.Requests()[0].Query)
+	assert.Equal(t, url.Values{"uuids": {directorytest.FIP}}, fake.Requests()[0].Query)
 
-	silent, err := client.Station(t.Context(), browsertest.Silent)
+	silent, err := client.Station(t.Context(), directorytest.Silent)
 	require.NoError(t, err)
 	assert.False(t, silent.LastCheckOK)
 
@@ -131,12 +131,12 @@ func TestStationByID(t *testing.T) {
 func TestClick(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
-	require.NoError(t, client.Click(t.Context(), browsertest.GrooveSalad))
-	assert.Equal(t, 1, fake.Clicks(browsertest.GrooveSalad))
-	assert.Equal(t, "/json/url/"+browsertest.GrooveSalad, fake.Requests()[0].Path)
+	require.NoError(t, client.Click(t.Context(), directorytest.GrooveSalad))
+	assert.Equal(t, 1, fake.Clicks(directorytest.GrooveSalad))
+	assert.Equal(t, "/json/url/"+directorytest.GrooveSalad, fake.Requests()[0].Path)
 
 	require.ErrorIs(t, client.Click(t.Context(), "groove"), ErrBadID)
 

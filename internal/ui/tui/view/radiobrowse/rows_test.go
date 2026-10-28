@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -59,7 +59,7 @@ func TestBrowseRowNotes(t *testing.T) {
 	_, rows := drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], style.GlyphLoading+loadingCopy)
 
-	deliver(r.bs.results, 0, media.Page[browser.Station]{Items: nil, Total: media.TotalUnknown})
+	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: nil, Total: media.TotalUnknown})
 	_, rows = drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], noStationsCopy)
 
@@ -70,8 +70,8 @@ func TestBrowseRowNotes(t *testing.T) {
 	assert.Contains(t, rows[0], style.GlyphFailed+" "+offlineCopy+style.Separator+keymap.Refresh)
 
 	r.bs.rows = 3
-	r.bs.results = paging.NewWindow[browser.Station](2)
-	deliver(r.bs.results, 0, media.Page[browser.Station]{Items: designtest.BrowseStations()[:2], Total: 9})
+	r.bs.results = paging.NewWindow[directory.Station](2)
+	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: designtest.BrowseStations()[:2], Total: 9})
 	_, rows = drawnBrowseRows(t, r.bs, &none)
 	assert.Equal(t, style.GlyphPending, strings.TrimSpace(rows[2]), "a station still loading")
 
@@ -90,7 +90,7 @@ func TestBrowseRowLooks(t *testing.T) {
 	pal := designtest.Palette(t)
 	found := designtest.BrowseStations()
 
-	deliver(r.bs.results, 0, media.Page[browser.Station]{Items: found[:3], Total: 3})
+	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
 	r.bs.pos.Cursor = 1
 
 	playing := playback.Item{Ref: found[0].StreamURL()}
@@ -117,7 +117,7 @@ func TestBrowseRowFailed(t *testing.T) {
 	pal := designtest.Palette(t)
 	found := designtest.BrowseStations()
 
-	deliver(r.bs.results, 0, media.Page[browser.Station]{Items: found[:3], Total: 3})
+	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
 	r.bs.pos.Cursor = 2
 
 	playing := playback.Item{Ref: found[0].StreamURL()}
@@ -147,7 +147,7 @@ func TestBrowseRowFailed(t *testing.T) {
 //   - win: the window.
 //   - index: the index of the page.
 //   - page: the page the directory returned.
-func deliver(win *paging.Window[browser.Station], index int, page media.Page[browser.Station]) {
+func deliver(win *paging.Window[directory.Station], index int, page media.Page[directory.Station]) {
 	win.Request(index)
 	win.Store(index, page)
 }

@@ -4,7 +4,7 @@
 package radiobrowse
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -144,18 +144,18 @@ func (o sortOrder) name() string {
 // order returns how the directory names a sort.
 //
 // Returns:
-//   - browser.Order: the order.
+//   - directory.Order: the order.
 //   - bool: whether the order runs from the most down.
-func (o sortOrder) order() (browser.Order, bool) {
+func (o sortOrder) order() (directory.Order, bool) {
 	switch o {
 	case sortClicked:
-		return browser.OrderClicks, true
+		return directory.OrderClicks, true
 	case sortByName:
-		return browser.OrderName, false
+		return directory.OrderName, false
 	case sortPopular:
-		return browser.OrderVotes, true
+		return directory.OrderVotes, true
 	default:
-		return browser.OrderVotes, true
+		return directory.OrderVotes, true
 	}
 }
 
@@ -201,11 +201,11 @@ func (k Picker) step(by int) Picker {
 //   - size: how many stations a page holds.
 //
 // Returns:
-//   - browser.Query: the query.
-func (f *filters) query(name string, index, size int) browser.Query {
+//   - directory.Query: the query.
+func (f *filters) query(name string, index, size int) directory.Query {
 	order, reverse := f.sort.order()
 
-	return browser.Query{
+	return directory.Query{
 		Name: name, Tag: f.tag, Country: "", CountryCode: f.country, Language: f.language, Codec: f.codec,
 		Order: order, BitrateMin: 0, Limit: size, Offset: index * size, Reverse: reverse,
 	}

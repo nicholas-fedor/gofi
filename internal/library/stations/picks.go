@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // Picks remembers the radio-browser.info IDs of the stations played straight from the
@@ -39,7 +39,7 @@ func NewPicks() *Picks {
 //   - rawURL: the station's stream URL.
 //   - id: the station's UUID in radio-browser.info, in any case.
 func (p *Picks) Note(rawURL, id string) {
-	if !browser.ValidID(id) || rawURL == "" {
+	if !directory.ValidID(id) || rawURL == "" {
 		return
 	}
 

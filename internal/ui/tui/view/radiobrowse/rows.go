@@ -4,8 +4,8 @@
 package radiobrowse
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -141,7 +141,7 @@ func offline(pal *style.Palette) []style.Segment {
 //
 // Returns:
 //   - radio.RowStyles: the row's styles.
-func plainStyles(found *browser.Station, playing *playback.Item, pal *style.Palette) radio.RowStyles {
+func plainStyles(found *directory.Station, playing *playback.Item, pal *style.Palette) radio.RowStyles {
 	plain := table.PlainStyles(&table.Row{
 		Cells: nil, Note: nil, Playing: plays(playing, found), Pending: false, Favorite: false,
 	}, pal)
@@ -161,7 +161,7 @@ func plainStyles(found *browser.Station, playing *playback.Item, pal *style.Pale
 //
 // Returns:
 //   - bool: whether the item streams the station's stream URL.
-func plays(playing *playback.Item, found *browser.Station) bool {
+func plays(playing *playback.Item, found *directory.Station) bool {
 	return playing.Ref != "" && playing.Ref == found.StreamURL()
 }
 
@@ -174,7 +174,7 @@ func plays(playing *playback.Item, found *browser.Station) bool {
 //
 // Returns:
 //   - bool: whether it is.
-func favorite(found *browser.Station, streams map[string]bool) bool {
+func favorite(found *directory.Station, streams map[string]bool) bool {
 	return streams[found.StreamURL()]
 }
 
@@ -186,7 +186,7 @@ func favorite(found *browser.Station, streams map[string]bool) bool {
 //   - cols: the columns.
 //   - found: the station.
 //   - styles: the row's styles.
-func drawCells(cv *canvas.Canvas, row int, cols *columns, found *browser.Station, styles *radio.RowStyles) {
+func drawCells(cv *canvas.Canvas, row int, cols *columns, found *directory.Station, styles *radio.RowStyles) {
 	cells := []struct {
 		col   table.Column
 		text  string

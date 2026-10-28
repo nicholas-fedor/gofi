@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package browser
+package directory
 
 import (
 	"context"
@@ -18,8 +18,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/mocks"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/mocks"
 )
 
 // rewrite sends every request to one server, whatever host it names, and records the hosts in
@@ -141,7 +141,7 @@ func unreachable(t *testing.T) string {
 func TestClientFallsBack(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 
 	gone := unreachable(t)
 
@@ -157,7 +157,7 @@ func TestClientFallsBack(t *testing.T) {
 	found, err := client.TopVoted(t.Context(), 2)
 	require.NoError(t, err)
 	require.Len(t, found, 2)
-	assert.Equal(t, browsertest.GrooveSalad, found[0].UUID)
+	assert.Equal(t, directorytest.GrooveSalad, found[0].UUID)
 	assert.EqualValues(t, 1, brokenAsked.Load())
 
 	_, err = client.TopClicked(t.Context(), 1)
@@ -211,7 +211,7 @@ func TestClientStops(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		fake := browsertest.New(t, browsertest.Stations())
+		fake := directorytest.New(t, directorytest.Stations())
 
 		_, err := newClient(t, fake.URL()).TopVoted(ctx, 1)
 		require.ErrorIs(t, err, context.Canceled)
@@ -250,7 +250,7 @@ func TestClientUnavailable(t *testing.T) {
 func TestClientDiscovers(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	target, err := url.Parse(fake.URL())
 	require.NoError(t, err)
 
@@ -294,7 +294,7 @@ func TestClientNoServers(t *testing.T) {
 
 	client := New(Options{HTTP: nil, Resolver: resolver, Shuffle: nil, UserAgent: "", Servers: nil})
 
-	err := client.Click(t.Context(), browsertest.FIP)
+	err := client.Click(t.Context(), directorytest.FIP)
 	require.ErrorIs(t, err, ErrNoServers)
 	require.ErrorIs(t, err, errLookup)
 }
@@ -324,7 +324,7 @@ func TestNew(t *testing.T) {
 func TestClientBadServer(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 
 	found, err := newClient(t, "http://bad host", fake.URL()).TopVoted(t.Context(), 1)
 	require.NoError(t, err)

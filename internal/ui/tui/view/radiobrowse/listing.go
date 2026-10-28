@@ -4,7 +4,7 @@
 package radiobrowse
 
 import (
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // Picking reports whether a picker's menu shows. A nil Browse, as a model without a directory
@@ -28,9 +28,9 @@ func (s *State) Showing() bool {
 // Station returns the station under the cursor.
 //
 // Returns:
-//   - browser.Station: the station.
+//   - directory.Station: the station.
 //   - bool: whether a loaded station is under the cursor.
-func (s *State) Station() (browser.Station, bool) {
+func (s *State) Station() (directory.Station, bool) {
 	return s.results.Row(s.pos.Cursor)
 }
 

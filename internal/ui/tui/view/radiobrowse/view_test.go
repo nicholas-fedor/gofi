@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -131,7 +131,7 @@ func TestBrowseMenus(t *testing.T) {
 
 	r := newBrowseRig(t)
 	pal := designtest.Palette(t)
-	r.dir.TagList = []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}}
+	r.dir.TagList = []directory.Count{{Name: "eclectic", Code: "", Stations: 1523}}
 
 	settle(t, r.bs, r.bs.openPicker(PickTag))
 

@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
@@ -20,15 +20,15 @@ import (
 //   - rootFlags: the root flags.
 //
 // Returns:
-//   - browser.Finder: the finder.
+//   - directory.Finder: the finder.
 //   - error: the directories cannot be resolved.
-func newFinder(rootFlags *root.Flags) (browser.Finder, error) {
+func newFinder(rootFlags *root.Flags) (directory.Finder, error) {
 	resolved, err := dirs.Resolve(rootFlags.DataDir)
 	if err != nil {
-		return browser.Finder{}, fmt.Errorf("radio: %w", err)
+		return directory.Finder{}, fmt.Errorf("radio: %w", err)
 	}
 
-	return browser.Finder{
-		Client: browser.NewDefault(build.UserAgent(), e2eenv.Read().RadioBrowser), Memory: resolved.RadioSearch(),
+	return directory.Finder{
+		Client: directory.NewDefault(build.UserAgent(), e2eenv.Read().RadioBrowser), Memory: resolved.RadioSearch(),
 	}, nil
 }

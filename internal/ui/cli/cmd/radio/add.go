@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
@@ -55,10 +55,10 @@ func addStation(
 //     listed ones, each "" when not given.
 //
 // Returns:
-//   - error: [browser.ErrUnknownID], [browser.ErrAmbiguousID], the directory's failure, a
+//   - error: [directory.ErrUnknownID], [directory.ErrAmbiguousID], the directory's failure, a
 //     stations error such as [stations.ErrExists], or the connect, open or write failure.
 func addPicked(
-	ctx context.Context, out io.Writer, finder browser.Finder, dataDir, name string, addFlags *radioflags.AddFlags,
+	ctx context.Context, out io.Writer, finder directory.Finder, dataDir, name string, addFlags *radioflags.AddFlags,
 ) error {
 	found, err := finder.Station(ctx, addFlags.FromBrowser)
 	if err != nil {

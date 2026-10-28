@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package browser
+package directory
 
 import (
 	"net/http"
@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 )
 
 // TestLists covers the tags, countries and languages of the working stations, most stations
@@ -21,7 +21,7 @@ import (
 func TestLists(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	client := newClient(t, fake.URL())
 
 	tags, err := client.Tags(t.Context())
@@ -81,7 +81,7 @@ func TestListsSkipEmpty(t *testing.T) {
 func TestListsFailure(t *testing.T) {
 	t.Parallel()
 
-	fake := browsertest.New(t, browsertest.Stations())
+	fake := directorytest.New(t, directorytest.Stations())
 	fake.Fail(http.StatusInternalServerError)
 
 	client := newClient(t, fake.URL())

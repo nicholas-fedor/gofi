@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -189,7 +189,7 @@ func TestStationBrowseStart(t *testing.T) {
 
 	asked := r.dir.Asked()
 	require.Len(t, asked, 1)
-	assert.Equal(t, browser.Query{Order: browser.OrderVotes, Reverse: true, Limit: paging.DefaultPageSize}, asked[0])
+	assert.Equal(t, directory.Query{Order: directory.OrderVotes, Reverse: true, Limit: paging.DefaultPageSize}, asked[0])
 
 	length, more := r.bs.results.Length()
 	assert.Equal(t, paging.DefaultPageSize, length)

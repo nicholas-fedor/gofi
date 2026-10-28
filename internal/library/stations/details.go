@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // checkDetails trims the details known of a station and checks them.
@@ -61,7 +61,7 @@ func checkListing(details *Details) error {
 		return fmt.Errorf("%w: bitrate %d", ErrBadDetails, details.Kbps)
 	case details.Homepage != "" && !webAddress(details.Homepage):
 		return fmt.Errorf("%w: homepage %q", ErrBadDetails, details.Homepage)
-	case details.UUID != "" && !browser.ValidID(details.UUID):
+	case details.UUID != "" && !directory.ValidID(details.UUID):
 		return fmt.Errorf("%w: station id %q", ErrBadDetails, details.UUID)
 	default:
 		return nil

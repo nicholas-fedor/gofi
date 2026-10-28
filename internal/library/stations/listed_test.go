@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // TestListed covers what a station the directory lists adds with: its genre from its first two
@@ -20,7 +20,7 @@ import (
 func TestListed(t *testing.T) {
 	t.Parallel()
 
-	entry, details := Listed(&browser.Station{
+	entry, details := Listed(&directory.Station{
 		UUID: fipUUID, Name: " FIP ", URL: "https://fip.example/fip.pls", ResolvedURL: "https://fip.example/fip.aac",
 		Homepage: "https://www.radiofrance.fr/fip", Favicon: "", CountryCode: "FR", Codec: "AAC+",
 		Tags: []string{"jazz", "eclectic", "world"}, Languages: nil, Bitrate: 192, Votes: 0, ClickCount: 0,
@@ -32,12 +32,12 @@ func TestListed(t *testing.T) {
 		UUID: fipUUID, Kbps: 192, Variable: false,
 	}, details)
 
-	_, flac := Listed(&browser.Station{Codec: "FLAC", Bitrate: 900, Tags: []string{"eclectic"}})
+	_, flac := Listed(&directory.Station{Codec: "FLAC", Bitrate: 900, Tags: []string{"eclectic"}})
 	assert.Equal(t, "FLAC", flac.Codec)
 	assert.Equal(t, "eclectic", flac.Genre)
 	assert.True(t, flac.Variable)
 
-	_, hls := Listed(&browser.Station{Codec: "AAC", HLS: true})
+	_, hls := Listed(&directory.Station{Codec: "AAC", HLS: true})
 	assert.True(t, hls.Variable)
 }
 
@@ -49,7 +49,7 @@ func TestListedLeavesOut(t *testing.T) {
 
 	long := strings.Repeat("Radio é ", 60)
 
-	entry, details := Listed(&browser.Station{
+	entry, details := Listed(&directory.Station{
 		UUID: fipUUID, Name: long, URL: "https://radio.example/stream", ResolvedURL: "",
 		Homepage: "www.radio.example", CountryCode: "USA", Codec: "UNKNOWN", Tags: nil, Bitrate: 5_000_000,
 	})

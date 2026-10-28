@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/stationimport"
@@ -166,7 +166,7 @@ func browseBoard(t *testing.T, board string) *radiobrowse.State {
 	t.Helper()
 
 	dir := designtest.NewDirectory(designtest.BrowseStations())
-	dir.TagList = []browser.Count{{Name: designtest.BrowseTag, Code: "", Stations: designtest.BrowseTotal}}
+	dir.TagList = []directory.Count{{Name: designtest.BrowseTag, Code: "", Stations: designtest.BrowseTotal}}
 
 	bs := radiobrowse.New(t.Context(), radiobrowse.Deps{
 		Directory: dir, Noter: nil, Adder: nil, Ctrl: nil, Run: testRun(t), Call: testCall(t),
@@ -262,7 +262,7 @@ func favorBrowseBoard(t *testing.T, vw *view, st *playback.State, board string) 
 //   - st: the board's playback state.
 //   - name: the station Browse lists that would not play.
 func failBrowseStation(rv *radio.State, st *playback.State, name string) {
-	at := slices.IndexFunc(designtest.BrowseStations(), func(found browser.Station) bool { return found.Name == name })
+	at := slices.IndexFunc(designtest.BrowseStations(), func(found directory.Station) bool { return found.Name == name })
 	found := designtest.BrowseStations()[at]
 
 	failed := *st

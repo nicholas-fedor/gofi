@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/radio"
@@ -109,7 +109,7 @@ func TestRadioBrowserRefusals(t *testing.T) {
 		"negative limit":  {args: []string{"browse", "tags", "--limit", "-1"}, want: radio.ErrBadLimit},
 		"pick with a url": {args: []string{"add", "--from-browser", "56f6bfc1", "FIP", "https://fip.example"}, want: nil},
 		"add without url": {args: []string{"add", "FIP"}, want: nil},
-		"unknown id":      {args: []string{"add", "--from-browser", "56f6bfc1"}, want: browser.ErrUnknownID},
+		"unknown id":      {args: []string{"add", "--from-browser", "56f6bfc1"}, want: directory.ErrUnknownID},
 	}
 
 	for name, tc := range tests {

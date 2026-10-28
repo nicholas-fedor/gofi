@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
@@ -189,7 +189,7 @@ func (s *State) listChoices(kind Picker) []choice {
 // Returns:
 //   - tea.Cmd: the request, which delivers a listMsg, or nil.
 func (s *State) loadList(kind Picker) tea.Cmd {
-	var fetch func(ctx context.Context) ([]browser.Count, error)
+	var fetch func(ctx context.Context) ([]directory.Count, error)
 
 	dir := s.deps.Directory
 

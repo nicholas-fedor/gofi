@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 )
 
 // Taking a station from radio-browser.info.
@@ -32,7 +32,7 @@ const (
 // Returns:
 //   - Entry: the station's name and stream URL, the resolved one when the directory has it.
 //   - Details: what the directory says of the station.
-func Listed(found *browser.Station) (Entry, Details) {
+func Listed(found *directory.Station) (Entry, Details) {
 	codec := codecOf(found.Codec)
 
 	details := Details{

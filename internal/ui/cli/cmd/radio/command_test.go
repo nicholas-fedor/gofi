@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
@@ -32,17 +32,17 @@ func TestMain(m *testing.M) {
 //   - t: the test.
 //
 // Returns:
-//   - browser.Finder: the finder.
-//   - *browsertest.Fake: the fake, which lists [browsertest.Stations].
-func fakeFinder(t *testing.T) (browser.Finder, *browsertest.Fake) {
+//   - directory.Finder: the finder.
+//   - *directorytest.Fake: the fake, which lists [directorytest.Stations].
+func fakeFinder(t *testing.T) (directory.Finder, *directorytest.Fake) {
 	t.Helper()
 
-	fake := browsertest.New(t, browsertest.Stations())
-	client := browser.New(browser.Options{
+	fake := directorytest.New(t, directorytest.Stations())
+	client := directory.New(directory.Options{
 		HTTP: &http.Client{}, Resolver: nil, Shuffle: nil, UserAgent: "gofi/test", Servers: []string{fake.URL()},
 	})
 
-	return browser.Finder{Client: client, Memory: filepath.Join(t.TempDir(), "cache", "radio-search.json")}, fake
+	return directory.Finder{Client: client, Memory: filepath.Join(t.TempDir(), "cache", "radio-search.json")}, fake
 }
 
 // openSession opens the session of a data directory, closed when the test ends.

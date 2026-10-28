@@ -13,10 +13,10 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -31,7 +31,7 @@ type Clicker interface {
 const clickTimeout = 10 * time.Second
 
 // The radio-browser.info client counts the starts.
-var _ Clicker = (*browser.Client)(nil)
+var _ Clicker = (*directory.Client)(nil)
 
 // SendClicks tells radio-browser.info each time the user starts a station added from there, or
 // one played straight from it that picks remembers, as the directory asks, until ctx ends or
@@ -49,7 +49,7 @@ var _ Clicker = (*browser.Client)(nil)
 //   - ctx: ends the clicks.
 //   - db: the database whose stations hold their UUIDs.
 //   - player: the playback controller.
-//   - clicker: tells the directory, usually a [browser.Client].
+//   - clicker: tells the directory, usually a [directory.Client].
 //   - picks: the stations played from the directory without being added, or nil for none.
 //   - cfg: the settings, whose radio.report_clicks says whether to tell the directory.
 //   - log: the logger for clicks that fail.

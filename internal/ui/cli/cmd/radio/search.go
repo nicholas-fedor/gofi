@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
@@ -55,7 +55,7 @@ var (
 //   - error: [ErrBadOrder], [ErrBadLimit], the directory's failure, or the write or remember
 //     failure.
 func searchStations(
-	ctx context.Context, out io.Writer, finder browser.Finder, name string, searchFlags *radioflags.SearchFlags,
+	ctx context.Context, out io.Writer, finder directory.Finder, name string, searchFlags *radioflags.SearchFlags,
 ) error {
 	query, err := queryOf(name, searchFlags)
 	if err != nil {
@@ -87,10 +87,10 @@ func searchStations(
 //   - searchFlags: the criteria, the sort and the limit, each criterion "" when not given.
 //
 // Returns:
-//   - *browser.Query: the query.
+//   - *directory.Query: the query.
 //   - error: [ErrBadOrder] or [ErrBadLimit].
-func queryOf(name string, searchFlags *radioflags.SearchFlags) (*browser.Query, error) {
-	query := &browser.Query{
+func queryOf(name string, searchFlags *radioflags.SearchFlags) (*directory.Query, error) {
+	query := &directory.Query{
 		Name: strings.TrimSpace(name), Tag: strings.TrimSpace(searchFlags.Tag), Country: "", CountryCode: "",
 		Language: strings.TrimSpace(searchFlags.Language), Codec: strings.TrimSpace(searchFlags.Codec), Order: "",
 		BitrateMin: 0, Limit: searchFlags.Limit, Offset: 0, Reverse: false,
@@ -98,11 +98,11 @@ func queryOf(name string, searchFlags *radioflags.SearchFlags) (*browser.Query, 
 
 	switch strings.ToLower(strings.TrimSpace(searchFlags.Order)) {
 	case "votes", "":
-		query.Order, query.Reverse = browser.OrderVotes, true
+		query.Order, query.Reverse = directory.OrderVotes, true
 	case "clicks":
-		query.Order, query.Reverse = browser.OrderClicks, true
+		query.Order, query.Reverse = directory.OrderClicks, true
 	case "name":
-		query.Order = browser.OrderName
+		query.Order = directory.OrderName
 	default:
 		return nil, fmt.Errorf("%w: %q", ErrBadOrder, searchFlags.Order)
 	}
@@ -129,9 +129,9 @@ func queryOf(name string, searchFlags *radioflags.SearchFlags) (*browser.Query, 
 //
 // Returns:
 //   - error: the write failure.
-func writeStations(out io.Writer, found []browser.Station) error {
+func writeStations(out io.Writer, found []directory.Station) error {
 	table := output.NewTable(out)
-	ids := browser.ShortIDs(found)
+	ids := directory.ShortIDs(found)
 
 	table.Row("NAME", "CODEC", "BITRATE", "COUNTRY", "TAGS", "ID")
 

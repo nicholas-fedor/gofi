@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // TestBrowseList covers the tags, countries and languages with their station counts under a
@@ -53,6 +53,6 @@ func TestBrowseListRefusals(t *testing.T) {
 	assert.Empty(t, fake.Requests())
 
 	fake.Fail(http.StatusInternalServerError)
-	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, listLanguages, 0), browser.ErrUnavailable)
+	require.ErrorIs(t, browseList(t.Context(), &out, finder.Client, listLanguages, 0), directory.ErrUnavailable)
 	assert.Empty(t, out.String())
 }

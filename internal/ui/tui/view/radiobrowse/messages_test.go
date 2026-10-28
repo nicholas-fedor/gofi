@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -28,7 +28,7 @@ func TestStationBrowseUpdate(t *testing.T) {
 	assert.Nil(t, cmd, "a pause with the search unchanged asks nothing")
 
 	cmd, ok = r.bs.Update(listMsg{
-		err: nil, counts: []browser.Count{{Name: "jazz", Code: "", Stations: 900}}, kind: PickTag,
+		err: nil, counts: []directory.Count{{Name: "jazz", Code: "", Stations: 900}}, kind: PickTag,
 	})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)

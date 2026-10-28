@@ -17,9 +17,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -49,7 +49,7 @@ type favBrowseRig struct {
 	// favs keeps the favorites.
 	favs *favorites.Library
 	// found are the stations the directory finds, the Browse board's.
-	found []browser.Station
+	found []directory.Station
 }
 
 // newFavBrowseRig builds the rig with Browse open on the directory's first page, the cursor on

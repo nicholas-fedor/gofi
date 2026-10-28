@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 )
 
 // clickPoll is how often the test looks for the click at the fake directory.
@@ -32,10 +32,10 @@ func TestRadioBrowser(t *testing.T) {
 	station := e2e.NewStation()
 	t.Cleanup(station.Close)
 
-	listed := browsertest.Stations()
+	listed := directorytest.Stations()
 	listed[0].ResolvedURL = station.URL()
 
-	directory := browsertest.New(t, listed)
+	directory := directorytest.New(t, listed)
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -67,12 +67,12 @@ func TestRadioBrowser(t *testing.T) {
 		return containsAll("Radio 1 station")(screen) && strings.Contains(rowWith(screen, "Groove Salad"), "ambient")
 	}, screenTimeout)
 
-	assert.Zero(t, directory.Clicks(browsertest.GrooveSalad), "a search and an add count no play")
+	assert.Zero(t, directory.Clicks(directorytest.GrooveSalad), "a search and an add count no play")
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
 
-	require.Eventually(t, func() bool { return directory.Clicks(browsertest.GrooveSalad) == 1 },
+	require.Eventually(t, func() bool { return directory.Clicks(directorytest.GrooveSalad) == 1 },
 		screenTimeout, clickPoll, "playing the station tells the directory")
 
 	_, err = sb.Run(t.Context(), "", "pause")
@@ -89,7 +89,7 @@ func TestRadioBrowser(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, strings.HasPrefix(out, "playing  "), out)
 
-	assert.Never(t, func() bool { return directory.Clicks(browsertest.GrooveSalad) > 1 }, time.Second, clickPoll,
+	assert.Never(t, func() bool { return directory.Clicks(directorytest.GrooveSalad) > 1 }, time.Second, clickPoll,
 		"pausing and resuming start nothing")
 
 	for _, req := range directory.Requests() {

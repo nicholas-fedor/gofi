@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -105,7 +105,7 @@ func (c *columns) all() []table.Column {
 //
 // Returns:
 //   - string: the codec, such as AAC+, or "".
-func codecText(found *browser.Station) string {
+func codecText(found *directory.Station) string {
 	switch {
 	case found.HLS:
 		return hlsCopy
@@ -123,7 +123,7 @@ func codecText(found *browser.Station) string {
 //
 // Returns:
 //   - string: the bitrate in kbps, or "" when the directory does not know it.
-func kbpsText(found *browser.Station) string {
+func kbpsText(found *directory.Station) string {
 	if found.Bitrate <= 0 {
 		return ""
 	}

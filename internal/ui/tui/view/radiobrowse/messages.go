@@ -6,8 +6,8 @@ package radiobrowse
 import (
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 )
 
 // AddedMsg delivers the outcome of adding a station Browse found to the stations, which the
@@ -24,7 +24,7 @@ type pageMsg struct {
 	// err is the failure, or nil.
 	err error
 	// found are the page's stations.
-	found []browser.Station
+	found []directory.Station
 	// gen is the query's number.
 	gen uint64
 	// index is the page's place in the listing.
@@ -43,7 +43,7 @@ type listMsg struct {
 	// err is the failure, or nil.
 	err error
 	// counts are the entries, as the directory lists them.
-	counts []browser.Count
+	counts []directory.Count
 	// kind is the picker.
 	kind Picker
 }
@@ -94,7 +94,7 @@ func (s *State) land(msg *pageMsg) tea.Cmd {
 		return nil
 	}
 
-	s.results.Store(msg.index, media.Page[browser.Station]{Items: msg.found, Total: media.TotalUnknown})
+	s.results.Store(msg.index, media.Page[directory.Station]{Items: msg.found, Total: media.TotalUnknown})
 
 	return s.fetch()
 }

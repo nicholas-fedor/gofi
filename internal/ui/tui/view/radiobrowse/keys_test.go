@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -169,7 +169,7 @@ func TestStationBrowseCountryQuery(t *testing.T) {
 	t.Parallel()
 
 	r := newBrowseRig(t)
-	r.dir.CountryList = []browser.Count{{Name: "The United Kingdom", Code: "GB", Stations: 4000}}
+	r.dir.CountryList = []directory.Count{{Name: "The United Kingdom", Code: "GB", Stations: 4000}}
 
 	settle(t, r.bs, r.bs.openPicker(PickCountry))
 	settle(t, r.bs, r.bs.PickKey(keymap.Down))
@@ -181,6 +181,6 @@ func TestStationBrowseCountryQuery(t *testing.T) {
 
 	asked := r.dir.Asked()
 	require.NotEmpty(t, asked)
-	assert.Equal(t, browser.Query{CountryCode: "GB", Order: browser.OrderName, Limit: paging.DefaultPageSize},
+	assert.Equal(t, directory.Query{CountryCode: "GB", Order: directory.OrderName, Limit: paging.DefaultPageSize},
 		asked[len(asked)-1])
 }

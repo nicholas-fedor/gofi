@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/e2e"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser/browsertest"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 )
 
 // TestRadioStationDialogs covers the Radio view's dialogs on an empty list: n adds a station with
@@ -132,10 +132,10 @@ func TestRadioBrowse(t *testing.T) {
 	station := e2e.NewStation()
 	t.Cleanup(station.Close)
 
-	listed := browsertest.Stations()
+	listed := directorytest.Stations()
 	listed[0].ResolvedURL = station.URL()
 
-	directory := browsertest.New(t, listed)
+	directory := directorytest.New(t, listed)
 
 	tui := e2e.Start(t, e2e.Options{
 		Setup: func(ctx context.Context, sb *e2e.Sandbox) error {
@@ -164,11 +164,11 @@ func TestRadioBrowse(t *testing.T) {
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the field left", containsAll("/ groove ", "Browse 1 station"), screenTimeout)
-	assert.Zero(t, directory.Clicks(browsertest.GrooveSalad), "a search counts no play")
+	assert.Zero(t, directory.Clicks(directorytest.GrooveSalad), "a search counts no play")
 
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the live player", containsAll("Bonobo - Kerala", liveBadge, "listening"), screenTimeout)
-	require.Eventually(t, func() bool { return directory.Clicks(browsertest.GrooveSalad) == 1 },
+	require.Eventually(t, func() bool { return directory.Clicks(directorytest.GrooveSalad) == 1 },
 		screenTimeout, clickPoll, "playing a station from Browse tells the directory")
 
 	tui.Press("a")
@@ -185,7 +185,7 @@ func TestRadioBrowse(t *testing.T) {
 			strings.Contains(rowWith(screen, "SomaFM Groove Salad"), "ambient")
 	}, screenTimeout)
 
-	assert.Never(t, func() bool { return directory.Clicks(browsertest.GrooveSalad) > 1 }, time.Second, clickPoll,
+	assert.Never(t, func() bool { return directory.Clicks(directorytest.GrooveSalad) > 1 }, time.Second, clickPoll,
 		"adding a station that plays starts nothing")
 
 	for _, req := range directory.Requests() {

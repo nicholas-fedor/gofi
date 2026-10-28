@@ -11,9 +11,9 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -49,12 +49,12 @@ func newRadioRig(t *testing.T) *radioRig {
 	t.Helper()
 
 	dir := designtest.NewDirectory(designtest.BrowseStations())
-	dir.TagList = []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}, {Name: "jazz", Code: "", Stations: 900}}
-	dir.CountryList = []browser.Count{
+	dir.TagList = []directory.Count{{Name: "eclectic", Code: "", Stations: 1523}, {Name: "jazz", Code: "", Stations: 900}}
+	dir.CountryList = []directory.Count{
 		{Name: "The United Kingdom Of Great Britain And Northern Ireland", Code: "GB", Stations: 4000},
 		{Name: "Nowhere", Code: "", Stations: 3},
 	}
-	dir.LanguageList = []browser.Count{{Name: "english", Code: "en", Stations: 20000}}
+	dir.LanguageList = []directory.Count{{Name: "english", Code: "en", Stations: 20000}}
 
 	r := &radioRig{
 		m: nil, ctrl: nil, editor: designtest.NewStations(), noter: designtest.NewNoter(), lister: nil, dir: dir,

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // TestBrowseStations covers the Browse board's listing: BrowseTotal stations, NTS Radio 1 under
@@ -30,11 +30,11 @@ func TestDirectory(t *testing.T) {
 	t.Parallel()
 
 	dir := NewDirectory(BrowseStations())
-	dir.TagList = []browser.Count{{Name: BrowseTag, Code: "", Stations: 1}}
-	dir.CountryList = []browser.Count{{Name: "France", Code: "FR", Stations: 2}}
-	dir.LanguageList = []browser.Count{{Name: "french", Code: "fr", Stations: 3}}
+	dir.TagList = []directory.Count{{Name: BrowseTag, Code: "", Stations: 1}}
+	dir.CountryList = []directory.Count{{Name: "France", Code: "FR", Stations: 2}}
+	dir.LanguageList = []directory.Count{{Name: "french", Code: "fr", Stations: 3}}
 
-	page, err := dir.Search(t.Context(), &browser.Query{Limit: 100, Offset: 200})
+	page, err := dir.Search(t.Context(), &directory.Query{Limit: 100, Offset: 200})
 	require.NoError(t, err)
 	assert.Len(t, page, BrowseTotal-200)
 	assert.Len(t, dir.Asked(), 1)
@@ -54,7 +54,7 @@ func TestDirectory(t *testing.T) {
 
 	dir.Err, dir.ListErr = errTest, errTest
 
-	_, err = dir.Search(t.Context(), &browser.Query{Limit: 1})
+	_, err = dir.Search(t.Context(), &directory.Query{Limit: 1})
 	require.ErrorIs(t, err, errTest)
 
 	_, err = dir.Tags(t.Context())

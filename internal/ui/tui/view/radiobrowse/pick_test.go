@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -31,7 +31,7 @@ func TestStationBrowsePickerLists(t *testing.T) {
 	assert.Equal(t, listFailedCopy, r.bs.choices(PickCountry)[1].name)
 
 	r.dir.ListErr = nil
-	r.dir.CountryList = []browser.Count{
+	r.dir.CountryList = []directory.Count{
 		{Name: "France", Code: "FR", Stations: 2000}, {Name: "Nowhere", Code: "", Stations: 3},
 	}
 
@@ -98,7 +98,7 @@ func TestStationBrowseChoose(t *testing.T) {
 	t.Parallel()
 
 	r := newBrowseRig(t)
-	r.dir.TagList = []browser.Count{{Name: "eclectic", Code: "", Stations: 1523}}
+	r.dir.TagList = []directory.Count{{Name: "eclectic", Code: "", Stations: 1523}}
 
 	settle(t, r.bs, r.bs.openPicker(PickTag))
 	r.bs.PickKey(keymap.Down)

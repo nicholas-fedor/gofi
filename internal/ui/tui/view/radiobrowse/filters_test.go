@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // TestBrowseSorts covers each sort's name and how the directory orders it, an unknown sort
@@ -18,15 +18,15 @@ func TestBrowseSorts(t *testing.T) {
 
 	// tests lists a sort, its name, the directory's order and whether it runs from the most.
 	tests := []struct {
-		order   browser.Order
+		order   directory.Order
 		name    string
 		sort    sortOrder
 		reverse bool
 	}{
-		{browser.OrderVotes, popularCopy, sortPopular, true},
-		{browser.OrderClicks, clickedCopy, sortClicked, true},
-		{browser.OrderName, nameCopy, sortByName, false},
-		{browser.OrderVotes, popularCopy, 0, true},
+		{directory.OrderVotes, popularCopy, sortPopular, true},
+		{directory.OrderClicks, clickedCopy, sortClicked, true},
+		{directory.OrderName, nameCopy, sortByName, false},
+		{directory.OrderVotes, popularCopy, 0, true},
 	}
 
 	for _, tt := range tests {
@@ -61,8 +61,8 @@ func TestBrowseFilterQuery(t *testing.T) {
 
 	asked := filters{tag: "jazz", country: "FR", language: "french", codec: "AAC", sort: sortClicked}
 
-	assert.Equal(t, browser.Query{
-		Name: "fip", Tag: "jazz", CountryCode: "FR", Language: "french", Codec: "AAC", Order: browser.OrderClicks,
+	assert.Equal(t, directory.Query{
+		Name: "fip", Tag: "jazz", CountryCode: "FR", Language: "french", Codec: "AAC", Order: directory.OrderClicks,
 		Limit: 50, Offset: 100, Reverse: true,
 	}, asked.query("fip", 2, 50))
 

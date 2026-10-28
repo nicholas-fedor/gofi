@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
+	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
 // Directory is a radio-browser directory that lists its stations from memory, a page at a time,
@@ -20,15 +20,15 @@ type Directory struct {
 	// ListErr fails Tags, Countries and Languages when set.
 	ListErr error
 	// Found are the stations every search finds.
-	Found []browser.Station
+	Found []directory.Station
 	// TagList is what Tags returns.
-	TagList []browser.Count
+	TagList []directory.Count
 	// CountryList is what Countries returns.
-	CountryList []browser.Count
+	CountryList []directory.Count
 	// LanguageList is what Languages returns.
-	LanguageList []browser.Count
+	LanguageList []directory.Count
 	// queries records each query, in order.
-	queries []browser.Query
+	queries []directory.Query
 	// lists counts the list requests.
 	lists int
 	// mu guards the records.
@@ -78,7 +78,7 @@ const (
 //
 // Returns:
 //   - *Directory: the directory.
-func NewDirectory(found []browser.Station) *Directory {
+func NewDirectory(found []directory.Station) *Directory {
 	return &Directory{
 		Err: nil, ListErr: nil, Found: found, TagList: nil, CountryList: nil, LanguageList: nil, queries: nil,
 		lists: 0, mu: sync.Mutex{},
@@ -97,10 +97,10 @@ func NewNoter() *Noter {
 // first, followed by stations of no board of their own up to [BrowseTotal].
 //
 // Returns:
-//   - []browser.Station: the stations.
+//   - []directory.Station: the stations.
 //
 //nolint:mnd // The bitrates and votes are the board's data.
-func BrowseStations() []browser.Station {
+func BrowseStations() []directory.Station {
 	paradise := "california,eclectic,free,internet,non-commercial,paradise,radio"
 	rock := "california,alternative,eclectic,rock,free,internet,non-commercial"
 	mellow := "california,alternative,eclectic,mellow,free,internet,non-commercial"
@@ -136,7 +136,7 @@ func BrowseStations() []browser.Station {
 		{"Radio Paradise Rock Mix FLAC+meta", codecOGG, "US", rock, 1442, 906, false},
 	}
 
-	found := make([]browser.Station, 0, BrowseTotal)
+	found := make([]directory.Station, 0, BrowseTotal)
 
 	for i, row := range rows {
 		rawURL := "https://radio.example/" + strings.ReplaceAll(row.name, " ", "-")
@@ -159,29 +159,29 @@ func BrowseStations() []browser.Station {
 // Asked returns the queries the directory was asked, in order.
 //
 // Returns:
-//   - []browser.Query: the queries.
-func (f *Directory) Asked() []browser.Query {
+//   - []directory.Query: the queries.
+func (f *Directory) Asked() []directory.Query {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	return append([]browser.Query(nil), f.queries...)
+	return append([]directory.Query(nil), f.queries...)
 }
 
 // Countries returns CountryList, or ListErr.
 //
 // Returns:
-//   - []browser.Count: CountryList.
+//   - []directory.Count: CountryList.
 //   - error: ListErr.
-func (f *Directory) Countries(context.Context) ([]browser.Count, error) {
+func (f *Directory) Countries(context.Context) ([]directory.Count, error) {
 	return f.list(f.CountryList)
 }
 
 // Languages returns LanguageList, or ListErr.
 //
 // Returns:
-//   - []browser.Count: LanguageList.
+//   - []directory.Count: LanguageList.
 //   - error: ListErr.
-func (f *Directory) Languages(context.Context) ([]browser.Count, error) {
+func (f *Directory) Languages(context.Context) ([]directory.Count, error) {
 	return f.list(f.LanguageList)
 }
 
@@ -202,9 +202,9 @@ func (f *Directory) Lists() int {
 //   - query: the query, whose offset and limit pick the page.
 //
 // Returns:
-//   - []browser.Station: the page.
+//   - []directory.Station: the page.
 //   - error: Err.
-func (f *Directory) Search(_ context.Context, query *browser.Query) ([]browser.Station, error) {
+func (f *Directory) Search(_ context.Context, query *directory.Query) ([]directory.Station, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -217,15 +217,15 @@ func (f *Directory) Search(_ context.Context, query *browser.Query) ([]browser.S
 	first := min(query.Offset, len(f.Found))
 	last := min(first+query.Limit, len(f.Found))
 
-	return append([]browser.Station(nil), f.Found[first:last]...), nil
+	return append([]directory.Station(nil), f.Found[first:last]...), nil
 }
 
 // Tags returns TagList, or ListErr.
 //
 // Returns:
-//   - []browser.Count: TagList.
+//   - []directory.Count: TagList.
 //   - error: ListErr.
-func (f *Directory) Tags(context.Context) ([]browser.Count, error) {
+func (f *Directory) Tags(context.Context) ([]directory.Count, error) {
 	return f.list(f.TagList)
 }
 
@@ -235,9 +235,9 @@ func (f *Directory) Tags(context.Context) ([]browser.Count, error) {
 //   - counts: the list.
 //
 // Returns:
-//   - []browser.Count: counts.
+//   - []directory.Count: counts.
 //   - error: ListErr.
-func (f *Directory) list(counts []browser.Count) ([]browser.Count, error) {
+func (f *Directory) list(counts []directory.Count) ([]directory.Count, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -282,9 +282,9 @@ func (f *Noter) Notes() []string {
 //   - row: its codec, country, tags, bitrate, votes and whether it streams over HLS.
 //
 // Returns:
-//   - browser.Station: the station, as the directory lists it.
-func browseStation(index int, name, rawURL string, row *browseRow) browser.Station {
-	return browser.Station{
+//   - directory.Station: the station, as the directory lists it.
+func browseStation(index int, name, rawURL string, row *browseRow) directory.Station {
+	return directory.Station{
 		UUID: fmt.Sprintf("00000000-0000-4000-8000-%012d", index), Name: name, URL: rawURL, ResolvedURL: "",
 		Homepage: "", Favicon: "", CountryCode: row.country, Codec: row.codec, Tags: strings.Split(row.tags, ","),
 		Languages: nil, Bitrate: row.kbps, Votes: row.votes, ClickCount: 0, HLS: row.hls, LastCheckOK: true,
