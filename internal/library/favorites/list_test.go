@@ -4,16 +4,25 @@
 package favorites
 
 import (
+	"context"
+	"sync/atomic"
 	"testing"
-
-	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
+
+// countingChecker marks every favorite available and counts the favorites it was asked about.
+type countingChecker struct {
+	// checked counts the favorites.
+	checked atomic.Int64
+}
 
 // titles returns the titles of a page of favorites, in order.
 //
@@ -29,6 +38,57 @@ func titles(page media.Page[Favorite]) []string {
 	}
 
 	return found
+}
+
+// Check marks every favorite available, counting them.
+//
+// Parameters:
+//   - _: unused.
+//   - favs: the favorites.
+//
+// Returns:
+//   - []availability.Availability: [availability.Available] for each.
+//   - error: always nil.
+func (c *countingChecker) Check(_ context.Context, favs []Favorite) ([]availability.Availability, error) {
+	c.checked.Add(int64(len(favs)))
+
+	return make([]availability.Availability, len(favs)), nil
+}
+
+// TestFrom covers one page of a source's favorites of a kind: another source's and another
+// kind's are left out, the page is newest first with every match counted as its total, only the
+// page's favorites are read and checked, and a closed store fails.
+func TestFrom(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+	checker := &countingChecker{}
+	lib.UseChecker(checker)
+
+	for _, title := range []string{"Mezzanine", "Protection", "Blue Lines", "Heligoland"} {
+		fav := FromAlbum(&media.Album{Source: source.LocalKey, Ref: title, Title: title, Duration: time.Hour})
+
+		_, err := lib.Add(ctx, &fav)
+		require.NoError(t, err)
+	}
+
+	other := FromAlbum(&media.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
+	_, err := lib.Add(ctx, &other)
+	require.NoError(t, err)
+
+	added(t, lib, song("Angel"), KindTrack)
+
+	page, err := lib.From(ctx, KindAlbum, source.LocalKey, media.ListQuery{Offset: 1, Limit: 2})
+	require.NoError(t, err)
+	assert.Equal(t, 4, page.Total)
+	assert.Equal(t, []string{"album Blue Lines", "album Protection"}, titles(page), "newest first")
+	assert.Equal(t, int64(2), checker.checked.Load(), "only the page's favorites are checked")
+
+	require.NoError(t, lib.db.Close())
+
+	_, err = lib.From(ctx, KindAlbum, source.LocalKey, media.ListQuery{})
+	require.Error(t, err)
 }
 
 // TestList covers listing the favorites newest first, of every kind and of one, a page at a

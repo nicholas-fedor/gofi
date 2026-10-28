@@ -9,7 +9,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -69,7 +68,7 @@ func newTracksView(model *Model) *tracks.State {
 	var favs func(key string) source.TrackBrowser
 
 	if lib := model.opts.Favorites; lib != nil {
-		favs = func(key string) source.TrackBrowser { return favorites.NewTrackBrowser(lib, key) }
+		favs = func(key string) source.TrackBrowser { return tracks.FavoriteBrowser(lib, key) }
 	}
 
 	return tracks.New(tracks.Deps{

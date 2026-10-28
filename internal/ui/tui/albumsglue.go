@@ -82,7 +82,7 @@ func newAlbumsView(model *Model) *albumsview.State {
 
 	if lib := model.opts.Favorites; lib != nil {
 		favs = func(browser source.Browser, key string) source.Browser {
-			return favorites.NewAlbumBrowser(lib, browser, key)
+			return albumsview.FavoriteBrowser(lib, browser, key)
 		}
 	}
 
