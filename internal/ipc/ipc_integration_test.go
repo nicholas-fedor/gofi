@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
 
 // TestLongRuntimeDir covers a runtime directory too deep for a socket: with nothing running, a
@@ -54,7 +53,7 @@ func TestLongRuntimeDir(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: mocks.NewMockConfigurer(t), Log: &log,
+		Log: &log,
 	})
 
 	var wg sync.WaitGroup

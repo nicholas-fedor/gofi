@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
@@ -219,9 +220,8 @@ func serveSession(
 		Ctrl: ctrl, Paths: mocks.NewMockPathResolver(t), Stations: mocks.NewMockStationResolver(t),
 		Links: mocks.NewMockLinkResolver(t),
 	}
-	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: sess.Settings, Attacher: nil, Quit: nil, Log: &log,
-	})
+	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: nil, Quit: nil, Log: &log})
+	settings.Serve(srv, sess.Settings)
 	remote.Serve(srv, playing)
 
 	if serve != nil {

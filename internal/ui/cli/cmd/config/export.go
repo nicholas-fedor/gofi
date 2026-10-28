@@ -11,7 +11,6 @@ import (
 	"os"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // exportMode keeps exported settings private, since they include library paths.
@@ -31,7 +30,7 @@ const stdoutPath = "-"
 //
 // Returns:
 //   - error: the read, write or file failure.
-func exportSettings(ctx context.Context, out io.Writer, cfg owner.SettingsReader, path string) error {
+func exportSettings(ctx context.Context, out io.Writer, cfg settings.Lister, path string) error {
 	values, err := cfg.List(ctx)
 	if err != nil {
 		return fmt.Errorf("read settings: %w", err)

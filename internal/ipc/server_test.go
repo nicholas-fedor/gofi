@@ -17,8 +17,6 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
 
 // TestHandshake covers the server refusing a connection that skips hello, sends an invalid
@@ -134,7 +132,7 @@ func TestHandshake(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			conn := serveMocks(t)
+			conn := serveOnPipe(t)
 			assert.Equal(t, tt.want, exchange(t, conn, tt.lines...))
 		})
 	}
@@ -160,8 +158,7 @@ func TestServeOverSocket(t *testing.T) {
 	)
 
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t),
-		Log:      &log,
+		Log: &log,
 	})
 	Register(srv, pingMethod, func(context.Context, None) (None, error) {
 		pinged++
@@ -197,7 +194,7 @@ func TestServeAcceptFailure(t *testing.T) {
 
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t), Log: &log,
+		Log: &log,
 	})
 	err = srv.Serve(t.Context(), ln)
 	require.ErrorIs(t, err, net.ErrClosed)
@@ -217,8 +214,7 @@ func TestServeConnectionLimit(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t),
-		Log:      &log,
+		Log: &log,
 	})
 
 	var wg sync.WaitGroup
@@ -265,7 +261,7 @@ func TestIdleConnectionCloses(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		conn := serveMocks(t)
+		conn := serveOnPipe(t)
 
 		time.Sleep(idleTimeout + time.Second)
 

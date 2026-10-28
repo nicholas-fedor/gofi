@@ -9,7 +9,6 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // resetSettings restores key, or every setting when key is "", to its default, and prints each setting
@@ -24,7 +23,7 @@ import (
 // Returns:
 //   - error: the read, write or print failure, wrapping [settings.ErrUnknownKey] for an unknown
 //     key.
-func resetSettings(ctx context.Context, out io.Writer, cfg owner.SettingsWriter, key string) error {
+func resetSettings(ctx context.Context, out io.Writer, cfg settings.Service, key string) error {
 	before, err := cfg.List(ctx)
 	if err != nil {
 		return fmt.Errorf("read settings: %w", err)

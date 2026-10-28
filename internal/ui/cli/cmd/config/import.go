@@ -13,7 +13,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // maxImport is the largest settings file import reads, far above any file export writes.
@@ -36,7 +35,7 @@ var ErrImportTooLarge = errors.New("settings file is too large")
 //   - error: the file, read, write or print failure, [ErrImportTooLarge] for a file larger than
 //     any export, or a failure wrapping [settings.ErrUnknownKey] or [settings.ErrInvalidValue],
 //     in which case nothing was written.
-func importSettings(ctx context.Context, out io.Writer, cfg owner.SettingsWriter, path string) error {
+func importSettings(ctx context.Context, out io.Writer, cfg settings.Service, path string) error {
 	values, err := readImport(path)
 	if err != nil {
 		return err

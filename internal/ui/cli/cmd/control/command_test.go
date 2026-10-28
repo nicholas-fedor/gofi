@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
@@ -116,7 +115,7 @@ func startInstance(t *testing.T, data string) func() {
 		Links: remotemocks.NewMockLinkResolver(t),
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: ipcmocks.NewMockConfigurer(t), Log: &log,
+		Log: &log,
 	})
 	remote.Serve(srv, playing)
 

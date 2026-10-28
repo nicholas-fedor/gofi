@@ -9,7 +9,6 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // setSetting changes key and confirms the new value, noting when it takes effect only after a restart.
@@ -24,7 +23,7 @@ import (
 // Returns:
 //   - error: the write or print failure, wrapping [settings.ErrUnknownKey] or
 //     [settings.ErrInvalidValue] for a value the setting does not take.
-func setSetting(ctx context.Context, out io.Writer, cfg owner.SettingsWriter, key string, args []string) error {
+func setSetting(ctx context.Context, out io.Writer, cfg settings.Service, key string, args []string) error {
 	value, err := cfg.Set(ctx, key, args)
 	if err != nil {
 		return fmt.Errorf("set setting: %w", err)

@@ -11,9 +11,6 @@ import (
 
 // ServerOptions is what [NewServer] builds a server with.
 type ServerOptions struct {
-	// Settings are the instance's own settings, whose watchers hear of every change a client
-	// makes.
-	Settings Configurer
 	// Attacher runs the TUI on the terminals that attach, or is nil when gofi runs its own TUI.
 	Attacher tty.Attacher
 	// Quit stops gofi serve, or is nil when gofi runs its own TUI, which quits from there.

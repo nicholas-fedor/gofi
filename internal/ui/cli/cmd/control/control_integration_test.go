@@ -20,7 +20,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
@@ -92,7 +91,7 @@ func serve(t *testing.T, data string) (*remotemocks.MockController, *resolvers) 
 		Ctrl: ctrl, Paths: items.paths, Stations: remotemocks.NewMockStationResolver(t), Links: items.links,
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: mocks.NewMockConfigurer(t), Log: &log,
+		Log: &log,
 	})
 	remote.Serve(srv, playing)
 

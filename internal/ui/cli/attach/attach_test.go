@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
@@ -105,8 +104,6 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 		ctx, cancel := context.WithCancel(t.Context())
 		log := zerolog.Nop()
 		srv := ipc.NewServer(&ipc.ServerOptions{
-			Settings: mocks.NewMockConfigurer(t),
-
 			Attacher: attacher, Log: &log,
 		})
 

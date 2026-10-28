@@ -31,7 +31,7 @@ import (
 //   - t: the test.
 //   - dataDir: the data directory.
 //   - cfg: the settings the instance reads and changes.
-func serveInstance(t *testing.T, dataDir string, cfg ipc.Configurer) {
+func serveInstance(t *testing.T, dataDir string, cfg *settings.Settings) {
 	t.Helper()
 
 	resolved, err := dirs.Resolve(dataDir)
@@ -46,9 +46,8 @@ func serveInstance(t *testing.T, dataDir string, cfg ipc.Configurer) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
-	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: cfg, Log: &log,
-	})
+	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: nil, Quit: nil, Log: &log})
+	settings.Serve(srv, cfg)
 
 	var wg sync.WaitGroup
 
@@ -74,7 +73,7 @@ func readTheme(t *testing.T, dataDir string) string {
 
 	var theme string
 
-	require.NoError(t, ReadSettings(t.Context(), dataDir, func(ctx context.Context, cfg SettingsReader) error {
+	require.NoError(t, ReadSettings(t.Context(), dataDir, func(ctx context.Context, cfg settings.Lister) error {
 		value, err := cfg.Get(ctx, "ui.theme")
 		theme = value.Text
 
@@ -96,7 +95,7 @@ func readTheme(t *testing.T, dataDir string) string {
 func setTheme(t *testing.T, dataDir, theme string) error {
 	t.Helper()
 
-	return WriteSettings(t.Context(), dataDir, func(ctx context.Context, cfg SettingsWriter) error {
+	return WriteSettings(t.Context(), dataDir, func(ctx context.Context, cfg settings.Service) error {
 		_, err := cfg.Set(ctx, "ui.theme", []string{theme})
 
 		return err
@@ -134,7 +133,7 @@ func TestThroughInstance(t *testing.T) {
 }
 
 // TestWithoutInstance covers the commands while no gofi runs: a read of a data directory
-// without a database sees the defaultSettings and creates nothing, a change opens the database under
+// without a database sees the defaults and creates nothing, a change opens the database under
 // the instance lock, and a read sees it from the database without taking the lock, so it works
 // while something else holds the lock. A change then fails, since the lock is held and nothing
 // answers on the socket.
@@ -145,7 +144,7 @@ func TestWithoutInstance(t *testing.T) {
 
 	assert.Equal(t, "gofi", readTheme(t, data), "no database yet reads the defaults")
 
-	require.NoError(t, ReadSettings(t.Context(), data, func(ctx context.Context, cfg SettingsReader) error {
+	require.NoError(t, ReadSettings(t.Context(), data, func(ctx context.Context, cfg settings.Lister) error {
 		values, err := cfg.List(ctx)
 		assert.Len(t, values, len(settings.Builtin().Defs()))
 
@@ -177,7 +176,7 @@ func TestOpenFailures(t *testing.T) {
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 
 	under := filepath.Join(blocker, "data")
-	none := func(context.Context, SettingsReader) error { return nil }
+	none := func(context.Context, settings.Lister) error { return nil }
 
 	require.ErrorContains(t, ReadSettings(t.Context(), under, none), "open settings")
 	require.ErrorContains(t, setTheme(t, under, "nord"), "open session")
@@ -220,7 +219,7 @@ func TestReadOutdated(t *testing.T) {
 				t.Cleanup(func() { assert.NoError(t, lock.Release()) })
 			}
 
-			err = ReadSettings(t.Context(), data, func(context.Context, SettingsReader) error { return nil })
+			err = ReadSettings(t.Context(), data, func(context.Context, settings.Lister) error { return nil })
 			require.ErrorIs(t, err, store.ErrSchemaOutdated)
 			require.ErrorIs(t, err, session.ErrNotUpgraded)
 			require.NotErrorIs(t, err, instance.ErrAlreadyRunning)

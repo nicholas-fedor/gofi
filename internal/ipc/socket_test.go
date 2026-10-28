@@ -16,8 +16,6 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
 
 // TestBind covers binding a socket, which closes once, and a socket that cannot be bound leaving
@@ -54,7 +52,7 @@ func TestSocketServe(t *testing.T) {
 
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t), Log: &log,
+		Log: &log,
 	})
 
 	path := filepath.Join(t.TempDir(), "gofi.sock")

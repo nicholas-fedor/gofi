@@ -12,8 +12,6 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
 
 // serveQuit runs a server whose quit is quit, nil for a gofi that runs its own TUI, for one
@@ -25,8 +23,6 @@ func serveQuit(t *testing.T, quit func()) *Client {
 	server, conn := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t),
-
 		Attacher: nil, Quit: quit, Log: &log,
 	})
 

@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner/mocks"
+	"github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
 
 // TestPrintFailures covers each command failing when the settings fail, and the table failing
@@ -22,7 +22,7 @@ func TestPrintFailures(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	cfg := mocks.NewMockSettingsWriter(t)
+	cfg := mocks.NewMockService(t)
 	cfg.EXPECT().List(mock.Anything).Return(nil, errRefused)
 
 	var out bytes.Buffer
@@ -35,7 +35,7 @@ func TestPrintFailures(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte("[ui]\ntheme = \"nord\"\n"), 0o600))
 	require.ErrorIs(t, importSettings(ctx, &out, cfg, path), errRefused)
 
-	failing := mocks.NewMockSettingsWriter(t)
+	failing := mocks.NewMockService(t)
 	failing.EXPECT().List(mock.Anything).Return([]settings.Value{}, nil).Once()
 	failing.EXPECT().Reset(mock.Anything, "ui.theme").Return(errRefused).Once()
 	failing.EXPECT().SetAll(mock.Anything, map[string][]string{"ui.theme": {"nord"}}).Return(nil, errRefused).Once()

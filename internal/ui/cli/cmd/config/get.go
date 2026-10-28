@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // getSetting prints the value of key. Path lists print one path per line, and an empty value prints
@@ -23,7 +23,7 @@ import (
 //
 // Returns:
 //   - error: the read or print failure, wrapping [settings.ErrUnknownKey] for an unknown key.
-func getSetting(ctx context.Context, out io.Writer, cfg owner.SettingsReader, key string) error {
+func getSetting(ctx context.Context, out io.Writer, cfg settings.Lister, key string) error {
 	value, err := cfg.Get(ctx, key)
 	if err != nil {
 		return fmt.Errorf("get setting: %w", err)

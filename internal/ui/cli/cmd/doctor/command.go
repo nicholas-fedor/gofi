@@ -82,7 +82,7 @@ func openAudio(ctx context.Context, opts output.Options, src output.FrameSource)
 //   - doctor.Settings: the reader.
 func readSettings(dataDir string) doctor.Settings {
 	return func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error {
-		return owner.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg owner.SettingsReader) error {
+		return owner.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg settings.Lister) error {
 			return fn(ctx, cfg)
 		})
 	}

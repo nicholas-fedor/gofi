@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
 // listSettings prints every setting as a table of key, value and notes.
@@ -21,7 +21,7 @@ import (
 //
 // Returns:
 //   - error: the read or print failure.
-func listSettings(ctx context.Context, out io.Writer, cfg owner.SettingsReader) error {
+func listSettings(ctx context.Context, out io.Writer, cfg settings.Lister) error {
 	values, err := cfg.List(ctx)
 	if err != nil {
 		return fmt.Errorf("list settings: %w", err)

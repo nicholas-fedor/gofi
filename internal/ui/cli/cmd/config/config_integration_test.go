@@ -224,9 +224,8 @@ func startInstance(t *testing.T, dataDir string) *settings.Settings {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
-	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: sess.Settings, Log: &log,
-	})
+	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: nil, Quit: nil, Log: &log})
+	settings.Serve(srv, sess.Settings)
 
 	var wg sync.WaitGroup
 

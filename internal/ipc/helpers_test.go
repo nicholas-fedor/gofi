@@ -12,8 +12,6 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
 
 // Test doubles of the protocol.
@@ -29,17 +27,16 @@ var (
 //
 // Parameters:
 //   - t: the test.
-//   - cfg: the settings the server reads and changes.
 //
 // Returns:
 //   - net.Conn: the client end of the connection.
-func serveOnPipe(t *testing.T, cfg Configurer) net.Conn {
+func serveOnPipe(t *testing.T) net.Conn {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
 	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{Settings: cfg, Log: &log})
+	srv := NewServer(&ServerOptions{Attacher: nil, Quit: nil, Log: &log})
 
 	var wg sync.WaitGroup
 
@@ -52,20 +49,6 @@ func serveOnPipe(t *testing.T, cfg Configurer) net.Conn {
 	})
 
 	return client
-}
-
-// serveMocks runs a server over mocks of the controller and the settings for one in-memory
-// connection, for tests that expect the server to call neither.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - net.Conn: the client end of the connection.
-func serveMocks(t *testing.T) net.Conn {
-	t.Helper()
-
-	return serveOnPipe(t, mocks.NewMockConfigurer(t))
 }
 
 // exchange writes raw lines to conn and returns the line the server answers each with.

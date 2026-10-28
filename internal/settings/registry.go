@@ -4,9 +4,10 @@
 package settings
 
 import (
-	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
 // Kind is a setting's value type.
@@ -73,10 +74,11 @@ const (
 )
 
 var (
-	// ErrUnknownKey is returned for a key that is not a setting.
-	ErrUnknownKey = errors.New("unknown setting")
-	// ErrInvalidValue is returned for a value the setting does not accept.
-	ErrInvalidValue = errors.New("invalid value")
+	// ErrUnknownKey is returned for a key that is not a setting. It is the caller's mistake.
+	ErrUnknownKey = refusal.New("unknown setting")
+	// ErrInvalidValue is returned for a value the setting does not accept. It is the caller's
+	// mistake.
+	ErrInvalidValue = refusal.New("invalid value")
 )
 
 // Builtin returns gofi's settings, in the order gofi config list shows them.

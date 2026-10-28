@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
@@ -62,8 +61,6 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t),
-
 		Attacher: attacher, Log: &log,
 	})
 
@@ -215,8 +212,6 @@ func TestAttachRefused(t *testing.T) {
 	server, conn := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t),
-
 		Attacher: never, Log: &log,
 	})
 
@@ -235,7 +230,7 @@ func TestAttachRefused(t *testing.T) {
 	require.Len(t, replies, 2)
 	assert.Contains(t, replies[1], "attach needs a unix socket")
 
-	pipeClient, err := greet(t.Context(), serveMocks(t))
+	pipeClient, err := greet(t.Context(), serveOnPipe(t))
 	require.NoError(t, err)
 	require.ErrorIs(t, pipeClient.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil), errNotUnix)
 }

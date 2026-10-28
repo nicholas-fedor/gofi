@@ -15,8 +15,6 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
 
 // addParams are the params of the test method that adds two numbers.
@@ -81,8 +79,7 @@ func serveMethods(t *testing.T, feed Feed) net.Conn {
 
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Settings: mocks.NewMockConfigurer(t),
-		Log:      &log,
+		Log: &log,
 	})
 
 	Register(srv, pingMethod, func(context.Context, None) (None, error) { return None{}, nil })

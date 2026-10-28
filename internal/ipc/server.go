@@ -20,8 +20,6 @@ import (
 
 // Server answers clients on a listener.
 type Server struct {
-	// cfg holds the settings the config methods read and change.
-	cfg Configurer
 	// log receives connection failures.
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
@@ -70,23 +68,19 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that reads and changes the settings. The domains register the rest
-// of the methods on it.
+// NewServer returns a server that answers the hello, attach and quit. The domains register the
+// rest of the methods on it.
 //
 // Parameters:
-//   - opts: the settings, the terminal host, the quit and the logger.
+//   - opts: the terminal host, the quit and the logger.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
 func NewServer(opts *ServerOptions) *Server {
-	srv := &Server{
-		cfg: opts.Settings, log: opts.Log, methods: nil, attacher: opts.Attacher, quit: opts.Quit,
+	return &Server{
+		log: opts.Log, methods: map[string]RawHandler{}, attacher: opts.Attacher, quit: opts.Quit,
 		streams: map[string]RawStreamer{}, feeds: map[string]subscription{},
 	}
-
-	srv.methods = srv.configHandlers()
-
-	return srv
 }
 
 // Serve accepts connections on ln until ctx is canceled, then closes ln and waits for every

@@ -300,9 +300,13 @@ linters:
           list-mode: lax
           files:
             - "**/internal/ipc/*.go"
+            - "!$test"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/dirs$
+            - github.com/nicholas-fedor/gofi/internal/tty$
           deny:
-            - pkg: github.com/nicholas-fedor/gofi/internal/playback/remote
-              desc: the domains register their methods with the transport, never the other way round
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: the domains register their methods with the transport, which imports nothing of gofi's own but internal/dirs and internal/tty
         tui-transport:
           list-mode: lax
           files:

@@ -106,16 +106,6 @@ const (
 const (
 	// methodHello opens a connection.
 	methodHello = "hello"
-	// methodConfigGet returns one setting.
-	methodConfigGet = "config.get"
-	// methodConfigList returns every setting.
-	methodConfigList = "config.list"
-	// methodConfigSet changes one setting.
-	methodConfigSet = "config.set"
-	// methodConfigReset restores one setting, or every setting, to its default.
-	methodConfigReset = "config.reset"
-	// methodConfigImport changes several settings at once.
-	methodConfigImport = "config.import"
 	// methodAttach hands the running gofi the caller's terminal, which then runs the TUI.
 	methodAttach = "attach"
 	// methodQuit stops gofi serve.

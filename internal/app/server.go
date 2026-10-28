@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
@@ -39,10 +40,9 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 		Ctrl: started.ctrl, Paths: local.NewCatalog(started.sess.Store, source.LocalKey), Stations: keep.stations,
 		Links: srcs.registry,
 	}
-	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: started.sess.Settings, Attacher: attacher, Quit: quit, Log: started.log,
-	})
+	srv := ipc.NewServer(&ipc.ServerOptions{Attacher: attacher, Quit: quit, Log: started.log})
 
+	settings.Serve(srv, started.sess.Settings)
 	remote.Serve(srv, playing)
 	playlists.Serve(srv, keep.playlists, started.ctrl, playing)
 	favorites.Serve(srv, keep.favorites)
