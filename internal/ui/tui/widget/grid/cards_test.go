@@ -4,11 +4,17 @@
 package grid
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -37,4 +43,64 @@ func TestCardTile(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
+}
+
+// TestDrawCards covers the cards of a full layout's panel: the playing album's title after the
+// playing marker, a pending card's title dim, the card under the cursor outlined with its title
+// in the accent, a note in place of a card cut at the panel's inside, and a zone with the
+// caller's tag on each card but the note.
+func TestDrawCards(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	albums := designtest.BoardAlbums()
+	rows := listOf(pagerOf(albums, len(albums)))
+
+	for _, msg := range run(rows.Load(t.Context(), testGen)) {
+		rows.Land(&msg.PageMsg, testGen)
+	}
+
+	card := func(i int) table.Row {
+		return table.Row{
+			Cells: []string{albums[i].Title, albums[i].Artist, "1998"}, Note: nil, Playing: i == 0,
+			Pending: i == 1, Favorite: false, Failed: false,
+		}
+	}
+	note := table.Row{Cells: nil, Note: []style.Segment{
+		{Style: pal.Base, Text: strings.Repeat("x", 40)}, {Style: pal.Base, Text: "never drawn"},
+	}, Playing: false, Pending: false, Favorite: false, Failed: false}
+
+	area := layout.Rect{Col: 0, Row: 0, Width: fullWidth, Height: fullHeight}
+	inside := layout.Rect{Col: 1, Row: 1, Width: fullWidth - 2, Height: fullHeight - 2}
+	cv := canvas.New(fullWidth, fullHeight, pal.Base)
+
+	DrawCards(cv, &area, &inside, &Cards{
+		Rows:   rows,
+		Cover:  func(*media.Album) *artwork.Tile { return nil },
+		Tag:    func(index int) any { return index },
+		Shown:  []table.Row{card(0), card(1), card(2), note},
+		First:  0,
+		Cursor: 2,
+	}, pal)
+
+	lines := strings.Split(cv.Plain(), "\n")
+	step := cardBoxWidth + cardGap
+	titleRow := inside.Row + cardTitleRow
+
+	assert.True(t, strings.HasPrefix(string([]rune(lines[titleRow])[inside.Col+1:]), style.GlyphPlaying+" "+albums[0].Title))
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(inside.Col+step+1, titleRow),
+		"a pending card's title is dim")
+	assert.Equal(t, style.CornerTopLeft, string([]rune(lines[inside.Row])[inside.Col+2*step]), "the cursor's card is outlined")
+	assert.Equal(t, pal.Style(theme.Accent, theme.Background, true), cv.StyleAt(inside.Col+2*step+1, titleRow))
+
+	noteLine := string([]rune(lines[inside.Row])[inside.Col+3*step+1:])
+	assert.True(t, strings.HasPrefix(noteLine, "xxx"))
+	assert.NotContains(t, noteLine, "never", "the note stops at the panel's inside")
+
+	tags := map[any]bool{}
+	for _, zone := range cv.Zones() {
+		tags[zone.Tag] = true
+	}
+
+	assert.Equal(t, map[any]bool{0: true, 1: true, 2: true}, tags)
 }

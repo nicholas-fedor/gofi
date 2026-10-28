@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -71,6 +72,17 @@ func TestTrackRows(t *testing.T) {
 	assert.Equal(t, 1, TrackRows(15))
 	assert.Equal(t, 0, TrackRows(14))
 	assert.Equal(t, 0, TrackRows(3))
+}
+
+// TestListResize covers the list fitting a panel's height, scrolled to keep the cursor in view.
+func TestListResize(t *testing.T) {
+	t.Parallel()
+
+	list := List{Tracks: make([]media.Track, 30), Pos: paging.Position{Cursor: 20, Offset: 0}}
+	list.Resize(29)
+
+	assert.Equal(t, TrackRows(29), list.Rows)
+	assert.Equal(t, 20-list.Rows+1, list.Pos.Offset, "the cursor's track shows at the bottom")
 }
 
 // errDetailGone is the failure the tests give a list's tracks.

@@ -4,15 +4,18 @@
 package detail
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -83,4 +86,95 @@ func TestTile(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, artwork.TileSize{Cols: 16, Rows: 8}, Tile())
+}
+
+// tracksPage returns a page of tracks, the first playing, with the cursor on the second.
+//
+// Parameters:
+//   - tracks: the tracks.
+//
+// Returns:
+//   - Page: the page.
+func tracksPage(tracks []media.Track) Page {
+	numbers := make([]string, len(tracks))
+	for i := range numbers {
+		numbers[i] = strconv.Itoa(i + 1)
+	}
+
+	return Page{
+		Cover: nil, List: &List{Tracks: tracks, Pos: paging.Position{Cursor: 1, Offset: 0}, Loaded: true},
+		Columns: func(part *layout.Rect) table.Table { return TrackTable(part, numbers) },
+		Row:     func(at int) table.Row { return TrackRow(numbers[at], &tracks[at], at == 0) },
+		Title:   "Mezzanine", Footer: "", Artist: "Massive Attack", Meta: "", Encoding: "", Hint: BackHint,
+		Loading: table.LoadingTracks, Empty: "", Favorite: false,
+	}
+}
+
+// TestDrawPageTracks covers the track table: the header, each track under it with a zone of its
+// own, the playing marker on the track that plays, and the cursor's row in the cursor colors.
+func TestDrawPageTracks(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}
+	tracks := designtest.DetailTracks()
+	page := tracksPage(tracks)
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+
+	DrawPage(cv, &area, &page, pal)
+
+	rows := strings.Split(cv.Plain(), "\n")
+
+	assert.Contains(t, rows[11], "Title")
+	assert.Contains(t, rows[13], style.GlyphPlaying)
+	assert.Contains(t, rows[13], tracks[0].Title)
+	assert.Contains(t, rows[14], tracks[1].Title)
+	assert.Equal(t, pal.Cursor, cv.StyleAt(1, 14), "the cursor's row takes the cursor colors")
+
+	tags := map[any]bool{}
+	for _, zone := range cv.Zones() {
+		tags[zone.Tag] = true
+	}
+
+	assert.True(t, tags[RowZone{Index: 0}])
+	assert.True(t, tags[RowZone{Index: 1}])
+}
+
+// TestDrawPageNotes covers the one row in place of the tracks while they load and after they
+// failed to, and a panel too short for the table or too narrow for the detail, which draw no
+// table and nothing inside the border.
+func TestDrawPageNotes(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	area := layout.Rect{Col: 0, Row: 0, Width: 96, Height: 29}
+
+	loading := tracksPage(nil)
+	loading.List.Loaded = false
+
+	cv := canvas.New(area.Width, area.Height, pal.Base)
+	DrawPage(cv, &area, &loading, pal)
+	assert.Contains(t, strings.Split(cv.Plain(), "\n")[13], table.LoadingTracks)
+
+	failed := tracksPage(nil)
+	failed.List.Err = errDetailGone
+
+	cv = canvas.New(area.Width, area.Height, pal.Base)
+	DrawPage(cv, &area, &failed, pal)
+	assert.Contains(t, strings.Split(cv.Plain(), "\n")[13], table.FailedCopy)
+
+	short := layout.Rect{Col: 0, Row: 0, Width: 96, Height: headRows + style.BorderCells + table.HeaderRows}
+	page := tracksPage(designtest.DetailTracks())
+
+	cv = canvas.New(short.Width, short.Height, pal.Base)
+	DrawPage(cv, &short, &page, pal)
+	assert.NotContains(t, cv.Plain(), "Title", "a panel too short for the table draws none")
+	assert.Contains(t, cv.Plain(), "Mezzanine")
+
+	narrow := layout.Rect{Col: 0, Row: 0, Width: minWidth + style.BorderCells - 1, Height: 29}
+
+	cv = canvas.New(narrow.Width, narrow.Height, pal.Base)
+	DrawPage(cv, &narrow, &page, pal)
+	assert.Equal(t, "│"+strings.Repeat(" ", minWidth-1)+"│", strings.Split(cv.Plain(), "\n")[2],
+		"a panel too narrow draws nothing inside")
 }

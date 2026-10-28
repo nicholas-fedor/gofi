@@ -292,3 +292,15 @@ func TestGridPoint(t *testing.T) {
 	assert.Equal(t, 8, board.Cursor())
 	assert.Zero(t, g.top, "the card's row shows")
 }
+
+// TestSize covers the cards across and down as Fit last measured them.
+func TestSize(t *testing.T) {
+	t.Parallel()
+
+	g := New()
+	g.Fit(fullWidth, fullHeight)
+
+	cols, rows := g.Size()
+	assert.Equal(t, boardGrid.cols, cols)
+	assert.Equal(t, boardGrid.rows, rows)
+}
