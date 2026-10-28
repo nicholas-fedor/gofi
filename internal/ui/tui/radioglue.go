@@ -28,7 +28,7 @@ import (
 // playlists its Import dialog names. Its calls run outside the update loop.
 type StationEditor interface {
 	// AddStation adds a station with the details known of it.
-	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 	// UpdateStation changes the name, the stream URL, the genre and the country of the station
 	// with name.
 	UpdateStation(ctx context.Context, name string, change stations.Change) error

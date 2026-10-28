@@ -71,15 +71,18 @@ var errFake = errors.New("fake failure")
 //   - details: what is known of the station.
 //
 // Returns:
+//   - stations.Station: the zero station.
 //   - error: stationErr.
-func (f *fakeSetup) AddStation(_ context.Context, name, rawURL string, details stations.Details) error {
+func (f *fakeSetup) AddStation(
+	_ context.Context, name, rawURL string, details stations.Details,
+) (stations.Station, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.stations = append(f.stations, name+"="+rawURL)
 	f.details = append(f.details, details)
 
-	return f.stationErr
+	return stations.Station{}, f.stationErr
 }
 
 // CountFiles records the folders and returns found, or countErr.

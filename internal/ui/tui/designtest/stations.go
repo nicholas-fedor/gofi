@@ -79,7 +79,7 @@ func ImportPlaylist() []stations.Entry {
 	}
 }
 
-// AddStation records the station and returns AddErr.
+// AddStation records the station and returns it, or AddErr.
 //
 // Parameters:
 //   - name: the station's name.
@@ -87,15 +87,26 @@ func ImportPlaylist() []stations.Entry {
 //   - details: the details known of it.
 //
 // Returns:
+//   - stations.Station: the station, with its name and stream address.
 //   - error: AddErr.
-func (f *Stations) AddStation(_ context.Context, name, rawURL string, details stations.Details) error {
+func (f *Stations) AddStation(
+	_ context.Context, name, rawURL string, details stations.Details,
+) (stations.Station, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.Added = append(f.Added, name+"="+rawURL)
 	f.Details = append(f.Details, details)
 
-	return f.AddErr
+	if f.AddErr != nil {
+		return stations.Station{}, f.AddErr
+	}
+
+	var station stations.Station
+
+	station.Name, station.URL = name, rawURL
+
+	return station, nil
 }
 
 // Find finds no station, since the fake keeps none.
@@ -141,16 +152,7 @@ func (f *Stations) ImportStations(_ context.Context, entries []stations.Entry) (
 func (f *Stations) Keep(
 	ctx context.Context, entry *stations.Entry, details stations.Details,
 ) (stations.Station, error) {
-	err := f.AddStation(ctx, entry.Name, entry.URL, details)
-	if err != nil {
-		return stations.Station{}, err
-	}
-
-	var station stations.Station
-
-	station.Name, station.URL = entry.Name, entry.URL
-
-	return station, nil
+	return f.AddStation(ctx, entry.Name, entry.URL, details)
 }
 
 // ReadPlaylist records the path and returns Playlist, or ReadErr.

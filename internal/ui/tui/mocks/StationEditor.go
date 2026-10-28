@@ -51,20 +51,29 @@ func (_m *MockStationEditor) EXPECT() *MockStationEditor_Expecter {
 }
 
 // AddStation provides a mock function for the type MockStationEditor
-func (_mock *MockStationEditor) AddStation(ctx context.Context, name string, rawURL string, details stations.Details) error {
+func (_mock *MockStationEditor) AddStation(ctx context.Context, name string, rawURL string, details stations.Details) (stations.Station, error) {
 	ret := _mock.Called(ctx, name, rawURL, details)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddStation")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, stations.Details) error); ok {
+	var r0 stations.Station
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, stations.Details) (stations.Station, error)); ok {
+		return returnFunc(ctx, name, rawURL, details)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, stations.Details) stations.Station); ok {
 		r0 = returnFunc(ctx, name, rawURL, details)
 	} else {
-		r0 = ret.Error(0)
+		r0 = ret.Get(0).(stations.Station)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, stations.Details) error); ok {
+		r1 = returnFunc(ctx, name, rawURL, details)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockStationEditor_AddStation_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'AddStation'
@@ -109,12 +118,12 @@ func (_c *MockStationEditor_AddStation_Call) Run(run func(ctx context.Context, n
 	return _c
 }
 
-func (_c *MockStationEditor_AddStation_Call) Return(err error) *MockStationEditor_AddStation_Call {
-	_c.Call.Return(err)
+func (_c *MockStationEditor_AddStation_Call) Return(station stations.Station, err error) *MockStationEditor_AddStation_Call {
+	_c.Call.Return(station, err)
 	return _c
 }
 
-func (_c *MockStationEditor_AddStation_Call) RunAndReturn(run func(ctx context.Context, name string, rawURL string, details stations.Details) error) *MockStationEditor_AddStation_Call {
+func (_c *MockStationEditor_AddStation_Call) RunAndReturn(run func(ctx context.Context, name string, rawURL string, details stations.Details) (stations.Station, error)) *MockStationEditor_AddStation_Call {
 	_c.Call.Return(run)
 	return _c
 }

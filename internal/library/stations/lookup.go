@@ -91,8 +91,9 @@ func FindID(ctx context.Context, db *store.Store, ref string) (Station, error) {
 //   - error: [ErrExists] for a name another station has, [ErrNoAdder] when nothing adds it, or
 //     the lookup or add failure.
 func Keep(
-	ctx context.Context, db *store.Store, add func(ctx context.Context, name, rawURL string, details Details) error,
-	entry *Entry, details Details,
+	ctx context.Context, db *store.Store,
+	add func(ctx context.Context, name, rawURL string, details Details) (Station, error), entry *Entry,
+	details Details,
 ) (Station, error) {
 	station, err := FindURL(ctx, db, entry.URL)
 
@@ -106,14 +107,9 @@ func Keep(
 	default:
 	}
 
-	err = add(ctx, entry.Name, entry.URL, details)
+	station, err = add(ctx, entry.Name, entry.URL, details)
 	if err != nil {
 		return Station{}, fmt.Errorf("add station: %w", err)
-	}
-
-	station, err = FindURL(ctx, db, entry.URL)
-	if err != nil {
-		return Station{}, fmt.Errorf("find station: %w", err)
 	}
 
 	return station, nil

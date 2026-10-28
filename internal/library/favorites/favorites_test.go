@@ -213,3 +213,43 @@ func TestToggle(t *testing.T) {
 	_, err = lib.Toggle(ctx, &fav)
 	require.Error(t, err)
 }
+
+// TestOnChange covers telling of the changes to the favorites: an add and a remove that go
+// through each tell of themselves once, while one that changes nothing and a refused add tell
+// nothing.
+func TestOnChange(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	told := 0
+	favs := testLibrary(t)
+	favs.OnChange(func() { told++ })
+
+	item := song("Angel")
+
+	fav, err := FromItem(&item, KindAlbum)
+	require.NoError(t, err)
+
+	added, err := favs.Add(ctx, &fav)
+	require.NoError(t, err)
+	assert.True(t, added)
+
+	added, err = favs.Add(ctx, &fav)
+	require.NoError(t, err)
+	assert.False(t, added)
+	assert.Equal(t, 1, told, "marking a favorite again changes nothing")
+
+	removed, err := favs.Remove(ctx, fav.Key())
+	require.NoError(t, err)
+	assert.True(t, removed)
+	assert.Equal(t, 2, told)
+
+	removed, err = favs.Remove(ctx, fav.Key())
+	require.NoError(t, err)
+	assert.False(t, removed)
+	assert.Equal(t, 2, told, "unmarking what is no favorite changes nothing")
+
+	_, err = favs.Add(ctx, &Favorite{Kind: KindAlbum})
+	require.Error(t, err)
+	assert.Equal(t, 2, told, "a refused change tells nothing")
+}

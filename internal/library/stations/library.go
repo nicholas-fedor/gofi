@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -21,14 +22,16 @@ type Favorites interface {
 	FavoriteStations(ctx context.Context, ids []int64) (map[int64]bool, error)
 }
 
-// Library keeps the radio stations of the running gofi in-process, as gofi radio add, edit,
-// remove and import do: it adds, changes, removes and imports them, reads the playlists an
-// import names, and lists them with the favorites first.
+// Library keeps the radio stations of the running gofi, for its TUI and for the gofi radio
+// commands that reach it: it adds, changes, removes and imports them, telling of each change,
+// reads the playlists an import names, and lists them with the favorites first.
 type Library struct {
 	// db is the open store, which holds the stations.
 	db *store.Store
 	// favs tells which stations are favorites, or is nil to mark none.
 	favs Favorites
+	// changed hears of each change the library makes.
+	changed func()
 }
 
 // Listing is a station as a listing of the stations shows it.
@@ -52,10 +55,10 @@ const maxPlaylist = 1 << 20
 // Returns:
 //   - *Library: the library.
 func NewLibrary(db *store.Store, favs Favorites) *Library {
-	return &Library{db: db, favs: favs}
+	return &Library{db: db, favs: favs, changed: func() {}}
 }
 
-// AddStation adds a station through [AddDetailed].
+// AddStation adds a station through [AddDetailed], and tells of the change.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -64,11 +67,17 @@ func NewLibrary(db *store.Store, favs Favorites) *Library {
 //   - details: what is known of the station, such as the genre and the country the user gave.
 //
 // Returns:
+//   - Station: the station added.
 //   - error: [ErrExists], [ErrBadURL] or another refusal, or the write failure.
-func (l *Library) AddStation(ctx context.Context, name, rawURL string, details Details) error {
-	_, err := AddDetailed(ctx, l.db, name, rawURL, details)
+func (l *Library) AddStation(ctx context.Context, name, rawURL string, details Details) (Station, error) {
+	station, err := AddDetailed(ctx, l.db, name, rawURL, details)
+	if err != nil {
+		return Station{}, err
+	}
 
-	return err
+	l.changed()
+
+	return station, nil
 }
 
 // Find returns the station the user keeps with an ID, as a play or a favorite names it, through
@@ -85,7 +94,8 @@ func (l *Library) Find(ctx context.Context, ref string) (Station, error) {
 	return FindID(ctx, l.db, ref)
 }
 
-// ImportStations adds the stations of a playlist through [AddAll].
+// ImportStations adds the stations of a playlist through [AddAll], leaving out each whose name a
+// station has, and tells of the change when it added any.
 //
 // Parameters:
 //   - ctx: bounds the writes.
@@ -95,7 +105,12 @@ func (l *Library) Find(ctx context.Context, ref string) (Station, error) {
 //   - Tally: how many were added and how many left out.
 //   - error: [ErrBadURL] or another refusal, or the write failure.
 func (l *Library) ImportStations(ctx context.Context, entries []Entry) (Tally, error) {
-	return AddAll(ctx, l.db, entries)
+	tally, err := AddAll(ctx, l.db, entries)
+	if tally.Added > 0 {
+		l.changed()
+	}
+
+	return tally, err
 }
 
 // Keep returns the station the user added with a stream address, adding it first when the
@@ -111,6 +126,15 @@ func (l *Library) ImportStations(ctx context.Context, entries []Entry) (Tally, e
 //   - error: [ErrExists] for a name another station has, or the lookup or add failure.
 func (l *Library) Keep(ctx context.Context, entry *Entry, details Details) (Station, error) {
 	return Keep(ctx, l.db, l.AddStation, entry, details)
+}
+
+// OnChange names what hears of each change the library makes, such as the TUI, which lists the
+// stations again. It is set before the library is used, and a library given none tells nothing.
+//
+// Parameters:
+//   - changed: hears of each change.
+func (l *Library) OnChange(changed func()) {
+	l.changed = changed
 }
 
 // ReadPlaylist reads the stations of a playlist file, as gofi radio import does. A path that
@@ -144,7 +168,7 @@ func (l *Library) ReadPlaylist(ctx context.Context, path string) ([]Entry, error
 	return ReadPlaylist(io.LimitReader(file, maxPlaylist))
 }
 
-// RemoveStation removes a station through [Remove].
+// RemoveStation removes a station through [Remove], and tells of the change.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -153,7 +177,33 @@ func (l *Library) ReadPlaylist(ctx context.Context, path string) ([]Entry, error
 // Returns:
 //   - error: [ErrNoStation], or the write failure.
 func (l *Library) RemoveStation(ctx context.Context, name string) error {
-	return Remove(ctx, l.db, name)
+	err := Remove(ctx, l.db, name)
+	if err != nil {
+		return err
+	}
+
+	l.changed()
+
+	return nil
+}
+
+// Station returns the queue item for the radio station with name.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - name: the station name.
+//
+// Returns:
+//   - playback.Item: the station, played from its stream URL, with the codec and bitrate known
+//     of its stream, as the Radio view plays it.
+//   - error: [ErrNoStation], or the query failure.
+func (l *Library) Station(ctx context.Context, name string) (playback.Item, error) {
+	station, err := Find(ctx, l.db, name)
+	if err != nil {
+		return playback.Item{}, err
+	}
+
+	return Item(station.Name, station.URL, station.Codec, station.Kbps), nil
 }
 
 // Stations returns every station, the favorites first and then the others, each by name, with
@@ -180,7 +230,7 @@ func (l *Library) Stations(ctx context.Context) ([]Listing, error) {
 	return l.favoritesFirst(ctx, rows)
 }
 
-// UpdateStation changes a station through [Update].
+// UpdateStation changes a station through [Update], and tells of the change.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -191,8 +241,13 @@ func (l *Library) Stations(ctx context.Context) ([]Listing, error) {
 //   - error: [ErrExists], [ErrBadCountry] or another refusal, or the write failure.
 func (l *Library) UpdateStation(ctx context.Context, name string, change Change) error {
 	_, err := Update(ctx, l.db, name, change)
+	if err != nil {
+		return err
+	}
 
-	return err
+	l.changed()
+
+	return nil
 }
 
 // favoritesFirst marks the favorite stations and moves them before the others, each group keeping

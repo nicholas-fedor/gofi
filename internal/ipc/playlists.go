@@ -138,11 +138,8 @@ var playlistRefusals = []error{
 	playlists.ErrNothingPlaying, playlists.ErrQueueEmpty, playlists.ErrBadPick,
 }
 
-// The library keeps the instance's playlists, and so does the keeper that tells of each change.
-var (
-	_ PlaylistKeeper = (*playlists.Library)(nil)
-	_ PlaylistKeeper = playlists.Keeper{}
-)
+// The library keeps the instance's playlists.
+var _ PlaylistKeeper = (*playlists.Library)(nil)
 
 // playlistHandlers returns the handlers of the playlist methods.
 //

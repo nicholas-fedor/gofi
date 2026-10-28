@@ -71,14 +71,12 @@ type addingStations struct {
 }
 
 // AddStation adds the station, or fails with err.
-func (a addingStations) AddStation(ctx context.Context, name, rawURL string, _ Details) error {
+func (a addingStations) AddStation(ctx context.Context, name, rawURL string, _ Details) (Station, error) {
 	if a.err != nil {
-		return a.err
+		return Station{}, a.err
 	}
 
-	_, err := Add(ctx, a.db, name, rawURL)
-
-	return err
+	return Add(ctx, a.db, name, rawURL)
 }
 
 // TestKeep covers keeping a station found in a directory: one the user added already is found,

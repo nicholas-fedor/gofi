@@ -21,7 +21,9 @@ func TestStations(t *testing.T) {
 	editor.Playlist = ImportPlaylist()
 
 	details := stations.Details{Genre: "jazz", Country: "", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false}
-	require.NoError(t, editor.AddStation(t.Context(), "FIP", "https://fip.example", details))
+	added, err := editor.AddStation(t.Context(), "FIP", "https://fip.example", details)
+	require.NoError(t, err)
+	assert.Equal(t, "FIP", added.Name)
 
 	change := stations.Change{Name: "FIP", URL: "https://fip.example", Genre: "", Country: "FR"}
 	require.NoError(t, editor.UpdateStation(t.Context(), "FIP", change))
@@ -38,7 +40,8 @@ func TestStations(t *testing.T) {
 	editor.AddErr, editor.UpdateErr, editor.RemoveErr, editor.ReadErr, editor.ImportErr = errTest, errTest, errTest,
 		errTest, errTest
 
-	require.ErrorIs(t, editor.AddStation(t.Context(), "x", "y", details), errTest)
+	_, err = editor.AddStation(t.Context(), "x", "y", details)
+	require.ErrorIs(t, err, errTest)
 	require.ErrorIs(t, editor.UpdateStation(t.Context(), "x", change), errTest)
 	require.ErrorIs(t, editor.RemoveStation(t.Context(), "x"), errTest)
 

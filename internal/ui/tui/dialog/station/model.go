@@ -18,7 +18,7 @@ import (
 // view's editor. Its calls run outside the update loop.
 type Adder interface {
 	// AddStation adds a station with the details known of it.
-	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 }
 
 // Editor saves the stations the Edit station dialog changes. Its calls run outside the update

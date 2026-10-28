@@ -37,7 +37,7 @@ type Noter interface {
 // Adder adds the stations Browse finds to the stations the user keeps.
 type Adder interface {
 	// AddStation adds a station with the details known of it.
-	AddStation(ctx context.Context, name, rawURL string, details stations.Details) error
+	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 }
 
 // Controls is the part of the playback controller Browse drives.

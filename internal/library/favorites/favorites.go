@@ -64,6 +64,8 @@ type Library struct {
 	checker Checker
 	// now tells the time of a change.
 	now func() time.Time
+	// changed hears of each change the library makes.
+	changed func()
 }
 
 var (
@@ -89,7 +91,7 @@ var (
 // Returns:
 //   - *Library: the favorites.
 func NewLibrary(db *store.Store) *Library {
-	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now}
+	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now, changed: func() {}}
 }
 
 // Add marks a favorite, with the snapshot it carries. Marking a favorite again leaves the one
@@ -129,7 +131,20 @@ func (l *Library) Add(ctx context.Context, fav *Favorite) (bool, error) {
 		return false, fmt.Errorf("add favorite: %w", err)
 	}
 
+	if added > 0 {
+		l.changed()
+	}
+
 	return added > 0, nil
+}
+
+// OnChange names what hears of each change the library makes, such as the TUI, which lists
+// the favorites again. It is set before the library is used, and a library given none tells nothing.
+//
+// Parameters:
+//   - changed: hears of each change.
+func (l *Library) OnChange(changed func()) {
+	l.changed = changed
 }
 
 // Remove unmarks a favorite.
@@ -157,6 +172,10 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	})
 	if err != nil {
 		return false, fmt.Errorf("remove favorite: %w", err)
+	}
+
+	if removed > 0 {
+		l.changed()
 	}
 
 	return removed > 0, nil

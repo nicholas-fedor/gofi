@@ -7,7 +7,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/desktop/terminal"
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
@@ -31,11 +30,12 @@ import (
 func tuiOptions(started *player, stop func()) *tui.Options {
 	sess, srcs, keep, devices, art, log := started.sess, started.srcs, started.keep, started.devices, started.art,
 		started.log
-	radio := stations.NewLibrary(sess.Store, keep.favorites.Library)
 
 	return &tui.Options{
 		Log: *log, Sources: srcs.registry,
-		Radio: tui.RadioOptions{Stations: radio, Listing: radio, Directory: srcs.directory, Picks: srcs.picks},
+		Radio: tui.RadioOptions{
+			Stations: keep.stations, Listing: keep.stations, Directory: srcs.directory, Picks: srcs.picks,
+		},
 		Hooks: tui.SettingsHooks{
 			Scanner: keep.library, Scrobble: keep.scrobble, Desktop: notify.Probe, Dirs: sess.Dirs,
 			Terminals: terminal.NewFinder(terminal.SystemDirs()), Platform: platform.Here(),
@@ -45,7 +45,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 		YouTube: tui.YouTubeTools{Probe: ytdlp.Probe, Browsers: browsers.Find},
 		Secrets: keep.secrets, ThemeFiles: theme.NewKeeper(sess.Dirs.Themes()), Covers: art,
 		FFmpeg: devices.ffmpeg, Settings: sess.Settings, Output: devices.output,
-		Playlists: keep.playlists.Library, Favorites: keep.favorites.Library, History: keep.history.Log,
+		Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history,
 		Stop: stop,
 	}
 }

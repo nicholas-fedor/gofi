@@ -73,6 +73,8 @@ type Key struct {
 type Log struct {
 	// db is the database.
 	db *store.Store
+	// changed hears of each change the log makes.
+	changed func()
 	// keep is the most plays kept.
 	keep int
 }
@@ -91,7 +93,7 @@ const addressMark = "://"
 // Returns:
 //   - *Log: the plays.
 func NewLog(db *store.Store) *Log {
-	return &Log{db: db, keep: Keep}
+	return &Log{db: db, changed: func() {}, keep: Keep}
 }
 
 // Clear deletes every play.
@@ -119,7 +121,20 @@ func (l *Log) Clear(ctx context.Context) (int, error) {
 		return 0, fmt.Errorf("clear history: %w", err)
 	}
 
+	if cleared > 0 {
+		l.changed()
+	}
+
 	return int(cleared), nil
+}
+
+// OnChange names what hears of each change the log makes, such as the TUI, which lists the plays
+// again. It is set before the log is used, and a log given none tells nothing.
+//
+// Parameters:
+//   - changed: hears of each change.
+func (l *Log) OnChange(changed func()) {
+	l.changed = changed
 }
 
 // Record keeps a play and deletes the oldest past the most kept, in one transaction. A station's
@@ -171,6 +186,8 @@ func (l *Log) Record(ctx context.Context, heard *Heard) error {
 	if err != nil {
 		return fmt.Errorf("record play: %w", err)
 	}
+
+	l.changed()
 
 	return nil
 }

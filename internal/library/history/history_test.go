@@ -142,3 +142,35 @@ func TestLogFails(t *testing.T) {
 	_, err = plays.List(ctx, media.ListQuery{Offset: 0, Limit: 0})
 	require.Error(t, err)
 }
+
+// TestOnChange covers telling of the changes to the plays: a recorded play and a clear each tell
+// of themselves once, while a clear of no plays and a failed change tell nothing.
+func TestOnChange(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	told := 0
+	plays := NewLog(db)
+	plays.OnChange(func() { told++ })
+
+	require.NoError(t, plays.Record(ctx, &Heard{
+		Started: time.Now(), StreamTitle: "", Item: entry(1, "Angel", 0).Item, Heard: 30 * time.Second,
+	}))
+
+	cleared, err := plays.Clear(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, cleared)
+	assert.Equal(t, 2, told)
+
+	cleared, err = plays.Clear(ctx)
+	require.NoError(t, err)
+	assert.Zero(t, cleared)
+	assert.Equal(t, 2, told, "clearing no plays changes nothing")
+
+	require.NoError(t, db.Close())
+
+	_, err = plays.Clear(ctx)
+	require.Error(t, err)
+	assert.Equal(t, 2, told, "a refused change tells nothing")
+}

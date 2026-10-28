@@ -58,6 +58,8 @@ func (d *Dialog) submit() tea.Cmd {
 	}
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
-		return AddedMsg{Err: adder.AddStation(ctx, name, rawURL, details), Owner: d, Gen: gen}
+		_, err := adder.AddStation(ctx, name, rawURL, details)
+
+		return AddedMsg{Err: err, Owner: d, Gen: gen}
 	})
 }

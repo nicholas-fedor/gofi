@@ -32,14 +32,14 @@ type keepers struct {
 	scrobble *scrobble.Linker
 	// library keeps and scans the music folders.
 	library *scan.Indexer
-	// stations makes the changes the gofi radio commands ask for.
-	stations *stations.Keeper
+	// stations keeps the radio stations.
+	stations *stations.Library
 	// playlists keeps gofi's own playlists.
-	playlists playlists.Keeper
+	playlists *playlists.Library
 	// favorites keeps the favorites.
-	favorites favorites.Keeper
+	favorites *favorites.Library
 	// history keeps the plays.
-	history history.Keeper
+	history *history.Log
 }
 
 // newKeepers returns the keepers of the running gofi. gofi's own playlists join the registry as
@@ -64,6 +64,7 @@ func newKeepers(
 	client := srcs.http
 	over := e2eenv.Read()
 	ends := scrobble.DefaultEndpoints().With(over.ListenBrainz, over.Lastfm)
+	favs := favorites.NewLibrary(sess.Store)
 	keep := &keepers{
 		accounts: accounts.NewManager(&accounts.ManagerOptions{
 			Registry: srcs.registry, Queue: ctrl, Creds: creds, HTTP: client, DB: sess.Store, Settings: sess.Settings,
@@ -75,11 +76,16 @@ func newKeepers(
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: log, Progress: events.ScanProgress,
 			Scanned: events.Scanned,
 		}),
-		stations:  stations.NewKeeper(sess.Store, events.StationsChanged),
-		playlists: playlists.NewKeeper(playlists.NewLibrary(sess.Store), events.PlaylistsChanged),
-		favorites: favorites.NewKeeper(favorites.NewLibrary(sess.Store), events.FavoritesChanged),
-		history:   history.NewKeeper(history.NewLog(sess.Store), events.HistoryChanged),
+		stations:  stations.NewLibrary(sess.Store, favs),
+		playlists: playlists.NewLibrary(sess.Store),
+		favorites: favs,
+		history:   history.NewLog(sess.Store),
 	}
+
+	keep.stations.OnChange(events.StationsChanged)
+	keep.playlists.OnChange(events.PlaylistsChanged)
+	keep.favorites.OnChange(events.FavoritesChanged)
+	keep.history.OnChange(events.HistoryChanged)
 
 	return keep
 }

@@ -80,6 +80,8 @@ func (l *Library) Delete(ctx context.Context, name string) (Playlist, error) {
 		return Playlist{}, fmt.Errorf("delete playlist: %w", err)
 	}
 
+	l.changed()
+
 	return deleted, nil
 }
 
@@ -159,6 +161,8 @@ func (l *Library) change(
 	if err != nil {
 		return Playlist{}, fmt.Errorf("%s: %w", action, err)
 	}
+
+	l.changed()
 
 	return changed, nil
 }

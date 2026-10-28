@@ -54,6 +54,8 @@ type Library struct {
 	checker Checker
 	// now tells the time of a change.
 	now func() time.Time
+	// changed hears of each change the library makes.
+	changed func()
 	// most is the most entries a playlist holds.
 	most int
 }
@@ -95,7 +97,9 @@ var (
 // Returns:
 //   - *Library: the library.
 func NewLibrary(db *store.Store) *Library {
-	return &Library{db: db, checker: availability.New(db, os.Stat), now: time.Now, most: maxEntries}
+	return &Library{
+		db: db, checker: availability.New(db, os.Stat), now: time.Now, changed: func() {}, most: maxEntries,
+	}
 }
 
 // Check tells which of a set of items can still play, as the library tells it of its entries, so
@@ -149,6 +153,15 @@ func (l *Library) Find(ctx context.Context, name string) (Playlist, error) {
 //   - error: the query failure.
 func (l *Library) List(ctx context.Context) ([]Playlist, error) {
 	return l.query(ctx, ``)
+}
+
+// OnChange names what hears of each change the library makes, such as the TUI, which lists the
+// playlists again. It is set before the library is used, and a library given none tells nothing.
+//
+// Parameters:
+//   - changed: hears of each change.
+func (l *Library) OnChange(changed func()) {
+	l.changed = changed
 }
 
 // Playlist returns the playlist whose ID is id.

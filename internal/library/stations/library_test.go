@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // markedFavorites marks the stations it holds as favorites, or fails every query with err.
@@ -140,7 +141,8 @@ func TestLibraryEdits(t *testing.T) {
 	lib := NewLibrary(db, nil)
 	ctx := t.Context()
 
-	require.NoError(t, lib.AddStation(ctx, "NTS 1", "https://stream-relay-geo.ntslive.net/stream", Details{}))
+	_, err := lib.AddStation(ctx, "NTS 1", "https://stream-relay-geo.ntslive.net/stream", Details{})
+	require.NoError(t, err)
 	require.NoError(t, lib.UpdateStation(ctx, "NTS 1", Change{
 		Name: "NTS Radio 1", URL: "https://stream-relay-geo.ntslive.net/stream", Genre: "Eclectic", Country: "gb",
 	}))
@@ -177,7 +179,8 @@ func TestLibraryImport(t *testing.T) {
 	require.Len(t, found, 2)
 	assert.Equal(t, Entry{Name: "FIP", URL: "https://icecast.radiofrance.fr/fip-hifi.aac"}, found[0])
 
-	require.NoError(t, lib.AddStation(ctx, "FIP", "https://fip.example/other", Details{}))
+	_, err = lib.AddStation(ctx, "FIP", "https://fip.example/other", Details{})
+	require.NoError(t, err)
 
 	tally, err := lib.ImportStations(ctx, found)
 	require.NoError(t, err)
@@ -216,4 +219,84 @@ func TestLibraryFindAndKeep(t *testing.T) {
 	found, err := lib.Find(ctx, strconv.FormatInt(kept.ID, 10))
 	require.NoError(t, err)
 	assert.Equal(t, kept, found)
+}
+
+// TestLibraryChanges covers adding a station with its details, importing a playlist with a
+// name taken left out, changing a station and removing one, each telling of the change, while an
+// import that adds nothing and a refusal tell nothing.
+func TestLibraryChanges(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	ctx := t.Context()
+	told := 0
+	lib := NewLibrary(db, nil)
+	lib.OnChange(func() { told++ })
+
+	station, err := lib.AddStation(ctx, " Groove Salad ", "https://ice.somafm.com/groovesalad-128-mp3",
+		Details{Genre: "Ambient", Country: "us"})
+	require.NoError(t, err)
+	assert.Equal(t, "Groove Salad", station.Name)
+	assert.Equal(t, "US", station.Country)
+
+	_, err = lib.AddStation(ctx, "Groove Salad", "https://ice.somafm.com/x", Details{})
+	require.ErrorIs(t, err, ErrExists)
+
+	entries := []Entry{
+		{Name: "Groove Salad", URL: "https://ice.somafm.com/groovesalad-256-mp3"},
+		{Name: "Drone Zone", URL: "https://ice.somafm.com/dronezone-128-mp3"},
+	}
+
+	tally, err := lib.ImportStations(ctx, entries)
+	require.NoError(t, err)
+	assert.Equal(t, Tally{Added: 1, Skipped: 1}, tally)
+
+	tally, err = lib.ImportStations(ctx, entries)
+	require.NoError(t, err)
+	assert.Equal(t, Tally{Added: 0, Skipped: 2}, tally)
+
+	require.NoError(t, lib.UpdateStation(ctx, "Drone Zone", Change{
+		Name: "Drone Zone", URL: "https://ice.somafm.com/dronezone-256-mp3", Genre: "Ambient", Country: "",
+	}))
+	require.NoError(t, lib.RemoveStation(ctx, "Drone Zone"))
+	require.ErrorIs(t, lib.RemoveStation(ctx, "Drone Zone"), ErrNoStation)
+
+	all, err := List(ctx, db)
+	require.NoError(t, err)
+	require.Len(t, all, 1)
+	assert.Equal(t, 4, told)
+}
+
+// TestLibraryStation covers a station becoming a radio item played from its stream URL, with the
+// codec and bitrate its stream reported, as the Radio view plays it, and a station that does not
+// exist.
+func TestLibraryStation(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+	lib := NewLibrary(db, nil)
+
+	const groove = "https://ice.somafm.com/groovesalad-128-mp3"
+
+	_, err := Add(t.Context(), db, "Groove Salad", groove)
+	require.NoError(t, err)
+
+	item, err := lib.Station(t.Context(), "Groove Salad")
+	require.NoError(t, err)
+	assert.Equal(t, source.RadioKey, item.Source)
+	assert.Equal(t, groove, item.Ref)
+	assert.Equal(t, "Groove Salad", item.Title)
+	assert.Equal(t, media.Format{}, item.Format, "nothing is known of the stream before it plays")
+
+	require.NoError(t, Fill(t.Context(), db, groove, media.Live{
+		Name: "", Genre: "", Description: "",
+		Format: media.Format{Codec: "MP3", BitDepth: 0, SampleRate: 0, Bitrate: 128}, Variable: false, ICY: true,
+	}))
+
+	item, err = lib.Station(t.Context(), "Groove Salad")
+	require.NoError(t, err)
+	assert.Equal(t, Item("Groove Salad", groove, "MP3", 128), item)
+
+	_, err = lib.Station(t.Context(), "nope")
+	require.ErrorIs(t, err, ErrNoStation)
 }

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -104,4 +105,33 @@ func TestReadsFail(t *testing.T) {
 
 	_, err = lib.Create(ctx, "A")
 	require.Error(t, err)
+}
+
+// TestOnChange covers telling of the changes to gofi's own playlists: every change that goes
+// through tells of itself once, and one that fails tells nothing.
+func TestOnChange(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	sent := 0
+	k := testLibrary(t)
+	k.OnChange(func() { sent++ })
+
+	_, err := k.Create(ctx, "Focus")
+	require.NoError(t, err)
+	_, err = k.Add(ctx, "Focus", []playback.Item{song("Angel"), song("Teardrop")})
+	require.NoError(t, err)
+	_, err = k.Move(ctx, "Focus", 0, 1)
+	require.NoError(t, err)
+	_, err = k.Remove(ctx, "Focus", []int{0})
+	require.NoError(t, err)
+	_, err = k.Rename(ctx, "Focus", "Deep Focus")
+	require.NoError(t, err)
+	_, err = k.Delete(ctx, "Deep Focus")
+	require.NoError(t, err)
+	assert.Equal(t, 6, sent)
+
+	_, err = k.Delete(ctx, "Deep Focus")
+	require.ErrorIs(t, err, ErrNoPlaylist)
+	assert.Equal(t, 6, sent, "a refused change tells nothing")
 }

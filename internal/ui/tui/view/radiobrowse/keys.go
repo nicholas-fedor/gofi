@@ -130,7 +130,9 @@ func (s *State) add() tea.Cmd {
 	adder := s.deps.Adder
 
 	return s.deps.Run(func(ctx context.Context) tea.Msg {
-		return AddedMsg{Err: adder.AddStation(ctx, entry.Name, entry.URL, details), Name: entry.Name}
+		_, err := adder.AddStation(ctx, entry.Name, entry.URL, details)
+
+		return AddedMsg{Err: err, Name: entry.Name}
 	})
 }
 
