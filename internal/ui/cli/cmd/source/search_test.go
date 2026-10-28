@@ -103,7 +103,7 @@ func TestSearch(t *testing.T) {
 
 			on, err := parseOnOff(tt.value)
 			if err == nil {
-				shown, err = sessionPicker{sess: sess}.SetInSearch(ctx, tt.source, on)
+				shown, err = accounts.NewStorePicker(sess.Store, sess.Settings).SetInSearch(ctx, tt.source, on)
 			}
 
 			if tt.wantErr != nil {

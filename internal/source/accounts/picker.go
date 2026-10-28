@@ -5,9 +5,13 @@ package accounts
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // SearchPicker puts the sources in search or leaves them out as gofi source search asks the
@@ -20,6 +24,19 @@ type SearchPicker struct {
 	// in search.
 	changed func(key string, on bool)
 }
+
+// StorePicker puts the sources of a database in search or leaves them out, as gofi source search
+// does without a running gofi, under the instance lock. Nothing reaches a server or the secrets
+// store.
+type StorePicker struct {
+	// db holds the sources.
+	db *store.Store
+	// cfg keeps the music folders in search or leaves them out.
+	cfg *settings.Settings
+}
+
+// A database's picker puts the sources in search as the running gofi's does.
+var _ Picker = StorePicker{db: nil, cfg: nil}
 
 // NewSearchPicker returns a picker that changes the sources through manager.
 //
@@ -46,18 +63,17 @@ func NewSearchPicker(manager *Manager, changed func(key string, on bool)) *Searc
 //   - string: local, or the source's name.
 //   - error: [ErrNoAccount], or the settings or database failure.
 func (p *SearchPicker) SetInSearch(ctx context.Context, name string, on bool) (string, error) {
+	acct, local, err := searchTarget(ctx, p.manager.db, name)
+	if err != nil {
+		return "", err
+	}
+
 	key, shown := source.LocalKey, LocalName
-
-	if !strings.EqualFold(name, LocalName) {
-		acct, err := Find(ctx, p.manager.db, name)
-		if err != nil {
-			return "", err
-		}
-
+	if !local {
 		key, shown = acct.Key(), acct.Name
 	}
 
-	err := p.manager.SetInSearch(ctx, key, on)
+	err = p.manager.SetInSearch(ctx, key, on)
 	if err != nil {
 		return "", err
 	}
@@ -65,4 +81,88 @@ func (p *SearchPicker) SetInSearch(ctx context.Context, name string, on bool) (s
 	p.changed(key, on)
 
 	return shown, nil
+}
+
+// NewStorePicker returns a picker that changes the sources of a database and its settings.
+//
+// Parameters:
+//   - db: the database, which holds the sources.
+//   - cfg: the settings, which keep the music folders in search or leave them out.
+//
+// Returns:
+//   - StorePicker: the picker.
+func NewStorePicker(db *store.Store, cfg *settings.Settings) StorePicker {
+	return StorePicker{db: db, cfg: cfg}
+}
+
+// SetInSearch records whether a search of every source asks the music folders, for local in any
+// case, or the source called name.
+//
+// Parameters:
+//   - ctx: bounds the lookup and the write.
+//   - name: local, or the source's name.
+//   - on: whether the source is in search.
+//
+// Returns:
+//   - string: local, or the source's name.
+//   - error: [ErrNoAccount], or the settings or database failure.
+func (p StorePicker) SetInSearch(ctx context.Context, name string, on bool) (string, error) {
+	acct, local, err := searchTarget(ctx, p.db, name)
+	if err != nil {
+		return "", err
+	}
+
+	if local {
+		return LocalName, setLocalInSearch(ctx, p.cfg, on)
+	}
+
+	err = SetInSearch(ctx, p.db, acct.ID, on)
+	if err != nil {
+		return "", err
+	}
+
+	return acct.Name, nil
+}
+
+// searchTarget returns what a name gofi source search takes means: the music folders, for local
+// in any case, or the source the user called name.
+//
+// Parameters:
+//   - ctx: bounds the lookup.
+//   - db: the database, which holds the sources.
+//   - name: local, or the source's name.
+//
+// Returns:
+//   - Account: the source, or the zero Account for the music folders.
+//   - bool: whether name means the music folders.
+//   - error: [ErrNoAccount], or the lookup failure.
+func searchTarget(ctx context.Context, db *store.Store, name string) (Account, bool, error) {
+	if strings.EqualFold(name, LocalName) {
+		return Account{}, true, nil
+	}
+
+	acct, err := Find(ctx, db, name)
+	if err != nil {
+		return Account{}, false, err
+	}
+
+	return acct, false, nil
+}
+
+// setLocalInSearch records whether a search of every source asks the music folders.
+//
+// Parameters:
+//   - ctx: bounds the write.
+//   - cfg: the settings.
+//   - on: whether the music folders are in search.
+//
+// Returns:
+//   - error: the settings failure.
+func setLocalInSearch(ctx context.Context, cfg *settings.Settings, on bool) error {
+	_, err := cfg.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(on)})
+	if err != nil {
+		return fmt.Errorf("set %s in search: %w", source.LocalKey, err)
+	}
+
+	return nil
 }

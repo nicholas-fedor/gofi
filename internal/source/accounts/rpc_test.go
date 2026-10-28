@@ -57,7 +57,7 @@ func (p *fakePicker) SetInSearch(_ context.Context, name string, on bool) (strin
 	return p.shown[name], nil
 }
 
-// serveSearch serves the source search method of picker on a socket until the test ends, and
+// startSearchServer serves the source search method of picker on a socket until the test ends, and
 // returns a client of it.
 //
 // Parameters:
@@ -66,7 +66,7 @@ func (p *fakePicker) SetInSearch(_ context.Context, name string, on bool) (strin
 //
 // Returns:
 //   - *ipc.Client: the client.
-func serveSearch(t *testing.T, picker Picker) *ipc.Client {
+func startSearchServer(t *testing.T, picker Picker) *ipc.Client {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "s")
@@ -108,7 +108,7 @@ func TestRPCSearch(t *testing.T) {
 		fail:  map[string]error{"plex": fmt.Errorf("%w: plex", ErrNoAccount), "den": errPickerDown},
 		asked: nil, mu: sync.Mutex{},
 	}
-	remote := Remote{Client: serveSearch(t, picker)}
+	remote := Remote{Client: startSearchServer(t, picker)}
 
 	shown, err := remote.SetInSearch(ctx, "Local", false)
 	require.NoError(t, err)

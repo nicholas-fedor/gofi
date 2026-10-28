@@ -259,12 +259,7 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 //   - error: [ErrNoAccount], or the settings or database failure.
 func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 	if key == source.LocalKey {
-		_, err := m.cfg.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(on)})
-		if err != nil {
-			return fmt.Errorf("set %s in search: %w", key, err)
-		}
-
-		return nil
+		return setLocalInSearch(ctx, m.cfg, on)
 	}
 
 	acct, err := m.ByKey(ctx, key)

@@ -54,3 +54,33 @@ func TestSearchPicker(t *testing.T) {
 
 	assert.Equal(t, []string{source.LocalKey + " out", f.navidrome + " out"}, told)
 }
+
+// TestStorePicker covers putting the music folders, named local in any case, and a server named
+// by its name in search or leaving them out in a database, and a name no source has, which
+// changes nothing.
+func TestStorePicker(t *testing.T) {
+	t.Parallel()
+
+	f := newManagerFixture(t)
+	ctx := t.Context()
+	picker := NewStorePicker(f.db, f.cfg)
+
+	shown, err := picker.SetInSearch(ctx, "Local", false)
+	require.NoError(t, err)
+	assert.Equal(t, LocalName, shown)
+
+	on, err := settings.Get(ctx, f.cfg, settings.SearchLocal)
+	require.NoError(t, err)
+	assert.False(t, on)
+
+	shown, err = picker.SetInSearch(ctx, "navidrome", false)
+	require.NoError(t, err)
+	assert.Equal(t, "Navidrome", shown)
+
+	acct, err := Find(ctx, f.db, "Navidrome")
+	require.NoError(t, err)
+	assert.False(t, acct.InSearch)
+
+	_, err = picker.SetInSearch(ctx, "plex", true)
+	require.ErrorIs(t, err, ErrNoAccount)
+}

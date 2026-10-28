@@ -8,22 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
-
-// sessionPicker puts the sources of a session in search, without a running gofi.
-type sessionPicker struct {
-	// sess is the session, which holds the instance lock.
-	sess *session.Session
-}
 
 // What the source commands say about a source's place in search.
 const (
@@ -35,9 +27,6 @@ const (
 
 // ErrNotOnOff is returned by source search for a value other than on or off.
 var ErrNotOnOff = errors.New("the value is on or off")
-
-// The running gofi and a session both put the sources in search.
-var _ accounts.Picker = sessionPicker{sess: nil}
 
 // setSearch puts a source in search of every source, or leaves it out. The name local, in any
 // case, means the music folders. Any other name is a source the user added. While gofi runs, the
@@ -75,7 +64,7 @@ func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) 
 			return pick(ctx, accounts.Remote{Client: client})
 		},
 		func(ctx context.Context, sess *session.Session) error {
-			return pick(ctx, sessionPicker{sess: sess})
+			return pick(ctx, accounts.NewStorePicker(sess.Store, sess.Settings))
 		},
 	)
 	if err != nil {
@@ -107,39 +96,4 @@ func parseOnOff(value string) (bool, error) {
 	default:
 		return false, fmt.Errorf("%w: %q", ErrNotOnOff, value)
 	}
-}
-
-// SetInSearch records whether a search of every source asks the music folders or a source.
-//
-// Parameters:
-//   - ctx: bounds the database calls.
-//   - name: local, or the source name.
-//   - on: whether the music folders or the source are in search.
-//
-// Returns:
-//   - string: what the result calls the music folders or the source.
-//   - error: [accounts.ErrNoAccount], or the database failure.
-func (p sessionPicker) SetInSearch(ctx context.Context, name string, on bool) (string, error) {
-	sess := p.sess
-
-	if strings.EqualFold(name, accounts.LocalName) {
-		_, err := sess.Settings.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(on)})
-		if err != nil {
-			return "", fmt.Errorf("set %s in search: %w", accounts.LocalName, err)
-		}
-
-		return accounts.LocalName, nil
-	}
-
-	acct, err := accounts.Find(ctx, sess.Store, name)
-	if err != nil {
-		return "", err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	err = accounts.SetInSearch(ctx, sess.Store, acct.ID, on)
-	if err != nil {
-		return "", err //nolint:wrapcheck // accounts errors already say what failed.
-	}
-
-	return acct.Name, nil
 }
