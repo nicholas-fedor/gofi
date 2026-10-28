@@ -70,9 +70,11 @@ func registerSources(
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
 	creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
-	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
+	pods, creds := podcasts.Start(ctx, sess.Store, &podcasts.StartOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: secrets.Locked(sess, sess.Dirs.SecretsFile()), HTTP: client,
 	}, log)
+	episodes := podcast.NewSource(sess.Store, client, pods)
+	registry.Register(source.PodcastKey, source.Player{Open: episodes, Seek: episodes, Warm: nil, Report: nil})
 
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods,
