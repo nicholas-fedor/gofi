@@ -61,7 +61,7 @@ func (s *Source) connectHLS(
 ) (*connection, error) {
 	opts := hls.Options{
 		Title: func(title string) {
-			if title = CleanText(title); title != "" {
+			if title = media.CleanText(title, maxText); title != "" {
 				feed.SetTitle(title)
 			}
 		},

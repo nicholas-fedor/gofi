@@ -5,9 +5,7 @@ package radio
 
 import (
 	"net/http"
-	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 
@@ -87,30 +85,4 @@ func TestBitrate(t *testing.T) {
 	for value, want := range tests {
 		assert.Equal(t, want, bitrate(value), value)
 	}
-}
-
-// TestCleanText covers header values losing control characters, such as a terminal escape, and
-// extra spaces, Latin-1 values being read as such, and long values being cut at a rune boundary.
-func TestCleanText(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]string{
-		"  Groove   Salad ":            "Groove Salad",
-		"Ambient\x1b[2J\x1b]0;x\x07":   "Ambient [2J ]0;x",
-		"Caf\xe9 del Mar":              "Café del Mar",
-		"Latin-1 C1\x9b31m":            "Latin-1 C1 31m",
-		"line\r\nbreak\ttab":           "line break tab",
-		"C1\u009b31m":                  "C1 31m",
-		"\x00\x01":                     "",
-		"Björk & Sinéad O'Connor live": "Björk & Sinéad O'Connor live",
-	}
-
-	for value, want := range tests {
-		assert.Equal(t, want, CleanText(value), value)
-	}
-
-	long := CleanText(strings.Repeat("é", maxText))
-	assert.LessOrEqual(t, len(long), maxText)
-	assert.True(t, utf8.ValidString(long), "the cut keeps whole runes")
-	assert.Equal(t, strings.Repeat("é", maxText/2), long)
 }

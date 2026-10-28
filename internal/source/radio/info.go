@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -34,9 +32,9 @@ const (
 //   - media.Live: the stream's details, each its zero value when the station does not say.
 func streamInfo(header http.Header, codec media.Codec, metaint int) media.Live {
 	return media.Live{
-		Name:        CleanText(header.Get("Icy-Name")),
-		Genre:       CleanText(header.Get("Icy-Genre")),
-		Description: CleanText(header.Get("Icy-Description")),
+		Name:        media.CleanText(header.Get("Icy-Name"), maxText),
+		Genre:       media.CleanText(header.Get("Icy-Genre"), maxText),
+		Description: media.CleanText(header.Get("Icy-Description"), maxText),
 		Format: media.Format{
 			Codec: codec.String(), BitDepth: 0, SampleRate: 0, Bitrate: bitrate(header.Get("Icy-Br")),
 		},
@@ -61,44 +59,4 @@ func bitrate(value string) int {
 	}
 
 	return kbps
-}
-
-// CleanText makes text a station or a station directory sends safe to show and store: valid
-// UTF-8, without control characters such as the escapes that would drive a terminal, with runs
-// of spaces joined, and at most 200 bytes. A value that is not UTF-8 is read as Latin-1, which
-// many stations send.
-//
-// Parameters:
-//   - value: the text, as the station or the directory sent it, such as a header value.
-//
-// Returns:
-//   - string: the text, or "" when nothing printable is left.
-func CleanText(value string) string {
-	if !utf8.ValidString(value) {
-		latin1 := make([]rune, 0, len(value))
-		for i := range len(value) {
-			latin1 = append(latin1, rune(value[i]))
-		}
-
-		value = string(latin1)
-	}
-
-	value = strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-
-		return r
-	}, value)
-
-	value = strings.Join(strings.Fields(value), " ")
-
-	// Whole runes come off the end, so the text stays valid UTF-8.
-	for len(value) > maxText {
-		_, size := utf8.DecodeLastRuneInString(value)
-
-		value = value[:len(value)-size]
-	}
-
-	return strings.TrimSpace(value)
 }
