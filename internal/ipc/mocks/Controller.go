@@ -50,63 +50,6 @@ func (_m *MockController) EXPECT() *MockController_Expecter {
 	return &MockController_Expecter{mock: &_m.Mock}
 }
 
-// SetShuffle provides a mock function for the type MockController
-func (_mock *MockController) SetShuffle(ctx context.Context, on bool) error {
-	ret := _mock.Called(ctx, on)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SetShuffle")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, bool) error); ok {
-		r0 = returnFunc(ctx, on)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockController_SetShuffle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetShuffle'
-type MockController_SetShuffle_Call struct {
-	*mock.Call
-}
-
-// SetShuffle is a helper method to define mock.On call
-//   - ctx context.Context
-//   - on bool
-func (_e *MockController_Expecter) SetShuffle(ctx any, on any) *MockController_SetShuffle_Call {
-	return &MockController_SetShuffle_Call{Call: _e.mock.On("SetShuffle", ctx, on)}
-}
-
-func (_c *MockController_SetShuffle_Call) Run(run func(ctx context.Context, on bool)) *MockController_SetShuffle_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 bool
-		if args[1] != nil {
-			arg1 = args[1].(bool)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockController_SetShuffle_Call) Return(err error) *MockController_SetShuffle_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockController_SetShuffle_Call) RunAndReturn(run func(ctx context.Context, on bool) error) *MockController_SetShuffle_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
 // State provides a mock function for the type MockController
 func (_mock *MockController) State(ctx context.Context) (playback.State, error) {
 	ret := _mock.Called(ctx)

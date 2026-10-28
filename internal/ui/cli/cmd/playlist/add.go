@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -27,8 +28,8 @@ import (
 //   - error: a playlists error such as [playback.ErrNothingPlaying] or
 //     [playlists.ErrNotKept], or the connect, read or write failure.
 func addToPlaylist(ctx context.Context, out io.Writer, dataDir, name string, pick playback.Pick) error {
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper playlistKeeper) error {
-		added, err := keeper.AddToPlaylist(ctx, name, pick)
+	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
+		added, err := svc.AddPicked(ctx, name, pick)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the playlists errors say what failed.
 		}

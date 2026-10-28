@@ -6,12 +6,12 @@ package playlists
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -56,6 +56,8 @@ type Library struct {
 	now func() time.Time
 	// changed hears of each change the library makes.
 	changed func()
+	// saved reads the queue an add of the current item or the queue takes from.
+	saved func(ctx context.Context) (playback.Saved, error)
 	// most is the most entries a playlist holds.
 	most int
 }
@@ -68,24 +70,25 @@ const (
 	maxEntries = 100_000
 )
 
+// The playlists' refusals, each the caller's mistake.
 var (
 	// ErrBadName is returned for an empty or overlong name, or one with control characters.
-	ErrBadName = errors.New("playlist names must be 1 to 100 characters, without control characters")
+	ErrBadName = refusal.New("playlist names must be 1 to 100 characters, without control characters")
 	// ErrExists is returned for a name another playlist has, in any case.
-	ErrExists = errors.New("a playlist with that name already exists")
+	ErrExists = refusal.New("a playlist with that name already exists")
 	// ErrNoPlaylist is returned for a name or ID no playlist has.
-	ErrNoPlaylist = errors.New("no playlist with that name")
+	ErrNoPlaylist = refusal.New("no playlist with that name")
 	// ErrNoEntry is returned for a position outside the playlist.
-	ErrNoEntry = errors.New("no entry at that position")
+	ErrNoEntry = refusal.New("no entry at that position")
 	// ErrNothingToAdd is returned for an add of no items.
-	ErrNothingToAdd = errors.New("nothing to add")
+	ErrNothingToAdd = refusal.New("nothing to add")
 	// ErrNotKept is returned for an add whose every item is one a playlist does not keep, such as
 	// a radio station, whose ref is its stream's address.
-	ErrNotKept = errors.New("radio stations are not kept in playlists")
+	ErrNotKept = refusal.New("radio stations are not kept in playlists")
 	// ErrFull is returned for an add past the most entries a playlist holds.
-	ErrFull = errors.New("a playlist holds at most 100000 entries")
+	ErrFull = refusal.New("a playlist holds at most 100000 entries")
 	// ErrNothingToPlay is returned for a playlist with no entry that can play.
-	ErrNothingToPlay = errors.New("nothing in the playlist can play")
+	ErrNothingToPlay = refusal.New("nothing in the playlist can play")
 )
 
 // NewLibrary returns a library of the playlists in db, which tells which entries can still play
@@ -98,7 +101,8 @@ var (
 //   - *Library: the library.
 func NewLibrary(db *store.Store) *Library {
 	return &Library{
-		db: db, checker: availability.New(db, os.Stat), now: time.Now, changed: func() {}, most: maxEntries,
+		db: db, checker: availability.New(db, os.Stat), now: time.Now, changed: func() {}, saved: noQueue,
+		most: maxEntries,
 	}
 }
 

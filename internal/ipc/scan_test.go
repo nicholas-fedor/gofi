@@ -87,7 +87,7 @@ func TestScanStopsWhenClientLeaves(t *testing.T) {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
 		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: keeper,
-		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+		Podcasts: nil, Favorites: nil, History: nil, Log: &log,
 	})
 
 	var wg sync.WaitGroup

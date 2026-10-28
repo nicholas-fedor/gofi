@@ -106,7 +106,7 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 		log := zerolog.Nop()
 		srv := ipc.NewServer(&ipc.ServerOptions{
 			Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
-			Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil,
+			Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Favorites: nil, History: nil,
 			Attacher: attacher, Log: &log,
 		})
 

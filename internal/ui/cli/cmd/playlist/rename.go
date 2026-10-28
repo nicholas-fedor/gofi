@@ -24,8 +24,8 @@ import (
 //   - error: a playlists error such as [playlists.ErrNoPlaylist], or the connect or write
 //     failure.
 func renamePlaylist(ctx context.Context, out io.Writer, dataDir, name, newName string) error {
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper playlistKeeper) error {
-		playlist, err := keeper.RenamePlaylist(ctx, name, newName)
+	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
+		playlist, err := svc.Rename(ctx, name, newName)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the playlists errors say what failed.
 		}

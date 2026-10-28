@@ -104,6 +104,13 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: internal/media is the shared vocabulary and imports nothing of gofi's own
+        refusal-leaf:
+          list-mode: lax
+          files:
+            - "**/internal/refusal/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: internal/refusal declares the caller's mistakes for every domain and imports nothing of gofi's own
         codecs-leaf:
           list-mode: lax
           files:
@@ -263,11 +270,14 @@ linters:
               desc: the libraries sit above the source drivers and reach sources through internal/source
             - pkg: github.com/nicholas-fedor/gofi/internal/source/local
               desc: the libraries sit above the source drivers and reach sources through internal/source
+        # A library's rpc*.go files serve its methods on the socket and call them through it, so
+        # they alone import ipc.
         libraries-below-the-frontends:
           list-mode: lax
           files:
             - "**/internal/library/*.go"
             - "**/internal/library/**/*.go"
+            - "!**/internal/library/**/rpc*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio$
@@ -3978,6 +3988,9 @@ linters:
         - .WithStack(
         # source.SignInError makes a source's sentinel errors, as errors.New does.
         - .SignInError(
+        # refusal.New makes a domain's sentinel errors that are the caller's mistake, as errors.New
+        # does.
+        - refusal.New(
         # secrets.Holder hands back the secrets store's own errors, which say what failed.
         - secrets.Holder).Open(
         # accounts.Manager hands back the accounts and secrets errors, which say what failed, and the

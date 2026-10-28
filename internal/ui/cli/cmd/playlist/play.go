@@ -9,6 +9,7 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
@@ -27,9 +28,7 @@ import (
 //   - error: [ipc.ErrNotRunning] when no gofi runs, a refusal for a name nothing has or a
 //     playlist with nothing that can play, or the connect or call failure.
 func playPlaylist(ctx context.Context, out io.Writer, dataDir, name string) error {
-	return send(ctx, out, dataDir, func(ctx context.Context, client *ipc.Client) (string, int, int, error) {
-		return client.PlayPlaylist(ctx, name)
-	})
+	return send(ctx, out, dataDir, name, false)
 }
 
 // shufflePlaylist replaces the running gofi's queue with the entries of a playlist that can
@@ -44,9 +43,7 @@ func playPlaylist(ctx context.Context, out io.Writer, dataDir, name string) erro
 // Returns:
 //   - error: as [playPlaylist] returns.
 func shufflePlaylist(ctx context.Context, out io.Writer, dataDir, name string) error {
-	return send(ctx, out, dataDir, func(ctx context.Context, client *ipc.Client) (string, int, int, error) {
-		return client.ShufflePlaylist(ctx, name)
-	})
+	return send(ctx, out, dataDir, name, true)
 }
 
 // send sends a play to the running gofi and reports it.
@@ -55,27 +52,24 @@ func shufflePlaylist(ctx context.Context, out io.Writer, dataDir, name string) e
 //   - ctx: bounds connecting and the call.
 //   - out: where the result is reported.
 //   - dataDir: the data directory override, or "" for the default.
-//   - call: the play, which returns the playlist's name, how many entries it queued and how
-//     many it left out.
+//   - name: the playlist's name.
+//   - shuffle: whether to shuffle the playlist.
 //
 // Returns:
 //   - error: [ipc.ErrNotRunning], or the connect, call or write failure.
-func send(
-	ctx context.Context, out io.Writer, dataDir string,
-	call func(ctx context.Context, client *ipc.Client) (string, int, int, error),
-) error {
+func send(ctx context.Context, out io.Writer, dataDir, name string, shuffle bool) error {
 	//nolint:wrapcheck // The ipc errors read well as they are, such as "gofi is not running".
 	return owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
-		name, played, skipped, err := call(ctx, client)
+		played, err := playlists.Remote{Client: client}.Play(ctx, name, shuffle)
 		if err != nil {
 			return err
 		}
 
 		left := ""
-		if skipped > 0 {
-			left = fmt.Sprintf(", leaving out %d unavailable", skipped)
+		if played.Skipped > 0 {
+			left = fmt.Sprintf(", leaving out %d unavailable", played.Skipped)
 		}
 
-		return output.Line(out, "Playing %s, %s%s.\n", name, tracks(played), left)
+		return output.Line(out, "Playing %s, %s%s.\n", played.Name, tracks(played.Played), left)
 	})
 }

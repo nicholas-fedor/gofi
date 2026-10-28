@@ -1,0 +1,83 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package playlists
+
+import (
+	"context"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// Service changes gofi's own playlists as the commands ask: the local [Library] of a command
+// that runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it
+// would import this package back, and the tests use the library itself.
+//
+//mockery:generate: false
+type Service interface {
+	// Create creates an empty playlist.
+	Create(ctx context.Context, name string) (Playlist, error)
+	// Rename renames a playlist.
+	Rename(ctx context.Context, name, newName string) (Playlist, error)
+	// Delete deletes a playlist with its entries.
+	Delete(ctx context.Context, name string) (Playlist, error)
+	// AddPicked adds the queue's current item, or every item it holds, to the end of a playlist.
+	AddPicked(ctx context.Context, name string, pick playback.Pick) (Added, error)
+	// Remove removes the entries at positions, from 0.
+	Remove(ctx context.Context, name string, positions []int) (Playlist, error)
+	// Move moves an entry from one position to another, from 0.
+	Move(ctx context.Context, name string, from, to int) (Playlist, error)
+}
+
+// The library changes the playlists of its own database.
+var _ Service = (*Library)(nil)
+
+// AddPicked adds the current item of the queue the library reads, or every item it holds in play
+// order, to the end of the playlist named name, as [Library.Add] adds items.
+//
+// Parameters:
+//   - ctx: bounds the read of the queue and the write.
+//   - name: the playlist's name, in any case.
+//   - pick: which of the queue's items to add.
+//
+// Returns:
+//   - Added: the playlist after the add, and how many items were added and left out.
+//   - error: [playback.ErrNothingPlaying], [playback.ErrQueueEmpty], [playback.ErrBadPick], the
+//     errors [Library.Add] returns, or the failure to read the queue.
+func (l *Library) AddPicked(ctx context.Context, name string, pick playback.Pick) (Added, error) {
+	saved, err := l.saved(ctx)
+	if err != nil {
+		return Added{}, err
+	}
+
+	items, err := saved.Take(pick)
+	if err != nil {
+		return Added{}, err //nolint:wrapcheck // The refusals of a pick say what the caller got wrong.
+	}
+
+	return l.Add(ctx, name, items)
+}
+
+// UseQueue names the queue [Library.AddPicked] takes its items from: the running gofi's, or the
+// saved queue a command reads without it. It is set before the library is used, and a library
+// given none adds from an empty queue.
+//
+// Parameters:
+//   - saved: reads the queue.
+func (l *Library) UseQueue(saved func(ctx context.Context) (playback.Saved, error)) {
+	l.saved = saved
+}
+
+// noQueue reads an empty queue, for a library that was given none.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - playback.Saved: a queue with no items and no current entry.
+//   - error: always nil.
+func noQueue(context.Context) (playback.Saved, error) {
+	return playback.Saved{
+		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: playback.RepeatOff, Shuffle: false,
+	}, nil
+}

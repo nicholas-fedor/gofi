@@ -3,7 +3,7 @@
 
 package playback
 
-import "errors"
+import "github.com/nicholas-fedor/gofi/internal/refusal"
 
 // Pick is which of a queue's items a command takes, such as an add to a playlist or a favorite of
 // what plays.
@@ -18,10 +18,11 @@ const (
 )
 
 var (
-	// ErrQueueEmpty is returned for [PickQueue] with nothing queued.
-	ErrQueueEmpty = errors.New("the queue is empty")
-	// ErrBadPick is returned for a pick other than [PickCurrent] and [PickQueue].
-	ErrBadPick = errors.New("add takes the current item or the queue")
+	// ErrQueueEmpty is returned for [PickQueue] with nothing queued. It is the caller's mistake.
+	ErrQueueEmpty = refusal.New("the queue is empty")
+	// ErrBadPick is returned for a pick other than [PickCurrent] and [PickQueue]. It is the
+	// caller's mistake.
+	ErrBadPick = refusal.New("add takes the current item or the queue")
 )
 
 // Take returns the items of the queue that a pick takes.

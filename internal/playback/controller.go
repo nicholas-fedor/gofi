@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
 // Opener opens queue items for decoding, as the controller's one port to the sources.
@@ -137,8 +138,9 @@ const (
 var (
 	// ErrClosed is returned by controller methods after [Controller.Run] has returned.
 	ErrClosed = errors.New("playback controller closed")
-	// ErrNothingPlaying is returned by operations that need a current track.
-	ErrNothingPlaying = errors.New("nothing is playing")
+	// ErrNothingPlaying is returned by operations that need a current track. It is the caller's
+	// mistake.
+	ErrNothingPlaying = refusal.New("nothing is playing")
 	// ErrNotFound is returned for a queue entry that does not exist.
 	ErrNotFound = errors.New("queue entry not found")
 	// ErrOpenPanic is wrapped by the failure of an entry whose source or decoder panicked while
@@ -239,6 +241,24 @@ func (c *Controller) Run(ctx context.Context) error {
 			c.onTick()
 		}
 	}
+}
+
+// Saved returns the part of the current snapshot that outlives the process: the queue in the
+// order it was added, the play order and the current entry, as [State.Saved] gives it.
+//
+// Parameters:
+//   - ctx: bounds the wait for the snapshot.
+//
+// Returns:
+//   - Saved: the saved queue.
+//   - error: [ErrClosed], or the cause of ctx.
+func (c *Controller) Saved(ctx context.Context) (Saved, error) {
+	st, err := c.State(ctx)
+	if err != nil {
+		return Saved{}, err
+	}
+
+	return st.Saved(), nil
 }
 
 // State returns the current snapshot.

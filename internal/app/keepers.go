@@ -48,7 +48,8 @@ type keepers struct {
 // Parameters:
 //   - sess: the session with the settings and the store.
 //   - srcs: the registered sources, the secrets store startup opened, and the kinds of server.
-//   - ctrl: the controller, whose queue loses the songs of a removed source.
+//   - ctrl: the controller, whose queue loses the songs of a removed source and gives an add to a
+//     playlist its items.
 //   - ff: the ffmpeg decoder, which the scans read lengths with, or nil.
 //   - events: tell the TUI of each change.
 //   - log: the logger for what the rescans of the music folders found.
@@ -84,6 +85,7 @@ func newKeepers(
 
 	keep.stations.OnChange(events.StationsChanged)
 	keep.playlists.OnChange(events.PlaylistsChanged)
+	keep.playlists.UseQueue(ctrl.Saved)
 	keep.favorites.OnChange(events.FavoritesChanged)
 	keep.history.OnChange(events.HistoryChanged)
 

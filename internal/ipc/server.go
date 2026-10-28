@@ -21,9 +21,9 @@ import (
 
 // Server answers clients on a listener.
 type Server struct {
-	// ctrl reads the queue and turns shuffle on for the playlist, podcast and favorite methods.
+	// ctrl reads the queue for the favorite methods.
 	ctrl Controller
-	// player plays items and waits until the entry opens, for the playlist and podcast methods.
+	// player plays items and waits until the entry opens, for the podcast methods.
 	player Player
 	// cfg holds the settings the config methods read and change.
 	cfg Configurer
@@ -83,7 +83,7 @@ var errHangup = errors.New("client hung up")
 
 // NewServer returns a server that drives the controller, changes the settings, changes the
 // sources in search, the stations and the index through the keeper, and offers the methods of
-// the podcasts, the playlists, the favorites and the history the options hold.
+// the podcasts, the favorites and the history the options hold.
 //
 // Parameters:
 //   - opts: the controller, the resolvers, the settings, the keepers and the logger.
@@ -101,10 +101,6 @@ func NewServer(opts *ServerOptions) *Server {
 
 	if opts.Podcasts != nil {
 		maps.Copy(srv.methods, srv.podcastHandlers(opts.Podcasts))
-	}
-
-	if opts.Playlists != nil {
-		maps.Copy(srv.methods, srv.playlistHandlers(opts.Playlists))
 	}
 
 	if opts.Favorites != nil {

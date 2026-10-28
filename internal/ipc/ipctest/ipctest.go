@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -37,7 +38,7 @@ import (
 func Serve(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), nil)
+	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), nil, nil)
 }
 
 // ServePodcasts plays the running gofi of a data directory as [Serve] does, with the podcast
@@ -60,12 +61,12 @@ func ServePodcasts(
 
 	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
 		opts.Podcasts = podcasts.NewLibrary(sess.Store, client)
-	})
+	}, nil)
 }
 
 // ServePlaylists plays the running gofi of a data directory as [Serve] does, with the playlist
-// methods too: they keep the playlists of the session's own database, and an add and a play
-// drive ctrl.
+// methods too: they keep the playlists of the session's own database, an add takes from ctrl's
+// queue, and a play drives ctrl.
 //
 // Parameters:
 //   - t: the test.
@@ -78,9 +79,21 @@ func ServePodcasts(
 func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
-		opts.Playlists = playlists.NewLibrary(sess.Store)
-	})
+	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
+		lib := playlists.NewLibrary(sess.Store)
+		lib.UseQueue(func(ctx context.Context) (playback.Saved, error) {
+			st, err := ctrl.State(ctx)
+			if err != nil {
+				return playback.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
+			}
+
+			return st.Saved(), nil
+		})
+
+		playlists.Serve(reg, lib, ctrl, playing)
+	}
+
+	return serveSession(t, dataDir, keeper, ctrl, nil, serve)
 }
 
 // ServeFavorites plays the running gofi of a data directory as [Serve] does, with the favorite
@@ -100,7 +113,7 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 
 	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
 		opts.Favorites, opts.History = favorites.NewLibrary(sess.Store), history.NewLog(sess.Store)
-	})
+	}, nil)
 }
 
 // serveSession opens a data directory's session and serves it on the directory's socket until
@@ -113,12 +126,15 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 //   - ctrl: the controller the playback methods drive.
 //   - use: gives the server the keepers of more methods, given the session, or is nil to add
 //     none.
+//   - serve: registers more methods on the server, given the session and the playback methods'
+//     dependencies, or is nil to register none.
 //
 // Returns:
 //   - *session.Session: the instance's session.
 func serveSession(
 	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller,
 	use func(opts *ipc.ServerOptions, sess *session.Session),
+	serve func(reg ipc.Registrar, sess *session.Session, playing remote.Deps),
 ) *session.Session {
 	t.Helper()
 
@@ -136,7 +152,7 @@ func serveSession(
 	}
 	opts := &ipc.ServerOptions{
 		Ctrl: ctrl, Player: playing, Settings: sess.Settings, Keeper: keeper,
-		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Attacher: nil, Quit: nil, Log: &log,
+		Podcasts: nil, Favorites: nil, History: nil, Attacher: nil, Quit: nil, Log: &log,
 	}
 
 	if use != nil {
@@ -145,6 +161,10 @@ func serveSession(
 
 	srv := ipc.NewServer(opts)
 	remote.Serve(srv, playing)
+
+	if serve != nil {
+		serve(srv, sess, playing)
+	}
 
 	var wg sync.WaitGroup
 

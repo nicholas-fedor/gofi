@@ -161,7 +161,7 @@ func TestServeOverSocket(t *testing.T) {
 
 	srv := NewServer(&ServerOptions{
 		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
-		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Favorites: nil, History: nil, Log: &log,
 	})
 	Register(srv, pingMethod, func(context.Context, None) (None, error) {
 		pinged++
@@ -198,7 +198,7 @@ func TestServeAcceptFailure(t *testing.T) {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
 		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
-		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+		Podcasts: nil, Favorites: nil, History: nil, Log: &log,
 	})
 	err = srv.Serve(t.Context(), ln)
 	require.ErrorIs(t, err, net.ErrClosed)
@@ -219,7 +219,7 @@ func TestServeConnectionLimit(t *testing.T) {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
 		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
-		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Favorites: nil, History: nil, Log: &log,
 	})
 
 	var wg sync.WaitGroup

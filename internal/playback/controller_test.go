@@ -251,6 +251,30 @@ func TestSnapshotSharesQueue(t *testing.T) {
 	assert.Equal(t, want, refs(&held), "a held snapshot keeps its queue")
 }
 
+// TestSaved covers the saved queue of the current snapshot: the items in added order, the play
+// order and the current entry, and a stopped controller's ErrClosed.
+func TestSaved(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t, uniform(1000, "a", "b"))
+	require.NoError(t, h.c.Play(t.Context(), items("a", "b"), 1))
+
+	held := h.settle(t)
+
+	saved, err := h.c.Saved(t.Context())
+	require.NoError(t, err)
+
+	want := held.Saved()
+	assert.Equal(t, want.Items, saved.Items)
+	assert.Equal(t, want.Order, saved.Order)
+	assert.Equal(t, 1, saved.Current)
+
+	h.stop()
+
+	_, err = h.c.Saved(t.Context())
+	require.ErrorIs(t, err, ErrClosed)
+}
+
 // TestInterval covers the position refreshing every tick while playing, and every idleTicks
 // ticks while paused or stopped.
 func TestInterval(t *testing.T) {

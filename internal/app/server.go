@@ -5,6 +5,7 @@ package app
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -42,11 +43,12 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 
 	srv := ipc.NewServer(&ipc.ServerOptions{
 		Ctrl: started.ctrl, Player: playing, Settings: started.sess.Settings, Keeper: changes,
-		Podcasts: srcs.pods, Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history,
+		Podcasts: srcs.pods, Favorites: keep.favorites, History: keep.history,
 		Attacher: attacher, Quit: quit, Log: started.log,
 	})
 
 	remote.Serve(srv, playing)
+	playlists.Serve(srv, keep.playlists, started.ctrl, playing)
 
 	return srv
 }

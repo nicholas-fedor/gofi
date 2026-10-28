@@ -61,7 +61,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 		}),
 		SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,
 		Covers: nil, FFmpeg: nil, Settings: sess.Settings, Output: testOutput,
-		Playlists: nil, Favorites: nil, History: nil,
+		Favorites: nil, History: nil,
 	}
 }
 

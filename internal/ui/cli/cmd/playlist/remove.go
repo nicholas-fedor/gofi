@@ -8,6 +8,7 @@ import (
 	"io"
 	"slices"
 
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
@@ -33,8 +34,8 @@ func removeFromPlaylist(ctx context.Context, out io.Writer, dataDir, name string
 		fromZero = append(fromZero, pos-1)
 	}
 
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper playlistKeeper) error {
-		playlist, err := keeper.RemoveFromPlaylist(ctx, name, fromZero)
+	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
+		playlist, err := svc.Remove(ctx, name, fromZero)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the playlists errors say what failed.
 		}

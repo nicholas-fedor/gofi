@@ -9,12 +9,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
-// ServerOptions is what [NewServer] builds a server with. The podcasts, the playlists, the
-// favorites and the history are each nil for a server that offers none of their methods.
+// ServerOptions is what [NewServer] builds a server with. The podcasts, the favorites and the
+// history are each nil for a server that offers none of their methods.
 type ServerOptions struct {
-	// Ctrl is the controller the playlist, podcast and favorite methods read and drive.
+	// Ctrl is the controller the favorite methods read.
 	Ctrl Controller
-	// Player plays the items of a playlist or a podcast episode and waits until the entry opens.
+	// Player plays the items of a podcast episode and waits until the entry opens.
 	Player Player
 	// Settings are the instance's own settings, whose watchers hear of every change a client
 	// makes.
@@ -24,8 +24,6 @@ type ServerOptions struct {
 	Keeper Keeper
 	// Podcasts makes the changes the podcast methods ask for.
 	Podcasts PodcastKeeper
-	// Playlists makes the changes the playlist methods ask for.
-	Playlists PlaylistKeeper
 	// Favorites makes the changes the favorite methods ask for.
 	Favorites FavoriteKeeper
 	// History clears the plays the history method asks to clear.

@@ -47,9 +47,9 @@ func deletePlaylist(ctx context.Context, out io.Writer, dataDir, name string, as
 		return output.Line(out, "Kept %s.\n", playlist.Name)
 	}
 
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper playlistKeeper) error {
+	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
 		// The playlist the question named, as found then, rather than another lookup of name.
-		deleted, deleteErr := keeper.DeletePlaylist(ctx, playlist.Name)
+		deleted, deleteErr := svc.Delete(ctx, playlist.Name)
 		if deleteErr != nil {
 			return deleteErr //nolint:wrapcheck // The running gofi's and the playlists errors say what failed.
 		}

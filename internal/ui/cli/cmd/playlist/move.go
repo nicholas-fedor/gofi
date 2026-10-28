@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -23,8 +24,8 @@ import (
 // Returns:
 //   - error: a playlists error such as [playlists.ErrNoEntry], or the connect or write failure.
 func moveInPlaylist(ctx context.Context, out io.Writer, dataDir, name string, from, to int) error {
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper playlistKeeper) error {
-		playlist, err := keeper.MoveInPlaylist(ctx, name, from-1, to-1)
+	return withPlaylists(ctx, dataDir, func(ctx context.Context, svc playlists.Service) error {
+		playlist, err := svc.Move(ctx, name, from-1, to-1)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the playlists errors say what failed.
 		}

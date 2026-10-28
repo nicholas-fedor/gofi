@@ -108,7 +108,7 @@ The output opens once per process. With `audio.sample_rate` on `auto`, Linux pla
 - Artwork is cached on disk under `$XDG_CACHE_HOME/gofi/art/`, never in the DB.
 - Each table belongs to the package that keeps its rows (the local index's to `source/local` and its scanner), and other packages reach those rows through it. `internal/store`'s table test lists the owners and fails on a query from anywhere else.
 - Code reads settings through typed keys (`settings.Get`, `settings.Watch`). Only `gofi config`, its TOML and the Settings view, which edit settings by name, use the string keys.
-- The libraries (`internal/library/**`) import no source driver, no `ui` or `ipc` package, and of `audio` only the `audio/codecs` vocabulary (depguard). A library tells of each change it makes through its `OnChange` hook.
+- The libraries (`internal/library/**`) import no source driver, no `ui` or `ipc` package, and of `audio` only the `audio/codecs` vocabulary (depguard). Only a library's `rpc*.go` files import `ipc`: they declare its methods once as `ipc.Method` values, serve them (`Serve`), and call them through the running gofi (`Remote`, which implements the library's `Service`, as the local library does). A failure that is the caller's mistake is a `refusal.New` sentinel, which the socket answers as such. A library tells of each change it makes through its `OnChange` hook.
 
 ### 11. Single Instance and IPC
 
