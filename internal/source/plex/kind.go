@@ -211,6 +211,22 @@ func (Kind) Keeps(string) bool {
 	return true
 }
 
+// Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
+//
+// Returns:
+//   - []signin.Method: a code entered at plex.tv/link, then a link to open, each with the server
+//     to add, which the account offers when it is left out.
+func (Kind) Methods() []signin.Method {
+	return []signin.Method{
+		{Name: MethodCode, Label: "Code", Fields: []signin.Field{
+			{Name: FieldServer, Label: "Server", Secret: false, Optional: true},
+		}},
+		{Name: MethodLink, Label: "Link", Fields: []signin.Field{
+			{Name: FieldServer, Label: "Server", Secret: false, Optional: true},
+		}},
+	}
+}
+
 // Revise returns the account as it is, since an edit of a Plex source changes its name alone.
 //
 // Parameters:

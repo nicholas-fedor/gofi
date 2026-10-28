@@ -57,6 +57,14 @@ func (connectKind) Keeps(string) bool {
 	return true
 }
 
+// Methods returns no sign-in method, since the tests begin with any.
+//
+// Returns:
+//   - []signin.Method: none.
+func (connectKind) Methods() []signin.Method {
+	return nil
+}
+
 // Revise returns the account as it is.
 //
 // Parameters:
@@ -221,4 +229,20 @@ func playing(registry *source.Registry) []string {
 	}
 
 	return keys
+}
+
+// TestConnectorKind covers the kind a connector hands out by its account kind, and a kind it was
+// not given.
+func TestConnectorKind(t *testing.T) {
+	t.Parallel()
+
+	given := &fakeKind{}
+	connector := NewConnector(map[string]Kind{KindSubsonic: given})
+
+	kind, err := connector.Kind(KindSubsonic)
+	require.NoError(t, err)
+	assert.Same(t, given, kind)
+
+	_, err = connector.Kind(KindPlex)
+	require.ErrorIs(t, err, ErrUnknownKind)
 }

@@ -221,6 +221,27 @@ func (Kind) Keeps(method string) bool {
 	return method == MethodGoogle
 }
 
+// Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
+//
+// Returns:
+//   - []signin.Method: no account, then a browser's cookies, then a Google account, which can
+//     read a browser's cookies too.
+func (Kind) Methods() []signin.Method {
+	return []signin.Method{
+		{Name: MethodNone, Label: "No account", Fields: []signin.Field{}},
+		{Name: MethodCookies, Label: "Browser cookies", Fields: []signin.Field{
+			{Name: FieldBrowser, Label: "Browser", Secret: false, Optional: false},
+			{Name: FieldProfile, Label: "Profile", Secret: false, Optional: true},
+		}},
+		{Name: MethodGoogle, Label: "Google account", Fields: []signin.Field{
+			{Name: FieldBrowser, Label: "Browser", Secret: false, Optional: true},
+			{Name: FieldProfile, Label: "Profile", Secret: false, Optional: true},
+			{Name: FieldClientID, Label: "Client ID", Secret: true, Optional: false},
+			{Name: FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
+		}},
+	}
+}
+
 // Revise returns the account as an edit that adds no new Google sign-in leaves it: reading the
 // cookies of the browser [FieldBrowser] names, or none, and using the Google account it keeps or
 // not, as [FieldGoogle] says. A field the edit leaves out keeps the account's choice, and an

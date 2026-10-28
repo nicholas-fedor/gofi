@@ -81,6 +81,14 @@ func (*fakeKind) Keeps(string) bool {
 	return true
 }
 
+// Methods returns no sign-in method, since the tests begin with any.
+//
+// Returns:
+//   - []signin.Method: none.
+func (*fakeKind) Methods() []signin.Method {
+	return nil
+}
+
 // Revise returns the account at the address and as the user the edit gives.
 //
 // Parameters:

@@ -113,6 +113,26 @@ func (c Connector) Enlist(
 	return conn
 }
 
+// Kind returns the kind the connector builds the sources of a kind of account with, for what
+// signs in to one, such as a command that adds a source.
+//
+// Parameters:
+//   - name: the account kind, such as [KindSubsonic].
+//
+// Returns:
+//   - Kind: the kind.
+//   - error: [ErrUnknownKind] for a kind the connector was not given.
+//
+//nolint:ireturn // Each kind is its own type behind the contract.
+func (c Connector) Kind(name string) (Kind, error) {
+	kind, ok := c.kinds[name]
+	if !ok {
+		return nil, fmt.Errorf("%w: %q", ErrUnknownKind, name)
+	}
+
+	return kind, nil
+}
+
 // enlistAll builds the source of each account and lists it, as [Connector.Enlist] does.
 //
 // Parameters:

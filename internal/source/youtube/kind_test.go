@@ -430,3 +430,43 @@ func TestCookiesInputs(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, cookies, "an empty browser reads no cookies")
 }
+
+// TestMethods covers the sign-in methods the kind declares: Begin starts each with the fields it
+// declares, and refuses a method the kind does not declare.
+func TestMethods(t *testing.T) {
+	t.Parallel()
+
+	values := map[string]string{FieldBrowser: "firefox"}
+	given := map[string]secrets.Secret{FieldClientID: secrets.New("id"), FieldClientSecret: secrets.New("secret")}
+	kind := Kind{Find: nil, Ends: Endpoints{Google: "", LoopbackMedia: false}, Poll: time.Millisecond}
+	methods := kind.Methods()
+
+	assert.Equal(t, []string{MethodNone, MethodCookies, MethodGoogle}, methodNames(methods))
+
+	for i := range methods {
+		flow, err := kind.Begin(
+			t.Context(), methods[i].Name, methods[i].Inputs(values, given), nil, nil, nil,
+		)
+		require.NoError(t, err, methods[i].Name)
+		require.NoError(t, flow.Close())
+	}
+
+	_, err := kind.Begin(t.Context(), "nothing", &signin.Inputs{Text: nil, Secrets: nil}, nil, nil, nil)
+	require.ErrorIs(t, err, signin.ErrUnknownMethod)
+}
+
+// methodNames returns the names of methods, in order.
+//
+// Parameters:
+//   - methods: the methods.
+//
+// Returns:
+//   - []string: the names.
+func methodNames(methods []signin.Method) []string {
+	names := make([]string, 0, len(methods))
+	for i := range methods {
+		names = append(names, methods[i].Name)
+	}
+
+	return names
+}

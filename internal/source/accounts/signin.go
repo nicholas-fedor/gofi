@@ -31,6 +31,9 @@ type Kind interface {
 	Connect(ctx context.Context, acct *Account, creds secrets.Store, client *http.Client) source.Connection
 	// Keeps reports whether a sign-in with method keeps credentials in the secrets store.
 	Keeps(method string) bool
+	// Methods returns the kind's sign-in methods, each with the fields Begin reads for it, in the
+	// order a form offers them.
+	Methods() []signin.Method
 	// Revise returns the account as an edit that gives no new credential leaves it, such as at a
 	// new address, checking what the edit gives but contacting nothing.
 	Revise(acct *Account, in *signin.Inputs) (Account, error)

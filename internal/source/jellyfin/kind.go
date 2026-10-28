@@ -186,6 +186,23 @@ func (Kind) Keeps(string) bool {
 	return true
 }
 
+// Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
+//
+// Returns:
+//   - []signin.Method: a password, then a Quick Connect code.
+func (Kind) Methods() []signin.Method {
+	return []signin.Method{
+		{Name: MethodPassword, Label: "Password", Fields: []signin.Field{
+			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
+			{Name: signin.FieldUser, Label: "User", Secret: false, Optional: false},
+			{Name: signin.FieldPassword, Label: "Password", Secret: true, Optional: false},
+		}},
+		{Name: MethodQuickConnect, Label: "Quick Connect", Fields: []signin.Field{
+			{Name: signin.FieldURL, Label: "Server address", Secret: false, Optional: false},
+		}},
+	}
+}
+
 // Revise returns the account at the address and as the user the edit gives, as
 // [accounts.Readdress] works it out.
 //

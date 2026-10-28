@@ -350,6 +350,52 @@ func (_c *MockKind_Keeps_Call) RunAndReturn(run func(method string) bool) *MockK
 	return _c
 }
 
+// Methods provides a mock function for the type MockKind
+func (_mock *MockKind) Methods() []signin.Method {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for Methods")
+	}
+
+	var r0 []signin.Method
+	if returnFunc, ok := ret.Get(0).(func() []signin.Method); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]signin.Method)
+		}
+	}
+	return r0
+}
+
+// MockKind_Methods_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Methods'
+type MockKind_Methods_Call struct {
+	*mock.Call
+}
+
+// Methods is a helper method to define mock.On call
+func (_e *MockKind_Expecter) Methods() *MockKind_Methods_Call {
+	return &MockKind_Methods_Call{Call: _e.mock.On("Methods")}
+}
+
+func (_c *MockKind_Methods_Call) Run(run func()) *MockKind_Methods_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockKind_Methods_Call) Return(methods []signin.Method) *MockKind_Methods_Call {
+	_c.Call.Return(methods)
+	return _c
+}
+
+func (_c *MockKind_Methods_Call) RunAndReturn(run func() []signin.Method) *MockKind_Methods_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Revise provides a mock function for the type MockKind
 func (_mock *MockKind) Revise(acct *accounts.Account, in *signin.Inputs) (accounts.Account, error) {
 	ret := _mock.Called(acct, in)

@@ -475,3 +475,43 @@ func storedFor(t *testing.T, acct *accounts.Account, fields map[string]secrets.S
 
 	return creds
 }
+
+// TestMethods covers the sign-in methods the kind declares: Begin starts each with the fields it
+// declares, and refuses a method the kind does not declare.
+func TestMethods(t *testing.T) {
+	t.Parallel()
+
+	values := map[string]string{signin.FieldURL: "https://music.example.com", signin.FieldUser: "nick"}
+	given := map[string]secrets.Secret{signin.FieldPassword: secrets.New("hunter2"), FieldAPIKey: secrets.New("key")}
+	kind := Kind{}
+	methods := kind.Methods()
+
+	assert.Equal(t, []string{MethodPassword, MethodAPIKey}, methodNames(methods))
+
+	for i := range methods {
+		flow, err := kind.Begin(
+			t.Context(), methods[i].Name, methods[i].Inputs(values, given), nil, nil, nil,
+		)
+		require.NoError(t, err, methods[i].Name)
+		require.NoError(t, flow.Close())
+	}
+
+	_, err := kind.Begin(t.Context(), "nothing", &signin.Inputs{Text: nil, Secrets: nil}, nil, nil, nil)
+	require.ErrorIs(t, err, signin.ErrUnknownMethod)
+}
+
+// methodNames returns the names of methods, in order.
+//
+// Parameters:
+//   - methods: the methods.
+//
+// Returns:
+//   - []string: the names.
+func methodNames(methods []signin.Method) []string {
+	names := make([]string, 0, len(methods))
+	for i := range methods {
+		names = append(names, methods[i].Name)
+	}
+
+	return names
+}

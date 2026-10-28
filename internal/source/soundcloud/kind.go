@@ -176,6 +176,19 @@ func (Kind) Keeps(string) bool {
 	return true
 }
 
+// Methods returns the kind's sign-in methods, each with the fields Begin reads for it.
+//
+// Returns:
+//   - []signin.Method: the user's own app.
+func (Kind) Methods() []signin.Method {
+	return []signin.Method{
+		{Name: MethodApp, Label: "Your SoundCloud app", Fields: []signin.Field{
+			{Name: FieldClientID, Label: "Client ID", Secret: true, Optional: false},
+			{Name: FieldClientSecret, Label: "Client secret", Secret: true, Optional: false},
+		}},
+	}
+}
+
 // Revise returns the account as it is, since an edit of a SoundCloud source changes its name alone.
 //
 // Parameters:
