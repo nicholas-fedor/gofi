@@ -9,7 +9,7 @@
 
 ## Quick Summary
 
-gofi is a terminal music player for any music source: local files, media servers, internet radio and streaming services such as YouTube, YouTube Music and Spotify. Every source plugs in through the same `source.Source` contract, so new services are added without touching playback or the TUI. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Local files are indexed. Every other source is browsed live and searched in parallel. Credentials live only in the OS keyring (or an opt-in age file). The TUI is bubbletea v2, built to a locked Penpot design. Code lives under `internal/`, with no `pkg/` dir. `main.go` only calls `app.Run()`.
+gofi is a terminal music player for any music source: local files, media servers, internet radio and streaming services such as YouTube, YouTube Music and Spotify. Every account-backed source plugs in as an `accounts.Kind`, and every source is listed as a `source.Connection` in the `source.Registry`, so new services are added without touching playback. v0.1 ships local files, Navidrome/Subsonic, Jellyfin, Plex and internet radio. Local files are indexed. Every other source is browsed live and searched in parallel. Credentials live only in the OS keyring (or an opt-in age file). The TUI is bubbletea v2, built to a locked Penpot design. Code lives under `internal/`, with no `pkg/` dir. `main.go` only calls `app.Run()`.
 
 | Need                 | See                                                                                              |
 |----------------------|--------------------------------------------------------------------------------------------------|
@@ -33,7 +33,7 @@ gofi is a terminal music player for any music source: local files, media servers
 
 ### 1. No `init()` Functions
 
-Registration uses explicit calls. `internal/app` registers the sources and builds the table of music server openers, `cmd.NewRootCmd` registers the commands, and `decode.Decode` picks a decoder by codec.
+Registration uses explicit calls. `internal/app` builds the table of source kinds and puts the sources in the `source.Registry`, `cmd.NewRootCmd` registers the commands, and `decode.Open` picks a decoder by codec.
 
 ### 2. Go 1.26+ Idioms
 
@@ -73,6 +73,7 @@ task lint     # go mod tidy -diff, golangci-lint (default: all, fix: true), bett
 - Subscribers take `playback.Subscriber`. The desktop integrations implement `followers.Follower` and run under `followers.Supervise`. Each run gets its own subscription, and a failed run is retried. A setting that turns an integration on and off is its `followers.Gate`.
 - The controller opens items through its one `playback.Opener`, which `internal/playback/open` implements. Sources hand out encoded streams in `internal/media` types and never import the audio engine, `audio/decode`, `audio/output` or `audio/ffmpeg`. A live stream's titles and details reach the controller only through the stream's `media.LiveFeed`.
 - Rules that count plays measure snapshots through `playback/plays` and keep their own thresholds.
+- Each kind of account-backed source is an `accounts.Kind`. Its sign-in methods hand out `signin.Flow` steps, and its `Connect` builds the source as one `source.Connection`, which carries the source's capabilities as fields and its `source.Player`. The accounts manager makes every account write and keeps the `source.Registry` current with every change to the sources. The registry lists the connections, local files first, and plays them. A source driver imports no other driver, and `source` and `accounts` import none (depguard).
 
 ### 7. Audio Thread Rules
 
