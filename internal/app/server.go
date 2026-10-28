@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -39,7 +40,6 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 	}
 	changes := ipc.Keepers{
 		SourcePicker:   accounts.NewSearchPicker(keep.accounts, started.events.SearchChanged),
-		StationKeeper:  keep.stations,
 		LibraryScanner: keep.library,
 	}
 
@@ -52,6 +52,7 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 	playlists.Serve(srv, keep.playlists, started.ctrl, playing)
 	favorites.Serve(srv, keep.favorites)
 	history.Serve(srv, keep.history)
+	stations.Serve(srv, keep.stations)
 
 	return srv
 }

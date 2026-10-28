@@ -32,8 +32,8 @@ func importStations(ctx context.Context, out io.Writer, dataDir, path string) er
 		return err
 	}
 
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper stationKeeper) error {
-		tally, importErr := keeper.ImportStations(ctx, entries)
+	return withStations(ctx, dataDir, func(ctx context.Context, svc stations.Service) error {
+		tally, importErr := svc.ImportStations(ctx, entries)
 		if importErr != nil {
 			return importErr //nolint:wrapcheck // The running gofi's and the stations errors say what failed.
 		}

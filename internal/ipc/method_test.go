@@ -6,6 +6,7 @@ package ipc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"sync"
 	"testing"
@@ -176,6 +177,19 @@ func TestCall(t *testing.T) {
 
 	_, err = Call(t.Context(), client, failMethod, None{})
 	assert.Equal(t, &Error{Message: "refused", Code: CodeFailed}, err)
+}
+
+// TestFail covers a handler's failure as the server answers it: a refusal, wrapped or not, as it
+// is, and any other failure under what the call was doing.
+func TestFail(t *testing.T) {
+	t.Parallel()
+
+	wrapped := fmt.Errorf("%w: FIP", refusal("no such station"))
+	assert.Equal(t, wrapped, Fail("remove station", wrapped))
+
+	err := Fail("remove station", errRefused)
+	require.ErrorIs(t, err, errRefused)
+	assert.Equal(t, "remove station: refused", err.Error())
 }
 
 // TestFollow covers a subscription delivering each notification of its feed, and ending as the

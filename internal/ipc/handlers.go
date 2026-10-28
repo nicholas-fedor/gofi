@@ -9,7 +9,7 @@ import (
 	"maps"
 )
 
-// handlers returns the handler of the settings, source and station methods.
+// handlers returns the handler of the settings and source methods.
 //
 // Returns:
 //   - map[string]RawHandler: the handlers by method name.
@@ -18,7 +18,6 @@ func (s *Server) handlers() map[string]RawHandler {
 
 	maps.Copy(methods, s.configHandlers())
 	maps.Copy(methods, s.sourceHandlers())
-	maps.Copy(methods, s.stationHandlers())
 
 	return methods
 }

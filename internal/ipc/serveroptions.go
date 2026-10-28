@@ -17,8 +17,8 @@ type ServerOptions struct {
 	// Settings are the instance's own settings, whose watchers hear of every change a client
 	// makes.
 	Settings Configurer
-	// Keeper makes the changes the source, radio and library methods ask for, which the instance
-	// shows at once.
+	// Keeper makes the changes the source and library methods ask for, which the instance shows
+	// at once.
 	Keeper Keeper
 	// Podcasts makes the changes the podcast methods ask for.
 	Podcasts PodcastKeeper

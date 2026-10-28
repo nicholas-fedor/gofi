@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
@@ -52,21 +51,14 @@ func TestAddStation(t *testing.T) {
 }
 
 // TestAddStationWithInstance covers radio add while gofi runs: the running gofi adds the
-// station, and a refusal of the running gofi reads as its own message.
+// station with the details the user gave, under the name it reports, and a refusal of the
+// running gofi reads as its own message.
 func TestAddStationWithInstance(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
 	ctx := t.Context()
-	details := stations.Details{Genre: "Ambient / downtempo", Country: "us"}
-
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().AddStation(mock.Anything, " Groove Salad ", "https://ice.somafm.com/groovesalad-128-mp3", details).
-		Return(stations.Station{Name: "Groove Salad"}, nil).Once()
-	keeper.EXPECT().AddStation(mock.Anything, "a", "http://radio.example/a", stations.Details{}).
-		Return(stations.Station{}, stations.ErrExists).Once()
-
-	ipctest.Serve(t, data, keeper)
+	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
 
 	var out bytes.Buffer
 
@@ -74,9 +66,14 @@ func TestAddStationWithInstance(t *testing.T) {
 		&radioflags.AddFlags{Genre: "Ambient / downtempo", Country: "us"}))
 	assert.Equal(t, "Added Groove Salad.\n", out.String())
 
-	err := addStation(ctx, &out, data, "a", "http://radio.example/a", &radioflags.AddFlags{})
+	groove, err := stations.Find(ctx, sess.Store, "Groove Salad")
+	require.NoError(t, err)
+	assert.Equal(t, "Ambient / downtempo", groove.Genre)
+	assert.Equal(t, "US", groove.Country)
+
+	err = addStation(ctx, &out, data, "Groove Salad", "http://radio.example/a", &radioflags.AddFlags{})
 	require.Error(t, err)
-	assert.Equal(t, stations.ErrExists.Error(), err.Error())
+	assert.Contains(t, err.Error(), stations.ErrExists.Error())
 }
 
 // TestAddPickedAlone covers picking stations from a search while no gofi runs: the command adds
@@ -153,20 +150,19 @@ func TestAddPickedWithInstance(t *testing.T) {
 	data := t.TempDir()
 	finder, _ := fakeFinder(t)
 
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().AddStation(mock.Anything, "FIP", "https://icecast.radiofrance.fr/fip-hifi.aac", fipDetails).
-		Return(stations.Station{Name: "FIP"}, nil).Once()
-	keeper.EXPECT().AddStation(mock.Anything, "Mine", "https://icecast.radiofrance.fr/fip-hifi.aac", fipDetails).
-		Return(stations.Station{}, stations.ErrExists).Once()
-
-	ipctest.Serve(t, data, keeper)
+	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
 
 	var out bytes.Buffer
 
 	require.NoError(t, addPicked(t.Context(), &out, finder, data, "", &radioflags.AddFlags{FromBrowser: directorytest.FIP}))
 	assert.Equal(t, "Added FIP.\n", out.String())
 
-	err := addPicked(t.Context(), &out, finder, data, "Mine", &radioflags.AddFlags{FromBrowser: directorytest.FIP})
+	fip, err := stations.Find(t.Context(), sess.Store, "FIP")
+	require.NoError(t, err)
+	assert.Equal(t, fipDetails.UUID, fip.UUID)
+	assert.Equal(t, fipDetails.Kbps, fip.Kbps)
+
+	err = addPicked(t.Context(), &out, finder, data, "", &radioflags.AddFlags{FromBrowser: directorytest.FIP})
 	require.Error(t, err)
-	assert.Equal(t, stations.ErrExists.Error(), err.Error())
+	assert.Contains(t, err.Error(), stations.ErrExists.Error())
 }

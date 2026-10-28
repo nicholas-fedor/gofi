@@ -6,7 +6,6 @@ package stations
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -88,22 +87,22 @@ const (
 var (
 	// ErrExists is returned by [Library.AddStation] and [Library.UpdateStation] for a name already
 	// in use.
-	ErrExists = errors.New("a station with that name already exists")
+	ErrExists = refusal.New("a station with that name already exists")
 	// ErrNoStation is returned for a name no station has.
 	ErrNoStation = refusal.New("no station with that name")
 	// ErrBadName is returned for an empty or overlong name, or one that holds control
 	// characters, which would reach a terminal or a desktop as they are.
-	ErrBadName = errors.New("station names must be 1 to 100 characters, without control characters")
+	ErrBadName = refusal.New("station names must be 1 to 100 characters, without control characters")
 	// ErrBadURL is returned for a stream URL that is not http or https, or that holds a user
 	// name or password, which would be stored and shown with the station.
-	ErrBadURL = errors.New("stream URL must start with http:// or https:// and hold no user name or password")
+	ErrBadURL = refusal.New("stream URL must start with http:// or https:// and hold no user name or password")
 	// ErrBadGenre is returned for an overlong genre.
-	ErrBadGenre = errors.New("genres must be at most 100 characters")
+	ErrBadGenre = refusal.New("genres must be at most 100 characters")
 	// ErrBadCountry is returned for a country code that is not two letters.
-	ErrBadCountry = errors.New("country codes must be two letters, such as US")
+	ErrBadCountry = refusal.New("country codes must be two letters, such as US")
 	// ErrBadDetails is returned for an overlong codec, a homepage that is not an http or https
 	// URL, a station ID that is not a UUID, or a bitrate out of range.
-	ErrBadDetails = errors.New("invalid station details")
+	ErrBadDetails = refusal.New("invalid station details")
 )
 
 // add records a station with the details known of it, as [Library.AddStation] does, without

@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
@@ -23,10 +22,7 @@ import (
 func TestKeepError(t *testing.T) {
 	t.Parallel()
 
-	refusals := []error{
-		accounts.ErrNoAccount, stations.ErrExists, stations.ErrNoStation, stations.ErrBadName,
-		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, scan.ErrNoFolders,
-	}
+	refusals := []error{accounts.ErrNoAccount, scan.ErrNoFolders}
 
 	for _, refusal := range refusals {
 		err := keepError("change", fmt.Errorf("%w: x", refusal))
@@ -46,17 +42,15 @@ func TestKeepError(t *testing.T) {
 func TestKeepers(t *testing.T) {
 	t.Parallel()
 
-	picker, keeper, scanner := mocks.NewMockSourcePicker(t), mocks.NewMockStationKeeper(t), mocks.NewMockLibraryScanner(t)
-	keepers := Keepers{SourcePicker: picker, StationKeeper: keeper, LibraryScanner: scanner}
+	picker, scanner := mocks.NewMockSourcePicker(t), mocks.NewMockLibraryScanner(t)
+	keepers := Keepers{SourcePicker: picker, LibraryScanner: scanner}
 
 	picker.EXPECT().SetInSearch(t.Context(), "Navidrome", true).Return("Navidrome", nil).Once()
-	keeper.EXPECT().RemoveStation(t.Context(), "FIP").Return(nil).Once()
 	scanner.EXPECT().ScanLibrary(t.Context(), mock.Anything).Return(scan.Result{Added: 1}, nil).Once()
 
 	shown, err := keepers.SetInSearch(t.Context(), "Navidrome", true)
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome", shown)
-	require.NoError(t, keepers.RemoveStation(t.Context(), "FIP"))
 
 	res, err := keepers.ScanLibrary(t.Context(), func(int, int) {})
 	require.NoError(t, err)

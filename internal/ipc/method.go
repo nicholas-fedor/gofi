@@ -165,6 +165,24 @@ func Call[Params, Result any](
 	return result, nil
 }
 
+// Fail returns a handler's failure as the server answers it best: a [Refusal] as it is, so the
+// caller reads its own message as its mistake, and any other failure under what the call was
+// doing.
+//
+// Parameters:
+//   - action: what the call was doing, such as add station.
+//   - err: the failure.
+//
+// Returns:
+//   - error: err itself for a refusal, or err wrapped with action.
+func Fail(action string, err error) error {
+	if _, refused := errors.AsType[Refusal](err); refused {
+		return err
+	}
+
+	return fmt.Errorf("%s: %w", action, err)
+}
+
 // Follow subscribes and calls fn with each notification, until ctx is canceled, fn fails or the
 // instance hangs up. The connection serves nothing else afterwards.
 //

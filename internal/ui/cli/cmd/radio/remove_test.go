@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
@@ -45,18 +44,21 @@ func TestRemoveStationWithInstance(t *testing.T) {
 
 	data := t.TempDir()
 
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().RemoveStation(mock.Anything, "Drone Zone").Return(nil).Once()
-	keeper.EXPECT().RemoveStation(mock.Anything, "nope").Return(stations.ErrNoStation).Once()
+	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
 
-	ipctest.Serve(t, data, keeper)
+	_, err := stations.NewLibrary(sess.Store).AddStation(t.Context(), "Drone Zone",
+		"https://ice.somafm.com/dronezone-128-mp3", stations.Details{})
+	require.NoError(t, err)
 
 	var out bytes.Buffer
 
 	require.NoError(t, removeStation(t.Context(), &out, data, "Drone Zone"))
 	assert.Equal(t, "Removed Drone Zone.\n", out.String())
 
-	err := removeStation(t.Context(), &out, data, "nope")
+	_, err = stations.Find(t.Context(), sess.Store, "Drone Zone")
+	require.ErrorIs(t, err, stations.ErrNoStation)
+
+	err = removeStation(t.Context(), &out, data, "nope")
 	require.Error(t, err)
-	assert.Equal(t, stations.ErrNoStation.Error(), err.Error())
+	assert.Contains(t, err.Error(), stations.ErrNoStation.Error())
 }

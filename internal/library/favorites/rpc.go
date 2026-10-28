@@ -5,8 +5,6 @@ package favorites
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
@@ -120,11 +118,7 @@ func change(
 
 	fav, changed, err := apply(ctx, Target{Station: params.Station, Kind: kind})
 	if err != nil {
-		if _, refused := errors.AsType[ipc.Refusal](err); refused {
-			return favoriteResult{}, err
-		}
-
-		return favoriteResult{}, fmt.Errorf("change favorite: %w", err)
+		return favoriteResult{}, ipc.Fail("change favorite", err)
 	}
 
 	return favoriteResult{Kind: fav.Kind.String(), Title: fav.Title, Artist: fav.Artist, Changed: changed}, nil

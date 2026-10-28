@@ -65,12 +65,6 @@ type helloResult struct {
 	HostsTerminals bool `json:"hostsTerminals"`
 }
 
-// stationParams names a radio station.
-type stationParams struct {
-	// Name is the station name.
-	Name string `json:"name"`
-}
-
 // Protocol limits and version.
 const (
 	// ProtoVersion is the protocol version this build speaks. A client and a server of other
@@ -113,12 +107,6 @@ const (
 	methodConfigImport = "config.import"
 	// methodSourceSearch puts a source in search or leaves it out.
 	methodSourceSearch = "source.search"
-	// methodRadioAdd adds a radio station.
-	methodRadioAdd = "radio.add"
-	// methodRadioRemove removes a radio station.
-	methodRadioRemove = "radio.remove"
-	// methodRadioImport adds the stations of a playlist.
-	methodRadioImport = "radio.import"
 	// methodLibraryScan indexes the music folders, sending its progress before its result.
 	methodLibraryScan = "library.scan"
 	// methodLibraryProgress is the notification that carries a scan's progress.

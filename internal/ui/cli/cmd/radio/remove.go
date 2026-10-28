@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -22,8 +23,8 @@ import (
 // Returns:
 //   - error: [stations.ErrNoStation], or the connect, open or write failure.
 func removeStation(ctx context.Context, out io.Writer, dataDir, name string) error {
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper stationKeeper) error {
-		err := keeper.RemoveStation(ctx, name)
+	return withStations(ctx, dataDir, func(ctx context.Context, svc stations.Service) error {
+		err := svc.RemoveStation(ctx, name)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the stations errors say what failed.
 		}

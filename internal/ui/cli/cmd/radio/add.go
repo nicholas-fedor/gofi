@@ -96,12 +96,12 @@ func addPicked(
 //   - error: a stations error such as [stations.ErrExists], or the connect, open or write
 //     failure.
 func keep(ctx context.Context, out io.Writer, dataDir, name, rawURL string, details stations.Details) error {
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper stationKeeper) error {
-		added, err := keeper.AddStation(ctx, name, rawURL, details)
+	return withStations(ctx, dataDir, func(ctx context.Context, svc stations.Service) error {
+		added, err := svc.AddStation(ctx, name, rawURL, details)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the stations errors say what failed.
 		}
 
-		return output.Line(out, "Added %s.\n", added)
+		return output.Line(out, "Added %s.\n", added.Name)
 	})
 }

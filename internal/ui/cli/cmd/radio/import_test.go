@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
@@ -78,18 +77,18 @@ func TestImportStationsWithInstance(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	entries := []stations.Entry{
-		{Name: "Groove Salad", URL: "https://ice.somafm.com/groovesalad-256-mp3"},
-		{Name: "Drone Zone", URL: "https://ice.somafm.com/dronezone-128-mp3"},
-	}
+	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
 
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().ImportStations(mock.Anything, entries).Return(stations.Tally{Added: 1, Skipped: 1}, nil).Once()
-
-	ipctest.Serve(t, data, keeper)
+	_, err := stations.NewLibrary(sess.Store).AddStation(t.Context(), "Groove Salad",
+		"https://ice.somafm.com/groovesalad-128-mp3", stations.Details{})
+	require.NoError(t, err)
 
 	var out bytes.Buffer
 
 	require.NoError(t, importStations(t.Context(), &out, data, writePlaylist(t)))
 	assert.Equal(t, "Added 1 stations, skipped 1 already added.\n", out.String())
+
+	all, err := stations.List(t.Context(), sess.Store)
+	require.NoError(t, err)
+	assert.Len(t, all, 2, "the playlist's Drone Zone joins Groove Salad")
 }

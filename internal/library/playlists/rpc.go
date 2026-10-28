@@ -5,7 +5,6 @@ package playlists
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math/rand/v2"
 
@@ -169,12 +168,12 @@ func Serve(reg ipc.Registrar, lib *Library, shuffler Shuffler, player Player) {
 func addPicked(ctx context.Context, lib *Library, params addParams) (addedResult, error) {
 	pick, err := playback.ParsePick(params.Pick)
 	if err != nil {
-		return addedResult{}, failure("add to playlist", err)
+		return addedResult{}, ipc.Fail("add to playlist", err)
 	}
 
 	added, err := lib.AddPicked(ctx, params.Name, pick)
 	if err != nil {
-		return addedResult{}, failure("add to playlist", err)
+		return addedResult{}, ipc.Fail("add to playlist", err)
 	}
 
 	return addedResult{Playlist: resultOf(&added.Playlist), Added: added.Added, Skipped: added.Skipped}, nil
@@ -200,12 +199,12 @@ func play(
 ) (playedResult, error) {
 	playlist, err := lib.Find(ctx, params.Name)
 	if err != nil {
-		return playedResult{}, failure("find playlist", err)
+		return playedResult{}, ipc.Fail("find playlist", err)
 	}
 
 	items, skipped, err := lib.Items(ctx, playlist.ID)
 	if err != nil {
-		return playedResult{}, failure("list playlist", err)
+		return playedResult{}, ipc.Fail("list playlist", err)
 	}
 
 	if len(items) == 0 {
@@ -242,28 +241,11 @@ func play(
 func changed(action string) func(Playlist, error) (playlistResult, error) {
 	return func(playlist Playlist, err error) (playlistResult, error) {
 		if err != nil {
-			return playlistResult{}, failure(action, err)
+			return playlistResult{}, ipc.Fail(action, err)
 		}
 
 		return resultOf(&playlist), nil
 	}
-}
-
-// failure returns a failure as the socket answers it: a refusal with its own message, as the
-// caller's mistake, and any other failure under the call's action.
-//
-// Parameters:
-//   - action: what the call was doing.
-//   - err: the failure.
-//
-// Returns:
-//   - error: the refusal itself, or the wrapped failure.
-func failure(action string, err error) error {
-	if _, refused := errors.AsType[ipc.Refusal](err); refused {
-		return err
-	}
-
-	return fmt.Errorf("%s: %w", action, err)
 }
 
 // resultOf turns a playlist into its wire form.

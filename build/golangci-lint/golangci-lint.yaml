@@ -3991,6 +3991,8 @@ linters:
         # refusal.New makes a domain's sentinel errors that are the caller's mistake, as errors.New
         # does.
         - refusal.New(
+        # ipc.Fail hands back a refusal as it is and wraps any other failure with its action.
+        - ipc.Fail(
         # secrets.Holder hands back the secrets store's own errors, which say what failed.
         - secrets.Holder).Open(
         # accounts.Manager hands back the accounts and secrets errors, which say what failed, and the

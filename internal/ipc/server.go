@@ -25,7 +25,7 @@ type Server struct {
 	player Player
 	// cfg holds the settings the config methods read and change.
 	cfg Configurer
-	// keeper changes the sources in search, the stations and the index.
+	// keeper changes the sources in search and the index.
 	keeper Keeper
 	// log receives connection failures.
 	log *zerolog.Logger
@@ -79,9 +79,9 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that changes the settings, changes the sources in search, the
-// stations and the index through the keeper, and offers the methods of the podcasts the options
-// hold, playing their episodes through the player. The domains register the rest of the methods
+// NewServer returns a server that changes the settings, changes the sources in search and the
+// index through the keeper, and offers the methods of the podcasts the options hold, playing
+// their episodes through the player. The domains register the rest of the methods
 // on it.
 //
 // Parameters:
