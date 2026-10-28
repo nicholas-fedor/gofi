@@ -256,7 +256,7 @@ func fixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// audioFixture reads an audio fixture of the cues package, which keeps the files laid out as YouTube's
+// audioFixture reads an audio fixture of the seek package, which keeps the files laid out as YouTube's
 // audio formats are.
 //
 // Parameters:
@@ -274,7 +274,7 @@ func audioFixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// audioFixturePath returns the absolute path of an audio fixture of the cues package, for the fake to
+// audioFixturePath returns the absolute path of an audio fixture of the seek package, for the fake to
 // print.
 //
 // Parameters:
@@ -286,7 +286,7 @@ func audioFixture(t *testing.T, name string) []byte {
 func audioFixturePath(t *testing.T, name string) string {
 	t.Helper()
 
-	path, err := filepath.Abs(filepath.Join("cues", "testdata", name))
+	path, err := filepath.Abs(filepath.Join("..", "..", "stream", "seek", "testdata", name))
 	require.NoError(t, err)
 	require.FileExists(t, path)
 

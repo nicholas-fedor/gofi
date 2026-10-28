@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package cues
+package seek
 
 import (
 	"encoding/binary"
@@ -68,7 +68,7 @@ func TestReadSidx(t *testing.T) {
 		body = binary.BigEndian.AppendUint32(body, 0x90000000)
 	}
 
-	assert.Equal(t, []Point{
+	assert.Equal(t, []cuePoint{
 		{At: 500 * time.Millisecond, Pos: 1010},
 		{At: 2500 * time.Millisecond, Pos: 1110},
 	}, readSidx(body, 1000))

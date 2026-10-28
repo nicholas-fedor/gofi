@@ -1,0 +1,158 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package seek
+
+import (
+	"bytes"
+	"context"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+)
+
+// cuePoint is a point a decoder can start at: a time and the byte of the file it starts at.
+type cuePoint struct {
+	// At is the time.
+	At time.Duration
+	// Pos is the byte.
+	Pos int64
+}
+
+// cueIndex is what the start of a file says about where to start it partway through.
+type cueIndex struct {
+	// webm is the index of a WebM file, or nil for an MP4 file.
+	webm *webmIndex
+	// points are the points a decoder can start at, in time order. A WebM file whose Cues lie
+	// past its start has none until addCues reads them.
+	points []cuePoint
+	// mp4Header is where an MP4 file's header ends.
+	mp4Header int
+}
+
+// readIndex reads the index of a WebM or fragmented MP4 file from its first bytes.
+//
+// Parameters:
+//   - head: the file's first bytes.
+//
+// Returns:
+//   - Index: the index.
+//   - bool: whether head holds a header the index can be read from.
+func readIndex(head []byte) (cueIndex, bool) {
+	if index, ok := parseMP4(head); ok {
+		return cueIndex{webm: nil, points: index.frags, mp4Header: index.header}, true
+	}
+
+	index, ok := parseWebM(head)
+	if !ok {
+		return cueIndex{webm: nil, points: nil, mp4Header: 0}, false
+	}
+
+	return cueIndex{webm: &index, points: index.cues, mp4Header: 0}, true
+}
+
+// addCues reads the points from the file's bytes from where its Cues start.
+//
+// Parameters:
+//   - data: the file's bytes from where its Cues start.
+func (x *cueIndex) addCues(data []byte) {
+	if x.webm == nil {
+		return
+	}
+
+	element, found := readElement(data, 0)
+	if !found || element.id != idCues || element.size < 0 || element.size > len(data)-element.data {
+		return
+	}
+
+	x.points = readCues(data[element.data:element.data+element.size], x.webm.segment, x.webm.scale)
+}
+
+// cuesStart returns where a WebM file's Cues start when they lie past its first bytes, as a file
+// made for download keeps them after its Clusters.
+//
+// Returns:
+//   - int64: the byte the Cues start at, or -1 when the points are already read or the file
+//     names no Cues.
+func (x *cueIndex) cuesStart() int64 {
+	if x.webm == nil || len(x.points) > 0 || x.webm.cuesAt < 0 {
+		return -1
+	}
+
+	return int64(x.webm.segment + x.webm.cuesAt)
+}
+
+// headerOf returns the bytes a stream started at one of the points must begin with: an MP4 file's
+// boxes up to the end of its moov box, or a WebM file's elements before its first Cluster with
+// the Segment's size marked unknown, since such a stream holds fewer bytes than the size says.
+//
+// Parameters:
+//   - head: the file's first bytes, which readIndex read the index from.
+//
+// Returns:
+//   - []byte: a copy of the header.
+func (x *cueIndex) headerOf(head []byte) []byte {
+	if x.webm == nil {
+		return bytes.Clone(head[:x.mp4Header])
+	}
+
+	return x.webm.header(head)
+}
+
+// indexed plans a WebM or fragmented MP4 file by its index: after the file's header, from the
+// last point at or before offset. Cues that lie past the head are fetched, up to 1 MiB of them,
+// and a file whose Cues cannot be read opens from its start.
+//
+// Parameters:
+//   - ctx: bounds the fetch of the Cues.
+//   - offset: where to start in the track.
+//
+// Returns:
+//   - *Plan: the plan, from the file's start when no point lies at or before offset.
+//   - bool: whether the file is a WebM or fragmented MP4 file with an index.
+func (f *file) indexed(ctx context.Context, offset time.Duration) (*Plan, bool) {
+	index, ok := readIndex(f.head)
+	if !ok {
+		return nil, false
+	}
+
+	if at := index.cuesStart(); at >= 0 {
+		// The Cues lie past the head, such as at the end of a file made for download rather than
+		// for streaming.
+		count := int64(maxHeader)
+		if f.size >= 0 {
+			count = min(count, f.size-at)
+		}
+
+		data, err := f.at(ctx, at, int(count))
+		if err == nil {
+			index.addCues(data)
+		}
+	}
+
+	codec := media.CodecM4A
+	if index.webm != nil {
+		codec = media.CodecWebM
+	}
+
+	cut := &Plan{align: nil, prefix: nil, Codec: codec, First: 0, Last: -1, Start: 0, Length: 0}
+
+	for _, point := range index.points {
+		if point.At > offset {
+			break
+		}
+
+		cut.First, cut.Start = point.Pos, point.At
+	}
+
+	if cut.First == 0 {
+		// The first point starts the file, so the file opens whole, from its start.
+		cut.Start = 0
+
+		return cut, true
+	}
+
+	cut.prefix = index.headerOf(f.head)
+
+	return cut, true
+}

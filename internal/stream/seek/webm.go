@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package cues
+package seek
 
 import (
 	"bytes"
@@ -13,7 +13,7 @@ import (
 // can start at.
 type webmIndex struct {
 	// cues are the cue points, in time order.
-	cues []Point
+	cues []cuePoint
 	// segment is where the Segment's data starts, which every position counts from.
 	segment int
 	// cluster is where the first Cluster starts, so the bytes before it are the header.
@@ -182,8 +182,8 @@ func findSegment(head []byte) (ebml, bool) {
 //
 // Returns:
 //   - []Point: the cue points with their positions in the file.
-func readCues(data []byte, segment, scale int) []Point {
-	var cues []Point
+func readCues(data []byte, segment, scale int) []cuePoint {
+	var cues []cuePoint
 
 	for _, point := range children(data) {
 		if point.id != idCuePoint {
@@ -207,7 +207,7 @@ func readCues(data []byte, segment, scale int) []Point {
 		}
 
 		if pos >= 0 && at >= 0 {
-			cues = append(cues, Point{At: time.Duration(at) * time.Duration(scale), Pos: int64(segment + pos)})
+			cues = append(cues, cuePoint{At: time.Duration(at) * time.Duration(scale), Pos: int64(segment + pos)})
 		}
 	}
 

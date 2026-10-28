@@ -6,6 +6,7 @@ package youtube
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -22,9 +23,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/cues"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp/ytdlptest"
+	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
+
+// fixtureFile serves a fixture's byte ranges from memory, as a server that sends ranges does.
+type fixtureFile []byte
 
 // testLength is how long the 45-second fixtures last.
 const testLength = 45 * time.Second
@@ -56,6 +60,54 @@ func openAt(t *testing.T, name string, offset time.Duration) (*media.Stream, []b
 	return stream, data, server
 }
 
+// Fetch answers a range request for the fixture with HTTP 206.
+//
+// Parameters:
+//   - first: the first byte.
+//   - last: the last byte, or a negative number for the end of the file.
+//
+// Returns:
+//   - *[http.Response]: the response.
+//   - error: nil.
+func (f fixtureFile) Fetch(_ context.Context, first, last int64) (*http.Response, error) {
+	if last < 0 || last >= int64(len(f)) {
+		last = int64(len(f)) - 1
+	}
+
+	header := http.Header{"Content-Range": {fmt.Sprintf("bytes %d-%d/%d", first, last, len(f))}}
+
+	return &http.Response{
+		StatusCode: http.StatusPartialContent, Header: header, ContentLength: last - first + 1,
+		Body: io.NopCloser(bytes.NewReader(f[first : last+1])),
+	}, nil
+}
+
+// planned returns where [seek.Find] opens a fixture at offset, and what a stream opened there
+// holds: the plan's splice of the file from its first byte.
+//
+// Parameters:
+//   - t: the test.
+//   - data: the fixture.
+//   - offset: where to start.
+//
+// Returns:
+//   - *seek.Plan: the plan.
+//   - []byte: the stream's bytes.
+func planned(t *testing.T, data []byte, offset time.Duration) (*seek.Plan, []byte) {
+	t.Helper()
+
+	cut, err := seek.Find(t.Context(), fixtureFile(data), offset)
+	require.NoError(t, err)
+
+	shaped, err := cut.Splice(bytes.NewReader(data[cut.First:]))
+	require.NoError(t, err)
+
+	want, err := io.ReadAll(shaped)
+	require.NoError(t, err)
+
+	return cut, want
+}
+
 // TestOpenAtWebM covers starting a WebM file partway through: the stream is the header, with
 // the Segment's size marked unknown, then the file from the Cluster of the last cue point at or
 // before the offset, which Start names, after a single request for the head.
@@ -63,31 +115,22 @@ func TestOpenAtWebM(t *testing.T) {
 	t.Parallel()
 
 	stream, data, server := openAt(t, "dash.webm", 22*time.Second)
+	cut, want := planned(t, data, 22*time.Second)
 
-	index, ok := cues.Read(data[:headBytes])
-	require.True(t, ok)
-
-	want := cut{header: nil, pos: 0, start: 0}
-	for _, cue := range index.Points {
-		if cue.At <= 22*time.Second {
-			want = cut{header: index.Header(data), pos: cue.Pos, start: cue.At}
-		}
-	}
-
-	require.Positive(t, want.pos)
-	assert.Equal(t, want.start, stream.Start)
+	require.Positive(t, cut.First)
+	assert.Equal(t, cut.Start, stream.Start)
 	assert.Equal(t, testLength, stream.Length)
 	assert.Equal(t, media.CodecWebM, stream.Codec)
 
 	got, err := io.ReadAll(stream.Body)
 	require.NoError(t, err)
-	assert.True(t, bytes.Equal(append(want.header, data[want.pos:]...), got), "the header, then the file from the cue")
+	assert.True(t, bytes.Equal(want, got), "the header, then the file from the cue")
 
 	ranges, _ := server.requests()
 	assert.Equal(t, "bytes=0-65535", ranges[0])
-	assert.Contains(t, ranges[1], "bytes="+strconv.FormatInt(want.pos, 10)+"-")
+	assert.Contains(t, ranges[1], "bytes="+strconv.FormatInt(cut.First, 10)+"-")
 
-	_, ok = stream.Body.(interface {
+	_, ok := stream.Body.(interface {
 		Prime(ctx context.Context, n int) error
 	})
 	assert.True(t, ok, "the registry primes the read-ahead")
@@ -99,23 +142,20 @@ func TestOpenAtM4A(t *testing.T) {
 	t.Parallel()
 
 	stream, data, _ := openAt(t, "dash.m4a", 30*time.Second)
-
-	index, ok := cues.Read(data[:headBytes])
-	require.True(t, ok)
-
-	header := index.Header(data)
+	cut, want := planned(t, data, 30*time.Second)
 
 	assert.Positive(t, stream.Start)
 	assert.LessOrEqual(t, stream.Start, 30*time.Second)
+	assert.Equal(t, cut.Start, stream.Start)
 
 	got, err := io.ReadAll(stream.Body)
 	require.NoError(t, err)
-	assert.True(t, bytes.HasPrefix(got, header))
-	assert.Equal(t, "moof", string(got[len(header)+4:len(header)+8]), "a fragment follows the header")
+	assert.True(t, bytes.Equal(want, got), "the header, then the file from the fragment")
+	assert.Equal(t, "moof", string(data[cut.First+4:cut.First+8]), "a fragment starts the cut")
 }
 
 // TestOpenAtCuesLast covers a WebM file whose Cues lie after its Clusters, which are read from
-// where its SeekHead says.
+// where its SeekHead says. This file is small enough for its head to hold them.
 func TestOpenAtCuesLast(t *testing.T) {
 	t.Parallel()
 
@@ -125,7 +165,7 @@ func TestOpenAtCuesLast(t *testing.T) {
 	assert.LessOrEqual(t, stream.Start, 12*time.Second)
 
 	ranges, _ := server.requests()
-	assert.Len(t, ranges, 3, "the head, the Cues, then the stream")
+	assert.Len(t, ranges, 2, "the head, which holds the Cues, then the stream")
 }
 
 // TestOpenAtNoIndex covers a file gofi finds no index in, which streams from its start, and an

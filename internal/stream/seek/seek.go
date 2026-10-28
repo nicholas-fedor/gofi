@@ -42,23 +42,24 @@ type file struct {
 	fetches int
 }
 
-// plan is where a splice starts in the file and what goes in front of it.
-type plan struct {
+// Plan is where to open a file partway through and what goes in front of it, as [Find] works it
+// out. A source opens the file from First and reads it through [Plan.Splice].
+type Plan struct {
 	// align moves the range's start to where a decoder can begin, or is nil when the range
 	// starts there already.
 	align func(r io.Reader) (io.Reader, error)
 	// prefix is the header that goes in front of the range.
 	prefix []byte
-	// codec is the format of the spliced stream.
-	codec media.Codec
-	// first is the range's first byte in the file.
-	first int64
-	// last is the range's last byte, or -1 for the end of the file.
-	last int64
-	// start is where the range's audio starts in the track.
-	start time.Duration
-	// length is the whole track's length, or 0 when the header does not say.
-	length time.Duration
+	// Codec is the format of the spliced stream.
+	Codec media.Codec
+	// First is the range's first byte in the file.
+	First int64
+	// Last is the range's last byte, or -1 for the end of the file.
+	Last int64
+	// Start is where the range's audio starts in the track.
+	Start time.Duration
+	// Length is the whole track's length, or 0 when the header does not say.
+	Length time.Duration
 }
 
 // Reading the header.
@@ -97,17 +98,36 @@ var (
 //   - error: [ErrUnspliceable], [httpx.ErrNoRanges] for a server that does not send ranges, or
 //     the fetch failure.
 func Open(ctx context.Context, fetcher Fetcher, offset time.Duration) (*media.Stream, error) {
+	cut, err := Find(ctx, fetcher, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	return openPlan(ctx, fetcher, cut)
+}
+
+// Find works out where to open a remote file partway through, at offset or at the nearest point
+// before it that the file allows, by the format its header names: WAV, FLAC and MP3 as the
+// package describes, and WebM and fragmented MP4 at the last Cluster or fragment their index
+// names at or before offset. A WebM or MP4 file whose index names no point before offset opens
+// from its start.
+//
+// Parameters:
+//   - ctx: bounds the fetches of the header.
+//   - fetcher: reads the file's byte ranges.
+//   - offset: where to start in the track.
+//
+// Returns:
+//   - *Plan: the plan.
+//   - error: [ErrUnspliceable], [httpx.ErrNoRanges] for a server that does not send ranges, or
+//     the fetch failure.
+func Find(ctx context.Context, fetcher Fetcher, offset time.Duration) (*Plan, error) {
 	remote, err := readHead(ctx, fetcher)
 	if err != nil {
 		return nil, err
 	}
 
-	cut, err := remote.plan(ctx, max(offset, 0))
-	if err != nil {
-		return nil, err
-	}
-
-	return remote.open(ctx, cut)
+	return remote.plan(ctx, max(offset, 0))
 }
 
 // at returns the count bytes at off, from the head or from a fetch of their own.
@@ -173,22 +193,23 @@ func (f *file) fetch(ctx context.Context, off int64, count int) ([]byte, error) 
 	return buf, nil
 }
 
-// open fetches a plan's range and puts its header in front.
+// openPlan fetches a plan's range and puts its header in front.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
+//   - fetcher: reads the file's byte ranges.
 //   - cut: the plan.
 //
 // Returns:
 //   - *media.Stream: the stream, read ahead.
 //   - error: [httpx.ErrNoRanges], or the fetch or alignment failure.
-func (f *file) open(ctx context.Context, cut *plan) (*media.Stream, error) {
-	resp, err := f.fetcher.Fetch(ctx, cut.first, cut.last)
+func openPlan(ctx context.Context, fetcher Fetcher, cut *Plan) (*media.Stream, error) {
+	resp, err := fetcher.Fetch(ctx, cut.First, cut.Last)
 	if err != nil {
 		return nil, fmt.Errorf("fetch audio: %w", err)
 	}
 
-	_, err = httpx.Partial(resp, cut.first)
+	_, err = httpx.Partial(resp, cut.First)
 	if err != nil {
 		_ = resp.Body.Close()
 
@@ -196,17 +217,17 @@ func (f *file) open(ctx context.Context, cut *plan) (*media.Stream, error) {
 	}
 
 	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
-		return f.fetcher.Fetch(ctx, first, cut.last)
+		return fetcher.Fetch(ctx, first, cut.Last)
 	}
-	resume := readahead.Resume{Refetch: refetch, Start: cut.first}
+	resume := readahead.Resume{Refetch: refetch, Start: cut.First}
 
-	body, err := readahead.OpenShaped(ctx, resp.Body, resume, readahead.LimitFor(cut.codec), cut.splice)
+	body, err := readahead.OpenShaped(ctx, resp.Body, resume, readahead.LimitFor(cut.Codec), cut.Splice)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The splice's own alignment failure says what failed.
 	}
 
 	return &media.Stream{
-		Body: body, Redial: nil, Live: nil, Codec: cut.codec, Path: "", Start: cut.start, Length: cut.length,
+		Body: body, Redial: nil, Live: nil, Codec: cut.Codec, Path: "", Start: cut.Start, Length: cut.Length,
 	}, nil
 }
 
@@ -217,11 +238,16 @@ func (f *file) open(ctx context.Context, cut *plan) (*media.Stream, error) {
 //   - offset: where to start in the track.
 //
 // Returns:
-//   - *plan: the plan.
+//   - *Plan: the plan.
 //   - error: [ErrUnspliceable] for a codec that cannot be spliced, or the header failure.
-func (f *file) plan(ctx context.Context, offset time.Duration) (*plan, error) {
+func (f *file) plan(ctx context.Context, offset time.Duration) (*Plan, error) {
 	if hasAt(f.head, 0, riffMagic) && hasAt(f.head, riffFormAt, waveMagic) {
 		return f.wav(ctx, offset)
+	}
+
+	indexed, ok := f.indexed(ctx, offset)
+	if ok {
+		return indexed, nil
 	}
 
 	start := id3End(f.head)
@@ -289,7 +315,7 @@ func hasAt(b []byte, off int, text string) bool {
 	return len(b) >= off+len(text) && string(b[off:off+len(text)]) == text
 }
 
-// splice reads a range's resumed body as a decoder needs it: the header in front, then the range
+// Splice reads a range's resumed body as a decoder needs it: the header in front, then the range
 // from where a decoder can begin.
 //
 // Parameters:
@@ -298,7 +324,7 @@ func hasAt(b []byte, off int, text string) bool {
 // Returns:
 //   - [io.Reader]: the spliced audio.
 //   - error: the alignment failure.
-func (p *plan) splice(resumed io.Reader) (io.Reader, error) {
+func (p *Plan) Splice(resumed io.Reader) (io.Reader, error) {
 	body := resumed
 
 	if p.align != nil {

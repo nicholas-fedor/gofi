@@ -88,7 +88,7 @@ const (
 // Returns:
 //   - *plan: the plan.
 //   - error: [errBadHeader] when no frame is found, or the fetch failure.
-func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*plan, error) {
+func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Plan, error) {
 	window, err := f.window(ctx, start, firstWindow)
 	if err != nil {
 		return nil, err
@@ -108,9 +108,9 @@ func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*pla
 
 	frameTime := time.Duration(first.Samples) * time.Second / time.Duration(first.SampleRate)
 
-	return &plan{
-		align: mp3Align(first), codec: media.CodecMP3, prefix: nil, first: byteAt, last: -1,
-		start: max(offset-frameTime, 0), length: 0,
+	return &Plan{
+		align: mp3Align(first), Codec: media.CodecMP3, prefix: nil, First: byteAt, Last: -1,
+		Start: max(offset-frameTime, 0), Length: 0,
 	}, nil
 }
 

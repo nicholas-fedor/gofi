@@ -87,7 +87,7 @@ const (
 //   - *plan: the plan.
 //   - error: [ErrUnspliceable] for a file without a SEEKTABLE, [errBadHeader], or the fetch
 //     failure.
-func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*plan, error) {
+func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*Plan, error) {
 	info, points, dataStart, err := f.flacBlocks(ctx, blocks)
 	if err != nil {
 		return nil, err
@@ -137,8 +137,8 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*p
 	start := rate.D(int(point.sample))       //nolint:gosec // See above.
 	length := rate.D(int(total))             //nolint:gosec // See above.
 
-	return &plan{
-		align: flacFrame, codec: media.CodecFLAC, prefix: prefix, first: first, last: -1, start: start, length: length,
+	return &Plan{
+		align: flacFrame, Codec: media.CodecFLAC, prefix: prefix, First: first, Last: -1, Start: start, Length: length,
 	}, nil
 }
 

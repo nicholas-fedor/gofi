@@ -170,7 +170,7 @@ tasks:
       - ./internal/source/local/testdata/gain/generate.sh
       - ./internal/source/local/testdata/art/generate.sh
       - ./internal/covers/testdata/generate.sh
-      - ./internal/source/youtube/cues/testdata/generate.sh
+      - ./internal/stream/seek/testdata/generate.sh
 
   fmt:
     desc: "Format code with golangci-lint fmt and align structs with betteralign"

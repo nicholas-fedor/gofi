@@ -62,7 +62,7 @@ const (
 // Returns:
 //   - *plan: the plan.
 //   - error: [errBadHeader], or the fetch failure.
-func (f *file) wav(ctx context.Context, offset time.Duration) (*plan, error) {
+func (f *file) wav(ctx context.Context, offset time.Duration) (*Plan, error) {
 	rate, align := 0, 0
 
 	for off := int64(riffHeaderSize); off <= maxHeader; {
@@ -114,7 +114,7 @@ func (f *file) wav(ctx context.Context, offset time.Duration) (*plan, error) {
 //   - error: [errBadHeader], or the fetch failure.
 func (f *file) wavPlan(
 	ctx context.Context, dataStart, dataSize int64, rate beep.SampleRate, align int64, offset time.Duration,
-) (*plan, error) {
+) (*Plan, error) {
 	if f.size >= 0 && (dataSize == streamingSize || dataStart+dataSize > f.size) {
 		dataSize = f.size - dataStart
 	}
@@ -141,8 +141,8 @@ func (f *file) wavPlan(
 
 	first := dataStart + frame*align
 
-	return &plan{
-		align: nil, codec: media.CodecWAV, prefix: prefix, first: first, last: first + left - 1,
-		start: rate.D(int(frame)), length: rate.D(int(frames)),
+	return &Plan{
+		align: nil, Codec: media.CodecWAV, prefix: prefix, First: first, Last: first + left - 1,
+		Start: rate.D(int(frame)), Length: rate.D(int(frames)),
 	}, nil
 }

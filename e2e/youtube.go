@@ -57,7 +57,7 @@ const (
 	// playlists names, as YouTube's Playlists page does, and which holds both videos.
 	YouTubeWatchLater = "WL"
 	// youtubeMedia is the fixture the media server serves, from the module root.
-	youtubeMedia = "internal/source/youtube/cues/testdata/dash.webm"
+	youtubeMedia = "internal/stream/seek/testdata/dash.webm"
 	// youtubeLength is the fixture's length in seconds.
 	youtubeLength = 45.0
 	// youtubeURLLife is how long the fake's media URL lasts, as YouTube's signed URLs do.
