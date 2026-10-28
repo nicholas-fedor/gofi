@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 
 	"github.com/stretchr/testify/assert"
@@ -155,5 +156,48 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.model.closeDialog()
+	assert.Nil(t, rig.model.view.dialog)
+}
+
+// jellyfinBoard returns the Add Jellyfin dialog its Quick Connect board shows: the server's
+// address, and the code waiting for approval, with the focus on Use password.
+func jellyfinBoard(t *testing.T) *accountdialog.Dialog {
+	t.Helper()
+
+	adder := designtest.NewJellyfin(t)
+	adder.Hold = true
+
+	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: adder, Run: testRun(t)},
+		accountdialog.Jellyfin())
+	d.Paste(designtest.BoardJellyfinURL)
+
+	start, _ := d.Key(keymap.Enter, "")
+	require.NotNil(t, start)
+
+	_, _, ok := d.Land(start())
+	require.True(t, ok)
+	require.Contains(t, drawnDialog(t, d), "4 8 2 1 9 3", "the code shows")
+
+	d.Key(keymap.NextFocus, "")
+
+	t.Cleanup(d.Release)
+
+	return d
+}
+
+// TestOpenJellyfin covers the Add Jellyfin dialog opening over the model's adder, and a model
+// with nothing to add Jellyfin servers with opening nothing.
+func TestOpenJellyfin(t *testing.T) {
+	t.Parallel()
+
+	rig, _, _ := signInRig(t)
+
+	rig.model.openAccountAdd(accountdialog.Jellyfin())
+	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
+
+	rig.model.closeDialog()
+	rig.model.opts.SignIn = nil
+
+	rig.model.openAccountAdd(accountdialog.Jellyfin())
 	assert.Nil(t, rig.model.view.dialog)
 }

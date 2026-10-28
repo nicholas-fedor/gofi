@@ -181,7 +181,7 @@ func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 	case flowNavidrome:
 		m.openAccountAdd(accountdialog.Subsonic())
 	case flowJellyfin:
-		m.openJellyfin()
+		m.openAccountAdd(accountdialog.Jellyfin())
 	case flowPlex:
 		return m.openPlex()
 	case flowSignIn:

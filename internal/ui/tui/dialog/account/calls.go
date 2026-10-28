@@ -18,13 +18,18 @@ import (
 )
 
 // submit starts the dialog's action: an add, a sign-in again or a save, unless one is in flight
-// or a field it needs is empty. The secrets leave their fields for the call, and the fields are
-// wiped.
+// or a field it needs is empty. An edit of a kind whose credentials belong to its user, given no
+// secret, saves the address alone. The secrets leave their fields for the call, and the fields
+// are wiped.
 //
 // Returns:
 //   - tea.Cmd: the call, which delivers a [signindialog.ServerAddedMsg] or a
 //     [signindialog.SourceEditedMsg], or nil.
 func (d *Dialog) submit() tea.Cmd {
+	if d.mode == modeEdit && d.kind.UserSignsIn && !d.secretGiven() {
+		return d.save()
+	}
+
 	in, ok := d.filled()
 	if !ok || d.busy {
 		return nil
@@ -34,15 +39,19 @@ func (d *Dialog) submit() tea.Cmd {
 
 	d.busy, d.gen = true, d.gen+1
 
-	accts, gen, key, kind := d.deps.Accounts, d.gen, d.key, d.kind
+	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.open().Name
 
 	if d.mode == modeEdit {
+		// A kind whose credentials belong to its user signs in again with the secret given.
 		d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
+		if d.kind.UserSignsIn {
+			d.status.Text = status.ConnectingCopy
+		}
 
 		name := strings.TrimSpace(d.name.Text())
 
 		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			conn, err := accts.Edit(ctx, key, name, kind.Method, in)
+			conn, err := accts.Edit(ctx, key, name, method, in)
 
 			return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
 		})
@@ -52,14 +61,14 @@ func (d *Dialog) submit() tea.Cmd {
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		if key != "" {
-			conn, err := signInAgain(ctx, accts, key, kind.Method, in)
+			conn, err := signInAgain(ctx, accts, key, method, in)
 
 			return signindialog.ServerAddedMsg{
 				Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: true,
 			}
 		}
 
-		conn, found, err := add(ctx, accts, kind, in)
+		conn, found, err := add(ctx, accts, kind, method, in)
 
 		return signindialog.ServerAddedMsg{
 			Err: err, Conn: conn, Owner: d, Albums: found.Albums, Gen: gen, Relinked: false,
@@ -82,7 +91,8 @@ func (d *Dialog) test() tea.Cmd {
 
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, kind, edit := d.deps.Accounts, d.gen, d.key, d.kind, d.mode == modeEdit
+	accts, gen, key, kind, method, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.open().Name,
+		d.mode == modeEdit
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		var (
@@ -91,18 +101,18 @@ func (d *Dialog) test() tea.Cmd {
 		)
 
 		if edit {
-			found, err = accts.TestEdit(ctx, key, kind.Method, in)
+			found, err = accts.TestEdit(ctx, key, method, in)
 		} else {
-			found, err = accts.Test(ctx, kind.Name, kind.Method, in)
+			found, err = accts.Test(ctx, kind, method, in)
 		}
 
 		return testedMsg{err: err, owner: d, found: found, gen: gen}
 	})
 }
 
-// filled returns what the fields hold as the sign-in takes them, or puts in the status line the
-// first field left empty that the dialog needs: every field for an add or a sign-in, and the
-// name and the fields an edit requires for an edit.
+// filled returns what the open method's fields hold as the sign-in takes them, or puts in the
+// status line the first field left empty that the dialog needs: every field for an add or a
+// sign-in, and the name and the fields an edit requires for an edit.
 //
 // Returns:
 //   - *signin.Inputs: the fields, by their sign-in names.
@@ -116,22 +126,24 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 		return nil, false
 	}
 
+	fields := d.open().Fields
 	in := &signin.Inputs{
-		Text:    make(map[string]string, len(d.kind.Fields)),
-		Secrets: make(map[string]secrets.Secret, len(d.kind.Fields)),
+		Text:    make(map[string]string, len(fields)),
+		Secrets: make(map[string]secrets.Secret, len(fields)),
 	}
 
-	for i, field := range d.kind.Fields {
-		if d.inputs[i].Empty() && (!edit || field.EditRequired) {
+	for _, field := range fields {
+		input := d.input(field.Name)
+		if input.Empty() && (!edit || field.EditRequired) {
 			d.status = form.Status{Text: status.MissingCopy + field.What, Tone: form.ToneFailed}
 
 			return nil, false
 		}
 
 		if field.Secret {
-			in.Secrets[field.Name] = secrets.New(d.inputs[i].Text())
+			in.Secrets[field.Name] = secrets.New(input.Text())
 		} else {
-			in.Text[field.Name] = d.inputs[i].Text()
+			in.Text[field.Name] = input.Text()
 		}
 	}
 
@@ -144,19 +156,22 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 //   - ctx: bounds the calls.
 //   - accts: signs in and adds the source.
 //   - kind: the kind.
+//   - method: the sign-in method.
 //   - in: the fields.
 //
 // Returns:
 //   - source.Connection: the source's connection.
 //   - signin.Result: what the sign-in found.
 //   - error: the start's or the add's failure.
-func add(ctx context.Context, accts Accounts, kind Kind, in *signin.Inputs) (source.Connection, signin.Result, error) {
-	flow, err := accts.Begin(ctx, kind.Name, kind.Method, in)
+func add(
+	ctx context.Context, accts Accounts, kind, method string, in *signin.Inputs,
+) (source.Connection, signin.Result, error) {
+	flow, err := accts.Begin(ctx, kind, method, in)
 	if err != nil {
 		return source.Connection{}, signin.Result{}, err //nolint:wrapcheck // The status line says what failed.
 	}
 
-	return accts.Add(ctx, kind.Name, flow) //nolint:wrapcheck // The status line says what failed.
+	return accts.Add(ctx, kind, flow) //nolint:wrapcheck // The status line says what failed.
 }
 
 // signInAgain signs in to the source with key again.

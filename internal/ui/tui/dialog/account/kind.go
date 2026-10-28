@@ -6,24 +6,60 @@ package account
 import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // Kind declares the dialogs of one kind of source as its boards draw them: the add dialog's
-// title, the sign-in method the form fills, and the form's fields in order.
+// title and width, and the sign-in methods it offers, the first one open as the dialog opens.
 type Kind struct {
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
-	// Method is the sign-in method the form's fields fill.
-	Method string
-	// Fields are the form's fields, in focus order.
+	// Methods are the sign-in methods the dialog offers, in the order its switch button goes
+	// through them.
+	Methods []Method
+	// Width is the width of the dialog that adds or signs in to a source, borders included, or 0
+	// for an edit's. An edit always has an edit's width.
+	Width int
+	// Rows is how many fields the dialog's box is sized for, or 0 for the open method's count.
+	Rows int
+	// UserSignsIn reports whether the source's credentials belong to its user, so an edit that
+	// changes the user without signing in again is refused, and an edit that gives no secret
+	// saves the address alone.
+	UserSignsIn bool
+}
+
+// Method is one sign-in method of a kind's dialog.
+type Method struct {
+	// Code is how the method's code shows while the sign-in waits for its approval, or nil for
+	// a method whose fields sign in at once.
+	Code *Code
+	// Name is the sign-in method, as the kind's methods name it.
+	Name string
+	// Switch labels the button at the left that switches to the next method, or is "" for the
+	// Test button.
+	Switch string
+	// Fields are the method's fields, in focus order.
 	Fields []Field
 }
 
-// Field is one field of a kind's form.
+// Code is how a method's code shows while its sign-in waits for approval, from its board.
+type Code struct {
+	// Label heads the code's box.
+	Label string
+	// Waiting is the status line while the code waits for approval.
+	Waiting string
+	// LabelRow is the row of the label, counted from the dialog's top border, before an edit's
+	// Name. The code's box starts on the row after.
+	LabelRow int
+	// StatusRow is the row of the status line, counted the same way.
+	StatusRow int
+}
+
+// Field is one field of a method's form.
 type Field struct {
 	// Name is the sign-in field the field fills, such as url.
 	Name string
@@ -44,6 +80,33 @@ type Field struct {
 	Kept bool
 }
 
+// Copy of the Add Jellyfin dialog, from its boards and in their voice.
+const (
+	// jellyfinTitle is the dialog's title.
+	jellyfinTitle = "Add Jellyfin"
+	// quickConnectCodeCopy labels the code.
+	quickConnectCodeCopy = "Quick Connect code"
+	// jellyfinWaitingCopy is the status line while the code waits for approval.
+	jellyfinWaitingCopy = "Waiting for approval in Jellyfin"
+	// usePasswordCopy switches to the password method.
+	usePasswordCopy = "Use password"
+	// quickConnectCopy switches back to Quick Connect.
+	quickConnectCopy = "Quick Connect"
+)
+
+// Layout of the Add Jellyfin dialog, from its Quick Connect board.
+const (
+	// jellyfinWidth is the width of the dialog that adds or signs in to a server.
+	jellyfinWidth = 60
+	// jellyfinRows is how many fields the password method asks for, which gives both methods
+	// their height.
+	jellyfinRows = 3
+	// quickCodeLabelRow is the row of the code's label.
+	quickCodeLabelRow = 6
+	// quickStatusRow is the row of the status line.
+	quickStatusRow = 11
+)
+
 // Subsonic returns the declaration of the dialogs of a Navidrome or other Subsonic server: its
 // address, user and password, signed in with the password method.
 //
@@ -51,20 +114,96 @@ type Field struct {
 //   - Kind: the declaration.
 func Subsonic() Kind {
 	return Kind{
-		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Method: subsonic.MethodPassword,
-		Fields: []Field{
+		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Width: 0, Rows: 0, UserSignsIn: false,
+		Methods: []Method{{
+			Name: subsonic.MethodPassword, Switch: "", Code: nil,
+			Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
+		}},
+	}
+}
+
+// Jellyfin returns the declaration of the dialogs of a Jellyfin server: its address and the
+// Quick Connect code the user approves in Jellyfin, or its address, user and password. The
+// server's token belongs to its user.
+//
+// Returns:
+//   - Kind: the declaration.
+func Jellyfin() Kind {
+	// A new password signs in as the user, so an edit that gives one needs the user too.
+	user := fieldUser()
+
+	user.EditRequired = true
+
+	return Kind{
+		Name: accounts.KindJellyfin, Title: jellyfinTitle, Width: jellyfinWidth, Rows: jellyfinRows,
+		UserSignsIn: true,
+		Methods: []Method{
 			{
-				Name: signin.FieldURL, Label: signindialog.ServerURLCopy, What: "server URL", Secret: false,
-				Address: true, EditRequired: true, Kept: false,
+				Name: jellyfin.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()},
+				Code: &Code{
+					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
+					StatusRow: quickStatusRow,
+				},
 			},
 			{
-				Name: signin.FieldUser, Label: signindialog.UsernameCopy, What: "username", Secret: false,
-				Address: false, EditRequired: false, Kept: false,
-			},
-			{
-				Name: signin.FieldPassword, Label: signindialog.PasswordCopy, What: "password", Secret: true,
-				Address: false, EditRequired: false, Kept: true,
+				Name: jellyfin.MethodPassword, Switch: quickConnectCopy, Code: nil,
+				Fields: []Field{fieldURL(), user, fieldPassword()},
 			},
 		},
+	}
+}
+
+// fields returns the fields of every method of the kind, each once, in the order they first
+// appear, which is the order of the dialog's inputs.
+//
+// Returns:
+//   - []Field: the fields.
+func (k *Kind) fields() []Field {
+	var all []Field
+
+	seen := make(map[string]bool)
+
+	for _, method := range k.Methods {
+		for _, field := range method.Fields {
+			if !seen[field.Name] {
+				seen[field.Name] = true
+				all = append(all, field)
+			}
+		}
+	}
+
+	return all
+}
+
+// fieldURL returns a server's address field, which an edit needs filled.
+//
+// Returns:
+//   - Field: the field.
+func fieldURL() Field {
+	return Field{
+		Name: signin.FieldURL, Label: signindialog.ServerURLCopy, What: "server URL", Secret: false,
+		Address: true, EditRequired: true, Kept: false,
+	}
+}
+
+// fieldUser returns a server's user field, which an edit may leave empty.
+//
+// Returns:
+//   - Field: the field.
+func fieldUser() Field {
+	return Field{
+		Name: signin.FieldUser, Label: signindialog.UsernameCopy, What: "username", Secret: false,
+		Address: false, EditRequired: false, Kept: false,
+	}
+}
+
+// fieldPassword returns a server's password field, which an edit keeps when it is left empty.
+//
+// Returns:
+//   - Field: the field.
+func fieldPassword() Field {
+	return Field{
+		Name: signin.FieldPassword, Label: signindialog.PasswordCopy, What: "password", Secret: true,
+		Address: false, EditRequired: false, Kept: true,
 	}
 }

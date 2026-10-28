@@ -7,6 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
@@ -26,41 +27,31 @@ const (
 	albumCopy = " album"
 )
 
-// Draw draws the dialog in the middle of area: an edit's Name, the kind's fields with its
-// secrets masked, the status line, Test at the left, and Cancel and the action at the right. In
-// an edit, a kept field reads unchanged in text-dim while it is empty and away from the focus. A
-// plain http address outside a private network gets a dim warning under its field once the field
-// loses focus. A click on a field or its label focuses it, and a click on a button presses it.
+// Draw draws the dialog in the middle of area: an edit's Name, the open method's fields with its
+// secrets masked, then the status line, Test or the switch to the next method at the left, and
+// Cancel and the action at the right. A method that waits on a code shows its code in a box under
+// its fields once the service gave one, and the action only in an edit, as Save. In an edit, a
+// kept field reads unchanged in text-dim while it is empty and away from the focus. A plain http
+// address outside a private network gets a dim warning under its field once the field loses
+// focus. A click on a field or its label focuses it, and a click on a button presses it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
-	box := dialog.DrawBox(cv, area, d.title, dialog.FormWidth, form.Height(d.fields()), pal)
-	at, offset := d.focus.At, d.offset()
-
-	shown := make([]form.Field, 0, d.fields())
-	if d.mode == modeEdit {
-		shown = append(shown, form.Field{
-			Tag: dialog.ControlZone{Index: 0}, Input: &d.name, Label: form.NameCopy, Focused: at == 0,
-		})
+	width := d.kind.Width
+	if width == 0 || d.mode == modeEdit {
+		width = dialog.FormWidth
 	}
 
-	for i, field := range d.kind.Fields {
-		control := offset + i
+	box := dialog.DrawBox(cv, area, d.title, width, form.Height(d.rows()), pal)
 
-		shown = append(shown, form.Field{
-			Tag: dialog.ControlZone{Index: control}, Input: &d.inputs[i], Label: field.Label,
-			Focused: at == control,
-		})
+	if d.open().Code != nil {
+		d.drawCode(cv, &box, pal)
+	} else {
+		d.drawForm(cv, &box, pal)
 	}
-
-	form.Draw(cv, &box, shown, &d.status, []form.Button{d.button(TestControl, signindialog.TestCopy,
-		form.ButtonSecondary)}, []form.Button{
-		d.button(CancelControl, dialog.CancelCopy, form.ButtonPlain), d.button(ActionControl, d.action,
-			form.ButtonPrimary),
-	}, pal)
 
 	d.drawNotes(cv, &box, pal)
 }
@@ -70,7 +61,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 // Returns:
 //   - []int: the rows, as [form.Gaps] gives them.
 func (d *Dialog) Gaps() []int {
-	return form.Gaps(d.fields())
+	return form.Gaps(d.rows())
 }
 
 // button returns one of the dialog's buttons.
@@ -88,6 +79,109 @@ func (d *Dialog) button(name, label string, kind form.ButtonKind) form.Button {
 	return form.Button{Tag: dialog.ControlZone{Index: at}, Label: label, Kind: kind, Focused: d.focus.At == at}
 }
 
+// drawForm draws a method whose fields sign in at once: the form of its fields, after an edit's
+// Name, with Test or the switch at the left, and Cancel and the action at the right.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the dialog's box.
+//   - pal: the styles to draw with.
+func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+	at, offset := d.focus.At, d.offset()
+
+	shown := make([]form.Field, 0, d.fields())
+	if d.mode == modeEdit {
+		shown = append(shown, form.Field{
+			Tag: dialog.ControlZone{Index: 0}, Input: &d.name, Label: form.NameCopy, Focused: at == 0,
+		})
+	}
+
+	for i, field := range d.open().Fields {
+		control := offset + i
+
+		shown = append(shown, form.Field{
+			Tag: dialog.ControlZone{Index: control}, Input: d.input(field.Name), Label: field.Label,
+			Focused: at == control,
+		})
+	}
+
+	form.Draw(cv, box, shown, &d.status, []form.Button{d.leftButton()}, []form.Button{
+		d.button(CancelControl, dialog.CancelCopy, form.ButtonPlain), d.button(ActionControl, d.action,
+			form.ButtonPrimary),
+	}, pal)
+}
+
+// drawCode draws a method that waits on a code: an edit's Name, the method's fields, the code's
+// label and box once the service gave a code, the status line on the row the board puts it, and
+// the switch at the left, with Cancel, and an edit's Save, at the right.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - box: the dialog's box.
+//   - pal: the styles to draw with.
+func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
+	label := pal.Style(theme.TextMuted, theme.Surface, false)
+	at, offset, code := d.focus.At, d.offset(), d.open().Code
+	shift := offset * form.Stride
+
+	if d.mode == modeEdit {
+		cv.Text(col, box.Row+form.Top, form.NameCopy, label, width)
+		cv.Mark(col, box.Row+form.Top, width, 1, dialog.ControlZone{Index: 0})
+		form.DrawField(cv, &layout.Rect{Col: col, Row: box.Row + form.Top + 1, Width: width, Height: 1}, &form.Field{
+			Tag: dialog.ControlZone{Index: 0}, Input: &d.name, Label: form.NameCopy, Focused: at == 0,
+		}, pal)
+	}
+
+	for i, field := range d.open().Fields {
+		row, control := box.Row+form.Top+shift+i*form.Stride, offset+i
+
+		cv.Text(col, row, field.Label, label, width)
+		form.DrawField(cv, &layout.Rect{Col: col, Row: row + 1, Width: width, Height: 1}, &form.Field{
+			Tag: dialog.ControlZone{Index: control}, Input: d.input(field.Name), Label: field.Label,
+			Focused: at == control,
+		}, pal)
+	}
+
+	if d.code != "" {
+		cv.Text(col, box.Row+code.LabelRow+shift, code.Label, label, width)
+		signindialog.DrawCode(cv, box, box.Row+code.LabelRow+1+shift, d.code, pal)
+	}
+
+	right := []form.Button{d.button(CancelControl, dialog.CancelCopy, form.ButtonPlain)}
+	if d.mode == modeEdit {
+		right = append(right, d.button(ActionControl, d.action, form.ButtonPrimary))
+	}
+
+	form.DrawStatus(cv, col, box.Row+code.StatusRow+shift, width, &d.status, pal)
+
+	buttons := layout.Rect{
+		Col: col, Row: box.Row + code.StatusRow + shift + form.StatusToButtons, Width: width, Height: 1,
+	}
+	form.DrawButtonRow(cv, &buttons, []form.Button{d.leftButton()}, right, pal)
+}
+
+// leftButton returns the button at the left: the switch to the next method, or Test.
+//
+// Returns:
+//   - form.Button: the button.
+func (d *Dialog) leftButton() form.Button {
+	if d.open().Switch != "" {
+		return d.button(SwitchControl, d.open().Switch, form.ButtonSecondary)
+	}
+
+	return d.button(TestControl, signindialog.TestCopy, form.ButtonSecondary)
+}
+
+// rows returns how many fields the dialog's box is sized for: the kind's, or the open method's
+// when it says none, after an edit's Name.
+//
+// Returns:
+//   - int: the count.
+func (d *Dialog) rows() int {
+	return d.offset() + max(d.kind.Rows, len(d.open().Fields))
+}
+
 // drawNotes draws what reads under the fields away from the focus: unchanged under an edit's
 // empty kept fields, then the warning under a plain http address outside a private network.
 //
@@ -96,18 +190,18 @@ func (d *Dialog) button(name, label string, kind form.ButtonKind) form.Button {
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
 func (d *Dialog) drawNotes(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
-	at, offset := d.focus.At, d.offset()
+	at, offset, fields := d.focus.At, d.offset(), d.open().Fields
 
-	for i, field := range d.kind.Fields {
+	for i, field := range fields {
 		control := offset + i
-		if d.mode == modeEdit && field.Kept && at != control && d.inputs[i].Empty() {
+		if d.mode == modeEdit && field.Kept && at != control && d.input(field.Name).Empty() {
 			form.DrawUnchanged(cv, box, control, pal)
 		}
 	}
 
-	for i, field := range d.kind.Fields {
+	for i, field := range fields {
 		control := offset + i
-		if field.Address && at != control && httpx.PlainPublic(d.inputs[i].Text()) {
+		if field.Address && at != control && httpx.PlainPublic(d.input(field.Name).Text()) {
 			form.DrawPlainWarning(cv, box, control, pal)
 		}
 	}

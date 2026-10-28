@@ -50,10 +50,11 @@ func (m *Model) openAccountSignIn(kind accountdialog.Kind, src *signin.Source) {
 }
 
 // accountDeps returns what the account dialog calls: the model's sign-in, which adds the
-// sources, signs in to them again and edits them, and how the model runs their calls.
+// sources, signs in to them again and edits them, the model's lifetime the waits for a code
+// derive from, and how the model runs their calls.
 //
 // Returns:
 //   - accountdialog.Deps: the dependencies.
 func (m *Model) accountDeps() accountdialog.Deps {
-	return accountdialog.Deps{Accounts: m.opts.SignIn, Run: m.run}
+	return accountdialog.Deps{Parent: m.ctx, Accounts: m.opts.SignIn, Run: m.run}
 }

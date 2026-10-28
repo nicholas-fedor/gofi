@@ -5,6 +5,7 @@ package account
 
 import (
 	"context"
+	"errors"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -37,46 +38,65 @@ type Accounts interface {
 	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error)
 	// TestEdit signs in to the source with key as the edit would, storing nothing.
 	TestEdit(ctx context.Context, key, method string, in *signin.Inputs) (signin.Result, error)
+	// EditSignIn finishes a sign-in BeginAgain started, then gives the source with key its new
+	// name and the new credentials.
+	EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error)
 }
 
 // Deps is what the dialog calls outside itself.
 type Deps struct {
+	// Parent is the context the waits for a code's approval derive from.
+	Parent context.Context //nolint:containedctx // The dialog's waits derive from the TUI's lifetime.
 	// Accounts signs in to the sources the dialog adds, signs in to again and edits.
 	Accounts Accounts
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 }
 
-// Dialog adds a source of its kind, signs in to one again, or edits one: the kind's fields, the
-// name first in an edit, the outcome of the last call, and the control in focus. A secret stays
-// in its field only until a call takes it.
+// Dialog adds a source of its kind, signs in to one again, or edits one: the open method's
+// fields, the name first in an edit, the code a method's sign-in waits on, the outcome of the
+// last call, and the control in focus. A secret stays in its field only until a call takes it,
+// and the wait for a code's approval stops when the dialog closes, the method changes or an
+// address changes.
 //
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcome back as messages for Land.
 type Dialog struct {
 	// deps signs in, adds and edits.
 	deps Deps
+	// flow is the sign-in whose code shows, or nil.
+	flow signin.Flow
+	// cancel stops the wait for a code's approval, or is nil while none runs.
+	cancel context.CancelFunc
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
 	// title is the dialog's title.
 	title string
 	// action names the button that adds, signs in or saves.
 	action string
-	// kind declares the form.
-	kind Kind
+	// code is the code the open method's sign-in waits on, or "".
+	code string
+	// stored is the user the edited source signs in as, or "" outside an edit.
+	stored string
 	// status is the status line.
 	status form.Status
-	// inputs hold the kind's fields, in its order.
+	// names are the sign-in names of the inputs, in the order of the kind's fields.
+	names []string
+	// inputs hold the kind's fields, in the order of its fields.
 	inputs []form.Input
 	// name is the source's name, which only an edit shows.
 	name form.Input
+	// kind declares the form.
+	kind Kind
 	// focus is the control in focus.
 	focus form.Focus
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
+	// method is the place of the open method among the kind's.
+	method int
 	// mode is what the dialog does.
 	mode mode
-	// busy reports whether an add, a sign-in or a save is in flight.
+	// busy reports whether an add, a sign-in, a start or a save is in flight.
 	busy bool
 }
 
@@ -98,8 +118,10 @@ const (
 const (
 	// NameControl is an edit's Name field.
 	NameControl = "name"
-	// TestControl is the Test button.
+	// TestControl is the Test button, which a method without a switch shows at the left.
 	TestControl = "test"
+	// SwitchControl is the button at the left that switches to the next method.
+	SwitchControl = "switch"
 	// CancelControl is the Cancel button.
 	CancelControl = "cancel"
 	// ActionControl is the button that adds, signs in or saves.
@@ -108,14 +130,13 @@ const (
 
 // The buttons' places after the fields, in focus order.
 const (
-	// testButton is Test.
-	testButton = iota
+	// leftButton is Test, or the switch to the next method.
+	leftButton = iota
 	// cancelButton is Cancel.
 	cancelButton
-	// actionButton adds, signs in or saves.
+	// actionButton adds, signs in or saves. A method that waits on a code shows it in an edit
+	// alone, as Save.
 	actionButton
-	// buttons is how many buttons follow the fields.
-	buttons
 )
 
 // The dialog is an open dialog that names its blank rows.
@@ -134,8 +155,13 @@ var (
 // Returns:
 //   - *Dialog: the dialog.
 func New(deps Deps, kind Kind) *Dialog {
-	inputs := make([]form.Input, 0, len(kind.Fields))
-	for _, field := range kind.Fields {
+	fields := kind.fields()
+	names := make([]string, 0, len(fields))
+	inputs := make([]form.Input, 0, len(fields))
+
+	for _, field := range fields {
+		names = append(names, field.Name)
+
 		if field.Secret {
 			inputs = append(inputs, form.NewMaskedInput())
 		} else {
@@ -144,9 +170,10 @@ func New(deps Deps, kind Kind) *Dialog {
 	}
 
 	dlg := &Dialog{
-		deps: deps, kind: kind, key: "", title: kind.Title, action: signindialog.AddSourceCopy,
-		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), inputs: inputs,
-		focus: form.Focus{At: 0, Count: 0}, gen: 0, mode: modeAdd, busy: false,
+		deps: deps, cancel: nil, flow: nil, kind: kind, key: "", title: kind.Title,
+		action: signindialog.AddSourceCopy, code: "", stored: "", status: form.Status{Text: "", Tone: form.ToneNone},
+		name: form.NewInput(""), names: names, inputs: inputs, focus: form.Focus{At: 0, Count: 0}, gen: 0,
+		method: 0, mode: modeAdd, busy: false,
 	}
 
 	dlg.focus.Count = dlg.controls()
@@ -168,7 +195,7 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg := New(deps, kind)
 
 	dlg.mode, dlg.key, dlg.title, dlg.action = modeEdit, src.Key, signindialog.EditTitleCopy+src.Name, dialog.SaveCopy
-	dlg.name = form.NewInput(src.Name)
+	dlg.name, dlg.stored = form.NewInput(src.Name), src.User
 	dlg.fill(src)
 
 	dlg.focus.Count = dlg.controls()
@@ -193,7 +220,7 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg.title, dlg.action = signindialog.Title(src.Name), signindialog.SignInCopy
 	dlg.fill(src)
 
-	for i, field := range kind.Fields {
+	for i, field := range dlg.open().Fields {
 		if field.Secret {
 			dlg.focus.At = i
 
@@ -202,40 +229,6 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	}
 
 	return dlg
-}
-
-// Control returns the place in the focus order of a field, by its sign-in name or
-// [NameControl], or of a button, by [TestControl], [CancelControl] or [ActionControl], as
-// [Dialog.Click] and the dialog's [dialog.ControlZone] tags count.
-//
-// Parameters:
-//   - name: the field or the button.
-//
-// Returns:
-//   - int: the place, or -1 for a control the dialog has not.
-func (d *Dialog) Control(name string) int {
-	fields := d.fields()
-
-	switch name {
-	case NameControl:
-		if d.mode == modeEdit {
-			return 0
-		}
-	case TestControl:
-		return fields + testButton
-	case CancelControl:
-		return fields + cancelButton
-	case ActionControl:
-		return fields + actionButton
-	default:
-		for i, field := range d.kind.Fields {
-			if field.Name == name {
-				return d.offset() + i
-			}
-		}
-	}
-
-	return -1
 }
 
 // Focus returns the control in focus.
@@ -261,6 +254,8 @@ func (d *Dialog) Focus() int {
 func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	current, mine := dialog.Claim(d, d.gen, msg)
 	if !current {
+		dropStart(msg)
+
 		return nil, false, mine
 	}
 
@@ -269,6 +264,8 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		d.status = loginStatus(msg.err, &msg.found)
 
 		return nil, false, true
+	case startedMsg:
+		return d.started(&msg), false, true
 	case signindialog.ServerAddedMsg:
 		if d.mode == modeEdit {
 			return nil, false, false
@@ -286,13 +283,10 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 	}
 }
 
-// Release wipes the secrets, as the dialog closes.
+// Release stops the wait for a code's approval and wipes the secrets, as the dialog closes.
 func (d *Dialog) Release() {
-	for i, field := range d.kind.Fields {
-		if field.Secret {
-			d.inputs[i].Wipe()
-		}
-	}
+	d.stopWait()
+	d.wipe()
 }
 
 // Status returns the status line.
@@ -303,40 +297,8 @@ func (d *Dialog) Status() form.Status {
 	return d.status
 }
 
-// controls returns how many controls take focus: the fields, then Test, Cancel and the action.
-//
-// Returns:
-//   - int: the count.
-func (d *Dialog) controls() int {
-	return d.fields() + buttons
-}
-
-// fields returns how many fields the dialog shows: the kind's, after the name in an edit.
-//
-// Returns:
-//   - int: the count.
-func (d *Dialog) fields() int {
-	return d.offset() + len(d.kind.Fields)
-}
-
-// fill puts a source's address and user into the fields that take them.
-//
-// Parameters:
-//   - src: the source.
-func (d *Dialog) fill(src *signindialog.Source) {
-	for i, field := range d.kind.Fields {
-		switch field.Name {
-		case signin.FieldURL:
-			d.inputs[i] = form.NewInput(src.URL)
-		case signin.FieldUser:
-			d.inputs[i] = form.NewInput(src.User)
-		default:
-			// The other fields start empty.
-		}
-	}
-}
-
-// landed takes in the end of an add, a sign-in or a save.
+// landed takes in the end of an add, a sign-in or a save: a success closes the dialog, a wait
+// the dialog stopped itself changes nothing, and a failure stops the wait and says why.
 //
 // Parameters:
 //   - err: the call's failure, or nil.
@@ -346,23 +308,16 @@ func (d *Dialog) fill(src *signindialog.Source) {
 func (d *Dialog) landed(err error) bool {
 	d.busy = false
 
-	if err == nil {
+	switch {
+	case err == nil:
 		return true
+	case errors.Is(err, context.Canceled):
+		return false
+	default:
+		d.stopWait()
+
+		d.status = status.Failed(err)
+
+		return false
 	}
-
-	d.status = status.Failed(err)
-
-	return false
-}
-
-// offset returns how many fields come before the kind's: the name, in an edit.
-//
-// Returns:
-//   - int: 1 in an edit, 0 otherwise.
-func (d *Dialog) offset() int {
-	if d.mode == modeEdit {
-		return 1
-	}
-
-	return 0
 }

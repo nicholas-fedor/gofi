@@ -373,6 +373,84 @@ func (_c *MockAccounts_Edit_Call) RunAndReturn(run func(ctx context.Context, key
 	return _c
 }
 
+// EditSignIn provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) EditSignIn(ctx context.Context, key string, name string, flow signin.Flow) (source.Connection, error) {
+	ret := _mock.Called(ctx, key, name, flow)
+
+	if len(ret) == 0 {
+		panic("no return value specified for EditSignIn")
+	}
+
+	var r0 source.Connection
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, signin.Flow) (source.Connection, error)); ok {
+		return returnFunc(ctx, key, name, flow)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string, signin.Flow) source.Connection); ok {
+		r0 = returnFunc(ctx, key, name, flow)
+	} else {
+		r0 = ret.Get(0).(source.Connection)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string, signin.Flow) error); ok {
+		r1 = returnFunc(ctx, key, name, flow)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccounts_EditSignIn_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'EditSignIn'
+type MockAccounts_EditSignIn_Call struct {
+	*mock.Call
+}
+
+// EditSignIn is a helper method to define mock.On call
+//   - ctx context.Context
+//   - key string
+//   - name string
+//   - flow signin.Flow
+func (_e *MockAccounts_Expecter) EditSignIn(ctx any, key any, name any, flow any) *MockAccounts_EditSignIn_Call {
+	return &MockAccounts_EditSignIn_Call{Call: _e.mock.On("EditSignIn", ctx, key, name, flow)}
+}
+
+func (_c *MockAccounts_EditSignIn_Call) Run(run func(ctx context.Context, key string, name string, flow signin.Flow)) *MockAccounts_EditSignIn_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		var arg3 signin.Flow
+		if args[3] != nil {
+			arg3 = args[3].(signin.Flow)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+			arg3,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccounts_EditSignIn_Call) Return(connection source.Connection, err error) *MockAccounts_EditSignIn_Call {
+	_c.Call.Return(connection, err)
+	return _c
+}
+
+func (_c *MockAccounts_EditSignIn_Call) RunAndReturn(run func(ctx context.Context, key string, name string, flow signin.Flow) (source.Connection, error)) *MockAccounts_EditSignIn_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SignInAgain provides a mock function for the type MockAccounts
 func (_mock *MockAccounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
 	ret := _mock.Called(ctx, key, flow)

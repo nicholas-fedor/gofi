@@ -12,8 +12,6 @@ import (
 
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/assert"
@@ -74,7 +72,7 @@ func TestOpenEdit(t *testing.T) {
 		key  string
 	}{
 		{key: "zed:9", want: &accountdialog.Dialog{}},
-		{key: designtest.JellyfinKey, want: &jellyfindialog.Dialog{}},
+		{key: designtest.JellyfinKey, want: &accountdialog.Dialog{}},
 		{key: designtest.PlexKey, want: &plexdialog.EditDialog{}},
 		{key: boardYouTubeKey, want: &youtubedialog.Dialog{}},
 	}

@@ -31,7 +31,7 @@ const (
 func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
-	return Deps{Accounts: accts, Run: designtest.Run(t)}
+	return Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t)}
 }
 
 // boardServer returns the Navidrome server the Sources board lists, with its address and user.

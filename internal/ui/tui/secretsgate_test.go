@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -74,7 +73,7 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 		flow serverFlow
 	}{
 		{name: "navidrome", flow: serverFlow{key: "", kind: flowNavidrome}, want: &accountdialog.Dialog{}},
-		{name: "jellyfin", flow: serverFlow{key: "", kind: flowJellyfin}, want: &jellyfindialog.Dialog{}},
+		{name: "jellyfin", flow: serverFlow{key: "", kind: flowJellyfin}, want: &accountdialog.Dialog{}},
 		{name: "plex", flow: serverFlow{key: "", kind: flowPlex}, want: &plexdialog.Dialog{}},
 		{name: "sign in", flow: serverFlow{key: "zed:9", kind: flowSignIn}, want: &accountdialog.Dialog{}},
 		{name: "unknown", flow: serverFlow{key: "", kind: 0}, want: nil},
@@ -127,7 +126,7 @@ func TestWithSecretsFails(t *testing.T) {
 
 	rig = gateRig(t, errFake)
 	rig.send(t, rig.model.withSecrets(jellyfin)())
-	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
+	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 	assert.Contains(t, rig.log.String(), "the secrets store did not open")
 }
 
@@ -141,7 +140,7 @@ func TestSecretsKept(t *testing.T) {
 
 	rig := gateRig(t, nil)
 	rig.send(t, secretsKeptMsg{err: nil, flow: jellyfin, picked: true})
-	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
+	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig = gateRig(t, nil)
 	rig.send(t, secretsKeptMsg{
@@ -157,5 +156,5 @@ func TestSecretsKept(t *testing.T) {
 
 	rig = gateRig(t, nil)
 	rig.send(t, secretsKeptMsg{err: secrets.ErrWrongPassphrase, flow: jellyfin, picked: false})
-	assert.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
+	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 }

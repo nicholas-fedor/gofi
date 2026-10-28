@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
@@ -102,7 +101,7 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 
 	focusWelcome(t, w, welcomedialog.Jellyfin)
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &jellyfindialog.Dialog{}, rig.model.view.dialog)
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	focusWelcome(t, w, welcomedialog.Plex)

@@ -10,8 +10,6 @@ import (
 
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
-
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/assert"
@@ -65,7 +63,7 @@ func TestOpenSignIn(t *testing.T) {
 	assert.Equal(t, []string{"start"}, plexLinker.Calls)
 
 	rig.send(t, signindialog.AgainMsg{Key: designtest.JellyfinKey})
-	jellyfinDlg, ok := rig.model.view.dialog.(*jellyfindialog.Dialog)
+	jellyfinDlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 	assert.Contains(t, drawnDialog(t, jellyfinDlg), "Sign in to Jellyfin")
 

@@ -36,7 +36,7 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 	case accounts.KindPlex:
 		return m.openPlexSignIn(signinSource(&src, details))
 	case accounts.KindJellyfin:
-		m.openJellyfinSignIn(signinSource(&src, details))
+		m.openAccountSignIn(accountdialog.Jellyfin(), signinSource(&src, details))
 	case accounts.KindSubsonic:
 		m.openAccountSignIn(accountdialog.Subsonic(), signinSource(&src, details))
 	case accounts.KindYouTube:

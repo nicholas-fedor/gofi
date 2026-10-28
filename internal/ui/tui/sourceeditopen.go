@@ -92,7 +92,7 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 	case accounts.KindSubsonic:
 		m.openAccountEdit(accountdialog.Subsonic(), signinSource(&src, details))
 	case accounts.KindJellyfin:
-		m.openJellyfinEdit(signinSource(&src, details))
+		m.openAccountEdit(accountdialog.Jellyfin(), signinSource(&src, details))
 	case accounts.KindPlex:
 		m.openPlexEdit(signinSource(&src, details))
 	default:

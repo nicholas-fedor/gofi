@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
-	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
@@ -27,7 +26,6 @@ import (
 // adds them, signs in to them again and edits them, as the accounts manager does.
 type signInAccounts interface {
 	accountdialog.Accounts
-	jellyfindialog.Accounts
 	plexdialog.Accounts
 	soundclouddialog.Accounts
 	youtubedialog.Accounts
