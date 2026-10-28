@@ -48,48 +48,42 @@ func (_m *MockRegistrar) EXPECT() *MockRegistrar_Expecter {
 	return &MockRegistrar_Expecter{mock: &_m.Mock}
 }
 
-// Register provides a mock function for the type MockRegistrar
-func (_mock *MockRegistrar) Register(key string, player source.Player) {
-	_mock.Called(key, player)
+// Put provides a mock function for the type MockRegistrar
+func (_mock *MockRegistrar) Put(conn *source.Connection) {
+	_mock.Called(conn)
 	return
 }
 
-// MockRegistrar_Register_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Register'
-type MockRegistrar_Register_Call struct {
+// MockRegistrar_Put_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Put'
+type MockRegistrar_Put_Call struct {
 	*mock.Call
 }
 
-// Register is a helper method to define mock.On call
-//   - key string
-//   - player source.Player
-func (_e *MockRegistrar_Expecter) Register(key any, player any) *MockRegistrar_Register_Call {
-	return &MockRegistrar_Register_Call{Call: _e.mock.On("Register", key, player)}
+// Put is a helper method to define mock.On call
+//   - conn *source.Connection
+func (_e *MockRegistrar_Expecter) Put(conn any) *MockRegistrar_Put_Call {
+	return &MockRegistrar_Put_Call{Call: _e.mock.On("Put", conn)}
 }
 
-func (_c *MockRegistrar_Register_Call) Run(run func(key string, player source.Player)) *MockRegistrar_Register_Call {
+func (_c *MockRegistrar_Put_Call) Run(run func(conn *source.Connection)) *MockRegistrar_Put_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 string
+		var arg0 *source.Connection
 		if args[0] != nil {
-			arg0 = args[0].(string)
-		}
-		var arg1 source.Player
-		if args[1] != nil {
-			arg1 = args[1].(source.Player)
+			arg0 = args[0].(*source.Connection)
 		}
 		run(
 			arg0,
-			arg1,
 		)
 	})
 	return _c
 }
 
-func (_c *MockRegistrar_Register_Call) Return() *MockRegistrar_Register_Call {
+func (_c *MockRegistrar_Put_Call) Return() *MockRegistrar_Put_Call {
 	_c.Call.Return()
 	return _c
 }
 
-func (_c *MockRegistrar_Register_Call) RunAndReturn(run func(key string, player source.Player)) *MockRegistrar_Register_Call {
+func (_c *MockRegistrar_Put_Call) RunAndReturn(run func(conn *source.Connection)) *MockRegistrar_Put_Call {
 	_c.Run(run)
 	return _c
 }

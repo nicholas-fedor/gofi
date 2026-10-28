@@ -260,9 +260,22 @@ func (m *Manager) SignInAgain(ctx context.Context, key string, flow signin.Flow)
 
 	defer cancel()
 
-	return m.Relink(ctx, key, func(creds secrets.Store, acct *Account) (Account, error) {
-		return RecordAgain(ctx, m.db, creds, acct, &found)
-	})
+	creds, err := m.OpenSecrets(ctx)
+	if err != nil {
+		return source.Connection{}, err
+	}
+
+	acct, err := m.ByKey(ctx, key)
+	if err != nil {
+		return source.Connection{}, err
+	}
+
+	relinked, err := RecordAgain(ctx, m.db, creds, &acct, &found)
+	if err != nil {
+		return source.Connection{}, err
+	}
+
+	return m.Enlist(ctx, creds, &relinked), nil
 }
 
 // kind returns the kind of the sources named kind.

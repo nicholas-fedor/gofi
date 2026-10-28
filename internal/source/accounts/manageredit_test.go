@@ -4,18 +4,20 @@
 package accounts
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
-// TestManagerEditWith covers an edit that records the kind's part and renames the account, an edit
+// TestManagerApply covers an edit that records the kind's part and renames the account, an edit
 // that keeps the name, and the refusals that change nothing: a name another source has, a name
 // gofi keeps, a failing update and a key no source has.
-func TestManagerEditWith(t *testing.T) {
+func TestManagerApply(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
@@ -27,28 +29,28 @@ func TestManagerEditWith(t *testing.T) {
 		return Update(ctx, f.db, &moved)
 	}
 
-	edited, err := f.manager.EditWith(ctx, f.navidrome, "Home", nil, moved)
+	edited, err := f.manager.apply(ctx, f.navidrome, "Home", nil, moved)
 	require.NoError(t, err)
 	assert.Equal(t, "Home", edited.Name)
 	assert.Equal(t, "https://moved.home.lan", edited.URL)
 	assert.Equal(t, f.navidrome, edited.Key(), "the key stays")
 
-	same, err := f.manager.EditWith(ctx, f.navidrome, "Home", nil, keep)
+	same, err := f.manager.apply(ctx, f.navidrome, "Home", nil, keep)
 	require.NoError(t, err)
 	assert.Equal(t, "Home", same.Name)
 
-	_, err = f.manager.EditWith(ctx, f.navidrome, "Jellyfin", nil, keep)
+	_, err = f.manager.apply(ctx, f.navidrome, "Jellyfin", nil, keep)
 	require.ErrorIs(t, err, ErrExists)
 
-	_, err = f.manager.EditWith(ctx, f.navidrome, LocalName, nil, keep)
+	_, err = f.manager.apply(ctx, f.navidrome, LocalName, nil, keep)
 	require.ErrorIs(t, err, ErrReservedName)
 
-	_, err = f.manager.EditWith(ctx, f.navidrome, "Other", nil, func(secrets.Store, *Account) (Account, error) {
+	_, err = f.manager.apply(ctx, f.navidrome, "Other", nil, func(secrets.Store, *Account) (Account, error) {
 		return Account{}, errRefused
 	})
 	require.ErrorIs(t, err, errRefused)
 
-	_, err = f.manager.EditWith(ctx, "plex:9", "Other", nil, keep)
+	_, err = f.manager.apply(ctx, "plex:9", "Other", nil, keep)
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	acct, err := f.manager.ByKey(ctx, f.navidrome)
@@ -56,15 +58,15 @@ func TestManagerEditWith(t *testing.T) {
 	assert.Equal(t, "Home", acct.Name, "a failed edit renames nothing")
 }
 
-// TestManagerEditServer covers an edit that builds the server again and registers it under its
-// key, a rename, which keeps the credentials, and the refusals: a bad name, and no secrets store.
-func TestManagerEditServer(t *testing.T) {
+// TestManagerRebuild covers an edit that builds the server again, which plays under its key, a
+// rename, which keeps the credentials, and the refusals: a bad name, and no secrets store.
+func TestManagerRebuild(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
 	ctx := t.Context()
 
-	conn, err := f.manager.EditServer(ctx, f.jellyfin, "Den", keep)
+	conn, err := f.manager.rebuild(ctx, f.jellyfin, "Den", keep)
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, "Den", conn.Name)
@@ -114,33 +116,39 @@ func TestManagerRename(t *testing.T) {
 	require.ErrorIs(t, err, ErrExists)
 }
 
-// TestManagerRelink covers storing new credentials for a server, which keeps its ID and builds it
-// again, and the refusals: a failing update, a key no server has, and no secrets store.
-func TestManagerRelink(t *testing.T) {
+// TestManagerSignInAgain covers storing what a sign-in again found for a server, which keeps its
+// ID and builds it again, and the refusals: a failed sign-in, a key no server has, and no
+// secrets store.
+func TestManagerSignInAgain(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
 	ctx := t.Context()
-	fresh := func(creds secrets.Store, acct *Account) (Account, error) {
-		return Relink(ctx, f.db, creds, acct, map[string]secrets.Secret{"token": secrets.New("new")})
+	fresh := func() signin.Flow {
+		return signin.Once(func(context.Context) (signin.Result, error) {
+			return signin.Result{
+				Secrets: map[string]secrets.Secret{"token": secrets.New("new")}, Extra: nil, Name: "",
+				URL: "https://music.home.lan", User: "nick", Software: "", Summary: "", Albums: signin.UnknownCount,
+			}, nil
+		})
 	}
 
-	conn, err := f.manager.Relink(ctx, f.navidrome, fresh)
+	conn, err := f.manager.SignInAgain(ctx, f.navidrome, fresh())
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, f.navidrome, conn.Key)
 	assert.Equal(t, []string{"Navidrome=new"}, f.opened)
 
-	_, err = f.manager.Relink(ctx, f.navidrome, func(secrets.Store, *Account) (Account, error) {
-		return Account{}, errRefused
-	})
+	_, err = f.manager.SignInAgain(ctx, f.navidrome, signin.Once(func(context.Context) (signin.Result, error) {
+		return signin.Result{}, errRefused
+	}))
 	require.ErrorIs(t, err, errRefused)
 
-	_, err = f.manager.Relink(ctx, "plex:9", fresh)
+	_, err = f.manager.SignInAgain(ctx, "plex:9", fresh())
 	require.ErrorIs(t, err, ErrNoAccount)
 
 	f.manager.creds = secrets.NewHolder(nil, nil, nil)
 
-	_, err = f.manager.Relink(ctx, f.navidrome, fresh)
+	_, err = f.manager.SignInAgain(ctx, f.navidrome, fresh())
 	require.ErrorIs(t, err, secrets.ErrNotOpen)
 }
