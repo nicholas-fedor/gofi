@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
 // Exit codes.
@@ -60,25 +59,16 @@ func run(args []string, stderr io.Writer) int {
 	return 0
 }
 
-// document writes the reference of gofi's command tree into out.
-//
-// The bootstrap flags take their defaults from the environment, so the variables are cleared
-// first, and the pages show the built-in defaults rather than the caller's environment. The
-// completion command is added the way cobra adds it when the binary runs.
+// document writes the reference of gofi's command tree into out. The completion command is added
+// the way cobra adds it when the binary runs. The pages show the bootstrap flags' built-in
+// defaults, since the environment reaches the flags only when a command runs.
 //
 // Parameters:
 //   - out: the output directory.
 //
 // Returns:
-//   - error: the failure to clear the environment or to write a page.
+//   - error: the failure to write a page.
 func document(out string) error {
-	for _, name := range []string{root.DataDirEnv, root.LogLevelEnv} {
-		err := os.Unsetenv(name)
-		if err != nil {
-			return fmt.Errorf("clear %s: %w", name, err)
-		}
-	}
-
 	// The reference documents the commands without running them, so no player is built.
 	tree := cmd.NewRootCmd(accounts.Connector{}, nil, nil)
 	tree.InitDefaultCompletionCmd()

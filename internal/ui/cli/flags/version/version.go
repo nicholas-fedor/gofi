@@ -5,12 +5,15 @@ package version
 
 import (
 	"github.com/spf13/pflag"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
 // Flags contains flags specific to the version command.
 type Flags struct {
-	// JSON outputs version information in JSON format.
-	JSON bool
+	// Flags holds --json, which outputs version information in JSON format.
+	output.Flags
+
 	// Verbose outputs multi-line detailed version information.
 	Verbose bool
 }
@@ -18,13 +21,7 @@ type Flags struct {
 // Bind attaches version-specific flags to the provided flag set.
 func (vf *Flags) Bind(flags *pflag.FlagSet) {
 	// --json: Output version information as JSON
-	flags.BoolVarP(
-		&vf.JSON,
-		"json",
-		"",
-		false,
-		"Output version information in JSON format",
-	)
+	vf.Flags.Bind(flags, "Output version information in JSON format")
 	// --verbose, -v: Output detailed version information.
 	flags.BoolVarP(
 		&vf.Verbose,

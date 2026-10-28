@@ -16,7 +16,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/nicholas-fedor/gofi/internal/audio"
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/build"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/open"
@@ -33,7 +34,8 @@ type playOptions struct {
 	Settings *settings.Settings
 	// Paths are the files to play, in order.
 	Paths []string
-	// SampleRate is the output rate. Zero means the audio.sample_rate setting.
+	// SampleRate is the output rate. Zero means the audio.sample_rate setting, where auto follows
+	// each track's rate.
 	SampleRate int
 }
 
@@ -50,8 +52,6 @@ type player struct {
 }
 
 const (
-	// streamBuffer is how far the sink reads ahead of the device.
-	streamBuffer = 150 * time.Millisecond
 	// seekStep is how far the arrow keys seek.
 	seekStep = 5 * time.Second
 	// volumeStep is how much the volume keys change the volume.
@@ -86,20 +86,16 @@ func playFiles(ctx context.Context, opts playOptions) error {
 		}
 	}
 
-	if rate <= 0 {
-		rate = output.DefaultSampleRate
-	}
-
-	engine := audio.NewEngine(rate)
-
-	sink, err := output.Open(ctx, output.Options{
-		AppName:      "gofi",
-		SampleRate:   rate,
-		DeviceBuffer: 0,
-		StreamBuffer: streamBuffer,
-	}, engine)
+	// The device opens as the player's does: at the rate given, or following each track's rate
+	// for auto where the sound server allows it, with ffmpeg for the formats only it reads.
+	engine, sink, err := audio.Open(ctx, audio.OpenOptions{AppName: build.Name, SampleRate: rate, Null: false})
 	if err != nil {
 		return fmt.Errorf("debug play: %w", err)
+	}
+
+	ff, err := ffmpeg.Find(ctx, engine.DecodeRate())
+	if err != nil {
+		ff = nil
 	}
 
 	registry := source.NewRegistry()
@@ -108,7 +104,7 @@ func playFiles(ctx context.Context, opts playOptions) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	ctrl := playback.New(sink, engine, open.New(registry, nil, nil), playback.Options{})
+	ctrl := playback.New(sink, engine, open.New(registry, ff, nil), playback.Options{})
 
 	var (
 		wg     sync.WaitGroup

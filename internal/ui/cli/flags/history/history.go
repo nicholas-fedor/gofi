@@ -5,6 +5,8 @@ package history
 
 import (
 	"github.com/spf13/pflag"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 )
 
 // Flags contains the flags of history.
@@ -15,8 +17,8 @@ type Flags struct {
 
 // ClearFlags contains the flags of history clear.
 type ClearFlags struct {
-	// Yes clears without asking.
-	Yes bool
+	// Flags holds --yes, which clears without asking.
+	confirm.Flags
 }
 
 // DefaultLimit is how many plays history lists without --limit.
@@ -37,5 +39,5 @@ func (f *Flags) Bind(flags *pflag.FlagSet) {
 //   - flags: the flag set of history clear.
 func (cf *ClearFlags) Bind(flags *pflag.FlagSet) {
 	// --yes, -y: Clear without asking.
-	flags.BoolVarP(&cf.Yes, "yes", "y", false, "Clear without asking")
+	cf.Flags.Bind(flags, "Clear")
 }

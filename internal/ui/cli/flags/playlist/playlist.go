@@ -5,6 +5,8 @@ package playlist
 
 import (
 	"github.com/spf13/pflag"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 )
 
 // AddFlags contains the flags of playlist add, of which one is given.
@@ -17,8 +19,8 @@ type AddFlags struct {
 
 // DeleteFlags contains the flags of playlist delete.
 type DeleteFlags struct {
-	// Yes deletes without asking.
-	Yes bool
+	// Flags holds --yes, which deletes without asking.
+	confirm.Flags
 }
 
 // PlayFlags contains the flags of playlist play.
@@ -52,7 +54,7 @@ func (af *AddFlags) Bind(flags *pflag.FlagSet) {
 //   - flags: the flag set of playlist delete.
 func (df *DeleteFlags) Bind(flags *pflag.FlagSet) {
 	// --yes, -y: Delete without asking.
-	flags.BoolVarP(&df.Yes, "yes", "y", false, "Delete without asking")
+	df.Flags.Bind(flags, "Delete")
 }
 
 // Bind attaches the playlist play flags to the provided flag set.

@@ -5,12 +5,15 @@ package status
 
 import (
 	"github.com/spf13/pflag"
+
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
 // Flags contains the flags of the status command.
 type Flags struct {
-	// JSON prints the state as JSON.
-	JSON bool
+	// Flags holds --json, which prints the state as JSON.
+	output.Flags
+
 	// Follow keeps printing the state as it changes.
 	Follow bool
 }
@@ -18,7 +21,7 @@ type Flags struct {
 // Bind attaches the status flags to the provided flag set.
 func (sf *Flags) Bind(flags *pflag.FlagSet) {
 	// --json: Print the state as JSON.
-	flags.BoolVarP(&sf.JSON, "json", "", false, "Print the state as JSON")
+	sf.Flags.Bind(flags, "Print the state as JSON")
 	// --follow, -f: Keep printing the state as it changes.
 	flags.BoolVarP(&sf.Follow, "follow", "f", false,
 		"Keep printing the state as it changes, waiting for gofi when it is not running")

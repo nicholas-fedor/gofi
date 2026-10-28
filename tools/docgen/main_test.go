@@ -101,11 +101,11 @@ func TestDocument(t *testing.T) {
 // TestReferenceIsCurrent fails when the CLI reference in the docs site is stale: the pages
 // gofi's command tree generates now must match the committed pages under
 // docs/content/cli-reference file for file, with no page missing and none left over. Run task
-// docs to bring the pages up to date. The bootstrap flags' environment variables are cleared, as
-// document clears them, so the test does not run in parallel.
+// docs to bring the pages up to date. The bootstrap flags' environment variables are set to
+// prove they never reach the pages, so the test does not run in parallel.
 func TestReferenceIsCurrent(t *testing.T) {
-	t.Setenv(root.DataDirEnv, "")
-	t.Setenv(root.LogLevelEnv, "")
+	t.Setenv(root.DataDirEnv, "/elsewhere/data")
+	t.Setenv(root.LogLevelEnv, "debug")
 
 	out := t.TempDir()
 	require.NoError(t, document(out))

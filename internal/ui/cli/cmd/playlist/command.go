@@ -12,7 +12,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 	playlistflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/playlist"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -153,10 +152,7 @@ func deleteCommand(rootFlags *root.Flags) *cobra.Command {
   gofi playlist delete Road Trip --yes`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			ask := confirm.Terminal(os.Stdin, cmd.ErrOrStderr(), ErrNeedsYes)
-			if deleteFlags.Yes {
-				ask = confirm.Yes
-			}
+			ask := deleteFlags.Func(os.Stdin, cmd.ErrOrStderr(), ErrNeedsYes)
 
 			return deletePlaylist(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "), ask)
 		},

@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 	historyflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/history"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -64,10 +63,7 @@ func clearCommand(rootFlags *root.Flags) *cobra.Command {
 		Example: "  gofi history clear\n  gofi history clear --yes",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			ask := confirm.Terminal(os.Stdin, cmd.ErrOrStderr(), ErrNeedsYes)
-			if flags.Yes {
-				ask = confirm.Yes
-			}
+			ask := flags.Func(os.Stdin, cmd.ErrOrStderr(), ErrNeedsYes)
 
 			return clearHistory(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, ask)
 		},

@@ -11,14 +11,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers the defaults taken from the environment, parsing explicit flags, and the log
-// level --debug resolves to beside --log-level and GOFI_LOG_LEVEL. It sets environment
-// variables, so it does not run in parallel.
+// TestBind covers the built-in defaults the help shows, the environment FromEnv takes for a flag
+// the command line did not give, parsing explicit flags, and the log level --debug resolves to
+// beside --log-level and GOFI_LOG_LEVEL.
 func TestBind(t *testing.T) {
+	t.Parallel()
+
 	// tests lists environment values and arguments with the data directory, the --log-level
 	// value and the resolved log level they give.
 	tests := []struct {
-		// env holds the environment variables to set.
+		// env holds the environment variables FromEnv reads.
 		env map[string]string
 		// name names the case.
 		name string
@@ -97,15 +99,18 @@ func TestBind(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			for key, value := range tt.env {
-				t.Setenv(key, value)
-			}
+			t.Parallel()
 
 			flags := pflag.NewFlagSet("test", pflag.ContinueOnError)
 
 			var rf Flags
 			rf.Bind(flags)
 			require.NoError(t, flags.Parse(tt.args))
+
+			assert.Empty(t, flags.Lookup("data-dir").DefValue, "help shows the built-in default")
+			assert.Equal(t, "info", flags.Lookup("log-level").DefValue, "help shows the built-in default")
+
+			rf.FromEnv(func(key string) string { return tt.env[key] })
 
 			assert.Equal(t, tt.wantDataDir, rf.DataDir)
 			assert.Equal(t, tt.wantLogLevel, rf.LogLevel)

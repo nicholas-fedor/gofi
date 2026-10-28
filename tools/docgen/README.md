@@ -6,7 +6,7 @@ docgen writes gofi's CLI reference as Hugo content, one page with frontmatter pe
 
 docgen builds the same cobra command tree the binary runs, with `cmd.NewRootCmd`, and reads its metadata. No command is executed, so the pages cannot drift from the shipped commands. It adds cobra's `completion` command the way the binary does when it runs.
 
-The bootstrap flags `--data-dir` and `--log-level` take their defaults from `GOFI_DATA_DIR` and `GOFI_LOG_LEVEL`. docgen clears both before it builds the tree, so the pages show the built-in defaults and not the environment of whoever ran it.
+The bootstrap flags `--data-dir` and `--log-level` take `GOFI_DATA_DIR` and `GOFI_LOG_LEVEL` only when a command runs, so the pages show the built-in defaults whatever the environment of whoever generates them.
 
 ## Layout
 

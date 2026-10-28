@@ -52,6 +52,7 @@ func NewRootCmd(connector accounts.Connector, play, serve Player) *cobra.Command
 	flags.Bind(rootCmd.PersistentFlags())
 
 	rootCmd.PersistentPreRun = func(cmd *cobra.Command, _ []string) {
+		flags.FromEnv(os.Getenv)
 		logging.QuietStd(flags.Level(), cmd.ErrOrStderr())
 	}
 
