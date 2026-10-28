@@ -145,7 +145,7 @@ func TestRadioListReads(t *testing.T) {
 
 	running := ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
 
-	_, err = stations.Add(t.Context(), running.Store, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3")
+	_, err = stations.NewLibrary(running.Store).AddStation(t.Context(), "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3", stations.Details{})
 	require.NoError(t, err)
 
 	out, err = gofi(t, data, "radio", "list")

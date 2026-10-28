@@ -62,7 +62,7 @@ func TestNoAddressStored(t *testing.T) {
 	favs, plays := favorites.NewLibrary(db), history.NewLog(db)
 
 	stream := "https://radio.example/live?token=" + stationToken
-	_, err = stations.Add(ctx, db, "Members Radio", stream)
+	_, err = stations.NewLibrary(db).AddStation(ctx, "Members Radio", stream, stations.Details{})
 	require.NoError(t, err)
 
 	station := playback.Item{Source: "radio", Ref: stream, Title: "Members Radio"}

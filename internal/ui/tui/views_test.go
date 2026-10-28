@@ -97,7 +97,7 @@ func radioModel(t *testing.T) (*Model, *mocks.MockControls, *store.Store) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	_, err = stations.Add(t.Context(), db, "FIP", "https://fip.example/stream.mp3")
+	_, err = stations.NewLibrary(db).AddStation(t.Context(), "FIP", "https://fip.example/stream.mp3", stations.Details{})
 	require.NoError(t, err)
 
 	themes, err := theme.Builtin()
@@ -106,7 +106,7 @@ func radioModel(t *testing.T) (*Model, *mocks.MockControls, *store.Store) {
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Sources: nil, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
-		Radio: RadioOptions{Stations: nil, Listing: stations.NewLibrary(db, nil), Directory: nil, Picks: nil},
+		Radio: RadioOptions{Stations: nil, Listing: stations.NewLibrary(db), Directory: nil, Picks: nil},
 	})
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
 
@@ -140,7 +140,7 @@ func TestRadioViewInModel(t *testing.T) {
 		assert.Nil(t, m.view.dialog, "a model without a station editor opens no dialog")
 	}
 
-	_, err := stations.Add(t.Context(), db, "KEXP 90.3", "https://kexp.example/stream")
+	_, err := stations.NewLibrary(db).AddStation(t.Context(), "KEXP 90.3", "https://kexp.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	pressAndLoad(t, m, ctrlKey('r'))

@@ -26,7 +26,7 @@ type Adder interface {
 type Editor interface {
 	// UpdateStation changes the name, the stream URL, the genre and the country of the station
 	// with name.
-	UpdateStation(ctx context.Context, name string, change stations.Change) error
+	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
 }
 
 // Remover removes the stations the remove dialog confirms. Its calls run outside the update

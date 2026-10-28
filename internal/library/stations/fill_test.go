@@ -44,10 +44,10 @@ func TestFillKeepsUserDetails(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := AddDetailed(ctx, db, "Groove Salad", grooveURL, Details{Genre: "Ambient / downtempo", Country: "us"})
+	_, err := NewLibrary(db).AddStation(ctx, "Groove Salad", grooveURL, Details{Genre: "Ambient / downtempo", Country: "us"})
 	require.NoError(t, err)
 
-	_, err = Add(ctx, db, "Groove Salad again", grooveURL)
+	_, err = NewLibrary(db).AddStation(ctx, "Groove Salad again", grooveURL, Details{})
 	require.NoError(t, err)
 
 	require.NoError(t, Fill(ctx, db, grooveURL, grooveReport))
@@ -82,7 +82,7 @@ func TestFillUnknownStaysUnknown(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "Paradise", "https://radio.example/flac")
+	_, err := NewLibrary(db).AddStation(ctx, "Paradise", "https://radio.example/flac", Details{})
 	require.NoError(t, err)
 
 	silent := media.Live{
@@ -115,7 +115,7 @@ func TestFillCuts(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "Long", grooveURL)
+	_, err := NewLibrary(db).AddStation(ctx, "Long", grooveURL, Details{})
 	require.NoError(t, err)
 
 	long := grooveReport
@@ -139,7 +139,7 @@ func TestRecorderRecord(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "Groove Salad", grooveURL)
+	_, err := NewLibrary(db).AddStation(ctx, "Groove Salad", grooveURL, Details{})
 	require.NoError(t, err)
 
 	var logged bytes.Buffer

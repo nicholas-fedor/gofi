@@ -76,7 +76,7 @@ func newKeepers(
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: log, Progress: events.ScanProgress,
 			Scanned: events.Scanned,
 		}),
-		stations:  stations.NewLibrary(sess.Store, favs),
+		stations:  stations.NewLibrary(sess.Store),
 		playlists: playlists.NewLibrary(sess.Store),
 		favorites: favs,
 		history:   history.NewLog(sess.Store),

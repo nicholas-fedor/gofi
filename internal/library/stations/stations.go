@@ -85,7 +85,8 @@ const (
 )
 
 var (
-	// ErrExists is returned by [Add] for a name already in use.
+	// ErrExists is returned by [Library.AddStation] and [Library.UpdateStation] for a name already
+	// in use.
 	ErrExists = errors.New("a station with that name already exists")
 	// ErrNoStation is returned for a name no station has.
 	ErrNoStation = errors.New("no station with that name")
@@ -104,29 +105,11 @@ var (
 	ErrBadDetails = errors.New("invalid station details")
 )
 
-// Add records a station without details, which its stream reports when it plays.
+// add records a station with the details known of it, as [Library.AddStation] does, without
+// telling of the change.
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - db: the database.
-//   - name: the station name.
-//   - rawURL: the stream URL.
-//
-// Returns:
-//   - Station: the recorded station.
-//   - error: [ErrBadName], [ErrBadURL], [ErrExists], or the write failure.
-func Add(ctx context.Context, db *store.Store, name, rawURL string) (Station, error) {
-	return AddDetailed(ctx, db, name, rawURL, Details{
-		Genre: "", Country: "", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
-	})
-}
-
-// AddDetailed records a station with the details known of it. The details left out stay unknown
-// until the station's stream reports them.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - db: the database.
 //   - name: the station name.
 //   - rawURL: the stream URL.
 //   - details: what is known of the station.
@@ -135,7 +118,7 @@ func Add(ctx context.Context, db *store.Store, name, rawURL string) (Station, er
 //   - Station: the recorded station.
 //   - error: [ErrBadName], [ErrBadURL], [ErrBadGenre], [ErrBadCountry], [ErrBadDetails],
 //     [ErrExists], or the write failure.
-func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, details Details) (Station, error) {
+func (l *Library) add(ctx context.Context, name, rawURL string, details Details) (Station, error) {
 	name = strings.TrimSpace(name)
 	if !validName(name) {
 		return Station{}, ErrBadName
@@ -157,7 +140,7 @@ func AddDetailed(ctx context.Context, db *store.Store, name, rawURL string, deta
 		UUID: details.UUID, ID: 0, Kbps: details.Kbps, Variable: details.Variable,
 	}
 
-	err = db.Write(ctx, func(tx *sql.Tx) error {
+	err = l.db.Write(ctx, func(tx *sql.Tx) error {
 		var exists int
 
 		scanErr := tx.QueryRowContext(ctx, `SELECT count(*) FROM radio_stations WHERE name = ?`, name).
@@ -243,19 +226,18 @@ func List(ctx context.Context, db *store.Store) ([]Station, error) {
 	return query(ctx, db, `ORDER BY name COLLATE NOCASE`)
 }
 
-// Remove deletes the station with name.
+// RemoveStation deletes the station with name, and tells of the change.
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - db: the database.
 //   - name: the station name.
 //
 // Returns:
 //   - error: [ErrNoStation], or the write failure.
-func Remove(ctx context.Context, db *store.Store, name string) error {
+func (l *Library) RemoveStation(ctx context.Context, name string) error {
 	var removed int64
 
-	err := db.Write(ctx, func(tx *sql.Tx) error {
+	err := l.db.Write(ctx, func(tx *sql.Tx) error {
 		var execErr error
 
 		removed, execErr = store.Affected(ctx, tx, `DELETE FROM radio_stations WHERE name = ?`, strings.TrimSpace(name))
@@ -272,6 +254,8 @@ func Remove(ctx context.Context, db *store.Store, name string) error {
 	if removed == 0 {
 		return fmt.Errorf("%w: %s", ErrNoStation, name)
 	}
+
+	l.changed()
 
 	return nil
 }

@@ -50,7 +50,7 @@ var (
 func (s sessionStations) AddStation(
 	ctx context.Context, name, rawURL string, details stations.Details,
 ) (string, error) {
-	station, err := stations.AddDetailed(ctx, s.sess.Store, name, rawURL, details)
+	station, err := stations.NewLibrary(s.sess.Store).AddStation(ctx, name, rawURL, details)
 	if err != nil {
 		return "", err //nolint:wrapcheck // stations errors already say what failed.
 	}
@@ -68,7 +68,8 @@ func (s sessionStations) AddStation(
 //   - stations.Tally: how many were added and how many left out.
 //   - error: a stations error such as [stations.ErrBadURL], or the write failure.
 func (s sessionStations) ImportStations(ctx context.Context, entries []stations.Entry) (stations.Tally, error) {
-	return stations.AddAll(ctx, s.sess.Store, entries) //nolint:wrapcheck // stations errors already say what failed.
+	//nolint:wrapcheck // stations errors already say what failed.
+	return stations.NewLibrary(s.sess.Store).ImportStations(ctx, entries)
 }
 
 // RemoveStation removes a station from the session's database.
@@ -80,7 +81,8 @@ func (s sessionStations) ImportStations(ctx context.Context, entries []stations.
 // Returns:
 //   - error: [stations.ErrNoStation], or the write failure.
 func (s sessionStations) RemoveStation(ctx context.Context, name string) error {
-	return stations.Remove(ctx, s.sess.Store, name) //nolint:wrapcheck // stations errors already say what failed.
+	//nolint:wrapcheck // stations errors already say what failed.
+	return stations.NewLibrary(s.sess.Store).RemoveStation(ctx, name)
 }
 
 // withKeeper runs fn with the stations of a data directory: the running gofi's while one runs,

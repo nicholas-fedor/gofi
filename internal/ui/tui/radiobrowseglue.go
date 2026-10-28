@@ -140,7 +140,7 @@ func (m *Model) favoriteFound() tea.Cmd {
 	entry, details := stations.Listed(&found)
 
 	return m.run(func(ctx context.Context) tea.Msg {
-		station, err := stations.Station{}, stations.ErrNoAdder
+		station, err := stations.Station{}, errNoStations
 		if kept != nil {
 			station, err = kept.Keep(ctx, &entry, details)
 		}

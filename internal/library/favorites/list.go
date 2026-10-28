@@ -23,9 +23,6 @@ import (
 // favoriteColumns lists the columns scanFavorite reads, in order.
 const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, year, duration_ms, added`
 
-// The library marks the favorites among the stations the stations library lists.
-var _ stations.Favorites = (*Library)(nil)
-
 // FavoriteStations reports which of the stations with ids are favorites, as [Library.Is] tells
 // it of their keys, so a listing of the stations can mark them and list them first.
 //

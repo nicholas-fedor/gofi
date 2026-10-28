@@ -23,7 +23,7 @@ func TestAddListedDetails(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	fip, err := AddDetailed(ctx, db, "FIP", "https://icecast.radiofrance.fr/fip-hifi.aac", Details{
+	fip, err := NewLibrary(db).AddStation(ctx, "FIP", "https://icecast.radiofrance.fr/fip-hifi.aac", Details{
 		Genre: "jazz / eclectic", Country: "fr", Codec: " aac ", Homepage: " https://www.radiofrance.fr/fip ",
 		UUID: strings.ToUpper(fipUUID), Kbps: 192, Variable: false,
 	})
@@ -54,10 +54,10 @@ func TestVariableWithoutCodec(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := AddDetailed(ctx, db, "plain", "https://radio.example/plain", Details{UUID: fipUUID})
+	_, err := NewLibrary(db).AddStation(ctx, "plain", "https://radio.example/plain", Details{UUID: fipUUID})
 	require.NoError(t, err)
 
-	_, err = AddDetailed(ctx, db, "hls", "https://radio.example/live.m3u8", Details{Variable: true})
+	_, err = NewLibrary(db).AddStation(ctx, "hls", "https://radio.example/live.m3u8", Details{Variable: true})
 	require.NoError(t, err)
 
 	lossless := grooveReport
@@ -93,7 +93,7 @@ func TestDetailRefusals(t *testing.T) {
 	}
 
 	for name, details := range tests {
-		_, err := AddDetailed(t.Context(), db, "a", "https://radio.example/a", details)
+		_, err := NewLibrary(db).AddStation(t.Context(), "a", "https://radio.example/a", details)
 		require.ErrorIs(t, err, ErrBadDetails, name)
 	}
 

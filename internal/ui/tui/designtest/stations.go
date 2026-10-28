@@ -192,19 +192,30 @@ func (f *Stations) RemoveStation(_ context.Context, name string) error {
 	return f.RemoveErr
 }
 
-// UpdateStation records the update and returns UpdateErr.
+// UpdateStation records the update and returns the station as it changed it, or UpdateErr.
 //
 // Parameters:
 //   - name: the station's name before the update.
 //   - change: the update.
 //
 // Returns:
+//   - stations.Station: the station, with its new name and stream address.
 //   - error: UpdateErr.
-func (f *Stations) UpdateStation(_ context.Context, name string, change stations.Change) error {
+func (f *Stations) UpdateStation(
+	_ context.Context, name string, change stations.Change,
+) (stations.Station, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	f.Updates = append(f.Updates, StationUpdate{Was: name, Change: change})
 
-	return f.UpdateErr
+	if f.UpdateErr != nil {
+		return stations.Station{}, f.UpdateErr
+	}
+
+	var station stations.Station
+
+	station.Name, station.URL = change.Name, change.URL
+
+	return station, nil
 }

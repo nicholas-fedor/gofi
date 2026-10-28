@@ -26,12 +26,12 @@ func TestUpdateKeepsTheStream(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	added, err := AddDetailed(ctx, db, "NTS 1", ntsURL, Details{
+	added, err := NewLibrary(db).AddStation(ctx, "NTS 1", ntsURL, Details{
 		Genre: "Eclectic", Country: "GB", Codec: "MP3", Homepage: "https://www.nts.live", UUID: ntsUUID, Kbps: 256,
 	})
 	require.NoError(t, err)
 
-	changed, err := Update(ctx, db, "NTS 1", Change{Name: " NTS Radio 1 ", URL: ntsURL, Genre: "", Country: "uk"})
+	changed, err := NewLibrary(db).UpdateStation(ctx, "NTS 1", Change{Name: " NTS Radio 1 ", URL: ntsURL, Genre: "", Country: "uk"})
 	require.NoError(t, err)
 
 	assert.Equal(t, added.ID, changed.ID)
@@ -60,13 +60,13 @@ func TestUpdateNewStream(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := AddDetailed(ctx, db, "NTS Radio 1", ntsURL, Details{
+	_, err := NewLibrary(db).AddStation(ctx, "NTS Radio 1", ntsURL, Details{
 		Genre: "Eclectic", Country: "GB", Codec: "MP3", Homepage: "https://www.nts.live", UUID: ntsUUID, Kbps: 256,
 	})
 	require.NoError(t, err)
 	require.NoError(t, Fill(ctx, db, ntsURL, grooveReport))
 
-	changed, err := Update(ctx, db, "NTS Radio 1", Change{
+	changed, err := NewLibrary(db).UpdateStation(ctx, "NTS Radio 1", Change{
 		Name: "NTS Radio 1", URL: ntsURL + "2", Genre: "Eclectic", Country: "GB",
 	})
 	require.NoError(t, err)
@@ -98,10 +98,10 @@ func TestUpdateRefusals(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "a", "http://radio.example/a")
+	_, err := NewLibrary(db).AddStation(ctx, "a", "http://radio.example/a", Details{})
 	require.NoError(t, err)
 
-	_, err = Add(ctx, db, "b", "http://radio.example/b")
+	_, err = NewLibrary(db).AddStation(ctx, "b", "http://radio.example/b", Details{})
 	require.NoError(t, err)
 
 	// tests lists a change of station a and the error it ends in.
@@ -119,11 +119,11 @@ func TestUpdateRefusals(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		_, err = Update(ctx, db, "a", tt.change)
+		_, err = NewLibrary(db).UpdateStation(ctx, "a", tt.change)
 		require.ErrorIs(t, err, tt.want, tt.name)
 	}
 
-	_, err = Update(ctx, db, "c", Change{Name: "c", URL: "http://radio.example/c"})
+	_, err = NewLibrary(db).UpdateStation(ctx, "c", Change{Name: "c", URL: "http://radio.example/c"})
 	require.ErrorIs(t, err, ErrNoStation)
 
 	kept, err := Find(ctx, db, "a")
@@ -132,6 +132,6 @@ func TestUpdateRefusals(t *testing.T) {
 
 	require.NoError(t, db.Close())
 
-	_, err = Update(ctx, db, "a", Change{Name: "a", URL: "http://radio.example/a"})
+	_, err = NewLibrary(db).UpdateStation(ctx, "a", Change{Name: "a", URL: "http://radio.example/a"})
 	require.Error(t, err)
 }

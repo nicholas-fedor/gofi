@@ -126,7 +126,7 @@ func TestAddToRows(t *testing.T) {
 
 	r := newListsRig(t)
 
-	_, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
+	_, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	r.m.view.tab = tabRadio

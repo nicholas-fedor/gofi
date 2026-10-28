@@ -51,23 +51,23 @@ func (_m *MockStationLister) EXPECT() *MockStationLister_Expecter {
 }
 
 // Stations provides a mock function for the type MockStationLister
-func (_mock *MockStationLister) Stations(ctx context.Context) ([]stations.Listing, error) {
+func (_mock *MockStationLister) Stations(ctx context.Context) ([]stations.Station, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Stations")
 	}
 
-	var r0 []stations.Listing
+	var r0 []stations.Station
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]stations.Listing, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]stations.Station, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) []stations.Listing); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []stations.Station); ok {
 		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]stations.Listing)
+			r0 = ret.Get(0).([]stations.Station)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
@@ -102,12 +102,12 @@ func (_c *MockStationLister_Stations_Call) Run(run func(ctx context.Context)) *M
 	return _c
 }
 
-func (_c *MockStationLister_Stations_Call) Return(listings []stations.Listing, err error) *MockStationLister_Stations_Call {
+func (_c *MockStationLister_Stations_Call) Return(listings []stations.Station, err error) *MockStationLister_Stations_Call {
 	_c.Call.Return(listings, err)
 	return _c
 }
 
-func (_c *MockStationLister_Stations_Call) RunAndReturn(run func(ctx context.Context) ([]stations.Listing, error)) *MockStationLister_Stations_Call {
+func (_c *MockStationLister_Stations_Call) RunAndReturn(run func(ctx context.Context) ([]stations.Station, error)) *MockStationLister_Stations_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -152,7 +152,7 @@ func newListsRig(t *testing.T) *listsRig {
 
 	ctrl := mocks.NewMockControls(t)
 	plays := history.NewLog(db)
-	kept := stations.NewLibrary(db, favs)
+	kept := stations.NewLibrary(db)
 	m := newModel(t.Context(), ctrl, &modelOptions{
 		Sources: []source.Connection{{
 			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: source.LocalKey,

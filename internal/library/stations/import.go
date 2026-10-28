@@ -6,8 +6,6 @@ package stations
 import (
 	"context"
 	"errors"
-
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Tally counts what adding the stations of a playlist did.
@@ -18,22 +16,30 @@ type Tally struct {
 	Skipped int
 }
 
-// AddAll adds the stations of a playlist in order, leaving out each whose name a station has
-// already. A failure stops the import, and the stations added before it stay.
+// ImportStations adds the stations of a playlist in order, leaving out each whose name a station
+// has already, and tells of the change when it added any. A failure stops the import, and the
+// stations added before it stay.
 //
 // Parameters:
 //   - ctx: bounds the writes.
-//   - db: the database.
 //   - entries: the stations, as [ReadPlaylist] returns them.
 //
 // Returns:
 //   - Tally: how many were added and how many left out.
 //   - error: a stations error such as [ErrBadURL], or the write failure.
-func AddAll(ctx context.Context, db *store.Store, entries []Entry) (Tally, error) {
+func (l *Library) ImportStations(ctx context.Context, entries []Entry) (Tally, error) {
 	var tally Tally
 
+	defer func() {
+		if tally.Added > 0 {
+			l.changed()
+		}
+	}()
+
 	for _, entry := range entries {
-		_, err := Add(ctx, db, entry.Name, entry.URL)
+		_, err := l.add(ctx, entry.Name, entry.URL, Details{
+			Genre: "", Country: "", Codec: "", Homepage: "", UUID: "", Kbps: 0, Variable: false,
+		})
 
 		switch {
 		case errors.Is(err, ErrExists):

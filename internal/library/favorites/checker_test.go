@@ -46,12 +46,12 @@ func TestStoreChecker(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, accounts.Remove(ctx, db, creds, &removed))
 
-	salad, err := stations.Add(ctx, db, "Groove Salad", "https://ice.somafm.com/groovesalad")
+	salad, err := stations.NewLibrary(db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
 
-	gone, err := stations.Add(ctx, db, "Drone Zone", "https://ice.somafm.com/dronezone")
+	gone, err := stations.NewLibrary(db).AddStation(ctx, "Drone Zone", "https://ice.somafm.com/dronezone", stations.Details{})
 	require.NoError(t, err)
-	require.NoError(t, stations.Remove(ctx, db, "Drone Zone"))
+	require.NoError(t, stations.NewLibrary(db).RemoveStation(ctx, "Drone Zone"))
 
 	favs := []Favorite{
 		{Kind: KindTrack, Source: "local", Ref: file},
@@ -65,7 +65,7 @@ func TestStoreChecker(t *testing.T) {
 	}
 
 	// A later station takes an ID of its own, so the removed station's favorite stays missing.
-	_, err = stations.Add(ctx, db, "Lush", "https://ice.somafm.com/lush")
+	_, err = stations.NewLibrary(db).AddStation(ctx, "Lush", "https://ice.somafm.com/lush", stations.Details{})
 	require.NoError(t, err)
 
 	found, err := NewChecker(db, os.Stat).Check(ctx, favs)

@@ -343,7 +343,7 @@ func TestRadioZones(t *testing.T) {
 // TestRadioRows covers the stored stations becoming the Radio view's rows, the favorites first
 // and then the others by name, with the details the user gave and the stream reported filled
 // in, the rest blank, and the decoder following the codec and whether ffmpeg is installed. A
-// closed store fails the listing, and no listing lists nothing.
+// closed store or a favorites query that fails fails the listing, and no listing lists nothing.
 func TestRadioRows(t *testing.T) {
 	t.Parallel()
 
@@ -352,20 +352,19 @@ func TestRadioRows(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	list := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db, nil)}})
+	list := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db)}})
 
 	none, err := list(t.Context())
 	require.NoError(t, err)
 	assert.Empty(t, none)
 
-	_, err = stations.AddDetailed(t.Context(), db, "KEXP 90.3", "https://kexp.example/stream",
-		stations.Details{Genre: "Indie / alternative", Country: "us"})
+	_, err = stations.NewLibrary(db).AddStation(t.Context(), "KEXP 90.3", "https://kexp.example/stream", stations.Details{Genre: "Indie / alternative", Country: "us"})
 	require.NoError(t, err)
 
-	_, err = stations.Add(t.Context(), db, "FIP", "https://fip.example/stream.mp3")
+	_, err = stations.NewLibrary(db).AddStation(t.Context(), "FIP", "https://fip.example/stream.mp3", stations.Details{})
 	require.NoError(t, err)
 
-	paradise, err := stations.Add(t.Context(), db, "Radio Paradise", "https://rp.example/flac")
+	paradise, err := stations.NewLibrary(db).AddStation(t.Context(), "Radio Paradise", "https://rp.example/flac", stations.Details{})
 	require.NoError(t, err)
 
 	require.NoError(t, stations.Fill(t.Context(), db, "https://kexp.example/stream", media.Live{
@@ -402,7 +401,7 @@ func TestRadioRows(t *testing.T) {
 	}, rows, "the user's genre stays over the stream's, and AAC needs ffmpeg without it")
 
 	withFFmpeg, err := radioRows(&modelOptions{
-		Radio: RadioOptions{Listing: stations.NewLibrary(db, nil)}, FFmpeg: &ffmpeg.Decoder{},
+		Radio: RadioOptions{Listing: stations.NewLibrary(db)}, FFmpeg: &ffmpeg.Decoder{},
 	})(t.Context())
 	require.NoError(t, err)
 	require.Len(t, withFFmpeg, len(rows))
@@ -413,12 +412,25 @@ func TestRadioRows(t *testing.T) {
 	_, err = favs.Add(t.Context(), &fav)
 	require.NoError(t, err)
 
-	marked, err := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db, favs)}})(t.Context())
+	marked, err := radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db)}, Favorites: favs})(
+		t.Context(),
+	)
 	require.NoError(t, err)
 	require.Len(t, marked, 3)
 	assert.Equal(t, "Radio Paradise", marked[0].Name, "the favorite station lists first")
 	assert.True(t, marked[0].Favorite)
 	assert.False(t, marked[1].Favorite)
+
+	gone, err := store.Open(t.Context(), filepath.Join(t.TempDir(), "gone.db"), store.Options{Migrations: nil})
+	require.NoError(t, err)
+
+	broken := favorites.NewLibrary(gone)
+	require.NoError(t, gone.Close())
+
+	_, err = radioRows(&modelOptions{Radio: RadioOptions{Listing: stations.NewLibrary(db)}, Favorites: broken})(
+		t.Context(),
+	)
+	require.Error(t, err, "a favorites query that fails fails the listing")
 
 	require.NoError(t, db.Close())
 

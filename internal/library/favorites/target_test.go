@@ -22,7 +22,7 @@ func TestResolve(t *testing.T) {
 	ctx := t.Context()
 	lib := testLibrary(t)
 
-	_, err := stations.Add(ctx, lib.db, "Groove Salad", "https://ice.somafm.com/groovesalad")
+	_, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
 
 	queue := playback.Saved{Items: []playback.Item{song("Angel"), song("Teardrop")}, Order: []int{0, 1}, Current: 1}

@@ -81,7 +81,7 @@ func TestRecordStation(t *testing.T) {
 	db := newStore(t)
 	plays := NewLog(db)
 
-	salad, err := stations.Add(ctx, db, "Groove Salad", "https://ice.somafm.com/groovesalad")
+	salad, err := stations.NewLibrary(db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
 
 	require.NoError(t, plays.Record(ctx, &Heard{

@@ -18,10 +18,10 @@ func TestAddAll(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3")
+	_, err := NewLibrary(db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3", Details{})
 	require.NoError(t, err)
 
-	tally, err := AddAll(ctx, db, []Entry{
+	tally, err := NewLibrary(db).ImportStations(ctx, []Entry{
 		{Name: "Groove Salad", URL: "https://ice.somafm.com/groovesalad-256-mp3"},
 		{Name: "Drone Zone", URL: "https://ice.somafm.com/dronezone-128-mp3"},
 		{Name: "FIP", URL: "https://icecast.radiofrance.fr/fip-midfi.mp3"},
@@ -29,7 +29,7 @@ func TestAddAll(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, Tally{Added: 2, Skipped: 1}, tally)
 
-	tally, err = AddAll(ctx, db, []Entry{
+	tally, err = NewLibrary(db).ImportStations(ctx, []Entry{
 		{Name: "Secret Agent", URL: "https://ice.somafm.com/secretagent-128-mp3"},
 		{Name: "Bad", URL: "ftp://example.com/stream"},
 		{Name: "Never", URL: "https://example.com/never"},

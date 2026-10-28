@@ -120,7 +120,7 @@ func queueRig(t *testing.T) (*listsRig, []playback.Item) {
 
 	r := newListsRig(t)
 
-	groove, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
+	groove, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	items := []playback.Item{
@@ -211,7 +211,7 @@ func TestQueueMarksLoad(t *testing.T) {
 
 	r := newListsRig(t)
 
-	groove, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
+	groove, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	angel := playback.ItemOf(localTrack("Angel"))

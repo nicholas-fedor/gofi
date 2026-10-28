@@ -26,7 +26,8 @@ func TestStations(t *testing.T) {
 	assert.Equal(t, "FIP", added.Name)
 
 	change := stations.Change{Name: "FIP", URL: "https://fip.example", Genre: "", Country: "FR"}
-	require.NoError(t, editor.UpdateStation(t.Context(), "FIP", change))
+	_, err = editor.UpdateStation(t.Context(), "FIP", change)
+	require.NoError(t, err)
 	require.NoError(t, editor.RemoveStation(t.Context(), "FIP"))
 
 	read, err := editor.ReadPlaylist(t.Context(), ImportPath)
@@ -42,7 +43,8 @@ func TestStations(t *testing.T) {
 
 	_, err = editor.AddStation(t.Context(), "x", "y", details)
 	require.ErrorIs(t, err, errTest)
-	require.ErrorIs(t, editor.UpdateStation(t.Context(), "x", change), errTest)
+	_, err = editor.UpdateStation(t.Context(), "x", change)
+	require.ErrorIs(t, err, errTest)
 	require.ErrorIs(t, editor.RemoveStation(t.Context(), "x"), errTest)
 
 	_, err = editor.ReadPlaylist(t.Context(), "x")

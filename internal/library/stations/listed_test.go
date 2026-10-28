@@ -62,7 +62,7 @@ func TestListedLeavesOut(t *testing.T) {
 
 	db := openStore(t)
 
-	added, err := AddDetailed(t.Context(), db, entry.Name, entry.URL, details)
+	added, err := NewLibrary(db).AddStation(t.Context(), entry.Name, entry.URL, details)
 	require.NoError(t, err, "a station the directory lists adds")
 	assert.Equal(t, fipUUID, added.UUID)
 }

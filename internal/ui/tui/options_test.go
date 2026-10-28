@@ -46,7 +46,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, sess.Close()) })
 
-	library := stations.NewLibrary(sess.Store, nil)
+	library := stations.NewLibrary(sess.Store)
 
 	registry := source.NewRegistry()
 	registry.Put(new(local.NewConnection(sess.Store)))

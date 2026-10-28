@@ -46,7 +46,9 @@ func (d *Dialog) submit() tea.Cmd {
 		change := stations.Change{Name: name, URL: rawURL, Genre: genre, Country: country}
 
 		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			return SavedMsg{Err: editor.UpdateStation(ctx, was, change), Owner: d, Gen: gen}
+			_, err := editor.UpdateStation(ctx, was, change)
+
+			return SavedMsg{Err: err, Owner: d, Gen: gen}
 		})
 	}
 

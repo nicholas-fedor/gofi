@@ -47,11 +47,11 @@ func TestStationLifecycle(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	groove, err := Add(ctx, db, " Groove Salad ", "https://ice.somafm.com/groovesalad-128-mp3")
+	groove, err := NewLibrary(db).AddStation(ctx, " Groove Salad ", "https://ice.somafm.com/groovesalad-128-mp3", Details{})
 	require.NoError(t, err)
 	assert.Equal(t, "Groove Salad", groove.Name, "names are trimmed")
 
-	_, err = Add(ctx, db, "drone zone", "https://ice.somafm.com/dronezone-128-mp3")
+	_, err = NewLibrary(db).AddStation(ctx, "drone zone", "https://ice.somafm.com/dronezone-128-mp3", Details{})
 	require.NoError(t, err)
 
 	found, err := Find(ctx, db, "Groove Salad")
@@ -63,11 +63,11 @@ func TestStationLifecycle(t *testing.T) {
 	require.Len(t, all, 2)
 	assert.Equal(t, "drone zone", all[0].Name, "listed by name, ignoring case")
 
-	require.NoError(t, Remove(ctx, db, "Groove Salad"))
+	require.NoError(t, NewLibrary(db).RemoveStation(ctx, "Groove Salad"))
 
 	_, err = Find(ctx, db, "Groove Salad")
 	require.ErrorIs(t, err, ErrNoStation)
-	require.ErrorIs(t, Remove(ctx, db, "Groove Salad"), ErrNoStation)
+	require.ErrorIs(t, NewLibrary(db).RemoveStation(ctx, "Groove Salad"), ErrNoStation)
 }
 
 // TestAddRefusals covers a duplicate name, empty and overlong names, bad URLs, and a closed
@@ -78,37 +78,37 @@ func TestAddRefusals(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "a", "http://radio.example/a")
+	_, err := NewLibrary(db).AddStation(ctx, "a", "http://radio.example/a", Details{})
 	require.NoError(t, err)
 
-	_, err = Add(ctx, db, "a", "http://radio.example/b")
+	_, err = NewLibrary(db).AddStation(ctx, "a", "http://radio.example/b", Details{})
 	require.ErrorIs(t, err, ErrExists)
 
 	for _, name := range []string{
 		"", "  ", strings.Repeat("x", maxName+1), strings.Repeat("é", maxName+1), "Radio\x1b]52;c;x\a",
 		"FM\u202egnp", "caf\xe9",
 	} {
-		_, err = Add(ctx, db, name, "http://radio.example/c")
+		_, err = NewLibrary(db).AddStation(ctx, name, "http://radio.example/c", Details{})
 		require.ErrorIs(t, err, ErrBadName)
 	}
 
 	// The limit counts characters, so a name of maxName two-byte characters fits.
-	_, err = Add(ctx, db, strings.Repeat("é", maxName), "http://radio.example/d")
+	_, err = NewLibrary(db).AddStation(ctx, strings.Repeat("é", maxName), "http://radio.example/d", Details{})
 	require.NoError(t, err)
 
 	for _, bad := range []string{"radio.example/a", "rtsp://radio.example/a", "http://"} {
-		_, err = Add(ctx, db, "b", bad)
+		_, err = NewLibrary(db).AddStation(ctx, "b", bad, Details{})
 		require.ErrorIs(t, err, ErrBadURL, bad)
 	}
 
 	require.NoError(t, db.Close())
 
-	_, err = Add(ctx, db, "c", "http://radio.example/c")
+	_, err = NewLibrary(db).AddStation(ctx, "c", "http://radio.example/c", Details{})
 	require.Error(t, err)
 
 	_, err = List(ctx, db)
 	require.Error(t, err)
-	require.Error(t, Remove(ctx, db, "a"))
+	require.Error(t, NewLibrary(db).RemoveStation(ctx, "a"))
 }
 
 // TestStationDetails covers the details the user gives being trimmed, the country code put in
@@ -120,8 +120,7 @@ func TestStationDetails(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	fip, err := AddDetailed(ctx, db, "FIP", "https://fip.example/stream.mp3",
-		Details{Genre: " Jazz / eclectic ", Country: " fr "})
+	fip, err := NewLibrary(db).AddStation(ctx, "FIP", "https://fip.example/stream.mp3", Details{Genre: " Jazz / eclectic ", Country: " fr "})
 	require.NoError(t, err)
 	assert.Equal(t, "Jazz / eclectic", fip.Genre)
 	assert.Equal(t, "FR", fip.Country)
@@ -130,7 +129,7 @@ func TestStationDetails(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, fip, found)
 
-	plain, err := Add(ctx, db, "dublab", "https://dublab.example/live")
+	plain, err := NewLibrary(db).AddStation(ctx, "dublab", "https://dublab.example/live", Details{})
 	require.NoError(t, err)
 
 	all, err := List(ctx, db)
@@ -149,11 +148,11 @@ func TestAddDetailRefusals(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := AddDetailed(ctx, db, "a", "http://radio.example/a", Details{Genre: strings.Repeat("x", maxName+1)})
+	_, err := NewLibrary(db).AddStation(ctx, "a", "http://radio.example/a", Details{Genre: strings.Repeat("x", maxName+1)})
 	require.ErrorIs(t, err, ErrBadGenre)
 
 	for _, country := range []string{"USA", "U", "1A", "Ü1", "u s"} {
-		_, err = AddDetailed(ctx, db, "a", "http://radio.example/a", Details{Country: country})
+		_, err = NewLibrary(db).AddStation(ctx, "a", "http://radio.example/a", Details{Country: country})
 		require.ErrorIs(t, err, ErrBadCountry, country)
 	}
 

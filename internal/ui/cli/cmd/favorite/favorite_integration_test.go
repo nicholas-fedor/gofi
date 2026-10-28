@@ -79,7 +79,7 @@ func TestFavoriteCommands(t *testing.T) {
 	require.NoError(t, resume.Save(t.Context(), sess.Store, &playback.Saved{
 		Items: []playback.Item{angel()}, Order: []int{0}, Current: 0, Volume: 1, Repeat: playback.RepeatOff,
 	}))
-	_, err = stations.Add(t.Context(), sess.Store, "Groove Salad", "https://ice.somafm.com/groovesalad")
+	_, err = stations.NewLibrary(sess.Store).AddStation(t.Context(), "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
 	require.NoError(t, sess.Close())
 
@@ -194,7 +194,7 @@ func TestFavoriteCommandsRunning(t *testing.T) {
 	ctrl := ipcmocks.NewMockController(t)
 	sess := ipctest.ServeFavorites(t, data, ipcmocks.NewMockKeeper(t), ctrl)
 
-	salad, err := stations.Add(t.Context(), sess.Store, "Groove Salad", "https://ice.somafm.com/groovesalad")
+	salad, err := stations.NewLibrary(sess.Store).AddStation(t.Context(), "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
 
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{

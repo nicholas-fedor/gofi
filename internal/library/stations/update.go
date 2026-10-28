@@ -9,8 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 // Change is what the user edits of a station: its name, its stream URL, and the genre and
@@ -27,7 +25,8 @@ type Change struct {
 	Country string
 }
 
-// Update changes the name, the stream URL, the genre and the country of the station with name.
+// UpdateStation changes the name, the stream URL, the genre and the country of the station with
+// name, and tells of the change.
 // A station whose stream URL changes forgets what its old stream reported and what
 // radio-browser.info listed of it: its codec, bitrate, whether that bitrate varies, its
 // description and its radio-browser ID, so its new stream fills them in as it plays and a play of
@@ -35,7 +34,6 @@ type Change struct {
 //
 // Parameters:
 //   - ctx: bounds the write.
-//   - db: the database.
 //   - name: the station's name as it is now.
 //   - change: the station's new name, stream URL, genre and country.
 //
@@ -43,7 +41,7 @@ type Change struct {
 //   - Station: the station as it is after the change.
 //   - error: [ErrBadName], [ErrBadURL], [ErrBadGenre], [ErrBadCountry], [ErrNoStation] for a name
 //     no station has, [ErrExists] for a new name another station has, or the write failure.
-func Update(ctx context.Context, db *store.Store, name string, change Change) (Station, error) {
+func (l *Library) UpdateStation(ctx context.Context, name string, change Change) (Station, error) {
 	change.Name = strings.TrimSpace(change.Name)
 	if !validName(change.Name) {
 		return Station{}, ErrBadName
@@ -65,14 +63,16 @@ func Update(ctx context.Context, db *store.Store, name string, change Change) (S
 
 	name = strings.TrimSpace(name)
 
-	err = db.Write(ctx, func(tx *sql.Tx) error {
+	err = l.db.Write(ctx, func(tx *sql.Tx) error {
 		return updateRow(ctx, tx, name, &change, &details)
 	})
 	if err != nil {
 		return Station{}, fmt.Errorf("update station: %w", err)
 	}
 
-	return Find(ctx, db, change.Name)
+	l.changed()
+
+	return Find(ctx, l.db, change.Name)
 }
 
 // updateRow writes a station's change within a transaction.

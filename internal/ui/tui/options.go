@@ -54,9 +54,8 @@ type ClickNoter interface {
 
 // StationLister lists the stations the Radio view shows. Its calls run outside the update loop.
 type StationLister interface {
-	// Stations returns every station with its favorite mark, the favorites first and then the
-	// others, each by name.
-	Stations(ctx context.Context) ([]stations.Listing, error)
+	// Stations returns every station by name.
+	Stations(ctx context.Context) ([]stations.Station, error)
 }
 
 // SettingsHooks are what the Settings view reaches beyond the settings themselves. Each is nil,

@@ -61,7 +61,7 @@ func TestSendClicksPicks(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "Plain", plainURL)
+	_, err := NewLibrary(db).AddStation(ctx, "Plain", plainURL, Details{})
 	require.NoError(t, err)
 
 	picks := NewPicks()

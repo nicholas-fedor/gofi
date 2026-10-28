@@ -144,7 +144,7 @@ func TestStationNewID(t *testing.T) {
 	lib := testLibrary(t)
 	lib.UseChecker(NewChecker(lib.db, os.Stat))
 
-	drone, err := stations.Add(ctx, lib.db, "Drone Zone", "https://ice.somafm.com/dronezone")
+	drone, err := stations.NewLibrary(lib.db).AddStation(ctx, "Drone Zone", "https://ice.somafm.com/dronezone", stations.Details{})
 	require.NoError(t, err)
 
 	old := FromStation(&drone)
@@ -152,9 +152,9 @@ func TestStationNewID(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, fresh)
 
-	require.NoError(t, stations.Remove(ctx, lib.db, "Drone Zone"))
+	require.NoError(t, stations.NewLibrary(lib.db).RemoveStation(ctx, "Drone Zone"))
 
-	lush, err := stations.Add(ctx, lib.db, "Lush", "https://ice.somafm.com/lush")
+	lush, err := stations.NewLibrary(lib.db).AddStation(ctx, "Lush", "https://ice.somafm.com/lush", stations.Details{})
 	require.NoError(t, err)
 	require.NotEqual(t, drone.ID, lush.ID, "a removed station's ID is never given again")
 

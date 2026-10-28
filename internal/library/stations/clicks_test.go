@@ -66,10 +66,10 @@ func TestSendClicks(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := AddDetailed(ctx, db, "FIP", fipURL, Details{UUID: fipUUID})
+	_, err := NewLibrary(db).AddStation(ctx, "FIP", fipURL, Details{UUID: fipUUID})
 	require.NoError(t, err)
 
-	_, err = Add(ctx, db, "Plain", plainURL)
+	_, err = NewLibrary(db).AddStation(ctx, "Plain", plainURL, Details{})
 	require.NoError(t, err)
 
 	// Every snapshot is queued before the clicks start, so the channel holds them all.
@@ -122,7 +122,7 @@ func TestSendClicksWhileClicking(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		db := openStore(t)
 
-		_, err := AddDetailed(t.Context(), db, "FIP", fipURL, Details{UUID: fipUUID})
+		_, err := NewLibrary(db).AddStation(t.Context(), "FIP", fipURL, Details{UUID: fipUUID})
 		require.NoError(t, err)
 
 		// states holds the latest snapshot only, as the controller's subscriptions do.
@@ -190,7 +190,7 @@ func TestSendClicksOff(t *testing.T) {
 			db := openStore(t)
 			ctx := t.Context()
 
-			_, err := AddDetailed(ctx, db, "FIP", fipURL, Details{UUID: fipUUID})
+			_, err := NewLibrary(db).AddStation(ctx, "FIP", fipURL, Details{UUID: fipUUID})
 			require.NoError(t, err)
 
 			picks := NewPicks()
@@ -269,10 +269,10 @@ func TestUUIDOf(t *testing.T) {
 	db := openStore(t)
 	ctx := t.Context()
 
-	_, err := Add(ctx, db, "FIP by URL", fipURL)
+	_, err := NewLibrary(db).AddStation(ctx, "FIP by URL", fipURL, Details{})
 	require.NoError(t, err)
 
-	_, err = AddDetailed(ctx, db, "FIP", fipURL, Details{UUID: fipUUID})
+	_, err = NewLibrary(db).AddStation(ctx, "FIP", fipURL, Details{UUID: fipUUID})
 	require.NoError(t, err)
 
 	id, err := UUIDOf(ctx, db, fipURL)

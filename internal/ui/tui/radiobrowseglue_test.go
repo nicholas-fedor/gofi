@@ -83,7 +83,7 @@ func newFavBrowseRig(t *testing.T) *favBrowseRig {
 		}},
 		Favorites: favs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 		Radio: RadioOptions{
-			Stations: stations.NewLibrary(db, nil), Listing: stations.NewLibrary(db, favs), Directory: dir, Picks: nil,
+			Stations: stations.NewLibrary(db), Listing: stations.NewLibrary(db), Directory: dir, Picks: nil,
 		},
 	})
 
@@ -194,10 +194,10 @@ func TestBrowseFavoriteKept(t *testing.T) {
 	r := newFavBrowseRig(t)
 	first, second := r.found[0], r.found[1]
 
-	_, err := stations.Add(t.Context(), r.db, "Paradise", first.StreamURL())
+	_, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Paradise", first.StreamURL(), stations.Details{})
 	require.NoError(t, err)
 
-	_, err = stations.Add(t.Context(), r.db, second.Name, "https://other.example/stream")
+	_, err = stations.NewLibrary(r.db).AddStation(t.Context(), second.Name, "https://other.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	r.key(t, "*")

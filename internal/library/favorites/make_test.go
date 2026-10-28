@@ -117,7 +117,7 @@ func TestCurrent(t *testing.T) {
 	ctx := t.Context()
 	lib := testLibrary(t)
 
-	added, err := stations.Add(ctx, lib.db, "Groove Salad", "https://ice.somafm.com/groovesalad")
+	added, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)
 
 	fav, err := lib.Current(ctx, new(song("Angel")), KindArtist)

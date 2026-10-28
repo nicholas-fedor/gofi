@@ -82,10 +82,10 @@ func TestToggleFavoritePlaying(t *testing.T) {
 
 	r := newListsRig(t)
 
-	_, err := stations.Add(t.Context(), r.db, "dublab", "https://dublab.example/stream")
+	_, err := stations.NewLibrary(r.db).AddStation(t.Context(), "dublab", "https://dublab.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	groove, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
+	groove, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	item := stations.Item(groove.Name, groove.URL, "MP3", 128)
@@ -142,7 +142,7 @@ func TestFavoriteOf(t *testing.T) {
 	r := newListsRig(t)
 	ctx := t.Context()
 
-	station, err := stations.Add(ctx, r.db, "NTS Radio 1", "https://nts.example/1")
+	station, err := stations.NewLibrary(r.db).AddStation(ctx, "NTS Radio 1", "https://nts.example/1", stations.Details{})
 	require.NoError(t, err)
 
 	track := library.PlayItem(&history.Play{Source: source.LocalKey, Ref: "/music/a.flac", Title: "A", Started: time.Now()})
@@ -150,19 +150,19 @@ func TestFavoriteOf(t *testing.T) {
 	row := rowOf(favorites.KindTrack)
 	row.play = &history.Play{Source: track.Source, Ref: track.Ref, Title: track.Title}
 
-	fav, err := favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
+	fav, err := favoriteOf(ctx, r.favs, stations.NewLibrary(r.db), &row)
 	require.NoError(t, err)
 	assert.Equal(t, favorites.Key{Source: source.LocalKey, Ref: "/music/a.flac", Kind: favorites.KindTrack}, fav.Key())
 
 	row = rowOf(favorites.KindStation)
 	row.play = &history.Play{Source: source.RadioKey, Ref: "1", Title: station.Name}
 
-	fav, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
+	fav, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db), &row)
 	require.NoError(t, err)
 	assert.Equal(t, favorites.StationKey(station.ID), fav.Key())
 
 	row.play.Ref = "99"
-	_, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db, nil), &row)
+	_, err = favoriteOf(ctx, r.favs, stations.NewLibrary(r.db), &row)
 	require.ErrorIs(t, err, stations.ErrGone)
 
 	listed := rowOf(favorites.KindStation)
@@ -190,7 +190,7 @@ func favoritesRig(t *testing.T) (*listsRig, stations.Station) {
 
 	r := newListsRig(t)
 
-	station, err := stations.Add(t.Context(), r.db, "Groove Salad", "https://groove.example/stream")
+	station, err := stations.NewLibrary(r.db).AddStation(t.Context(), "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	item := playback.ItemOf(localTrack("Angel"))
@@ -270,7 +270,7 @@ func TestRecentDetailKeys(t *testing.T) {
 
 	r := newListsRig(t)
 
-	station, err := stations.Add(t.Context(), r.db, "NTS Radio 1", "https://nts.example/1")
+	station, err := stations.NewLibrary(r.db).AddStation(t.Context(), "NTS Radio 1", "https://nts.example/1", stations.Details{})
 	require.NoError(t, err)
 
 	r.played(t, new(playback.ItemOf(localTrack("Angel"))), time.Hour)

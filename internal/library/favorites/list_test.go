@@ -83,10 +83,10 @@ func TestFavoriteStations(t *testing.T) {
 	ctx := t.Context()
 	lib := testLibrary(t)
 
-	groove, err := stations.Add(ctx, lib.db, "Groove Salad", "https://groove.example/stream")
+	groove, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	dublab, err := stations.Add(ctx, lib.db, "dublab", "https://dublab.example/stream")
+	dublab, err := stations.NewLibrary(lib.db).AddStation(ctx, "dublab", "https://dublab.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	fav := FromStation(&groove)
@@ -142,10 +142,10 @@ func TestStreams(t *testing.T) {
 	ctx := t.Context()
 	lib := testLibrary(t)
 
-	groove, err := stations.Add(ctx, lib.db, "Groove Salad", "https://groove.example/stream")
+	groove, err := stations.NewLibrary(lib.db).AddStation(ctx, "Groove Salad", "https://groove.example/stream", stations.Details{})
 	require.NoError(t, err)
 
-	_, err = stations.Add(ctx, lib.db, "dublab", "https://dublab.example/stream")
+	_, err = stations.NewLibrary(lib.db).AddStation(ctx, "dublab", "https://dublab.example/stream", stations.Details{})
 	require.NoError(t, err)
 
 	fav := FromStation(&groove)

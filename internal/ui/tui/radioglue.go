@@ -5,11 +5,14 @@ package tui
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
+	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -31,7 +34,7 @@ type StationEditor interface {
 	AddStation(ctx context.Context, name, rawURL string, details stations.Details) (stations.Station, error)
 	// UpdateStation changes the name, the stream URL, the genre and the country of the station
 	// with name.
-	UpdateStation(ctx context.Context, name string, change stations.Change) error
+	UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error)
 	// RemoveStation removes the station with name.
 	RemoveStation(ctx context.Context, name string) error
 	// ReadPlaylist reads the stations of the M3U or PLS playlist at path, which may start with ~.
@@ -89,12 +92,12 @@ func newRadioView(model *Model, list func(ctx context.Context) ([]radio.Station,
 }
 
 // radioRows returns how the Radio view lists the stations the options' listing holds: the
-// favorites first and then the others, each by name, each with what decodes its stream, which
-// follows its codec and whether ffmpeg is installed. A model built without a listing, as the
-// tests build it, lists no stations.
+// favorites first and then the others, each group by name, each with what decodes its stream,
+// which follows its codec and whether ffmpeg is installed. A model built without a listing, as
+// the tests build it, lists no stations, and one without favorites marks none.
 //
 // Parameters:
-//   - opts: the options, with the listing and the ffmpeg decoder.
+//   - opts: the options, with the listing, the favorites and the ffmpeg decoder.
 //
 // Returns:
 //   - func(context.Context) ([]radio.Station, error): lists the stations.
@@ -103,7 +106,7 @@ func radioRows(opts *modelOptions) func(ctx context.Context) ([]radio.Station, e
 		return func(context.Context) ([]radio.Station, error) { return nil, nil }
 	}
 
-	lister, ff := opts.Radio.Listing, opts.FFmpeg
+	lister, favs, ff := opts.Radio.Listing, opts.Favorites, opts.FFmpeg
 
 	return func(ctx context.Context) ([]radio.Station, error) {
 		listed, err := lister.Stations(ctx)
@@ -111,18 +114,62 @@ func radioRows(opts *modelOptions) func(ctx context.Context) ([]radio.Station, e
 			return nil, err //nolint:wrapcheck // stations errors already say what failed.
 		}
 
+		marked, err := favoriteStations(ctx, favs, listed)
+		if err != nil {
+			return nil, err
+		}
+
 		rows := make([]radio.Station, 0, len(listed))
 
 		for i := range listed {
-			row := radio.Listed(&listed[i].Station, ffmpeg.SupportFor(listed[i].Codec, ff))
+			row := radio.Listed(&listed[i], ffmpeg.SupportFor(listed[i].Codec, ff))
 
-			row.Favorite = listed[i].Favorite
+			row.Favorite = marked[listed[i].ID]
 
 			rows = append(rows, row)
 		}
 
+		slices.SortStableFunc(rows, func(a, b radio.Station) int {
+			switch {
+			case a.Favorite == b.Favorite:
+				return 0
+			case a.Favorite:
+				return -1
+			default:
+				return 1
+			}
+		})
+
 		return rows, nil
 	}
+}
+
+// favoriteStations tells which of the stations are favorites.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - favs: the favorites, or nil to mark none.
+//   - listed: the stations.
+//
+// Returns:
+//   - map[int64]bool: true for the ID of each favorite station.
+//   - error: the query failure.
+func favoriteStations(ctx context.Context, favs *favorites.Library, listed []stations.Station) (map[int64]bool, error) {
+	if favs == nil || len(listed) == 0 {
+		return map[int64]bool{}, nil
+	}
+
+	ids := make([]int64, 0, len(listed))
+	for i := range listed {
+		ids = append(ids, listed[i].ID)
+	}
+
+	marked, err := favs.FavoriteStations(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("find favorite stations: %w", err)
+	}
+
+	return marked, nil
 }
 
 // playToast pushes the toast of a snapshot's playback error. The failure of stations alone
