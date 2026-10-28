@@ -97,14 +97,14 @@ The servers you added before the switch need signing in again. See [Security and
 
 ### A music folder shows no tracks
 
-- Check the folders gofi scans: `gofi config get library.paths`.
+- Check the folders gofi scans: `gofi config get local.paths`.
 - Run `gofi library scan`, which prints how many tracks it found and the folders it could not find.
 - Files in formats that need ffmpeg are skipped while ffmpeg is missing, and hidden files and folders are always skipped.
 - A network share that is not mounted keeps its tracks, and the Local card reads `folder missing · tracks kept`. See [Shares that are not mounted](/sources/local/#shares-that-are-not-mounted).
 
 ### Changes to the music folders do not show
 
-On a network share or a FUSE mount, gofi checks for changes every `library.poll_minutes`, 15 minutes by default, rather than seeing them at once. The same goes for every folder once the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. Raise the limit, lower `library.poll_minutes`, or run `gofi library scan`.
+On a network share or a FUSE mount, gofi checks for changes every `local.poll_minutes`, 15 minutes by default, rather than seeing them at once. The same goes for every folder once the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. Raise the limit, lower `local.poll_minutes`, or run `gofi library scan`.
 
 ### No cover art
 

@@ -88,8 +88,8 @@ func TestScanErrors(t *testing.T) {
 	})
 }
 
-// TestScanMusicFallback covers the OS music folder scanned when library.paths is empty, and
-// library.paths winning over it once set. It creates and removes the shared music folder, so it
+// TestScanMusicFallback covers the OS music folder scanned when local.paths is empty, and
+// local.paths winning over it once set. It creates and removes the shared music folder, so it
 // does not run in parallel.
 func TestScanMusicFallback(t *testing.T) {
 	music := dirs.Music()
@@ -109,7 +109,7 @@ func TestScanMusicFallback(t *testing.T) {
 
 	out.Reset()
 	require.NoError(t, scanSession(t, &out, sess))
-	assert.Contains(t, out.String(), "not found, tracks kept: "+gone, "library.paths wins over the OS folder")
+	assert.Contains(t, out.String(), "not found, tracks kept: "+gone, "local.paths wins over the OS folder")
 }
 
 // TestScanNoMusicDir covers an OS that reports no music folder at all. It changes the xdg

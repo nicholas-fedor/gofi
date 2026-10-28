@@ -17,7 +17,7 @@ gofi library [command]
 
 | Command | Description |
 | --- | --- |
-| [gofi library scan](/cli-reference/library/scan/) | Index the folders in library.paths, or the OS music folder |
+| [gofi library scan](/cli-reference/library/scan/) | Index the folders in local.paths, or the OS music folder |
 | [gofi library search](/cli-reference/library/search/) | Search the library by title, artist, album and genre |
 
 ## Global flags

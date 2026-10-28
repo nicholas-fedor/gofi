@@ -76,10 +76,10 @@ func scanSession(t *testing.T, out io.Writer, sess *session.Session) error {
 	return scanWith(t.Context(), out, sessionScanner{sess: sess}, newProgressPrinter(io.Discard, start), start)
 }
 
-// setPaths stores paths as library.paths.
+// setPaths stores paths as local.paths.
 func setPaths(t *testing.T, sess *session.Session, paths ...string) {
 	t.Helper()
 
-	_, err := sess.Settings.Set(t.Context(), "library.paths", paths)
+	_, err := sess.Settings.Set(t.Context(), "local.paths", paths)
 	require.NoError(t, err)
 }

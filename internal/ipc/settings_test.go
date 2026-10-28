@@ -87,13 +87,13 @@ func TestClientSettings(t *testing.T) {
 	assert.Equal(t, Setting{Key: "audio.replaygain", Value: "track", Default: false}, value)
 
 	keys, err := client.ImportSettings(ctx, map[string][]string{
-		"ui.theme": {"nord"}, "library.paths": {"/music/a", "/music/b"},
+		"ui.theme": {"nord"}, "local.paths": {"/music/a", "/music/b"},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"library.paths", "ui.theme"}, keys)
+	assert.Equal(t, []string{"local.paths", "ui.theme"}, keys)
 	assert.True(t, heard(changes))
 
-	paths, err := cfg.Paths(ctx, "library.paths")
+	paths, err := cfg.Paths(ctx, "local.paths")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"/music/a", "/music/b"}, paths)
 

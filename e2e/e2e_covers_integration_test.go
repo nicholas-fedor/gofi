@@ -98,7 +98,7 @@ func TestPlayFailureToast(t *testing.T) {
 	t.Parallel()
 
 	tui := startFull(t, "", func(ctx context.Context, sb *e2e.Sandbox) error {
-		_, err := sb.Run(ctx, "", "config", "set", "library.watch", "false")
+		_, err := sb.Run(ctx, "", "config", "set", "local.watch", "false")
 
 		return err
 	})

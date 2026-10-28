@@ -13,6 +13,14 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
+// renamedKeys maps the library prefix's names of the settings of the local files, which an
+// import still reads, to their local keys.
+var renamedKeys = map[string]string{
+	"library.paths":        LocalPathsKey,
+	"library.watch":        LocalWatchKey,
+	"library.poll_minutes": LocalPollKey,
+}
+
 // Export writes every setting as TOML, as [WriteTOML] lays it out.
 func (s *Settings) Export(ctx context.Context, writer io.Writer) error {
 	values, err := s.List(ctx)
@@ -43,8 +51,10 @@ func (s *Settings) Import(ctx context.Context, r io.Reader) ([]string, error) {
 }
 
 // ReadTOML reads TOML written by [Settings.Export] into the arguments of each setting it holds,
-// in the form [Settings.Set] takes them. It checks the shape of each value but not the value
-// itself, which [Settings.SetAll] validates against its setting.
+// in the form [Settings.Set] takes them. A setting of the local files under the library prefix,
+// such as library.paths, reads as its local key, unless the file holds that key too. It checks
+// the shape of each value but not the value itself, which [Settings.SetAll] validates against its
+// setting.
 //
 // Parameters:
 //   - r: the TOML document.
@@ -62,6 +72,19 @@ func ReadTOML(r io.Reader) (map[string][]string, error) {
 
 	flat := make(map[string]any)
 	flatten("", doc, flat)
+
+	for old, key := range renamedKeys {
+		value, ok := flat[old]
+		if !ok {
+			continue
+		}
+
+		delete(flat, old)
+
+		if _, set := flat[key]; !set {
+			flat[key] = value
+		}
+	}
 
 	values := make(map[string][]string, len(flat))
 

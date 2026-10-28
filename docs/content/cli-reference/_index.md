@@ -43,7 +43,7 @@ gofi [command]
 | [gofi history](/cli-reference/history/) | List what you played recently, newest first |
 | [gofi history clear](/cli-reference/history/clear/) | Delete every play from the history |
 | [gofi library](/cli-reference/library/) | Scan and search local music |
-| [gofi library scan](/cli-reference/library/scan/) | Index the folders in library.paths, or the OS music folder |
+| [gofi library scan](/cli-reference/library/scan/) | Index the folders in local.paths, or the OS music folder |
 | [gofi library search](/cli-reference/library/search/) | Search the library by title, artist, album and genre |
 | [gofi next](/cli-reference/next/) | Skip to the next track |
 | [gofi pause](/cli-reference/pause/) | Pause playback |

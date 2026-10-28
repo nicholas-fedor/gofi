@@ -41,7 +41,7 @@ type tree struct {
 //
 // Parameters:
 //   - ctx: stops the scan.
-//   - root: the music folder, as the library.paths setting holds it.
+//   - root: the music folder, as the local.paths setting holds it.
 //   - paths: the absolute paths of the folders and files to scan.
 //
 // Returns:

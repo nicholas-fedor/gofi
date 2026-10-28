@@ -142,7 +142,7 @@ func TestSettingsMusicFolders(t *testing.T) {
 	tui.WaitForFunc(t, "the new folder", func(screen []string) bool {
 		return !e2e.Contains(screen, "╭─ Add folder ─") && e2e.Contains(screen, "   "+shown+" ")
 	}, screenTimeout)
-	settingIs(t, sb, "library.paths", sb.Music+"\n"+more)
+	settingIs(t, sb, "local.paths", sb.Music+"\n"+more)
 
 	tui.Press("down", "down", "enter")
 	tui.WaitForFunc(t, "the remove dialog",
@@ -161,7 +161,7 @@ func TestSettingsMusicFolders(t *testing.T) {
 	tui.WaitForFunc(t, "the folder removed", func(screen []string) bool {
 		return !e2e.Contains(screen, "╭─ Remove ") && !e2e.Contains(screen, "   "+shown+" ")
 	}, screenTimeout)
-	settingIs(t, sb, "library.paths", sb.Music)
+	settingIs(t, sb, "local.paths", sb.Music)
 }
 
 // TestSettingsLinkListenBrainz covers linking ListenBrainz from the Scrobbling section through

@@ -27,7 +27,7 @@ func TestDefaultValues(t *testing.T) {
 	assert.True(t, values[settings.SampleRateKey].Default)
 	assert.Equal(t, []string{"off", "track", "album", "auto"}, values[settings.ReplayGainKey].Def.Choices)
 	assert.True(t, values.on(settings.ReplayGainClipKey))
-	assert.InDelta(t, 15.0, values.number(settings.LibraryPollKey), 0)
+	assert.InDelta(t, 15.0, values.number(settings.LocalPollKey), 0)
 	assert.Empty(t, values.folders())
 
 	lo, hi := values.bounds(settings.ReplayGainPreampKey)
@@ -49,9 +49,9 @@ func TestSettingValuesOdd(t *testing.T) {
 	broken.Text = "loud"
 	values[settings.ReplayGainPreampKey] = broken
 
-	folders := values[settings.LibraryPathsKey]
+	folders := values[settings.LocalPathsKey]
 	folders.Text = "{"
-	values[settings.LibraryPathsKey] = folders
+	values[settings.LocalPathsKey] = folders
 
 	assert.Zero(t, values.number(settings.ReplayGainPreampKey))
 	assert.Nil(t, values.folders())
@@ -99,18 +99,18 @@ func TestSettingsWrite(t *testing.T) {
 	rig := newSectionRig(t, "settings-library-120x36")
 	music := filepath.Join(xdg.Home, "Music")
 
-	cmd := rig.state.Write(settings.LibraryPathsKey, music)
+	cmd := rig.state.Write(settings.LocalPathsKey, music)
 	assert.Equal(t, []string{music}, rig.state.values.folders(), "the change shows at once")
 	require.NotNil(t, cmd)
 
 	msg, ok := cmd().(WrittenMsg)
 	require.True(t, ok)
 	require.NoError(t, msg.Err)
-	assert.Equal(t, []string{settings.LibraryPathsKey + "=" + music}, rig.store.Writes())
+	assert.Equal(t, []string{settings.LocalPathsKey + "=" + music}, rig.store.Writes())
 	assert.Nil(t, rig.state.landWritten(&msg))
-	assert.False(t, rig.state.values[settings.LibraryPathsKey].Default)
+	assert.False(t, rig.state.values[settings.LocalPathsKey].Default)
 
-	rig.state.landWritten(&WrittenMsg{Err: nil, key: settings.LibraryPathsKey, value: settings.Value{}})
+	rig.state.landWritten(&WrittenMsg{Err: nil, key: settings.LocalPathsKey, value: settings.Value{}})
 	assert.Equal(t, []string{music}, rig.state.values.folders(), "a store that names no value changes nothing")
 
 	rig.store.Err = errFake

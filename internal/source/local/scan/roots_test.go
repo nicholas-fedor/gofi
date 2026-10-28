@@ -27,7 +27,7 @@ func TestRoots(t *testing.T) {
 		name string
 		// music is the OS music folder.
 		music string
-		// folders is the library.paths setting.
+		// folders is the local.paths setting.
 		folders []string
 		// want is the folders scanned.
 		want []string

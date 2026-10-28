@@ -42,7 +42,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 func scanCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "scan",
-		Short: "Index the folders in library.paths, or the OS music folder",
+		Short: "Index the folders in local.paths, or the OS music folder",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return scanLibrary(cmd.Context(), cmd.OutOrStdout(), cmd.ErrOrStderr(), rootFlags.DataDir)

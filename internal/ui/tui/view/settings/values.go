@@ -125,12 +125,12 @@ func (v settingValues) bounds(key string) (lo, hi float64) {
 	return 0, 0
 }
 
-// folders returns the music folders, the value of library.paths.
+// folders returns the music folders, the value of local.paths.
 //
 // Returns:
 //   - []string: the folders, or nil when the setting holds none.
 func (v settingValues) folders() []string {
-	value := v[settings.LibraryPathsKey]
+	value := v[settings.LocalPathsKey]
 
 	decoded, err := value.Def.Decode(value.Text)
 	if err != nil {

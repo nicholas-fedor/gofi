@@ -131,7 +131,7 @@ func New(opts *Options) *Watcher {
 // Run rescans the music folders once, then keeps the index current until ctx ends: it watches
 // each folder and rescans the paths that changed once their changes settle, checks the folders
 // it cannot watch on a timer, and follows the library settings through changes. A change of the
-// music folders rescans them whole. With library.watch off, the folders are rescanned only at
+// music folders rescans them whole. With local.watch off, the folders are rescanned only at
 // startup and when they change. Run returns once every rescan it started has ended, and
 // recovers from a panic, which it logs.
 //

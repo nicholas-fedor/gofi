@@ -148,7 +148,7 @@ func SeedLibrary(ctx context.Context, sb *Sandbox, albums []Album) error {
 // Returns:
 //   - error: the command failure.
 func indexLibrary(ctx context.Context, sb *Sandbox) error {
-	_, err := sb.Run(ctx, "", "config", "set", "library.paths", sb.Music)
+	_, err := sb.Run(ctx, "", "config", "set", "local.paths", sb.Music)
 	if err != nil {
 		return err
 	}

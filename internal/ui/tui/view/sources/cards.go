@@ -248,7 +248,7 @@ func (s *State) localBadge() Badge {
 // the status while it runs. The folders read watching for changes while gofi watches every one,
 // and checking every 15 min, or the minutes the settings hold, while it checks any on a timer.
 // A missing folder, such as a share that is not mounted, reads folder missing and tracks kept in
-// place of either. With library.watch off, they read none of it. Its one button, Edit, opens the
+// place of either. With local.watch off, they read none of it. Its one button, Edit, opens the
 // Settings view's Library section.
 //
 // Parameters:

@@ -60,7 +60,7 @@ func TestParseFloat(t *testing.T) {
 func TestParseInt(t *testing.T) {
 	t.Parallel()
 
-	def, err := Builtin().Lookup("library.poll_minutes")
+	def, err := Builtin().Lookup("local.poll_minutes")
 	require.NoError(t, err)
 
 	// tests lists each argument with the canonical text Parse returns, or ok false when Parse
@@ -94,7 +94,7 @@ func TestParseInt(t *testing.T) {
 	}
 
 	_, err = def.Parse([]string{"0"})
-	require.EqualError(t, err, "invalid value: library.poll_minutes must be from 1 to 1440")
+	require.EqualError(t, err, "invalid value: local.poll_minutes must be from 1 to 1440")
 }
 
 // TestFormatFloat covers the canonical text of numbers: the shortest decimal, and zero without

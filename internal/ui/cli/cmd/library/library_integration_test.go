@@ -59,7 +59,7 @@ func mustRun(t *testing.T, dataDir string, args ...string) string {
 	return out.String()
 }
 
-// scannedLibrary returns a data directory whose library.paths holds a copy of the fixture, after
+// scannedLibrary returns a data directory whose local.paths holds a copy of the fixture, after
 // one scan.
 func scannedLibrary(t *testing.T) string {
 	t.Helper()
@@ -68,7 +68,7 @@ func scannedLibrary(t *testing.T) string {
 	require.NoError(t, os.CopyFS(music, os.DirFS(fixtureDir)))
 
 	data := t.TempDir()
-	mustRun(t, data, "config", "set", "library.paths", music)
+	mustRun(t, data, "config", "set", "local.paths", music)
 
 	out := mustRun(t, data, "library", "scan")
 	assert.Regexp(t, `^4 tracks in \S+: 4 added, 0 updated, 0 removed, 1 failed\n`, out)

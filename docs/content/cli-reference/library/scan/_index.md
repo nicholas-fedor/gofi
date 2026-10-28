@@ -1,11 +1,11 @@
 ---
 title: "gofi library scan"
 linkTitle: "scan"
-description: "Index the folders in library.paths, or the OS music folder"
+description: "Index the folders in local.paths, or the OS music folder"
 type: docs
 ---
 
-Index the folders in library.paths, or the OS music folder
+Index the folders in local.paths, or the OS music folder
 
 ## Usage
 

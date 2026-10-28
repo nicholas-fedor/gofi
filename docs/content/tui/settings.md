@@ -60,13 +60,13 @@ Below it, each music folder has a row, which shows how gofi keeps it current whi
 
 | Row               | Setting                | Takes                          |
 |-------------------|------------------------|--------------------------------|
-| Watch for changes | `library.watch`        | **On** or **Off**              |
-| Check every       | `library.poll_minutes` | Steps of 1 min, from 1 to 1440 |
+| Watch for changes | `local.watch`          | **On** or **Off**              |
+| Check every       | `local.poll_minutes`   | Steps of 1 min, from 1 to 1440 |
 | Include in search | `search.local`         | **On** or **Off**              |
 
 ### Adding and removing folders
 
-**Add folder** has one field, **Folder**. Type or paste a path, which can start with `~`, and press **Add** or `enter`. gofi adds it to `library.paths` once it finds a folder there, and the running gofi scans it. An empty field reads `Enter the folder`, and a path that names no folder reads `Folder not found`.
+**Add folder** has one field, **Folder**. Type or paste a path, which can start with `~`, and press **Add** or `enter`. gofi adds it to `local.paths` once it finds a folder there, and the running gofi scans it. An empty field reads `Enter the folder`, and a path that names no folder reads `Folder not found`.
 
 **Remove** asks first, with **Remove** and the folder's path as the title, then `gofi stops scanning this folder.` and what happens to its tracks:
 

@@ -14,11 +14,11 @@ import (
 
 // plan is what the library settings ask of the watcher.
 type plan struct {
-	// roots are the music folders, the library.paths setting.
+	// roots are the music folders, the local.paths setting.
 	roots []string
 	// poll is the time between checks of a folder gofi cannot watch.
 	poll time.Duration
-	// watch reports whether the folders are watched, the library.watch setting.
+	// watch reports whether the folders are watched, the local.watch setting.
 	watch bool
 }
 
@@ -33,19 +33,19 @@ type plan struct {
 //     cannot watch, at least once a minute.
 //   - error: the first failed read.
 func readPlan(ctx context.Context, cfg Settings) (plan, error) {
-	roots, err := cfg.Paths(ctx, settings.LibraryPathsKey)
+	roots, err := cfg.Paths(ctx, settings.LocalPathsKey)
 	if err != nil {
-		return plan{}, fmt.Errorf("read %s: %w", settings.LibraryPathsKey, err)
+		return plan{}, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
 	}
 
-	watch, err := cfg.Bool(ctx, settings.LibraryWatchKey)
+	watch, err := cfg.Bool(ctx, settings.LocalWatchKey)
 	if err != nil {
-		return plan{}, fmt.Errorf("read %s: %w", settings.LibraryWatchKey, err)
+		return plan{}, fmt.Errorf("read %s: %w", settings.LocalWatchKey, err)
 	}
 
-	minutes, err := cfg.Int(ctx, settings.LibraryPollKey)
+	minutes, err := cfg.Int(ctx, settings.LocalPollKey)
 	if err != nil {
-		return plan{}, fmt.Errorf("read %s: %w", settings.LibraryPollKey, err)
+		return plan{}, fmt.Errorf("read %s: %w", settings.LocalPollKey, err)
 	}
 
 	return plan{roots: slices.Clone(roots), poll: time.Duration(max(minutes, 1)) * time.Minute, watch: watch}, nil

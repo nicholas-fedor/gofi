@@ -182,29 +182,29 @@ func TestBuiltinLibraryWatch(t *testing.T) {
 	_, st := newSettings(t)
 	s := New(st, Builtin())
 
-	watch, err := Builtin().Lookup("library.watch")
+	watch, err := Builtin().Lookup("local.watch")
 	require.NoError(t, err)
 	assert.Equal(t, KindBool, watch.Kind)
 	assert.False(t, watch.Restart)
 
-	poll, err := Builtin().Lookup("library.poll_minutes")
+	poll, err := Builtin().Lookup("local.poll_minutes")
 	require.NoError(t, err)
 	assert.Equal(t, KindInt, poll.Kind)
 	assert.Equal(t, &Bounds{Min: 1, Max: 1440}, poll.Bounds)
 	assert.False(t, poll.Restart)
 
-	on, err := s.Bool(ctx, "library.watch")
+	on, err := s.Bool(ctx, "local.watch")
 	require.NoError(t, err)
 	assert.True(t, on, "the watch starts on")
 
-	minutes, err := s.Int(ctx, "library.poll_minutes")
+	minutes, err := s.Int(ctx, "local.poll_minutes")
 	require.NoError(t, err)
 	assert.Equal(t, 15, minutes)
 
-	_, err = s.Set(ctx, "library.poll_minutes", []string{"5"})
+	_, err = s.Set(ctx, "local.poll_minutes", []string{"5"})
 	require.NoError(t, err)
 
-	minutes, err = s.Int(ctx, "library.poll_minutes")
+	minutes, err = s.Int(ctx, "local.poll_minutes")
 	require.NoError(t, err)
 	assert.Equal(t, 5, minutes)
 }

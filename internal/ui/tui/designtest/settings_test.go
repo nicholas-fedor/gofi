@@ -71,7 +71,7 @@ func TestSettingsBoardData(t *testing.T) {
 
 	assert.Equal(t, "album", byKey["audio.replaygain"].Text)
 	assert.Equal(t, "-6", byKey["audio.replaygain_fallback"].Text)
-	assert.Contains(t, byKey["library.paths"].Text, BoardNASFolder)
+	assert.Contains(t, byKey["local.paths"].Text, BoardNASFolder)
 	assert.True(t, byKey["ui.mouse"].Default)
 
 	assert.Equal(t, scrobble.ListenBrainz, BoardLinks()[0].Service)

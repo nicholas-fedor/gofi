@@ -61,7 +61,7 @@ func TestReadPlan(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, plan{roots: []string{"/a"}, poll: time.Minute, watch: true}, got, "at least a minute")
 
-	for _, key := range []string{settings.LibraryPathsKey, settings.LibraryWatchKey, settings.LibraryPollKey} {
+	for _, key := range []string{settings.LocalPathsKey, settings.LocalWatchKey, settings.LocalPollKey} {
 		_, err = readPlan(t.Context(), failingSettings{fakeSettings: cfg, key: key})
 		require.ErrorIs(t, err, errFake)
 		assert.Contains(t, err.Error(), key)

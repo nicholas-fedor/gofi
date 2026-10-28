@@ -44,13 +44,13 @@ type fakeIndexer struct {
 type fakeSettings struct {
 	// err fails every read when set.
 	err error
-	// roots is library.paths.
+	// roots is local.paths.
 	roots []string
-	// poll is library.poll_minutes.
+	// poll is local.poll_minutes.
 	poll int
 	// mu guards the fields.
 	mu sync.Mutex
-	// watch is library.watch.
+	// watch is local.watch.
 	watch bool
 }
 
@@ -153,7 +153,7 @@ func (f *fakeIndexer) take() []call {
 	return calls
 }
 
-// Bool returns library.watch.
+// Bool returns local.watch.
 func (s *fakeSettings) Bool(context.Context, string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -161,7 +161,7 @@ func (s *fakeSettings) Bool(context.Context, string) (bool, error) {
 	return s.watch, s.err
 }
 
-// Int returns library.poll_minutes.
+// Int returns local.poll_minutes.
 func (s *fakeSettings) Int(context.Context, string) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -169,7 +169,7 @@ func (s *fakeSettings) Int(context.Context, string) (int, error) {
 	return s.poll, s.err
 }
 
-// Paths returns library.paths.
+// Paths returns local.paths.
 func (s *fakeSettings) Paths(context.Context, string) ([]string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

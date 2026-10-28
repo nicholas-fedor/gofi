@@ -17,7 +17,7 @@ import (
 // and a value of a type no setting takes.
 func FuzzReadTOML(f *testing.F) {
 	for _, seed := range []string{
-		"[ui]\ntheme = \"gofi\"\nmouse = true\n[audio]\nsample_rate = 48000\n[library]\nfolders = [\"/a\", \"/b\"]\n",
+		"[ui]\ntheme = \"gofi\"\nmouse = true\n[audio]\nsample_rate = 48000\n[local]\nfolders = [\"/a\", \"/b\"]\n",
 		"[a.b.c]\nd = 1.5\n",
 		"[[podcasts]]\nurl = \"x\"\n",
 		"when = 1979-05-27T07:32:00Z\n",

@@ -3,14 +3,14 @@
 
 package settings
 
-// The music library's settings.
+// The settings of the local files: the music folders and how gofi keeps their index current.
 const (
-	// LibraryPathsKey is the folders scanned for music.
-	LibraryPathsKey = "library.paths"
-	// LibraryWatchKey is whether the running gofi watches the music folders for changes.
-	LibraryWatchKey = "library.watch"
-	// LibraryPollKey is the minutes between checks of a music folder gofi cannot watch.
-	LibraryPollKey = "library.poll_minutes"
+	// LocalPathsKey is the folders scanned for music.
+	LocalPathsKey = "local.paths"
+	// LocalWatchKey is whether the running gofi watches the music folders for changes.
+	LocalWatchKey = "local.watch"
+	// LocalPollKey is the minutes between checks of a music folder gofi cannot watch.
+	LocalPollKey = "local.poll_minutes"
 )
 
 // The TUI's settings.

@@ -106,10 +106,10 @@ func TestSetAll(t *testing.T) {
 	changes := s.Changes(ctx)
 
 	keys, err := s.SetAll(ctx, map[string][]string{
-		"ui.theme": {"nord"}, "audio.level": {"9"}, "library.paths": {"/music/a", "/music/b"}, "ui.mouse": {"true"},
+		"ui.theme": {"nord"}, "audio.level": {"9"}, "local.paths": {"/music/a", "/music/b"}, "ui.mouse": {"true"},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"audio.level", "library.paths", "ui.mouse", "ui.theme"}, keys)
+	assert.Equal(t, []string{"audio.level", "local.paths", "ui.mouse", "ui.theme"}, keys)
 	assert.True(t, pending(changes))
 	assert.False(t, pending(changes), "one write tells each watcher once")
 
@@ -121,7 +121,7 @@ func TestSetAll(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, mouse.Default, "the default is stored as unset")
 
-	paths, err := s.Paths(ctx, "library.paths")
+	paths, err := s.Paths(ctx, "local.paths")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"/music/a", "/music/b"}, paths)
 

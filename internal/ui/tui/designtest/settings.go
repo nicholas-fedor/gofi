@@ -94,7 +94,7 @@ func NewSettingsStore() *SettingsStore {
 func SettingsValues() []settings.Value {
 	changed := map[string]string{
 		"audio.replaygain": "album", "audio.replaygain_fallback": "-6",
-		"library.paths": `["` + filepath.Join(xdg.Home, "Music") + `","` + BoardNASFolder + `"]`,
+		"local.paths": `["` + filepath.Join(xdg.Home, "Music") + `","` + BoardNASFolder + `"]`,
 	}
 
 	defs := settings.Builtin().Defs()

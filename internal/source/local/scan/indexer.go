@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Indexer keeps the index of the music folders, as gofi config set library.paths and gofi
+// Indexer keeps the index of the music folders, as gofi config set local.paths and gofi
 // library scan do: it records the music folders, counts their audio files, and scans them one
 // scan at a time. The scans the user asks for are refused while one runs, and the rescans a
 // watch of the folders asks for wait for their turn.
@@ -104,7 +104,7 @@ func NewIndexer(opts *IndexerOptions) *Indexer {
 //   - []string: the folders.
 //   - error: [ErrNoFolders], or the settings failure.
 func MusicRoots(ctx context.Context, cfg *settings.Settings) ([]string, error) {
-	folders, err := cfg.Paths(ctx, settings.LibraryPathsKey)
+	folders, err := cfg.Paths(ctx, settings.LocalPathsKey)
 	if err != nil {
 		return nil, fmt.Errorf("read library folders: %w", err)
 	}
@@ -156,15 +156,15 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (FileCount,
 //   - []string: the folders.
 //   - error: the settings failure.
 func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
-	folders, err := ix.cfg.Paths(ctx, settings.LibraryPathsKey)
+	folders, err := ix.cfg.Paths(ctx, settings.LocalPathsKey)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", settings.LibraryPathsKey, err)
+		return nil, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
 	}
 
 	return folders, nil
 }
 
-// KeepFolders records folders as the music folders, as gofi config set library.paths does.
+// KeepFolders records folders as the music folders, as gofi config set local.paths does.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -173,9 +173,9 @@ func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
 // Returns:
 //   - error: the settings failure.
 func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
-	_, err := ix.cfg.Set(ctx, settings.LibraryPathsKey, folders)
+	_, err := ix.cfg.Set(ctx, settings.LocalPathsKey, folders)
 	if err != nil {
-		return fmt.Errorf("set %s: %w", settings.LibraryPathsKey, err)
+		return fmt.Errorf("set %s: %w", settings.LocalPathsKey, err)
 	}
 
 	return nil
@@ -191,9 +191,9 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 //   - Result: what the scan found.
 //   - error: [ErrScanning], or the settings or scan failure.
 func (ix *Indexer) Scan(ctx context.Context) (Result, error) {
-	roots, err := ix.cfg.Paths(ctx, settings.LibraryPathsKey)
+	roots, err := ix.cfg.Paths(ctx, settings.LocalPathsKey)
 	if err != nil {
-		return Result{}, fmt.Errorf("read %s: %w", settings.LibraryPathsKey, err)
+		return Result{}, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
 	}
 
 	return ix.scanOnce(ctx, roots, nil)

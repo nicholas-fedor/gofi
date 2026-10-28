@@ -189,12 +189,12 @@ In the TUI, the Sources view (`7`) adds Jellyfin, Navidrome and other Subsonic s
 To add music folders later, set them. A running gofi scans them at once, and a closed one when it next starts:
 
 ```bash
-gofi config set library.paths ~/Music /mnt/music
+gofi config set local.paths ~/Music /mnt/music
 ```
 
 `gofi library scan` indexes them at once, whether gofi runs or not.
 
-While gofi runs, it rescans the folders in `library.paths` once it starts and watches them for changes, so music you add, change or remove shows within a few seconds, and the Local card in the Sources view reads `watching for changes`. With `library.paths` empty, the running gofi watches no folder, even though `gofi library scan` then indexes your system's music folder. On Linux, gofi tells a folder on a network share, such as NFS or SMB, or one mounted through FUSE, from a local one. Such a folder raises no events for changes made on other machines, so gofi checks it every 15 minutes instead, or as often as `library.poll_minutes` says, and the card reads `checking every 15 min`. On other systems, gofi watches every folder. gofi checks a folder on that timer, too, when it cannot watch it, such as when the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. A music folder that is not there, or that is empty while gofi holds its tracks, as the mount point of a share that is not mounted is, keeps its tracks, and the card reads `folder missing · tracks kept`. gofi checks it on the timer until it holds files again, then watches or checks it as its file system allows and rescans it. With `gofi config set library.watch false`, gofi rescans the folders only when it starts, when `library.paths` changes and when you run `gofi library scan`, and checks no folder on the timer.
+While gofi runs, it rescans the folders in `local.paths` once it starts and watches them for changes, so music you add, change or remove shows within a few seconds, and the Local card in the Sources view reads `watching for changes`. With `local.paths` empty, the running gofi watches no folder, even though `gofi library scan` then indexes your system's music folder. On Linux, gofi tells a folder on a network share, such as NFS or SMB, or one mounted through FUSE, from a local one. Such a folder raises no events for changes made on other machines, so gofi checks it every 15 minutes instead, or as often as `local.poll_minutes` says, and the card reads `checking every 15 min`. On other systems, gofi watches every folder. gofi checks a folder on that timer, too, when it cannot watch it, such as when the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. A music folder that is not there, or that is empty while gofi holds its tracks, as the mount point of a share that is not mounted is, keeps its tracks, and the card reads `folder missing · tracks kept`. gofi checks it on the timer until it holds files again, then watches or checks it as its file system allows and rescans it. With `gofi config set local.watch false`, gofi rescans the folders only when it starts, when `local.paths` changes and when you run `gofi library scan`, and checks no folder on the timer.
 
 ## Remote control
 
@@ -238,9 +238,9 @@ gofi config import settings.toml
 | `audio.replaygain_preamp`   | `0`       | Gain in dB added to each track's ReplayGain, from -15 to 15                                                |
 | `audio.replaygain_clip`     | `true`    | Lowers ReplayGain where it would make a track's peak clip                                                  |
 | `audio.replaygain_fallback` | `0`       | Gain in dB of tracks without ReplayGain data, from -15 to 15                                               |
-| `library.paths`             | `[]`      | Folders scanned for music                                                                                  |
-| `library.watch`             | `true`    | Whether the running gofi watches the music folders for changes                                             |
-| `library.poll_minutes`      | `15`      | Minutes between checks of a folder gofi cannot watch, such as a share, 1 to 1440                           |
+| `local.paths`               | `[]`      | Folders scanned for music                                                                                  |
+| `local.watch`               | `true`    | Whether the running gofi watches the music folders for changes                                             |
+| `local.poll_minutes`        | `15`      | Minutes between checks of a folder gofi cannot watch, such as a share, 1 to 1440                           |
 | `search.local`              | `true`    | Whether a search of every source includes the music folders                                                |
 | `ui.theme`                  | `gofi`    | Theme family, such as `gofi` or `catppuccin`, or a single theme                                            |
 | `ui.appearance`             | `auto`    | Dark or light variant, or auto to follow the terminal                                                      |

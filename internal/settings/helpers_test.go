@@ -11,6 +11,6 @@ func testRegistry() *Registry {
 		{Key: "audio.level", Kind: KindInt, Default: "5"},
 		{Key: "ui.mouse", Kind: KindBool, Default: "true"},
 		{Key: "ui.theme", Kind: KindString, Default: "gofi"},
-		{Key: "library.paths", Kind: KindPaths, Default: "[]"},
+		{Key: "local.paths", Kind: KindPaths, Default: "[]"},
 	})
 }

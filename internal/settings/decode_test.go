@@ -45,14 +45,14 @@ func TestParse(t *testing.T) {
 		{key: "ui.mouse", args: []string{"yes"}},
 		{key: "ui.theme", args: []string{"Nord"}, want: "Nord", ok: true},
 		{
-			key:  "library.paths",
+			key:  "local.paths",
 			args: []string{"~/Music", "~/Music", "rel/dir", "/mnt/a b"},
 			want: `["` + filepath.Join(home, "Music") + `","` + filepath.Join(cwd, "rel", "dir") +
 				`","/mnt/a b"]`,
 			ok: true,
 		},
-		{key: "library.paths", want: "[]", ok: true},
-		{key: "library.paths", args: []string{" "}},
+		{key: "local.paths", want: "[]", ok: true},
+		{key: "local.paths", args: []string{" "}},
 	}
 
 	for _, tt := range tests {

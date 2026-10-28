@@ -86,21 +86,21 @@ var (
 func Builtin() *Registry {
 	return NewRegistry(
 		slices.Concat(
-			audioDefs(), libraryDefs(), interfaceDefs(), desktopDefs(), scrobbleDefs(), radioDefs(), podcastDefs(),
+			audioDefs(), localDefs(), interfaceDefs(), desktopDefs(), scrobbleDefs(), radioDefs(), podcastDefs(),
 		),
 	)
 }
 
-// libraryDefs returns the settings of the music folders and search. The running gofi watches
+// localDefs returns the settings of the music folders and search. The running gofi watches
 // the folders for changes by default, and checks a folder it cannot watch, such as one on a
 // network share, every quarter of an hour.
 //
 // Returns:
 //   - []Def: the settings, in list order.
-func libraryDefs() []Def {
+func localDefs() []Def {
 	return []Def{
 		{
-			Key:     LibraryPathsKey,
+			Key:     LocalPathsKey,
 			Doc:     "Folders scanned for music",
 			Kind:    KindPaths,
 			Default: "[]",
@@ -109,7 +109,7 @@ func libraryDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     LibraryWatchKey,
+			Key:     LocalWatchKey,
 			Doc:     "Whether the running gofi watches the music folders for changes",
 			Kind:    KindBool,
 			Default: textOn,
@@ -118,7 +118,7 @@ func libraryDefs() []Def {
 			Restart: false,
 		},
 		{
-			Key:     LibraryPollKey,
+			Key:     LocalPollKey,
 			Doc:     "Minutes between checks of a music folder gofi cannot watch, such as on a share, from 1 to 1440",
 			Kind:    KindInt,
 			Default: "15",

@@ -70,9 +70,9 @@ func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
 		return false, fmt.Errorf("read %s: %w", FirstRunKey, err)
 	}
 
-	folders, err := s.Paths(ctx, LibraryPathsKey)
+	folders, err := s.Paths(ctx, LocalPathsKey)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", LibraryPathsKey, err)
+		return false, fmt.Errorf("read %s: %w", LocalPathsKey, err)
 	}
 
 	return on && len(folders) == 0, nil

@@ -32,16 +32,16 @@ func TestRemoteSendsCanonicalValues(t *testing.T) {
 	cfg := newRemoteSettings(instance, settings.Builtin())
 	absolute := []string{filepath.Join(cwd, "rel", "dir"), "/music/a"}
 
-	instance.EXPECT().SetSetting(mock.Anything, "library.paths", absolute).
-		Return(ipc.Setting{Key: "library.paths", Value: `["` + absolute[0] + `","/music/a"]`, Default: false}, nil).
+	instance.EXPECT().SetSetting(mock.Anything, "local.paths", absolute).
+		Return(ipc.Setting{Key: "local.paths", Value: `["` + absolute[0] + `","/music/a"]`, Default: false}, nil).
 		Once()
 	instance.EXPECT().SetSetting(mock.Anything, "audio.replaygain_preamp", []string{"3.5"}).
 		Return(ipc.Setting{Key: "audio.replaygain_preamp", Value: "3.5", Default: false}, nil).Once()
 
-	value, err := cfg.Set(ctx, "library.paths", []string{"rel/dir", "/music/a", "rel/dir"})
+	value, err := cfg.Set(ctx, "local.paths", []string{"rel/dir", "/music/a", "rel/dir"})
 	require.NoError(t, err)
 	assert.Equal(t, absolute[0]+"\n/music/a", value.Display())
-	assert.Equal(t, "library.paths", value.Def.Key)
+	assert.Equal(t, "local.paths", value.Def.Key)
 
 	value, err = cfg.Set(ctx, "audio.replaygain_preamp", []string{"+3.50"})
 	require.NoError(t, err)
@@ -54,14 +54,14 @@ func TestRemoteSendsCanonicalValues(t *testing.T) {
 	require.ErrorIs(t, err, settings.ErrUnknownKey)
 
 	instance.EXPECT().ImportSettings(mock.Anything, map[string][]string{
-		"library.paths": absolute, "audio.sample_rate": {"48000"},
-	}).Return([]string{"audio.sample_rate", "library.paths"}, nil).Once()
+		"local.paths": absolute, "audio.sample_rate": {"48000"},
+	}).Return([]string{"audio.sample_rate", "local.paths"}, nil).Once()
 
 	keys, err := cfg.SetAll(ctx, map[string][]string{
-		"library.paths": {"rel/dir", "/music/a"}, "audio.sample_rate": {" 48000 "},
+		"local.paths": {"rel/dir", "/music/a"}, "audio.sample_rate": {" 48000 "},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, []string{"audio.sample_rate", "library.paths"}, keys)
+	assert.Equal(t, []string{"audio.sample_rate", "local.paths"}, keys)
 
 	_, err = cfg.SetAll(ctx, map[string][]string{"ui.theme": {"nord"}, "no.such": {"1"}})
 	require.ErrorIs(t, err, settings.ErrUnknownKey)
@@ -85,8 +85,8 @@ func TestRemoteReads(t *testing.T) {
 		{Key: "future.setting", Value: "on", Default: false},
 		{Key: "ui.theme", Value: "gofi", Default: true},
 	}, nil).Once()
-	instance.EXPECT().Setting(mock.Anything, "library.paths").
-		Return(ipc.Setting{Key: "library.paths", Value: `["/a","/b"]`, Default: false}, nil).Once()
+	instance.EXPECT().Setting(mock.Anything, "local.paths").
+		Return(ipc.Setting{Key: "local.paths", Value: `["/a","/b"]`, Default: false}, nil).Once()
 
 	values, err := cfg.List(ctx)
 	require.NoError(t, err)
@@ -95,7 +95,7 @@ func TestRemoteReads(t *testing.T) {
 	assert.True(t, values[0].Def.Restart, "the definition is this gofi's own")
 	assert.Equal(t, settings.Value{Text: "gofi", Def: values[1].Def, Default: true}, values[1])
 
-	value, err := cfg.Get(ctx, "library.paths")
+	value, err := cfg.Get(ctx, "local.paths")
 	require.NoError(t, err)
 	assert.Equal(t, "/a\n/b", value.Display())
 

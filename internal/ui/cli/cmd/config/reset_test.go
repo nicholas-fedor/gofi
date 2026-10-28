@@ -25,7 +25,7 @@ func TestReset(t *testing.T) {
 	var out bytes.Buffer
 	require.NoError(t, setSetting(ctx, &out, s, "audio.sample_rate", []string{"48000"}))
 	require.NoError(t, setSetting(ctx, &out, s, "ui.theme", []string{"nord"}))
-	require.NoError(t, setSetting(ctx, &out, s, "library.paths", []string{"/a"}))
+	require.NoError(t, setSetting(ctx, &out, s, "local.paths", []string{"/a"}))
 
 	out.Reset()
 	require.NoError(t, resetSettings(ctx, &out, s, "audio.sample_rate"))
@@ -37,7 +37,7 @@ func TestReset(t *testing.T) {
 
 	out.Reset()
 	require.NoError(t, resetSettings(ctx, &out, s, ""))
-	assert.Equal(t, "library.paths = (none)\nui.theme = gofi\n", out.String())
+	assert.Equal(t, "local.paths = (none)\nui.theme = gofi\n", out.String())
 
 	require.ErrorIs(t, resetSettings(ctx, &out, s, "nope"), settings.ErrUnknownKey)
 }

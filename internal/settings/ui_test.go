@@ -48,14 +48,14 @@ func TestFirstRunDue(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, due)
 
-	_, err = s.Set(ctx, LibraryPathsKey, []string{t.TempDir()})
+	_, err = s.Set(ctx, LocalPathsKey, []string{t.TempDir()})
 	require.NoError(t, err)
 
 	due, err = s.FirstRunDue(ctx)
 	require.NoError(t, err)
 	assert.False(t, due, "a music folder is there")
 
-	require.NoError(t, s.Reset(ctx, LibraryPathsKey))
+	require.NoError(t, s.Reset(ctx, LocalPathsKey))
 	_, err = s.Set(ctx, FirstRunKey, []string{"false"})
 	require.NoError(t, err)
 

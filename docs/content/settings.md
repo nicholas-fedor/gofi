@@ -15,9 +15,9 @@ gofi keeps its settings in its database, so there is no configuration file to ed
 | [`audio.replaygain_preamp`](/playback/replaygain/#fine-tuning)        | `0`       | Gain in dB, from -15 to 15, added to each track's ReplayGain                                                                                                         | At once           |
 | [`audio.replaygain_clip`](/playback/replaygain/#fine-tuning)          | `true`    | Whether ReplayGain is lowered where it would make a track's peak clip                                                                                                | At once           |
 | [`audio.replaygain_fallback`](/playback/replaygain/#fine-tuning)      | `0`       | Gain in dB, from -15 to 15, of tracks without ReplayGain data                                                                                                        | At once           |
-| [`library.paths`](/sources/local/#choosing-the-folders)               | none      | The folders scanned for music                                                                                                                                        | At once           |
-| [`library.watch`](/sources/local/#turning-the-watcher-off)            | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
-| [`library.poll_minutes`](/sources/local/#keeping-the-library-current) | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
+| [`local.paths`](/sources/local/#choosing-the-folders)                 | none      | The folders scanned for music                                                                                                                                        | At once           |
+| [`local.watch`](/sources/local/#turning-the-watcher-off)              | `true`    | Whether the running gofi watches the music folders for changes                                                                                                       | At once           |
+| [`local.poll_minutes`](/sources/local/#keeping-the-library-current)   | `15`      | Minutes between checks of a folder gofi cannot watch, such as on a share, from 1 to 1440                                                                             | At once           |
 | [`search.local`](/sources/search/#which-sources-take-part)            | `true`    | Whether a search of every source includes the music folders                                                                                                          | At once           |
 | [`ui.theme`](/themes/)                                                | `gofi`    | A theme family, such as `gofi` or `catppuccin`, or a single theme                                                                                                    | At once           |
 | [`ui.appearance`](/themes/#choosing-a-theme)                          | `auto`    | `auto` to follow the terminal, `dark` or `light`                                                                                                                     | At once           |
@@ -58,9 +58,9 @@ audio.replaygain           off      default
 audio.replaygain_preamp    0        default
 audio.replaygain_clip      true     default
 audio.replaygain_fallback  0        default
-library.paths              (none)   default
-library.watch              true     default
-library.poll_minutes       15       default
+local.paths                (none)   default
+local.watch                true     default
+local.poll_minutes         15       default
 search.local               true     default
 ui.theme                   gofi     default
 ui.appearance              auto     default
@@ -81,7 +81,7 @@ radio.report_clicks        true     default
 podcasts.refresh_hours     6        default
 ```
 
-`gofi config set` takes one value, or for `library.paths` one argument per folder. Booleans take `true` or `false`. A negative number needs `--` before it, as in `gofi config set audio.replaygain_preamp -- -3`. A change that needs a restart says so:
+`gofi config set` takes one value, or for `local.paths` one argument per folder. Booleans take `true` or `false`. A negative number needs `--` before it, as in `gofi config set audio.replaygain_preamp -- -3`. A change that needs a restart says so:
 
 ```console
 $ gofi config set audio.sample_rate 48000
@@ -114,7 +114,7 @@ replaygain_fallback = 0.0
 replaygain_preamp = 0.0
 sample_rate = 'auto'
 
-[library]
+[local]
 paths = []
 poll_minutes = 15
 watch = true
@@ -143,7 +143,7 @@ mouse = true
 theme = 'gofi'
 ```
 
-An import checks every value first, then applies them all at once, or none when one is invalid. A file can hold just the settings you want to change. Exports hold no credentials, so they are safe to keep with your dotfiles. An import leaves out a `desktop.terminal` that holds a command rather than a terminal's desktop entry, and says so, since the tray icon and the widget run that command: set it in Settings › Desktop or with `gofi config set`.
+An import checks every value first, then applies them all at once, or none when one is invalid. A file can hold just the settings you want to change. Exports hold no credentials, so they are safe to keep with your dotfiles. An import leaves out a `desktop.terminal` that holds a command rather than a terminal's desktop entry, and says so, since the tray icon and the widget run that command: set it in Settings › Desktop or with `gofi config set`. An import also reads `library.paths`, `library.watch` and `library.poll_minutes` as `local.paths`, `local.watch` and `local.poll_minutes`.
 
 ## In the TUI
 
@@ -152,7 +152,7 @@ An import checks every value first, then applies them all at once, or none when 
 | Section       | Settings                                                                                                                              |
 |---------------|---------------------------------------------------------------------------------------------------------------------------------------|
 | Playback      | `audio.sample_rate`, `audio.replaygain`, `audio.replaygain_preamp`, `audio.replaygain_clip` and `audio.replaygain_fallback`           |
-| Library       | `library.paths`, with **Add folder…**, **Rescan now** and **Remove**, then `library.watch`, `library.poll_minutes` and `search.local` |
+| Library       | `local.paths`, with **Add folder…**, **Rescan now** and **Remove**, then `local.watch`, `local.poll_minutes` and `search.local`       |
 | Appearance    | [`ui.theme` and `ui.appearance`](/themes/#choosing-a-theme)                                                                           |
 | Sources       | Which sources a search of every source asks, `search.local` among them                                                                |
 | Scrobbling    | [ListenBrainz and Last.fm links](/scrobbling/#from-the-tui), `scrobble.listenbrainz`, `scrobble.lastfm` and `scrobble.servers`        |
@@ -166,7 +166,7 @@ Besides Settings, the TUI changes a few settings as you use it:
 | Setting                     | Changed by                                                                     |
 |-----------------------------|--------------------------------------------------------------------------------|
 | `ui.theme`, `ui.appearance` | The first run's theme picker                                                   |
-| `library.paths`             | The first run's music folders, when you choose **Start**                       |
+| `local.paths`               | The first run's music folders, when you choose **Start**                       |
 | `ui.first_run`              | **Start** or **Skip** on the first run, which turn it off                      |
 | `search.local`              | `i` on the Local card in the Sources view                                      |
 | `secrets.backend`           | **Encrypted file** in the No keyring available dialog, which sets it to `file` |

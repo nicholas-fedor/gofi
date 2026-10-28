@@ -5,7 +5,7 @@ package watch
 
 // Folder is how the running gofi keeps one music folder current.
 type Folder struct {
-	// Root is the music folder, as the library.paths setting holds it.
+	// Root is the music folder, as the local.paths setting holds it.
 	Root string
 	// State is how the folder is kept current.
 	State FolderState

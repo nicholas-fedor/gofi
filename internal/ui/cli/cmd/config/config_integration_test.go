@@ -80,17 +80,17 @@ func TestConfigFlow(t *testing.T) {
 
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n",
 		mustRun(t, data, "set", "audio.sample_rate", "48000"))
-	assert.Equal(t, "library.paths = /a, /b\n", mustRun(t, data, "set", "library.paths", "/a", "/b"))
+	assert.Equal(t, "local.paths = /a, /b\n", mustRun(t, data, "set", "local.paths", "/a", "/b"))
 	assert.Equal(t, "48000\n", mustRun(t, data, "get", "audio.sample_rate"))
 	assert.Contains(t, mustRun(t, data, "list"), "48000")
 
 	assert.Equal(t, "audio.sample_rate = auto (takes effect after a restart)\n",
 		mustRun(t, data, "reset", "audio.sample_rate"))
 	assert.Equal(t, "auto\n", mustRun(t, data, "get", "audio.sample_rate"))
-	assert.Equal(t, "/a\n/b\n", mustRun(t, data, "get", "library.paths"))
+	assert.Equal(t, "/a\n/b\n", mustRun(t, data, "get", "local.paths"))
 
-	assert.Equal(t, "library.paths = (none)\n", mustRun(t, data, "reset"))
-	assert.Empty(t, mustRun(t, data, "get", "library.paths"), "reset restores every key")
+	assert.Equal(t, "local.paths = (none)\n", mustRun(t, data, "reset"))
+	assert.Empty(t, mustRun(t, data, "get", "local.paths"), "reset restores every key")
 }
 
 // TestConfigExportImport covers exporting to standard output and to a file, then importing the
@@ -273,7 +273,7 @@ func TestConfigWithInstance(t *testing.T) {
 
 	assert.Equal(t, "audio.sample_rate = 48000 (takes effect after a restart)\n",
 		mustRun(t, data, "set", "audio.sample_rate", "48000"))
-	assert.Equal(t, "library.paths = "+filepath.Join(cwd, "rel")+"\n", mustRun(t, data, "set", "library.paths", "rel"))
+	assert.Equal(t, "local.paths = "+filepath.Join(cwd, "rel")+"\n", mustRun(t, data, "set", "local.paths", "rel"))
 	assert.Contains(t, mustRun(t, data, "list"), "audio.replaygain           track")
 
 	file := filepath.Join(t.TempDir(), "settings.toml")

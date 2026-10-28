@@ -10,13 +10,13 @@ import (
 
 // ErrNoFolders is returned by [Roots] when no music folder is set and the OS music folder is not
 // there.
-var ErrNoFolders = errors.New("no music folders, set library.paths with gofi config set")
+var ErrNoFolders = errors.New("no music folders, set local.paths with gofi config set")
 
 // Roots returns the folders a scan of the library indexes: the music folders the settings hold,
 // or the OS music folder when they hold none and it is there.
 //
 // Parameters:
-//   - folders: the library.paths setting.
+//   - folders: the local.paths setting.
 //   - music: the OS music folder, or "" when the OS names none.
 //
 // Returns:

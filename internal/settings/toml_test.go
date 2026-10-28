@@ -24,7 +24,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	_, err = src.Set(ctx, "ui.mouse", []string{"false"})
 	require.NoError(t, err)
-	_, err = src.Set(ctx, "library.paths", []string{"/music/a", "/music/b c"})
+	_, err = src.Set(ctx, "local.paths", []string{"/music/a", "/music/b c"})
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
@@ -36,7 +36,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 	keys, err := dst.Import(ctx, &buf)
 	require.NoError(t, err)
 	assert.Equal(t, []string{
-		"audio.level", "audio.rate", "library.paths", "ui.mouse", "ui.theme",
+		"audio.level", "audio.rate", "local.paths", "ui.mouse", "ui.theme",
 	}, keys)
 
 	srcValues, err := src.List(ctx)
@@ -45,7 +45,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, srcValues, dstValues)
 
-	paths, err := dst.Paths(ctx, "library.paths")
+	paths, err := dst.Paths(ctx, "local.paths")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"/music/a", "/music/b c"}, paths)
 }
@@ -63,7 +63,7 @@ func TestImportIsAllOrNothing(t *testing.T) {
 		{name: "unknown key", doc: "[ui]\ntheme = \"nord\"\n[future]\nkey = 1\n"},
 		{name: "invalid value", doc: "[ui]\ntheme = \"nord\"\n[audio]\nrate = 22050\n"},
 		{name: "wrong type", doc: "[ui]\ntheme = \"nord\"\n[audio]\nrate = 4.5\n"},
-		{name: "list of numbers", doc: "[ui]\ntheme = \"nord\"\n[library]\npaths = [1]\n"},
+		{name: "list of numbers", doc: "[ui]\ntheme = \"nord\"\n[local]\npaths = [1]\n"},
 		{name: "not toml", doc: "theme = = nord"},
 	}
 
@@ -92,22 +92,41 @@ func TestReadTOML(t *testing.T) {
 
 	values, err := ReadTOML(strings.NewReader(
 		"[audio]\nrate = 22050\ngain = -6.5\n[ui]\nmouse = false\ntheme = \"nord\"\n" +
-			"[library]\npaths = [\"/a\", \"/b\"]\n[future.deep]\nkey = 1\n",
+			"[local]\npaths = [\"/a\", \"/b\"]\n[future.deep]\nkey = 1\n",
 	))
 	require.NoError(t, err)
 	assert.Equal(t, map[string][]string{
 		"audio.rate": {"22050"}, "audio.gain": {"-6.5"}, "ui.mouse": {"false"}, "ui.theme": {"nord"},
-		"library.paths": {"/a", "/b"}, "future.deep.key": {"1"},
+		"local.paths": {"/a", "/b"}, "future.deep.key": {"1"},
 	}, values)
 
 	_, err = ReadTOML(strings.NewReader("theme = = nord"))
 	require.Error(t, err)
 
-	_, err = ReadTOML(strings.NewReader("[library]\npaths = [1]\n"))
+	_, err = ReadTOML(strings.NewReader("[local]\npaths = [1]\n"))
 	require.ErrorIs(t, err, ErrInvalidValue)
 
 	_, err = ReadTOML(strings.NewReader("[ui]\nwhen = 1979-05-27T07:32:00Z\n"))
 	require.ErrorIs(t, err, ErrInvalidValue)
+}
+
+// TestReadTOMLRenamed covers the settings of the local files under their library prefix, which
+// an import reads as their local keys, and a file that names a setting both ways, whose local key
+// wins.
+func TestReadTOMLRenamed(t *testing.T) {
+	t.Parallel()
+
+	values, err := ReadTOML(strings.NewReader(
+		"[library]\npaths = [\"/a\"]\nwatch = false\npoll_minutes = 30\n",
+	))
+	require.NoError(t, err)
+	assert.Equal(t, map[string][]string{
+		LocalPathsKey: {"/a"}, LocalWatchKey: {"false"}, LocalPollKey: {"30"},
+	}, values)
+
+	values, err = ReadTOML(strings.NewReader("[library]\npaths = [\"/old\"]\n[local]\npaths = [\"/new\"]\n"))
+	require.NoError(t, err)
+	assert.Equal(t, map[string][]string{LocalPathsKey: {"/new"}}, values)
 }
 
 // TestWriteTOML covers writing values as tables by the first part of each key, which ReadTOML
@@ -119,18 +138,18 @@ func TestWriteTOML(t *testing.T) {
 	rate, err := reg.Lookup("audio.rate")
 	require.NoError(t, err)
 
-	paths, err := reg.Lookup("library.paths")
+	paths, err := reg.Lookup("local.paths")
 	require.NoError(t, err)
 
 	var buf bytes.Buffer
 	require.NoError(t, WriteTOML(&buf, []Value{
 		{Text: "48000", Def: rate, Default: false}, {Text: `["/a"]`, Def: paths, Default: false},
 	}))
-	assert.Equal(t, "[audio]\nrate = 48000\n\n[library]\npaths = ['/a']\n", buf.String())
+	assert.Equal(t, "[audio]\nrate = 48000\n\n[local]\npaths = ['/a']\n", buf.String())
 
 	values, err := ReadTOML(&buf)
 	require.NoError(t, err)
-	assert.Equal(t, map[string][]string{"audio.rate": {"48000"}, "library.paths": {"/a"}}, values)
+	assert.Equal(t, map[string][]string{"audio.rate": {"48000"}, "local.paths": {"/a"}}, values)
 
 	err = WriteTOML(&buf, []Value{{Text: "fast", Def: rate, Default: false}})
 	require.ErrorIs(t, err, ErrInvalidValue)
