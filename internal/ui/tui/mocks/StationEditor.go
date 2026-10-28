@@ -458,20 +458,29 @@ func (_c *MockStationEditor_RemoveStation_Call) RunAndReturn(run func(ctx contex
 }
 
 // UpdateStation provides a mock function for the type MockStationEditor
-func (_mock *MockStationEditor) UpdateStation(ctx context.Context, name string, change stations.Change) error {
+func (_mock *MockStationEditor) UpdateStation(ctx context.Context, name string, change stations.Change) (stations.Station, error) {
 	ret := _mock.Called(ctx, name, change)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateStation")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string, stations.Change) error); ok {
+	var r0 stations.Station
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, stations.Change) (stations.Station, error)); ok {
+		return returnFunc(ctx, name, change)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, stations.Change) stations.Station); ok {
 		r0 = returnFunc(ctx, name, change)
 	} else {
-		r0 = ret.Error(0)
+		r0 = ret.Get(0).(stations.Station)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, stations.Change) error); ok {
+		r1 = returnFunc(ctx, name, change)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockStationEditor_UpdateStation_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateStation'
@@ -510,12 +519,12 @@ func (_c *MockStationEditor_UpdateStation_Call) Run(run func(ctx context.Context
 	return _c
 }
 
-func (_c *MockStationEditor_UpdateStation_Call) Return(err error) *MockStationEditor_UpdateStation_Call {
-	_c.Call.Return(err)
+func (_c *MockStationEditor_UpdateStation_Call) Return(station stations.Station, err error) *MockStationEditor_UpdateStation_Call {
+	_c.Call.Return(station, err)
 	return _c
 }
 
-func (_c *MockStationEditor_UpdateStation_Call) RunAndReturn(run func(ctx context.Context, name string, change stations.Change) error) *MockStationEditor_UpdateStation_Call {
+func (_c *MockStationEditor_UpdateStation_Call) RunAndReturn(run func(ctx context.Context, name string, change stations.Change) (stations.Station, error)) *MockStationEditor_UpdateStation_Call {
 	_c.Call.Return(run)
 	return _c
 }

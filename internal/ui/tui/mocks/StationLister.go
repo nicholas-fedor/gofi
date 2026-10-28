@@ -102,8 +102,8 @@ func (_c *MockStationLister_Stations_Call) Run(run func(ctx context.Context)) *M
 	return _c
 }
 
-func (_c *MockStationLister_Stations_Call) Return(listings []stations.Station, err error) *MockStationLister_Stations_Call {
-	_c.Call.Return(listings, err)
+func (_c *MockStationLister_Stations_Call) Return(stations1 []stations.Station, err error) *MockStationLister_Stations_Call {
+	_c.Call.Return(stations1, err)
 	return _c
 }
 
