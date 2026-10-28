@@ -128,6 +128,9 @@ type LibraryScanner interface {
 type SourceList interface {
 	// All returns the sources: the local files first, then the others by name.
 	All() []source.Connection
+	// Subscribe follows the sources: the channel receives what the registry lists now, then
+	// after each change, until ctx ends.
+	Subscribe(ctx context.Context) <-chan source.Listing
 }
 
 // RadioOptions configures the Radio view's listing, its dialogs and Browse.
@@ -280,6 +283,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	model := newModel(ctx, ctrl, cfg)
 
 	model.changes = changes
+	model.listings = opts.Sources.Subscribe(ctx)
 
 	return model, nil
 }

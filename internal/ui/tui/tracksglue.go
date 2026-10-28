@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,42 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks"
 )
 
-// tracksSourceSet is the source set as the Tracks view lists under it.
-type tracksSourceSet struct {
-	// set is the source set.
-	set *sourceSet
-}
-
-// The source set serves the Tracks view.
-var _ tracks.Lineup = tracksSourceSet{set: nil}
-
-// Generation returns the context and number of the source set's current generation.
-//
-// Returns:
-//   - [context.Context]: the generation's context.
-//   - uint64: the generation.
-func (l tracksSourceSet) Generation() (context.Context, uint64) {
-	return l.set.generation()
-}
-
-// Report sets the status of a source from the outcome of a call made in a generation.
-//
-// Parameters:
-//   - gen: the generation the call was made in.
-//   - key: the source's key.
-//   - err: the call's failure, or nil.
-func (l tracksSourceSet) Report(gen uint64, key string, err error) {
-	l.set.report(gen, key, err)
-}
-
-// Tallied records how many tracks a source lists.
-//
-// Parameters:
-//   - key: the source's key.
-//   - total: the tracks it lists.
-func (l tracksSourceSet) Tallied(key string, total int) {
-	l.set.tallied(key, kindTracks, total)
-}
+// The lineup serves the Tracks view.
 
 // newTracksView returns the Tracks view of a model: it lists the model's sources, Favorites only
 // lists the model's favorites while gofi keeps them, and it drives the model's controller.
@@ -72,7 +36,7 @@ func newTracksView(model *Model) *tracks.State {
 	}
 
 	return tracks.New(tracks.Deps{
-		Lineup:    tracksSourceSet{set: model.lineup},
+		Lineup:    viewLineup{lineup: model.lineup, kind: kindTracks},
 		Ctrl:      model.ctrl,
 		Favorites: favs,
 		Call:      model.call,

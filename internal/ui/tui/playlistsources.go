@@ -12,7 +12,7 @@ import "github.com/nicholas-fedor/gofi/internal/source"
 //
 // Returns:
 //   - []source.Connection: the sources, in a new slice.
-func (s *sourceSet) playlistSources() []source.Connection {
+func (s *lineup) playlistSources() []source.Connection {
 	listed := make([]source.Connection, 0, len(s.list)+1)
 	if s.own != nil {
 		listed = append(listed, *s.own)
@@ -39,7 +39,7 @@ func (s *sourceSet) playlistSources() []source.Connection {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (s *sourceSet) ownTotal(src *source.Connection) (int, bool) {
+func (s *lineup) ownTotal(src *source.Connection) (int, bool) {
 	if src.PlaylistsOnly {
 		return s.playlistTotal(src.Key)
 	}
@@ -47,15 +47,15 @@ func (s *sourceSet) ownTotal(src *source.Connection) (int, bool) {
 	return s.total(src.Key)
 }
 
-// noted sets the status of a source from the outcome of a call made for it outside the set's
-// generations, as the set's current generation reports it. The outcome of a canceled
+// noted sets the status of a source from the outcome of a call made for it outside the lineup's
+// generations, as the lineup's current generation reports it. The outcome of a canceled
 // call says nothing about the source and is dropped, and so is one for gofi's own playlists,
 // which are always there.
 //
 // Parameters:
 //   - key: the key of the source.
 //   - err: the call's error, or nil.
-func (s *sourceSet) noted(key string, err error) {
+func (s *lineup) noted(key string, err error) {
 	s.report(s.gen, key, err)
 }
 
@@ -64,7 +64,7 @@ func (s *sourceSet) noted(key string, err error) {
 //
 // Parameters:
 //   - key: the key of the source.
-func (s *sourceSet) refreshKey(key string) {
+func (s *lineup) refreshKey(key string) {
 	src, ok := s.byKey(key)
 	if !ok {
 		return

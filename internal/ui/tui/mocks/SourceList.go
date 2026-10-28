@@ -8,6 +8,8 @@
 package mocks
 
 import (
+	"context"
+
 	"github.com/nicholas-fedor/gofi/internal/source"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -90,6 +92,59 @@ func (_c *MockSourceList_All_Call) Return(connections []source.Connection) *Mock
 }
 
 func (_c *MockSourceList_All_Call) RunAndReturn(run func() []source.Connection) *MockSourceList_All_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Subscribe provides a mock function for the type MockSourceList
+func (_mock *MockSourceList) Subscribe(ctx context.Context) <-chan source.Listing {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Subscribe")
+	}
+
+	var r0 <-chan source.Listing
+	if returnFunc, ok := ret.Get(0).(func(context.Context) <-chan source.Listing); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(<-chan source.Listing)
+		}
+	}
+	return r0
+}
+
+// MockSourceList_Subscribe_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Subscribe'
+type MockSourceList_Subscribe_Call struct {
+	*mock.Call
+}
+
+// Subscribe is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockSourceList_Expecter) Subscribe(ctx any) *MockSourceList_Subscribe_Call {
+	return &MockSourceList_Subscribe_Call{Call: _e.mock.On("Subscribe", ctx)}
+}
+
+func (_c *MockSourceList_Subscribe_Call) Run(run func(ctx context.Context)) *MockSourceList_Subscribe_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockSourceList_Subscribe_Call) Return(listingCh <-chan source.Listing) *MockSourceList_Subscribe_Call {
+	_c.Call.Return(listingCh)
+	return _c
+}
+
+func (_c *MockSourceList_Subscribe_Call) RunAndReturn(run func(ctx context.Context) <-chan source.Listing) *MockSourceList_Subscribe_Call {
 	_c.Call.Return(run)
 	return _c
 }

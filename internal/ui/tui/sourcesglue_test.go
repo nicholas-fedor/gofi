@@ -44,7 +44,7 @@ func TestCardSources(t *testing.T) {
 	list[1].Status = source.StatusUnchecked
 	list[2].Status = source.StatusOffline
 
-	shown := cardSources(newSourceSet(t.Context(), list))
+	shown := cardSources(newLineup(t.Context(), list))
 
 	require.Len(t, shown, 4)
 	assert.Equal(t, sourcecard.Source{
@@ -58,18 +58,18 @@ func TestCardSources(t *testing.T) {
 	require.ErrorIs(t, shown[3].Err, secrets.ErrNotFound)
 }
 
-// TestSourcesSourceSet covers the source set as the Sources view counts from and changes it: the
+// TestSourcesSourceSet covers the lineup as the Sources view counts from and changes it: the
 // albums a listing counted, the playlists of a source that keeps playlists alone, a source put
 // in search and removed, and the outcome of a test setting a source's status.
 func TestSourcesSourceSet(t *testing.T) {
 	t.Parallel()
 
-	set := newSourceSet(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
+	set := newLineup(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
 	set.add(new(youtubeBoardSource(designtest.YouTubeGoogleAccount()).src))
 	set.tallied(designtest.JellyfinKey, kindAlbums, designtest.JellyfinAlbums)
 	set.tallied(boardYouTubeKey, kindPlaylists, boardPlaylistCount)
 
-	lineup := sourcesSourceSet{set: set}
+	lineup := sourcesLineup{lineup: set}
 
 	total, ok := lineup.Albums(designtest.JellyfinKey)
 	assert.True(t, ok)
@@ -80,7 +80,7 @@ func TestSourcesSourceSet(t *testing.T) {
 	assert.Equal(t, boardPlaylistCount, total)
 
 	_, ok = lineup.Playlists("nowhere:1")
-	assert.False(t, ok, "a source the set does not hold counts nothing")
+	assert.False(t, ok, "a source the lineup does not hold counts nothing")
 
 	lineup.MarkInSearch(designtest.PlexKey, true)
 

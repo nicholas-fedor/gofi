@@ -18,7 +18,7 @@ type tracksMsg struct {
 	playErr error
 	// key is the key of the source the tracks were asked of.
 	key string
-	// gen is the generation of the source set the key was pressed in.
+	// gen is the generation of the lineup the key was pressed in.
 	gen uint64
 	// playlist reports whether the tracks were a playlist's, which a failure to load them names.
 	playlist bool

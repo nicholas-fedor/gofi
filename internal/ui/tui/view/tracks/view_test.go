@@ -267,7 +267,7 @@ func TestTracksNotes(t *testing.T) {
 
 	page := media.Page[media.Track]{Items: designtest.TrackListing(designtest.ServerKey, paging.DefaultPageSize), Total: media.TotalUnknown}
 
-	// tests lists the browser of the Navidrome server the view lists, or none for a source set
+	// tests lists the browser of the Navidrome server the view lists, or none for a lineup
 	// that holds no source, the page that lands, the cursor, the panel rows to check and their
 	// text.
 	tests := []struct {

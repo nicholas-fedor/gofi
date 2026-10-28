@@ -4,8 +4,6 @@
 package tui
 
 import (
-	"context"
-
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
@@ -21,36 +19,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
-// albumDetailSourceSet is the source set as the album detail loads under it.
-type albumDetailSourceSet struct {
-	// set is the source set.
-	set *sourceSet
-}
-
-// The source set and the marks serve the album detail.
+// The lineup and the marks serve the album detail.
 var (
-	_ albumdetail.Lineup    = albumDetailSourceSet{set: nil}
 	_ albumdetail.Favorites = (*marks.Marks)(nil)
 )
-
-// Generation returns the context and number of the source set's current generation.
-//
-// Returns:
-//   - [context.Context]: the generation's context.
-//   - uint64: the generation.
-func (l albumDetailSourceSet) Generation() (context.Context, uint64) {
-	return l.set.generation()
-}
-
-// Report sets the status of a source from the outcome of a call made in a generation.
-//
-// Parameters:
-//   - gen: the generation the call was made in.
-//   - key: the source's key.
-//   - err: the call's failure, or nil.
-func (l albumDetailSourceSet) Report(gen uint64, key string, err error) {
-	l.set.report(gen, key, err)
-}
 
 // openAlbumDetail opens the album detail of an album in place of the Albums tab's list and asks
 // its source for the album's tracks, under the source's current generation, so a source switch
@@ -64,7 +36,7 @@ func (l albumDetailSourceSet) Report(gen uint64, key string, err error) {
 //   - tea.Cmd: the command that loads the tracks.
 func (m *Model) openAlbumDetail(album *media.Album, src *source.Connection) tea.Cmd {
 	m.view.detail = albumdetail.New(album, albumdetail.Deps{
-		Lineup: albumDetailSourceSet{set: m.lineup}, Ctrl: m.ctrl, Call: m.call, Log: &m.log,
+		Lineup: viewLineup{lineup: m.lineup, kind: kindAlbums}, Ctrl: m.ctrl, Call: m.call, Log: &m.log,
 	})
 	m.view.detail.Resize(panelHeight(m.height))
 

@@ -29,7 +29,7 @@ type searchFakes struct {
 	searchers map[string]*designtest.Searcher
 }
 
-// memberLineup is a source set that holds a fixed list of search participants and keeps no
+// memberLineup is a lineup that holds a fixed list of search participants and keeps no
 // statuses.
 type memberLineup struct {
 	// ctx is the context of its one generation.
@@ -80,7 +80,7 @@ const (
 	scopeLimit = 50
 )
 
-// The fixed source set serves the Search view.
+// The fixed lineup serves the Search view.
 var _ searchview.Lineup = memberLineup{ctx: nil, members: nil}
 
 // Generation returns the one generation, which the reports carry.
@@ -100,7 +100,7 @@ func (l memberLineup) Participants() []search.Participant {
 	return l.members
 }
 
-// Report drops the outcome of a search, as a fixed source set keeps no statuses.
+// Report drops the outcome of a search, as a fixed lineup keeps no statuses.
 func (memberLineup) Report(uint64, string, error) {}
 
 // boardSearch returns the Search view showing a board's search with the input in focus: it

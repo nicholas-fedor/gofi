@@ -26,13 +26,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// TestAlbumsSourceSet covers the source set as the Albums view lists under it: its generation, a
+// TestAlbumsSourceSet covers the lineup as the Albums view lists under it: its generation, a
 // new one, the status an outcome gives a source, and a source's album count.
 func TestAlbumsSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _ := browsingModel(t, listingBrowser(source.LocalKey, 3, 3))
-	set := albumsSourceSet{set: m.lineup}
+	set := viewLineup{lineup: m.lineup, kind: kindAlbums}
 
 	_, gen := set.Generation()
 	set.Bump()

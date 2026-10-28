@@ -17,7 +17,7 @@ import (
 
 // TestOpenDetail covers enter on a playlist, which opens its detail fitted to the panel and asks
 // its source for the playlist's own tracks, not an album's, under the view's generation, and the
-// tracks landing, which set the source's status under the source set's generation.
+// tracks landing, which set the source's status under the lineup's generation.
 func TestOpenDetail(t *testing.T) {
 	t.Parallel()
 

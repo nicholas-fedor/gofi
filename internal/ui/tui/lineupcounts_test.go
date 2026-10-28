@@ -157,10 +157,10 @@ func TestCountKind(t *testing.T) {
 func TestSidebarCounts(t *testing.T) {
 	t.Parallel()
 
-	list := lineup(t, 3)
+	list := mockSources(t, 3)
 	list[2].PlaylistsOnly = true
 
-	set := newSourceSet(t.Context(), list)
+	set := newLineup(t.Context(), list)
 	set.tallied("s0", kindAlbums, 1046)
 	set.tallied("s0", kindArtists, 336)
 	set.tallied("s0", kindTracks, 8412)
@@ -199,8 +199,8 @@ func TestSidebarCounts(t *testing.T) {
 func TestForgetEveryCount(t *testing.T) {
 	t.Parallel()
 
-	list := lineup(t, 3)
-	set := newSourceSet(t.Context(), list)
+	list := mockSources(t, 3)
+	set := newLineup(t.Context(), list)
 	kinds := []countKind{kindAlbums, kindArtists, kindTracks, kindPlaylists}
 
 	for _, key := range []string{"s1", "s2"} {

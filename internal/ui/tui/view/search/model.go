@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // Asker asks one source for the matches of a query, within the source's own timeout. Its calls
@@ -26,16 +27,14 @@ type Asker interface {
 	Ask(ctx context.Context, target search.Participant, query string, limit int) search.Answer
 }
 
-// Lineup is the part of the source set a search asks and reports to: the sources a search can
-// ask, the generation of the set's requests, and the status the outcome of a search gives a
+// Lineup is the part of the lineup a search asks and reports to: the sources a search can
+// ask, the generation of the lineup's requests, and the status the outcome of a search gives a
 // source.
 type Lineup interface {
-	// Participants returns every source as a search participant, in any order.
+	view.Lineup
+
+	// Participants returns every source as a search participant, in display order.
 	Participants() []search.Participant
-	// Generation returns the context and number of the current generation.
-	Generation() (context.Context, uint64)
-	// Report sets the status of a source from the outcome of a call made in a generation.
-	Report(gen uint64, key string, err error)
 }
 
 // Controls is the part of the playback controller the Search view's keys drive.
@@ -255,7 +254,7 @@ func (s *State) gone(track *media.Track) bool {
 	return s.availability(track) != media.Available
 }
 
-// members returns the sources a search can ask, as the source set holds them now: Local first,
+// members returns the sources a search can ask, as the lineup holds them now: Local first,
 // then the rest by name.
 //
 // Returns:

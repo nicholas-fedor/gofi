@@ -24,7 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists/mocks"
 )
 
-// report is an outcome a source set was told about.
+// report is an outcome a lineup was told about.
 type report struct {
 	// err is the outcome.
 	err error
@@ -34,7 +34,7 @@ type report struct {
 	gen uint64
 }
 
-// fakeLineup is a source set whose generation the test sets, which records the outcomes, the
+// fakeLineup is a lineup whose generation the test sets, which records the outcomes, the
 // counts and the refreshes it is told about.
 type fakeLineup struct {
 	// ctx is the generation's context.
@@ -45,7 +45,7 @@ type fakeLineup struct {
 	reports []report
 	// refreshed records the keys of the sources refreshed, in order.
 	refreshed []string
-	// gen is the source set's current generation.
+	// gen is the lineup's current generation.
 	gen uint64
 }
 
@@ -70,11 +70,11 @@ type calledMsg struct {
 // favoriteRefs marks the tracks whose Refs it holds as favorites.
 type favoriteRefs map[string]bool
 
-// rig is the Playlists view with the source set, the controller and the sources it lists from.
+// rig is the Playlists view with the lineup, the controller and the sources it lists from.
 type rig struct {
 	// s is the view.
 	s *State
-	// lineup is the source set the view reports to.
+	// lineup is the lineup the view reports to.
 	lineup *fakeLineup
 	// ctrl is the controller mock.
 	ctrl *mocks.MockControls
@@ -90,7 +90,7 @@ const (
 	fullHeight = 29
 	// fullRows is how many rows the list shows in the full layout's main panel.
 	fullRows = 25
-	// lineupGen is the source set's generation, apart from the view's own.
+	// lineupGen is the lineup's generation, apart from the view's own.
 	lineupGen = 40
 )
 
@@ -362,7 +362,7 @@ func TestShow(t *testing.T) {
 	assert.True(t, r.s.creates, "gofi's own playlists end with the row that creates one")
 }
 
-// TestNoted covers the outcome of the view's call reported under the source set's generation,
+// TestNoted covers the outcome of the view's call reported under the lineup's generation,
 // which is apart from the view's own.
 func TestNoted(t *testing.T) {
 	t.Parallel()

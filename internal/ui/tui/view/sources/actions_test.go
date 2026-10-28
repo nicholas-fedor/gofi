@@ -112,7 +112,7 @@ func TestSourcesTest(t *testing.T) {
 	cmd, ok := s.Key(testSourceKey)
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "the local files are not tested")
-	assert.Nil(t, s.Test("nowhere:1"), "a source the set does not hold is not tested")
+	assert.Nil(t, s.Test("nowhere:1"), "a source the lineup does not hold is not tested")
 
 	quiet := testState(t, numbered(1))
 

@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -32,18 +33,6 @@ type Source struct {
 	Name string
 }
 
-// Lineup is the part of the source set the Tracks view lists under: the generation of the
-// active source's requests, and the status and the counts the outcome of a request gives a
-// source.
-type Lineup interface {
-	// Generation returns the context and number of the current generation.
-	Generation() (context.Context, uint64)
-	// Report sets the status of a source from the outcome of a call made in a generation.
-	Report(gen uint64, key string, err error)
-	// Tallied records how many tracks a source lists, once a listing of them has told.
-	Tallied(key string, total int)
-}
-
 // Controls is the part of the playback controller the Tracks view's keys drive.
 type Controls interface {
 	// Play replaces the queue with items and plays the one at start.
@@ -55,7 +44,7 @@ type Controls interface {
 // Deps is what the Tracks view lists from and drives outside itself.
 type Deps struct {
 	// Lineup holds the generation of the active source's requests.
-	Lineup Lineup
+	Lineup view.CountingLineup
 	// Ctrl receives the play and add commands.
 	Ctrl Controls
 	// Favorites returns what lists the favorite tracks of the source with key, for Favorites
@@ -77,7 +66,7 @@ type Deps struct {
 }
 
 // State is the state of the Tracks view: the listing of the active source's tracks, with its
-// cursor and scroll position. It lists one source under one generation of the source set.
+// cursor and scroll position. It lists one source under one generation of the lineup.
 // Opening the view, or a key press in it, follows a new active source or generation by starting
 // a new listing, so the pages of an old listing never land in it.
 //
@@ -99,7 +88,7 @@ type State struct {
 // New returns a Tracks view that lists no source until it is opened.
 //
 // Parameters:
-//   - deps: the source set, whose active source the view lists, the controller enter and a
+//   - deps: the lineup, whose active source the view lists, the controller enter and a
 //     drive, the favorites Favorites only lists, how its calls and loads run, and where the
 //     failures to load go.
 //

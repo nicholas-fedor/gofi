@@ -157,6 +157,8 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		m.qQuits = msg.quits
 
 		return nil, true
+	case sourcesListedMsg:
+		return m.takeListing(&msg), true
 	case themesReadMsg:
 		m.landThemes(&msg)
 

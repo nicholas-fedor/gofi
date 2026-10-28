@@ -93,7 +93,7 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 }
 
 // land takes in one source's answer to the search. An answer to the current query sets the
-// source's status in the source set, as a page of albums does, and its failure is logged. A
+// source's status in the lineup, as a page of albums does, and its failure is logged. A
 // canceled search says nothing about the source, and neither does one that ran out of time: a
 // slow source may still be up, so a timeout is logged and the status stays as it was. Answers to
 // an older query are dropped.
@@ -108,7 +108,7 @@ func (s *State) land(msg *answerMsg) {
 	err := msg.answer.Err
 	if !errors.Is(err, context.Canceled) {
 		if !errors.Is(err, search.ErrTimedOut) {
-			// The search has its own generations, so the report carries the source set's.
+			// The search has its own generations, so the report carries the lineup's.
 			_, gen := s.deps.Lineup.Generation()
 			s.deps.Lineup.Report(gen, msg.key, err)
 		}

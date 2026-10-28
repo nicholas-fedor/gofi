@@ -102,6 +102,7 @@ func runProgram(ctx context.Context, model *Model, feeds *Feeds, term *tty.Termi
 
 	wg.Go(func() { bridge(ctx, feeds.States, feeds.Reports, program.Send) })
 	wg.Go(func() { forwardSettings(ctx, model.opts.Settings, model.changes, program.Send, &model.log) })
+	wg.Go(func() { forwardListings(ctx, model.listings, program.Send) })
 	wg.Go(func() { forwardResizes(ctx, resized, program.Send) })
 	wg.Go(func() { endOnDone(ctx, running, program.Send, kill) })
 	wg.Go(func() { sendAll(kept, program.Send) })
@@ -143,7 +144,6 @@ func programOptions(
 	options = make([]tea.ProgramOption, 0, programOptionCount)
 	options = append(options,
 		tea.WithContext(running),
-
 		tea.WithFilter(func(_ tea.Model, msg tea.Msg) tea.Msg { return quitFilter(model, msg) }),
 	)
 

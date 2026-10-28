@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
@@ -31,17 +32,14 @@ type Source struct {
 	Name string
 }
 
-// Lineup is the part of the source set the Playlists view reports to: the generation the source
+// Lineup is the part of the lineup the Playlists view reports to: the generation the source
 // set's calls run under, the status the outcome of a call gives a source, a source's count of
 // playlists, and the refresh of what a source keeps.
 type Lineup interface {
-	// Generation returns the context and number of the source set's current generation.
-	Generation() (context.Context, uint64)
-	// Report sets the status of a source from the outcome of a call made in a generation.
-	Report(gen uint64, key string, err error)
-	// Tallied records how many playlists a source lists, once a listing has told.
-	Tallied(key string, total int)
-	// Refresh drops what the source with key keeps, so its listings are asked for again.
+	view.CountingLineup
+
+	// Refresh drops what the browser of the source with key keeps, so its listings are asked
+	// for again.
 	Refresh(key string)
 }
 
@@ -94,7 +92,7 @@ type Deps struct {
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// Load turns a load of a playlist's tracks for a key into a command that runs outside the
 	// update loop: items loads them as queue items, and act hands them to the controller. The
-	// command reports how both went for the source with key in the source set's generation gen,
+	// command reports how both went for the source with key in the lineup's generation gen,
 	// naming the playlist when its tracks do not load.
 	Load func(
 		key string, gen uint64, items func(ctx context.Context) ([]playback.Item, error),
@@ -148,7 +146,7 @@ type State struct {
 // New returns the Playlists view with no source chosen yet and its first generation started.
 //
 // Parameters:
-//   - deps: the context the generations derive from, the source set the view reports to, the
+//   - deps: the context the generations derive from, the lineup the view reports to, the
 //     controller its keys drive, gofi's own playlists, the sources it lists, how its calls and
 //     loads run, which tracks cannot play, the clock, the sources' names, and where the failures
 //     to load go.
@@ -200,7 +198,7 @@ func (s *State) name(src *Source) {
 }
 
 // noted sets the status of a source from the outcome of a call the view made for it, which runs
-// under the view's own generation, as the source set's current generation reports it.
+// under the view's own generation, as the lineup's current generation reports it.
 //
 // Parameters:
 //   - key: the key of the source.

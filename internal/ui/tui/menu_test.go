@@ -241,11 +241,11 @@ func TestMenuLiveUpdates(t *testing.T) {
 func TestMenuEntries(t *testing.T) {
 	t.Parallel()
 
-	list := lineup(t, 3)
+	list := mockSources(t, 3)
 	list[1].Status = source.StatusOffline
 	list[2].Host = "music.home.lan"
 
-	set := newSourceSet(t.Context(), list)
+	set := newLineup(t.Context(), list)
 	set.tallied("s0", kindAlbums, 1046)
 	set.tallied("s2", kindAlbums, 0)
 
@@ -255,7 +255,7 @@ func TestMenuEntries(t *testing.T) {
 		{key: "s2", name: "source 2", host: "music.home.lan", count: 0, status: source.StatusUnchecked, counted: true},
 	}, menuEntries(set, kindAlbums))
 
-	assert.Empty(t, menuEntries(newSourceSet(t.Context(), nil), kindAlbums))
+	assert.Empty(t, menuEntries(newLineup(t.Context(), nil), kindAlbums))
 }
 
 // entryNames returns the names of menu entries, in order.

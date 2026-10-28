@@ -31,7 +31,7 @@ type tracksMsg struct {
 	key string
 	// tracks are the album's tracks.
 	tracks []media.Track
-	// gen is the generation of the source set the tracks were asked for in.
+	// gen is the generation of the lineup the tracks were asked for in.
 	gen uint64
 	// seq is the album pick the tracks were asked for.
 	seq uint64

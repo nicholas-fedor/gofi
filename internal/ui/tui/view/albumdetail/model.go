@@ -16,17 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
-
-// Lineup is the part of the source set the album detail loads under: the generation of the
-// active source's requests, and the status the outcome of a request gives a source.
-type Lineup interface {
-	// Generation returns the context and number of the current generation.
-	Generation() (context.Context, uint64)
-	// Report sets the status of a source from the outcome of a call made in a generation.
-	Report(gen uint64, key string, err error)
-}
 
 // Controls is the part of the playback controller the album detail's keys and buttons drive.
 type Controls interface {
@@ -42,7 +34,7 @@ type Controls interface {
 type Deps struct {
 	// Lineup holds the generation of the active source's requests and takes the outcome of the
 	// album's.
-	Lineup Lineup
+	Lineup view.Lineup
 	// Ctrl receives the play and add commands.
 	Ctrl Controls
 	// Call turns a controller call into a command that runs outside the update loop and reports
@@ -53,7 +45,7 @@ type Deps struct {
 }
 
 // State is the state of the album detail: one album, its tracks once they load, and the cursor
-// on them. The tracks load under the source set's generation, so an answer for another album, or
+// on them. The tracks load under the lineup's generation, so an answer for another album, or
 // one asked for before a refresh, is dropped.
 //
 // It holds no lock, so only the update loop may use it.
@@ -71,7 +63,7 @@ type State struct {
 //
 // Parameters:
 //   - album: the album to show.
-//   - deps: the source set the tracks load under, the controller the keys drive, how its calls
+//   - deps: the lineup the tracks load under, the controller the keys drive, how its calls
 //     run, and where the failures to load go.
 //
 // Returns:
@@ -115,7 +107,7 @@ func (s *State) Focused() (media.Track, bool) {
 	return s.list.Tracks[s.list.Pos.Cursor], true
 }
 
-// Load asks the album's source for its tracks under the source set's current generation, so a
+// Load asks the album's source for its tracks under the lineup's current generation, so a
 // source switch cancels the request. It drops the tracks loaded so far, so the detail shows its
 // loading row until the answer lands.
 //

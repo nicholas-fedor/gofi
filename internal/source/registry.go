@@ -18,19 +18,26 @@ import (
 // Registry holds the sources gofi lists, each with the player that plays it, and the players
 // of the sources no list shows, such as the stations, all by the source's key. It is safe for
 // concurrent use, so a source the user adds while gofi runs joins it beside the controller's
-// opens.
+// opens, and what follows it, such as the TUI, hears of each change.
 type Registry struct {
 	// players holds the players by key.
 	players map[string]Player
 	// listed holds the listed sources by key.
 	listed map[string]Connection
-	// mu guards players and listed.
+	// builds counts the puts of each listed source, by key.
+	builds map[string]uint64
+	// followers receive the listing after each change, one slot each.
+	followers []chan Listing
+	// mu guards every other field.
 	mu sync.RWMutex
 }
 
 // NewRegistry returns an empty registry.
 func NewRegistry() *Registry {
-	return &Registry{players: make(map[string]Player), listed: make(map[string]Connection), mu: sync.RWMutex{}}
+	return &Registry{
+		players: make(map[string]Player), listed: make(map[string]Connection), builds: make(map[string]uint64),
+		followers: nil, mu: sync.RWMutex{},
+	}
 }
 
 // All returns the listed sources in the order the sidebar shows them, as [Compare] orders them.
@@ -114,6 +121,9 @@ func (r *Registry) Put(conn *Connection) {
 	defer r.mu.Unlock()
 
 	r.listed[conn.Key] = *conn
+	r.builds[conn.Key]++
+
+	defer r.publish()
 
 	if conn.Err != nil {
 		delete(r.players, conn.Key)
@@ -146,8 +156,15 @@ func (r *Registry) Remove(key string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	_, listed := r.listed[key]
+
 	delete(r.listed, key)
+	delete(r.builds, key)
 	delete(r.players, key)
+
+	if listed {
+		r.publish()
+	}
 }
 
 // Rename gives the listed source with key the name the sidebar shows, and leaves its player as
@@ -161,9 +178,10 @@ func (r *Registry) Rename(key, name string) {
 	defer r.mu.Unlock()
 
 	conn, ok := r.listed[key]
-	if ok {
+	if ok && conn.Name != name {
 		conn.Name = name
 		r.listed[key] = conn
+		r.publish()
 	}
 }
 
@@ -178,9 +196,17 @@ func (r *Registry) SetInSearch(key string, on bool) {
 	defer r.mu.Unlock()
 
 	conn, ok := r.listed[key]
-	if ok {
-		conn.InSearch = on
-		r.listed[key] = conn
+	if !ok {
+		return
+	}
+
+	was := conn.InSearch
+
+	conn.InSearch = on
+	r.listed[key] = conn
+
+	if conn.InSearch != was {
+		r.publish()
 	}
 }
 

@@ -23,12 +23,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// playlistsSourceSet is the source set as the Playlists view reports to it.
-type playlistsSourceSet struct {
-	// set is the source set.
-	set *sourceSet
-}
-
 // playlistsChangedMsg reports that a command changed gofi's own playlists, such as gofi playlist
 // add over the socket, so the Playlists view lists them again while it shows them.
 type playlistsChangedMsg struct{}
@@ -41,44 +35,7 @@ type historyChangedMsg struct{}
 // which no board shows.
 const ownName = source.PlaylistsKey
 
-// The source set serves the Playlists view.
-var _ playlistsview.Lineup = playlistsSourceSet{set: nil}
-
-// Generation returns the context and number of the source set's current generation.
-//
-// Returns:
-//   - [context.Context]: the generation's context.
-//   - uint64: the generation.
-func (l playlistsSourceSet) Generation() (context.Context, uint64) {
-	return l.set.generation()
-}
-
-// Refresh drops what the browser of the source with key keeps.
-//
-// Parameters:
-//   - key: the source's key.
-func (l playlistsSourceSet) Refresh(key string) {
-	l.set.refreshKey(key)
-}
-
-// Report sets the status of a source from the outcome of a call made in a generation.
-//
-// Parameters:
-//   - gen: the generation the call was made in.
-//   - key: the source's key.
-//   - err: the call's failure, or nil.
-func (l playlistsSourceSet) Report(gen uint64, key string, err error) {
-	l.set.report(gen, key, err)
-}
-
-// Tallied records how many playlists a source lists.
-//
-// Parameters:
-//   - key: the source's key.
-//   - total: the playlists it lists.
-func (l playlistsSourceSet) Tallied(key string, total int) {
-	l.set.tallied(key, kindPlaylists, total)
-}
+// The lineup serves the Playlists view.
 
 // newPlaylistsView returns the Playlists view of a model: it lists the sources the model's source
 // set offers it, under the model's root context, edits the model's own playlists, plays through
@@ -92,7 +49,7 @@ func (l playlistsSourceSet) Tallied(key string, total int) {
 func newPlaylistsView(model *Model) *playlistsview.State {
 	return playlistsview.New(playlistsview.Deps{
 		Parent:     model.ctx,
-		Lineup:     playlistsSourceSet{set: model.lineup},
+		Lineup:     viewLineup{lineup: model.lineup, kind: kindPlaylists},
 		Ctrl:       model.ctrl,
 		Library:    ownLibrary(&model.opts),
 		Sources:    model.playlistSources,

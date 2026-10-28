@@ -41,7 +41,7 @@ func (w warmer) Unavailable(ref string) bool {
 }
 
 // TestAddFromList covers a and A on the list, which add the tracks of the playlist under the
-// cursor, each naming the playlist as where it was queued from, under the source set's
+// cursor, each naming the playlist as where it was queued from, under the lineup's
 // generation, and nothing on a row still loading or once the source is gone.
 func TestAddFromList(t *testing.T) {
 	t.Parallel()

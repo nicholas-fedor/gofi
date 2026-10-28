@@ -147,7 +147,7 @@ func TestPager(t *testing.T) {
 	require.ErrorContains(t, err, "load albums")
 }
 
-// TestLoad covers the pages around the cursor asked for under the source set's generation, in the
+// TestLoad covers the pages around the cursor asked for under the lineup's generation, in the
 // order in use, for the list's rows or the grid's cards, and nothing once they are asked for or
 // while there is no source.
 func TestLoad(t *testing.T) {

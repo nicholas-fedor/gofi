@@ -15,48 +15,14 @@ import (
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
-// searchSourceSet is the source set as the Search view asks and reports to it.
-type searchSourceSet struct {
-	// set is the source set.
-	set *sourceSet
-}
-
 // searchAsker asks the sources of a search through [search.Ask], each within
 // [search.DefaultTimeout].
 type searchAsker struct{}
 
-// The source set and the asker serve the Search view.
+// The lineup and the asker serve the Search view.
 var (
-	_ searchview.Lineup = searchSourceSet{set: nil}
-	_ searchview.Asker  = searchAsker{}
+	_ searchview.Asker = searchAsker{}
 )
-
-// Generation returns the context and number of the source set's current generation.
-//
-// Returns:
-//   - [context.Context]: the generation's context.
-//   - uint64: the generation.
-func (l searchSourceSet) Generation() (context.Context, uint64) {
-	return l.set.generation()
-}
-
-// Participants returns every source as a search participant, in display order.
-//
-// Returns:
-//   - []search.Participant: the participants, in a new slice.
-func (l searchSourceSet) Participants() []search.Participant {
-	return l.set.participants()
-}
-
-// Report sets the status of a source from the outcome of a call made in a generation.
-//
-// Parameters:
-//   - gen: the generation the call was made in.
-//   - key: the source's key.
-//   - err: the call's failure, or nil.
-func (l searchSourceSet) Report(gen uint64, key string, err error) {
-	l.set.report(gen, key, err)
-}
 
 // Ask asks one source within its timeout.
 //
@@ -83,7 +49,7 @@ func (searchAsker) Ask(ctx context.Context, target search.Participant, query str
 //   - *searchview.State: the view, closed.
 func newSearchView(ctx context.Context, model *Model) *searchview.State {
 	return searchview.New(ctx, searchview.Deps{
-		Lineup: searchSourceSet{set: model.lineup}, Asker: searchAsker{}, Ctrl: model.ctrl,
+		Lineup: viewLineup{lineup: model.lineup, kind: kindAlbums}, Asker: searchAsker{}, Ctrl: model.ctrl,
 		Gone: model.unavailable, Call: model.call, Log: &model.log,
 	})
 }

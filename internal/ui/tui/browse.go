@@ -187,7 +187,7 @@ func (m *Model) loadItems(
 // filter and closes the album detail, whose Refs only mean something to the source before it.
 //
 // Parameters:
-//   - step: the move to the other source, such as [sourceSet.next].
+//   - step: the move to the other source, such as [lineup.next].
 //
 // Returns:
 //   - tea.Cmd: the commands for the new source's first pages, or nil when there is no other

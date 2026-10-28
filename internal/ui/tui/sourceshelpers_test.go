@@ -22,11 +22,11 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// sourcesBoard is a Sources view as a board shows it, with the source set its cards show and
+// sourcesBoard is a Sources view as a board shows it, with the lineup its cards show and
 // the admin that read their details.
 type sourcesBoard struct {
 	// set holds the sources.
-	set *sourceSet
+	set *lineup
 	// view is the Sources view.
 	view *sourcesview.State
 	// admin is the admin the view reads its details from.
@@ -61,15 +61,15 @@ func testSources(t *testing.T, list []source.Connection) *sourcesview.State {
 
 	log := zerolog.Nop()
 
-	return newSourcesView(newSourceSet(t.Context(), list), designtest.NewSourceAdmin(), designtest.Run(t), &log)
+	return newSourcesView(newLineup(t.Context(), list), designtest.NewSourceAdmin(), designtest.Run(t), &log)
 }
 
 // loggedSources returns the Sources view of list with an admin that answers nothing, whose
-// calls run at once under the test's context, the source set it shows, the admin, and the buffer
+// calls run at once under the test's context, the lineup it shows, the admin, and the buffer
 // its failures are logged to.
 func loggedSources(
 	t *testing.T, list []source.Connection,
-) (*sourcesview.State, *sourceSet, *designtest.SourceAdmin, *bytes.Buffer) {
+) (*sourcesview.State, *lineup, *designtest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
 	admin := designtest.NewSourceAdmin()
@@ -77,7 +77,7 @@ func loggedSources(
 	var out bytes.Buffer
 
 	log := zerolog.New(&out)
-	set := newSourceSet(t.Context(), list)
+	set := newLineup(t.Context(), list)
 
 	return newSourcesView(set, admin, designtest.Run(t), &log), set, admin, &out
 }
@@ -121,7 +121,7 @@ func boardLineup(server *designtest.TestedServer) []source.Connection {
 func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 	t.Helper()
 
-	set := newSourceSet(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
+	set := newLineup(t.Context(), boardLineup(&designtest.TestedServer{Err: nil, Tests: 0}))
 	admin := designtest.BoardSourceAdmin()
 
 	for _, each := range more {

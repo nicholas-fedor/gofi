@@ -23,22 +23,22 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// TestSourceSetStep covers next and previous moving the active source by one place and
-// wrapping around at either end. A set of one source or none has nowhere to move, so it keeps
+// TestLineupStep covers next and previous moving the active source by one place and
+// wrapping around at either end. A lineup of one source or none has nowhere to move, so it keeps
 // its generation, and every move to another source starts a new one.
-func TestSourceSetStep(t *testing.T) {
+func TestLineupStep(t *testing.T) {
 	t.Parallel()
 
-	next := func(s *sourceSet) bool { return s.next() }
-	previous := func(s *sourceSet) bool { return s.previous() }
+	next := func(s *lineup) bool { return s.next() }
+	previous := func(s *lineup) bool { return s.previous() }
 
-	// tests lists the set, the move and where the active source should end up.
+	// tests lists the lineup, the move and where the active source should end up.
 	tests := []struct {
 		// move is the switch to make.
-		move func(s *sourceSet) bool
+		move func(s *lineup) bool
 		// name names the case.
 		name string
-		// size is how many sources the set holds.
+		// size is how many sources the lineup holds.
 		size int
 		// start is the position of the active source before the move.
 		start int
@@ -61,8 +61,8 @@ func TestSourceSetStep(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			list := lineup(t, tt.size)
-			set := newSourceSet(t.Context(), list)
+			list := mockSources(t, tt.size)
+			set := newLineup(t.Context(), list)
 			set.index = tt.start
 
 			before, gen := set.generation()
@@ -94,23 +94,23 @@ func TestSourceSetStep(t *testing.T) {
 	}
 }
 
-// TestSourceSetGeneration covers every way to start a generation canceling the context of the
+// TestLineupGeneration covers every way to start a generation canceling the context of the
 // one before it, and handing out a live context and the next generation number. Each
-// generation derives from the set's parent, so canceling the parent ends the current one.
-func TestSourceSetGeneration(t *testing.T) {
+// generation derives from the lineup's parent, so canceling the parent ends the current one.
+func TestLineupGeneration(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each way to start a new generation.
 	tests := []struct {
 		// bump starts the new generation.
-		bump func(s *sourceSet)
+		bump func(s *lineup)
 		// name names the case.
 		name string
 	}{
-		{name: "next", bump: func(s *sourceSet) { s.next() }},
-		{name: "previous", bump: func(s *sourceSet) { s.previous() }},
-		{name: "refresh", bump: func(s *sourceSet) { s.refresh() }},
-		{name: "bump", bump: func(s *sourceSet) { s.bump() }},
+		{name: "next", bump: func(s *lineup) { s.next() }},
+		{name: "previous", bump: func(s *lineup) { s.previous() }},
+		{name: "refresh", bump: func(s *lineup) { s.refresh() }},
+		{name: "bump", bump: func(s *lineup) { s.bump() }},
 	}
 
 	for _, tt := range tests {
@@ -120,7 +120,7 @@ func TestSourceSetGeneration(t *testing.T) {
 			parent, cancel := context.WithCancel(t.Context())
 			defer cancel()
 
-			set := newSourceSet(parent, lineup(t, 2))
+			set := newLineup(parent, mockSources(t, 2))
 
 			first, gen := set.generation()
 			require.NoError(t, first.Err())
@@ -139,10 +139,10 @@ func TestSourceSetGeneration(t *testing.T) {
 	}
 }
 
-// TestSourceSetRefresh covers ctrl+r reaching a server's cache. Albums asked for twice reach
+// TestLineupRefresh covers ctrl+r reaching a server's cache. Albums asked for twice reach
 // the server once, and after a refresh the same page reaches it again. Refreshing a source
 // whose browser keeps nothing, such as the local files, only starts a new generation.
-func TestSourceSetRefresh(t *testing.T) {
+func TestLineupRefresh(t *testing.T) {
 	t.Parallel()
 
 	t.Run("server", func(t *testing.T) {
@@ -159,7 +159,7 @@ func TestSourceSetRefresh(t *testing.T) {
 		server.EXPECT().Source().Return(nil).Once()
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
-		set := newSourceSet(t.Context(), []source.Connection{
+		set := newLineup(t.Context(), []source.Connection{
 			local.NewConnection(nil), designtest.Served(t, &acct, server, nil),
 		})
 		require.True(t, set.next(), "the server follows the local files")
@@ -187,7 +187,7 @@ func TestSourceSetRefresh(t *testing.T) {
 	t.Run("uncached", func(t *testing.T) {
 		t.Parallel()
 
-		set := newSourceSet(t.Context(), lineup(t, 1))
+		set := newLineup(t.Context(), mockSources(t, 1))
 
 		set.refresh()
 
@@ -196,10 +196,10 @@ func TestSourceSetRefresh(t *testing.T) {
 	})
 }
 
-// TestSourceSetReport covers the outcome of a call setting the status of its source, and the
+// TestLineupReport covers the outcome of a call setting the status of its source, and the
 // outcomes that say nothing about the source being dropped: those of an old generation, of a
-// canceled call, and of a source the set does not hold.
-func TestSourceSetReport(t *testing.T) {
+// canceled call, and of a source the lineup does not hold.
+func TestLineupReport(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each outcome and the statuses the sources should end up with.
@@ -243,7 +243,7 @@ func TestSourceSetReport(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := newSourceSet(t.Context(), lineup(t, 2))
+			set := newLineup(t.Context(), mockSources(t, 2))
 
 			_, gen := set.generation()
 			if tt.stale {
@@ -262,13 +262,13 @@ func TestSourceSetReport(t *testing.T) {
 	}
 }
 
-// TestSourceSetParticipants covers every source taking part in search in display order, with
+// TestLineupParticipants covers every source taking part in search in display order, with
 // its searcher, key, name and in-search setting, a server that could not be connected
 // included.
-func TestSourceSetParticipants(t *testing.T) {
+func TestLineupParticipants(t *testing.T) {
 	t.Parallel()
 
-	list := lineup(t, 2)
+	list := mockSources(t, 2)
 	list[1].InSearch = false
 
 	down := source.Unreachable{Err: errors.New("connect den: unknown source kind")}
@@ -277,7 +277,7 @@ func TestSourceSetParticipants(t *testing.T) {
 		Status: source.StatusOffline, InSearch: true,
 	})
 
-	set := newSourceSet(t.Context(), list)
+	set := newLineup(t.Context(), list)
 
 	want := []search.Participant{
 		{Searcher: list[0].Searcher, Key: "s0", Name: "source 0", InSearch: true},
@@ -291,16 +291,16 @@ func TestSourceSetParticipants(t *testing.T) {
 	got[0].Name = "changed"
 	assert.Equal(t, want, set.participants(), "the participants are a new slice")
 
-	assert.Empty(t, newSourceSet(t.Context(), nil).participants())
+	assert.Empty(t, newLineup(t.Context(), nil).participants())
 }
 
-// TestSourceSetCopies covers the set keeping its own copy of the sources it is given and
+// TestLineupCopies covers the lineup keeping its own copy of the sources it is given and
 // handing out copies, so neither its caller nor a reader can change what it lists.
-func TestSourceSetCopies(t *testing.T) {
+func TestLineupCopies(t *testing.T) {
 	t.Parallel()
 
-	list := lineup(t, 2)
-	set := newSourceSet(t.Context(), list)
+	list := mockSources(t, 2)
+	set := newLineup(t.Context(), list)
 
 	list[0].Name = "changed"
 
@@ -310,10 +310,10 @@ func TestSourceSetCopies(t *testing.T) {
 	assert.Equal(t, []string{"source 0", "source 1"}, []string{set.all()[0].Name, set.all()[1].Name})
 }
 
-// TestSourceSetChoose covers choosing a source by its key: another source becomes active in a new
-// generation, while the active source, a source that keeps playlists alone or a key the set does
+// TestLineupChoose covers choosing a source by its key: another source becomes active in a new
+// generation, while the active source, a source that keeps playlists alone or a key the lineup does
 // not hold changes nothing and keeps the generation.
-func TestSourceSetChoose(t *testing.T) {
+func TestLineupChoose(t *testing.T) {
 	t.Parallel()
 
 	// tests lists each choice and where the active source should end up.
@@ -337,7 +337,7 @@ func TestSourceSetChoose(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			set := newSourceSet(t.Context(), lineup(t, 4))
+			set := newLineup(t.Context(), mockSources(t, 4))
 			set.index, set.list[3].PlaylistsOnly = 1, true
 
 			before, gen := set.generation()
@@ -358,15 +358,15 @@ func TestSourceSetChoose(t *testing.T) {
 		})
 	}
 
-	assert.False(t, newSourceSet(t.Context(), nil).choose("s0"), "an empty set has nothing to choose")
+	assert.False(t, newLineup(t.Context(), nil).choose("s0"), "an empty set has nothing to choose")
 }
 
-// TestSourceSetTotals covers the set remembering each source's album count once told, the last
+// TestLineupTotals covers the lineup remembering each source's album count once told, the last
 // count told winning, and a source never told having none.
-func TestSourceSetTotals(t *testing.T) {
+func TestLineupTotals(t *testing.T) {
 	t.Parallel()
 
-	set := newSourceSet(t.Context(), lineup(t, 2))
+	set := newLineup(t.Context(), mockSources(t, 2))
 
 	_, ok := set.total("s0")
 	assert.False(t, ok)
@@ -384,12 +384,12 @@ func TestSourceSetTotals(t *testing.T) {
 	assert.Zero(t, n)
 }
 
-// TestSourceSetByKey covers finding a source by its key, activating it in a new generation even
-// when it is active already, and a key the set does not hold changing nothing.
-func TestSourceSetByKey(t *testing.T) {
+// TestLineupByKey covers finding a source by its key, activating it in a new generation even
+// when it is active already, and a key the lineup does not hold changing nothing.
+func TestLineupByKey(t *testing.T) {
 	t.Parallel()
 
-	set := newSourceSet(t.Context(), lineup(t, 3))
+	set := newLineup(t.Context(), mockSources(t, 3))
 	_, gen := set.generation()
 	src, ok := set.byKey("s2")
 	assert.Equal(t, "source 2", src.Name)
@@ -406,7 +406,7 @@ func TestSourceSetByKey(t *testing.T) {
 // position returns where the active source sits in display order.
 //
 // Returns:
-//   - int: the position, or 0 when the set holds no source.
-func (s *sourceSet) position() int {
+//   - int: the position, or 0 when the lineup holds no source.
+func (s *lineup) position() int {
 	return s.index
 }

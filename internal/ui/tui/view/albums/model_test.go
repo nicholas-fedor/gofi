@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/mocks"
 )
 
-// report is an outcome a source set was told about.
+// report is an outcome a lineup was told about.
 type report struct {
 	// err is the outcome.
 	err error
@@ -31,7 +31,7 @@ type report struct {
 	gen uint64
 }
 
-// fakeLineup is a source set with a generation the test can bump, which records the outcomes and
+// fakeLineup is a lineup with a generation the test can bump, which records the outcomes and
 // the counts it is told about.
 type fakeLineup struct {
 	// ctx is the generation's context.

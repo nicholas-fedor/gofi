@@ -22,12 +22,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// fakeLineup is a source set the Tracks view lists under: one of its sources is active, and it
+// fakeLineup is a lineup the Tracks view lists under: one of its sources is active, and it
 // keeps the outcome and the track count each source last reported.
 type fakeLineup struct {
 	// ctx is the current generation's context.
@@ -77,8 +78,8 @@ const (
 	serverName = "Navidrome"
 )
 
-// The fake source set serves the view.
-var _ Lineup = (*fakeLineup)(nil)
+// The fake lineup serves the view.
+var _ view.CountingLineup = (*fakeLineup)(nil)
 
 // errTrackLoad is the failure of a page of tracks in the tests.
 var errTrackLoad = errors.New("server unreachable")
@@ -92,7 +93,7 @@ func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
-// Report keeps the outcome of a call made in the current generation, as the source set keeps a
+// Report keeps the outcome of a call made in the current generation, as the lineup keeps a
 // status, and drops one from another generation or one the generation canceled.
 //
 // Parameters:
@@ -170,7 +171,7 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 	}
 }
 
-// newTestTracks returns a Tracks view with rows visible rows over a source set of srcs, with
+// newTestTracks returns a Tracks view with rows visible rows over a lineup of srcs, with
 // the first active, in generation 1. It logs to logs and drives a controller mock with no
 // expectations. The view has not been opened, so it lists nothing yet.
 func newTestTracks(t *testing.T, rows int, logs *bytes.Buffer, srcs ...Source) (
@@ -223,19 +224,19 @@ func newTestTracks(t *testing.T, rows int, logs *bytes.Buffer, srcs ...Source) (
 	return state, lineup, ctrl
 }
 
-// lineupOf returns the fake source set a test view lists under.
+// lineupOf returns the fake lineup a test view lists under.
 func lineupOf(state *State) *fakeLineup {
 	lineup, _ := state.deps.Lineup.(*fakeLineup)
 
 	return lineup
 }
 
-// openActive opens a test view on its source set's active source, as the caller does.
+// openActive opens a test view on its lineup's active source, as the caller does.
 func openActive(state *State) tea.Cmd {
 	return state.Open(lineupOf(state).active())
 }
 
-// press hands a key to a test view with its source set's active source, as the caller does.
+// press hands a key to a test view with its lineup's active source, as the caller does.
 func press(state *State, key string) (tea.Cmd, bool) {
 	return state.Key(key, lineupOf(state).active())
 }
@@ -371,7 +372,7 @@ func TestTrackOpen(t *testing.T) {
 	}
 }
 
-// TestTrackOpenNoSource covers opening the view over a source set that holds no source, which
+// TestTrackOpenNoSource covers opening the view over a lineup that holds no source, which
 // lists nothing and asks nothing.
 func TestTrackOpenNoSource(t *testing.T) {
 	t.Parallel()
@@ -477,7 +478,7 @@ func TestTrackLand(t *testing.T) {
 	page := media.Page[media.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
 	unsupported := fmt.Errorf("load tracks: %w", errors.ErrUnsupported)
 
-	// tests lists the page that lands, the first row it leaves, the outcome the source set hears
+	// tests lists the page that lands, the first row it leaves, the outcome the lineup hears
 	// of, whether it hears of one, and whether it is logged.
 	tests := []struct {
 		report   error
@@ -607,7 +608,7 @@ func TestListing(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// pressOf hands a key the view takes to a test view, with its source set's active source.
+// pressOf hands a key the view takes to a test view, with its lineup's active source.
 func pressOf(t *testing.T, state *State, key string) tea.Cmd {
 	t.Helper()
 

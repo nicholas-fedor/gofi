@@ -22,7 +22,7 @@ import (
 )
 
 // newGlueArtists returns the Artists view over the browsers as the model makes it, the first
-// being the local files and the others servers, listing under a source set of its own before it
+// being the local files and the others servers, listing under a lineup of its own before it
 // first opens. Its work runs at once under the test's context, and a mock controller with no
 // expectations drives it.
 //
@@ -33,11 +33,11 @@ import (
 //
 // Returns:
 //   - *artists.State: the view.
-//   - *sourceSet: the source set it lists under.
+//   - *lineup: the lineup it lists under.
 //   - *mocks.MockControls: the controller mock.
 func newGlueArtists(
 	t *testing.T, rows int, browsers ...source.Browser,
-) (*artists.State, *sourceSet, *mocks.MockControls) {
+) (*artists.State, *lineup, *mocks.MockControls) {
 	t.Helper()
 
 	list := make([]source.Connection, 0, len(browsers))
@@ -53,13 +53,13 @@ func newGlueArtists(
 		}))
 	}
 
-	set := newSourceSet(t.Context(), list)
+	set := newLineup(t.Context(), list)
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 	run := testRun(t)
 
 	s := artists.New(artists.Deps{
-		Lineup: artistsSourceSet{set: set},
+		Lineup: viewLineup{lineup: set, kind: kindArtists},
 		Ctrl:   ctrl,
 		Order:  func() media.AlbumSort { return media.SortYear },
 		Call:   testCall(t),
@@ -83,16 +83,16 @@ func newGlueArtists(
 	return s, set, ctrl
 }
 
-// openGlueArtists opens a view newGlueArtists made on its source set's active source, as the
+// openGlueArtists opens a view newGlueArtists made on its lineup's active source, as the
 // model does.
 //
 // Parameters:
 //   - s: the view.
-//   - set: the source set it lists under.
+//   - set: the lineup it lists under.
 //
 // Returns:
 //   - tea.Cmd: the commands for the first pages.
-func openGlueArtists(s *artists.State, set *sourceSet) tea.Cmd {
+func openGlueArtists(s *artists.State, set *lineup) tea.Cmd {
 	src, ok := set.active()
 	if !ok {
 		return s.Open(nil)

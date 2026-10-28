@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -44,10 +45,13 @@ type Model struct {
 	// run turns work into a command that runs outside the update loop.
 	run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 	// lineup holds the sources, which one is active, and the generation of its requests.
-	lineup *sourceSet
+	lineup *lineup
 	// changes signals each change of the settings, taken by [New] before it read them, which
 	// [Run] forwards, or is nil for a model built without settings.
 	changes <-chan struct{}
+	// listings delivers what the source registry lists after each change, which [Run] forwards,
+	// or is nil for a model built without a registry.
+	listings <-chan source.Listing
 	// drawn is the frame the last update drew to keep its zones and pictures, which View
 	// renders rather than drawing it again, or nil when the update drew none.
 	drawn *canvas.Canvas
@@ -107,7 +111,7 @@ const (
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
 //     of its albums loaded, and an empty search of the sources.
 func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
-	lineup := newSourceSet(ctx, opts.Sources)
+	lineup := newLineup(ctx, opts.Sources)
 
 	lineup.own = ownSource(opts)
 
@@ -117,6 +121,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		run:      runUnder(ctx),
 		lineup:   lineup,
 		changes:  nil,
+		listings: nil,
 		log:      opts.Log,
 		opts:     *opts,
 		palette:  style.Palette{},

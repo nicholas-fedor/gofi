@@ -171,14 +171,14 @@ func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
 	}
 }
 
-// boardPlaylistsLineup is the source set of the boards' Playlists views, which reports to
+// boardPlaylistsLineup is the lineup of the boards' Playlists views, which reports to
 // nobody.
 type boardPlaylistsLineup struct {
 	// ctx is the generation's context.
 	ctx context.Context //nolint:containedctx // The fake hands out the generation's context.
 }
 
-// The boards' source set serves the Playlists view.
+// The boards' lineup serves the Playlists view.
 var _ playlistsview.Lineup = boardPlaylistsLineup{ctx: nil}
 
 // Generation returns the first generation.

@@ -37,7 +37,7 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// listLineup is a source set that holds the sources in memory, counts nothing and takes in a
+// listLineup is a lineup that holds the sources in memory, counts nothing and takes in a
 // change of a source's search, which the Sources section makes through the Sources view.
 type listLineup struct {
 	// list holds the sources, in display order.
@@ -50,7 +50,7 @@ type fakeReports struct {
 	report scrobble.Report
 }
 
-// The fakes stand in for the source set and the scrobbler.
+// The fakes stand in for the lineup and the scrobbler.
 var (
 	_ sourcesview.Lineup = (*listLineup)(nil)
 	_ Reporter           = (*fakeReports)(nil)

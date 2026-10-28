@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -20,45 +19,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists"
 )
 
-// artistsSourceSet is the source set as the Artists view lists under it.
-type artistsSourceSet struct {
-	// set is the source set.
-	set *sourceSet
-}
-
-// The source set and the marks serve the Artists view, and the marks serve the album detail.
+// The lineup and the marks serve the Artists view, and the marks serve the album detail.
 var (
-	_ artists.Lineup    = artistsSourceSet{set: nil}
 	_ artists.Favorites = (*marks.Marks)(nil)
 )
-
-// Generation returns the context and number of the source set's current generation.
-//
-// Returns:
-//   - [context.Context]: the generation's context.
-//   - uint64: the generation.
-func (l artistsSourceSet) Generation() (context.Context, uint64) {
-	return l.set.generation()
-}
-
-// Report sets the status of a source from the outcome of a call made in a generation.
-//
-// Parameters:
-//   - gen: the generation the call was made in.
-//   - key: the source's key.
-//   - err: the call's failure, or nil.
-func (l artistsSourceSet) Report(gen uint64, key string, err error) {
-	l.set.report(gen, key, err)
-}
-
-// Tallied records how many artists a source lists.
-//
-// Parameters:
-//   - key: the source's key.
-//   - total: the artists it lists.
-func (l artistsSourceSet) Tallied(key string, total int) {
-	l.set.tallied(key, kindArtists, total)
-}
 
 // newArtistsView returns the Artists view of a model: it lists the model's sources, orders one
 // artist's albums as the Albums tab's sort menu does, and drives the model's controller.
@@ -70,7 +34,7 @@ func (l artistsSourceSet) Tallied(key string, total int) {
 //   - *artists.State: the view, before it first opens.
 func newArtistsView(model *Model) *artists.State {
 	return artists.New(artists.Deps{
-		Lineup: artistsSourceSet{set: model.lineup},
+		Lineup: viewLineup{lineup: model.lineup, kind: kindArtists},
 		Ctrl:   model.ctrl,
 		Order:  func() media.AlbumSort { return model.view.albums.ArtistOrder() },
 		Call:   model.call,

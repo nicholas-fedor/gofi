@@ -7,7 +7,7 @@
 // album. gofi's own lists come first among its sources: Favorites and Recently played, whose rows
 // play, open or unmark what they are, and the user's playlists, whose keys rename, delete and
 // reorder them. Its requests run under a generation of its own, so switching the active source
-// never cancels them, and it reports how each went to the source set. It asks the caller, by
+// never cancels them, and it reports how each went to the lineup. It asks the caller, by
 // message, for the dialogs that name, rename and delete a playlist, and for what a row of
 // Favorites or Recently played opens. The Add to playlist menu, [AddTo], adds a track or an album
 // to one of gofi's own playlists from any view.

@@ -45,7 +45,7 @@ func TestUpdate(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestSearchStatusReports covers an answer to the current query reporting to the source set, so
+// TestSearchStatusReports covers an answer to the current query reporting to the lineup, so
 // it sets its source's status as a page of albums does: matches, refused credentials and a
 // failure report, while a search that timed out, a canceled search and an answer to an older
 // query report nothing, and the older answer does not land.
@@ -60,7 +60,7 @@ func TestSearchStatusReports(t *testing.T) {
 		err error
 		// name names the case.
 		name string
-		// reports is whether the answer reports to the source set.
+		// reports is whether the answer reports to the lineup.
 		reports bool
 		// stale is whether a newer query replaces the one the answer is for.
 		stale bool

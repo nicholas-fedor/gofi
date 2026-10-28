@@ -28,7 +28,7 @@ func (r *refreshingPlaylists) Refresh() {
 	r.refreshed++
 }
 
-// TestPlaylistSourceSet covers the source set's side of the Playlists view: its sources in the
+// TestPlaylistSourceSet covers the lineup's side of the Playlists view: its sources in the
 // menu's order, gofi first and YouTube after the servers, the counts of
 // playlists apart from the counts of albums, the status a playlist call reports, and a refresh
 // of one source's cache.
@@ -37,7 +37,7 @@ func TestPlaylistSourceSet(t *testing.T) {
 
 	server := &refreshingPlaylists{fakePlaylists: newFakePlaylists()}
 	files := source.Connection{Browser: listingBrowser(source.LocalKey, 0, 0), Key: source.LocalKey, Name: localName}
-	set := newSourceSet(t.Context(), []source.Connection{
+	set := newLineup(t.Context(), []source.Connection{
 		files, youtubeLister(newFakePlaylists()),
 		withCapabilities(source.Connection{Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"}),
 	})

@@ -237,7 +237,7 @@ func loadedAlbumDetail(t *testing.T, album *media.Album, tracks []media.Track, h
 	files.tracks = tracks
 
 	s := albumdetail.New(album, albumdetail.Deps{
-		Lineup: albumDetailSourceSet{set: newSourceSet(t.Context(), nil)}, Ctrl: mocks.NewMockControls(t),
+		Lineup: viewLineup{lineup: newLineup(t.Context(), nil), kind: kindAlbums}, Ctrl: mocks.NewMockControls(t),
 		Call: testCall(t), Log: &log,
 	})
 	s.Resize(height)

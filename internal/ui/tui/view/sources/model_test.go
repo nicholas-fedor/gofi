@@ -22,7 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
-// fakeLineup is a source set that holds the sources in memory, counts them from maps and records
+// fakeLineup is a lineup that holds the sources in memory, counts them from maps and records
 // the outcomes reported for them.
 type fakeLineup struct {
 	// reported holds the outcome last reported for each source, by key.
@@ -45,7 +45,7 @@ const (
 	boardServerName = "Navidrome"
 )
 
-// The fake stands in for the source set.
+// The fake stands in for the lineup.
 var _ Lineup = (*fakeLineup)(nil)
 
 // Albums returns the albums counted for the source with key.
@@ -117,7 +117,7 @@ func (f *fakeLineup) Report(key string, err error) {
 	f.reported[key] = err
 }
 
-// newFakeLineup returns a source set of list that counts nothing, with the first source active.
+// newFakeLineup returns a lineup of list that counts nothing, with the first source active.
 func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	lineup := &fakeLineup{
 		reported: map[string]error{}, albums: map[string]int{}, playlists: map[string]int{}, active: "",

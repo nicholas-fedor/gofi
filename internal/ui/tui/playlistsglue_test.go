@@ -224,15 +224,15 @@ func TestOwnSource(t *testing.T) {
 	assert.Equal(t, lib, ownLibrary(&modelOptions{Playlists: lib}))
 }
 
-// TestPlaylistsSourceSet covers the source set as the Playlists view reports to it: its
+// TestPlaylistsSourceSet covers the lineup as the Playlists view reports to it: its
 // generation, the status a call reports, the count of playlists it tallies and the refresh of a
 // source's cache.
 func TestPlaylistsSourceSet(t *testing.T) {
 	t.Parallel()
 
 	server := &refreshingPlaylists{fakePlaylists: newFakePlaylists()}
-	set := newSourceSet(t.Context(), []source.Connection{withCapabilities(source.Connection{Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"})})
-	lineup := playlistsSourceSet{set: set}
+	set := newLineup(t.Context(), []source.Connection{withCapabilities(source.Connection{Browser: server, Lists: server, Key: "subsonic:1", Name: "Zeta"})})
+	lineup := viewLineup{lineup: set, kind: kindPlaylists}
 
 	_, gen := lineup.Generation()
 	_, want := set.generation()

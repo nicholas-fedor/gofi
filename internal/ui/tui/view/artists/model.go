@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -47,18 +48,6 @@ type Source struct {
 	Name string
 }
 
-// Lineup is the part of the source set the Artists view lists under: the generation of the
-// active source's requests, and the status and the counts the outcome of a request gives a
-// source.
-type Lineup interface {
-	// Generation returns the context and number of the current generation.
-	Generation() (context.Context, uint64)
-	// Report sets the status of a source from the outcome of a call made in a generation.
-	Report(gen uint64, key string, err error)
-	// Tallied records how many artists a source lists, once a listing of them has told.
-	Tallied(key string, total int)
-}
-
 // Controls is the part of the playback controller the Artists view's keys drive.
 type Controls interface {
 	// Play replaces the queue with items and plays the one at start.
@@ -70,7 +59,7 @@ type Controls interface {
 // Deps is what the Artists view lists from and drives outside itself.
 type Deps struct {
 	// Lineup holds the sources, which one is active, and the generation of its requests.
-	Lineup Lineup
+	Lineup view.CountingLineup
 	// Ctrl receives the playback commands.
 	Ctrl Controls
 	// Order returns the order of one artist's albums, which the Albums column lists in, as the
@@ -93,7 +82,7 @@ type Deps struct {
 
 // State is the state of the Artists view: the artists of the active source, the albums of the
 // artist under the artist cursor, and the tracks of the album under the album cursor. The
-// artists load page by page under the source set's generation. The albums and the tracks follow
+// artists load page by page under the lineup's generation. The albums and the tracks follow
 // the cursors, each under a pick of its own, so moving a cursor cancels what the move leaves
 // behind without touching the generation.
 //
@@ -105,7 +94,7 @@ type State struct {
 	browser source.Browser
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
-	// artists lists the artists of the listed source, sorted by name, under the source set's
+	// artists lists the artists of the listed source, sorted by name, under the lineup's
 	// generation. Its key and generation are the listed source's, or "" and 0 before the view
 	// first opens.
 	artists *list.List[media.Artist]
@@ -220,7 +209,7 @@ func (s *State) clearTracks() {
 }
 
 // live reports whether an answer belongs to the listing the view shows, which must still be
-// the source set's current generation.
+// the lineup's current generation.
 //
 // Parameters:
 //   - gen: the generation the answer was asked for in.
@@ -259,7 +248,7 @@ func (s *State) position(pane Pane) paging.Position {
 //
 // Parameters:
 //   - src: the source to list.
-//   - gen: the source set's generation.
+//   - gen: the lineup's generation.
 func (s *State) reset(src *Source, gen uint64) {
 	s.artist.drop()
 	s.album.drop()

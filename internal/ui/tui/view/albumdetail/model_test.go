@@ -21,7 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
 )
 
-// report is an outcome a source set was told about.
+// report is an outcome a lineup was told about.
 type report struct {
 	// err is the outcome.
 	err error
@@ -31,7 +31,7 @@ type report struct {
 	gen uint64
 }
 
-// fakeLineup is a source set with a generation the test sets, which records the outcomes it is
+// fakeLineup is a lineup with a generation the test sets, which records the outcomes it is
 // told about.
 type fakeLineup struct {
 	// ctx is the generation's context.
@@ -106,7 +106,7 @@ func testCall(t *testing.T) func(fn func(ctx context.Context) error) tea.Cmd {
 	}
 }
 
-// newDetail returns the album detail of the board's album under a source set in generation 1,
+// newDetail returns the album detail of the board's album under a lineup in generation 1,
 // driving ctrl, with no tracks loaded.
 func newDetail(t *testing.T, ctrl Controls) (*State, *fakeLineup) {
 	t.Helper()
@@ -150,7 +150,7 @@ func TestNew(t *testing.T) {
 	assert.False(t, ok, "no track has loaded")
 }
 
-// TestLoad covers the request asking the album's source for its own Ref under the source set's
+// TestLoad covers the request asking the album's source for its own Ref under the lineup's
 // generation, and dropping the tracks loaded so far until the answer lands.
 func TestLoad(t *testing.T) {
 	t.Parallel()

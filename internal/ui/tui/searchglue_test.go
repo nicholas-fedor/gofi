@@ -22,13 +22,13 @@ import (
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
 )
 
-// TestSearchSourceSet covers the source set as the Search view sees it: its participants, its
+// TestSearchSourceSet covers the lineup as the Search view sees it: its participants, its
 // generation, and a report that sets a source's status.
 func TestSearchSourceSet(t *testing.T) {
 	t.Parallel()
 
 	m, _, _ := searchModel(t)
-	set := searchSourceSet{set: m.lineup}
+	set := viewLineup{lineup: m.lineup, kind: kindAlbums}
 
 	assert.Equal(t, m.lineup.participants(), set.Participants())
 

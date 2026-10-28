@@ -18,7 +18,7 @@ import (
 )
 
 // TestOpen covers the view opening on the first source it lists and asking for its first page,
-// which sets the source's status under the source set's generation and its count of playlists,
+// which sets the source's status under the lineup's generation and its count of playlists,
 // opening again with the pages loaded, which asks nothing, and opening once the source it listed
 // is gone, which lists the first source again.
 func TestOpen(t *testing.T) {

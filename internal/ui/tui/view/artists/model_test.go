@@ -21,10 +21,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists/mocks"
 )
 
-// fakeLineup is a source set the Artists view lists from: the first of its sources is active,
+// fakeLineup is a lineup the Artists view lists from: the first of its sources is active,
 // and it keeps the outcome and the artist count each source last reported.
 type fakeLineup struct {
 	// ctx is the current generation's context.
@@ -50,8 +51,8 @@ type albumsBrowser struct {
 
 // The fakes serve the view.
 var (
-	_ Lineup         = (*fakeLineup)(nil)
-	_ source.Browser = (*albumsBrowser)(nil)
+	_ view.CountingLineup = (*fakeLineup)(nil)
+	_ source.Browser      = (*albumsBrowser)(nil)
 )
 
 // errWindowLoad stands in for a source that cannot be reached.
@@ -85,7 +86,7 @@ func (b *albumsBrowser) AlbumTracks(context.Context, string) ([]media.Track, err
 	return nil, nil
 }
 
-// newFakeLineup returns a source set over the browsers, the first being the local files and the
+// newFakeLineup returns a lineup over the browsers, the first being the local files and the
 // others servers, in generation 1.
 //
 // Parameters:
@@ -93,7 +94,7 @@ func (b *albumsBrowser) AlbumTracks(context.Context, string) ([]media.Track, err
 //   - browsers: the browsers of the sources, in display order.
 //
 // Returns:
-//   - *fakeLineup: the source set.
+//   - *fakeLineup: the lineup.
 func newFakeLineup(t *testing.T, browsers ...source.Browser) *fakeLineup {
 	t.Helper()
 
@@ -125,7 +126,7 @@ func (l *fakeLineup) Generation() (context.Context, uint64) {
 	return l.ctx, l.gen
 }
 
-// Report keeps the outcome of a call made in the current generation, as the source set keeps a
+// Report keeps the outcome of a call made in the current generation, as the lineup keeps a
 // status, and drops one from another generation or one the generation canceled.
 //
 // Parameters:
@@ -170,7 +171,7 @@ func (l *fakeLineup) active() *Source {
 	return &l.list[0]
 }
 
-// openActive opens a test view on its source set's active source, as the caller opens it.
+// openActive opens a test view on its lineup's active source, as the caller opens it.
 //
 // Parameters:
 //   - s: the view, as newArtistsTest made it.
@@ -181,13 +182,13 @@ func openActive(s *State) tea.Cmd {
 	return s.Open(lineupOf(s).active())
 }
 
-// lineupOf returns the fake source set a test view lists from.
+// lineupOf returns the fake lineup a test view lists from.
 //
 // Parameters:
 //   - s: the view, as newArtistsTest made it.
 //
 // Returns:
-//   - *fakeLineup: the source set.
+//   - *fakeLineup: the lineup.
 func lineupOf(s *State) *fakeLineup {
 	lineup, _ := s.deps.Lineup.(*fakeLineup)
 

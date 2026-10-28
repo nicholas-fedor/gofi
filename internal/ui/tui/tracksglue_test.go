@@ -57,14 +57,14 @@ func listingTracks(t *testing.T, key string, n, total int) *designtest.TracksBro
 //
 // Returns:
 //   - *tracks.State: the view.
-//   - *sourceSet: the source set it lists under.
+//   - *lineup: the lineup it lists under.
 //   - *mocks.MockControls: the controller mock.
 func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...source.Connection) (
-	*tracks.State, *sourceSet, *mocks.MockControls,
+	*tracks.State, *lineup, *mocks.MockControls,
 ) {
 	t.Helper()
 
-	set := newSourceSet(t.Context(), srcs)
+	set := newLineup(t.Context(), srcs)
 	ctrl := mocks.NewMockControls(t)
 	log := zerolog.Nop()
 
@@ -74,7 +74,7 @@ func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...so
 	}
 
 	state := tracks.New(tracks.Deps{
-		Lineup: tracksSourceSet{set: set}, Ctrl: ctrl, Favorites: favs, Call: testCall(t),
+		Lineup: viewLineup{lineup: set, kind: kindTracks}, Ctrl: ctrl, Favorites: favs, Call: testCall(t),
 		Load: func(
 			string, uint64, func(ctx context.Context) ([]playback.Item, error),
 			func(ctx context.Context, items []playback.Item) error,
@@ -91,14 +91,14 @@ func newGlueTracks(t *testing.T, rows int, liked source.TrackBrowser, srcs ...so
 	return state, set, ctrl
 }
 
-// glueTracksSource returns a source set's active source as the Tracks view lists it.
+// glueTracksSource returns a lineup's active source as the Tracks view lists it.
 //
 // Parameters:
-//   - set: the source set.
+//   - set: the lineup.
 //
 // Returns:
 //   - *tracks.Source: the source, or nil when there is none.
-func glueTracksSource(set *sourceSet) *tracks.Source {
+func glueTracksSource(set *lineup) *tracks.Source {
 	src, ok := set.active()
 	if !ok {
 		return nil

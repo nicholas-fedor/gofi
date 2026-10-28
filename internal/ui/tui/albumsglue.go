@@ -4,7 +4,6 @@
 package tui
 
 import (
-	"context"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -24,50 +23,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
-// albumsSourceSet is the source set as the Albums view lists under it.
-type albumsSourceSet struct {
-	// set is the source set.
-	set *sourceSet
-}
-
-// The source set and the marks serve the Albums view.
+// The lineup and the marks serve the Albums view.
 var (
-	_ albumsview.Lineup    = albumsSourceSet{set: nil}
 	_ albumsview.Favorites = (*marks.Marks)(nil)
 )
-
-// Bump starts a new generation of the source set and cancels the requests of the current one.
-func (l albumsSourceSet) Bump() {
-	l.set.bump()
-}
-
-// Generation returns the context and number of the source set's current generation.
-//
-// Returns:
-//   - [context.Context]: the generation's context.
-//   - uint64: the generation.
-func (l albumsSourceSet) Generation() (context.Context, uint64) {
-	return l.set.generation()
-}
-
-// Report sets the status of a source from the outcome of a call made in a generation.
-//
-// Parameters:
-//   - gen: the generation the call was made in.
-//   - key: the source's key.
-//   - err: the call's failure, or nil.
-func (l albumsSourceSet) Report(gen uint64, key string, err error) {
-	l.set.report(gen, key, err)
-}
-
-// Tallied records how many albums a source lists.
-//
-// Parameters:
-//   - key: the source's key.
-//   - total: the albums it lists.
-func (l albumsSourceSet) Tallied(key string, total int) {
-	l.set.tallied(key, kindAlbums, total)
-}
 
 // newAlbumsView returns the Albums view of a model: it lists the model's active source, Favorites
 // only lists the model's favorites while gofi keeps them, the added times count from the view's
@@ -88,7 +47,7 @@ func newAlbumsView(model *Model) *albumsview.State {
 	}
 
 	return albumsview.New(albumsview.Deps{
-		Lineup:    albumsSourceSet{set: model.lineup},
+		Lineup:    viewLineup{lineup: model.lineup, kind: kindAlbums},
 		Ctrl:      model.ctrl,
 		Active:    model.albumsSource,
 		Favorites: favs,

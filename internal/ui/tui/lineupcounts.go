@@ -38,7 +38,7 @@ const (
 //   - key: the key of the source.
 //   - kind: what the listing lists.
 //   - total: how many it holds.
-func (s *sourceSet) tallied(key string, kind countKind, total int) {
+func (s *lineup) tallied(key string, kind countKind, total int) {
 	s.counts[sourceCount{key: key, kind: kind}] = total
 }
 
@@ -51,7 +51,7 @@ func (s *sourceSet) tallied(key string, kind countKind, total int) {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (s *sourceSet) tally(key string, kind countKind) (int, bool) {
+func (s *lineup) tally(key string, kind countKind) (int, bool) {
 	n, ok := s.counts[sourceCount{key: key, kind: kind}]
 
 	return n, ok
@@ -61,7 +61,7 @@ func (s *sourceSet) tally(key string, kind countKind) (int, bool) {
 //
 // Parameters:
 //   - key: the key of the source.
-func (s *sourceSet) forget(key string) {
+func (s *lineup) forget(key string) {
 	for _, kind := range []countKind{kindAlbums, kindArtists, kindTracks, kindPlaylists} {
 		delete(s.counts, sourceCount{key: key, kind: kind})
 	}
@@ -75,7 +75,7 @@ func (s *sourceSet) forget(key string) {
 // Returns:
 //   - int: the number of albums, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (s *sourceSet) total(key string) (int, bool) {
+func (s *lineup) total(key string) (int, bool) {
 	return s.tally(key, kindAlbums)
 }
 
@@ -87,7 +87,7 @@ func (s *sourceSet) total(key string) (int, bool) {
 // Returns:
 //   - int: the number of playlists, or 0 when it is not known.
 //   - bool: whether a listing of the source's playlists has told it.
-func (s *sourceSet) playlistTotal(key string) (int, bool) {
+func (s *lineup) playlistTotal(key string) (int, bool) {
 	return s.tally(key, kindPlaylists)
 }
 
@@ -101,7 +101,7 @@ func (s *sourceSet) playlistTotal(key string) (int, bool) {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether the sidebar shows a count.
-func (s *sourceSet) sidebarCount(src *source.Connection, kind countKind) (int, bool) {
+func (s *lineup) sidebarCount(src *source.Connection, kind countKind) (int, bool) {
 	if src.PlaylistsOnly && kind != kindPlaylists {
 		return 0, false
 	}

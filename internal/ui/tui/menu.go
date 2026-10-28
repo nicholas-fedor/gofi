@@ -53,7 +53,7 @@ func (m *Model) openMenu() {
 	m.view.menu = sourceMenu{entries: entries, cursor: cursor, open: true}
 }
 
-// listSources lists the sources as the source set holds them now: in the sidebar always, with
+// listSources lists the sources as the lineup holds them now: in the sidebar always, with
 // the source the open view lists marked and the counts of the kind the open view counts, and in
 // the source menu while it is open.
 func (m *Model) listSources() {
@@ -160,7 +160,7 @@ func (m *Model) chooseListed(key string) tea.Cmd {
 //
 // Returns:
 //   - []menuEntry: one entry per source, in display order.
-func menuEntries(set *sourceSet, kind countKind) []menuEntry {
+func menuEntries(set *lineup, kind countKind) []menuEntry {
 	all := set.all()
 	entries := make([]menuEntry, 0, len(all))
 
@@ -182,7 +182,7 @@ func menuEntries(set *sourceSet, kind countKind) []menuEntry {
 //
 // Returns:
 //   - []menuEntry: one entry per source, in display order.
-func libraryEntries(set *sourceSet) []menuEntry {
+func libraryEntries(set *lineup) []menuEntry {
 	all := set.all()
 	entries := make([]menuEntry, 0, len(all))
 
@@ -203,7 +203,7 @@ func libraryEntries(set *sourceSet) []menuEntry {
 //
 // Returns:
 //   - []menuEntry: one entry per source.
-func playlistEntries(set *sourceSet) []menuEntry {
+func playlistEntries(set *lineup) []menuEntry {
 	listed := set.playlistSources()
 	entries := make([]menuEntry, 0, len(listed))
 

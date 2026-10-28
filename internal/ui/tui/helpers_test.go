@@ -80,9 +80,9 @@ func boardListing(key string, length, at int, named []boardAlbum) []media.Album 
 	return albums
 }
 
-// lineup returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
+// mockSources returns n sources keyed s0, s1 and on, each browsing and searching through a mock with
 // no expectations, so switching or refreshing that calls a source fails the test.
-func lineup(t *testing.T, n int) []source.Connection {
+func mockSources(t *testing.T, n int) []source.Connection {
 	t.Helper()
 
 	list := make([]source.Connection, 0, n)

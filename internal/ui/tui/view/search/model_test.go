@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
-// fakeLineup is a source set that holds a fixed list of search participants and records the
+// fakeLineup is a lineup that holds a fixed list of search participants and records the
 // outcomes the searches report, by source key.
 type fakeLineup struct {
 	// ctx is the context of the current generation.
@@ -32,7 +32,7 @@ type fakeLineup struct {
 	gen uint64
 }
 
-// The fake source set serves the view.
+// The fake lineup serves the view.
 var _ Lineup = (*fakeLineup)(nil)
 
 // Generation returns the current generation.
@@ -168,8 +168,8 @@ func statuses(s *State) map[string]groupStatus {
 	return out
 }
 
-// TestMembersLive covers the sources a search asks being read from the source set at each query,
-// in the design's order, so a source that joins the set is asked from the next query.
+// TestMembersLive covers the sources a search asks being read from the lineup at each query,
+// in the design's order, so a source that joins the lineup is asked from the next query.
 func TestMembersLive(t *testing.T) {
 	t.Parallel()
 
@@ -191,7 +191,7 @@ func TestMembersLive(t *testing.T) {
 	}
 
 	assert.Equal(t, []string{"local", "jellyfin:2", "plex:4"}, keys)
-	assert.Equal(t, "plex:4", lineup.members[0].Key, "the source set's own order stays")
+	assert.Equal(t, "plex:4", lineup.members[0].Key, "the lineup's own order stays")
 }
 
 // TestShowAndHide covers the view showing and hiding: Open shows it with the input in focus,

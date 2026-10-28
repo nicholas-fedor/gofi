@@ -33,7 +33,7 @@ type Admin interface {
 	Remove(ctx context.Context, key string) error
 }
 
-// Lineup is the part of the source set the Sources view counts from and changes: what the
+// Lineup is the part of the lineup the Sources view counts from and changes: what the
 // listings of a source have counted, and the sources a removal, a change of search and a test
 // change.
 type Lineup interface {

@@ -12,14 +12,17 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
-// sourceSet holds the sources the TUI lists, which one is active, and the generation of the
-// requests made for it. A source switch or a refresh starts a new generation, which cancels
-// the requests of the one before it. Answers that come back for an old generation are stale.
+// lineup holds the sources the TUI lists, as the source registry lists them, which one is
+// active, and the generation of the requests made for it. A source switch or a refresh starts a
+// new generation, which cancels the requests of the one before it. Answers that come back for
+// an old generation are stale. Over the registry's listing, the lineup keeps what the TUI itself
+// learns: each source's status from the calls made for it, the counts its listings told, and
+// whether a search of every source asks the music folders, which search.local decides.
 //
-// A sourceSet holds no lock, so only the update loop may use it. Work that runs outside the
+// A lineup holds no lock, so only the update loop may use it. Work that runs outside the
 // loop takes the generation's context and number with it, and hands its outcome back to the
 // loop as a message.
-type sourceSet struct {
+type lineup struct {
 	// parent is the context every generation's context derives from, such as the TUI's root
 	// context.
 	parent context.Context //nolint:containedctx // Every generation derives from the TUI's own lifetime.
@@ -30,6 +33,8 @@ type sourceSet struct {
 	// counts holds how many albums, artists, tracks and playlists each source lists, by key and
 	// kind, once a listing of that kind has told.
 	counts map[sourceCount]int
+	// builds counts the registry's puts of each source the lineup took a listing of, by key.
+	builds map[string]uint64
 	// own is gofi's own playlists, which the Playlists view lists first, or nil without them. It
 	// is no source of the sidebar, the search or the views that list albums.
 	own *source.Connection
@@ -41,20 +46,20 @@ type sourceSet struct {
 	gen uint64
 }
 
-// newSourceSet returns the set of sources, with the first one active and its first generation
+// newLineup returns the lineup of sources, with the first one active and its first generation
 // started.
 //
 // Parameters:
 //   - ctx: the context every generation derives from. Canceling it ends them all.
-//   - list: the sources in display order, which the set copies.
+//   - list: the sources in display order, which the lineup copies.
 //
 // Returns:
-//   - *sourceSet: the set.
-func newSourceSet(ctx context.Context, list []source.Connection) *sourceSet {
+//   - *lineup: the lineup.
+func newLineup(ctx context.Context, list []source.Connection) *lineup {
 	genCtx, cancel := context.WithCancel(ctx)
 
-	return &sourceSet{
-		parent: ctx, ctx: genCtx, cancel: cancel, counts: map[sourceCount]int{},
+	return &lineup{
+		parent: ctx, ctx: genCtx, cancel: cancel, counts: map[sourceCount]int{}, builds: map[string]uint64{},
 		own: nil, list: slices.Clone(list), index: 0, gen: 1,
 	}
 }
@@ -67,8 +72,8 @@ func newSourceSet(ctx context.Context, list []source.Connection) *sourceSet {
 //   - key: the key of the source.
 //
 // Returns:
-//   - bool: false, changing nothing, when the set holds no source with key.
-func (s *sourceSet) activate(key string) bool {
+//   - bool: false, changing nothing, when the lineup holds no source with key.
+func (s *lineup) activate(key string) bool {
 	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index < 0 {
 		return false
@@ -84,8 +89,8 @@ func (s *sourceSet) activate(key string) bool {
 //
 // Returns:
 //   - source.Connection: the source.
-//   - bool: false when the set holds no source.
-func (s *sourceSet) active() (source.Connection, bool) {
+//   - bool: false when the lineup holds no source.
+func (s *lineup) active() (source.Connection, bool) {
 	if len(s.list) == 0 {
 		return source.Connection{}, false
 	}
@@ -97,12 +102,12 @@ func (s *sourceSet) active() (source.Connection, bool) {
 //
 // Returns:
 //   - []source.Connection: the sources, in a new slice.
-func (s *sourceSet) all() []source.Connection {
+func (s *lineup) all() []source.Connection {
 	return slices.Clone(s.list)
 }
 
 // bump starts a new generation and cancels the requests of the current one.
-func (s *sourceSet) bump() {
+func (s *lineup) bump() {
 	s.cancel()
 
 	//nolint:fatcontext // Every generation derives from parent, never from the one before it.
@@ -117,8 +122,8 @@ func (s *sourceSet) bump() {
 //
 // Returns:
 //   - source.Connection: the source.
-//   - bool: false when the set holds no source with key.
-func (s *sourceSet) byKey(key string) (source.Connection, bool) {
+//   - bool: false when the lineup holds no source with key.
+func (s *lineup) byKey(key string) (source.Connection, bool) {
 	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index < 0 {
 		return source.Connection{}, false
@@ -135,8 +140,8 @@ func (s *sourceSet) byKey(key string) (source.Connection, bool) {
 //
 // Returns:
 //   - bool: whether the active source changed. Choosing the active source, a source that keeps
-//     playlists alone, or a key the set does not hold, changes nothing.
-func (s *sourceSet) choose(key string) bool {
+//     playlists alone, or a key the lineup does not hold, changes nothing.
+func (s *lineup) choose(key string) bool {
 	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })
 	if index < 0 || index == s.index || s.list[index].PlaylistsOnly {
 		return false
@@ -153,7 +158,7 @@ func (s *sourceSet) choose(key string) bool {
 // Returns:
 //   - [context.Context]: bounds the generation's requests. It ends at the next bump.
 //   - uint64: the generation, which answers carry so stale ones can be dropped.
-func (s *sourceSet) generation() (context.Context, uint64) {
+func (s *lineup) generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
 
@@ -163,7 +168,7 @@ func (s *sourceSet) generation() (context.Context, uint64) {
 //
 // Returns:
 //   - bool: whether the active source changed, which needs two sources or more that list albums.
-func (s *sourceSet) next() bool {
+func (s *lineup) next() bool {
 	return s.step(1)
 }
 
@@ -171,7 +176,7 @@ func (s *sourceSet) next() bool {
 //
 // Returns:
 //   - []search.Participant: the participants, in a new slice.
-func (s *sourceSet) participants() []search.Participant {
+func (s *lineup) participants() []search.Participant {
 	all := make([]search.Participant, 0, len(s.list))
 
 	for i := range s.list {
@@ -191,13 +196,13 @@ func (s *sourceSet) participants() []search.Participant {
 //
 // Returns:
 //   - bool: whether the active source changed, which needs two sources or more that list albums.
-func (s *sourceSet) previous() bool {
+func (s *lineup) previous() bool {
 	return s.step(-1)
 }
 
 // refresh drops what the active source's browser keeps, when it keeps anything, and starts a
 // new generation, so the listing is asked for again.
-func (s *sourceSet) refresh() {
+func (s *lineup) refresh() {
 	src, ok := s.active()
 	if ok && src.Refresh != nil {
 		src.Refresh()
@@ -214,7 +219,7 @@ func (s *sourceSet) refresh() {
 //   - gen: the generation the call was made in.
 //   - key: the key of the source.
 //   - err: the call's error, or nil.
-func (s *sourceSet) report(gen uint64, key string, err error) {
+func (s *lineup) report(gen uint64, key string, err error) {
 	if gen != s.gen || errors.Is(err, context.Canceled) {
 		return
 	}
@@ -236,7 +241,7 @@ func (s *sourceSet) report(gen uint64, key string, err error) {
 //
 // Returns:
 //   - bool: whether the active source changed, which needs two sources or more that list albums.
-func (s *sourceSet) step(by int) bool {
+func (s *lineup) step(by int) bool {
 	n := len(s.list)
 
 	for at, moves := s.index, 1; moves < n; moves++ {

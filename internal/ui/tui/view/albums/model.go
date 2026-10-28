@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
@@ -40,18 +41,15 @@ type Artist struct {
 	Name string
 }
 
-// Lineup is the part of the source set the Albums view lists under: the generation of the active
+// Lineup is the part of the lineup the Albums view lists under: the generation of the active
 // source's requests, a new one when the order changes, and the status and the count the outcome
 // of a request gives a source.
 type Lineup interface {
-	// Generation returns the context and number of the current generation.
-	Generation() (context.Context, uint64)
-	// Bump starts a new generation and cancels the requests of the current one.
+	view.CountingLineup
+
+	// Bump starts a new generation and cancels the requests of the current one, as a new
+	// listing of the active source does.
 	Bump()
-	// Report sets the status of a source from the outcome of a call made in a generation.
-	Report(gen uint64, key string, err error)
-	// Tallied records how many albums a source lists, once a listing of every album has told.
-	Tallied(key string, total int)
 }
 
 // Controls is the part of the playback controller the Albums view's keys drive.
@@ -87,7 +85,7 @@ type Deps struct {
 
 // State is the state of the Albums view: the albums of the active source that have loaded, the
 // cursor and the scroll position, the cover grid, the order of the listing and the artist filter.
-// The pages load under the source set's generation, so a source switch, a refresh or a new order
+// The pages load under the lineup's generation, so a source switch, a refresh or a new order
 // cancels the requests made before it.
 //
 // It holds no lock, so only the update loop may use it.
@@ -115,7 +113,7 @@ type State struct {
 // added for every album, and year for an artist's albums, as the Albums boards show them.
 //
 // Parameters:
-//   - deps: the source set, whose active source the view lists, the controller a and A drive,
+//   - deps: the lineup, whose active source the view lists, the controller a and A drive,
 //     the favorites Favorites only lists, the clock, how its loads run, and where the failures
 //     to load go.
 //

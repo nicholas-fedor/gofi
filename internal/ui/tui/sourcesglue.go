@@ -47,19 +47,19 @@ type sourcesAdmin struct {
 	MusicLibrary
 }
 
-// sourcesSourceSet is the source set as the Sources view counts from and changes it.
-type sourcesSourceSet struct {
-	// set is the source set.
-	set *sourceSet
+// sourcesLineup is the lineup as the Sources view counts from and changes it.
+type sourcesLineup struct {
+	// lineup holds the sources.
+	lineup *lineup
 }
 
 // The accounts manager changes the sources, the session reads where credentials are kept, the
-// admin serves the Sources view, and the source set counts its cards and takes in its changes.
+// admin serves the Sources view, and the lineup counts its cards and takes in its changes.
 var (
 	_ SourceAccounts     = (*accounts.Manager)(nil)
 	_ BackendReader      = (*session.Session)(nil)
 	_ sourcesview.Admin  = sourcesAdmin{SourceAccounts: nil, BackendReader: nil, MusicLibrary: nil}
-	_ sourcesview.Lineup = sourcesSourceSet{set: nil}
+	_ sourcesview.Lineup = sourcesLineup{lineup: nil}
 )
 
 // newSourcesAdmin returns the admin of the Sources view, from the accounts, the reader of where
@@ -82,8 +82,8 @@ func newSourcesAdmin(opts *Options) sourcesAdmin {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (a sourcesSourceSet) Albums(key string) (int, bool) {
-	return a.set.total(key)
+func (a sourcesLineup) Albums(key string) (int, bool) {
+	return a.lineup.total(key)
 }
 
 // Drop removes the source with key and reports whether the active source changed.
@@ -93,8 +93,8 @@ func (a sourcesSourceSet) Albums(key string) (int, bool) {
 //
 // Returns:
 //   - bool: whether the removed source was the active one.
-func (a sourcesSourceSet) Drop(key string) bool {
-	return a.set.drop(key)
+func (a sourcesLineup) Drop(key string) bool {
+	return a.lineup.drop(key)
 }
 
 // MarkInSearch records whether a search of every source asks the source with key.
@@ -102,8 +102,8 @@ func (a sourcesSourceSet) Drop(key string) bool {
 // Parameters:
 //   - key: the key of the source.
 //   - on: whether the source is in search.
-func (a sourcesSourceSet) MarkInSearch(key string, on bool) {
-	a.set.markInSearch(key, on)
+func (a sourcesLineup) MarkInSearch(key string, on bool) {
+	a.lineup.markInSearch(key, on)
 }
 
 // Playlists returns the count the own listing of the source with key gives it, which its card
@@ -115,13 +115,13 @@ func (a sourcesSourceSet) MarkInSearch(key string, on bool) {
 // Returns:
 //   - int: the count, or 0 when it is not known.
 //   - bool: whether a listing of the source has told it.
-func (a sourcesSourceSet) Playlists(key string) (int, bool) {
-	src, ok := a.set.byKey(key)
+func (a sourcesLineup) Playlists(key string) (int, bool) {
+	src, ok := a.lineup.byKey(key)
 	if !ok {
 		return 0, false
 	}
 
-	return a.set.ownTotal(&src)
+	return a.lineup.ownTotal(&src)
 }
 
 // Report sets the status of the source with key from the outcome of a call made for it in the
@@ -130,40 +130,41 @@ func (a sourcesSourceSet) Playlists(key string) (int, bool) {
 // Parameters:
 //   - key: the key of the source.
 //   - err: the call's error, or nil.
-func (a sourcesSourceSet) Report(key string, err error) {
-	a.set.noted(key, err)
+func (a sourcesLineup) Report(key string, err error) {
+	a.lineup.noted(key, err)
 }
 
-// newSourcesView returns the Sources view of the sources in set, with the first card focused
-// and no details read yet.
+// newSourcesView returns the Sources view of the sources in a lineup, with the first card
+// focused and no details read yet.
 //
 // Parameters:
-//   - set: the sources the cards show.
+//   - sources: the lineup, whose sources the cards show.
 //   - admin: changes the sources and reads their details.
 //   - run: turns work into a command that runs outside the update loop.
 //   - log: receives the failures of the calls.
 //
 // Returns:
 //   - *sourcesview.State: the view.
-func newSourcesView(set *sourceSet, admin sourcesview.Admin, run runFunc, log *zerolog.Logger) *sourcesview.State {
+func newSourcesView(sources *lineup, admin sourcesview.Admin, run runFunc, log *zerolog.Logger) *sourcesview.State {
 	return sourcesview.New(sourcesview.Deps{
-		Sources: func() []sourcecard.Source { return cardSources(set) }, Lineup: sourcesSourceSet{set: set},
+		Sources: func() []sourcecard.Source { return cardSources(sources) }, Lineup: sourcesLineup{lineup: sources},
 		Admin: admin, Run: run, Log: log,
 	})
 }
 
-// cardSources returns every source of a set as the Sources view shows them, in display order.
+// cardSources returns every source of a lineup as the Sources view shows them, in display
+// order.
 //
 // Parameters:
-//   - set: the sources.
+//   - sources: the lineup.
 //
 // Returns:
 //   - []sourcesview.Source: the sources.
-func cardSources(set *sourceSet) []sourcecard.Source {
-	shown := make([]sourcecard.Source, 0, len(set.list))
+func cardSources(sources *lineup) []sourcecard.Source {
+	shown := make([]sourcecard.Source, 0, len(sources.list))
 
-	for i := range set.list {
-		src := &set.list[i]
+	for i := range sources.list {
+		src := &sources.list[i]
 
 		shown = append(shown, sourcecard.Source{
 			Searcher: src.Searcher, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Host: src.Host,
