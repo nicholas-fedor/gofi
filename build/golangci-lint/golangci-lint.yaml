@@ -233,6 +233,29 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/podcast
               desc: the composition root builds the podcast source, and the rest reads the podcasts through internal/library/podcasts
+        libraries-above-drivers:
+          list-mode: lax
+          files:
+            - "**/internal/library/*.go"
+            - "**/internal/library/**/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic
+              desc: the libraries sit above the source drivers and reach sources through internal/source
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/jellyfin
+              desc: the libraries sit above the source drivers and reach sources through internal/source
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/plex
+              desc: the libraries sit above the source drivers and reach sources through internal/source
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/soundcloud
+              desc: the libraries sit above the source drivers and reach sources through internal/source
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/youtube
+              desc: the libraries sit above the source drivers and reach sources through internal/source
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/radio
+              desc: the libraries sit above the source drivers and reach sources through internal/source
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/podcast
+              desc: the libraries sit above the source drivers and reach sources through internal/source
+            - pkg: github.com/nicholas-fedor/gofi/internal/source/local
+              desc: the libraries sit above the source drivers and reach sources through internal/source
         tui-transport:
           list-mode: lax
           files:
