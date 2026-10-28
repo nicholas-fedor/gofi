@@ -189,7 +189,7 @@ func greetOnly(conn net.Conn, replies ...string) {
 		return
 	}
 
-	_, _ = conn.Write([]byte(`{"jsonrpc":"2.0","result":{"proto":12},"id":1}` + "\n"))
+	_, _ = conn.Write([]byte(`{"jsonrpc":"2.0","result":{"proto":13,"hostsTerminals":false},"id":1}` + "\n"))
 
 	if !requests.Scan() {
 		return

@@ -184,6 +184,17 @@ func TestAttachHangup(t *testing.T) {
 	<-ended
 }
 
+// TestHostsTerminals covers the hello telling the client whether the server runs a TUI on the
+// terminals that attach: gofi serve does, and a gofi that runs its own TUI does not.
+func TestHostsTerminals(t *testing.T) {
+	t.Parallel()
+
+	never := &fakeAttacher{run: func(context.Context, *tty.Terminal) error { return nil }}
+
+	assert.True(t, serveAttach(t, never).HostsTerminals())
+	assert.False(t, serveAttach(t, nil).HostsTerminals())
+}
+
 // TestAttachRefused covers the attaches a server refuses: a server that runs its own TUI, a
 // terminal with no size or one too big to draw, and a connection that is not a Unix socket.
 func TestAttachRefused(t *testing.T) {
@@ -218,7 +229,7 @@ func TestAttachRefused(t *testing.T) {
 	})
 
 	replies := exchange(t, conn,
-		`{"jsonrpc":"2.0","method":"hello","params":{"proto":12},"id":1}`,
+		`{"jsonrpc":"2.0","method":"hello","params":{"proto":13},"id":1}`,
 		`{"jsonrpc":"2.0","method":"attach","params":{"size":{"width":80,"height":24}},"id":2}`,
 	)
 	require.Len(t, replies, 2)

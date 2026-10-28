@@ -30,6 +30,8 @@ type Client struct {
 	mu sync.Mutex
 	// nextID numbers the requests.
 	nextID int64
+	// hostsTerminals reports whether the server said it runs a TUI on the terminals that attach.
+	hostsTerminals bool
 }
 
 // incoming is one message from the server, as the client reads it: the response to a request, or
@@ -109,12 +111,18 @@ func greet(ctx context.Context, conn net.Conn) (*Client, error) {
 	lines := bufio.NewScanner(conn)
 	lines.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxMessage)
 
-	client := &Client{conn: conn, lines: lines, out: json.NewEncoder(conn), mu: sync.Mutex{}, nextID: 0}
+	client := &Client{
+		conn: conn, lines: lines, out: json.NewEncoder(conn), mu: sync.Mutex{}, nextID: 0, hostsTerminals: false,
+	}
 
-	err := client.call(ctx, methodHello, helloParams{Proto: ProtoVersion}, nil)
+	var hello helloResult
+
+	err := client.call(ctx, methodHello, helloParams{Proto: ProtoVersion}, &hello)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("hello: %w", err), conn.Close())
 	}
+
+	client.hostsTerminals = hello.HostsTerminals
 
 	return client, nil
 }
@@ -184,6 +192,15 @@ func (c *Client) Follow(ctx context.Context, fn func(st *Status) error) error {
 	}
 
 	return ignoreCanceled(ctx, fmt.Errorf("follow: %w: %w", ErrClosed, scanErr))
+}
+
+// HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi serve
+// does, so [Client.Attach] can hand it one.
+//
+// Returns:
+//   - bool: whether the server hosts terminals.
+func (c *Client) HostsTerminals() bool {
+	return c.hostsTerminals
 }
 
 // call sends one request and decodes its response into result.

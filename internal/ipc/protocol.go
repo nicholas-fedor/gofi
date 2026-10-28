@@ -55,6 +55,15 @@ type helloParams struct {
 	Proto int `json:"proto"`
 }
 
+// helloResult answers a hello.
+type helloResult struct {
+	// Proto is the protocol version the server speaks.
+	Proto int `json:"proto"`
+	// HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi
+	// serve does. A gofi that runs its own TUI hosts none.
+	HostsTerminals bool `json:"hostsTerminals"`
+}
+
 // seekParams moves the position.
 type seekParams struct {
 	// PositionMs is the target position in milliseconds.
@@ -119,7 +128,7 @@ type moveParams struct {
 const (
 	// ProtoVersion is the protocol version this build speaks. A client and a server of other
 	// versions refuse each other, so each change to the methods or their params takes a new one.
-	ProtoVersion = 12
+	ProtoVersion = 13
 	// jsonrpcVersion is the JSON-RPC version every message carries.
 	jsonrpcVersion = "2.0"
 	// maxMessage is the longest message either side accepts, in bytes: room for the paths of

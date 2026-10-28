@@ -70,16 +70,12 @@ func Open(ctx context.Context, dataDir string, service Service, in, out *os.File
 
 	defer func() { _ = client.Close() }()
 
-	err = attach(ctx, client, in, out)
-
-	var refused *ipc.Error
-
-	if errors.As(err, &refused) && refused.Code == ipc.CodeMethodNotFound {
+	if !client.HostsTerminals() {
 		// A gofi that runs its own TUI hosts no other, so gofi reports it runs already.
 		return false, nil
 	}
 
-	return true, err
+	return true, attach(ctx, client, in, out)
 }
 
 // attach hands the terminal to gofi serve and waits while its TUI runs on it. The terminal's

@@ -272,7 +272,7 @@ func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, c
 		return failure(req.ID, &Error{Message: message, Code: CodeProtocol}), connClosed
 	}
 
-	return success(req.ID, helloParams{Proto: ProtoVersion}), connOpen
+	return success(req.ID, helloResult{Proto: ProtoVersion, HostsTerminals: s.attacher != nil}), connOpen
 }
 
 // serveConn answers one client until it hangs up, breaks the protocol or ctx is canceled.
