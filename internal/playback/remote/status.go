@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
 	"errors"
@@ -63,7 +63,7 @@ type Entry struct {
 }
 
 // QueuePage is part of the queue, as queue.list returns it, or the whole queue, as
-// [Client.Queue] returns it.
+// [Remote.Queue] returns it.
 type QueuePage struct {
 	// Entries are the entries, in play order.
 	Entries []Entry `json:"entries"`

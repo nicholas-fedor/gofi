@@ -22,25 +22,26 @@ import (
 )
 
 // newPlaylistClient returns a greeted client of a server with the playlist methods, over an
-// in-memory connection, with a mock controller and a mock playlist keeper. The server stops
-// when the test ends.
+// in-memory connection, with a mock controller, a mock player and a mock playlist keeper. The
+// server stops when the test ends.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
 //   - *Client: the client.
-//   - *mocks.MockController: the controller mock.
+//   - *mocks.MockController: the controller mock, which turns shuffle on.
 //   - *mocks.MockPlaylistKeeper: the playlist keeper mock.
-func newPlaylistClient(t *testing.T) (*Client, *mocks.MockController, *mocks.MockPlaylistKeeper) {
+//   - *mocks.MockPlayer: the player mock, which plays the entries.
+func newPlaylistClient(t *testing.T) (*Client, *mocks.MockController, *mocks.MockPlaylistKeeper, *mocks.MockPlayer) {
 	t.Helper()
 
-	conn, ctrl, keeper := servePlaylistsOnPipe(t)
+	conn, ctrl, keeper, player := servePlaylistsOnPipe(t)
 
 	client, err := greet(t.Context(), conn)
 	require.NoError(t, err)
 
-	return client, ctrl, keeper
+	return client, ctrl, keeper, player
 }
 
 // servePlaylistsOnPipe runs a server with the playlist methods for one in-memory connection
@@ -53,13 +54,16 @@ func newPlaylistClient(t *testing.T) (*Client, *mocks.MockController, *mocks.Moc
 //   - net.Conn: the client end of the connection.
 //   - *mocks.MockController: the controller mock.
 //   - *mocks.MockPlaylistKeeper: the playlist keeper mock.
-func servePlaylistsOnPipe(t *testing.T) (net.Conn, *mocks.MockController, *mocks.MockPlaylistKeeper) {
+//   - *mocks.MockPlayer: the player mock.
+func servePlaylistsOnPipe(t *testing.T) (
+	net.Conn, *mocks.MockController, *mocks.MockPlaylistKeeper, *mocks.MockPlayer,
+) {
 	t.Helper()
 
-	ctrl, keeper := mocks.NewMockController(t), mocks.NewMockPlaylistKeeper(t)
+	ctrl, keeper, player := mocks.NewMockController(t), mocks.NewMockPlaylistKeeper(t), mocks.NewMockPlayer(t)
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Ctrl: ctrl, Player: player, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
 		Podcasts: nil, Playlists: keeper, Favorites: nil, History: nil, Log: &log,
 	})
 
@@ -76,7 +80,7 @@ func servePlaylistsOnPipe(t *testing.T) (net.Conn, *mocks.MockController, *mocks
 		wg.Wait()
 	})
 
-	return client, ctrl, keeper
+	return client, ctrl, keeper, player
 }
 
 // mix returns the playlist Mix with count entries of four minutes each.
@@ -125,7 +129,7 @@ func TestPlaylistChanges(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	client, _, keeper := newPlaylistClient(t)
+	client, _, keeper, _ := newPlaylistClient(t)
 	want := mix(3)
 
 	keeper.EXPECT().Create(mock.Anything, "Mix").Return(mix(0), nil).Once()
@@ -161,7 +165,7 @@ func TestPlaylistRefusals(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	client, _, keeper := newPlaylistClient(t)
+	client, _, keeper, _ := newPlaylistClient(t)
 
 	keeper.EXPECT().Create(mock.Anything, "Mix").Return(playlists.Playlist{},
 		fmt.Errorf("create playlist: %w: Mix", playlists.ErrExists)).Once()
@@ -182,7 +186,7 @@ func TestAddToPlaylist(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	client, ctrl, keeper := newPlaylistClient(t)
+	client, ctrl, keeper, _ := newPlaylistClient(t)
 	st := queued(1, "C", "A", "B")
 	added := playlists.Added{Playlist: mix(4), Added: 1, Skipped: 0}
 
@@ -210,7 +214,7 @@ func TestAddToPlaylistFails(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	client, ctrl, keeper := newPlaylistClient(t)
+	client, ctrl, keeper, _ := newPlaylistClient(t)
 
 	ctrl.EXPECT().State(mock.Anything).Return(queued(-1, "A"), nil).Once()
 
@@ -242,15 +246,14 @@ func TestPlayPlaylist(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	client, ctrl, keeper := newPlaylistClient(t)
+	client, ctrl, keeper, player := newPlaylistClient(t)
 	items := []playback.Item{
 		{Source: "local", Ref: "/music/a.flac", Title: "A"}, {Source: "podcast", Ref: "7", Title: "Seven"},
 	}
 
 	keeper.EXPECT().Find(mock.Anything, "mix").Return(mix(3), nil).Twice()
 	keeper.EXPECT().Items(mock.Anything, int64(5)).Return(items, 1, nil).Twice()
-	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(nil).Once()
-	expectOpened(ctrl, 2, 2)
+	player.EXPECT().Play(mock.Anything, items, 0).Return(playback.State{}, nil).Once()
 
 	name, played, skipped, err := client.PlayPlaylist(ctx, "mix")
 	require.NoError(t, err)
@@ -259,9 +262,9 @@ func TestPlayPlaylist(t *testing.T) {
 	assert.Equal(t, 1, skipped)
 
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
-	ctrl.EXPECT().Play(mock.Anything, items, mock.MatchedBy(func(start int) bool {
+	player.EXPECT().Play(mock.Anything, items, mock.MatchedBy(func(start int) bool {
 		return start >= 0 && start < len(items)
-	})).Return(nil).Once()
+	})).Return(playback.State{}, nil).Once()
 
 	_, played, _, err = client.ShufflePlaylist(ctx, "mix")
 	require.NoError(t, err)
@@ -275,7 +278,7 @@ func TestPlayPlaylistFails(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	client, ctrl, keeper := newPlaylistClient(t)
+	client, ctrl, keeper, player := newPlaylistClient(t)
 	items := []playback.Item{{Source: "local", Ref: "/music/a.flac", Title: "A"}}
 
 	keeper.EXPECT().Find(mock.Anything, "nope").Return(playlists.Playlist{},
@@ -301,8 +304,7 @@ func TestPlayPlaylistFails(t *testing.T) {
 	_, _, _, err = client.ShufflePlaylist(ctx, "Mix") //nolint:dogsled // Only the failure matters here.
 	assert.Equal(t, &Error{Message: "set shuffle: refused", Code: CodeFailed}, err)
 
-	ctrl.EXPECT().Play(mock.Anything, items, 0).Return(errRefused).Once()
-	expectOpened(ctrl, 1, 0)
+	player.EXPECT().Play(mock.Anything, items, 0).Return(playback.State{}, fmt.Errorf("play: %w", errRefused)).Once()
 
 	_, _, _, err = client.PlayPlaylist(ctx, "Mix") //nolint:dogsled // Only the failure matters here.
 	assert.Equal(t, &Error{Message: "play: refused", Code: CodeFailed}, err)

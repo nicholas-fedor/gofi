@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
@@ -70,7 +70,7 @@ func showStatusJSON(ctx context.Context, player Player, out io.Writer) error {
 //
 // Returns:
 //   - error: the write failure.
-func writeStatus(out io.Writer, st *ipc.Status) error {
+func writeStatus(out io.Writer, st *remote.Status) error {
 	now := "nothing queued"
 	if entry, ok := current(st); ok {
 		now = describe(&entry)
@@ -114,7 +114,7 @@ func writeStatus(out io.Writer, st *ipc.Status) error {
 //
 // Returns:
 //   - error: the write failure.
-func writeStatusJSON(out io.Writer, st *ipc.Status) error {
+func writeStatusJSON(out io.Writer, st *remote.Status) error {
 	err := json.NewEncoder(out).Encode(st)
 	if err != nil {
 		return fmt.Errorf("write status: %w", err)
@@ -129,11 +129,11 @@ func writeStatusJSON(out io.Writer, st *ipc.Status) error {
 //   - st: the state.
 //
 // Returns:
-//   - ipc.Entry: the entry.
+//   - remote.Entry: the entry.
 //   - bool: whether an entry is current.
-func current(st *ipc.Status) (ipc.Entry, bool) {
+func current(st *remote.Status) (remote.Entry, bool) {
 	if st.Entry == nil {
-		return ipc.Entry{}, false
+		return remote.Entry{}, false
 	}
 
 	return *st.Entry, true
@@ -146,7 +146,7 @@ func current(st *ipc.Status) (ipc.Entry, bool) {
 //
 // Returns:
 //   - string: the description.
-func describe(entry *ipc.Entry) string {
+func describe(entry *remote.Entry) string {
 	parts := []string{entry.Title}
 
 	for _, part := range []string{entry.Artist, entry.Album} {

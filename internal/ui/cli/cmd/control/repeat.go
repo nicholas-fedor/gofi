@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
 // setRepeat sets the repeat mode.
@@ -20,7 +20,7 @@ import (
 // Returns:
 //   - error: the mode or call failure.
 func setRepeat(ctx context.Context, player Player, arg string) error {
-	mode, err := ipc.ParseRepeat(arg)
+	mode, err := remote.ParseRepeat(arg)
 	if err != nil {
 		return fmt.Errorf("repeat: %w", err)
 	}

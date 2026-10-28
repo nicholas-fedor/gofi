@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
 	"context"
@@ -10,26 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// playItems replaces the queue with items, plays the one at start, and waits until the entry
-// opens or nothing does, as playOutcome does, so the client hears of a play that failed.
-//
-// Parameters:
-//   - ctx: cancellation for the call and the wait.
-//   - items: the items to queue.
-//   - start: the index of the item to play first.
-//
-// Returns:
-//   - error: the controller failure, or the failures of the entries that would not open when
-//     none did.
-func (s *Server) playItems(ctx context.Context, items []playback.Item, start int) error {
-	_, err := s.playOutcome(ctx, items, start)
-
-	return err
-}
-
-// playOutcome replaces the queue with items, plays the one at start, and waits until the entry
-// opens or nothing does. The controller answers once the open starts and shows how it ended in
-// its state, so the wait follows the state, bounded by ctx.
+// Play replaces the queue with items, plays the one at start, and waits until the entry opens or
+// nothing does, so the caller hears of a play that failed. The controller answers once the open
+// starts and shows how it ended in its state, so the wait follows the state, bounded by ctx.
 //
 // Parameters:
 //   - ctx: cancellation for the call and the wait.
@@ -40,23 +23,23 @@ func (s *Server) playItems(ctx context.Context, items []playback.Item, start int
 //   - playback.State: the state the open ended in, which shows where the entry opened.
 //   - error: the controller failure, or the failures of the entries that would not open when
 //     none did.
-func (s *Server) playOutcome(ctx context.Context, items []playback.Item, start int) (playback.State, error) {
+func (d Deps) Play(ctx context.Context, items []playback.Item, start int) (playback.State, error) {
 	watch, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	// Subscribing first leaves no snapshot of the outcome unseen.
-	states, err := s.ctrl.Subscribe(watch)
+	states, err := d.Ctrl.Subscribe(watch)
 	if err != nil {
 		return playback.State{}, failed("play", err)
 	}
 
-	err = s.ctrl.Play(ctx, items, start)
+	err = d.Ctrl.Play(ctx, items, start)
 	if err != nil {
 		return playback.State{}, failed("play", err)
 	}
 
 	// The controller runs commands in order, so this state follows the play.
-	after, err := s.ctrl.State(ctx)
+	after, err := d.Ctrl.State(ctx)
 	if err != nil {
 		return playback.State{}, failed("play", err)
 	}

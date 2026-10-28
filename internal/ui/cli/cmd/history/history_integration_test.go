@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -133,7 +134,7 @@ func TestHistoryCommandsRunning(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	sess := ipctest.ServeFavorites(t, data, ipcmocks.NewMockKeeper(t), ipcmocks.NewMockController(t))
+	sess := ipctest.ServeFavorites(t, data, ipcmocks.NewMockKeeper(t), remotemocks.NewMockController(t))
 	recordPlays(t, sess.Store)
 
 	out, err := gofi(t, data, "history", "-n", "0")

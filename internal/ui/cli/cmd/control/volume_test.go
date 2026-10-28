@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
@@ -22,7 +22,7 @@ func TestSetVolume(t *testing.T) {
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
 	player.EXPECT().Status(mock.Anything).Return(designStatus(), nil).Twice()
-	player.EXPECT().Status(mock.Anything).Return(ipc.Status{}, errWrite).Once()
+	player.EXPECT().Status(mock.Anything).Return(remote.Status{}, errWrite).Once()
 	player.EXPECT().SetVolume(mock.Anything, mock.MatchedBy(func(v float64) bool {
 		return v > 0.749 && v < 0.751
 	})).Return(nil).Once()

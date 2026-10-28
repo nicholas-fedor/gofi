@@ -11,8 +11,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -161,7 +161,7 @@ func (_c *MockPlayer_Clear_Call) RunAndReturn(run func(ctx context.Context) erro
 }
 
 // Follow provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Follow(ctx context.Context, fn func(st *ipc.Status) error) error {
+func (_mock *MockPlayer) Follow(ctx context.Context, fn func(st *remote.Status) error) error {
 	ret := _mock.Called(ctx, fn)
 
 	if len(ret) == 0 {
@@ -169,7 +169,7 @@ func (_mock *MockPlayer) Follow(ctx context.Context, fn func(st *ipc.Status) err
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, func(st *ipc.Status) error) error); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, func(st *remote.Status) error) error); ok {
 		r0 = returnFunc(ctx, fn)
 	} else {
 		r0 = ret.Error(0)
@@ -184,20 +184,20 @@ type MockPlayer_Follow_Call struct {
 
 // Follow is a helper method to define mock.On call
 //   - ctx context.Context
-//   - fn func(st *ipc.Status) error
+//   - fn func(st *remote.Status) error
 func (_e *MockPlayer_Expecter) Follow(ctx any, fn any) *MockPlayer_Follow_Call {
 	return &MockPlayer_Follow_Call{Call: _e.mock.On("Follow", ctx, fn)}
 }
 
-func (_c *MockPlayer_Follow_Call) Run(run func(ctx context.Context, fn func(st *ipc.Status) error)) *MockPlayer_Follow_Call {
+func (_c *MockPlayer_Follow_Call) Run(run func(ctx context.Context, fn func(st *remote.Status) error)) *MockPlayer_Follow_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		var arg1 func(st *ipc.Status) error
+		var arg1 func(st *remote.Status) error
 		if args[1] != nil {
-			arg1 = args[1].(func(st *ipc.Status) error)
+			arg1 = args[1].(func(st *remote.Status) error)
 		}
 		run(
 			arg0,
@@ -212,7 +212,7 @@ func (_c *MockPlayer_Follow_Call) Return(err error) *MockPlayer_Follow_Call {
 	return _c
 }
 
-func (_c *MockPlayer_Follow_Call) RunAndReturn(run func(ctx context.Context, fn func(st *ipc.Status) error) error) *MockPlayer_Follow_Call {
+func (_c *MockPlayer_Follow_Call) RunAndReturn(run func(ctx context.Context, fn func(st *remote.Status) error) error) *MockPlayer_Follow_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -611,22 +611,22 @@ func (_c *MockPlayer_Prev_Call) RunAndReturn(run func(ctx context.Context) error
 }
 
 // Queue provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Queue(ctx context.Context) (ipc.QueuePage, error) {
+func (_mock *MockPlayer) Queue(ctx context.Context) (remote.QueuePage, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Queue")
 	}
 
-	var r0 ipc.QueuePage
+	var r0 remote.QueuePage
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (ipc.QueuePage, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (remote.QueuePage, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ipc.QueuePage); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) remote.QueuePage); ok {
 		r0 = returnFunc(ctx)
 	} else {
-		r0 = ret.Get(0).(ipc.QueuePage)
+		r0 = ret.Get(0).(remote.QueuePage)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
 		r1 = returnFunc(ctx)
@@ -660,12 +660,12 @@ func (_c *MockPlayer_Queue_Call) Run(run func(ctx context.Context)) *MockPlayer_
 	return _c
 }
 
-func (_c *MockPlayer_Queue_Call) Return(queuePage ipc.QueuePage, err error) *MockPlayer_Queue_Call {
+func (_c *MockPlayer_Queue_Call) Return(queuePage remote.QueuePage, err error) *MockPlayer_Queue_Call {
 	_c.Call.Return(queuePage, err)
 	return _c
 }
 
-func (_c *MockPlayer_Queue_Call) RunAndReturn(run func(ctx context.Context) (ipc.QueuePage, error)) *MockPlayer_Queue_Call {
+func (_c *MockPlayer_Queue_Call) RunAndReturn(run func(ctx context.Context) (remote.QueuePage, error)) *MockPlayer_Queue_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -1109,22 +1109,22 @@ func (_c *MockPlayer_SetVolume_Call) RunAndReturn(run func(ctx context.Context, 
 }
 
 // Status provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Status(ctx context.Context) (ipc.Status, error) {
+func (_mock *MockPlayer) Status(ctx context.Context) (remote.Status, error) {
 	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Status")
 	}
 
-	var r0 ipc.Status
+	var r0 remote.Status
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) (ipc.Status, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (remote.Status, error)); ok {
 		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context) ipc.Status); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context) remote.Status); ok {
 		r0 = returnFunc(ctx)
 	} else {
-		r0 = ret.Get(0).(ipc.Status)
+		r0 = ret.Get(0).(remote.Status)
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
 		r1 = returnFunc(ctx)
@@ -1158,12 +1158,12 @@ func (_c *MockPlayer_Status_Call) Run(run func(ctx context.Context)) *MockPlayer
 	return _c
 }
 
-func (_c *MockPlayer_Status_Call) Return(status ipc.Status, err error) *MockPlayer_Status_Call {
+func (_c *MockPlayer_Status_Call) Return(status remote.Status, err error) *MockPlayer_Status_Call {
 	_c.Call.Return(status, err)
 	return _c
 }
 
-func (_c *MockPlayer_Status_Call) RunAndReturn(run func(ctx context.Context) (ipc.Status, error)) *MockPlayer_Status_Call {
+func (_c *MockPlayer_Status_Call) RunAndReturn(run func(ctx context.Context) (remote.Status, error)) *MockPlayer_Status_Call {
 	_c.Call.Return(run)
 	return _c
 }

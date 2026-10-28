@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
@@ -25,6 +25,6 @@ func TestSetRepeat(t *testing.T) {
 	player.EXPECT().SetRepeat(mock.Anything, playback.RepeatAll).Return(errWrite).Once()
 
 	require.NoError(t, setRepeat(ctx, player, "one"))
-	require.ErrorIs(t, setRepeat(ctx, player, "twice"), ipc.ErrUnknownRepeat)
+	require.ErrorIs(t, setRepeat(ctx, player, "twice"), remote.ErrUnknownRepeat)
 	require.EqualError(t, setRepeat(ctx, player, "all"), "repeat: write refused")
 }

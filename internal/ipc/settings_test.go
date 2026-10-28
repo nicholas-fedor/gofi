@@ -35,7 +35,7 @@ func newConfigClient(t *testing.T) (*Client, *settings.Settings) {
 
 	cfg := settings.New(db, settings.Builtin())
 
-	client, err := greet(t.Context(), serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t), cfg))
+	client, err := greet(t.Context(), serveOnPipe(t, cfg))
 	require.NoError(t, err)
 
 	return client, cfg
@@ -172,7 +172,7 @@ func TestClientSettingErrors(t *testing.T) {
 	failing.EXPECT().Set(mock.Anything, "ui.theme", []string{"nord"}).Return(settings.Value{}, errRefused).Once()
 	failing.EXPECT().List(mock.Anything).Return(nil, errRefused).Once()
 
-	broken, err := greet(ctx, serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t), failing))
+	broken, err := greet(ctx, serveOnPipe(t, failing))
 	require.NoError(t, err)
 
 	_, err = broken.SetSetting(ctx, "ui.theme", []string{"nord"})

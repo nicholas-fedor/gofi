@@ -20,6 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
@@ -46,11 +48,11 @@ func TestMain(m *testing.M) {
 // designStatus returns the state of a paused queue of two entries, the second one current.
 //
 // Returns:
-//   - ipc.Status: the state.
-func designStatus() ipc.Status {
+//   - remote.Status: the state.
+func designStatus() remote.Status {
 	queue := designQueue()
 
-	return ipc.Status{
+	return remote.Status{
 		Status: "paused", Repeat: "all", Error: "", Entry: &queue.Entries[1],
 		Version: 4, QueueVersion: 2, Current: 10, PositionMs: 61000, DurationMs: 3725000, QueueLength: 2,
 		Volume: 0.7, Shuffle: true,
@@ -60,10 +62,10 @@ func designStatus() ipc.Status {
 // designQueue returns the queue of designStatus.
 //
 // Returns:
-//   - ipc.QueuePage: the queue.
-func designQueue() ipc.QueuePage {
-	return ipc.QueuePage{
-		Entries: []ipc.Entry{
+//   - remote.QueuePage: the queue.
+func designQueue() remote.QueuePage {
+	return remote.QueuePage{
+		Entries: []remote.Entry{
 			{
 				Source: "local", Title: "Angel", Artist: "Massive Attack", Album: "Mezzanine",
 				ID: 9, DurationMs: 379000, Year: 1998,
@@ -93,7 +95,7 @@ func startInstance(t *testing.T, data string) func() {
 	ln, err := ipc.Listen(t.Context(), resolved.Socket())
 	require.NoError(t, err)
 
-	ctrl := ipcmocks.NewMockController(t)
+	ctrl := remotemocks.NewMockController(t)
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(ctx context.Context) (<-chan playback.State, error) {
 		states := make(chan playback.State, 1)
 		states <- playback.State{Status: playback.StatusPlaying, Volume: 1}
@@ -109,10 +111,15 @@ func startInstance(t *testing.T, data string) func() {
 
 	var wg sync.WaitGroup
 
+	playing := remote.Deps{
+		Ctrl: ctrl, Paths: remotemocks.NewMockPathResolver(t), Stations: remotemocks.NewMockStationResolver(t),
+		Links: remotemocks.NewMockLinkResolver(t),
+	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Ctrl: ctrl, Items: ipcmocks.NewMockResolver(t), Settings: ipcmocks.NewMockConfigurer(t), Keeper: ipcmocks.NewMockKeeper(t),
+		Ctrl: ctrl, Player: playing, Settings: ipcmocks.NewMockConfigurer(t), Keeper: ipcmocks.NewMockKeeper(t),
 		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
 	})
+	remote.Serve(srv, playing)
 
 	wg.Go(func() { _ = srv.Serve(ctx, ln) })
 

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
 // TestPlayNotRunning covers playing without a running gofi, which plays nothing.
@@ -35,7 +36,7 @@ func TestPlayRunning(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	ctrl := ipcmocks.NewMockController(t)
+	ctrl := remotemocks.NewMockController(t)
 	ipctest.ServePodcasts(t, data, ipcmocks.NewMockKeeper(t), ctrl, httpx.NewClient())
 
 	var out bytes.Buffer

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
 	"errors"
@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -21,7 +22,8 @@ import (
 func TestClientDrivesTheController(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, items := newPipeClient(t)
+	r := newRig(t)
+	client, ctrl := r.remote, r.ctrl
 	ctx := t.Context()
 	station := playback.Item{Source: "radio", Ref: "https://radio.example/live", Title: "Groove Salad"}
 
@@ -36,8 +38,8 @@ func TestClientDrivesTheController(t *testing.T) {
 	ctrl.EXPECT().SetRepeat(mock.Anything, playback.RepeatOne).Return(nil).Once()
 	ctrl.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 	ctrl.EXPECT().Remove(mock.Anything, uint64(7)).Return(nil).Once()
-	items.EXPECT().Station(mock.Anything, "Groove Salad").Return(station, nil).Once()
-	items.EXPECT().Station(mock.Anything, "Nope").Return(playback.Item{}, errRefused).Once()
+	r.stations.EXPECT().Station(mock.Anything, "Groove Salad").Return(station, nil).Once()
+	r.stations.EXPECT().Station(mock.Anything, "Nope").Return(playback.Item{}, errRefused).Once()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{station}, 0).Return(nil).Once()
 	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Jump(mock.Anything, uint64(8)).Return(nil).Once()
@@ -63,12 +65,13 @@ func TestClientDrivesTheController(t *testing.T) {
 func TestClientPlayAndAdd(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, items := newPipeClient(t)
+	r := newRig(t)
+	client, ctrl := r.remote, r.ctrl
 	ctx := t.Context()
 	paths := []string{"/m/a.flac", "/m/b.flac"}
 	resolved := []playback.Item{{Source: "local", Ref: "/m/a.flac"}, {Source: "local", Ref: "/m/b.flac"}}
 
-	items.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Twice()
+	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, resolved, 1).Return(nil).Once()
 	expectOpened(ctrl, 1, 1)
 	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
@@ -76,19 +79,19 @@ func TestClientPlayAndAdd(t *testing.T) {
 	require.NoError(t, client.Play(ctx, paths, 1))
 	require.NoError(t, client.Add(ctx, paths))
 
-	rpcErr, ok := errors.AsType[*Error](client.Play(ctx, paths, 2))
+	rpcErr, ok := errors.AsType[*ipc.Error](client.Play(ctx, paths, 2))
 	require.True(t, ok)
-	assert.Equal(t, CodeInvalidParams, rpcErr.Code)
+	assert.Equal(t, ipc.CodeInvalidParams, rpcErr.Code)
 
-	rpcErr, ok = errors.AsType[*Error](client.Add(ctx, nil))
+	rpcErr, ok = errors.AsType[*ipc.Error](client.Add(ctx, nil))
 	require.True(t, ok)
-	assert.Equal(t, CodeInvalidParams, rpcErr.Code)
+	assert.Equal(t, ipc.CodeInvalidParams, rpcErr.Code)
 
-	items.EXPECT().Items(mock.Anything, paths).Return(nil, errRefused).Once()
+	r.paths.EXPECT().Items(mock.Anything, paths).Return(nil, errRefused).Once()
 
-	rpcErr, ok = errors.AsType[*Error](client.Add(ctx, paths))
+	rpcErr, ok = errors.AsType[*ipc.Error](client.Add(ctx, paths))
 	require.True(t, ok)
-	assert.Equal(t, CodeFailed, rpcErr.Code)
+	assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
 	assert.Equal(t, "resolve paths: refused", rpcErr.Message)
 }
 
@@ -97,7 +100,8 @@ func TestClientPlayAndAdd(t *testing.T) {
 func TestClientAddLibrary(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, items := newPipeClient(t)
+	r := newRig(t)
+	client, ctrl := r.remote, r.ctrl
 
 	paths := make([]string, 0, 20_000)
 	for i := range cap(paths) {
@@ -106,7 +110,7 @@ func TestClientAddLibrary(t *testing.T) {
 
 	resolved := []playback.Item{{Source: "local", Ref: paths[0]}}
 
-	items.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Once()
+	r.paths.EXPECT().Items(mock.Anything, paths).Return(resolved, nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, resolved).Return(nil).Once()
 
 	require.NoError(t, client.Add(t.Context(), paths))
@@ -117,7 +121,8 @@ func TestClientAddLibrary(t *testing.T) {
 func TestClientStatus(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, _ := newPipeClient(t)
+	r := newRig(t)
+	client, ctrl := r.remote, r.ctrl
 
 	st := playback.State{
 		Err: nil,
@@ -140,7 +145,7 @@ func TestClientStatus(t *testing.T) {
 	assert.Equal(t, statusOf(&st), got)
 
 	_, err = client.Status(t.Context())
-	rpcErr, ok := errors.AsType[*Error](err)
+	rpcErr, ok := errors.AsType[*ipc.Error](err)
 	require.True(t, ok)
 	assert.Equal(t, "read state: refused", rpcErr.Message)
 }

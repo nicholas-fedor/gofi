@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
 	"testing"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -18,7 +19,8 @@ import (
 func TestClientEditsTheQueue(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, _ := newPipeClient(t)
+	r := newRig(t)
+	client, ctrl := r.remote, r.ctrl
 	ctx := t.Context()
 
 	ctrl.EXPECT().Move(mock.Anything, uint64(7), -2).Return(nil).Once()
@@ -28,29 +30,11 @@ func TestClientEditsTheQueue(t *testing.T) {
 
 	require.NoError(t, client.Move(ctx, 7, -2))
 
-	var rpcErr *Error
+	var rpcErr *ipc.Error
 
 	require.ErrorAs(t, client.Move(ctx, 9, 1), &rpcErr)
-	assert.Equal(t, &Error{Message: "move in queue: queue entry not found", Code: CodeFailed}, rpcErr)
+	assert.Equal(t, &ipc.Error{Message: "move in queue: queue entry not found", Code: ipc.CodeFailed}, rpcErr)
 
 	require.NoError(t, client.Clear(ctx))
 	require.NoError(t, client.Reshuffle(ctx))
-}
-
-// TestMoveRejectsBadParams covers a move whose offset is not a number getting an invalid params
-// error without reaching the controller.
-func TestMoveRejectsBadParams(t *testing.T) {
-	t.Parallel()
-
-	conn := serveMocks(t)
-
-	got := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":13}}`,
-		`{"jsonrpc":"2.0","id":2,"method":"queue.move","params":{"id":3,"offset":"up"}}`,
-	)
-
-	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":13,"hostsTerminals":false},"id":1}`,
-		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":2}`,
-	}, got)
 }

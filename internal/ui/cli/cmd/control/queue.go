@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -139,7 +139,7 @@ func moveEntry(ctx context.Context, player Player, idArg, offsetArg string) erro
 //
 // Returns:
 //   - error: the write failure.
-func writeQueue(out io.Writer, queue *ipc.QueuePage) error {
+func writeQueue(out io.Writer, queue *remote.QueuePage) error {
 	if len(queue.Entries) == 0 {
 		return output.Line(out, "the queue is empty\n")
 	}
@@ -176,7 +176,7 @@ func writeQueue(out io.Writer, queue *ipc.QueuePage) error {
 //
 // Returns:
 //   - int: negative when a comes first, positive when b does, 0 for the same ID.
-func byID(a, b ipc.Entry) int {
+func byID(a, b remote.Entry) int {
 	return cmp.Compare(a.ID, b.ID)
 }
 

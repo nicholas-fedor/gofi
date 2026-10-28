@@ -62,7 +62,7 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t),
+		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
 		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil,
 		Attacher: attacher, Log: &log,
 	})
@@ -215,7 +215,7 @@ func TestAttachRefused(t *testing.T) {
 	server, conn := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t),
+		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
 		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil,
 		Attacher: never, Log: &log,
 	})
@@ -235,7 +235,8 @@ func TestAttachRefused(t *testing.T) {
 	require.Len(t, replies, 2)
 	assert.Contains(t, replies[1], "attach needs a unix socket")
 
-	pipeClient, _, _ := newPipeClient(t)
+	pipeClient, err := greet(t.Context(), serveMocks(t))
+	require.NoError(t, err)
 	require.ErrorIs(t, pipeClient.Attach(t.Context(), side, side, nil, tty.Size{Width: 80, Height: 24}, nil), errNotUnix)
 }
 

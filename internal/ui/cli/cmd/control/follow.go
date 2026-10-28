@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
@@ -35,13 +36,13 @@ const (
 // Returns:
 //   - error: nil when ctx was canceled, or the failure that ended the follow.
 func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
-	offline := ipc.Status{
+	offline := remote.Status{
 		Status: offlineStatus, Repeat: "", Error: "", StreamTitle: "", Entry: nil, Version: 0, QueueVersion: 0,
 		Current: 0, PositionMs: 0, DurationMs: 0, QueueLength: 0, Volume: 0, Shuffle: false, Loading: false,
 	}
 
 	return follow(ctx, dataDir, retry,
-		func(st *ipc.Status) error { return writeStatusJSON(out, st) },
+		func(st *remote.Status) error { return writeStatusJSON(out, st) },
 		func() error { return writeStatusJSON(out, &offline) })
 }
 
@@ -58,7 +59,7 @@ func followJSON(ctx context.Context, dataDir string, retry time.Duration, out io
 //   - error: nil when ctx was canceled, or the failure that ended the follow.
 func followText(ctx context.Context, dataDir string, retry time.Duration, out io.Writer) error {
 	return follow(ctx, dataDir, retry,
-		func(st *ipc.Status) error { return writeStatus(out, st) },
+		func(st *remote.Status) error { return writeStatus(out, st) },
 		func() error { return output.Line(out, "%v\n", ipc.ErrNotRunning) })
 }
 
@@ -76,7 +77,7 @@ func followText(ctx context.Context, dataDir string, retry time.Duration, out io
 //   - error: nil when ctx was canceled, or a failure other than gofi going away.
 func follow(
 	ctx context.Context, dataDir string, retry time.Duration,
-	onState func(st *ipc.Status) error, onOffline func() error,
+	onState func(st *remote.Status) error, onOffline func() error,
 ) error {
 	online := true
 
@@ -84,7 +85,7 @@ func follow(
 		err := owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
 			online = true
 
-			return client.Follow(ctx, onState)
+			return remote.Remote{Client: client}.Follow(ctx, onState)
 		})
 
 		switch {

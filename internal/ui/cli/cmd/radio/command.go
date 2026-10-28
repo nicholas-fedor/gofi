@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
@@ -225,7 +226,7 @@ func playCommand(rootFlags *root.Flags) *cobra.Command {
 			name := strings.Join(args, " ")
 
 			return owner.Running(cmd.Context(), rootFlags.DataDir, func(ctx context.Context, client *ipc.Client) error {
-				return playStation(ctx, client, name)
+				return playStation(ctx, remote.Remote{Client: client}, name)
 			})
 		},
 	}

@@ -14,7 +14,6 @@ import (
 	"net"
 	"sync"
 	"syscall"
-	"time"
 )
 
 // Client is a connection to the running instance. Its methods are safe for concurrent use and
@@ -138,60 +137,6 @@ func (c *Client) Close() error {
 	}
 
 	return nil
-}
-
-// Follow calls fn with the playback state now and after every change, until ctx is canceled,
-// fn fails or the instance hangs up. A change of position alone arrives at most once a second.
-// The connection serves nothing else afterwards.
-//
-// Parameters:
-//   - ctx: bounds the stream. Canceling it closes the connection.
-//   - fn: receives each state.
-//
-// Returns:
-//   - error: nil when ctx was canceled, the failure of fn, [ErrClosed] when the instance hung
-//     up, or the transport failure.
-func (c *Client) Follow(ctx context.Context, fn func(st *Status) error) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	stop := context.AfterFunc(ctx, func() { _ = c.conn.Close() })
-	defer stop()
-
-	err := c.conn.SetDeadline(time.Time{})
-	if err != nil {
-		return errors.Join(fmt.Errorf("set deadline: %w", err), context.Cause(ctx))
-	}
-
-	resp, err := c.roundTrip(methodSubscribe, nil, nil)
-	if err != nil {
-		return ignoreCanceled(ctx, err)
-	}
-
-	if resp.Error != nil {
-		return resp.Error
-	}
-
-	for c.lines.Scan() {
-		var note notification
-
-		err = json.Unmarshal(c.lines.Bytes(), &note)
-		if err != nil || note.Method != methodState || note.Params == nil {
-			return fmt.Errorf("follow: %w", errMismatch)
-		}
-
-		err = fn(note.Params)
-		if err != nil {
-			return err
-		}
-	}
-
-	scanErr := c.lines.Err()
-	if scanErr == nil {
-		return ignoreCanceled(ctx, fmt.Errorf("follow: %w", ErrClosed))
-	}
-
-	return ignoreCanceled(ctx, fmt.Errorf("follow: %w: %w", ErrClosed, scanErr))
 }
 
 // HostsTerminals reports whether the server runs a TUI on the terminals that attach, as gofi serve

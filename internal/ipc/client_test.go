@@ -78,7 +78,7 @@ func TestCallAfterHangup(t *testing.T) {
 	client, err := greet(t.Context(), conn)
 	require.NoError(t, err)
 
-	err = client.Next(t.Context())
+	_, err = Call(t.Context(), client, pingMethod, None{})
 	require.ErrorIs(t, err, ErrClosed)
 }
 
@@ -110,9 +110,9 @@ func TestCallCanceled(t *testing.T) {
 	client, err := greet(t.Context(), conn)
 	require.NoError(t, err)
 
-	err = client.Next(ctx)
+	_, err = Call(ctx, client, pingMethod, None{})
 	require.ErrorIs(t, err, context.Canceled)
 
-	err = client.Next(ctx)
+	_, err = Call(ctx, client, pingMethod, None{})
 	require.ErrorIs(t, err, context.Canceled)
 }

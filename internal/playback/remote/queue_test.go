@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
 	"context"
@@ -14,8 +14,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
 // queuedState returns a state with n local tracks queued at queue version version, and the
@@ -44,7 +45,8 @@ func queuedState(n int, version uint64) playback.State {
 func TestClientQueue(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, _ := newPipeClient(t)
+	r := newRig(t)
+	client, ctrl := r.remote, r.ctrl
 
 	long := queuedState(maxQueuePage+1, 1)
 	changed := queuedState(maxQueuePage+2, 2)
@@ -69,7 +71,8 @@ func TestClientQueue(t *testing.T) {
 func TestClientQueueChanging(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, _ := newPipeClient(t)
+	r := newRig(t)
+	client, ctrl := r.remote, r.ctrl
 
 	version := uint64(0)
 	ctrl.EXPECT().State(mock.Anything).RunAndReturn(func(context.Context) (playback.State, error) {
@@ -90,20 +93,20 @@ func TestQueueListParams(t *testing.T) {
 	ctrl := mocks.NewMockController(t)
 	ctrl.EXPECT().State(mock.Anything).Return(queuedState(3, 1), nil).Maybe()
 
-	srv := NewServer(&ServerOptions{Ctrl: ctrl})
+	deps := Deps{Ctrl: ctrl, Paths: nil, Stations: nil, Links: nil}
 
-	for _, params := range []string{`{"offset":-1,"limit":1}`, `{"offset":0,"limit":0}`, `{"offset":0,"limit":1001}`, `[]`} {
-		_, err := srv.queueList(t.Context(), []byte(params))
-		rpcErr, ok := errors.AsType[*Error](err)
-		require.True(t, ok, params)
-		assert.Equal(t, CodeInvalidParams, rpcErr.Code, params)
+	for _, params := range []pageParams{{Offset: -1, Limit: 1}, {Offset: 0, Limit: 0}, {Offset: 0, Limit: 1001}} {
+		_, err := deps.queueList(t.Context(), params)
+		rpcErr, ok := errors.AsType[*ipc.Error](err)
+		require.True(t, ok, "%+v", params)
+		assert.Equal(t, ipc.CodeInvalidParams, rpcErr.Code, "%+v", params)
 	}
 
-	page, err := srv.queueList(t.Context(), []byte(`{"offset":5,"limit":10}`))
+	page, err := deps.queueList(t.Context(), pageParams{Offset: 5, Limit: 10})
 	require.NoError(t, err)
 	assert.Equal(t, QueuePage{Entries: []Entry{}, Version: 1, Current: 1, Total: 3}, page)
 
-	page, err = srv.queueList(t.Context(), []byte(`{"offset":1,"limit":1}`))
+	page, err = deps.queueList(t.Context(), pageParams{Offset: 1, Limit: 1})
 	require.NoError(t, err)
 	assert.Equal(t, QueuePage{Entries: queueOf(queuedState(3, 1).Queue[1:2]), Version: 1, Current: 1, Total: 3}, page)
 }

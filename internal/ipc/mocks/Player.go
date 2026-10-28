@@ -9,7 +9,6 @@ package mocks
 
 import (
 	"context"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	mock "github.com/stretchr/testify/mock"
@@ -51,536 +50,74 @@ func (_m *MockPlayer) EXPECT() *MockPlayer_Expecter {
 	return &MockPlayer_Expecter{mock: &_m.Mock}
 }
 
-// Next provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Next(ctx context.Context) error {
-	ret := _mock.Called(ctx)
+// Play provides a mock function for the type MockPlayer
+func (_mock *MockPlayer) Play(ctx context.Context, items []playback.Item, start int) (playback.State, error) {
+	ret := _mock.Called(ctx, items, start)
 
 	if len(ret) == 0 {
-		panic("no return value specified for Next")
+		panic("no return value specified for Play")
 	}
 
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Error(0)
+	var r0 playback.State
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item, int) (playback.State, error)); ok {
+		return returnFunc(ctx, items, start)
 	}
-	return r0
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item, int) playback.State); ok {
+		r0 = returnFunc(ctx, items, start)
+	} else {
+		r0 = ret.Get(0).(playback.State)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, []playback.Item, int) error); ok {
+		r1 = returnFunc(ctx, items, start)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
-// MockPlayer_Next_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Next'
-type MockPlayer_Next_Call struct {
+// MockPlayer_Play_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Play'
+type MockPlayer_Play_Call struct {
 	*mock.Call
 }
 
-// Next is a helper method to define mock.On call
+// Play is a helper method to define mock.On call
 //   - ctx context.Context
-func (_e *MockPlayer_Expecter) Next(ctx any) *MockPlayer_Next_Call {
-	return &MockPlayer_Next_Call{Call: _e.mock.On("Next", ctx)}
+//   - items []playback.Item
+//   - start int
+func (_e *MockPlayer_Expecter) Play(ctx any, items any, start any) *MockPlayer_Play_Call {
+	return &MockPlayer_Play_Call{Call: _e.mock.On("Play", ctx, items, start)}
 }
 
-func (_c *MockPlayer_Next_Call) Run(run func(ctx context.Context)) *MockPlayer_Next_Call {
+func (_c *MockPlayer_Play_Call) Run(run func(ctx context.Context, items []playback.Item, start int)) *MockPlayer_Play_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
 			arg0 = args[0].(context.Context)
 		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_Next_Call) Return(err error) *MockPlayer_Next_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_Next_Call) RunAndReturn(run func(ctx context.Context) error) *MockPlayer_Next_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Pause provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Pause(ctx context.Context) error {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Pause")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_Pause_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Pause'
-type MockPlayer_Pause_Call struct {
-	*mock.Call
-}
-
-// Pause is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *MockPlayer_Expecter) Pause(ctx any) *MockPlayer_Pause_Call {
-	return &MockPlayer_Pause_Call{Call: _e.mock.On("Pause", ctx)}
-}
-
-func (_c *MockPlayer_Pause_Call) Run(run func(ctx context.Context)) *MockPlayer_Pause_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_Pause_Call) Return(err error) *MockPlayer_Pause_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_Pause_Call) RunAndReturn(run func(ctx context.Context) error) *MockPlayer_Pause_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Prev provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Prev(ctx context.Context) error {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Prev")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_Prev_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Prev'
-type MockPlayer_Prev_Call struct {
-	*mock.Call
-}
-
-// Prev is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *MockPlayer_Expecter) Prev(ctx any) *MockPlayer_Prev_Call {
-	return &MockPlayer_Prev_Call{Call: _e.mock.On("Prev", ctx)}
-}
-
-func (_c *MockPlayer_Prev_Call) Run(run func(ctx context.Context)) *MockPlayer_Prev_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_Prev_Call) Return(err error) *MockPlayer_Prev_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_Prev_Call) RunAndReturn(run func(ctx context.Context) error) *MockPlayer_Prev_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Resume provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Resume(ctx context.Context) error {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Resume")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_Resume_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Resume'
-type MockPlayer_Resume_Call struct {
-	*mock.Call
-}
-
-// Resume is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *MockPlayer_Expecter) Resume(ctx any) *MockPlayer_Resume_Call {
-	return &MockPlayer_Resume_Call{Call: _e.mock.On("Resume", ctx)}
-}
-
-func (_c *MockPlayer_Resume_Call) Run(run func(ctx context.Context)) *MockPlayer_Resume_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_Resume_Call) Return(err error) *MockPlayer_Resume_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_Resume_Call) RunAndReturn(run func(ctx context.Context) error) *MockPlayer_Resume_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Seek provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Seek(ctx context.Context, pos time.Duration) error {
-	ret := _mock.Called(ctx, pos)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Seek")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Duration) error); ok {
-		r0 = returnFunc(ctx, pos)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_Seek_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Seek'
-type MockPlayer_Seek_Call struct {
-	*mock.Call
-}
-
-// Seek is a helper method to define mock.On call
-//   - ctx context.Context
-//   - pos time.Duration
-func (_e *MockPlayer_Expecter) Seek(ctx any, pos any) *MockPlayer_Seek_Call {
-	return &MockPlayer_Seek_Call{Call: _e.mock.On("Seek", ctx, pos)}
-}
-
-func (_c *MockPlayer_Seek_Call) Run(run func(ctx context.Context, pos time.Duration)) *MockPlayer_Seek_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 time.Duration
+		var arg1 []playback.Item
 		if args[1] != nil {
-			arg1 = args[1].(time.Duration)
+			arg1 = args[1].([]playback.Item)
+		}
+		var arg2 int
+		if args[2] != nil {
+			arg2 = args[2].(int)
 		}
 		run(
 			arg0,
 			arg1,
+			arg2,
 		)
 	})
 	return _c
 }
 
-func (_c *MockPlayer_Seek_Call) Return(err error) *MockPlayer_Seek_Call {
-	_c.Call.Return(err)
+func (_c *MockPlayer_Play_Call) Return(state playback.State, err error) *MockPlayer_Play_Call {
+	_c.Call.Return(state, err)
 	return _c
 }
 
-func (_c *MockPlayer_Seek_Call) RunAndReturn(run func(ctx context.Context, pos time.Duration) error) *MockPlayer_Seek_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// SetRepeat provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) SetRepeat(ctx context.Context, mode playback.Repeat) error {
-	ret := _mock.Called(ctx, mode)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SetRepeat")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, playback.Repeat) error); ok {
-		r0 = returnFunc(ctx, mode)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_SetRepeat_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetRepeat'
-type MockPlayer_SetRepeat_Call struct {
-	*mock.Call
-}
-
-// SetRepeat is a helper method to define mock.On call
-//   - ctx context.Context
-//   - mode playback.Repeat
-func (_e *MockPlayer_Expecter) SetRepeat(ctx any, mode any) *MockPlayer_SetRepeat_Call {
-	return &MockPlayer_SetRepeat_Call{Call: _e.mock.On("SetRepeat", ctx, mode)}
-}
-
-func (_c *MockPlayer_SetRepeat_Call) Run(run func(ctx context.Context, mode playback.Repeat)) *MockPlayer_SetRepeat_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 playback.Repeat
-		if args[1] != nil {
-			arg1 = args[1].(playback.Repeat)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_SetRepeat_Call) Return(err error) *MockPlayer_SetRepeat_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_SetRepeat_Call) RunAndReturn(run func(ctx context.Context, mode playback.Repeat) error) *MockPlayer_SetRepeat_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// SetShuffle provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) SetShuffle(ctx context.Context, on bool) error {
-	ret := _mock.Called(ctx, on)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SetShuffle")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, bool) error); ok {
-		r0 = returnFunc(ctx, on)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_SetShuffle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetShuffle'
-type MockPlayer_SetShuffle_Call struct {
-	*mock.Call
-}
-
-// SetShuffle is a helper method to define mock.On call
-//   - ctx context.Context
-//   - on bool
-func (_e *MockPlayer_Expecter) SetShuffle(ctx any, on any) *MockPlayer_SetShuffle_Call {
-	return &MockPlayer_SetShuffle_Call{Call: _e.mock.On("SetShuffle", ctx, on)}
-}
-
-func (_c *MockPlayer_SetShuffle_Call) Run(run func(ctx context.Context, on bool)) *MockPlayer_SetShuffle_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 bool
-		if args[1] != nil {
-			arg1 = args[1].(bool)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_SetShuffle_Call) Return(err error) *MockPlayer_SetShuffle_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_SetShuffle_Call) RunAndReturn(run func(ctx context.Context, on bool) error) *MockPlayer_SetShuffle_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// SetVolume provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) SetVolume(ctx context.Context, volume float64) error {
-	ret := _mock.Called(ctx, volume)
-
-	if len(ret) == 0 {
-		panic("no return value specified for SetVolume")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, float64) error); ok {
-		r0 = returnFunc(ctx, volume)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_SetVolume_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetVolume'
-type MockPlayer_SetVolume_Call struct {
-	*mock.Call
-}
-
-// SetVolume is a helper method to define mock.On call
-//   - ctx context.Context
-//   - volume float64
-func (_e *MockPlayer_Expecter) SetVolume(ctx any, volume any) *MockPlayer_SetVolume_Call {
-	return &MockPlayer_SetVolume_Call{Call: _e.mock.On("SetVolume", ctx, volume)}
-}
-
-func (_c *MockPlayer_SetVolume_Call) Run(run func(ctx context.Context, volume float64)) *MockPlayer_SetVolume_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 float64
-		if args[1] != nil {
-			arg1 = args[1].(float64)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_SetVolume_Call) Return(err error) *MockPlayer_SetVolume_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_SetVolume_Call) RunAndReturn(run func(ctx context.Context, volume float64) error) *MockPlayer_SetVolume_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Stop provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Stop(ctx context.Context) error {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Stop")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_Stop_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Stop'
-type MockPlayer_Stop_Call struct {
-	*mock.Call
-}
-
-// Stop is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *MockPlayer_Expecter) Stop(ctx any) *MockPlayer_Stop_Call {
-	return &MockPlayer_Stop_Call{Call: _e.mock.On("Stop", ctx)}
-}
-
-func (_c *MockPlayer_Stop_Call) Run(run func(ctx context.Context)) *MockPlayer_Stop_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_Stop_Call) Return(err error) *MockPlayer_Stop_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_Stop_Call) RunAndReturn(run func(ctx context.Context) error) *MockPlayer_Stop_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// Toggle provides a mock function for the type MockPlayer
-func (_mock *MockPlayer) Toggle(ctx context.Context) error {
-	ret := _mock.Called(ctx)
-
-	if len(ret) == 0 {
-		panic("no return value specified for Toggle")
-	}
-
-	var r0 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
-		r0 = returnFunc(ctx)
-	} else {
-		r0 = ret.Error(0)
-	}
-	return r0
-}
-
-// MockPlayer_Toggle_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Toggle'
-type MockPlayer_Toggle_Call struct {
-	*mock.Call
-}
-
-// Toggle is a helper method to define mock.On call
-//   - ctx context.Context
-func (_e *MockPlayer_Expecter) Toggle(ctx any) *MockPlayer_Toggle_Call {
-	return &MockPlayer_Toggle_Call{Call: _e.mock.On("Toggle", ctx)}
-}
-
-func (_c *MockPlayer_Toggle_Call) Run(run func(ctx context.Context)) *MockPlayer_Toggle_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		run(
-			arg0,
-		)
-	})
-	return _c
-}
-
-func (_c *MockPlayer_Toggle_Call) Return(err error) *MockPlayer_Toggle_Call {
-	_c.Call.Return(err)
-	return _c
-}
-
-func (_c *MockPlayer_Toggle_Call) RunAndReturn(run func(ctx context.Context) error) *MockPlayer_Toggle_Call {
+func (_c *MockPlayer_Play_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item, start int) (playback.State, error)) *MockPlayer_Play_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -1,20 +1,21 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// queueTries is how many times [Client.Queue] starts over when the queue changes while it
-// reads it.
+// queueTries is how many times [Remote.Queue] starts over when the queue changes while it reads
+// it.
 const queueTries = 5
 
-// ErrQueueChanging is returned by [Client.Queue] when the queue kept changing while it was read.
+// ErrQueueChanging is returned by [Remote.Queue] when the queue kept changing while it was read.
 var ErrQueueChanging = errors.New("the queue kept changing while it was read")
 
 // Queue returns the whole queue in play order. It reads the queue a page at a time and starts
@@ -26,16 +27,15 @@ var ErrQueueChanging = errors.New("the queue kept changing while it was read")
 // Returns:
 //   - QueuePage: the whole queue.
 //   - error: the call failure, or [ErrQueueChanging].
-func (c *Client) Queue(ctx context.Context) (QueuePage, error) {
+func (r Remote) Queue(ctx context.Context) (QueuePage, error) {
 	for range queueTries {
 		var whole QueuePage
 
 		for {
-			var page QueuePage
-
-			err := c.call(ctx, methodQueueList, pageParams{Offset: len(whole.Entries), Limit: maxQueuePage}, &page)
+			page, err := ipc.Call(ctx, r.Client, methodQueueList,
+				pageParams{Offset: len(whole.Entries), Limit: maxQueuePage})
 			if err != nil {
-				return QueuePage{}, err
+				return QueuePage{}, err //nolint:wrapcheck // The call says what failed.
 			}
 
 			if len(whole.Entries) > 0 && page.Version != whole.Version {
@@ -58,22 +58,19 @@ func (c *Client) Queue(ctx context.Context) (QueuePage, error) {
 //
 // Parameters:
 //   - ctx: cancellation for the call.
-//   - raw: the [pageParams].
+//   - params: the page.
 //
 // Returns:
-//   - any: the [QueuePage].
+//   - QueuePage: the page.
 //   - error: params out of range, or the controller failure.
-func (s *Server) queueList(ctx context.Context, raw json.RawMessage) (any, error) {
-	var params pageParams
-
-	err := json.Unmarshal(raw, &params)
-	if err != nil || params.Offset < 0 || params.Limit < 1 || params.Limit > maxQueuePage {
-		return nil, &Error{Message: "invalid params", Code: CodeInvalidParams}
+func (d Deps) queueList(ctx context.Context, params pageParams) (QueuePage, error) {
+	if params.Offset < 0 || params.Limit < 1 || params.Limit > maxQueuePage {
+		return QueuePage{}, &ipc.Error{Message: "invalid params", Code: ipc.CodeInvalidParams}
 	}
 
-	st, err := s.ctrl.State(ctx)
+	st, err := d.Ctrl.State(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read state: %w", err)
+		return QueuePage{}, fmt.Errorf("read state: %w", err)
 	}
 
 	start := min(params.Offset, len(st.Queue))

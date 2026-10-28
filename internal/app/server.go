@@ -5,15 +5,17 @@ package app
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
-// newServer returns the IPC server of the running gofi, which changes the settings, the sources
-// in search, the stations, the index, the podcasts, gofi's own playlists, the favorites and the
-// history through the keepers the TUI lists them from.
+// newServer returns the IPC server of the running gofi, which serves the playback methods of
+// playback/remote, and changes the settings, the sources in search, the stations, the index, the
+// podcasts, gofi's own playlists, the favorites and the history through the keepers the TUI lists
+// them from.
 //
 // Parameters:
 //   - started: the started player: the controller the commands drive, the session with the
@@ -28,9 +30,9 @@ import (
 func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server {
 	keep, srcs := started.keep, started.srcs
 
-	items := ipc.Resolvers{
-		PathResolver: local.NewCatalog(started.sess.Store, source.LocalKey), StationResolver: keep.stations,
-		LinkResolver: srcs.registry,
+	playing := remote.Deps{
+		Ctrl: started.ctrl, Paths: local.NewCatalog(started.sess.Store, source.LocalKey), Stations: keep.stations,
+		Links: srcs.registry,
 	}
 	changes := ipc.Keepers{
 		SourcePicker:   accounts.NewSearchPicker(keep.accounts, started.events.SearchChanged),
@@ -38,9 +40,13 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 		LibraryScanner: keep.library,
 	}
 
-	return ipc.NewServer(&ipc.ServerOptions{
-		Ctrl: started.ctrl, Items: items, Settings: started.sess.Settings, Keeper: changes, Podcasts: srcs.pods,
-		Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history, Attacher: attacher,
-		Quit: quit, Log: started.log,
+	srv := ipc.NewServer(&ipc.ServerOptions{
+		Ctrl: started.ctrl, Player: playing, Settings: started.sess.Settings, Keeper: changes,
+		Podcasts: srcs.pods, Playlists: keep.playlists, Favorites: keep.favorites, History: keep.history,
+		Attacher: attacher, Quit: quit, Log: started.log,
 	})
+
+	remote.Serve(srv, playing)
+
+	return srv
 }

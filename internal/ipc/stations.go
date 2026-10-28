@@ -134,9 +134,9 @@ func (c *Client) RemoveStation(ctx context.Context, name string) error {
 // stationHandlers returns the handlers of the radio methods that change the stations.
 //
 // Returns:
-//   - map[string]handler: the handlers by method name.
-func (s *Server) stationHandlers() map[string]handler {
-	return map[string]handler{
+//   - map[string]RawHandler: the handlers by method name.
+func (s *Server) stationHandlers() map[string]RawHandler {
+	return map[string]RawHandler{
 		methodRadioAdd:    withResult(s.addStation),
 		methodRadioRemove: withParams(s.removeStation),
 		methodRadioImport: withResult(s.importStations),

@@ -164,9 +164,9 @@ func (c *Client) Settings(ctx context.Context) ([]Setting, error) {
 // configHandlers returns the handlers of the config methods.
 //
 // Returns:
-//   - map[string]handler: the handlers by method name.
-func (s *Server) configHandlers() map[string]handler {
-	return map[string]handler{
+//   - map[string]RawHandler: the handlers by method name.
+func (s *Server) configHandlers() map[string]RawHandler {
+	return map[string]RawHandler{
 		methodConfigGet:    withResult(s.configGet),
 		methodConfigList:   s.configList,
 		methodConfigSet:    withResult(s.configSet),
@@ -302,8 +302,8 @@ func settingOf(value *settings.Value) Setting {
 //   - fn: the call.
 //
 // Returns:
-//   - handler: the handler, which rejects params that do not decode into P.
-func withResult[P, R any](fn func(ctx context.Context, params P) (R, error)) handler {
+//   - RawHandler: the handler, which rejects params that do not decode into P.
+func withResult[P, R any](fn func(ctx context.Context, params P) (R, error)) RawHandler {
 	return func(ctx context.Context, raw json.RawMessage) (any, error) {
 		var params P
 

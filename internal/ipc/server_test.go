@@ -16,7 +16,6 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
@@ -141,36 +140,13 @@ func TestHandshake(t *testing.T) {
 	}
 }
 
-// TestRequestErrors covers an unknown method and params of the wrong shape getting error
-// responses without closing the connection.
-func TestRequestErrors(t *testing.T) {
-	t.Parallel()
-
-	conn := serveMocks(t)
-
-	got := exchange(t, conn,
-		`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":13}}`,
-		`{"jsonrpc":"2.0","id":2,"method":"dance"}`,
-		`{"jsonrpc":"2.0","id":3,"method":"seek","params":{"positionMs":"soon"}}`,
-		`{"jsonrpc":"2.0","id":4,"method":"repeat","params":{"mode":"twice"}}`,
-	)
-
-	assert.Equal(t, []string{
-		`{"jsonrpc":"2.0","result":{"proto":13,"hostsTerminals":false},"id":1}`,
-		`{"error":{"message":"unknown method dance","code":-32601},"jsonrpc":"2.0","id":2}`,
-		`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":3}`,
-		`{"error":{"message":"unknown repeat mode: \"twice\"","code":-32602},"jsonrpc":"2.0","id":4}`,
-	}, got)
-}
-
-// TestServeOverSocket covers a client reaching the server through a real socket, and canceling
-// the server closing the listener and removing the socket.
+// TestServeOverSocket covers a client calling a method the server registered through a real
+// socket, and canceling the server closing the listener and removing the socket.
 func TestServeOverSocket(t *testing.T) {
 	t.Parallel()
 
 	path := socketPath(t)
-	ctrl := mocks.NewMockController(t)
-	ctrl.EXPECT().Next(mock.Anything).Return(nil).Once()
+	pinged := 0
 
 	ln, err := Listen(t.Context(), path)
 	require.NoError(t, err)
@@ -184,20 +160,28 @@ func TestServeOverSocket(t *testing.T) {
 	)
 
 	srv := NewServer(&ServerOptions{
-		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
-		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
+		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
+	})
+	Register(srv, pingMethod, func(context.Context, None) (None, error) {
+		pinged++
+
+		return None{}, nil
 	})
 
 	wg.Go(func() { serveErr = srv.Serve(ctx, ln) })
 
 	client, err := Dial(t.Context(), path)
 	require.NoError(t, err)
-	require.NoError(t, client.Next(t.Context()))
+
+	_, err = Call(t.Context(), client, pingMethod, None{})
+	require.NoError(t, err)
 	require.NoError(t, client.Close())
 
 	cancel()
 	wg.Wait()
 	require.NoError(t, serveErr)
+	assert.Equal(t, 1, pinged)
 
 	_, err = os.Stat(path)
 	assert.ErrorIs(t, err, os.ErrNotExist, "closing the listener removes the socket")
@@ -213,7 +197,7 @@ func TestServeAcceptFailure(t *testing.T) {
 
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
 		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
 	})
 	err = srv.Serve(t.Context(), ln)
@@ -234,7 +218,7 @@ func TestServeConnectionLimit(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t),
+		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
 		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
 	})
 

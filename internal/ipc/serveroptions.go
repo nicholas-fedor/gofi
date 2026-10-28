@@ -12,10 +12,10 @@ import (
 // ServerOptions is what [NewServer] builds a server with. The podcasts, the playlists, the
 // favorites and the history are each nil for a server that offers none of their methods.
 type ServerOptions struct {
-	// Ctrl is the controller the playback methods drive.
+	// Ctrl is the controller the playlist, podcast and favorite methods read and drive.
 	Ctrl Controller
-	// Items turns the paths, stations and links clients send into queue items.
-	Items Resolver
+	// Player plays the items of a playlist or a podcast episode and waits until the entry opens.
+	Player Player
 	// Settings are the instance's own settings, whose watchers hear of every change a client
 	// makes.
 	Settings Configurer

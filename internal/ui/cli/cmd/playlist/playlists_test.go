@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -162,7 +163,7 @@ func TestEditRunning(t *testing.T) {
 
 	ctx := t.Context()
 	data := t.TempDir()
-	ctrl := ipcmocks.NewMockController(t)
+	ctrl := remotemocks.NewMockController(t)
 	sess := ipctest.ServePlaylists(t, data, ipcmocks.NewMockKeeper(t), ctrl)
 
 	var out bytes.Buffer

@@ -1,0 +1,273 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package remote
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+)
+
+// Serve gives reg the playback and queue methods and the state subscription, which drive and
+// read deps' controller.
+//
+// Parameters:
+//   - reg: the registrar, usually the server.
+//   - deps: the controller and the resolvers.
+func Serve(reg ipc.Registrar, deps Deps) {
+	ipc.Register(reg, methodStatus, deps.status)
+	ipc.Register(reg, methodToggle, plain(deps.Ctrl.Toggle))
+	ipc.Register(reg, methodPause, plain(deps.Ctrl.Pause))
+	ipc.Register(reg, methodResume, plain(deps.Ctrl.Resume))
+	ipc.Register(reg, methodStop, plain(deps.Ctrl.Stop))
+	ipc.Register(reg, methodNext, plain(deps.Ctrl.Next))
+	ipc.Register(reg, methodPrev, plain(deps.Ctrl.Prev))
+	ipc.Register(reg, methodSeek, deps.seek)
+	ipc.Register(reg, methodVolume, deps.volume)
+	ipc.Register(reg, methodRepeat, deps.repeat)
+	ipc.Register(reg, methodShuffle, deps.shuffle)
+	ipc.Register(reg, methodPlay, deps.playPaths)
+	ipc.Register(reg, methodPlayLinks, deps.playLinks)
+	ipc.Register(reg, methodRadioPlay, deps.playStation)
+	ipc.Register(reg, methodQueueAdd, deps.add)
+	ipc.Register(reg, methodQueueList, deps.queueList)
+	ipc.Register(reg, methodQueueRemove, deps.remove)
+	ipc.Register(reg, methodQueueJump, deps.jump)
+	ipc.Register(reg, methodQueueMove, deps.move)
+	ipc.Register(reg, methodQueueClear, plain(deps.Ctrl.Clear))
+	ipc.Register(reg, methodQueueReshuffle, plain(deps.Ctrl.Reshuffle))
+	reg.Subscribe(subscribeState.Name, subscribeState.Note, deps.feed)
+}
+
+// add appends the files to the queue.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the paths.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the resolve or controller failure.
+func (d Deps) add(ctx context.Context, params pathsParams) (ipc.None, error) {
+	items, err := d.resolve(ctx, params.Paths)
+	if err != nil {
+		return ipc.None{}, err
+	}
+
+	return ipc.None{}, failed("add to queue", d.Ctrl.Add(ctx, items))
+}
+
+// jump plays a queue entry.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the entry ID.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the controller failure.
+func (d Deps) jump(ctx context.Context, params idParams) (ipc.None, error) {
+	return ipc.None{}, failed("jump", d.Ctrl.Jump(ctx, params.ID))
+}
+
+// move moves a queue entry in play order.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the entry ID and the offset.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the controller failure.
+func (d Deps) move(ctx context.Context, params moveParams) (ipc.None, error) {
+	return ipc.None{}, failed("move in queue", d.Ctrl.Move(ctx, params.ID, params.Offset))
+}
+
+// playPaths replaces the queue with the files and plays the one at params.Start, once it opens,
+// as [Deps.Play] waits for.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the paths and the start index.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the resolve or controller failure, or why nothing opened.
+func (d Deps) playPaths(ctx context.Context, params pathsParams) (ipc.None, error) {
+	if params.Start < 0 || params.Start >= len(params.Paths) {
+		return ipc.None{}, &ipc.Error{Message: "start is outside the paths", Code: ipc.CodeInvalidParams}
+	}
+
+	items, err := d.resolve(ctx, params.Paths)
+	if err != nil {
+		return ipc.None{}, err
+	}
+
+	_, err = d.Play(ctx, items, params.Start)
+
+	return ipc.None{}, err
+}
+
+// playStation replaces the queue with a radio station and plays it, once it opens, as
+// [Deps.Play] waits for.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the station name.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the lookup or controller failure, or why the station did not open.
+func (d Deps) playStation(ctx context.Context, params stationParams) (ipc.None, error) {
+	item, err := d.Stations.Station(ctx, params.Name)
+	if err != nil {
+		return ipc.None{}, fmt.Errorf("find station: %w", err)
+	}
+
+	_, err = d.Play(ctx, []playback.Item{item}, 0)
+
+	return ipc.None{}, err
+}
+
+// remove deletes a queue entry.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the entry ID.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the controller failure.
+func (d Deps) remove(ctx context.Context, params idParams) (ipc.None, error) {
+	return ipc.None{}, failed("remove from queue", d.Ctrl.Remove(ctx, params.ID))
+}
+
+// repeat sets the repeat mode.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the mode name.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: an invalid params error for an unknown mode, or the controller failure.
+func (d Deps) repeat(ctx context.Context, params repeatParams) (ipc.None, error) {
+	mode, err := ParseRepeat(params.Mode)
+	if err != nil {
+		return ipc.None{}, &ipc.Error{Message: err.Error(), Code: ipc.CodeInvalidParams}
+	}
+
+	return ipc.None{}, failed("set repeat", d.Ctrl.SetRepeat(ctx, mode))
+}
+
+// resolve turns paths into queue items.
+//
+// Parameters:
+//   - ctx: cancellation for the lookup.
+//   - paths: the file paths, at least one.
+//
+// Returns:
+//   - []playback.Item: the items.
+//   - error: an invalid params error for no paths, or the resolve failure.
+func (d Deps) resolve(ctx context.Context, paths []string) ([]playback.Item, error) {
+	if len(paths) == 0 {
+		return nil, &ipc.Error{Message: "no paths", Code: ipc.CodeInvalidParams}
+	}
+
+	items, err := d.Paths.Items(ctx, paths)
+	if err != nil {
+		return nil, fmt.Errorf("resolve paths: %w", err)
+	}
+
+	return items, nil
+}
+
+// seek moves the position.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the target position.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the controller failure.
+func (d Deps) seek(ctx context.Context, params seekParams) (ipc.None, error) {
+	return ipc.None{}, failed("seek", d.Ctrl.Seek(ctx, time.Duration(params.PositionMs)*time.Millisecond))
+}
+
+// shuffle turns shuffle on or off.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: whether shuffle is on.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the controller failure.
+func (d Deps) shuffle(ctx context.Context, params shuffleParams) (ipc.None, error) {
+	return ipc.None{}, failed("set shuffle", d.Ctrl.SetShuffle(ctx, params.On))
+}
+
+// status returns the playback state.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - _: no params.
+//
+// Returns:
+//   - Status: the state.
+//   - error: the controller failure.
+func (d Deps) status(ctx context.Context, _ ipc.None) (Status, error) {
+	st, err := d.Ctrl.State(ctx)
+	if err != nil {
+		return Status{}, fmt.Errorf("read state: %w", err)
+	}
+
+	return statusOf(&st), nil
+}
+
+// volume sets the volume.
+//
+// Parameters:
+//   - ctx: cancellation for the call.
+//   - params: the gain.
+//
+// Returns:
+//   - ipc.None: no result.
+//   - error: the controller failure.
+func (d Deps) volume(ctx context.Context, params volumeParams) (ipc.None, error) {
+	return ipc.None{}, failed("set volume", d.Ctrl.SetVolume(ctx, params.Volume))
+}
+
+// failed wraps a controller failure with what was being done.
+//
+// Parameters:
+//   - action: what the call was doing.
+//   - err: the failure, or nil.
+//
+// Returns:
+//   - error: the wrapped failure, or nil.
+func failed(action string, err error) error {
+	if err == nil {
+		return nil
+	}
+
+	return fmt.Errorf("%s: %w", action, err)
+}
+
+// plain adapts a controller call without params or result to a handler.
+//
+// Parameters:
+//   - fn: the call.
+//
+// Returns:
+//   - ipc.Handler[ipc.None, ipc.None]: the handler.
+func plain(fn func(ctx context.Context) error) ipc.Handler[ipc.None, ipc.None] {
+	return func(ctx context.Context, _ ipc.None) (ipc.None, error) {
+		return ipc.None{}, fn(ctx)
+	}
+}

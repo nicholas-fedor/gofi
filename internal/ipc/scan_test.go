@@ -86,7 +86,7 @@ func TestScanStopsWhenClientLeaves(t *testing.T) {
 	server, conn := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: keeper,
+		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: keeper,
 		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
 	})
 
@@ -132,7 +132,12 @@ func TestClientNotifications(t *testing.T) {
 	}{
 		{
 			name: "plain call", note: `{"jsonrpc":"2.0","method":"library.progress","params":{"found":1}}`,
-			call: func(ctx context.Context, client *Client) error { return client.Next(ctx) }, want: errMismatch,
+			call: func(ctx context.Context, client *Client) error {
+				_, err := Call(ctx, client, pingMethod, None{})
+
+				return err
+			},
+			want: errMismatch,
 		},
 		{
 			name: "other method", note: `{"jsonrpc":"2.0","method":"state","params":{}}`,

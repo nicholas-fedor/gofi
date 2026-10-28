@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
@@ -23,7 +23,7 @@ func TestSeek(t *testing.T) {
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
 	player.EXPECT().Status(mock.Anything).Return(designStatus(), nil).Twice()
-	player.EXPECT().Status(mock.Anything).Return(ipc.Status{}, errWrite).Once()
+	player.EXPECT().Status(mock.Anything).Return(remote.Status{}, errWrite).Once()
 	player.EXPECT().Seek(mock.Anything, 51*time.Second).Return(nil).Once()
 
 	require.NoError(t, seek(ctx, player, "-10s"))

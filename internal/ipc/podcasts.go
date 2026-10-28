@@ -147,9 +147,9 @@ var _ PodcastKeeper = (*podcasts.Library)(nil)
 //   - keeper: the instance's podcasts.
 //
 // Returns:
-//   - map[string]handler: the handlers by method name.
-func (s *Server) podcastHandlers(keeper PodcastKeeper) map[string]handler {
-	return map[string]handler{
+//   - map[string]RawHandler: the handlers by method name.
+func (s *Server) podcastHandlers(keeper PodcastKeeper) map[string]RawHandler {
+	return map[string]RawHandler{
 		methodPodcastAdd: withResult(func(ctx context.Context, params podcastURLParams) (podcastResult, error) {
 			if podcasts.Private(params.URL) {
 				return podcastResult{}, privateRefusal()
@@ -210,9 +210,9 @@ func (s *Server) playEpisode(
 		return playedResult{}, podcastError("find episode", err)
 	}
 
-	st, err := s.playOutcome(ctx, []playback.Item{podcasts.Item(&podcast, &episode)}, 0)
+	st, err := s.player.Play(ctx, []playback.Item{podcasts.Item(&podcast, &episode)}, 0)
 	if err != nil {
-		return playedResult{}, err
+		return playedResult{}, err //nolint:wrapcheck // The player says what failed.
 	}
 
 	return playedResult{

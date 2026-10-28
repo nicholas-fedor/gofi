@@ -55,7 +55,7 @@ func newFavoriteRig(t *testing.T) *favoriteRig {
 
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: rig.ctrl, Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Ctrl: rig.ctrl, Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
 		Podcasts: nil, Playlists: nil, Favorites: rig.favs, History: rig.plays, Log: &log,
 	})
 

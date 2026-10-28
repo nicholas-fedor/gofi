@@ -286,6 +286,13 @@ linters:
               desc: the frontends use the libraries, never the other way round
             - pkg: github.com/nicholas-fedor/gofi/internal/ipc
               desc: the remote control serves the libraries, never the other way round
+        transport-below-domains:
+          list-mode: lax
+          files:
+            - "**/internal/ipc/*.go"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/playback/remote
+              desc: the domains register their methods with the transport, never the other way round
         tui-transport:
           list-mode: lax
           files:

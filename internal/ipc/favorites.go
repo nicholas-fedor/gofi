@@ -87,13 +87,13 @@ var (
 //   - favs: the instance's favorites, which make the changes.
 //
 // Returns:
-//   - map[string]handler: the handlers by method name.
-func (s *Server) favoriteHandlers(favs FavoriteKeeper) map[string]handler {
+//   - map[string]RawHandler: the handlers by method name.
+func (s *Server) favoriteHandlers(favs FavoriteKeeper) map[string]RawHandler {
 	remove := func(ctx context.Context, fav *favorites.Favorite) (bool, error) {
 		return favs.Remove(ctx, fav.Key())
 	}
 
-	return map[string]handler{
+	return map[string]RawHandler{
 		methodFavoriteAdd: withResult(func(ctx context.Context, params favoriteParams) (favoriteResult, error) {
 			return s.changeFavorite(ctx, favs, params, favs.Add)
 		}),
@@ -175,9 +175,9 @@ func favoriteError(action string, err error) error {
 //   - plays: the instance's history, which clears the plays.
 //
 // Returns:
-//   - map[string]handler: the handler by method name.
-func historyHandlers(plays HistoryKeeper) map[string]handler {
-	return map[string]handler{
+//   - map[string]RawHandler: the handler by method name.
+func historyHandlers(plays HistoryKeeper) map[string]RawHandler {
+	return map[string]RawHandler{
 		methodHistoryClear: func(ctx context.Context, _ json.RawMessage) (any, error) {
 			cleared, err := plays.Clear(ctx)
 			if err != nil {

@@ -23,6 +23,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
@@ -52,6 +54,14 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 	return out.String(), err
 }
 
+// resolvers are the mocks that turn what the commands name into queue items.
+type resolvers struct {
+	// paths turns file paths into items.
+	paths *remotemocks.MockPathResolver
+	// links reads what links name.
+	links *remotemocks.MockLinkResolver
+}
+
 // serve runs an IPC server for the data directory with a mock controller until the test ends.
 //
 // Parameters:
@@ -59,9 +69,9 @@ func gofi(t *testing.T, data string, args ...string) (string, error) {
 //   - data: the data directory whose socket the server binds.
 //
 // Returns:
-//   - *mocks.MockController: the controller mock.
-//   - *mocks.MockResolver: the resolver mock.
-func serve(t *testing.T, data string) (*mocks.MockController, *mocks.MockResolver) {
+//   - *remotemocks.MockController: the controller mock.
+//   - *resolvers: the mocks that turn paths and links into queue items.
+func serve(t *testing.T, data string) (*remotemocks.MockController, *resolvers) {
 	t.Helper()
 
 	resolved, err := dirs.Resolve(data)
@@ -71,16 +81,21 @@ func serve(t *testing.T, data string) (*mocks.MockController, *mocks.MockResolve
 	ln, err := ipc.Listen(t.Context(), resolved.Socket())
 	require.NoError(t, err)
 
-	ctrl, items := mocks.NewMockController(t), mocks.NewMockResolver(t)
+	ctrl := remotemocks.NewMockController(t)
+	items := &resolvers{paths: remotemocks.NewMockPathResolver(t), links: remotemocks.NewMockLinkResolver(t)}
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 
 	var wg sync.WaitGroup
 
+	playing := remote.Deps{
+		Ctrl: ctrl, Paths: items.paths, Stations: remotemocks.NewMockStationResolver(t), Links: items.links,
+	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Ctrl: ctrl, Items: items, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Ctrl: ctrl, Player: playing, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
 		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
 	})
+	remote.Serve(srv, playing)
 
 	wg.Go(func() { _ = srv.Serve(ctx, ln) })
 
@@ -126,12 +141,12 @@ func TestCommands(t *testing.T) {
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
 		return make(chan playback.State, 1), nil
 	}).Twice()
-	items.EXPECT().Items(mock.Anything, []string{track}).Return([]playback.Item{item}, nil).Twice()
+	items.paths.EXPECT().Items(mock.Anything, []string{track}).Return([]playback.Item{item}, nil).Twice()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
 	ctrl.EXPECT().Add(mock.Anything, []playback.Item{item}).Return(nil).Once()
 
 	video := media.Track{Source: "youtube:2", Ref: "dQw4w9WgXcQ", Title: "Night Drive"}
-	items.EXPECT().Links(mock.Anything, []string{"https://youtu.be/dQw4w9WgXcQ"}).
+	items.links.EXPECT().Links(mock.Anything, []string{"https://youtu.be/dQw4w9WgXcQ"}).
 		Return([]media.Track{video}, 0, nil).Once()
 	ctrl.EXPECT().Play(mock.Anything, []playback.Item{playback.ItemOf(video)}, 0).Return(nil).Once()
 

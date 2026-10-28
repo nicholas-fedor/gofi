@@ -17,24 +17,27 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
 
-// errRefused is the error the mock controller returns to test error handling.
-var errRefused = errors.New("refused")
+// Test doubles of the protocol.
+var (
+	// errRefused is the error the mocks return to test error handling.
+	errRefused = errors.New("refused")
+	// pingMethod is a method the tests call, which takes and gives nothing.
+	pingMethod = Method[None, None]{Name: "ping"}
+)
 
 // serveOnPipe runs a server for one in-memory connection and returns the client end, with a mock
-// keeper that expects no call. The server stops when the test ends.
+// controller and a mock keeper that expect no call. The server stops when the test ends.
 //
 // Parameters:
 //   - t: the test.
-//   - ctrl: the controller the server drives.
-//   - items: the resolver the server uses.
 //   - cfg: the settings the server reads and changes.
 //
 // Returns:
 //   - net.Conn: the client end of the connection.
-func serveOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Configurer) net.Conn {
+func serveOnPipe(t *testing.T, cfg Configurer) net.Conn {
 	t.Helper()
 
-	return serveKeeperOnPipe(t, ctrl, items, cfg, mocks.NewMockKeeper(t))
+	return serveKeeperOnPipe(t, cfg, mocks.NewMockKeeper(t))
 }
 
 // serveKeeperOnPipe runs a server for one in-memory connection and returns the client end. The
@@ -42,21 +45,19 @@ func serveOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Configurer) 
 //
 // Parameters:
 //   - t: the test.
-//   - ctrl: the controller the server drives.
-//   - items: the resolver the server uses.
 //   - cfg: the settings the server reads and changes.
 //   - keeper: changes the sources in search, the stations and the index.
 //
 // Returns:
 //   - net.Conn: the client end of the connection.
-func serveKeeperOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Configurer, keeper Keeper) net.Conn {
+func serveKeeperOnPipe(t *testing.T, cfg Configurer, keeper Keeper) net.Conn {
 	t.Helper()
 
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: ctrl, Items: items, Settings: cfg, Keeper: keeper,
+		Ctrl: mocks.NewMockController(t), Player: nil, Settings: cfg, Keeper: keeper,
 		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Log: &log,
 	})
 
@@ -73,8 +74,8 @@ func serveKeeperOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Config
 	return client
 }
 
-// serveMocks runs a server over mocks of the controller, the resolver and the settings for one
-// in-memory connection, for tests that expect the server to call none of them.
+// serveMocks runs a server over mocks of the controller and the settings for one in-memory
+// connection, for tests that expect the server to call neither.
 //
 // Parameters:
 //   - t: the test.
@@ -84,28 +85,7 @@ func serveKeeperOnPipe(t *testing.T, ctrl Controller, items Resolver, cfg Config
 func serveMocks(t *testing.T) net.Conn {
 	t.Helper()
 
-	return serveOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t), mocks.NewMockConfigurer(t))
-}
-
-// newPipeClient returns a client talking to a server over an in-memory connection, with mocks
-// for the controller and the resolver.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *Client: the greeted client.
-//   - *mocks.MockController: the controller mock.
-//   - *mocks.MockResolver: the resolver mock.
-func newPipeClient(t *testing.T) (*Client, *mocks.MockController, *mocks.MockResolver) {
-	t.Helper()
-
-	ctrl, items := mocks.NewMockController(t), mocks.NewMockResolver(t)
-
-	client, err := greet(t.Context(), serveOnPipe(t, ctrl, items, mocks.NewMockConfigurer(t)))
-	require.NoError(t, err)
-
-	return client, ctrl, items
+	return serveOnPipe(t, mocks.NewMockConfigurer(t))
 }
 
 // exchange writes raw lines to conn and returns the line the server answers each with.
@@ -166,8 +146,7 @@ func newKeeperClient(t *testing.T) (*Client, *mocks.MockKeeper) {
 	t.Helper()
 
 	keeper := mocks.NewMockKeeper(t)
-	conn := serveKeeperOnPipe(t, mocks.NewMockController(t), mocks.NewMockResolver(t), mocks.NewMockConfigurer(t),
-		keeper)
+	conn := serveKeeperOnPipe(t, mocks.NewMockConfigurer(t), keeper)
 
 	client, err := greet(t.Context(), conn)
 	require.NoError(t, err)

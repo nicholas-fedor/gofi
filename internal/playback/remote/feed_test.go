@@ -1,11 +1,9 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
-	"context"
-	"errors"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -15,16 +13,13 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
-// errStop ends a Follow from its callback.
-var errStop = errors.New("stop following")
-
-// TestFollow covers a stream delivering every change at once, holding back changes of position
-// alone to one a second, and ending when the instance hangs up.
-func TestFollow(t *testing.T) {
+// TestFeed covers the state feed sending every change at once, holding back changes of position
+// alone to one a second, and ending once the states end.
+func TestFeed(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
@@ -32,9 +27,6 @@ func TestFollow(t *testing.T) {
 		states := make(chan playback.State)
 
 		ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil).Once()
-
-		client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t)))
-		require.NoError(t, err)
 
 		playing := playback.State{Status: playback.StatusPlaying, Volume: 1}
 
@@ -66,72 +58,39 @@ func TestFollow(t *testing.T) {
 
 		var got []string
 
-		err = client.Follow(t.Context(), func(st *Status) error {
+		err := Deps{Ctrl: ctrl, Paths: nil, Stations: nil, Links: nil}.feed(t.Context(), func(params any) error {
+			st, ok := params.(*Status)
+			require.True(t, ok)
+
 			got = append(got, st.Status+" "+clockOf(st.PositionMs))
 
 			return nil
 		})
-		require.ErrorIs(t, err, ErrClosed, "the stream ends when the controller stops")
+		require.NoError(t, err, "the feed ends when the controller stops")
 		assert.Equal(t, []string{"playing 0s", "playing 1s", "paused 1.1s"}, got)
 	})
 }
 
-// TestFollowEnds covers Follow returning the callback's failure, and nothing when its context is
-// canceled.
-func TestFollowEnds(t *testing.T) {
-	t.Parallel()
-
-	for _, cancelIt := range []bool{false, true} {
-		ctrl := mocks.NewMockController(t)
-		states := make(chan playback.State, 1)
-		states <- playback.State{}
-
-		ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(
-			func(ctx context.Context) (<-chan playback.State, error) {
-				context.AfterFunc(ctx, func() { close(states) })
-
-				return states, nil
-			},
-		).Once()
-
-		client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t)))
-		require.NoError(t, err)
-
-		ctx, cancel := context.WithCancel(t.Context())
-
-		err = client.Follow(ctx, func(*Status) error {
-			if cancelIt {
-				cancel()
-
-				return nil
-			}
-
-			return errStop
-		})
-
-		cancel()
-
-		if cancelIt {
-			require.NoError(t, err)
-		} else {
-			require.ErrorIs(t, err, errStop)
-		}
-	}
-}
-
-// TestFollowSubscribeFails covers a stream that ends at once because the controller refuses the
-// subscription.
-func TestFollowSubscribeFails(t *testing.T) {
+// TestFeedFails covers a feed that ends with the controller refusing the subscription, and one
+// that ends with a send that fails.
+func TestFeedFails(t *testing.T) {
 	t.Parallel()
 
 	ctrl := mocks.NewMockController(t)
 	ctrl.EXPECT().Subscribe(mock.Anything).Return(nil, errRefused).Once()
 
-	client, err := greet(t.Context(), serveOnPipe(t, ctrl, mocks.NewMockResolver(t), mocks.NewMockConfigurer(t)))
-	require.NoError(t, err)
+	deps := Deps{Ctrl: ctrl, Paths: nil, Stations: nil, Links: nil}
 
-	err = client.Follow(t.Context(), func(*Status) error { return nil })
-	require.ErrorIs(t, err, ErrClosed)
+	err := deps.feed(t.Context(), func(any) error { return nil })
+	require.ErrorIs(t, err, errRefused)
+
+	states := make(chan playback.State, 1)
+	states <- playback.State{}
+
+	ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil).Once()
+
+	err = deps.feed(t.Context(), func(any) error { return errRefused })
+	require.ErrorIs(t, err, errRefused)
 }
 
 // TestSamePosition covers which changes to a state with the same queue count as a change of

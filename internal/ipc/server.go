@@ -21,10 +21,10 @@ import (
 
 // Server answers clients on a listener.
 type Server struct {
-	// ctrl receives the playback commands.
+	// ctrl reads the queue and turns shuffle on for the playlist, podcast and favorite methods.
 	ctrl Controller
-	// items turns paths into queue items.
-	items Resolver
+	// player plays items and waits until the entry opens, for the playlist and podcast methods.
+	player Player
 	// cfg holds the settings the config methods read and change.
 	cfg Configurer
 	// keeper changes the sources in search, the stations and the index.
@@ -32,20 +32,19 @@ type Server struct {
 	// log receives connection failures.
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
-	methods map[string]handler
+	methods map[string]RawHandler
 	// attacher runs the TUI on the terminals that attach, or is nil.
 	attacher tty.Attacher
 	// quit stops gofi serve, or is nil when gofi runs its own TUI.
 	quit func()
 	// streams maps each method that sends notifications before its result to its handler.
 	streams map[string]streamer
+	// feeds maps each subscription's method name to its feed.
+	feeds map[string]subscription
 }
 
 // connState is what happens to a connection after a response.
 type connState int
-
-// handler runs one method with its raw params.
-type handler func(ctx context.Context, params json.RawMessage) (any, error)
 
 // notifier sends one notification on the connection a call came in on, ahead of its result.
 type notifier func(note any) error
@@ -93,8 +92,8 @@ var errHangup = errors.New("client hung up")
 //   - *Server: the server, not yet serving.
 func NewServer(opts *ServerOptions) *Server {
 	srv := &Server{
-		ctrl: opts.Ctrl, items: opts.Items, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
-		attacher: opts.Attacher, quit: opts.Quit, streams: nil,
+		ctrl: opts.Ctrl, player: opts.Player, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
+		attacher: opts.Attacher, quit: opts.Quit, streams: nil, feeds: map[string]subscription{},
 	}
 
 	srv.methods = srv.handlers()
@@ -184,9 +183,11 @@ func (s *Server) answer(ctx context.Context, conn net.Conn, line []byte, notify 
 		return refused, connClosed
 	}
 
-	switch req.Method {
-	case methodSubscribe:
+	if _, ok := s.feeds[req.Method]; ok {
 		return success(req.ID, nil), connStreaming
+	}
+
+	switch req.Method {
 	case methodAttach:
 		return s.answerAttach(conn, &req)
 	case methodQuit:
@@ -230,7 +231,9 @@ func (s *Server) finish(
 ) {
 	switch next {
 	case connStreaming:
-		s.stream(ctx, conn, out)
+		// answer turns a connection into a stream only for a request it decoded.
+		req, _ := decode(line)
+		s.stream(ctx, conn, out, s.feeds[req.Method])
 	case connAttaching:
 		// answerAttach accepts an attach only over a Unix socket.
 		if unix, ok := conn.(*net.UnixConn); ok {
@@ -333,25 +336,6 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 	}
 }
 
-// decode parses one request.
-//
-// Parameters:
-//   - line: the raw message.
-//
-// Returns:
-//   - request: the request.
-//   - *response: the parse error response, or nil when the message is valid.
-func decode(line []byte) (request, *response) {
-	var req request
-
-	err := json.Unmarshal(line, &req)
-	if err != nil {
-		return request{}, failure(0, &Error{Message: "invalid message", Code: CodeParse})
-	}
-
-	return req, nil
-}
-
 // readLine waits up to the idle timeout for the next message.
 //
 // Parameters:
@@ -400,49 +384,4 @@ func writeLine(conn net.Conn, out *json.Encoder, msg any) error {
 	}
 
 	return nil
-}
-
-// success builds a result response.
-//
-// Parameters:
-//   - id: the request ID.
-//   - result: the value to return, or nil.
-//
-// Returns:
-//   - *response: the response.
-func success(id int64, result any) *response {
-	raw, err := json.Marshal(result)
-	if err != nil {
-		return failure(id, &Error{Message: "encode result", Code: CodeFailed})
-	}
-
-	return &response{Error: nil, JSONRPC: jsonrpcVersion, Result: raw, ID: id}
-}
-
-// failure builds an error response.
-//
-// Parameters:
-//   - id: the request ID, or 0 when it is unknown.
-//   - rpcErr: the error to return.
-//
-// Returns:
-//   - *response: the response.
-func failure(id int64, rpcErr *Error) *response {
-	return &response{Error: rpcErr, JSONRPC: jsonrpcVersion, Result: nil, ID: id}
-}
-
-// errorOf turns a handler failure into its wire form.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - *Error: err itself when it is an [*Error], or a CodeFailed error with its message.
-func errorOf(err error) *Error {
-	rpcErr, ok := errors.AsType[*Error](err)
-	if ok {
-		return rpcErr
-	}
-
-	return &Error{Message: err.Error(), Code: CodeFailed}
 }

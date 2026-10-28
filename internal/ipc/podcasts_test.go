@@ -22,23 +22,23 @@ import (
 )
 
 // servePodcastsOnPipe runs a server with the podcast methods for one in-memory connection and
-// returns the client end, with a mock controller and a mock podcast keeper. The server stops
-// when the test ends.
+// returns the client end, with a mock player and a mock podcast keeper. The server stops when
+// the test ends.
 //
 // Parameters:
 //   - t: the test.
 //
 // Returns:
 //   - net.Conn: the client end of the connection.
-//   - *mocks.MockController: the controller mock.
+//   - *mocks.MockPlayer: the player mock, which plays the episodes.
 //   - *mocks.MockPodcastKeeper: the podcast keeper mock.
-func servePodcastsOnPipe(t *testing.T) (net.Conn, *mocks.MockController, *mocks.MockPodcastKeeper) {
+func servePodcastsOnPipe(t *testing.T) (net.Conn, *mocks.MockPlayer, *mocks.MockPodcastKeeper) {
 	t.Helper()
 
-	ctrl, keeper := mocks.NewMockController(t), mocks.NewMockPodcastKeeper(t)
+	player, keeper := mocks.NewMockPlayer(t), mocks.NewMockPodcastKeeper(t)
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Ctrl: mocks.NewMockController(t), Player: player, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
 		Podcasts: keeper, Playlists: nil, Favorites: nil, History: nil, Log: &log,
 	})
 
@@ -55,7 +55,7 @@ func servePodcastsOnPipe(t *testing.T) (net.Conn, *mocks.MockController, *mocks.
 		wg.Wait()
 	})
 
-	return client, ctrl, keeper
+	return client, player, keeper
 }
 
 // newPodcastClient returns a greeted client of a server with the podcast methods.
@@ -65,17 +65,17 @@ func servePodcastsOnPipe(t *testing.T) (net.Conn, *mocks.MockController, *mocks.
 //
 // Returns:
 //   - *Client: the client.
-//   - *mocks.MockController: the controller mock.
+//   - *mocks.MockPlayer: the player mock, which plays the episodes.
 //   - *mocks.MockPodcastKeeper: the podcast keeper mock.
-func newPodcastClient(t *testing.T) (*Client, *mocks.MockController, *mocks.MockPodcastKeeper) {
+func newPodcastClient(t *testing.T) (*Client, *mocks.MockPlayer, *mocks.MockPodcastKeeper) {
 	t.Helper()
 
-	conn, ctrl, keeper := servePodcastsOnPipe(t)
+	conn, player, keeper := servePodcastsOnPipe(t)
 
 	client, err := greet(t.Context(), conn)
 	require.NoError(t, err)
 
-	return client, ctrl, keeper
+	return client, player, keeper
 }
 
 // playError plays an episode through client and returns only the failure.
@@ -94,20 +94,18 @@ func playError(ctx context.Context, client *Client, name, episode string) error 
 	return err
 }
 
-// expectOpenedAt makes the next play's open end in a state that shows item playing at position.
+// openedAt returns the state a play's open ends in when it shows item playing at position.
 //
 // Parameters:
-//   - ctrl: the controller mock.
 //   - item: the item playing.
 //   - position: where it plays.
-func expectOpenedAt(ctrl *mocks.MockController, item *playback.Item, position time.Duration) {
-	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {
-		return make(chan playback.State, 1), nil
-	}).Once()
-
-	ctrl.EXPECT().State(mock.Anything).Return(playback.State{
+//
+// Returns:
+//   - playback.State: the state.
+func openedAt(item *playback.Item, position time.Duration) playback.State {
+	return playback.State{
 		Queue: []playback.Entry{{Item: *item, ID: 1}}, Current: 1, Position: position, Status: playback.StatusPlaying,
-	}, nil).Once()
+	}
 }
 
 // TestPlayPodcast covers podcast.play: the episode the keeper picks replaces the queue as an
@@ -116,14 +114,13 @@ func expectOpenedAt(ctrl *mocks.MockController, item *playback.Item, position ti
 func TestPlayPodcast(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, keeper := newPodcastClient(t)
+	client, player, keeper := newPodcastClient(t)
 	podcast := podcasts.Podcast{ID: 3, Title: "Song Exploder", Author: "Hrishikesh Hirway"}
 	episode := podcasts.Episode{ID: 17, Title: "Kerala", Position: 95 * time.Second, Duration: time.Hour}
 	item := podcasts.Item(&podcast, &episode)
 
 	keeper.EXPECT().Pick(mock.Anything, "exploder", "2").Return(podcast, episode, nil).Once()
-	ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
-	expectOpenedAt(ctrl, &item, 95*time.Second)
+	player.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(openedAt(&item, 95*time.Second), nil).Once()
 
 	title, show, resumed, err := client.PlayPodcast(t.Context(), "exploder", "2")
 	require.NoError(t, err)
@@ -164,7 +161,7 @@ func TestPlayPodcastFromStart(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			client, ctrl, keeper := newPodcastClient(t)
+			client, player, keeper := newPodcastClient(t)
 			item := podcasts.Item(&podcast, &tt.episode)
 
 			playing := &item
@@ -173,8 +170,7 @@ func TestPlayPodcastFromStart(t *testing.T) {
 			}
 
 			keeper.EXPECT().Pick(mock.Anything, "song", "").Return(podcast, tt.episode, nil).Once()
-			ctrl.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(nil).Once()
-			expectOpenedAt(ctrl, playing, tt.position)
+			player.EXPECT().Play(mock.Anything, []playback.Item{item}, 0).Return(openedAt(playing, tt.position), nil).Once()
 
 			_, _, resumed, err := client.PlayPodcast(t.Context(), "song", "")
 			require.NoError(t, err)
@@ -188,15 +184,14 @@ func TestPlayPodcastFromStart(t *testing.T) {
 func TestPlayPodcastFails(t *testing.T) {
 	t.Parallel()
 
-	client, ctrl, keeper := newPodcastClient(t)
+	client, player, keeper := newPodcastClient(t)
 	podcast := podcasts.Podcast{ID: 3, Title: "Song Exploder"}
 	episode := podcasts.Episode{ID: 1, Title: "Kerala", Position: time.Minute}
 
 	keeper.EXPECT().Pick(mock.Anything, "nope", "").Return(podcasts.Podcast{}, podcasts.Episode{},
 		fmt.Errorf("%w: nope", podcasts.ErrNoPodcast)).Once()
 	keeper.EXPECT().Pick(mock.Anything, "song", "").Return(podcast, episode, nil).Once()
-	ctrl.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(errRefused).Once()
-	expectOpened(ctrl, 1, 0)
+	player.EXPECT().Play(mock.Anything, mock.Anything, 0).Return(playback.State{}, fmt.Errorf("play: %w", errRefused)).Once()
 
 	err := playError(t.Context(), client, "nope", "")
 	assert.Equal(t, &Error{Message: "no podcast matches: nope", Code: CodeInvalidParams}, err)

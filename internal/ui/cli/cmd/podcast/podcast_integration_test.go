@@ -26,6 +26,7 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/podcast"
@@ -191,7 +192,7 @@ func TestPodcastCommandsWhileRunning(t *testing.T) {
 
 	data := t.TempDir()
 	address := newHost(t)
-	ctrl := ipcmocks.NewMockController(t)
+	ctrl := remotemocks.NewMockController(t)
 	running := ipctest.ServePodcasts(t, data, ipcmocks.NewMockKeeper(t), ctrl, httpx.NewClient())
 
 	out, err := gofi(t, data, "podcast", "add", address)

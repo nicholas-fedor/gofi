@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
@@ -21,7 +21,7 @@ func TestSetShuffle(t *testing.T) {
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
 	player.EXPECT().Status(mock.Anything).Return(designStatus(), nil).Once()
-	player.EXPECT().Status(mock.Anything).Return(ipc.Status{}, errWrite).Once()
+	player.EXPECT().Status(mock.Anything).Return(remote.Status{}, errWrite).Once()
 	player.EXPECT().SetShuffle(mock.Anything, false).Return(nil).Twice()
 	player.EXPECT().SetShuffle(mock.Anything, true).Return(nil).Once()
 

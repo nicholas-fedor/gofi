@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
 
@@ -24,7 +24,7 @@ func TestShowStatus(t *testing.T) {
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
 	player.EXPECT().Status(mock.Anything).Return(designStatus(), nil).Twice()
-	player.EXPECT().Status(mock.Anything).Return(ipc.Status{}, errWrite).Twice()
+	player.EXPECT().Status(mock.Anything).Return(remote.Status{}, errWrite).Twice()
 
 	var out bytes.Buffer
 
@@ -48,7 +48,7 @@ func TestWriteStatus(t *testing.T) {
 	require.NoError(t, writeStatus(&out, &st))
 	assert.Equal(t, "paused  untitled\n1:01 / 1:02:05 · volume 70% · repeat all · shuffle on\n", out.String())
 
-	st = ipc.Status{Status: "stopped", Repeat: "off", Error: "decode failed", Volume: 1}
+	st = remote.Status{Status: "stopped", Repeat: "off", Error: "decode failed", Volume: 1}
 	out.Reset()
 	require.NoError(t, writeStatus(&out, &st))
 	assert.Equal(t, "stopped  nothing queued\n0:00 / 0:00 · volume 100% · repeat off · shuffle off\n"+
@@ -75,7 +75,7 @@ func TestWriteStatus(t *testing.T) {
 func TestWriteStatusJSON(t *testing.T) {
 	t.Parallel()
 
-	st := ipc.Status{Status: "stopped", Repeat: "off"}
+	st := remote.Status{Status: "stopped", Repeat: "off"}
 
 	var out bytes.Buffer
 	require.NoError(t, writeStatusJSON(&out, &st))

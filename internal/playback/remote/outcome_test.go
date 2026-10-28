@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package ipc
+package remote
 
 import (
 	"context"
@@ -13,8 +13,9 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
 // expectOpened has the mock controller answer what each play asks to wait for its open: a
@@ -66,12 +67,13 @@ func TestPlayWaitsForOpen(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			client, ctrl, items := newPipeClient(t)
+			r := newRig(t)
+			client, ctrl := r.remote, r.ctrl
 			states := make(chan playback.State, 1)
 
 			played := []playback.Item{queue[0].Item}
 
-			items.EXPECT().Items(mock.Anything, []string{"/dead"}).Return(played, nil).Once()
+			r.paths.EXPECT().Items(mock.Anything, []string{"/dead"}).Return(played, nil).Once()
 			ctrl.EXPECT().Subscribe(mock.Anything).Return(states, nil).Once()
 			ctrl.EXPECT().Play(mock.Anything, played, 0).Return(nil).Once()
 			// The snapshots after the play come once its state has been read.
@@ -90,9 +92,9 @@ func TestPlayWaitsForOpen(t *testing.T) {
 				return
 			}
 
-			rpcErr, ok := errors.AsType[*Error](err)
+			rpcErr, ok := errors.AsType[*ipc.Error](err)
 			require.True(t, ok)
-			assert.Equal(t, CodeFailed, rpcErr.Code)
+			assert.Equal(t, ipc.CodeFailed, rpcErr.Code)
 			assert.Equal(t, `play: open "Dead Air": refused`, rpcErr.Message)
 		})
 	}

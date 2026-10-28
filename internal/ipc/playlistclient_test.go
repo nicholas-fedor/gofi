@@ -29,7 +29,7 @@ func TestPlaylistCallsFail(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	client, _, _ := newPlaylistClient(t)
+	client, _, _, _ := newPlaylistClient(t) //nolint:dogsled // Only the client matters here.
 	require.NoError(t, client.Close())
 
 	_, err := client.CreatePlaylist(ctx, "Mix")

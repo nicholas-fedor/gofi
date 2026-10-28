@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -51,7 +52,7 @@ func TestPrivateWhileRunning(t *testing.T) {
 
 	data := t.TempDir()
 	host := newPrivateFeed(t, "Members Only")
-	running := ipctest.ServePodcasts(t, data, ipcmocks.NewMockKeeper(t), ipcmocks.NewMockController(t),
+	running := ipctest.ServePodcasts(t, data, ipcmocks.NewMockKeeper(t), remotemocks.NewMockController(t),
 		httpx.NewClient())
 
 	used := newOptions(t, host.URL+"/feed.xml?token="+testToken, host.URL+"/p/"+testToken+"/feed.xml")

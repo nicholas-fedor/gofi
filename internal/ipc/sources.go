@@ -58,9 +58,9 @@ func (c *Client) SetInSearch(ctx context.Context, name string, on bool) (string,
 // sourceHandlers returns the handlers of the source methods.
 //
 // Returns:
-//   - map[string]handler: the handlers by method name.
-func (s *Server) sourceHandlers() map[string]handler {
-	return map[string]handler{
+//   - map[string]RawHandler: the handlers by method name.
+func (s *Server) sourceHandlers() map[string]RawHandler {
+	return map[string]RawHandler{
 		methodSourceSearch: withResult(s.sourceSearch),
 	}
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -53,7 +54,7 @@ func TestServe(t *testing.T) {
 func TestServePodcasts(t *testing.T) {
 	t.Parallel()
 
-	sess := ServePodcasts(t, t.TempDir(), mocks.NewMockKeeper(t), mocks.NewMockController(t), http.DefaultClient)
+	sess := ServePodcasts(t, t.TempDir(), mocks.NewMockKeeper(t), remotemocks.NewMockController(t), http.DefaultClient)
 
 	client, err := ipc.Dial(t.Context(), sess.Dirs.Socket())
 	require.NoError(t, err)

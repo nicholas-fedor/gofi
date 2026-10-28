@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
@@ -18,18 +19,18 @@ import (
 // Watcher reads what the running gofi plays: its state, once or as it changes, and its queue.
 type Watcher interface {
 	// Status returns the playback state.
-	Status(ctx context.Context) (ipc.Status, error)
+	Status(ctx context.Context) (remote.Status, error)
 	// Queue returns the whole queue in play order.
-	Queue(ctx context.Context) (ipc.QueuePage, error)
+	Queue(ctx context.Context) (remote.QueuePage, error)
 	// Follow streams the playback state to fn until ctx is canceled or the connection ends.
-	Follow(ctx context.Context, fn func(st *ipc.Status) error) error
+	Follow(ctx context.Context, fn func(st *remote.Status) error) error
 }
 
 // Player is the running gofi as the commands control it: its playback, its queue and the state
 // it streams.
 type Player interface {
-	ipc.Player
-	ipc.Editor
+	remote.Player
+	remote.Editor
 	Watcher
 	// Play replaces the queue with files and plays them from start.
 	Play(ctx context.Context, paths []string, start int) error
@@ -45,8 +46,8 @@ type Player interface {
 	Quit(ctx context.Context) error
 }
 
-// The running gofi's client is the player.
-var _ Player = (*ipc.Client)(nil)
+// The running gofi's playback over the socket is the player.
+var _ Player = remote.Remote{Client: nil}
 
 // withPlayer connects to the running gofi for the length of one command.
 //
@@ -61,7 +62,7 @@ func withPlayer(
 ) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, args []string) error {
 		return owner.Running(cmd.Context(), rootFlags.DataDir, func(_ context.Context, client *ipc.Client) error {
-			return run(cmd, args, client)
+			return run(cmd, args, remote.Remote{Client: client})
 		})
 	}
 }

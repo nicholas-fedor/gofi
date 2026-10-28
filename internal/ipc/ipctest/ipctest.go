@@ -14,11 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -53,7 +54,7 @@ func Serve(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
 func ServePodcasts(
-	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller, client *http.Client,
+	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller, client *http.Client,
 ) *session.Session {
 	t.Helper()
 
@@ -74,7 +75,7 @@ func ServePodcasts(
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
-func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller) *session.Session {
+func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
 	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
@@ -94,7 +95,7 @@ func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Co
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
-func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller) *session.Session {
+func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
 	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
@@ -116,7 +117,7 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Co
 // Returns:
 //   - *session.Session: the instance's session.
 func serveSession(
-	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl ipc.Controller,
+	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller,
 	use func(opts *ipc.ServerOptions, sess *session.Session),
 ) *session.Session {
 	t.Helper()
@@ -129,8 +130,12 @@ func serveSession(
 
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
+	playing := remote.Deps{
+		Ctrl: ctrl, Paths: mocks.NewMockPathResolver(t), Stations: mocks.NewMockStationResolver(t),
+		Links: mocks.NewMockLinkResolver(t),
+	}
 	opts := &ipc.ServerOptions{
-		Ctrl: ctrl, Items: mocks.NewMockResolver(t), Settings: sess.Settings, Keeper: keeper,
+		Ctrl: ctrl, Player: playing, Settings: sess.Settings, Keeper: keeper,
 		Podcasts: nil, Playlists: nil, Favorites: nil, History: nil, Attacher: nil, Quit: nil, Log: &log,
 	}
 
@@ -139,6 +144,7 @@ func serveSession(
 	}
 
 	srv := ipc.NewServer(opts)
+	remote.Serve(srv, playing)
 
 	var wg sync.WaitGroup
 

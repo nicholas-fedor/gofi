@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 )
 
 // stationPlayer plays a station: the running gofi.
@@ -18,7 +19,7 @@ type stationPlayer interface {
 }
 
 // The running gofi plays stations.
-var _ stationPlayer = (*ipc.Client)(nil)
+var _ stationPlayer = remote.Remote{Client: nil}
 
 // playStation replaces the running gofi's queue with a station and plays it.
 //

@@ -19,6 +19,7 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
 // TestPlayNotRunning covers playing without a running gofi, which plays nothing.
@@ -52,7 +53,7 @@ func TestPlayRunning(t *testing.T) {
 	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Empty"))
 
-	ctrl := ipcmocks.NewMockController(t)
+	ctrl := remotemocks.NewMockController(t)
 	ipctest.ServePlaylists(t, data, ipcmocks.NewMockKeeper(t), ctrl)
 
 	// Each play waits on the snapshots until its entry opens, which the state shows done.

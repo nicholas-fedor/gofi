@@ -5,38 +5,22 @@ package ipc
 
 import (
 	"context"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Controller is the part of the playback controller the server drives.
+// Controller is the part of the playback controller the playlist, podcast and favorite methods
+// read and drive: the queue they read, and the shuffle a shuffled playlist turns on.
 type Controller interface {
-	Player
-	Queuer
-	playback.Subscriber
-}
-
-// Player is the transport part of the playback controller.
-type Player interface {
-	Toggle(ctx context.Context) error
-	Pause(ctx context.Context) error
-	Resume(ctx context.Context) error
-	Stop(ctx context.Context) error
-	Next(ctx context.Context) error
-	Prev(ctx context.Context) error
-	Seek(ctx context.Context, pos time.Duration) error
-	SetVolume(ctx context.Context, volume float64) error
-	SetRepeat(ctx context.Context, mode playback.Repeat) error
+	// State returns the playback state.
+	State(ctx context.Context) (playback.State, error)
+	// SetShuffle turns shuffle on or off.
 	SetShuffle(ctx context.Context, on bool) error
 }
 
-// Queuer is the queue part of the playback controller.
-type Queuer interface {
-	Editor
-	State(ctx context.Context) (playback.State, error)
-	Play(ctx context.Context, items []playback.Item, start int) error
-	Add(ctx context.Context, items []playback.Item) error
-	Remove(ctx context.Context, id uint64) error
-	Jump(ctx context.Context, id uint64) error
+// Player plays the items of a playlist or a podcast episode as the playback methods play.
+type Player interface {
+	// Play replaces the queue with items, plays the one at start, and waits until the entry opens
+	// or nothing does, returning the state the open ended in.
+	Play(ctx context.Context, items []playback.Item, start int) (playback.State, error)
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/control/mocks"
 )
@@ -71,7 +72,7 @@ func TestListQueue(t *testing.T) {
 	ctx := t.Context()
 	player := mocks.NewMockPlayer(t)
 	player.EXPECT().Queue(mock.Anything).Return(designQueue(), nil).Once()
-	player.EXPECT().Queue(mock.Anything).Return(ipc.QueuePage{}, errWrite).Once()
+	player.EXPECT().Queue(mock.Anything).Return(remote.QueuePage{}, errWrite).Once()
 
 	var out bytes.Buffer
 
@@ -93,18 +94,18 @@ func TestWriteQueue(t *testing.T) {
 	assert.Equal(t, "   9  Angel · Massive Attack · Mezzanine  6:19\n▶ 10  untitled  1:02:05\n", out.String())
 
 	live := designQueue()
-	live.Entries = append(live.Entries, ipc.Entry{Source: source.RadioKey, Title: "Groove Salad", ID: 11})
+	live.Entries = append(live.Entries, remote.Entry{Source: source.RadioKey, Title: "Groove Salad", ID: 11})
 	out.Reset()
 	require.NoError(t, writeQueue(&out, &live))
 	assert.Contains(t, out.String(), "  11  Groove Salad  live\n")
 
 	shuffled := designQueue()
-	shuffled.Entries = append([]ipc.Entry{{Source: "local", Title: "Late", ID: 100}}, shuffled.Entries...)
+	shuffled.Entries = append([]remote.Entry{{Source: "local", Title: "Late", ID: 100}}, shuffled.Entries...)
 	out.Reset()
 	require.NoError(t, writeQueue(&out, &shuffled))
 	assert.Contains(t, out.String(), "    9  Angel", "the widest ID sets the width wherever it plays")
 
-	empty := ipc.QueuePage{}
+	empty := remote.QueuePage{}
 	out.Reset()
 	require.NoError(t, writeQueue(&out, &empty))
 	assert.Equal(t, "the queue is empty\n", out.String())

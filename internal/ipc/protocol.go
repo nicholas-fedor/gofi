@@ -5,6 +5,7 @@ package ipc
 
 import (
 	"encoding/json"
+	"errors"
 )
 
 // Error is an error response from the server.
@@ -41,8 +42,8 @@ type response struct {
 
 // notification is a message the server sends without a request.
 type notification struct {
-	// Params holds the state.
-	Params *Status `json:"params"`
+	// Params holds what the notification carries.
+	Params any `json:"params"`
 	// JSONRPC is always "2.0".
 	JSONRPC string `json:"jsonrpc"`
 	// Method names the notification.
@@ -64,64 +65,10 @@ type helloResult struct {
 	HostsTerminals bool `json:"hostsTerminals"`
 }
 
-// seekParams moves the position.
-type seekParams struct {
-	// PositionMs is the target position in milliseconds.
-	PositionMs int64 `json:"positionMs"`
-}
-
-// volumeParams sets the volume.
-type volumeParams struct {
-	// Volume is the gain from 0 to 1.
-	Volume float64 `json:"volume"`
-}
-
-// repeatParams sets the repeat mode.
-type repeatParams struct {
-	// Mode is off, all or one.
-	Mode string `json:"mode"`
-}
-
-// shuffleParams turns shuffle on or off.
-type shuffleParams struct {
-	// On turns shuffle on.
-	On bool `json:"on"`
-}
-
-// pathsParams names files to play or queue.
-type pathsParams struct {
-	// Paths are absolute file paths.
-	Paths []string `json:"paths"`
-	// Start is the index of the path to play first.
-	Start int `json:"start"`
-}
-
 // stationParams names a radio station.
 type stationParams struct {
 	// Name is the station name.
 	Name string `json:"name"`
-}
-
-// idParams names a queue entry.
-type idParams struct {
-	// ID is the queue entry ID.
-	ID uint64 `json:"id"`
-}
-
-// pageParams are the params of queue.list.
-type pageParams struct {
-	// Offset is the play order position of the first entry to return, from 0.
-	Offset int `json:"offset"`
-	// Limit is the most entries to return, from 1 to maxQueuePage.
-	Limit int `json:"limit"`
-}
-
-// moveParams moves a queue entry in play order.
-type moveParams struct {
-	// ID is the queue entry ID.
-	ID uint64 `json:"id"`
-	// Offset is how many places to move the entry, negative to move it up.
-	Offset int `json:"offset"`
 }
 
 // Protocol limits and version.
@@ -134,8 +81,6 @@ const (
 	// maxMessage is the longest message either side accepts, in bytes: room for the paths of
 	// every file of a large library, which play and queue.add carry.
 	maxMessage = 32 << 20
-	// maxQueuePage is the most entries one queue.list call returns.
-	maxQueuePage = 1000
 )
 
 // Error codes.
@@ -156,49 +101,6 @@ const (
 const (
 	// methodHello opens a connection.
 	methodHello = "hello"
-	// methodStatus returns the playback state.
-	methodStatus = "status"
-	// methodToggle pauses or resumes.
-	methodToggle = "toggle"
-	// methodPause pauses.
-	methodPause = "pause"
-	// methodResume resumes, or starts the queue when stopped.
-	methodResume = "resume"
-	// methodStop stops and keeps the queue.
-	methodStop = "stop"
-	// methodNext skips to the next entry.
-	methodNext = "next"
-	// methodPrev restarts the entry or goes back one.
-	methodPrev = "prev"
-	// methodSeek moves the position.
-	methodSeek = "seek"
-	// methodVolume sets the volume.
-	methodVolume = "volume"
-	// methodRepeat sets the repeat mode.
-	methodRepeat = "repeat"
-	// methodShuffle turns shuffle on or off.
-	methodShuffle = "shuffle"
-	// methodPlay replaces the queue and plays it.
-	methodPlay = "play"
-	// methodPlayLinks replaces the queue with what links name, such as YouTube videos, and
-	// plays it.
-	methodPlayLinks = "play.links"
-	// methodQueueAdd appends to the queue.
-	methodQueueAdd = "queue.add"
-	// methodQueueList returns one page of the queue.
-	methodQueueList = "queue.list"
-	// methodQueueRemove deletes a queue entry.
-	methodQueueRemove = "queue.remove"
-	// methodQueueJump plays a queue entry.
-	methodQueueJump = "queue.jump"
-	// methodQueueMove moves a queue entry in play order.
-	methodQueueMove = "queue.move"
-	// methodQueueClear removes every queue entry except the current one.
-	methodQueueClear = "queue.clear"
-	// methodQueueReshuffle shuffles the queue entries up next once.
-	methodQueueReshuffle = "queue.reshuffle"
-	// methodRadioPlay replaces the queue with a radio station and plays it.
-	methodRadioPlay = "radio.play"
 	// methodConfigGet returns one setting.
 	methodConfigGet = "config.get"
 	// methodConfigList returns every setting.
@@ -221,10 +123,6 @@ const (
 	methodLibraryScan = "library.scan"
 	// methodLibraryProgress is the notification that carries a scan's progress.
 	methodLibraryProgress = "library.progress"
-	// methodSubscribe turns the connection into a stream of state notifications.
-	methodSubscribe = "subscribe"
-	// methodState is the notification that carries a new state.
-	methodState = "state"
 	// methodAttach hands the running gofi the caller's terminal, which then runs the TUI.
 	methodAttach = "attach"
 	// methodQuit stops gofi serve.
@@ -241,4 +139,73 @@ const (
 //   - string: the error text.
 func (e *Error) Error() string {
 	return e.Message
+}
+
+// decode parses one request.
+//
+// Parameters:
+//   - line: the raw message.
+//
+// Returns:
+//   - request: the request.
+//   - *response: the parse error response, or nil when the message is valid.
+func decode(line []byte) (request, *response) {
+	var req request
+
+	err := json.Unmarshal(line, &req)
+	if err != nil {
+		return request{}, failure(0, &Error{Message: "invalid message", Code: CodeParse})
+	}
+
+	return req, nil
+}
+
+// success builds a result response.
+//
+// Parameters:
+//   - id: the request ID.
+//   - result: the value to return, or nil.
+//
+// Returns:
+//   - *response: the response.
+func success(id int64, result any) *response {
+	raw, err := json.Marshal(result)
+	if err != nil {
+		return failure(id, &Error{Message: "encode result", Code: CodeFailed})
+	}
+
+	return &response{Error: nil, JSONRPC: jsonrpcVersion, Result: raw, ID: id}
+}
+
+// failure builds an error response.
+//
+// Parameters:
+//   - id: the request ID, or 0 when it is unknown.
+//   - rpcErr: the error to return.
+//
+// Returns:
+//   - *response: the response.
+func failure(id int64, rpcErr *Error) *response {
+	return &response{Error: rpcErr, JSONRPC: jsonrpcVersion, Result: nil, ID: id}
+}
+
+// errorOf turns a handler failure into its wire form.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - *Error: err itself when it is an [*Error], a CodeInvalidParams error with its message for a
+//     [Refusal], or a CodeFailed error with its message.
+func errorOf(err error) *Error {
+	rpcErr, ok := errors.AsType[*Error](err)
+	if ok {
+		return rpcErr
+	}
+
+	if _, refused := errors.AsType[Refusal](err); refused {
+		return &Error{Message: err.Error(), Code: CodeInvalidParams}
+	}
+
+	return &Error{Message: err.Error(), Code: CodeFailed}
 }

@@ -147,14 +147,14 @@ var _ PlaylistKeeper = (*playlists.Library)(nil)
 //   - keeper: the instance's playlists.
 //
 // Returns:
-//   - map[string]handler: the handlers by method name.
-func (s *Server) playlistHandlers(keeper PlaylistKeeper) map[string]handler {
+//   - map[string]RawHandler: the handlers by method name.
+func (s *Server) playlistHandlers(keeper PlaylistKeeper) map[string]RawHandler {
 	type (
 		named   = playlistNameParams
 		changed = playlistResult
 	)
 
-	return map[string]handler{
+	return map[string]RawHandler{
 		methodPlaylistCreate: withResult(func(ctx context.Context, params named) (changed, error) {
 			return changedPlaylist("create playlist")(keeper.Create(ctx, params.Name))
 		}),

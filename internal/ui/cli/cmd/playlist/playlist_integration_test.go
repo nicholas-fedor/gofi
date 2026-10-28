@@ -21,6 +21,7 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -169,7 +170,7 @@ func TestPlaylistCommandsRunning(t *testing.T) {
 
 	data := t.TempDir()
 	items := localFiles(t, "Angel", "Teardrop")
-	ctrl := ipcmocks.NewMockController(t)
+	ctrl := remotemocks.NewMockController(t)
 	ipctest.ServePlaylists(t, data, ipcmocks.NewMockKeeper(t), ctrl)
 
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{
