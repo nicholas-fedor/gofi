@@ -18,24 +18,22 @@ import (
 )
 
 // kinds returns the kind of each source gofi signs in to and plays from. A Jellyfin server sends
-// the formats ffmpeg decodes as they are while ffmpeg is installed, and the first YouTube source
-// that plays plays the links the commands name.
+// the formats ffmpeg decodes as they are while ffmpeg is installed.
 //
 // Parameters:
 //   - over: the end-to-end tests' addresses of plex.tv, SoundCloud and Google, or none.
 //   - ff: ffmpeg, or nil when it is not installed.
-//   - links: takes the YouTube source that plays links, or nil when nothing plays links.
 //
 // Returns:
 //   - map[string]accounts.Kind: the kinds, by kind.
-func kinds(over *e2eenv.Overrides, ff *ffmpeg.Decoder, links *youtube.LinkHolder) map[string]accounts.Kind {
+func kinds(over *e2eenv.Overrides, ff *ffmpeg.Decoder) map[string]accounts.Kind {
 	return map[string]accounts.Kind{
 		accounts.KindSubsonic:   subsonic.Kind{},
 		accounts.KindJellyfin:   jellyfin.Kind{Poll: accounts.SignInPoll, FFmpeg: ff != nil},
 		accounts.KindPlex:       plex.Kind{TV: cmp.Or(over.PlexTV, plex.DefaultTV), Poll: accounts.SignInPoll},
 		accounts.KindSoundCloud: soundcloud.Kind{Listen: soundcloud.ListenAddress, Base: over.SoundCloud},
 		accounts.KindYouTube: youtube.Kind{
-			Find: ytdlp.FindRunner, Links: links, Poll: 0,
+			Find: ytdlp.FindRunner, Poll: 0,
 			Ends: youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia},
 		},
 	}

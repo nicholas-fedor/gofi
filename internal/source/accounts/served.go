@@ -59,7 +59,7 @@ func Serve(
 func served(acct *Account, server source.Server, err error) source.Connection {
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil,
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
+		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Err: nil, Sorts: media.AlbumSorts(),
 		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: false,

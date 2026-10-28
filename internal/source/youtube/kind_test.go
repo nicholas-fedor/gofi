@@ -36,8 +36,6 @@ type managerFixture struct {
 	creds *secretstest.Memory
 	// registry receives the sources.
 	registry *source.Registry
-	// links holds the source that plays links.
-	links *LinkHolder
 	// db is the database.
 	db *store.Store
 }
@@ -57,14 +55,14 @@ func newManagerFixture(t *testing.T, opts *googletest.Options) *managerFixture {
 
 	f := &managerFixture{
 		manager: nil, api: googletest.New(t, opts), creds: secretstest.NewMemory(), registry: source.NewRegistry(),
-		links: NewLinkHolder(), db: openDB(t),
+		db: openDB(t),
 	}
 	f.manager = f.with(secrets.NewHolder(f.creds, nil, nil), anyYtdlp)
 
 	return f
 }
 
-// with returns a manager over the fixture's database, registry and links with creds and find
+// with returns a manager over the fixture's database and registry with creds and find
 // in place of the fixture's own.
 //
 // Parameters:
@@ -78,7 +76,7 @@ func (f *managerFixture) with(creds *secrets.Holder, find func() (*ytdlp.Runner,
 		Registry: f.registry, Queue: nil, Creds: creds, HTTP: f.api.Client(),
 		DB: f.db, Settings: settings.New(f.db, settings.Builtin()),
 		Kinds: map[string]accounts.Kind{
-			accounts.KindYouTube: Kind{Find: find, Links: f.links, Ends: Endpoints{}, Poll: time.Millisecond},
+			accounts.KindYouTube: Kind{Find: find, Ends: Endpoints{}, Poll: time.Millisecond},
 		},
 	})
 }
@@ -172,9 +170,9 @@ func holds(t *testing.T, registry *source.Registry, key string) bool {
 	return !errors.Is(err, source.ErrUnknownSource)
 }
 
-// TestKindAdd covers adding a source with no account and one with a browser's cookies: each
-// named after the first free YouTube name, registered, keeping no credentials, the first one
-// playing links, with no secrets store to open.
+// TestKindAdd covers adding a source with no account and one with a browser's cookies, with no
+// secrets store to open. Each is named after the first free YouTube name and registered. Each
+// keeps no credentials and reads the links the user names.
 func TestKindAdd(t *testing.T) {
 	t.Parallel()
 
@@ -190,15 +188,15 @@ func TestKindAdd(t *testing.T) {
 	anon := f.add(t, MethodNone, cookieInputs("firefox", ""))
 	assert.Equal(t, "YouTube-2", anon.Name, "youtube is taken in another case")
 	assert.True(t, holds(t, f.registry, anon.Key))
-	assert.Same(t, anon.Browser, f.links.current())
+	assert.Same(t, anon.Browser, anon.Link, "the source reads links")
 	assert.True(t, anon.PlaylistsOnly)
 	assert.Equal(t, "no account", f.summaryOf(t, anon.Key), "no account reads no cookies")
 
 	cookies := f.add(t, MethodCookies, cookieInputs("firefox", "work"))
 	assert.Equal(t, "YouTube-3", cookies.Name)
 	assert.True(t, holds(t, f.registry, cookies.Key))
-	assert.Same(t, anon.Browser, f.links.current(), "the first source added keeps the links")
 	assert.Equal(t, "cookies from Firefox (work)", f.summaryOf(t, cookies.Key))
+	assert.NotNil(t, cookies.Link)
 	assert.Empty(t, f.creds.Items(), "neither keeps credentials")
 }
 
@@ -238,7 +236,7 @@ func TestKindBeginRefusals(t *testing.T) {
 
 // TestKindWithoutYtdlp covers every add failing before it records anything or calls Google when
 // yt-dlp is not installed, and a source of an account whose yt-dlp is missing, which fails with
-// the reason, registers nothing and plays no links.
+// the reason, plays nothing and reads no links.
 func TestKindWithoutYtdlp(t *testing.T) {
 	t.Parallel()
 
@@ -267,13 +265,13 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	assert.Empty(t, f.api.Calls())
 
 	acct := cookieAccount()
-	kind := Kind{Find: noYtdlp, Links: f.links, Ends: Endpoints{}, Poll: 0}
+	kind := Kind{Find: noYtdlp, Ends: Endpoints{}, Poll: 0}
 
 	conn := kind.Connect(ctx, &acct, nil, nil)
 	require.ErrorIs(t, conn.Err, ytdlp.ErrNoYtdlp)
 	assert.Equal(t, source.StatusOffline, conn.Status)
 	assert.Nil(t, conn.Open)
-	assert.Nil(t, f.links.current())
+	assert.Nil(t, conn.Link)
 
 	_, err = conn.Lists.Playlists(ctx, sourcesQuery())
 	require.ErrorIs(t, err, ytdlp.ErrNoYtdlp, "the source still lists, failing with the reason")
@@ -296,13 +294,13 @@ func TestKindConnectGoogle(t *testing.T) {
 	require.NoError(t, lost.Set(ctx, secrets.Item(acct.ID, FieldClientID), secrets.New(googletest.ClientID)))
 
 	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
-		conn := Kind{Find: anyYtdlp, Links: nil, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
+		conn := Kind{Find: anyYtdlp, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
 		require.Error(t, conn.Err, name)
 		assert.Equal(t, source.StatusSignIn, conn.Status, name)
 	}
 
 	yt := ytdlptest.New(t, ytdlptest.Rule{Match: "--version", Stdout: "2026.08.19\n"})
-	kind := Kind{Find: func() (*ytdlp.Runner, error) { return yt.Runner(), nil }, Links: nil, Ends: Endpoints{}, Poll: 0}
+	kind := Kind{Find: func() (*ytdlp.Runner, error) { return yt.Runner(), nil }, Ends: Endpoints{}, Poll: 0}
 
 	checked, err := kind.Check(ctx, &acct, nil, googleStore(t, &acct), api.Client())
 	require.NoError(t, err)

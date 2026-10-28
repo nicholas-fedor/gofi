@@ -24,9 +24,6 @@ import (
 type Kind struct {
 	// Find looks for yt-dlp, as [ytdlp.FindRunner] does.
 	Find func() (*ytdlp.Runner, error)
-	// Links takes the first source that plays, which plays the links the commands name, or is
-	// nil when nothing plays links.
-	Links *LinkHolder
 	// Ends are where the sources reach Google and the media, the zero Endpoints for their own.
 	Ends Endpoints
 	// Poll is how long a Google sign-in waits between its checks for approval, or 0 for as often
@@ -164,10 +161,10 @@ func (k Kind) Check(
 	}, nil
 }
 
-// Connect builds the source of a YouTube account, which keeps playlists alone, searches, fetches
-// thumbnails and knows which videos cannot play, and offers it to Links. One whose yt-dlp is not
-// installed, or whose sign-in cannot be read, fails every listing and search with the reason,
-// and its status says why. A source named youtube shows as YouTube.
+// Connect builds the source of a YouTube account, which keeps playlists alone and searches. It
+// also fetches thumbnails, reads the links the user names, and knows which videos cannot play.
+// One whose yt-dlp is not installed, or whose sign-in cannot be read, fails every listing and
+// search with the reason, and its status says why. A source named youtube shows as YouTube.
 //
 // Parameters:
 //   - ctx: bounds a Google account's credential reads.
@@ -183,7 +180,7 @@ func (k Kind) Connect(
 ) source.Connection {
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil,
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
+		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
 		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: host,
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
@@ -206,12 +203,8 @@ func (k Kind) Connect(
 		return conn
 	}
 
-	conn.Browser, conn.Lists, conn.Searcher, conn.Art = src, src, src, src
+	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Link = src, src, src, src, src
 	conn.Player = source.Player{Open: src, Seek: src, Warm: src, Report: nil}
-
-	if k.Links != nil {
-		k.Links.Offer(src)
-	}
 
 	return conn
 }

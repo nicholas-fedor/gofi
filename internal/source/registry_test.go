@@ -105,6 +105,68 @@ func TestRegistryListed(t *testing.T) {
 	assert.Equal(t, []string{LocalKey, "plex:4", "subsonic:2"}, keysOf(registry.All()))
 }
 
+// pasted is a source that reads every link as one track of its own name.
+type pasted struct {
+	// name names the source in the tracks it reads.
+	name string
+}
+
+// Link reads raw as one track named after the source and the link.
+//
+// Parameters:
+//   - raw: the link.
+//
+// Returns:
+//   - []media.Track: the track.
+//   - int: 0, the track to play first.
+//   - error: errNoStream for a link that reads "bad".
+func (p pasted) Link(_ context.Context, raw string) ([]media.Track, int, error) {
+	if raw == "bad" {
+		return nil, 0, errNoStream
+	}
+
+	return []media.Track{{Source: p.name, Ref: raw}}, 0, nil
+}
+
+// TestRegistryLinks covers reading links through the first listed source that reads them: none
+// while no source does, the source in its place once it is signed in again, the next one once it
+// is removed, never one that could not be built, and a link it cannot read, which names the link.
+func TestRegistryLinks(t *testing.T) {
+	t.Parallel()
+
+	registry := NewRegistry()
+
+	_, _, err := registry.Links(t.Context(), []string{"https://youtu.be/a"})
+	require.ErrorIs(t, err, ErrNoLinks)
+
+	registry.Put(&Connection{Key: LocalKey, Name: "Local"})
+	registry.Put(&Connection{Link: pasted{name: "first"}, Key: "youtube:1", Name: "Alpha"})
+	registry.Put(&Connection{Link: pasted{name: "second"}, Key: "youtube:2", Name: "Beta"})
+	registry.Put(&Connection{Link: pasted{name: "down"}, Key: "youtube:3", Name: "Aardvark", Err: ErrSignIn})
+
+	tracks, start, err := registry.Links(t.Context(), []string{"a", "b"})
+	require.NoError(t, err)
+	assert.Zero(t, start)
+	assert.Equal(t, []media.Track{{Source: "first", Ref: "a"}, {Source: "first", Ref: "b"}}, tracks,
+		"the first listed source that plays reads every link")
+
+	registry.Put(&Connection{Link: pasted{name: "again"}, Key: "youtube:1", Name: "Alpha"})
+
+	tracks, _, err = registry.Links(t.Context(), []string{"a"})
+	require.NoError(t, err)
+	assert.Equal(t, "again", tracks[0].Source, "a source signed in again reads in its place")
+
+	registry.Remove("youtube:1")
+
+	tracks, _, err = registry.Links(t.Context(), []string{"a"})
+	require.NoError(t, err)
+	assert.Equal(t, "second", tracks[0].Source, "the next source reads once the first is removed")
+
+	_, _, err = registry.Links(t.Context(), []string{"a", "bad"})
+	require.ErrorIs(t, err, errNoStream)
+	require.ErrorContains(t, err, "link 2")
+}
+
 // keysOf returns the keys of sources.
 //
 // Parameters:

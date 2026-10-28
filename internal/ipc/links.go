@@ -6,6 +6,8 @@ package ipc
 import (
 	"context"
 	"fmt"
+
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // linksParams names links to play, such as YouTube videos and playlists.
@@ -42,9 +44,14 @@ func (s *Server) playLinks(ctx context.Context, params linksParams) error {
 		return &Error{Message: "no links", Code: CodeInvalidParams}
 	}
 
-	items, start, err := s.items.Links(ctx, params.Links)
+	tracks, start, err := s.items.Links(ctx, params.Links)
 	if err != nil {
 		return fmt.Errorf("read links: %w", err)
+	}
+
+	items := make([]playback.Item, 0, len(tracks))
+	for i := range tracks {
+		items = append(items, playback.ItemOf(tracks[i]))
 	}
 
 	if len(items) == 0 {

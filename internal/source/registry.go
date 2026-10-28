@@ -5,11 +5,14 @@ package source
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
 // Registry holds the sources gofi lists, each with the player that plays it, and the players
@@ -39,6 +42,46 @@ func (r *Registry) All() []Connection {
 	defer r.mu.RUnlock()
 
 	return slices.SortedFunc(maps.Values(r.listed), Compare)
+}
+
+// Links reads what links name through the first listed source, in the order of [Registry.All],
+// that reads links and could be built, so a source signed in again or removed hands the links to
+// the one in its place.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - links: the links, in order.
+//
+// Returns:
+//   - []media.Track: the tracks the links name, in order.
+//   - int: the index of the one to play first, as the first link names it.
+//   - error: [ErrNoLinks] while no source reads links, or the failure of the first link that
+//     cannot be read, which names its place.
+func (r *Registry) Links(ctx context.Context, links []string) ([]media.Track, int, error) {
+	reader := r.linker()
+	if reader == nil {
+		return nil, 0, ErrNoLinks
+	}
+
+	var (
+		tracks []media.Track
+		start  int
+	)
+
+	for i, raw := range links {
+		read, at, err := reader.Link(ctx, raw)
+		if err != nil {
+			return nil, 0, fmt.Errorf("link %d: %w", i+1, err)
+		}
+
+		if i == 0 {
+			start = at
+		}
+
+		tracks = append(tracks, read...)
+	}
+
+	return tracks, start, nil
 }
 
 // Lookup returns the player of the source with key.
@@ -139,6 +182,24 @@ func (r *Registry) SetInSearch(key string, on bool) {
 		conn.InSearch = on
 		r.listed[key] = conn
 	}
+}
+
+// linker returns the first listed source that reads links and could be built.
+//
+// Returns:
+//   - Linker: the source's reader, or nil while none reads links.
+//
+//nolint:ireturn // The registry hands back the reader the source carries.
+func (r *Registry) linker() Linker {
+	all := r.All()
+
+	for i := range all {
+		if all[i].Link != nil && all[i].Err == nil {
+			return all[i].Link
+		}
+	}
+
+	return nil
 }
 
 // Compare orders sources as the sidebar lists them: the local files first, then the others by

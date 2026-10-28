@@ -30,7 +30,7 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 
 	items := ipc.Resolvers{
 		PathResolver: local.NewCatalog(started.sess.Store, source.LocalKey), StationResolver: keep.stations,
-		LinkResolver: srcs.links,
+		LinkResolver: srcs.registry,
 	}
 	changes := ipc.Keepers{
 		SourcePicker:   accounts.NewSearchPicker(keep.accounts, started.events.SearchChanged),

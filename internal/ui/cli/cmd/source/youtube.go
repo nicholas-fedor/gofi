@@ -133,6 +133,6 @@ func youtubeKind(opts *options, poll time.Duration) youtube.Kind {
 
 			return nil, err
 		},
-		Links: nil, Ends: youtubeEndpoints(opts.Overrides), Poll: poll,
+		Ends: youtubeEndpoints(opts.Overrides), Poll: poll,
 	}
 }

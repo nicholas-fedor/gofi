@@ -6,6 +6,7 @@ package ipc
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -21,11 +22,11 @@ type StationResolver interface {
 	Station(ctx context.Context, name string) (playback.Item, error)
 }
 
-// LinkResolver turns the links clients name into queue items.
+// LinkResolver reads what the links clients name hold, as the source registry does.
 type LinkResolver interface {
-	// Links returns the items the links name, such as a YouTube video or the videos of a
+	// Links returns the tracks the links name, such as a YouTube video or the videos of a
 	// playlist, in order, and the index of the one to play first.
-	Links(ctx context.Context, links []string) ([]playback.Item, int, error)
+	Links(ctx context.Context, links []string) ([]media.Track, int, error)
 }
 
 // Resolver turns what clients name into queue items.

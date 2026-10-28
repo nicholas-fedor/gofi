@@ -24,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/podcast"
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
 // playerSources are what the player plays from, registered before the TUI takes the terminal,
@@ -36,8 +35,6 @@ type playerSources struct {
 	registry *source.Registry
 	// pods are the podcasts.
 	pods *podcasts.Library
-	// links holds the YouTube source that plays the links the commands name.
-	links *youtube.LinkHolder
 	// directory is the radio-browser.info client, which finds its servers at its first request.
 	directory *browser.Client
 	// picks are the stations played from Browse without being added.
@@ -65,8 +62,7 @@ func registerSources(
 	ctx context.Context, sess *session.Session, ff *ffmpeg.Decoder, log *zerolog.Logger,
 ) *playerSources {
 	over := e2eenv.Read()
-	links := youtube.NewLinkHolder()
-	servers := kinds(&over, ff, links)
+	servers := kinds(&over, ff)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
 	registry.Put(new(local.NewConnection(sess.Store)))
@@ -79,7 +75,7 @@ func registerSources(
 	}, log)
 
 	return &playerSources{
-		creds: creds, registry: registry, pods: pods, links: links,
+		creds: creds, registry: registry, pods: pods,
 		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
 		kinds: servers, http: client,
 	}

@@ -10,6 +10,7 @@ package mocks
 import (
 	"context"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -119,24 +120,24 @@ func (_c *MockResolver_Items_Call) RunAndReturn(run func(ctx context.Context, pa
 }
 
 // Links provides a mock function for the type MockResolver
-func (_mock *MockResolver) Links(ctx context.Context, links []string) ([]playback.Item, int, error) {
+func (_mock *MockResolver) Links(ctx context.Context, links []string) ([]media.Track, int, error) {
 	ret := _mock.Called(ctx, links)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Links")
 	}
 
-	var r0 []playback.Item
+	var r0 []media.Track
 	var r1 int
 	var r2 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]playback.Item, int, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) ([]media.Track, int, error)); ok {
 		return returnFunc(ctx, links)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []playback.Item); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []string) []media.Track); ok {
 		r0 = returnFunc(ctx, links)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]playback.Item)
+			r0 = ret.Get(0).([]media.Track)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []string) int); ok {
@@ -182,12 +183,12 @@ func (_c *MockResolver_Links_Call) Run(run func(ctx context.Context, links []str
 	return _c
 }
 
-func (_c *MockResolver_Links_Call) Return(items []playback.Item, n int, err error) *MockResolver_Links_Call {
-	_c.Call.Return(items, n, err)
+func (_c *MockResolver_Links_Call) Return(tracks []media.Track, n int, err error) *MockResolver_Links_Call {
+	_c.Call.Return(tracks, n, err)
 	return _c
 }
 
-func (_c *MockResolver_Links_Call) RunAndReturn(run func(ctx context.Context, links []string) ([]playback.Item, int, error)) *MockResolver_Links_Call {
+func (_c *MockResolver_Links_Call) RunAndReturn(run func(ctx context.Context, links []string) ([]media.Track, int, error)) *MockResolver_Links_Call {
 	_c.Call.Return(run)
 	return _c
 }

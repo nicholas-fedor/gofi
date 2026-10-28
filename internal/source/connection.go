@@ -30,6 +30,9 @@ type Connection struct {
 	// Searcher answers the source's searches. A server that could not be connected gets a
 	// searcher whose every call fails with Err.
 	Searcher Searcher
+	// Link reads the links the user names, such as YouTube videos, or is nil for a source that
+	// reads none.
+	Link Linker
 	// Art fetches the covers of the source's albums: the local files' catalog, or the server
 	// itself rather than its cached browser. A server that could not be connected has none, so
 	// its albums show the art placeholder.
