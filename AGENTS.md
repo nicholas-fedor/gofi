@@ -106,6 +106,9 @@ The output opens once per process. With `audio.sample_rate` on `auto`, Linux pla
 - One writer connection plus a read pool. Migrations run in `BEGIN IMMEDIATE`, take a `VACUUM INTO` backup first, and refuse a schema newer than the binary.
 - Settings live in the DB behind a typed registry (`internal/settings`), with `gofi config export|import|reset`. Only bootstrap options (`--data-dir`/`GOFI_DATA_DIR`, `--log-level`, `--debug`) live outside the DB.
 - Artwork is cached on disk under `$XDG_CACHE_HOME/gofi/art/`, never in the DB.
+- Each table belongs to the package that keeps its rows (the local index's to `source/local` and its scanner), and other packages reach those rows through it. `internal/store`'s table test lists the owners and fails on a query from anywhere else.
+- Code reads settings through typed keys (`settings.Get`, `settings.Watch`). Only `gofi config`, its TOML and the Settings view, which edit settings by name, use the string keys.
+- The libraries (`internal/library/**`) import no source driver, no `ui` or `ipc` package, and of `audio` only the `audio/codecs` vocabulary (depguard). A library tells of each change it makes through its `OnChange` hook.
 
 ### 11. Single Instance and IPC
 
