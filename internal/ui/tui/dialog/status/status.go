@@ -7,10 +7,8 @@ import (
 	"errors"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -75,17 +73,15 @@ func Failed(err error) form.Status {
 	}
 
 	switch {
-	case errors.Is(err, subsonic.ErrBadCredentials), errors.Is(err, jellyfin.ErrBadCredentials):
+	case errors.Is(err, signin.ErrRefused):
 		text = wrongLoginCopy
-	case errors.Is(err, subsonic.ErrBadURL):
-		text = badURLCopy
 	case errors.Is(err, secrets.ErrNotOpen), errors.Is(err, secrets.ErrUnavailable):
 		text = noSecretsCopy
 	case errors.Is(err, secrets.ErrLocked):
 		text = secretsLockedCopy
-	case errors.Is(err, plex.ErrLinkExpired):
+	case errors.Is(err, signin.ErrCodeExpired):
 		text = CodeExpiredCopy
-	case errors.Is(err, jellyfin.ErrQuickConnectOff):
+	case errors.Is(err, signin.ErrMethodOff):
 		text = quickConnectOffCopy
 	case secrets.PassphraseFailure(err) != nil:
 		text = format.Capitalized(secrets.PassphraseFailure(err).Error())
@@ -117,9 +113,9 @@ func editFailure(err error) (string, bool) {
 		return reservedNameCopy, true
 	case errors.Is(err, accounts.ErrBadURL):
 		return badURLCopy, true
-	case errors.Is(err, subsonic.ErrNoUser):
+	case errors.Is(err, signin.ErrNoUser):
 		return MissingCopy + "username", true
-	case errors.Is(err, subsonic.ErrKeyHasNoUser):
+	case errors.Is(err, signin.ErrUserNotTaken):
 		return keyNoUserCopy, true
 	default:
 		return "", false

@@ -515,3 +515,12 @@ func methodNames(methods []signin.Method) []string {
 
 	return names
 }
+
+// TestKindErrorCategories covers the kind's refusals of a user falling in their categories: a
+// password with no user needs one, and an API key takes none.
+func TestKindErrorCategories(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, ErrNoUser, signin.ErrNoUser)
+	require.ErrorIs(t, ErrKeyHasNoUser, signin.ErrUserNotTaken)
+}

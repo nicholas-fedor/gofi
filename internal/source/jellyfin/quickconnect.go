@@ -11,6 +11,7 @@ import (
 	"net/url"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // QuickConnectCode is a Quick Connect sign-in waiting for the user to approve its code in Jellyfin.
@@ -47,8 +48,9 @@ const (
 	quickConnectAuthPath = "/Users/AuthenticateWithQuickConnect"
 )
 
-// ErrQuickConnectOff is returned when the server has Quick Connect turned off.
-var ErrQuickConnectOff = errors.New("quick connect is turned off on the server")
+// ErrQuickConnectOff is returned when the server has Quick Connect turned off. It matches
+// [signin.ErrMethodOff].
+var ErrQuickConnectOff = signin.Failure("quick connect is turned off on the server", signin.ErrMethodOff)
 
 // CheckQuickConnect reports whether the user approved a Quick Connect code.
 //

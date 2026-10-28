@@ -11,15 +11,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// TestFailed covers the failures the dialogs name in their own words, the edits the
-// sources refused among them, and the others shown as their error says with its first letter in
+// TestFailed covers the failures the dialogs name in their own words, by the sign-in category a
+// source's failure falls in, the edits the sources refused among them, and the others shown as their error says with its first letter in
 // capitals.
 func TestFailed(t *testing.T) {
 	t.Parallel()
@@ -29,8 +27,7 @@ func TestFailed(t *testing.T) {
 		err  error
 		want string
 	}{
-		{err: fmt.Errorf("log in: %w", subsonic.ErrBadCredentials), want: wrongLoginCopy},
-		{err: subsonic.ErrBadURL, want: badURLCopy},
+		{err: fmt.Errorf("log in: %w", signin.Failure("refused", signin.ErrRefused)), want: wrongLoginCopy},
 		{err: fmt.Errorf("remove x: %w", secrets.ErrNotOpen), want: noSecretsCopy},
 		{err: secrets.ErrUnavailable, want: noSecretsCopy},
 		{err: fmt.Errorf("open secrets: %w", secrets.ErrLocked), want: "The secrets file is locked"},
@@ -41,11 +38,10 @@ func TestFailed(t *testing.T) {
 		{err: accounts.ErrBadName, want: badNameCopy},
 		{err: accounts.ErrReservedName, want: reservedNameCopy},
 		{err: fmt.Errorf("edit: %w", accounts.ErrBadURL), want: badURLCopy},
-		{err: subsonic.ErrNoUser, want: "Enter the username"},
-		{err: subsonic.ErrKeyHasNoUser, want: keyNoUserCopy},
-		{err: fmt.Errorf("link: %w", plex.ErrLinkExpired), want: CodeExpiredCopy},
-		{err: jellyfin.ErrQuickConnectOff, want: quickConnectOffCopy},
-		{err: fmt.Errorf("log in: %w", jellyfin.ErrBadCredentials), want: wrongLoginCopy},
+		{err: signin.Failure("no user", signin.ErrNoUser), want: "Enter the username"},
+		{err: signin.Failure("user given", signin.ErrUserNotTaken), want: keyNoUserCopy},
+		{err: fmt.Errorf("link: %w", signin.Failure("expired", signin.ErrCodeExpired)), want: CodeExpiredCopy},
+		{err: signin.Failure("off", signin.ErrMethodOff), want: quickConnectOffCopy},
 	}
 
 	for _, tt := range tests {

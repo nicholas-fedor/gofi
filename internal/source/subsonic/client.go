@@ -15,7 +15,9 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // Client calls one Subsonic server.
@@ -128,14 +130,19 @@ const (
 )
 
 var (
-	// ErrBadURL is returned by [New] for a server URL that is not http or https.
-	ErrBadURL = errors.New("server URL must start with http:// or https://")
+	// ErrBadURL is returned by [New] for a server URL that is not http or https. It is
+	// [accounts.ErrBadURL], the rule of every server address.
+	ErrBadURL = accounts.ErrBadURL
 	// ErrBadCredentials is returned when the server refuses the credentials. It matches
-	// [source.ErrSignIn].
-	ErrBadCredentials = source.SignInError("the server refused the user name or password")
+	// [source.ErrSignIn] and [signin.ErrRefused].
+	ErrBadCredentials = signin.Failure(
+		"the server refused the user name or password", source.ErrSignIn, signin.ErrRefused,
+	)
 	// ErrTokenUnsupported is returned when the server cannot check salted tokens. It matches
 	// [source.ErrSignIn], since a sign-in with an API key fixes it.
-	ErrTokenUnsupported = source.SignInError("the server does not accept token logins (try an API key)")
+	ErrTokenUnsupported = signin.Failure(
+		"the server does not accept token logins (try an API key)", source.ErrSignIn,
+	)
 	// ErrNotFound is returned for an item the server does not have.
 	ErrNotFound = errors.New("not found on the server")
 	// ErrBadResponse is returned for a response that is not Subsonic JSON.

@@ -16,7 +16,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
 // TestNew covers accepted server URLs and the ones refused.
@@ -247,4 +249,17 @@ func TestErrorsSignIn(t *testing.T) {
 	} {
 		assert.Equal(t, signIn, errors.Is(fmt.Errorf("ping: %w", err), source.ErrSignIn), "%v", err)
 	}
+}
+
+// TestClientErrorCategories covers the client's failures falling in the categories a frontend
+// words: refused credentials ask for a new sign-in and read as refused, a server that takes no
+// token asks for a new sign-in, and a bad address is the address rule of every server.
+func TestClientErrorCategories(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, ErrBadCredentials, source.ErrSignIn)
+	require.ErrorIs(t, ErrBadCredentials, signin.ErrRefused)
+	require.ErrorIs(t, ErrTokenUnsupported, source.ErrSignIn)
+	require.NotErrorIs(t, ErrTokenUnsupported, signin.ErrRefused)
+	require.ErrorIs(t, ErrBadURL, accounts.ErrBadURL)
 }

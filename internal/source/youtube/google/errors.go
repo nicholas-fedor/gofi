@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // OAuthError is an answer of Google's OAuth endpoints that gofi has no sentinel for, such as
@@ -73,8 +75,8 @@ var (
 	// ErrDenied is returned when the user refused the sign-in in the Google account.
 	ErrDenied = errors.New("the sign-in was refused in the Google account")
 	// ErrCodeExpired is returned when the device code expired, or was used, before the user
-	// approved it.
-	ErrCodeExpired = errors.New("the Google code expired")
+	// approved it. It matches [signin.ErrCodeExpired].
+	ErrCodeExpired = signin.Failure("the Google code expired", signin.ErrCodeExpired)
 	// ErrSignedOut is returned when Google no longer accepts the account's sign-in, such as a
 	// refresh token the user revoked, one unused for six months, or one of a client in the
 	// Testing state, which lasts seven days. Signing in again fixes it.

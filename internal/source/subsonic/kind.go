@@ -5,7 +5,6 @@ package subsonic
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 
@@ -31,11 +30,14 @@ const (
 )
 
 var (
-	// ErrNoUser is returned for a Subsonic password with no user name.
-	ErrNoUser = errors.New("a user name is needed with a password")
+	// ErrNoUser is returned for a Subsonic password with no user name. It matches
+	// [signin.ErrNoUser].
+	ErrNoUser = signin.Failure("a user name is needed with a password", signin.ErrNoUser)
 	// ErrKeyHasNoUser is returned for a user name given to a Subsonic source that logs in with an
-	// API key, which sends no user.
-	ErrKeyHasNoUser = errors.New("a source that logs in with an API key has no user name (give a password)")
+	// API key, which sends no user. It matches [signin.ErrUserNotTaken].
+	ErrKeyHasNoUser = signin.Failure(
+		"a source that logs in with an API key has no user name (give a password)", signin.ErrUserNotTaken,
+	)
 )
 
 // Subsonic servers are a kind of source the accounts manager signs in to.

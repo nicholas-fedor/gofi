@@ -16,6 +16,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // quickConnectFake is a Jellyfin server whose Quick Connect approves its code after a number of
@@ -213,4 +214,12 @@ func TestQuickConnectBadReplies(t *testing.T) {
 
 	_, err = failing.FinishQuickConnect(t.Context(), &QuickConnectCode{Secret: noToken(), Code: ""})
 	require.ErrorIs(t, err, ErrBadResponse)
+}
+
+// TestQuickConnectOffCategory covers Quick Connect turned off reading as a sign-in method the
+// server has off.
+func TestQuickConnectOffCategory(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, ErrQuickConnectOff, signin.ErrMethodOff)
 }

@@ -11,6 +11,7 @@ import (
 	"net/url"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -39,7 +40,7 @@ const saltBytes = 12
 
 // ErrNoCredentials is returned for an Auth with neither a token nor an API key. It matches
 // [source.ErrSignIn].
-var ErrNoCredentials = source.SignInError("no credentials")
+var ErrNoCredentials = signin.Failure("no credentials", source.ErrSignIn)
 
 // TokenAuth turns a password into a salted token. The password itself is not kept.
 //

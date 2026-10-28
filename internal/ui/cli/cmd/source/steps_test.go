@@ -27,8 +27,9 @@ type scriptedFlow struct {
 	closed bool
 }
 
-// errExpired is the failure of a scripted sign-in whose code expired.
-var errExpired = errors.New("the code expired")
+// errExpired is the failure of a scripted sign-in whose code expired, in the category every
+// kind's expired code falls in.
+var errExpired = signin.Failure("the code expired", signin.ErrCodeExpired)
 
 // The scripted flow is a flow.
 var _ signin.Flow = (*scriptedFlow)(nil)
@@ -84,7 +85,7 @@ func TestStepperTake(t *testing.T) {
 	errSeveral := errors.New("several")
 	steps := stepper{
 		prompt: func(prompt signin.Prompt) string { return "enter " + prompt.Code + "\n" }, several: errSeveral,
-		expired: errExpired, wait: time.Minute,
+		wait: time.Minute,
 	}
 	opts := &options{Wait: 0}
 
@@ -113,7 +114,7 @@ func TestStepperTake(t *testing.T) {
 	_, err = steps.take(t.Context(), &out, &scriptedFlow{err: errRefused}, opts)
 	require.ErrorIs(t, err, errRefused)
 
-	unasked := stepper{prompt: nil, several: nil, expired: nil, wait: 0}
+	unasked := stepper{prompt: nil, several: nil, wait: 0}
 	_, err = unasked.take(t.Context(), &out, &scriptedFlow{steps: []signin.Step{two}}, opts)
 	require.ErrorIs(t, err, signin.ErrNeedsUser)
 }

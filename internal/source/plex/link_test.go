@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 )
 
@@ -105,4 +106,11 @@ func TestServerChoices(t *testing.T) {
 	assert.Equal(t, []Resource{own}, Choices([]Resource{shared, own}))
 	assert.Equal(t, []Resource{shared}, Choices([]Resource{shared}))
 	assert.Empty(t, Choices(nil))
+}
+
+// TestLinkExpiredCategory covers an expired PIN reading as an expired sign-in code.
+func TestLinkExpiredCategory(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, ErrLinkExpired, signin.ErrCodeExpired)
 }

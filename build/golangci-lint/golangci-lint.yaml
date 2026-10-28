@@ -4064,8 +4064,8 @@ linters:
         - .WithMessage(
         - .WithMessagef(
         - .WithStack(
-        # source.SignInError makes a source's sentinel errors, as errors.New does.
-        - .SignInError(
+        # signin.Failure makes a source's sentinel errors, as errors.New does.
+        - signin.Failure(
         # refusal.New makes a domain's sentinel errors that are the caller's mistake, as errors.New
         # does.
         - refusal.New(

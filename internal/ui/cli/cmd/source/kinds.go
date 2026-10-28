@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
@@ -106,7 +105,7 @@ var additions = []addition{
 			signin.FieldPassword: passwordQuestion,
 			subsonic.FieldAPIKey: {prompt: "API key: ", failure: "ask for API key"},
 		},
-		steps: stepper{prompt: nil, several: nil, expired: nil, wait: 0}, prepare: nil,
+		steps: stepper{prompt: nil, several: nil, wait: 0}, prepare: nil,
 		failed: addFailed, added: addedSummary,
 	},
 	{
@@ -119,7 +118,7 @@ var additions = []addition{
 		questions: map[string]question{signin.FieldPassword: passwordQuestion},
 		steps: stepper{
 			prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(quickConnectPrompt, prompt.Code) },
-			several: nil, expired: nil, wait: defaultWait,
+			several: nil, wait: defaultWait,
 		},
 		prepare: nil, failed: logInFailed, added: addedSummary,
 	},
@@ -132,7 +131,7 @@ var additions = []addition{
 		questions: nil,
 		steps: stepper{
 			prompt:  func(prompt signin.Prompt) string { return fmt.Sprintf(plexPrompt, prompt.URL) },
-			several: plex.ErrSeveralServers, expired: plex.ErrLinkExpired, wait: defaultWait,
+			several: plex.ErrSeveralServers, wait: defaultWait,
 		},
 		prepare: nil, failed: plexFailed, added: addedPlex,
 	},
@@ -159,7 +158,7 @@ var additions = []addition{
 			prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(googlePrompt, prompt.URL, prompt.Code, format.Countdown(prompt.Expires))
 			},
-			several: nil, expired: google.ErrCodeExpired, wait: 0,
+			several: nil, wait: 0,
 		},
 		prepare: prepareYouTube, failed: youTubeFailed, added: addedYouTube,
 	},
@@ -181,7 +180,7 @@ var additions = []addition{
 			prompt: func(prompt signin.Prompt) string {
 				return fmt.Sprintf(soundCloudPrompt, prompt.Redirect, prompt.URL)
 			},
-			several: nil, expired: nil, wait: 0,
+			several: nil, wait: 0,
 		},
 		prepare: nil, failed: addFailed, added: addedSoundCloud,
 	},

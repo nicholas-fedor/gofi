@@ -25,9 +25,6 @@ type stepper struct {
 	// several is the failure for a choice of several options, which the terminal does not ask
 	// about, or nil for [signin.ErrNeedsUser].
 	several error
-	// expired is the sign-in's failure for a code or a link that expired, which reads as
-	// errNotApproved, or nil.
-	expired error
 	// wait is how long the steps may take when the options name no wait, or 0 for as long as the
 	// sign-in takes.
 	wait time.Duration
@@ -127,8 +124,8 @@ func (s *stepper) choose(choice *signin.Choose) error {
 	}
 }
 
-// failure reads a failure of the sign-in: a code that expired and a wait that ran out mean the
-// user did not approve it in time.
+// failure reads a failure of the sign-in: a code that expired ([signin.ErrCodeExpired]) and a
+// wait that ran out mean the user did not approve it in time.
 //
 // Parameters:
 //   - ctx: the steps' own context.
@@ -138,7 +135,7 @@ func (s *stepper) choose(choice *signin.Choose) error {
 // Returns:
 //   - error: errNotApproved, or err as it is.
 func (s *stepper) failure(ctx, waitCtx context.Context, err error) error {
-	if ctx.Err() == nil && waitCtx.Err() != nil || s.expired != nil && errors.Is(err, s.expired) {
+	if ctx.Err() == nil && waitCtx.Err() != nil || errors.Is(err, signin.ErrCodeExpired) {
 		return errNotApproved
 	}
 

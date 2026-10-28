@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx/httpxtest"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -148,4 +149,13 @@ func TestErrorsSignIn(t *testing.T) {
 	for err, signIn := range map[error]bool{ErrBadCredentials: true, ErrNotFound: false, ErrBadResponse: false} {
 		assert.Equal(t, signIn, errors.Is(fmt.Errorf("info: %w", err), source.ErrSignIn), "%v", err)
 	}
+}
+
+// TestClientErrorCategories covers refused credentials asking for a new sign-in and reading as
+// refused.
+func TestClientErrorCategories(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, ErrBadCredentials, source.ErrSignIn)
+	require.ErrorIs(t, ErrBadCredentials, signin.ErrRefused)
 }

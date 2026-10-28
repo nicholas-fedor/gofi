@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
@@ -41,8 +42,8 @@ type Link struct {
 // Plex sign-in failures.
 var (
 	// ErrLinkExpired is returned by [Link.Wait] when the PIN expired before the user
-	// approved it.
-	ErrLinkExpired = errors.New("the Plex code expired")
+	// approved it. It matches [signin.ErrCodeExpired].
+	ErrLinkExpired = signin.Failure("the Plex code expired", signin.ErrCodeExpired)
 	// ErrNotLinked is returned when a link is asked for what only an approved one has.
 	ErrNotLinked = errors.New("the Plex sign-in was not approved")
 )

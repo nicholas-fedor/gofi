@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
 )
 
 // TestOAuthFailure covers how each OAuth error code reads: the ones the sign-in tells apart,
@@ -92,4 +94,11 @@ func TestCut(t *testing.T) {
 
 	assert.Equal(t, "short", cut("short"))
 	assert.Equal(t, strings.Repeat("é", messageLimit)+"…", cut(strings.Repeat("é", messageLimit+5)))
+}
+
+// TestCodeExpiredCategory covers an expired device code reading as an expired sign-in code.
+func TestCodeExpiredCategory(t *testing.T) {
+	t.Parallel()
+
+	require.ErrorIs(t, ErrCodeExpired, signin.ErrCodeExpired)
 }
