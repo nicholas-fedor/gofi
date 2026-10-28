@@ -12,7 +12,6 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -25,24 +24,22 @@ type refusing struct {
 // A refusing store stands in for the one that could not be opened.
 var _ secrets.Store = refusing{err: nil}
 
-// Start registers the player of every source the user added, opening the secrets store through
-// openSecrets only when some source keeps credentials. It runs before the TUI takes the screen,
-// so the secrets file can ask for its passphrase on the terminal. Playback carries on with local
-// files when the secrets store or a source is unavailable, and the reason goes to log: a store
-// that cannot be opened leaves the sources that keep credentials failing with the reason, and the
-// others play.
+// Start lists the source of every account the user added in registrar, with its player, opening
+// the secrets store through openSecrets only when some source keeps credentials. It runs before
+// the TUI takes the screen, so the secrets file can ask for its passphrase on the terminal.
+// Playback carries on with local files when the secrets store or a source is unavailable, and
+// the reason goes to log: a store that cannot be opened leaves the sources that keep credentials
+// failing with the reason, and the others play.
 //
 // Parameters:
 //   - ctx: bounds the queries and credential reads.
 //   - db: the database with the accounts.
 //   - openSecrets: opens the secrets store the settings name.
-//   - registrar: receives the players.
+//   - registrar: lists the sources.
 //   - client: the HTTP client.
 //   - log: the logger for failures.
 //
 // Returns:
-//   - []source.Connection: one source for each account, with the reason as its error when it
-//     could not be built. It is nil when the accounts cannot be listed.
 //   - secrets.Store: the secrets store it opened, or nil when no source keeps credentials or the
 //     store could not be opened.
 //
@@ -50,12 +47,12 @@ var _ secrets.Store = refusing{err: nil}
 func (c Connector) Start(
 	ctx context.Context, db *store.Store, openSecrets func(ctx context.Context) (secrets.Store, error),
 	registrar Registrar, client *http.Client, log *zerolog.Logger,
-) ([]source.Connection, secrets.Store) {
+) secrets.Store {
 	all, err := List(ctx, db)
 	if err != nil {
 		log.Warn().Err(err).Msg("music servers are off")
 
-		return nil, nil
+		return nil
 	}
 
 	var opened, creds secrets.Store
@@ -86,7 +83,7 @@ func (c Connector) Start(
 		log.Warn().Err(err).Msg("some sources are off")
 	}
 
-	return conns, opened
+	return opened
 }
 
 // Check fails with why no store could be opened.

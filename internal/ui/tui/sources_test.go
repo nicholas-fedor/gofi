@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -160,7 +160,7 @@ func TestSourceSetRefresh(t *testing.T) {
 
 		acct := accounts.Account{ID: 3, Name: "attic", Kind: "subsonic", InSearch: true}
 		set := newSourceSet(t.Context(), []source.Connection{
-			roster.Local(nil, true), designtest.Served(t, &acct, server, nil),
+			local.NewConnection(nil), designtest.Served(t, &acct, server, nil),
 		})
 		require.True(t, set.next(), "the server follows the local files")
 

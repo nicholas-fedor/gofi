@@ -24,7 +24,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/podcast"
 	"github.com/nicholas-fedor/gofi/internal/source/radio"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
@@ -47,8 +46,6 @@ type playerSources struct {
 	kinds map[string]accounts.Kind
 	// http is the HTTP client the sources and the keepers share, with its connections.
 	http *http.Client
-	// conns are the music servers and the YouTube and SoundCloud sources the user added.
-	conns roster.Connections
 }
 
 // registerSources registers every source the player plays from: the local files and internet
@@ -72,11 +69,11 @@ func registerSources(
 	servers := kinds(&over, ff, links)
 	registry, client := source.NewRegistry(), httpx.NewClient()
 
-	registry.Register(source.LocalKey, source.Player{Open: &local.Source{}, Seek: nil, Warm: nil, Report: nil})
+	registry.Put(new(local.NewConnection(sess.Store)))
 	registry.Register(source.RadioKey, source.Player{Open: radio.NewSource(client), Seek: nil, Warm: nil, Report: nil})
 
 	onTerminal := secrets.Terminal(sess, sess.Dirs.SecretsFile(), os.Stdin, os.Stderr)
-	conns, creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
+	creds := accounts.NewConnector(servers).Start(ctx, sess.Store, onTerminal, registry, client, log)
 	pods, creds := podcast.Register(ctx, sess.Store, registry, &podcast.RegisterOptions{
 		Creds: creds, OpenNow: onTerminal, OpenLater: secrets.Locked(sess, sess.Dirs.SecretsFile()), HTTP: client,
 	}, log)
@@ -84,7 +81,6 @@ func registerSources(
 	return &playerSources{
 		creds: creds, registry: registry, pods: pods, links: links,
 		directory: browser.NewDefault(build.UserAgent(), over.RadioBrowser), picks: stations.NewPicks(),
-		conns: roster.Connections{Servers: conns, DB: sess.Store},
 		kinds: servers, http: client,
 	}
 }

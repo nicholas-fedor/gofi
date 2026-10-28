@@ -15,6 +15,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -80,16 +81,17 @@ func TestStartServers(t *testing.T) {
 
 	var opened []string
 
-	registered := recorder{}
+	registry := source.NewRegistry()
 	connector := NewConnector(map[string]Kind{KindJellyfin: stubOpener(t, &opened)})
 
-	conns, creds := connector.Start(ctx, f.db, f.open, registered, http.DefaultClient, &f.log)
+	creds := connector.Start(ctx, f.db, f.open, registry, http.DefaultClient, &f.log)
+	conns := registry.All()
 	require.Len(t, conns, 2)
 	assert.Same(t, f.creds, creds)
 	assert.Equal(t, 1, f.opens)
 	require.ErrorIs(t, conns[0].Err, ErrUnknownKind, "attic comes first by name")
 	require.NoError(t, conns[1].Err)
-	assert.Len(t, registered, 1)
+	assert.Len(t, playing(registry), 1)
 	assert.Contains(t, f.logged.String(), "some sources are off")
 }
 
@@ -106,13 +108,14 @@ func TestStartWithoutCredentials(t *testing.T) {
 
 	var opened []string
 
-	registered := recorder{}
+	registry := source.NewRegistry()
 	connector := NewConnector(map[string]Kind{KindYouTube: stubOpener(t, &opened)})
 
-	conns, creds := connector.Start(t.Context(), f.db, f.open, registered, nil, &f.log)
+	creds := connector.Start(t.Context(), f.db, f.open, registry, nil, &f.log)
+	conns := registry.All()
 	require.Len(t, conns, 1)
 	require.NoError(t, conns[0].Err)
-	assert.Len(t, registered, 1)
+	assert.Len(t, playing(registry), 1)
 	assert.Nil(t, creds)
 	assert.Zero(t, f.opens)
 }
@@ -142,18 +145,19 @@ func TestStartLocked(t *testing.T) {
 
 	var opened []string
 
-	registered := recorder{}
+	registry := source.NewRegistry()
 	stub := stubOpener(t, &opened)
 	connector := NewConnector(map[string]Kind{KindJellyfin: stub, KindYouTube: stub})
 
-	conns, creds := connector.Start(ctx, f.db, locked, registered, nil, &f.log)
+	creds := connector.Start(ctx, f.db, locked, registry, nil, &f.log)
+	conns := registry.All()
 	require.Len(t, conns, 3)
 	assert.Equal(t, []string{"den", "tube", "YouTube"}, []string{conns[0].Name, conns[1].Name, conns[2].Name})
 	require.ErrorIs(t, conns[0].Err, secrets.ErrNoFile)
 	require.NoError(t, conns[1].Err, "a source that keeps no credentials plays")
 	require.ErrorIs(t, conns[2].Err, secrets.ErrNoFile)
 	assert.Equal(t, []string{"tube="}, opened)
-	assert.Len(t, registered, 1)
+	assert.Len(t, playing(registry), 1)
 	assert.Nil(t, creds)
 	assert.Contains(t, f.logged.String(), "sources with credentials are off")
 	assert.Contains(t, f.logged.String(), secrets.ErrNoFile.Error())
@@ -167,8 +171,10 @@ func TestStartListFails(t *testing.T) {
 	f := newStartFixture(t)
 	require.NoError(t, f.db.Close())
 
-	conns, creds := NewConnector(nil).Start(t.Context(), f.db, f.open, recorder{}, nil, &f.log)
-	assert.Nil(t, conns)
+	registry := source.NewRegistry()
+
+	creds := NewConnector(nil).Start(t.Context(), f.db, f.open, registry, nil, &f.log)
+	assert.Empty(t, registry.All())
 	assert.Nil(t, creds)
 	assert.Contains(t, f.logged.String(), "music servers are off")
 }

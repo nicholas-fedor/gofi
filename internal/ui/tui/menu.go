@@ -175,7 +175,7 @@ func menuEntries(set *sourceSet, kind countKind) []menuEntry {
 
 // libraryEntries lists the sources the source menu of the Albums, Artists and Tracks views
 // offers: every source that lists albums, artists and tracks, which leaves out the sources that
-// keep playlists alone, by their [roster.Source.PlaylistsOnly] flag, each counting its albums.
+// keep playlists alone, by their [source.Connection.PlaylistsOnly] flag, each counting its albums.
 //
 // Parameters:
 //   - set: the sources.

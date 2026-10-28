@@ -21,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -38,7 +37,7 @@ var testOutput = output.Device{Backend: "null", Format: "float32", SampleRate: 4
 //
 // Returns:
 //   - *session.Session: the session, closed when the test ends.
-//   - *Options: the options.
+//   - *Options: the options, whose sources are a registry with the local files.
 func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Options) {
 	t.Helper()
 
@@ -48,8 +47,11 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 
 	library := stations.NewLibrary(sess.Store, nil)
 
+	registry := source.NewRegistry()
+	registry.Put(new(local.NewConnection(sess.Store)))
+
 	return sess, &Options{
-		Log: log, Connections: roster.Connections{Servers: nil, DB: sess.Store},
+		Log: log, Sources: registry,
 		Radio:    RadioOptions{Stations: library, Listing: library, Directory: nil, Picks: nil},
 		Hooks:    SettingsHooks{Scanner: nil, Scrobble: nil, Desktop: nil, Dirs: sess.Dirs},
 		Accounts: nil, Backend: sess,
@@ -132,8 +134,10 @@ func TestNewThemes(t *testing.T) {
 	assert.NotNil(t, m.opts.ThemeFiles)
 }
 
-// TestNewSources covers the sources the model lists: the local files first, then the servers
-// startup connected, and the first run, which shows only while gofi has no server.
+// TestNewSources covers the sources the model lists: the local files first, then the servers by
+// name, and the first run, which shows only while gofi has no server. Each model lists the
+// sources as they are when it starts, as each attach of gofi serve starts one from the same
+// options, so a server added since the first model shows and one removed is gone.
 func TestNewSources(t *testing.T) {
 	t.Parallel()
 
@@ -146,14 +150,22 @@ func TestNewSources(t *testing.T) {
 	assert.True(t, first.opts.Welcome, "a gofi with no folders and no servers shows the first run")
 	assert.NotNil(t, first.view.welcome)
 
-	_, opts := sessionOptions(t, zerolog.Nop())
-	zed := accounts.Account{ID: 2, Kind: accounts.KindSubsonic, Name: "Zed", Server: "zed", InSearch: true}
-	opts.Connections.Servers = []source.Connection{designtest.Served(t, &zed, nil, errFake)}
+	registry, ok := alone.Sources.(*source.Registry)
+	require.True(t, ok)
 
-	m, err := New(t.Context(), nil, opts)
+	zed := accounts.Account{ID: 2, Kind: accounts.KindSubsonic, Name: "Zed", Server: "zed", InSearch: true}
+	registry.Put(new(designtest.Served(t, &zed, nil, errFake)))
+
+	m, err := New(t.Context(), nil, alone)
 	require.NoError(t, err)
-	require.Len(t, m.opts.Sources, 2)
+	require.Len(t, m.opts.Sources, 2, "a server added since the first attach shows")
 	assert.Equal(t, "Zed", m.opts.Sources[1].Name)
 	assert.False(t, m.opts.Welcome)
 	assert.NotNil(t, m.changes, "the model follows the settings")
+
+	registry.Remove(zed.Key())
+
+	again, err := New(t.Context(), nil, alone)
+	require.NoError(t, err)
+	assert.Len(t, again.opts.Sources, 1, "a server removed since is gone")
 }

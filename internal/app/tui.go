@@ -34,7 +34,7 @@ func tuiOptions(started *player, stop func()) *tui.Options {
 	radio := stations.NewLibrary(sess.Store, keep.favorites.Library)
 
 	return &tui.Options{
-		Log: *log, Connections: srcs.conns,
+		Log: *log, Sources: srcs.registry,
 		Radio: tui.RadioOptions{Stations: radio, Listing: radio, Directory: srcs.directory, Picks: srcs.picks},
 		Hooks: tui.SettingsHooks{
 			Scanner: keep.library, Scrobble: keep.scrobble, Desktop: notify.Probe, Dirs: sess.Dirs,

@@ -83,7 +83,7 @@ func (s *sourceSet) activate(key string) bool {
 // active returns the active source.
 //
 // Returns:
-//   - roster.Source: the source.
+//   - source.Connection: the source.
 //   - bool: false when the set holds no source.
 func (s *sourceSet) active() (source.Connection, bool) {
 	if len(s.list) == 0 {
@@ -96,7 +96,7 @@ func (s *sourceSet) active() (source.Connection, bool) {
 // all returns every source, in display order.
 //
 // Returns:
-//   - []roster.Source: the sources, in a new slice.
+//   - []source.Connection: the sources, in a new slice.
 func (s *sourceSet) all() []source.Connection {
 	return slices.Clone(s.list)
 }
@@ -116,7 +116,7 @@ func (s *sourceSet) bump() {
 //   - key: the key of the source.
 //
 // Returns:
-//   - roster.Source: the source.
+//   - source.Connection: the source.
 //   - bool: false when the set holds no source with key.
 func (s *sourceSet) byKey(key string) (source.Connection, bool) {
 	index := slices.IndexFunc(s.list, func(src source.Connection) bool { return src.Key == key })

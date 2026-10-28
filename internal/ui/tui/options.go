@@ -22,10 +22,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 	"github.com/nicholas-fedor/gofi/internal/source/radio/browser"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -124,6 +124,13 @@ type LibraryScanner interface {
 	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
 }
 
+// SourceList lists the sources gofi plays from, kept current as the user adds, edits and removes
+// them, as [source.Registry] does.
+type SourceList interface {
+	// All returns the sources: the local files first, then the others by name.
+	All() []source.Connection
+}
+
 // RadioOptions configures the Radio view's listing, its dialogs and Browse.
 type RadioOptions struct {
 	// Stations adds, changes, removes and imports the stations the Radio view lists, and adds
@@ -184,8 +191,8 @@ type Options struct {
 	Stop func()
 	// Hooks are what the Settings view reaches beyond the settings themselves.
 	Hooks SettingsHooks
-	// Connections are the sources startup connected, which the TUI lists after the local files.
-	Connections roster.Connections
+	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
+	Sources SourceList
 	// Output is what the audio output plays through, which the Now playing view and the
 	// Settings view name.
 	Output output.Device
@@ -241,7 +248,8 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		return nil, err //nolint:wrapcheck // settings errors already say what failed.
 	}
 
-	listed := opts.Connections.Sources(ctx, opts.Settings, &opts.Log)
+	listed := opts.Sources.All()
+	applyLocalSearch(ctx, listed, opts.Settings, &opts.Log)
 
 	// The first run shows only while gofi has no servers, the local files alone listed.
 	welcome := false

@@ -25,9 +25,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// registered collects the playback sources the manager registers, by key.
-type registered map[string]source.Player
-
 // managed is an accounts manager of Subsonic servers over a fresh database, with what it works
 // through.
 type managed struct {
@@ -35,8 +32,8 @@ type managed struct {
 	accts *accounts.Manager
 	// db is the database.
 	db *store.Store
-	// enlisted are the players registered.
-	enlisted registered
+	// enlisted is the registry the servers join.
+	enlisted *source.Registry
 }
 
 // managedTotal is the album count the token server sends to the manager's logins.
@@ -99,15 +96,6 @@ func addServer(t *testing.T, db *store.Store, creds secrets.Store, name, rawURL 
 	return added
 }
 
-// Register records a source.
-//
-// Parameters:
-//   - name: the key.
-//   - player: the source's player.
-func (r registered) Register(name string, player source.Player) {
-	r[name] = player
-}
-
 // openManager returns an accounts manager of Subsonic servers over a fresh database whose
 // secrets store opens through open, with the database and the playback sources it registers.
 //
@@ -121,7 +109,7 @@ func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, er
 	t.Helper()
 
 	db := openStore(t)
-	enlisted := registered{}
+	enlisted := source.NewRegistry()
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
@@ -342,7 +330,7 @@ func TestKindThroughManager(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome-2", second.Name)
 	assert.Equal(t, 1, opens)
-	assert.Len(t, enlisted, 2)
+	assert.Len(t, enlisted.All(), 2)
 
 	before := creds.Items()
 
@@ -390,7 +378,7 @@ func TestKindEdit(t *testing.T) {
 
 	before := creds.Items()
 
-	delete(m.enlisted, key)
+	m.enlisted.Remove(key)
 
 	edited, err := m.accts.Edit(ctx, key, "Home", MethodPassword, keptInputs(moved.URL))
 	require.NoError(t, err)
@@ -400,7 +388,8 @@ func TestKindEdit(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, moved.URL, stored.URL)
 	assert.Equal(t, key, edited.Key, "the key stays")
-	assert.Contains(t, m.enlisted, key, "the server is registered again")
+	_, err = m.enlisted.Lookup(key)
+	require.NoError(t, err, "the server plays again")
 	assert.Equal(t, before, creds.Items(), "a new address keeps the token")
 
 	_, err = m.accts.Edit(ctx, key, second.Name, MethodPassword, keptInputs(moved.URL))

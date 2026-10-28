@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -17,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -43,8 +43,8 @@ type managerFixture struct {
 	creds *secretstest.Memory
 	// queue is the live queue.
 	queue *fakeQueue
-	// registered collects the playback sources the manager registers.
-	registered recorder
+	// registry lists the sources the manager builds.
+	registry *source.Registry
 	// db is the database.
 	db *store.Store
 	// cfg is the settings.
@@ -117,7 +117,7 @@ func newManagerFixture(t *testing.T) *managerFixture {
 	}
 
 	f := &managerFixture{
-		creds: creds, registered: recorder{}, db: db, cfg: settings.New(db, settings.Builtin()),
+		creds: creds, registry: source.NewRegistry(), db: db, cfg: settings.New(db, settings.Builtin()),
 		navidrome: keys[0], jellyfin: keys[1],
 		queue: &fakeQueue{
 			stateErr: nil, removeErr: nil, gone: map[uint64]bool{}, removed: nil,
@@ -135,7 +135,7 @@ func newManagerFixture(t *testing.T) *managerFixture {
 
 	opener := stubOpener(t, &f.opened)
 	f.manager = NewManager(&ManagerOptions{
-		Registry: f.registered, Queue: f.queue, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
+		Registry: f.registry, Queue: f.queue, Creds: secrets.NewHolder(creds, nil, nil), HTTP: http.DefaultClient,
 		DB: db, Settings: f.cfg, Kinds: map[string]Kind{KindSubsonic: opener, KindJellyfin: opener},
 	})
 
@@ -194,9 +194,8 @@ func TestManagerFreeName(t *testing.T) {
 	assert.Equal(t, "Jellyfin-3", name)
 }
 
-// TestManagerEnlistAndRegister covers building a server and registering its playback source
-// under its key, and registering the playback source of a source that is no server.
-func TestManagerEnlistAndRegister(t *testing.T) {
+// TestManagerEnlist covers building a server, which the registry lists and plays.
+func TestManagerEnlist(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
@@ -210,20 +209,18 @@ func TestManagerEnlistAndRegister(t *testing.T) {
 
 	conn := f.manager.Enlist(ctx, creds, &acct)
 	require.NoError(t, conn.Err)
-	assert.Contains(t, f.registered, f.jellyfin)
+	assert.Equal(t, []string{f.jellyfin}, playing(f.registry))
 	assert.Equal(t, []string{"Jellyfin=t"}, f.opened)
-
-	f.manager.Register("youtube:7", source.Player{Open: sourcemocks.NewMockSource(t)})
-	assert.Contains(t, f.registered, "youtube:7")
 }
 
 // TestManagerSetInSearch covers putting the music folders and a server in search or leaving
-// them out, and a key no server has.
+// them out, which the registry's listing of the server follows, and a key no server has.
 func TestManagerSetInSearch(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
 	ctx := t.Context()
+	enlistAll(t, f)
 
 	require.NoError(t, f.manager.SetInSearch(ctx, source.LocalKey, false))
 
@@ -236,19 +233,24 @@ func TestManagerSetInSearch(t *testing.T) {
 	acct, err := Find(ctx, f.db, "Jellyfin")
 	require.NoError(t, err)
 	assert.True(t, acct.InSearch)
+	assert.True(t, listed(t, f.registry, f.jellyfin).InSearch)
+
+	require.NoError(t, f.manager.SetInSearch(ctx, f.jellyfin, false))
+	assert.False(t, listed(t, f.registry, f.jellyfin).InSearch, "the registry follows the change")
 
 	require.ErrorIs(t, f.manager.SetInSearch(ctx, "plex:9", true), ErrNoAccount)
 }
 
-// TestManagerRemove covers removing a server: its credentials and record go, then its songs
-// leave the live queue, the current one last and a song already gone skipped. The other server
-// keeps its credentials and its songs.
+// TestManagerRemove covers removing a server: its credentials and record go, it lists and plays
+// no more, then its songs leave the live queue, the current one last and a song already gone
+// skipped. The other server keeps its credentials, its player and its songs.
 func TestManagerRemove(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
 	ctx := t.Context()
 	f.queue.gone[4] = true
+	enlistAll(t, f)
 
 	require.NoError(t, f.manager.Remove(ctx, f.navidrome))
 
@@ -259,6 +261,47 @@ func TestManagerRemove(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, f.creds.Items(), 1, "only the other server's credentials stay")
 	assert.Equal(t, []uint64{4, 2}, f.queue.removed)
+	assert.False(t, plays(f.registry, f.navidrome), "a removed server plays nothing")
+	assert.Equal(t, []string{f.jellyfin}, playing(f.registry))
+	assert.Len(t, f.registry.All(), 1, "it lists no more")
+}
+
+// enlistAll builds the fixture's servers, as startup does.
+//
+// Parameters:
+//   - t: the test.
+//   - f: the fixture.
+func enlistAll(t *testing.T, f *managerFixture) {
+	t.Helper()
+
+	creds, err := f.manager.OpenSecrets(t.Context())
+	require.NoError(t, err)
+
+	for _, key := range []string{f.navidrome, f.jellyfin} {
+		acct, findErr := f.manager.ByKey(t.Context(), key)
+		require.NoError(t, findErr)
+		require.NoError(t, f.manager.Enlist(t.Context(), creds, &acct).Err)
+	}
+}
+
+// listed returns the source registry lists under key.
+//
+// Parameters:
+//   - t: the test.
+//   - registry: the registry.
+//   - key: the source's key.
+//
+// Returns:
+//   - source.Connection: the source.
+func listed(t *testing.T, registry *source.Registry, key string) source.Connection {
+	t.Helper()
+
+	all := registry.All()
+
+	index := slices.IndexFunc(all, func(conn source.Connection) bool { return conn.Key == key })
+	require.GreaterOrEqual(t, index, 0, key)
+
+	return all[index]
 }
 
 // TestManagerRemoveYouTube covers removing a YouTube source that keeps no credentials while no

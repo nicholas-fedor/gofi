@@ -132,7 +132,7 @@ func ownLibrary(opts *modelOptions) playlistsview.Library {
 //   - opts: gofi's own playlists, or nil for none, and the favorites and the plays.
 //
 // Returns:
-//   - *roster.Source: the source, or nil without playlists.
+//   - *source.Connection: the source, or nil without playlists.
 func ownSource(opts *modelOptions) *source.Connection {
 	lib := opts.Playlists
 	if lib == nil {

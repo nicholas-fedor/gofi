@@ -6,9 +6,7 @@ package accounts
 import (
 	"context"
 	"errors"
-	"maps"
 	"net/http"
-	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -21,20 +19,8 @@ import (
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 )
 
-// recorder collects registered sources by key.
-type recorder map[string]source.Player
-
 // errRefused is the failure the refusing opener returns.
 var errRefused = errors.New("refused")
-
-// Register records a source.
-//
-// Parameters:
-//   - name: the source key.
-//   - player: the source's player.
-func (r recorder) Register(name string, player source.Player) {
-	r[name] = player
-}
 
 // connectKind is a kind that only builds servers, with its function.
 type connectKind func(
@@ -188,68 +174,51 @@ func TestEnlist(t *testing.T) {
 
 	var opened []string
 
-	registered := recorder{}
+	registry := source.NewRegistry()
 	conn := NewConnector(map[string]Kind{KindSubsonic: stubOpener(t, &opened)}).
-		Enlist(ctx, creds, &acct, registered, http.DefaultClient)
+		Enlist(ctx, creds, &acct, registry, http.DefaultClient)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, acct.Key(), conn.Key)
-	assert.Contains(t, registered, acct.Key())
+	assert.True(t, plays(registry, acct.Key()))
 
-	missing := recorder{}
 	conn = NewConnector(map[string]Kind{KindSubsonic: connectKind(refusingOpener)}).
-		Enlist(ctx, creds, &acct, missing, http.DefaultClient)
+		Enlist(ctx, creds, &acct, registry, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
 	require.ErrorContains(t, conn.Err, "connect home")
 	assert.Equal(t, acct.Key(), conn.Key)
-	assert.Empty(t, missing)
+	assert.False(t, plays(registry, acct.Key()), "a source that could not be built plays nothing")
+	assert.Len(t, registry.All(), 1, "it still lists")
 }
 
-// TestRegister covers every account coming back in name order with its source or the reason it
-// has none, only the sources that build registering their players, and a database that cannot
-// list the accounts.
-func TestRegister(t *testing.T) {
-	t.Parallel()
+// plays reports whether registry plays the items of the source with key.
+//
+// Parameters:
+//   - registry: the registry.
+//   - key: the source's key.
+//
+// Returns:
+//   - bool: whether the source has a player.
+func plays(registry *source.Registry, key string) bool {
+	_, err := registry.Lookup(key)
 
-	ctx := t.Context()
-	db, creds := openStore(t), secretstest.NewMemory()
+	return err == nil
+}
 
-	add := func(acct *Account) Account {
-		added, err := Add(ctx, db, creds, acct, map[string]secrets.Secret{"token": secrets.New(acct.Name)})
-		require.NoError(t, err)
+// playing returns the keys of the listed sources registry plays.
+//
+// Parameters:
+//   - registry: the registry.
+//
+// Returns:
+//   - []string: the keys, in the registry's order.
+func playing(registry *source.Registry) []string {
+	var keys []string
 
-		return added
+	for _, conn := range registry.All() {
+		if plays(registry, conn.Key) {
+			keys = append(keys, conn.Key)
+		}
 	}
 
-	home := add(&Account{Kind: KindSubsonic, Name: "home", URL: "https://music.example"})
-	add(&Account{Kind: KindJellyfin, Name: "den", URL: "https://jf.example"})
-	add(&Account{Kind: KindYouTube, Name: "youtube", URL: "https://www.youtube.com"})
-	add(&Account{Kind: KindSoundCloud, Name: "soundcloud", URL: "https://soundcloud.com"})
-
-	var opened []string
-
-	connector := NewConnector(map[string]Kind{
-		KindSubsonic: stubOpener(t, &opened), KindJellyfin: connectKind(refusingOpener),
-		KindYouTube: connectKind(refusingOpener), KindSoundCloud: connectKind(refusingOpener),
-	})
-	registered := recorder{}
-
-	conns, err := connector.Register(ctx, db, creds, registered, http.DefaultClient)
-	require.NoError(t, err)
-	require.Len(t, conns, 4)
-
-	names := []string{conns[0].Name, conns[1].Name, conns[2].Name, conns[3].Name}
-	assert.Equal(t, []string{"den", "home", "soundcloud", "youtube"}, names)
-	require.ErrorIs(t, conns[0].Err, errRefused)
-	require.NoError(t, conns[1].Err)
-	assert.Equal(t, home.Key(), conns[1].Key)
-	require.ErrorIs(t, conns[2].Err, errRefused)
-	require.ErrorIs(t, conns[3].Err, errRefused)
-	assert.Equal(t, []string{"home=home"}, opened)
-	assert.Equal(t, []string{home.Key()}, slices.Collect(maps.Keys(registered)))
-
-	require.NoError(t, db.Close())
-
-	conns, err = connector.Register(ctx, db, creds, recorder{}, http.DefaultClient)
-	require.Error(t, err)
-	assert.Nil(t, conns)
+	return keys
 }

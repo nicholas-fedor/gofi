@@ -4,9 +4,11 @@
 package tui
 
 import (
+	"bytes"
 	"context"
 	"testing"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -47,6 +49,35 @@ func TestReadLocalSearch(t *testing.T) {
 
 	_, err = readLocalSearch(t.Context(), failingReader{})
 	require.ErrorIs(t, err, errUnreadable)
+}
+
+// TestApplyLocalSearch covers putting the music folders in search or leaving them out of the
+// sources listed as search.local says, the servers left as they are, and a setting that cannot
+// be read, which leaves the folders as listed with a warning in the log.
+func TestApplyLocalSearch(t *testing.T) {
+	t.Parallel()
+
+	listed := func() []source.Connection {
+		return []source.Connection{
+			{Key: source.LocalKey, InSearch: true},
+			{Key: "subsonic:2", InSearch: true},
+		}
+	}
+
+	var logged bytes.Buffer
+
+	log := zerolog.New(&logged)
+
+	off := listed()
+	applyLocalSearch(t.Context(), off, fixedReader{text: "false"}, &log)
+	assert.False(t, off[0].InSearch)
+	assert.True(t, off[1].InSearch, "a server keeps its own place in search")
+	assert.Empty(t, logged.String())
+
+	unread := listed()
+	applyLocalSearch(t.Context(), unread, failingReader{}, &log)
+	assert.True(t, unread[0].InSearch)
+	assert.Contains(t, logged.String(), "the music folders stay in search")
 }
 
 // notInSearchWord is how a card says a search of every source leaves its source out.

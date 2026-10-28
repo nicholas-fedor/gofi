@@ -4,12 +4,14 @@
 package app
 
 import (
+	"context"
 	"net/http"
 	"path/filepath"
 	"strconv"
 	"sync/atomic"
 	"testing"
 
+	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -24,22 +26,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// recorder collects registered sources by key.
-type recorder map[string]source.Player
-
 // counter is an HTTP transport that counts the requests it is asked to send, and sends none.
 type counter struct {
 	// sent counts the requests.
 	sent atomic.Int64
-}
-
-// Register records a source.
-//
-// Parameters:
-//   - name: the key.
-//   - player: the source's player.
-func (r recorder) Register(name string, player source.Player) {
-	r[name] = player
 }
 
 // RoundTrip counts a request and fails it.
@@ -62,8 +52,8 @@ func (c *counter) RoundTrip(req *http.Request) (*http.Response, error) {
 
 // TestServers covers the opener of every music server kind: an account of each kind comes back
 // in name order with its server, or for a Jellyfin account without its user, the missing
-// details rather than an unknown kind. The servers that build register their playback sources
-// under their keys, and no server is contacted.
+// details rather than an unknown kind. The servers that build play under their keys, and no
+// server is contacted.
 func TestServers(t *testing.T) {
 	t.Parallel()
 
@@ -97,10 +87,13 @@ func TestServers(t *testing.T) {
 	count := &counter{sent: atomic.Int64{}}
 	client := httpx.NewClient()
 	client.Transport = count
-	registered := recorder{}
+	registry := source.NewRegistry()
+	open := func(context.Context) (secrets.Store, error) { return creds, nil }
+	log := zerolog.Nop()
 
-	conns, err := accounts.NewConnector(kinds(new(e2eenv.Read()), nil, nil)).Register(ctx, db, creds, registered, client)
-	require.NoError(t, err)
+	accounts.NewConnector(kinds(new(e2eenv.Read()), nil, nil)).Start(ctx, db, open, registry, client, &log)
+
+	conns := registry.All()
 	require.Len(t, conns, 3)
 
 	assert.Equal(t, []string{"attic", "den", "home"}, []string{conns[0].Name, conns[1].Name, conns[2].Name})
@@ -108,8 +101,13 @@ func TestServers(t *testing.T) {
 	require.ErrorIs(t, conns[1].Err, accounts.ErrMissingDetails, "den has no user ID")
 	require.NoError(t, conns[2].Err)
 
-	assert.Len(t, registered, 2)
-	assert.Contains(t, registered, "plex:"+strconv.FormatInt(attic.ID, 10))
-	assert.Contains(t, registered, "subsonic:"+strconv.FormatInt(home.ID, 10))
+	for key, plays := range map[string]bool{
+		"plex:" + strconv.FormatInt(attic.ID, 10): true, conns[1].Key: false,
+		"subsonic:" + strconv.FormatInt(home.ID, 10): true,
+	} {
+		_, lookupErr := registry.Lookup(key)
+		assert.Equal(t, plays, lookupErr == nil, key)
+	}
+
 	assert.Zero(t, count.sent.Load(), "connecting sends no request")
 }

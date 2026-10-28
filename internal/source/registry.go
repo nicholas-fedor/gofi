@@ -1,0 +1,164 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package source
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"sync"
+)
+
+// Registry holds the sources gofi lists, each with the player that plays it, and the players
+// of the sources no list shows, such as the stations, all by the source's key. It is safe for
+// concurrent use, so a source the user adds while gofi runs joins it beside the controller's
+// opens.
+type Registry struct {
+	// players holds the players by key.
+	players map[string]Player
+	// listed holds the listed sources by key.
+	listed map[string]Connection
+	// mu guards players and listed.
+	mu sync.RWMutex
+}
+
+// NewRegistry returns an empty registry.
+func NewRegistry() *Registry {
+	return &Registry{players: make(map[string]Player), listed: make(map[string]Connection), mu: sync.RWMutex{}}
+}
+
+// All returns the listed sources in the order the sidebar shows them, as [Compare] orders them.
+//
+// Returns:
+//   - []Connection: the sources, in a new slice.
+func (r *Registry) All() []Connection {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	return slices.SortedFunc(maps.Values(r.listed), Compare)
+}
+
+// Lookup returns the player of the source with key.
+//
+// Parameters:
+//   - key: the source's key, such as local or subsonic:3.
+//
+// Returns:
+//   - Player: the player.
+//   - error: [ErrUnknownSource] for a key that plays nothing.
+func (r *Registry) Lookup(key string) (Player, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	player, ok := r.players[key]
+	if !ok {
+		return Player{}, fmt.Errorf("%w: %q", ErrUnknownSource, key)
+	}
+
+	return player, nil
+}
+
+// Put lists a source in place of any with its key. Its player plays the source's items, and a
+// source that could not be built, whose Err is set, plays nothing.
+//
+// Parameters:
+//   - conn: the source.
+func (r *Registry) Put(conn *Connection) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.listed[conn.Key] = *conn
+
+	if conn.Err != nil {
+		delete(r.players, conn.Key)
+
+		return
+	}
+
+	r.players[conn.Key] = conn.Player
+}
+
+// Register adds the player of a source that no list shows, such as the stations, in place of
+// any with its key.
+//
+// Parameters:
+//   - key: the source's key.
+//   - player: the source's player.
+func (r *Registry) Register(key string, player Player) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.players[key] = player
+}
+
+// Remove drops the source with key, which lists and plays no more. A key the registry does not
+// hold changes nothing.
+//
+// Parameters:
+//   - key: the source's key.
+func (r *Registry) Remove(key string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	delete(r.listed, key)
+	delete(r.players, key)
+}
+
+// SetInSearch records whether a search of every source asks the listed source with key. A key
+// the registry does not list changes nothing.
+//
+// Parameters:
+//   - key: the source's key.
+//   - on: whether the source is in search.
+func (r *Registry) SetInSearch(key string, on bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	conn, ok := r.listed[key]
+	if ok {
+		conn.InSearch = on
+		r.listed[key] = conn
+	}
+}
+
+// Compare orders sources as the sidebar lists them: the local files first, then the others by
+// name, ignoring case.
+//
+// Parameters:
+//   - a: one source.
+//   - b: the other.
+//
+// Returns:
+//   - int: negative when a comes first, positive when b does, and zero for the same source.
+//
+//nolint:gocritic // slices.SortFunc hands the comparison its elements by value.
+func Compare(a, b Connection) int {
+	return cmp.Or(
+		boolOrder(b.Key == LocalKey, a.Key == LocalKey),
+		strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
+		strings.Compare(a.Name, b.Name),
+		strings.Compare(a.Key, b.Key),
+	)
+}
+
+// boolOrder orders false before true.
+//
+// Parameters:
+//   - a: one value.
+//   - b: the other.
+//
+// Returns:
+//   - int: negative when only b is true, positive when only a is, and zero when they agree.
+func boolOrder(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	default:
+		return -1
+	}
+}

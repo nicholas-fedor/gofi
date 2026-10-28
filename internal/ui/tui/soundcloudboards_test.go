@@ -100,7 +100,7 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 // named after its kind.
 //
 // Returns:
-//   - roster.Source: the source.
+//   - source.Connection: the source.
 func boardSoundCloudSource() source.Connection {
 	return source.Connection{
 		Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardSoundCloudKey,

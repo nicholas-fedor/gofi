@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/rs/zerolog"
+
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -41,6 +43,30 @@ func readLocalSearch(ctx context.Context, cfg settingReader) (bool, error) {
 	}
 
 	return on, nil
+}
+
+// applyLocalSearch puts the music folders in search or leaves them out of it in listed, as the
+// search.local setting says. A setting that cannot be read leaves them as listed, and the reason
+// goes to log.
+//
+// Parameters:
+//   - ctx: bounds the settings read.
+//   - listed: the sources, which change in place.
+//   - cfg: the settings.
+//   - log: the logger for a setting that cannot be read.
+func applyLocalSearch(ctx context.Context, listed []source.Connection, cfg settingReader, log *zerolog.Logger) {
+	on, err := readLocalSearch(ctx, cfg)
+	if err != nil {
+		log.Warn().Err(err).Msg("the music folders stay in search")
+
+		return
+	}
+
+	for i := range listed {
+		if listed[i].Key == source.LocalKey {
+			listed[i].InSearch = on
+		}
+	}
 }
 
 // followLocalSearch puts the music folders in search or leaves them out as search.local says

@@ -128,7 +128,7 @@ func quadrants() *image.RGBA {
 //   - albums: the albums the source lists, most recently added first.
 //
 // Returns:
-//   - roster.Source: the source.
+//   - source.Connection: the source.
 func coverSource(t *testing.T, albums []media.Album) source.Connection {
 	t.Helper()
 

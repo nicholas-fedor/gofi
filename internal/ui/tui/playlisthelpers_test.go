@@ -143,7 +143,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 //   - lister: the source's browser.
 //
 // Returns:
-//   - roster.Source: the source.
+//   - source.Connection: the source.
 func youtubeLister(lister *fakePlaylists) source.Connection {
 	return source.Connection{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},
@@ -161,7 +161,7 @@ func youtubeLister(lister *fakePlaylists) source.Connection {
 //   - lister: the server's browser.
 //
 // Returns:
-//   - roster.Source: the source.
+//   - source.Connection: the source.
 func playlistServer(key, name string, lister *fakePlaylists) source.Connection {
 	return source.Connection{
 		Browser: lister, Lists: lister, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)},

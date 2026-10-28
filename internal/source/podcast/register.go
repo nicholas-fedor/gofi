@@ -12,9 +12,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// Registrar plays the episodes under [source.PodcastKey], as [source.Registry] does.
+type Registrar interface {
+	// Register adds the player of a source that no list shows, in place of any with its key.
+	Register(key string, player source.Player)
+}
 
 // RegisterOptions is what [Register] readies the podcasts with.
 type RegisterOptions struct {
@@ -51,7 +56,7 @@ type RegisterOptions struct {
 //
 //nolint:ireturn // The store is the backend the user chose.
 func Register(
-	ctx context.Context, db *store.Store, registrar accounts.Registrar, opts *RegisterOptions, log *zerolog.Logger,
+	ctx context.Context, db *store.Store, registrar Registrar, opts *RegisterOptions, log *zerolog.Logger,
 ) (*podcasts.Library, secrets.Store) {
 	pods := podcasts.NewLibrary(db, opts.HTTP)
 	creds := useSecrets(ctx, db, pods, opts, log)

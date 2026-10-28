@@ -26,14 +26,23 @@ type QueueEditor interface {
 	Remove(ctx context.Context, id uint64) error
 }
 
+// Registry lists the sources of the running gofi and plays them, as [source.Registry] does.
+type Registry interface {
+	Registrar
+	// Remove drops the source with key, which lists and plays no more.
+	Remove(key string)
+	// SetInSearch records whether a search of every source asks the source with key.
+	SetInSearch(key string, on bool)
+}
+
 // Manager changes the sources of the running gofi in-process. The running gofi holds the
 // instance lock, so the source commands cannot change them while it runs. It changes the same
 // records they do, and the live queue in place of the saved one, which the running gofi saves
 // over. The work of each kind of source, such as a Subsonic login, lives in that kind's package,
 // which builds on the manager.
 type Manager struct {
-	// registry receives the playback source of each source added or edited.
-	registry Registrar
+	// registry lists each source added or edited, with its player.
+	registry Registry
 	// queue is the live queue, which loses the songs of a removed source.
 	queue QueueEditor
 	// creds holds the secrets store.
@@ -50,8 +59,8 @@ type Manager struct {
 
 // ManagerOptions is what [NewManager] builds the manager from.
 type ManagerOptions struct {
-	// Registry receives the playback source of each source added or edited.
-	Registry Registrar
+	// Registry lists each source added or edited, with its player, and drops each one removed.
+	Registry Registry
 	// Queue is the live queue, such as the playback controller.
 	Queue QueueEditor
 	// Creds holds the secrets store.
@@ -140,8 +149,8 @@ func (m *Manager) DB() *store.Store {
 	return m.db
 }
 
-// Enlist builds the server of an account and registers its playback source in place of any
-// there, as [Connector.Enlist] does.
+// Enlist builds the source of an account and lists it in the registry with its player, in place
+// of any with its key, as [Connector.Enlist] does.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
@@ -197,19 +206,9 @@ func (m *Manager) OpenSecrets(ctx context.Context) (secrets.Store, error) {
 	return m.creds.Open(ctx)
 }
 
-// Register registers the player of a source that is no server, such as YouTube, under key, in
-// place of any there.
-//
-// Parameters:
-//   - key: the source's key.
-//   - player: the source's player.
-func (m *Manager) Register(key string, player source.Player) {
-	m.registry.Register(key, player)
-}
-
-// Remove deletes a source's credentials and its record, then its songs from the live queue,
-// which the running gofi saves. A source whose credentials cannot be deleted stays, and so do
-// its songs.
+// Remove deletes a source's credentials and its record, drops it from the registry, so it lists
+// and plays no more, then removes its songs from the live queue, which the running gofi saves. A
+// source whose credentials cannot be deleted stays, and so do its songs.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -240,11 +239,14 @@ func (m *Manager) Remove(ctx context.Context, key string) error {
 		return err
 	}
 
+	m.registry.Remove(key)
+
 	return m.forget(ctx, key)
 }
 
-// SetInSearch records whether a search of every source asks the music folders or a source.
-// Nothing reaches a server or the secrets store.
+// SetInSearch records whether a search of every source asks the music folders, in the
+// search.local setting, or a source, in its record and in the registry's listing of it. Nothing
+// reaches a server or the secrets store.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -268,7 +270,14 @@ func (m *Manager) SetInSearch(ctx context.Context, key string, on bool) error {
 		return err
 	}
 
-	return SetInSearch(ctx, m.db, acct.ID, on)
+	err = SetInSearch(ctx, m.db, acct.ID, on)
+	if err != nil {
+		return err
+	}
+
+	m.registry.SetInSearch(key, on)
+
+	return nil
 }
 
 // forget removes a source's songs from the live queue. The current song goes last, so playback

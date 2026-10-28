@@ -24,20 +24,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// managed collects the playback sources the manager registers, by key.
-type managed map[string]source.Player
-
 // testPoll is how long the tests' waits for approval sleep between checks.
 const testPoll = time.Millisecond
-
-// Register records a source.
-//
-// Parameters:
-//   - name: the key.
-//   - player: the source's player.
-func (r managed) Register(name string, player source.Player) {
-	r[name] = player
-}
 
 // openManager returns an accounts manager of Plex servers over a fresh database whose secrets
 // store opens through open, signing in at tv, with the database and the playback sources it
@@ -51,14 +39,14 @@ func (r managed) Register(name string, player source.Player) {
 // Returns:
 //   - *accounts.Manager: the manager.
 //   - *store.Store: the database.
-//   - managed: the playback sources registered.
+//   - *source.Registry: the registry the servers join.
 func openManager(
 	t *testing.T, open func(ctx context.Context) (secrets.Store, error), tv string,
-) (*accounts.Manager, *store.Store, managed) {
+) (*accounts.Manager, *store.Store, *source.Registry) {
 	t.Helper()
 
 	db := openStore(t)
-	enlisted := managed{}
+	enlisted := source.NewRegistry()
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
@@ -180,7 +168,8 @@ func TestKindThroughManager(t *testing.T) {
 	added, _, err := accts.Add(ctx, accounts.KindPlex, flow)
 	require.NoError(t, err)
 	assert.Equal(t, Name, added.Name)
-	assert.Contains(t, enlisted, added.Key)
+	_, err = enlisted.Lookup(added.Key)
+	require.NoError(t, err)
 	assert.Len(t, creds.Items(), 2)
 
 	fake.Expire()

@@ -285,7 +285,7 @@ func SetInSearch(ctx context.Context, db *store.Store, id int64, on bool) error 
 }
 
 // IsService reports whether a kind of source is a streaming service, such as YouTube or
-// SoundCloud, which registers through its own source package, rather than a library server.
+// SoundCloud, which hears of no plays, rather than a library server.
 //
 // Parameters:
 //   - kind: the account's kind.

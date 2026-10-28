@@ -7,11 +7,10 @@ import (
 	"slices"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/roster"
 )
 
 // add puts a server the user added into the set, after the local files and among the other
-// servers by name, as [roster.Connections.Sources] orders them at startup. The active source stays active.
+// servers by name, as [source.Compare] orders them. The active source stays active.
 //
 // Parameters:
 //   - src: the server. A key the set already holds changes nothing.
@@ -59,8 +58,8 @@ func (s *sourceSet) replace(src *source.Connection) bool {
 	return active
 }
 
-// place returns where a server goes in the set: after the local files, before the first server
-// it sorts ahead of by name, as [roster.Connections.Sources] orders them at startup.
+// place returns where a server goes in the set: before the first source it sorts ahead of, as
+// [source.Compare] orders them, so after the local files and among the other servers by name.
 //
 // Parameters:
 //   - src: the server, which the set does not hold.
@@ -69,7 +68,7 @@ func (s *sourceSet) replace(src *source.Connection) bool {
 //   - int: the position.
 func (s *sourceSet) place(src *source.Connection) int {
 	for i := range s.list {
-		if s.list[i].Key != source.LocalKey && roster.CompareServers(*src, s.list[i]) < 0 {
+		if source.Compare(*src, s.list[i]) < 0 {
 			return i
 		}
 	}

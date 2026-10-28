@@ -22,20 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// registered collects the playback sources the manager registers, by key.
-type registered map[string]source.Player
-
 // testPoll is how long the tests' Quick Connect waits sleep between checks.
 const testPoll = time.Millisecond
-
-// Register records a source.
-//
-// Parameters:
-//   - name: the key.
-//   - player: the source's player.
-func (r registered) Register(name string, player source.Player) {
-	r[name] = player
-}
 
 // openManager returns an accounts manager of Jellyfin servers over a fresh database whose secrets
 // store opens through open, with the playback sources it registers.
@@ -46,12 +34,12 @@ func (r registered) Register(name string, player source.Player) {
 //
 // Returns:
 //   - *accounts.Manager: the manager.
-//   - registered: the playback sources registered.
-func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, error)) (*accounts.Manager, registered) {
+//   - *source.Registry: the registry the servers join.
+func openManager(t *testing.T, open func(ctx context.Context) (secrets.Store, error)) (*accounts.Manager, *source.Registry) {
 	t.Helper()
 
 	db := openStore(t)
-	enlisted := registered{}
+	enlisted := source.NewRegistry()
 	accts := accounts.NewManager(&accounts.ManagerOptions{
 		Registry: enlisted, Queue: nil, Creds: secrets.NewHolder(nil, open, nil), HTTP: httpx.NewClient(),
 		DB: db, Settings: settings.New(db, settings.Builtin()),
@@ -222,7 +210,7 @@ func TestKindThroughManager(t *testing.T) {
 	second, _, err := accts.Add(ctx, accounts.KindJellyfin, flow)
 	require.NoError(t, err)
 	assert.Equal(t, "Jellyfin-2", second.Name)
-	assert.Len(t, enlisted, 2)
+	assert.Len(t, enlisted.All(), 2)
 
 	for item, value := range creds.Items() {
 		assert.Equal(t, signInToken, value.Reveal(), "only the token is stored, %s", item)

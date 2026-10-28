@@ -11,7 +11,7 @@ import "github.com/nicholas-fedor/gofi/internal/source"
 // accounts, by name. The local files keep no playlists and are left out.
 //
 // Returns:
-//   - []roster.Source: the sources, in a new slice.
+//   - []source.Connection: the sources, in a new slice.
 func (s *sourceSet) playlistSources() []source.Connection {
 	listed := make([]source.Connection, 0, len(s.list)+1)
 	if s.own != nil {

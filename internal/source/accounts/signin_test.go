@@ -124,11 +124,11 @@ func (k *fakeKind) Connect(
 // Returns:
 //   - *Manager: the manager.
 //   - *secretstest.Memory: the secrets store.
-//   - recorder: the players registered.
-func signInFixture(t *testing.T, kind *fakeKind) (*Manager, *secretstest.Memory, recorder) {
+//   - *source.Registry: the registry the sources join.
+func signInFixture(t *testing.T, kind *fakeKind) (*Manager, *secretstest.Memory, *source.Registry) {
 	t.Helper()
 
-	db, creds, registered := openStore(t), secretstest.NewMemory(), recorder{}
+	db, creds, registered := openStore(t), secretstest.NewMemory(), source.NewRegistry()
 	var got []string
 
 	kind.connect = stubOpener(t, &got)
@@ -224,7 +224,7 @@ func TestManagerSignIn(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Navidrome 0.58", found.Summary)
 	assert.Equal(t, "Navidrome", first.Name)
-	assert.Contains(t, registered, first.Key)
+	assert.True(t, plays(registered, first.Key))
 
 	stored, err := manager.ByKey(ctx, first.Key)
 	require.NoError(t, err)
@@ -269,7 +269,7 @@ func TestManagerAddClosed(t *testing.T) {
 	kind := &fakeKind{err: nil, users: nil, checked: nil, found: signin.Result{}}
 	db := openStore(t)
 	manager := NewManager(&ManagerOptions{
-		Registry: recorder{}, Queue: nil, Creds: secrets.NewHolder(nil, nil, nil), HTTP: http.DefaultClient,
+		Registry: source.NewRegistry(), Queue: nil, Creds: secrets.NewHolder(nil, nil, nil), HTTP: http.DefaultClient,
 		DB: db, Settings: settings.New(db, settings.Builtin()), Kinds: map[string]Kind{KindSubsonic: kind},
 	})
 

@@ -68,7 +68,7 @@ func TestManagerEditServer(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, conn.Err)
 	assert.Equal(t, "Den", conn.Name)
-	assert.Contains(t, f.registered, f.jellyfin, "the server is registered again")
+	assert.True(t, plays(f.registry, f.jellyfin), "the server plays again")
 
 	renamed, err := f.manager.RenameSource(ctx, f.jellyfin, "Attic")
 	require.NoError(t, err)
@@ -97,7 +97,7 @@ func TestManagerRename(t *testing.T) {
 	renamed, err := f.manager.Rename(ctx, f.navidrome, "work")
 	require.NoError(t, err)
 	assert.Equal(t, "work", renamed.Name)
-	assert.Empty(t, f.registered, "nothing is built again")
+	assert.Empty(t, f.registry.All(), "nothing is built again")
 
 	_, err = f.manager.Rename(ctx, f.navidrome, "Jellyfin")
 	require.ErrorIs(t, err, ErrExists)

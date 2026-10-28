@@ -13,12 +13,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Registrar receives playback sources by key.
+// Registrar lists the sources of the accounts and plays them, as [source.Registry] does.
 type Registrar interface {
-	Register(key string, player source.Player)
+	// Put lists a source in place of any with its key. Its player plays the source's items,
+	// and a source that could not be built plays nothing.
+	Put(conn *source.Connection)
 }
 
 // Connector builds the servers of accounts with the [Kind] of each. The zero Connector knows no
@@ -89,65 +90,36 @@ func (c Connector) Connect(
 	return kind.Connect(ctx, acct, creds, client)
 }
 
-// Enlist builds the source of one account and adds its player to registrar under the account's
-// [Account.Key], as [Connector.Register] does for each account at startup and as adding a source
-// while gofi runs does for the new one. Building it sends the service no request.
+// Enlist builds the source of one account and lists it in registrar with its player, as startup
+// does for each account and as adding a source while gofi runs does for the new one. Building it
+// sends the service no request.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - creds: the secrets store.
 //   - acct: the account.
-//   - registrar: receives the player.
+//   - registrar: lists the source.
 //   - client: the HTTP client.
 //
 // Returns:
 //   - source.Connection: the account's source, whose Err says why it could not be built and
-//     matches [source.ErrSignIn] when signing in again fixes it. Nothing registers then.
+//     matches [source.ErrSignIn] when signing in again fixes it. It plays nothing then.
 func (c Connector) Enlist(
 	ctx context.Context, creds secrets.Store, acct *Account, registrar Registrar, client *http.Client,
 ) source.Connection {
 	conn := c.Connect(ctx, creds, acct, client)
-	if conn.Err == nil {
-		registrar.Register(acct.Key(), conn.Player)
-	}
+	registrar.Put(&conn)
 
 	return conn
 }
 
-// Register builds the source of every account and adds its player to registrar under the
-// account's [Account.Key]. Building a source sends its service no request. An account whose
-// source cannot be built is still returned, with the reason, and the others still register.
-//
-// Parameters:
-//   - ctx: bounds the queries and credential reads.
-//   - db: the database.
-//   - creds: the secrets store, or nil when no source keeps credentials.
-//   - registrar: receives the players.
-//   - client: the HTTP client.
-//
-// Returns:
-//   - []source.Connection: one source for each account, in the order [List] gives, whose Err
-//     matches [source.ErrSignIn] when signing in again fixes it.
-//   - error: the failure to list the accounts.
-func (c Connector) Register(
-	ctx context.Context, db *store.Store, creds secrets.Store, registrar Registrar, client *http.Client,
-) ([]source.Connection, error) {
-	all, err := List(ctx, db)
-	if err != nil {
-		return nil, err
-	}
-
-	return c.enlistAll(ctx, all, creds, registrar, client), nil
-}
-
-// enlistAll builds the source of each account and registers the ones that build, as
-// [Connector.Enlist] does.
+// enlistAll builds the source of each account and lists it, as [Connector.Enlist] does.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.
 //   - all: the accounts.
 //   - creds: the secrets store, or nil when no source keeps credentials.
-//   - registrar: receives the players.
+//   - registrar: lists the sources.
 //   - client: the HTTP client.
 //
 // Returns:
