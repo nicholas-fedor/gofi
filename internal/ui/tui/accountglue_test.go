@@ -9,10 +9,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 
 	"github.com/stretchr/testify/assert"
@@ -24,25 +25,27 @@ import (
 // subsonicWith returns the Add Navidrome / Subsonic dialog its board shows, with the address
 // given, through the keys and clicks a user would give it: the server's address and user filled
 // in, the twelve characters of the password typed, a test that connected to Navidrome 0.58 with
-// 2,104 albums, and the focus on the control given.
-func subsonicWith(t *testing.T, address string, focus int) *subsonicdialog.Dialog {
+// 2,104 albums, and the focus on the control given, by the name [accountdialog.Dialog.Control]
+// takes.
+func subsonicWith(t *testing.T, address, focus string) *accountdialog.Dialog {
 	t.Helper()
 
-	d := subsonicdialog.New(subsonicdialog.Deps{Accounts: designtest.NewSubsonic(), Run: testRun(t)})
+	d := accountdialog.New(accountdialog.Deps{Accounts: designtest.NewSubsonic(), Run: testRun(t)},
+		accountdialog.Subsonic())
 
 	d.Paste(address)
-	d.Click(subsonicdialog.UserControl)
+	d.Click(d.Control(signin.FieldUser))
 	d.Paste("nick")
-	d.Click(subsonicdialog.PasswordControl)
+	d.Click(d.Control(signin.FieldPassword))
 	d.Paste(designtest.BoardPassword)
 
-	test, _ := d.Click(subsonicdialog.TestControl)
+	test, _ := d.Click(d.Control(accountdialog.TestControl))
 	require.NotNil(t, test)
 
 	_, _, ok := d.Land(test())
 	require.True(t, ok)
 
-	d.Click(focus)
+	d.Click(d.Control(focus))
 
 	return d
 }
@@ -50,10 +53,10 @@ func subsonicWith(t *testing.T, address string, focus int) *subsonicdialog.Dialo
 // subsonicBoard returns the Add Navidrome / Subsonic dialog its board shows: the server's
 // address and user filled in, the twelve characters of the password typed with the focus on
 // it, and a test that connected to Navidrome 0.58 with 2,104 albums.
-func subsonicBoard(t *testing.T) *subsonicdialog.Dialog {
+func subsonicBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	return subsonicWith(t, "https://music.home.lan", subsonicdialog.PasswordControl)
+	return subsonicWith(t, "https://music.home.lan", signin.FieldPassword)
 }
 
 // TestAddSourceFlow covers n on the Sources view opening the add source menu, whose Navidrome /
@@ -71,7 +74,7 @@ func TestAddSourceFlow(t *testing.T) {
 
 	rig.send(t, keyRune('j'))
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &subsonicdialog.Dialog{}, rig.model.view.dialog)
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 	assert.False(t, rig.model.view.sources.MenuOpen(), "the menu closes as the dialog opens")
 
 	rig.send(t, tea.PasteMsg{Content: "https://music.home.lan"})
@@ -115,9 +118,9 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.adder.AddErr = fmt.Errorf("log in: %w", subsonic.ErrBadCredentials)
 
-	rig.model.openAddSource()
+	rig.model.openAccountAdd(accountdialog.Subsonic())
 
-	d, ok := rig.model.view.dialog.(*subsonicdialog.Dialog)
+	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 
 	rig.send(t, tea.PasteMsg{Content: "https://music.home.lan"})
@@ -134,7 +137,7 @@ func TestAddSourceFlowFails(t *testing.T) {
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Nil(t, rig.model.view.dialog)
 
-	rig.send(t, signin.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: subsonic.TotalUnknown, Gen: 1})
+	rig.send(t, signindialog.ServerAddedMsg{Err: nil, Conn: rig.adder.Conn, Albums: subsonic.TotalUnknown, Gen: 1})
 	assert.Len(t, rig.model.lineup.all(), 3)
 
 	_, counted := rig.model.lineup.total("subsonic:4")
@@ -148,7 +151,7 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 	rig := newFlowRig(t, false)
 	rig.model.opts.SignIn = nil
 
-	rig.model.openAddSource()
+	rig.model.openAccountAdd(accountdialog.Subsonic())
 	assert.Nil(t, rig.model.view.dialog)
 
 	rig.model.closeDialog()

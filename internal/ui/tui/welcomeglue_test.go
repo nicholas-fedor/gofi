@@ -13,11 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -64,7 +64,7 @@ func TestWelcomeOpensDialogs(t *testing.T) {
 
 	focusWelcome(t, w, welcomedialog.Navidrome)
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &subsonicdialog.Dialog{}, rig.model.view.dialog)
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.send(t, tea.KeyPressMsg{Code: tea.KeyEscape})
 	assert.Nil(t, rig.model.view.dialog)

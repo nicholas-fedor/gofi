@@ -9,7 +9,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/require"
 
@@ -47,8 +47,8 @@ func editBoard(t *testing.T, vw *view, board string) bool {
 		src, ok := board.set.byKey(designtest.ServerKey)
 		require.True(t, ok)
 
-		vw.dialog = subsonicdialog.NewEdit(subsonicdialog.Deps{Accounts: nil, Run: testRun(t)},
-			signinSource(&src, vw.sources.Server(designtest.ServerKey)))
+		vw.dialog = accountdialog.NewEdit(accountdialog.Deps{Accounts: nil, Run: testRun(t)},
+			accountdialog.Subsonic(), signinSource(&src, vw.sources.Server(designtest.ServerKey)))
 	case "sources-120x36-youtube-google-off":
 		youtubeGoogleOffBoard(t).show(vw)
 	case "flow-add-youtube-120x36-browser-menu":

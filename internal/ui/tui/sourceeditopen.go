@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	settingsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings"
 )
@@ -89,7 +90,7 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 
 	switch src.Kind {
 	case accounts.KindSubsonic:
-		m.openSubsonicEdit(signinSource(&src, details))
+		m.openAccountEdit(accountdialog.Subsonic(), signinSource(&src, details))
 	case accounts.KindJellyfin:
 		m.openJellyfinEdit(signinSource(&src, details))
 	case accounts.KindPlex:

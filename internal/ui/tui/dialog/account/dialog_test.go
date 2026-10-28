@@ -1,0 +1,149 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package account
+
+import (
+	"errors"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account/mocks"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// TestNew covers Add Navidrome / Subsonic as it opens: titled for an add, its fields empty, Add
+// source its action, and the focus on the Server URL.
+func TestNew(t *testing.T) {
+	t.Parallel()
+
+	d := New(deps(t, designtest.NewSubsonic()), Subsonic())
+
+	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
+	assert.Equal(t, signindialog.AddSourceCopy, d.action)
+	assert.True(t, d.inputs[urlField].Empty())
+	assert.True(t, d.inputs[passwordField].Masked())
+	assert.Equal(t, d.Control(signin.FieldURL), d.Focus())
+	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.Status())
+}
+
+// TestNewSignIn covers the dialog that signs in to a server again: titled for the server, its
+// address and user filled in, Sign in its action, and the focus on the password.
+func TestNewSignIn(t *testing.T) {
+	t.Parallel()
+
+	d := NewSignIn(deps(t, designtest.NewSubsonic()), Subsonic(), boardServer())
+
+	assert.Equal(t, "Sign in to Navidrome", d.title)
+	assert.Equal(t, signindialog.SignInCopy, d.action)
+	assert.Equal(t, "https://music.home.lan", d.inputs[urlField].Text())
+	assert.Equal(t, "nick", d.inputs[userField].Text())
+	assert.Equal(t, d.Control(signin.FieldPassword), d.Focus())
+	assert.Equal(t, designtest.ServerKey, d.key)
+}
+
+// TestDialogLand covers the outcomes the dialog takes in: the add that succeeds closing it, and
+// a message that is no outcome of its own left alone.
+func TestDialogLand(t *testing.T) {
+	t.Parallel()
+
+	d := filledDialog(t, designtest.NewSubsonic())
+
+	cmd, _ := d.Key(keymap.Enter, "")
+	assert.True(t, designtest.Landed(t, d, cmd))
+
+	_, _, ok := d.Land(tea.KeyPressMsg{})
+	assert.False(t, ok)
+
+	d.Release()
+	assert.True(t, d.inputs[passwordField].Empty())
+}
+
+// TestNewEdit covers the dialog as it opens: titled Edit and the server's name, its name,
+// address and user filled in, the password empty, and the focus on the name.
+func TestNewEdit(t *testing.T) {
+	t.Parallel()
+
+	d := editDialog(t, nil)
+
+	assert.Equal(t, "Edit Navidrome", d.title)
+	assert.Equal(t, boardServerName, d.name.Text())
+	assert.Equal(t, "https://music.home.lan", d.inputs[urlField].Text())
+	assert.Equal(t, "nick", d.inputs[userField].Text())
+	assert.True(t, d.inputs[passwordField].Empty())
+	assert.True(t, d.inputs[passwordField].Masked())
+	assert.Same(t, &d.name, d.field())
+	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
+}
+
+// TestEditLand covers the outcomes the dialog takes in: an earlier save it no longer waits for,
+// which is its own but changes nothing, another dialog's, and a saved edit, which closes it.
+func TestEditLand(t *testing.T) {
+	t.Parallel()
+
+	editor := mocks.NewMockAccounts(t)
+	d := editDialog(t, editor)
+
+	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, boardServerName, subsonic.MethodPassword, mock.Anything).
+		Return(source.Connection{}, nil).Once()
+
+	stale := d.submit()
+
+	_, closed, ok := d.Land(signindialog.SourceEditedMsg{Err: errors.New("late"), Owner: d, Conn: source.Connection{}, Gen: 0})
+	assert.True(t, ok, "an old outcome is the dialog's")
+	assert.False(t, closed)
+
+	_, _, ok = d.Land(signindialog.SourceEditedMsg{Err: nil, Owner: nil, Conn: source.Connection{}, Gen: d.gen})
+	assert.False(t, ok, "another dialog's outcome")
+
+	assert.True(t, designtest.Landed(t, d, stale), "a saved edit closes the dialog")
+}
+
+// TestControlPlaces covers the places of the controls in the focus order: the fields and the buttons
+// after them, an edit's name first, and a control the dialog has not.
+func TestControlPlaces(t *testing.T) {
+	t.Parallel()
+
+	add := New(deps(t, nil), Subsonic())
+
+	assert.Equal(t, []int{0, 1, 2, 3, 4, 5}, []int{
+		add.Control(signin.FieldURL), add.Control(signin.FieldUser), add.Control(signin.FieldPassword),
+		add.Control(TestControl), add.Control(CancelControl), add.Control(ActionControl),
+	})
+	assert.Equal(t, -1, add.Control(NameControl), "an add has no name field")
+	assert.Equal(t, -1, add.Control("server"))
+
+	edit := editDialog(t, nil)
+
+	assert.Equal(t, []int{0, 1, 4, 6}, []int{
+		edit.Control(NameControl), edit.Control(signin.FieldURL), edit.Control(TestControl),
+		edit.Control(ActionControl),
+	})
+}
+
+// TestLandOtherMode covers an outcome of the other mode's call, which an add or an edit leaves
+// alone.
+func TestLandOtherMode(t *testing.T) {
+	t.Parallel()
+
+	add := New(deps(t, nil), Subsonic())
+
+	_, _, ok := add.Land(signindialog.SourceEditedMsg{Err: nil, Owner: add, Conn: source.Connection{}, Gen: 0})
+	assert.False(t, ok, "an add takes no edit's outcome")
+
+	edit := editDialog(t, nil)
+
+	_, _, ok = edit.Land(signindialog.ServerAddedMsg{
+		Err: nil, Conn: source.Connection{}, Owner: edit, Albums: 0, Gen: 0, Relinked: false,
+	})
+	assert.False(t, ok, "an edit takes no add's outcome")
+}

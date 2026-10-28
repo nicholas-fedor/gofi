@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package account
 
 import (
 	"strings"
@@ -27,12 +27,12 @@ func board(t *testing.T) *Dialog {
 	t.Helper()
 
 	adder := designtest.NewSubsonic()
-	d := New(deps(t, adder))
+	d := New(deps(t, adder), Subsonic())
 
-	d.url = form.NewInput("https://music.home.lan")
-	d.user = form.NewInput("nick")
-	d.password.Insert(designtest.BoardPassword)
-	d.focus.At = PasswordControl
+	d.inputs[urlField] = form.NewInput("https://music.home.lan")
+	d.inputs[userField] = form.NewInput("nick")
+	d.inputs[passwordField].Insert(designtest.BoardPassword)
+	d.focus.At = d.Control(signin.FieldPassword)
 	d.status = loginStatus(nil, &adder.Found)
 
 	return d
@@ -47,9 +47,10 @@ func TestDraw(t *testing.T) {
 	pal := designtest.Palette(t)
 	area := designtest.DialogArea()
 	cv := canvas.New(area.Width, area.Height, pal.Base)
-	box := layout.Rect{Col: 28, Row: 6, Width: dialog.FormWidth, Height: form.Height(fields)}
+	d := board(t)
+	box := layout.Rect{Col: 28, Row: 6, Width: dialog.FormWidth, Height: form.Height(d.fields())}
 
-	board(t).Draw(cv, &area, pal)
+	d.Draw(cv, &area, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
 	got := make([]string, 0, box.Height)
@@ -63,7 +64,7 @@ func TestDraw(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.BorderFocus, theme.Surface, false), cv.StyleAt(31, 16), "the focused field's line")
 	assert.Equal(t, pal.Style(theme.Accent, theme.SurfaceAlt, false), cv.StyleAt(44, 15), "the caret")
 	assert.Equal(t, pal.Style(theme.AccentFg, theme.Accent, true), cv.StyleAt(78, 20), "Add source")
-	assert.Equal(t, form.Gaps(fields), board(t).Gaps())
+	assert.Equal(t, form.Gaps(d.fields()), d.Gaps())
 }
 
 // TestLoginStatus covers the status line of a login: the server's summary with the album count
@@ -100,19 +101,59 @@ func TestPlainWarning(t *testing.T) {
 		"http://music.home.lan":         "",
 	} {
 		d := board(t)
-		d.url = form.NewInput(address)
+		d.inputs[urlField] = form.NewInput(address)
 
-		text, paint := designtest.WarningRow(t, d, dialog.FormWidth, fields)
+		text, paint := designtest.WarningRow(t, d, dialog.FormWidth, d.fields())
 		assert.Equal(t, want, text, address)
 
 		if want != "" {
 			assert.Equal(t, dim, paint, "the warning is dim")
 		}
 
-		d.focus.At = URLControl
+		d.focus.At = d.Control(signin.FieldURL)
 
-		text, _ = designtest.WarningRow(t, d, dialog.FormWidth, fields)
+		text, _ = designtest.WarningRow(t, d, dialog.FormWidth, d.fields())
 		assert.Equal(t, strings.Repeat(style.GlyphUnderline, dialog.FormWidth-dialog.Insets), text,
 			"the field's line holds the row while it has focus, %s", address)
 	}
+}
+
+// TestEditDraw covers what the dialog draws besides its board: a password typed in shows masked
+// in place of unchanged, and a plain http address outside a private network gets its warning
+// under the Server URL once the field loses focus.
+func TestEditDraw(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	d := editDialog(t, nil)
+	d.inputs[urlField] = form.NewInput("http://music.example.com")
+	d.inputs[passwordField].Insert("abc")
+
+	cv := canvas.New(80, 30, pal.Base)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
+
+	plain := cv.Plain()
+	assert.Contains(t, plain, "Edit Navidrome")
+	assert.Contains(t, plain, "•••")
+	assert.NotContains(t, plain, form.UnchangedCopy)
+	assert.Contains(t, plain, strings.TrimSpace(form.PlainWarningCopy))
+}
+
+// TestEditDrawUnchanged covers an edit's empty password away from the focus, which reads
+// unchanged, and the same password in focus, which does not.
+func TestEditDrawUnchanged(t *testing.T) {
+	t.Parallel()
+
+	pal := designtest.Palette(t)
+	d := editDialog(t, nil)
+
+	cv := canvas.New(80, 30, pal.Base)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
+	assert.Contains(t, cv.Plain(), form.UnchangedCopy)
+
+	d.focus.At = d.Control(signin.FieldPassword)
+
+	cv = canvas.New(80, 30, pal.Base)
+	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: 80, Height: 30}, pal)
+	assert.NotContains(t, cv.Plain(), form.UnchangedCopy)
 }

@@ -14,7 +14,7 @@ import (
 
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -73,7 +73,7 @@ func TestOpenEdit(t *testing.T) {
 		want any
 		key  string
 	}{
-		{key: "zed:9", want: &subsonicdialog.EditDialog{}},
+		{key: "zed:9", want: &accountdialog.Dialog{}},
 		{key: designtest.JellyfinKey, want: &jellyfindialog.Dialog{}},
 		{key: designtest.PlexKey, want: &plexdialog.EditDialog{}},
 		{key: boardYouTubeKey, want: &youtubedialog.Dialog{}},

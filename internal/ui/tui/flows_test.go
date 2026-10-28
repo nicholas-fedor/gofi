@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 )
 
@@ -93,7 +94,7 @@ func TestFlowDialogKeys(t *testing.T) {
 	t.Parallel()
 
 	rig := newFlowRig(t, false)
-	rig.model.openAddSource()
+	rig.model.openAccountAdd(accountdialog.Subsonic())
 
 	_, cmd := rig.model.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	require.NotNil(t, cmd)

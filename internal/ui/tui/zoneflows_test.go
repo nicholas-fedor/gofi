@@ -6,14 +6,16 @@ package tui
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -93,30 +95,30 @@ func TestFlowDialogClicks(t *testing.T) {
 
 	rig := mouseFlowRig(t, false)
 	rig.send(t, tabPress(tabSources))
-	rig.model.openAddSource()
+	rig.model.openAccountAdd(accountdialog.Subsonic())
 	rig.model.keepZones()
 
-	d, ok := rig.model.view.dialog.(*subsonicdialog.Dialog)
+	d, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 
-	label, fill := rig.zoneRows(t, dialog.ControlZone{Index: subsonicdialog.PasswordControl})
+	label, fill := rig.zoneRows(t, dialog.ControlZone{Index: d.Control(signin.FieldPassword)})
 	assert.Equal(t, label+1, fill, "the label and the fill take the clicks")
 
-	col, _ := rig.cellOfZone(t, dialog.ControlZone{Index: subsonicdialog.PasswordControl})
+	col, _ := rig.cellOfZone(t, dialog.ControlZone{Index: d.Control(signin.FieldPassword)})
 	rig.clickAt(t, col, fill)
-	assert.Equal(t, subsonicdialog.PasswordControl, d.Focus(), "a click on the fill focuses the field")
+	assert.Equal(t, d.Control(signin.FieldPassword), d.Focus(), "a click on the fill focuses the field")
 
-	label, _ = rig.zoneRows(t, dialog.ControlZone{Index: subsonicdialog.UserControl})
+	label, _ = rig.zoneRows(t, dialog.ControlZone{Index: d.Control(signin.FieldUser)})
 	rig.clickAt(t, col, label)
-	assert.Equal(t, subsonicdialog.UserControl, d.Focus(), "a click on the label focuses the field")
+	assert.Equal(t, d.Control(signin.FieldUser), d.Focus(), "a click on the label focuses the field")
 
 	rig.send(t, tea.PasteMsg{Content: "nick"})
 	rig.clickAt(t, col, fill)
 	rig.send(t, tea.PasteMsg{Content: designtest.BoardPassword})
-	rig.clickZone(t, dialog.ControlZone{Index: subsonicdialog.URLControl})
+	rig.clickZone(t, dialog.ControlZone{Index: d.Control(signin.FieldURL)})
 	rig.send(t, tea.PasteMsg{Content: "https://music.home.lan"})
 
-	rig.clickZone(t, dialog.ControlZone{Index: subsonicdialog.TestControl})
+	rig.clickZone(t, dialog.ControlZone{Index: d.Control(accountdialog.TestControl)})
 	assert.Equal(t, "Connected · Navidrome 0.58 · 2,104 albums", d.Status().Text)
 
 	active := rig.model.lineup.position()
@@ -125,12 +127,12 @@ func TestFlowDialogClicks(t *testing.T) {
 	assert.NotNil(t, rig.model.view.dialog)
 
 	rig.send(t, tea.MouseWheelMsg{X: 1, Y: 1, Button: tea.MouseWheelDown, Mod: 0})
-	assert.Equal(t, subsonicdialog.TestControl, d.Focus(), "the wheel is dropped")
+	assert.Equal(t, d.Control(accountdialog.TestControl), d.Focus(), "the wheel is dropped")
 
-	rig.clickZone(t, dialog.ControlZone{Index: subsonicdialog.CancelControl})
+	rig.clickZone(t, dialog.ControlZone{Index: d.Control(accountdialog.CancelControl)})
 	assert.Nil(t, rig.model.view.dialog)
 
-	cmd, closed := d.Click(subsonicdialog.Controls)
+	cmd, closed := d.Click(d.Control(accountdialog.ActionControl) + 1)
 	assert.Nil(t, cmd)
 	assert.False(t, closed, "a place past the controls clicks nothing")
 	cmd, ours := rig.model.dialogClick(dialog.ControlZone{Index: 0})
@@ -196,7 +198,7 @@ func TestWelcomeClicks(t *testing.T) {
 	col, row := rig.cellOfZone(t, w.ZoneOf(welcomedialog.Start))
 
 	rig.clickZone(t, w.ZoneOf(welcomedialog.Navidrome))
-	require.IsType(t, &subsonicdialog.Dialog{}, rig.model.view.dialog)
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 
 	rig.clickAt(t, col, row)
 	assert.NotNil(t, rig.model.view.welcome, "Start under the dialog takes no click")

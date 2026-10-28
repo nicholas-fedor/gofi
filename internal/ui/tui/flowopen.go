@@ -8,6 +8,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -37,7 +38,7 @@ func (m *Model) openSignIn(key string) tea.Cmd {
 	case accounts.KindJellyfin:
 		m.openJellyfinSignIn(signinSource(&src, details))
 	case accounts.KindSubsonic:
-		m.openSubsonicSignIn(signinSource(&src, details))
+		m.openAccountSignIn(accountdialog.Subsonic(), signinSource(&src, details))
 	case accounts.KindYouTube:
 		return m.openYouTubeSignIn(&src)
 	case accounts.KindSoundCloud:

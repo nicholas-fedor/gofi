@@ -15,10 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -73,10 +73,10 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 		// flow is the flow.
 		flow serverFlow
 	}{
-		{name: "navidrome", flow: serverFlow{key: "", kind: flowNavidrome}, want: &subsonicdialog.Dialog{}},
+		{name: "navidrome", flow: serverFlow{key: "", kind: flowNavidrome}, want: &accountdialog.Dialog{}},
 		{name: "jellyfin", flow: serverFlow{key: "", kind: flowJellyfin}, want: &jellyfindialog.Dialog{}},
 		{name: "plex", flow: serverFlow{key: "", kind: flowPlex}, want: &plexdialog.Dialog{}},
-		{name: "sign in", flow: serverFlow{key: "zed:9", kind: flowSignIn}, want: &subsonicdialog.Dialog{}},
+		{name: "sign in", flow: serverFlow{key: "zed:9", kind: flowSignIn}, want: &accountdialog.Dialog{}},
 		{name: "unknown", flow: serverFlow{key: "", kind: 0}, want: nil},
 	}
 

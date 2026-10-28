@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/require"
 
@@ -56,8 +56,8 @@ const (
 
 // The fakes stand in for the admins.
 var (
-	_ subsonicdialog.Accounts = (*designtest.Subsonic)(nil)
-	_ LibrarySetup            = (*fakeSetup)(nil)
+	_ accountdialog.Accounts = (*designtest.Subsonic)(nil)
+	_ LibrarySetup           = (*fakeSetup)(nil)
 )
 
 // errFake is a failure the fakes return.

@@ -1,14 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package account
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// testedMsg delivers the outcome of testing a Subsonic login.
+// testedMsg delivers the outcome of testing a login.
 type testedMsg struct {
 	// err is the failure, or nil.
 	err error
@@ -23,7 +23,7 @@ type testedMsg struct {
 // A test names the dialog that asked.
 var _ dialog.Outcome = (*testedMsg)(nil)
 
-// Call returns the dialog that asked for a test of a Subsonic login, and the call's number.
+// Call returns the dialog that asked for a test of a login, and the call's number.
 //
 // Returns:
 //   - any: the dialog.

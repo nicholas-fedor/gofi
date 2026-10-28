@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package subsonic
+package account
 
 import (
 	"fmt"
@@ -17,9 +17,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account/mocks"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -33,7 +33,7 @@ func TestDialogTest(t *testing.T) {
 	adder := designtest.NewSubsonic()
 	d := filledDialog(t, adder)
 
-	d.focus.At = TestControl
+	d.focus.At = d.Control(TestControl)
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
@@ -48,9 +48,9 @@ func TestDialogTest(t *testing.T) {
 	assert.Equal(t, "https://music.home.lan", adder.Forms[0].URL)
 	assert.Equal(t, "nick", adder.Forms[0].User)
 	assert.Equal(t, designtest.BoardPassword, adder.Forms[0].Password.Reveal())
-	assert.Equal(t, designtest.BoardPassword, d.password.Text(), "a test keeps the password for the add")
+	assert.Equal(t, designtest.BoardPassword, d.inputs[passwordField].Text(), "a test keeps the password for the add")
 
-	d.focus.At = UserControl
+	d.focus.At = d.Control(signin.FieldUser)
 	d.Key(keymap.Backspace, "")
 	assert.Equal(t, form.Status{Text: "", Tone: form.ToneNone}, d.status)
 }
@@ -67,8 +67,8 @@ func TestDialogAdd(t *testing.T) {
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
 	require.NotNil(t, cmd)
-	assert.True(t, d.password.Empty(), "the add takes the password out of its field")
-	assert.True(t, d.adding)
+	assert.True(t, d.inputs[passwordField].Empty(), "the add takes the password out of its field")
+	assert.True(t, d.busy)
 
 	again, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, again, "an add in flight is not started twice")
@@ -88,7 +88,7 @@ func TestDialogSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := NewSignIn(deps(t, adder), boardServer())
+	d := NewSignIn(deps(t, adder), Subsonic(), boardServer())
 	d.Paste(designtest.BoardPassword)
 
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -108,21 +108,21 @@ func TestDialogFailures(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := New(deps(t, adder))
+	d := New(deps(t, adder), Subsonic())
 
-	d.focus.At = AddControl
+	d.focus.At = d.Control(ActionControl)
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
 	d = filledDialog(t, adder)
 	adder.TestErr = fmt.Errorf("log in: %w", subsonic.ErrBadCredentials)
-	d.focus.At = TestControl
+	d.focus.At = d.Control(TestControl)
 
 	cmd, _ = d.Key(keymap.Enter, "")
 	stale := cmd()
 
-	d.focus.At = TestControl
+	d.focus.At = d.Control(TestControl)
 	cmd, _ = d.Key(keymap.Enter, "")
 
 	_, _, ok := d.Land(stale)
@@ -133,12 +133,12 @@ func TestDialogFailures(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
 
 	adder.AddErr = secrets.ErrNotOpen
-	d.focus.At = AddControl
+	d.focus.At = d.Control(ActionControl)
 	cmd, _ = d.Key(keymap.Enter, "")
 
 	_, closed, _ := d.Land(cmd())
 	assert.False(t, closed)
-	assert.False(t, d.adding)
+	assert.False(t, d.busy)
 	assert.Equal(t, form.Status{Text: "No secrets store to keep the credentials in", Tone: form.ToneFailed}, d.status)
 
 	_, closed, ok = d.Land(signindialog.ServerAddedMsg{Err: nil, Conn: source.Connection{}, Owner: d, Albums: 0, Gen: d.gen - 1})
@@ -156,18 +156,18 @@ func TestEditSave(t *testing.T) {
 	d := editDialog(t, editor)
 
 	d.name = form.NewInput(" ")
-	d.focus.At = editSaveControl
+	d.focus.At = d.Control(ActionControl)
 	cmd, closed := d.press()
 	assert.Nil(t, cmd)
 	assert.False(t, closed)
 	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
 
-	d.name, d.url = form.NewInput(" Home "), form.NewInput("")
-	assert.Nil(t, d.save())
+	d.name, d.inputs[urlField] = form.NewInput(" Home "), form.NewInput("")
+	assert.Nil(t, d.submit())
 	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
-	d.url = form.NewInput("https://music.home.lan")
-	d.password.Insert(designtest.BoardPassword)
+	d.inputs[urlField] = form.NewInput("https://music.home.lan")
+	d.inputs[passwordField].Insert(designtest.BoardPassword)
 
 	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonic.MethodPassword,
 		mock.MatchedBy(func(in *signin.Inputs) bool {
@@ -175,17 +175,17 @@ func TestEditSave(t *testing.T) {
 				in.Secrets[signin.FieldPassword].Reveal() == designtest.BoardPassword
 		})).Return(source.Connection{}, accounts.ErrExists).Once()
 
-	save := d.save()
-	assert.True(t, d.password.Empty(), "the password leaves its field")
+	save := d.submit()
+	assert.True(t, d.inputs[passwordField].Empty(), "the password leaves its field")
 	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
-	assert.Nil(t, d.save(), "one save at a time")
+	assert.Nil(t, d.submit(), "one save at a time")
 	assert.False(t, designtest.Landed(t, d, save))
 	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
 
 	editor.EXPECT().Edit(mock.Anything, designtest.ServerKey, "Home", subsonic.MethodPassword, mock.Anything).
 		Return(source.Connection{}, nil).Once()
 
-	d.focus.At = editPasswordControl
+	d.focus.At = d.Control(signin.FieldPassword)
 	cmd, _ = d.press()
 	assert.True(t, designtest.Landed(t, d, cmd), "a saved edit closes the dialog")
 }
@@ -201,7 +201,7 @@ func TestEditTest(t *testing.T) {
 	editor.EXPECT().TestEdit(mock.Anything, designtest.ServerKey, subsonic.MethodPassword, mock.Anything).
 		Return(signin.Result{Summary: "Navidrome 0.58", Albums: 1}, nil).Once()
 
-	d.focus.At = editTestControl
+	d.focus.At = d.Control(TestControl)
 	cmd, _ := d.press()
 	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
 	assert.False(t, designtest.Landed(t, d, cmd))
@@ -215,7 +215,33 @@ func TestEditTest(t *testing.T) {
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
 	assert.NotNil(t, stale)
 
-	d.focus.At = editCancelControl
+	d.focus.At = d.Control(CancelControl)
 	_, closed := d.press()
 	assert.True(t, closed)
+}
+
+// TestStartFailures covers a sign-in that fails to start, for an add and for a sign-in again,
+// whose failure the status line shows, and a test asked for while an add is in flight, which
+// starts nothing.
+func TestStartFailures(t *testing.T) {
+	t.Parallel()
+
+	accts := mocks.NewMockAccounts(t)
+	accts.EXPECT().Begin(mock.Anything, accounts.KindSubsonic, subsonic.MethodPassword, mock.Anything).
+		Return(nil, subsonic.ErrBadCredentials).Once()
+	accts.EXPECT().BeginAgain(mock.Anything, designtest.ServerKey, subsonic.MethodPassword, mock.Anything).
+		Return(nil, subsonic.ErrBadCredentials).Once()
+
+	d := filledDialog(t, accts)
+	add := d.submit()
+	assert.Nil(t, d.test(), "a test waits for the add")
+	assert.False(t, designtest.Landed(t, d, add))
+	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, d.status)
+
+	again := NewSignIn(deps(t, accts), Subsonic(), boardServer())
+	again.Paste(designtest.BoardPassword)
+
+	cmd, _ := again.Key(keymap.Enter, "")
+	assert.False(t, designtest.Landed(t, again, cmd))
+	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, again.status)
 }

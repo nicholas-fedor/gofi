@@ -17,12 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	jellyfindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/jellyfin"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -154,7 +154,7 @@ func TestAddMenuKeys(t *testing.T) {
 		name string
 	}{
 		{name: "Jellyfin", want: &jellyfindialog.Dialog{}},
-		{name: "Navidrome / Subsonic", want: &subsonicdialog.Dialog{}},
+		{name: "Navidrome / Subsonic", want: &accountdialog.Dialog{}},
 		{name: "Plex", want: &plexdialog.Dialog{}},
 		{name: "SoundCloud", want: &soundclouddialog.Dialog{}},
 		{name: "YouTube", want: &youtubedialog.Dialog{}},
@@ -206,7 +206,7 @@ func TestAddMenuOpens(t *testing.T) {
 	require.True(t, rig.m.view.sources.MenuOpen(), "the panel's button opens the menu")
 
 	rig.clickText(t, "Navidrome / Subsonic", fullTop)
-	assert.IsType(t, &subsonicdialog.Dialog{}, rig.m.view.dialog, "a click on an entry opens its flow")
+	assert.IsType(t, &accountdialog.Dialog{}, rig.m.view.dialog, "a click on an entry opens its flow")
 	assert.False(t, rig.m.view.sources.MenuOpen())
 
 	mini := newMouseRig(t, 60, 12)

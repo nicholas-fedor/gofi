@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 )
@@ -178,7 +179,7 @@ func (m *Model) landSecretsKept(msg *secretsKeptMsg) tea.Cmd {
 func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 	switch flow.kind {
 	case flowNavidrome:
-		m.openAddSource()
+		m.openAccountAdd(accountdialog.Subsonic())
 	case flowJellyfin:
 		m.openJellyfin()
 	case flowPlex:

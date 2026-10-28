@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/signin"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,9 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
-	subsonicdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/subsonic"
 	themeimportdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/themeimport"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -66,8 +67,8 @@ func gapDialogs(t *testing.T) map[string]dialog.Drawer {
 	onSkip.Key(keymap.PrevFocus, "")
 	onSkip.Key(keymap.PrevFocus, "")
 
-	plain := subsonicWith(t, "http://music.example.org", subsonicdialog.UserControl)
-	onURL := subsonicWith(t, "https://music.home.lan", subsonicdialog.URLControl)
+	plain := subsonicWith(t, "http://music.example.org", signin.FieldUser)
+	onURL := subsonicWith(t, "https://music.home.lan", signin.FieldURL)
 
 	password := jellyfinBoard(t)
 	password.Key(keymap.Enter, "")
@@ -134,7 +135,7 @@ func TestDialogsKeepToTheCompactPanel(t *testing.T) {
 		"station": "Add station", "quick connect": "Use password", "jellyfin password": "Quick Connect",
 		"keyring": dialog.ContinueCopy, "keyring on continue": dialog.ContinueCopy,
 		"theme read": "Import & apply", "theme unread": "Import & apply",
-		"plex code": signin.CopyLinkCopy, "plex servers": signin.AddSourceCopy, "plex many servers": signin.AddSourceCopy,
+		"plex code": signindialog.CopyLinkCopy, "plex servers": signindialog.AddSourceCopy, "plex many servers": signindialog.AddSourceCopy,
 		"help": "esc close", "remove": " " + dialog.RemoveCopy + " ",
 	}
 
