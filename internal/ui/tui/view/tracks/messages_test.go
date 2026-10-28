@@ -27,7 +27,7 @@ func TestUpdate(t *testing.T) {
 	require.NotNil(t, openActive(state))
 
 	page := media.Page[media.Track]{Items: designtest.TrackListing(source.LocalKey, 3), Total: 3}
-	cmd, ok := state.Update(pageMsg{err: nil, key: source.LocalKey, page: page, index: 0, gen: 1})
+	cmd, ok := state.Update(pageMsg{Err: nil, Key: source.LocalKey, Page: page, Index: 0, Gen: 1})
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, "Track 0", firstTrackRow(t, state))

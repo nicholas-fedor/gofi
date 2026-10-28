@@ -50,10 +50,7 @@ func (s *State) Key(key string, src *Source) (tea.Cmd, bool) {
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(src), true
 	default:
-		length, _ := s.tracks.Length()
-
-		s.pos.Cursor = paging.Moved(s.pos.Cursor, length, s.rows, key)
-		s.follow()
+		s.list.Move(key)
 
 		return s.load(), true
 	}
@@ -64,7 +61,7 @@ func (s *State) Key(key string, src *Source) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the add command, or nil when the cursor is on no loaded track.
 func (s *State) add() tea.Cmd {
-	track, ok := s.tracks.Row(s.pos.Cursor)
+	track, ok := s.list.Focused()
 	if !ok {
 		return nil
 	}
@@ -85,7 +82,7 @@ func (s *State) add() tea.Cmd {
 //   - tea.Cmd: the command that loads and adds the album, or nil when the cursor is on no loaded
 //     track, the track names no album, or no source is active.
 func (s *State) addAlbum(src *Source) tea.Cmd {
-	track, ok := s.tracks.Row(s.pos.Cursor)
+	track, ok := s.list.Focused()
 	if !ok || track.AlbumRef == "" || src == nil {
 		return nil
 	}
@@ -113,7 +110,7 @@ func (s *State) from(first, limit int) []playback.Item {
 	var items []playback.Item
 
 	for i := first; i < first+limit; i++ {
-		track, ok := s.tracks.Row(i)
+		track, ok := s.list.Row(i)
 		if !ok {
 			break
 		}
@@ -130,7 +127,7 @@ func (s *State) from(first, limit int) []playback.Item {
 // Returns:
 //   - tea.Cmd: the play command, or nil when the cursor is on no loaded track.
 func (s *State) play() tea.Cmd {
-	items := s.from(s.pos.Cursor, playLimit)
+	items := s.from(s.list.Cursor(), playLimit)
 	if len(items) == 0 {
 		return nil
 	}

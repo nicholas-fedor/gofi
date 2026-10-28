@@ -22,8 +22,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	sourcemocks "github.com/nicholas-fedor/gofi/internal/source/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -400,18 +400,18 @@ func TestTrackOpenFollows(t *testing.T) {
 	require.Nil(t, cmd)
 
 	assert.Nil(t, openActive(state), "the pages around the cursor have loaded")
-	assert.Equal(t, 1, state.pos.Cursor)
+	assert.Equal(t, 1, state.list.Cursor())
 	assert.Equal(t, []int{0}, browser.Offsets())
 
 	lineup.refresh()
 	landTrackPages(t, state, openActive(state))
-	assert.Equal(t, 0, state.pos.Cursor)
+	assert.Equal(t, 0, state.list.Cursor())
 	assert.Equal(t, []int{0, 0}, browser.Offsets())
 
 	require.True(t, lineup.next())
 	landTrackPages(t, state, openActive(state))
 	assert.Equal(t, serverName, state.source)
-	assert.Equal(t, "10", paging.CountText(state.tracks), "the other source's listing replaces the first")
+	assert.Equal(t, "10", state.list.Count(), "the other source's listing replaces the first")
 }
 
 // TestTrackResizeStartsNothing covers a resize asking for nothing before the view opens, and
@@ -459,7 +459,7 @@ func TestTrackCanceledBySwitch(t *testing.T) {
 
 	msg, ok := inFlight().(pageMsg)
 	require.True(t, ok)
-	require.ErrorIs(t, msg.err, context.Canceled)
+	require.ErrorIs(t, msg.Err, context.Canceled)
 	assert.Nil(t, state.land(&msg))
 
 	require.NotNil(t, openActive(state))
@@ -488,23 +488,23 @@ func TestTrackLand(t *testing.T) {
 		logged   bool
 	}{
 		{
-			name: "lands", msg: pageMsg{err: nil, key: source.LocalKey, page: page, index: 0, gen: 1},
+			name: "lands", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: nil, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
 			want: "Track 0", reported: true,
 		},
 		{
-			name: "older generation", msg: pageMsg{err: errTrackLoad, key: source.LocalKey, page: page, index: 0, gen: 0},
+			name: "older generation", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: errTrackLoad, Key: source.LocalKey, Page: page, Index: 0, Gen: 0}},
 			want: "◐ loading tracks from Local…",
 		},
 		{
-			name: "other source", msg: pageMsg{err: errTrackLoad, key: designtest.ServerKey, page: page, index: 0, gen: 1},
+			name: "other source", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: errTrackLoad, Key: designtest.ServerKey, Page: page, Index: 0, Gen: 1}},
 			want: "◐ loading tracks from Local…",
 		},
 		{
-			name: "unsupported", msg: pageMsg{err: unsupported, key: source.LocalKey, page: page, index: 0, gen: 1},
+			name: "unsupported", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: unsupported, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
 			want: "no track listing on Local", reported: true, report: unsupported,
 		},
 		{
-			name: "failed", msg: pageMsg{err: errTrackLoad, key: source.LocalKey, page: page, index: 0, gen: 1},
+			name: "failed", msg: pageMsg{PageMsg: list.PageMsg[media.Track]{Err: errTrackLoad, Key: source.LocalKey, Page: page, Index: 0, Gen: 1}},
 			want: "× load failed · ctrl+r", reported: true, report: errTrackLoad, logged: true,
 		},
 	}
@@ -541,11 +541,11 @@ func TestTrackResize(t *testing.T) {
 		landTrackPages(t, state, cmd)
 	}
 
-	require.Equal(t, 100, state.pos.Cursor)
-	assert.Equal(t, 76, state.pos.Offset)
+	require.Equal(t, 100, state.list.Cursor())
+	assert.Equal(t, 76, state.list.Position().Offset)
 
 	landTrackPages(t, state, state.Resize(10))
-	assert.Equal(t, 91, state.pos.Offset)
+	assert.Equal(t, 91, state.list.Position().Offset)
 
 	landTrackPages(t, state, state.Resize(100))
 	assert.Equal(t, []int{0, 100, 200}, browser.Offsets())
@@ -569,7 +569,7 @@ func TestListFavorites(t *testing.T) {
 	landTrackPages(t, state, state.ListFavorites(lineup.active()))
 	assert.True(t, state.FavoritesOnly())
 	assert.Equal(t, []int{0}, liked.Offsets())
-	assert.Equal(t, "2", paging.CountText(state.tracks))
+	assert.Equal(t, "2", state.list.Count())
 	assert.Equal(t, map[string]int{source.LocalKey: 250}, lineup.tallies, "the favorites alone are no count")
 	assert.Nil(t, state.ListFavorites(lineup.active()), "the view lists them already")
 

@@ -54,12 +54,9 @@ func boardTrackView(t *testing.T) *State {
 	state, _, _ := newTestTracks(t, boardRows, &bytes.Buffer{}, trackSource(source.LocalKey, localName, browser))
 
 	require.NotNil(t, openActive(state))
-	require.Nil(t, state.land(&pageMsg{
-		err: nil, key: source.LocalKey, page: media.Page[media.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal},
-		index: 0, gen: 1,
-	}), "the rows around the cursor have loaded")
+	require.Nil(t, state.land(&pageMsg{Err: nil, Key: source.LocalKey, Page: media.Page[media.Track]{Items: designtest.BoardTracks(), Total: designtest.TracksTotal}, Index: 0, Gen: 1}), "the rows around the cursor have loaded")
 
-	state.pos.Cursor = designtest.TracksCursor
+	state.list.Point(designtest.TracksCursor)
 
 	return state
 }
@@ -298,7 +295,7 @@ func TestTracksNotes(t *testing.T) {
 		{
 			name:    "rows loading",
 			browser: emptyTracks,
-			land:    &pageMsg{err: nil, key: designtest.ServerKey, page: page, index: 0, gen: 1},
+			land:    &pageMsg{Err: nil, Key: designtest.ServerKey, Page: page, Index: 0, Gen: 1},
 			pos:     paging.Position{Cursor: 99, Offset: 90},
 			want: map[int]string{
 				0:  "╭─ Tracks 100+ ─────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
@@ -310,15 +307,13 @@ func TestTracksNotes(t *testing.T) {
 		{
 			name:    "failed",
 			browser: emptyTracks,
-			land:    &pageMsg{err: errTrackLoad, key: designtest.ServerKey, page: page, index: 0, gen: 1},
+			land:    &pageMsg{Err: errTrackLoad, Key: designtest.ServerKey, Page: page, Index: 0, Gen: 1},
 			want:    map[int]string{3: "│  × load failed · ctrl+r                                                      │"},
 		},
 		{
 			name:    "no tracks",
 			browser: emptyTracks,
-			land: &pageMsg{
-				err: nil, key: designtest.ServerKey, page: media.Page[media.Track]{Items: nil, Total: 0}, index: 0, gen: 1,
-			},
+			land:    &pageMsg{Err: nil, Key: designtest.ServerKey, Page: media.Page[media.Track]{Items: nil, Total: 0}, Index: 0, Gen: 1},
 			want: map[int]string{
 				0: "╭─ Tracks 0 ────────────────────────────────────────── Navidrome ▾ · Artist ▾ ─╮",
 				3: "│  No tracks yet                                                               │",
@@ -358,7 +353,13 @@ func TestTracksNotes(t *testing.T) {
 				require.Nil(t, state.land(tt.land))
 			}
 
-			state.pos = tt.pos
+			// The cursor goes to its row, and a list that shows only the rows from the offset to
+			// the cursor scrolls the offset to where the case puts it.
+			state.list.Point(tt.pos.Cursor)
+
+			if tt.pos.Offset > 0 {
+				state.list.Resize(tt.pos.Cursor - tt.pos.Offset + 1)
+			}
 
 			area := layout.Rect{Col: 0, Row: 0, Width: layout.CompactMinWidth, Height: compactHeight}
 			rows := strings.Split(tracksCanvas(t, area, &playback.State{}, state).Plain(), "\n")

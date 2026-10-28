@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Source is a source the Tracks view lists: its key, its display name, its browser, and why it
@@ -76,10 +76,10 @@ type Deps struct {
 	Log *zerolog.Logger
 }
 
-// State is the state of the Tracks view: the tracks of the active source that have loaded, the
-// cursor and the scroll position. It lists one source under one generation of the source set.
-// Opening the view, or a key press in it, follows a new active source or generation by emptying
-// the list, so the pages of an old listing never land in it.
+// State is the state of the Tracks view: the listing of the active source's tracks, with its
+// cursor and scroll position. It lists one source under one generation of the source set.
+// Opening the view, or a key press in it, follows a new active source or generation by starting
+// a new listing, so the pages of an old listing never land in it.
 //
 // It holds no lock, so only the update loop may use it. The pages load outside the loop under
 // the generation's context and come back as pageMsg.
@@ -88,21 +88,10 @@ type State struct {
 	deps Deps
 	// down is why the source could not be connected, or nil.
 	down error
-	// lister lists the source's tracks, or is nil when the source lists none.
-	lister source.TrackBrowser
-	// tracks holds the tracks that have loaded, in the source's order.
-	tracks *paging.Window[media.Track]
-	// sourceKey is the key of the source the view lists, or "" before the view lists any.
-	sourceKey string
+	// list is the listing of the source's tracks.
+	list *list.List[media.Track]
 	// source is the display name of the source the view lists, such as "Local".
 	source string
-	// pos is the cursor and the first visible row.
-	pos paging.Position
-	// rows is how many rows the list shows at once, or 0 before the first resize.
-	rows int
-	// gen is the generation of the source set the listing belongs to, or 0 before the view
-	// lists any source.
-	gen uint64
 	// favorites reports whether the view lists the source's favorite tracks alone.
 	favorites bool
 }
@@ -120,13 +109,8 @@ func New(deps Deps) *State {
 	return &State{
 		deps:      deps,
 		down:      nil,
-		lister:    nil,
-		tracks:    paging.NewWindow[media.Track](paging.DefaultPageSize),
-		sourceKey: "",
+		list:      list.New(func(page list.PageMsg[media.Track]) tea.Msg { return pageMsg{PageMsg: page} }),
 		source:    "",
-		pos:       paging.Position{Cursor: 0, Offset: 0},
-		rows:      0,
-		gen:       0,
 		favorites: false,
 	}
 }
@@ -136,7 +120,7 @@ func New(deps Deps) *State {
 // Returns:
 //   - int: the cursor's row.
 func (s *State) Cursor() int {
-	return s.pos.Cursor
+	return s.list.Cursor()
 }
 
 // FavoritesOnly reports whether the view lists the source's favorite tracks alone.
@@ -153,7 +137,7 @@ func (s *State) FavoritesOnly() bool {
 //   - media.Track: the track.
 //   - bool: whether the cursor is on a loaded track.
 func (s *State) Focused() (media.Track, bool) {
-	return s.tracks.Row(s.pos.Cursor)
+	return s.list.Focused()
 }
 
 // ListEvery lists every track of the source again, from the top, in place of its favorites.
@@ -169,7 +153,8 @@ func (s *State) ListEvery(src *Source) tea.Cmd {
 	}
 
 	// A listing of no generation is listed again at once, from the source's first track.
-	s.favorites, s.gen = false, 0
+	s.favorites = false
+	s.list.Reset(s.list.Key(), 0, nil)
 
 	return s.Open(src)
 }
@@ -187,7 +172,8 @@ func (s *State) ListFavorites(src *Source) tea.Cmd {
 		return nil
 	}
 
-	s.favorites, s.gen = true, 0
+	s.favorites = true
+	s.list.Reset(s.list.Key(), 0, nil)
 
 	return s.Open(src)
 }
@@ -217,8 +203,7 @@ func (s *State) Open(src *Source) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) Resize(rows int) tea.Cmd {
-	s.rows = max(rows, 0)
-	s.follow()
+	s.list.Resize(rows)
 
 	return s.load()
 }
@@ -236,37 +221,7 @@ func (s *State) Source() string {
 // Returns:
 //   - [iter.Seq][media.Track]: the tracks, in the source's order.
 func (s *State) Tracks() iter.Seq[media.Track] {
-	return s.tracks.All()
-}
-
-// ask returns the command that asks the source for one page of its tracks.
-//
-// Parameters:
-//   - ctx: the generation's context, which bounds the request.
-//   - index: the index of the page, which the answer carries.
-//
-// Returns:
-//   - tea.Cmd: the command, which delivers a pageMsg.
-func (s *State) ask(ctx context.Context, index int) tea.Cmd {
-	gen, key, lister := s.gen, s.sourceKey, s.lister
-	query := media.ListQuery{Offset: index * s.tracks.Size(), Limit: s.tracks.Size()}
-
-	return func() tea.Msg {
-		page, err := lister.Tracks(ctx, query)
-		if err != nil {
-			err = fmt.Errorf("load tracks: %w", err)
-		}
-
-		return pageMsg{err: err, key: key, page: page, index: index, gen: gen}
-	}
-}
-
-// follow keeps the cursor within the tracks known so far and scrolls the list to show it.
-func (s *State) follow() {
-	length, _ := s.tracks.Length()
-
-	s.pos.Cursor = max(min(s.pos.Cursor, length-1), 0)
-	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, s.tracks.Bound())
+	return s.list.All()
 }
 
 // load asks the source for the pages missing around the cursor, under the current generation.
@@ -277,32 +232,8 @@ func (s *State) follow() {
 //     replaces.
 func (s *State) load() tea.Cmd {
 	ctx, gen := s.deps.Lineup.Generation()
-	if s.lister == nil || gen != s.gen {
-		return nil
-	}
 
-	pages := s.tracks.Missing(s.pos.Cursor, s.rows)
-
-	cmds := make([]tea.Cmd, 0, len(pages))
-	for _, index := range pages {
-		cmds = append(cmds, s.ask(ctx, index))
-	}
-
-	return tea.Batch(cmds...)
-}
-
-// stale reports whether a page belongs to a listing other than the one the view shows: another
-// source, or an older generation than the current one.
-//
-// Parameters:
-//   - msg: the page.
-//
-// Returns:
-//   - bool: true for a page to drop, and for any page while the source lists no tracks.
-func (s *State) stale(msg *pageMsg) bool {
-	_, gen := s.deps.Lineup.Generation()
-
-	return s.lister == nil || msg.gen != gen || msg.gen != s.gen || msg.key != s.sourceKey
+	return s.list.Load(ctx, gen)
 }
 
 // sync makes the view list the active source under the current generation. A new source or
@@ -320,7 +251,7 @@ func (s *State) stale(msg *pageMsg) bool {
 func (s *State) sync(src *Source) bool {
 	_, gen := s.deps.Lineup.Generation()
 
-	if src == nil || (gen == s.gen && src.Key == s.sourceKey) {
+	if src == nil || (gen == s.list.Gen() && src.Key == s.list.Key()) {
 		return false
 	}
 
@@ -329,14 +260,33 @@ func (s *State) sync(src *Source) bool {
 		lister, lists = s.deps.Favorites(src.Key), true
 	}
 
-	s.gen, s.sourceKey, s.source, s.down, s.lister = gen, src.Key, src.Name, src.Err, nil
+	s.source, s.down = src.Name, src.Err
+
+	var pager list.Pager[media.Track]
+
 	if lists && src.Err == nil {
-		s.lister = lister
+		pager = pagerOf(lister)
 	}
 
-	s.tracks.Reset()
-
-	s.pos = paging.Position{Cursor: 0, Offset: 0}
+	s.list.Reset(src.Key, gen, pager)
 
 	return true
+}
+
+// pagerOf returns what asks a source for a page of its tracks.
+//
+// Parameters:
+//   - lister: lists the source's tracks, or its favorite tracks.
+//
+// Returns:
+//   - list.Pager[media.Track]: the pager.
+func pagerOf(lister source.TrackBrowser) list.Pager[media.Track] {
+	return func(ctx context.Context, offset, limit int) (media.Page[media.Track], error) {
+		page, err := lister.Tracks(ctx, media.ListQuery{Offset: offset, Limit: limit})
+		if err != nil {
+			return media.Page[media.Track]{}, fmt.Errorf("load tracks: %w", err)
+		}
+
+		return page, nil
+	}
 }

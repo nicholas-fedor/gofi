@@ -10,20 +10,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// pageMsg delivers one page of a source's tracks, or why it could not be loaded.
+// pageMsg delivers one page of a source's tracks, or why it could not be loaded, as the Tracks
+// view's own message, so no other view takes it.
 type pageMsg struct {
-	// err is why the page could not be loaded, or nil.
-	err error
-	// key is the key of the source the page was asked of.
-	key string
-	// page is the page the source returned.
-	page media.Page[media.Track]
-	// index is the index of the page in the listing.
-	index int
-	// gen is the generation of the source set the page was asked for in.
-	gen uint64
+	list.PageMsg[media.Track]
 }
 
 // Update handles the messages of the Tracks view: the pages of tracks, which arrive whether the
@@ -57,35 +50,29 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 func (s *State) land(msg *pageMsg) tea.Cmd {
-	if s.stale(msg) {
+	ctx, gen := s.deps.Lineup.Generation()
+	if !s.list.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.deps.Lineup.Report(msg.gen, msg.key, msg.err)
+	s.deps.Lineup.Report(msg.Gen, msg.Key, msg.Err)
 
 	switch {
-	case errors.Is(msg.err, errors.ErrUnsupported):
-		s.lister = nil
-		s.tracks.Reset()
-		s.follow()
+	case errors.Is(msg.Err, errors.ErrUnsupported):
+		s.list.Reset(msg.Key, msg.Gen, nil)
 
 		return nil
-	case msg.err != nil:
-		if !errors.Is(msg.err, context.Canceled) {
-			s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load tracks")
+	case msg.Err != nil:
+		if !errors.Is(msg.Err, context.Canceled) {
+			s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load tracks")
 		}
-
-		s.tracks.Fail(msg.index, msg.err)
 
 		return nil
 	default:
-		s.tracks.Store(msg.index, msg.page)
-		s.follow()
-
-		if total, more := s.tracks.Length(); !more && !s.favorites {
-			s.deps.Lineup.Tallied(msg.key, total)
+		if total, more := s.list.Length(); !more && !s.favorites {
+			s.deps.Lineup.Tallied(msg.Key, total)
 		}
 
-		return s.load()
+		return s.list.Load(ctx, gen)
 	}
 }

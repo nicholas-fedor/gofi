@@ -63,7 +63,7 @@ func TestTrackKeys(t *testing.T) {
 			}
 
 			assert.Equal(t, tt.handled, handled)
-			assert.Equal(t, tt.cursor, state.pos.Cursor)
+			assert.Equal(t, tt.cursor, state.list.Cursor())
 			assert.Equal(t, append([]int{0}, tt.offsets...), browser.Offsets())
 		})
 	}
@@ -80,9 +80,9 @@ func TestTrackBottomUnknownTotal(t *testing.T) {
 	require.True(t, handled)
 	landTrackPages(t, state, cmd)
 
-	assert.Equal(t, paging.DefaultPageSize-1, state.pos.Cursor)
+	assert.Equal(t, paging.DefaultPageSize-1, state.list.Cursor())
 	assert.Equal(t, []int{0, 100}, browser.Offsets())
-	assert.Equal(t, "200+", paging.CountText(state.tracks))
+	assert.Equal(t, "200+", state.list.Count())
 }
 
 // TestTrackPlay covers enter queuing the track under the cursor and the loaded tracks after

@@ -83,8 +83,7 @@ func (s *State) Scroll(tag any, key string, src *Source) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the tracks the list may now show, or nil.
 func (s *State) point(index int) tea.Cmd {
-	s.pos.Point(index, s.rows, s.tracks.Bound())
-	s.follow()
+	s.list.Point(index)
 
 	return s.load()
 }

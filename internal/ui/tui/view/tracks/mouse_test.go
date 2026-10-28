@@ -26,7 +26,7 @@ func TestClick(t *testing.T) {
 	require.True(t, ok)
 	landTrackPages(t, state, cmd)
 	assert.Equal(t, 7, state.Cursor())
-	assert.Equal(t, 0, state.pos.Offset)
+	assert.Equal(t, 0, state.list.Position().Offset)
 
 	cmd, ok = state.Click(struct{}{})
 	assert.False(t, ok)

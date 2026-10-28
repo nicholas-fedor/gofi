@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -70,10 +71,7 @@ func Draw(
 	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
 ) style.Panel {
 	visible := area.Height - style.BorderCells - table.HeaderRows
-	pos := paging.Position{
-		Cursor: state.pos.Cursor,
-		Offset: paging.Scrolled(state.pos.Offset, state.pos.Cursor, visible, state.tracks.Bound()),
-	}
+	pos := state.list.Visible(visible)
 
 	spec := panelOf(state, look.Menus, pos.Offset, visible)
 	inside := style.DrawPanel(cv, area, &spec, pal)
@@ -106,8 +104,8 @@ func Draw(
 // Returns:
 //   - style.Panel: the panel's title, count, menus and footer.
 func panelOf(state *State, menus []style.Segment, first, visible int) style.Panel {
-	length, _ := state.tracks.Length()
-	count := paging.CountText(state.tracks)
+	length, _ := state.list.Length()
+	count := state.list.Count()
 
 	return style.Panel{
 		Title:      Title,
@@ -149,7 +147,9 @@ func columnsOf(area *layout.Rect) []table.Column {
 
 // rowsOf returns the visible rows of the Tracks view. A source that could not be connected
 // shows the failure, and one that lists no tracks shows the note that says so. Otherwise the
-// rows are the listing's.
+// rows are the listing's: a loaded track shows its row, and while nothing has loaded one row says
+// the source is loading. After a failure, the first row that did not load says so. A listing
+// that holds no tracks shows one row that says so.
 //
 // Parameters:
 //   - state: the Tracks view.
@@ -166,66 +166,26 @@ func rowsOf(
 	state *State, first, visible int, playing *playback.Item, favorite Favorite, pal *style.Palette,
 ) []table.Row {
 	switch {
-	case state.gen == 0:
+	case state.list.Gen() == 0:
 		return nil
 	case state.down != nil:
 		return []table.Row{table.FailedRow(pal)}
-	case state.lister == nil:
+	case !state.list.Lists():
 		return []table.Row{unlistedRow(state.source, pal)}
 	default:
-		return listedRows(state, first, visible, playing, favorite, pal)
-	}
-}
-
-// listedRows returns the visible rows of a source's track listing.
-//
-// A loaded track shows its row. A track still loading shows a dim ellipsis. While nothing has
-// loaded, one row says the source is loading. After a failure, the first row that did not load
-// says so, and the rows after it stay blank. Rows past the end of the listing stay blank.
-//
-// Parameters:
-//   - state: the Tracks view, which holds the tracks and the name of their source.
-//   - first: the first visible row.
-//   - visible: how many rows fit.
-//   - playing: the current item, or the zero item.
-//   - favorite: which tracks are favorites.
-//   - pal: the styles of the rows that hold no track.
-//
-// Returns:
-//   - []table.Row: the rows, from the first visible one down.
-func listedRows(
-	state *State, first, visible int, playing *playback.Item, favorite Favorite, pal *style.Palette,
-) []table.Row {
-	win := state.tracks
-	length, more := win.Length()
-	rows := make([]table.Row, 0, max(visible, 0))
-
-	for i := first; i < first+visible; i++ {
-		track, ok := win.Row(i)
-
-		switch {
-		case ok:
-			row := trackRow(&track, playing)
-
-			row.Favorite = favorite(&track)
-
-			rows = append(rows, row)
-		case length == 0 && !more:
-			return append(rows, table.EmptyRow(noTracksCopy, pal))
-		case i >= length && !more:
-			return rows
-		case win.Err() != nil:
-			return append(rows, table.FailedRow(pal))
-		case length == 0:
-			return append(rows, loadingRow(state.source, pal))
-		default:
-			rows = append(rows, table.Row{
-				Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false,
-			})
+		ends := list.Ends{
+			Loading: loadingRow(state.source, pal), Empty: table.EmptyRow(noTracksCopy, pal),
+			Failed: table.FailedRow(pal),
 		}
-	}
 
-	return rows
+		return state.list.Rows(first, visible, func(track *media.Track) table.Row {
+			row := trackRow(track, playing)
+
+			row.Favorite = favorite(track)
+
+			return row
+		}, &ends)
+	}
 }
 
 // trackRow returns the table row of a loaded track.
