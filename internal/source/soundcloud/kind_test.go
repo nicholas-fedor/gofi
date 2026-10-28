@@ -165,16 +165,6 @@ func TestKindConnect(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrSignIn)
 }
 
-// TestDisplayName covers a source named soundcloud in any case showing as SoundCloud, and any
-// other name as it is.
-func TestDisplayName(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, Name, DisplayName("soundcloud"))
-	assert.Equal(t, Name, DisplayName("SOUNDCLOUD"))
-	assert.Equal(t, "den", DisplayName("den"))
-}
-
 // keysOf returns the field names of credentials.
 //
 // Parameters:

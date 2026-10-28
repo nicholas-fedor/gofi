@@ -10,7 +10,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	soundclouddialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/soundcloud"
 )
@@ -63,7 +62,7 @@ func (m *Model) landSoundCloudRename(msg *soundclouddialog.RenamedMsg) tea.Cmd {
 		return nil
 	}
 
-	src.Name = soundcloud.DisplayName(msg.Account.Name)
+	src.Name = msg.Account.DisplayName()
 
 	return m.replaceSource(&src)
 }

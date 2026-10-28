@@ -61,3 +61,22 @@ func TestKey(t *testing.T) {
 	assert.Equal(t, "subsonic:3", (&Account{Kind: "subsonic", Server: "navidrome", ID: 3}).Key())
 	assert.Equal(t, "subsonic:4", (&Account{Kind: "subsonic", ID: 4}).Key())
 }
+
+// TestDisplayName covers a source named after its kind in any case showing as the kind's label,
+// and any other name showing as it is.
+func TestDisplayName(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		kind, name, want string
+	}{
+		{kind: KindSoundCloud, name: "soundcloud", want: "SoundCloud"},
+		{kind: KindYouTube, name: "YOUTUBE", want: "YouTube"},
+		{kind: KindPlex, name: "plex", want: "Plex"},
+		{kind: KindSoundCloud, name: "den", want: "den"},
+		{kind: KindSubsonic, name: "navidrome", want: "navidrome"},
+	} {
+		acct := Account{Kind: tt.kind, Name: tt.name}
+		assert.Equal(t, tt.want, acct.DisplayName(), tt.name)
+	}
+}

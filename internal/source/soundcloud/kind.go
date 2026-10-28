@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -146,7 +145,7 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
-		Key: acct.Key(), Name: DisplayName(acct.Name), Kind: acct.Kind, Host: host,
+		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: host,
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 
@@ -252,20 +251,4 @@ func (f *linkFlow) Next(ctx context.Context) (signin.Step, error) {
 			User: user, Software: "", Summary: Name + " · " + user, Albums: signin.UnknownCount,
 		}}, nil
 	}
-}
-
-// DisplayName returns what the sidebar calls a SoundCloud source: its name, or SoundCloud for a
-// source named soundcloud in any case.
-//
-// Parameters:
-//   - name: the source's name.
-//
-// Returns:
-//   - string: the display name.
-func DisplayName(name string) string {
-	if strings.EqualFold(name, accounts.KindSoundCloud) {
-		return Name
-	}
-
-	return name
 }

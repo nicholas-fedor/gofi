@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -186,7 +185,7 @@ func (k Kind) Connect(
 		Open: nil, Seek: nil, Warm: nil, Report: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
-		Key: acct.Key(), Name: DisplayName(acct.Name), Kind: acct.Kind, Host: host,
+		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: host,
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
 
@@ -305,24 +304,6 @@ func CookiesInputs(cookies *browsers.Cookies) *signin.Inputs {
 	}
 
 	return &signin.Inputs{Text: text, Secrets: map[string]secrets.Secret{}}
-}
-
-// DisplayName returns what gofi calls a YouTube source: YouTube for a source named after its
-// kind in any case, as gofi source add youtube names it, so the sidebar, the source menu, the
-// search groups and the Sources view agree with the player's source line. A name the user chose
-// stays as it is.
-//
-// Parameters:
-//   - name: the source's name.
-//
-// Returns:
-//   - string: the display name.
-func DisplayName(name string) string {
-	if strings.EqualFold(name, accounts.KindYouTube) {
-		return Name
-	}
-
-	return name
 }
 
 // cookiesOf returns the browser and profile a sign-in or an edit reads cookies from: the ones in

@@ -50,6 +50,20 @@ func CheckName(name string) error {
 	return nil
 }
 
+// DisplayName returns what the sidebar calls the account's source: the label of its kind, such as
+// YouTube, for a source named after its kind in any case, as gofi source add youtube names it,
+// and otherwise the name the user chose.
+//
+// Returns:
+//   - string: the display name.
+func (a *Account) DisplayName() string {
+	if strings.EqualFold(a.Name, a.Kind) {
+		return serverLabel(a.Kind)
+	}
+
+	return a.Name
+}
+
 // Key names the account's source in queue items and the interface, such as "subsonic:3": its
 // kind, a colon and its ID. Account IDs are never reused, so a key never names another account.
 //
