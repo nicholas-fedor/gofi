@@ -33,14 +33,14 @@ func TestHandshake(t *testing.T) {
 	}{
 		{
 			name:  "hello",
-			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":13}}`},
-			want:  []string{`{"jsonrpc":"2.0","result":{"proto":13,"hostsTerminals":false},"id":1}`},
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":14}}`},
+			want:  []string{`{"jsonrpc":"2.0","result":{"proto":14,"hostsTerminals":false},"id":1}`},
 		},
 		{
 			name: "no hello",
 			lines: []string{
 				`{"jsonrpc":"2.0","id":1,"method":"next"}`,
-				`{"jsonrpc":"2.0","id":2,"method":"hello","params":{"proto":13}}`,
+				`{"jsonrpc":"2.0","id":2,"method":"hello","params":{"proto":14}}`,
 			},
 			want: []string{`{"error":{"message":"expected hello","code":2},"jsonrpc":"2.0","id":1}`},
 		},
@@ -48,82 +48,89 @@ func TestHandshake(t *testing.T) {
 			name:  "version 1",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":1}}`},
 			want: []string{
-				`{"error":{"message":"protocol 1 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 1 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 2",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":2}}`},
 			want: []string{
-				`{"error":{"message":"protocol 2 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 2 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 3",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":3}}`},
 			want: []string{
-				`{"error":{"message":"protocol 3 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 3 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 4",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":4}}`},
 			want: []string{
-				`{"error":{"message":"protocol 4 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 4 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 5",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":5}}`},
 			want: []string{
-				`{"error":{"message":"protocol 5 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 5 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 6",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":6}}`},
 			want: []string{
-				`{"error":{"message":"protocol 6 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 6 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 7",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":7}}`},
 			want: []string{
-				`{"error":{"message":"protocol 7 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 7 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 8",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":8}}`},
 			want: []string{
-				`{"error":{"message":"protocol 8 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 8 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 11",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":11}}`},
 			want: []string{
-				`{"error":{"message":"protocol 11 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 11 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "version 12",
 			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":12}}`},
 			want: []string{
-				`{"error":{"message":"protocol 12 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 12 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
+			},
+		},
+		{
+			name:  "version 13",
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":13}}`},
+			want: []string{
+				`{"error":{"message":"protocol 13 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "other version",
-			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":14}}`},
+			lines: []string{`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":15}}`},
 			want: []string{
-				`{"error":{"message":"protocol 14 not supported, this gofi speaks 13","code":2},"jsonrpc":"2.0","id":1}`,
+				`{"error":{"message":"protocol 15 not supported, this gofi speaks 14","code":2},"jsonrpc":"2.0","id":1}`,
 			},
 		},
 		{
 			name:  "not json",
-			lines: []string{`hello`, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":13}}`},
+			lines: []string{`hello`, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":14}}`},
 			want:  []string{`{"error":{"message":"invalid message","code":-32700},"jsonrpc":"2.0","id":0}`},
 		},
 	}

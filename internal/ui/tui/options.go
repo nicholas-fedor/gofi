@@ -115,7 +115,7 @@ type ScrobbleLinker interface {
 	UnlinkScrobble(ctx context.Context, service string) error
 }
 
-// LibraryScanner scans the music folders of the running gofi, as gofi library scan does over
+// LibraryScanner scans the music folders of the running gofi, as gofi local scan does over
 // the socket, and tells the TUI how far the scan has come. Its calls run outside the update
 // loop.
 type LibraryScanner interface {

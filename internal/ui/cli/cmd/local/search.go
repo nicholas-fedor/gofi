@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package library
+package local
 
 import (
 	"context"
@@ -30,7 +30,7 @@ const searchLimit = 50
 func searchLibrary(ctx context.Context, out io.Writer, sess *session.Session, query string) error {
 	err := printMatches(ctx, out, sess, query)
 	if err != nil {
-		return fmt.Errorf("library search: %w", err)
+		return fmt.Errorf("local search: %w", err)
 	}
 
 	return nil
@@ -49,7 +49,7 @@ func searchLibrary(ctx context.Context, out io.Writer, sess *session.Session, qu
 func printMatches(ctx context.Context, out io.Writer, sess *session.Session, query string) error {
 	tracks, err := local.Search(ctx, sess.Store, query, searchLimit)
 	if err != nil {
-		return fmt.Errorf("search library: %w", err)
+		return fmt.Errorf("search the local files: %w", err)
 	}
 
 	for i := range tracks {

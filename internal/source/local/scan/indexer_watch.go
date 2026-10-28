@@ -61,7 +61,7 @@ func (ix *Indexer) ScanDirs(ctx context.Context, root string, paths []string) ([
 	return res.Missing, nil
 }
 
-// logFailures logs each file a rescan could not read, as gofi library scan prints them, and how
+// logFailures logs each file a rescan could not read, as gofi local scan prints them, and how
 // many more failed past the errors the result keeps.
 //
 // Parameters:

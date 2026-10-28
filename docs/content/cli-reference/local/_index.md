@@ -1,6 +1,6 @@
 ---
-title: "gofi library"
-linkTitle: "library"
+title: "gofi local"
+linkTitle: "local"
 description: "Scan and search local music"
 type: docs
 ---
@@ -10,15 +10,15 @@ Scan and search local music
 ## Usage
 
 ```text
-gofi library [command]
+gofi local [command]
 ```
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
-| [gofi library scan](/cli-reference/library/scan/) | Index the folders in local.paths, or the OS music folder |
-| [gofi library search](/cli-reference/library/search/) | Search the library by title, artist, album and genre |
+| [gofi local scan](/cli-reference/local/scan/) | Index the folders in local.paths, or the OS music folder |
+| [gofi local search](/cli-reference/local/search/) | Search the local files by title, artist, album and genre |
 
 ## Global flags
 

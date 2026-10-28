@@ -113,11 +113,11 @@ Commands that change settings, stations, playlists, favorites, the history or th
 - [`gofi favorite add`](/cli-reference/favorite/add/) and [`remove`](/cli-reference/favorite/remove/), for which `--current` takes the running gofi's current track
 - [`gofi history clear`](/cli-reference/history/clear/)
 - [`gofi source search`](/cli-reference/source/search/)
-- [`gofi library scan`](/cli-reference/library/scan/), which shows the running gofi's scan progress
+- [`gofi local scan`](/cli-reference/local/scan/), which shows the running gofi's scan progress
 
 These commands only read the database, so they work alongside a running gofi, or without one:
 
-- [`gofi library search`](/cli-reference/library/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi podcast list`](/cli-reference/podcast/list/), [`episodes`](/cli-reference/podcast/episodes/) and [`export`](/cli-reference/podcast/export/), [`gofi playlist list`](/cli-reference/playlist/list/) and [`show`](/cli-reference/playlist/show/), [`gofi favorite list`](/cli-reference/favorite/list/), [`gofi history`](/cli-reference/history/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
+- [`gofi local search`](/cli-reference/local/search/), [`gofi radio list`](/cli-reference/radio/list/), [`gofi podcast list`](/cli-reference/podcast/list/), [`episodes`](/cli-reference/podcast/episodes/) and [`export`](/cli-reference/podcast/export/), [`gofi playlist list`](/cli-reference/playlist/list/) and [`show`](/cli-reference/playlist/show/), [`gofi favorite list`](/cli-reference/favorite/list/), [`gofi history`](/cli-reference/history/), [`gofi source list`](/cli-reference/source/list/), [`gofi scrobble status`](/cli-reference/scrobble/status/) and [`gofi auth status`](/cli-reference/auth/status/)
 - [`gofi source test`](/cli-reference/source/test/), which also reads the source's credentials, asking for the secrets file's passphrase when they live there, and keeps nothing it reads
 
 After an upgrade, these commands refuse to read the database until gofi upgrades it. Start gofi, or restart it if it still runs, and they read it again.

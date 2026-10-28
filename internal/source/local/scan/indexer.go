@@ -93,7 +93,7 @@ func NewIndexer(opts *IndexerOptions) *Indexer {
 	}
 }
 
-// MusicRoots returns the folders a scan of the music folders covers, as gofi library scan
+// MusicRoots returns the folders a scan of the music folders covers, as gofi local scan
 // scans them: the ones the settings hold, or the OS music folder when they hold none.
 //
 // Parameters:
@@ -199,7 +199,7 @@ func (ix *Indexer) Scan(ctx context.Context) (Result, error) {
 	return ix.scanOnce(ctx, roots, nil)
 }
 
-// ScanLibrary indexes the folders [MusicRoots] returns, as gofi library scan does, unless a
+// ScanLibrary indexes the folders [MusicRoots] returns, as gofi local scan does, unless a
 // scan runs already. It counts the audio files first, so progress and the indexer's own
 // Progress can tell how far the scan has come, and the indexer's Scanned hears of the scan once
 // it went through.

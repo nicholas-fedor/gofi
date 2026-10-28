@@ -56,7 +56,7 @@ The TUI does not start, and gofi prints `open audio device:` with the reason and
 
 ### A format or station does not play
 
-The **ffmpeg not installed** toast, `× needs ffmpeg` in the Radio view, or `gofi doctor` warning about ffmpeg mean the track needs [ffmpeg](/playback/output/#formats-that-need-ffmpeg). Install it, make sure `ffmpeg` is on your `PATH`, and restart gofi, which looks for it when it starts. Run `gofi library scan` afterwards, since the scan skips the files that need ffmpeg while it is missing.
+The **ffmpeg not installed** toast, `× needs ffmpeg` in the Radio view, or `gofi doctor` warning about ffmpeg mean the track needs [ffmpeg](/playback/output/#formats-that-need-ffmpeg). Install it, make sure `ffmpeg` is on your `PATH`, and restart gofi, which looks for it when it starts. Run `gofi local scan` afterwards, since the scan skips the files that need ffmpeg while it is missing.
 
 An [HLS station](/sources/radio/#hls-stations) that encrypts its segments or sends fragmented MP4 does not play, and one that sends AAC or MPEG-TS needs ffmpeg. A stream URL that is a plain M3U or PLS playlist link does not play either. Download the playlist and add it with `gofi radio import`, or Import M3U/PLS in the Radio view.
 
@@ -98,13 +98,13 @@ The servers you added before the switch need signing in again. See [Security and
 ### A music folder shows no tracks
 
 - Check the folders gofi scans: `gofi config get local.paths`.
-- Run `gofi library scan`, which prints how many tracks it found and the folders it could not find.
+- Run `gofi local scan`, which prints how many tracks it found and the folders it could not find.
 - Files in formats that need ffmpeg are skipped while ffmpeg is missing, and hidden files and folders are always skipped.
 - A network share that is not mounted keeps its tracks, and the Local card reads `folder missing · tracks kept`. See [Shares that are not mounted](/sources/local/#shares-that-are-not-mounted).
 
 ### Changes to the music folders do not show
 
-On a network share or a FUSE mount, gofi checks for changes every `local.poll_minutes`, 15 minutes by default, rather than seeing them at once. The same goes for every folder once the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. Raise the limit, lower `local.poll_minutes`, or run `gofi library scan`.
+On a network share or a FUSE mount, gofi checks for changes every `local.poll_minutes`, 15 minutes by default, rather than seeing them at once. The same goes for every folder once the system's watch limit runs out, which on Linux is `fs.inotify.max_user_watches`. Raise the limit, lower `local.poll_minutes`, or run `gofi local scan`.
 
 ### No cover art
 

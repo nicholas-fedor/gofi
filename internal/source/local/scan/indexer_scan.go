@@ -102,7 +102,7 @@ func (ix *Indexer) fullScan(ctx context.Context, roots []string, progress *meter
 
 // scanWhole indexes roots whole once its turn comes, as the startup rescan and a change of the
 // music folders do, unless a whole scan of the same folders ended while it waited, such as the
-// one the first run or gofi library scan started, which leaves nothing for it to find.
+// one the first run or gofi local scan started, which leaves nothing for it to find.
 //
 // Parameters:
 //   - ctx: stops the wait and the scan.

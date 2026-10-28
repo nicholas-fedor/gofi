@@ -155,7 +155,7 @@ func TestIndexerKeepAndScan(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestIndexerScanLibrary covers the scan gofi library scan asks for: its progress counted
+// TestIndexerScanLibrary covers the scan gofi local scan asks for: its progress counted
 // against the files the count found, which Progress hears from 0 to 100 percent before Scanned
 // hears the scan changed the index, a second scan that finds nothing new, a scan refused while
 // one runs, which nothing hears, the first run's scan refused alike, and no music folders to
@@ -211,7 +211,7 @@ func TestIndexerScanLibrary(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoFolders, "the test's OS music folder is not there")
 }
 
-// TestIndexerQuiet covers an indexer with no hooks and no logger, as gofi library scan builds
+// TestIndexerQuiet covers an indexer with no hooks and no logger, as gofi local scan builds
 // it without a running gofi, which scans all the same.
 func TestIndexerQuiet(t *testing.T) {
 	t.Parallel()

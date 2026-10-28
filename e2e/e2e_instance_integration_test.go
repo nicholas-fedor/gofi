@@ -24,8 +24,8 @@ import (
 // itself, unlocked with the passphrase on standard input, as credentials never cross the socket.
 // gofi source remove, which changes credentials, is refused with a plain error that points to
 // the Sources view. gofi radio add adds a station the open Radio view lists at once, which gofi
-// radio list reads too, and gofi library scan scans through the running gofi once its own startup
-// rescan has ended, and gofi library search reads the index.
+// radio list reads too, and gofi local scan scans through the running gofi once its own startup
+// rescan has ended, and gofi local search reads the index.
 func TestCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
@@ -82,11 +82,11 @@ func TestCommandsWhileRunning(t *testing.T) {
 
 	waitLog(t, sb, "rescanned the music folders", watchTimeout)
 
-	out, err = sb.Run(t.Context(), "", "library", "scan")
+	out, err = sb.Run(t.Context(), "", "local", "scan")
 	require.NoError(t, err)
 	assert.Contains(t, out, ": 0 added, 0 updated, 0 removed, 0 failed", "the library is indexed already")
 
-	out, err = sb.Run(t.Context(), "", "library", "search", "angel")
+	out, err = sb.Run(t.Context(), "", "local", "search", "angel")
 	require.NoError(t, err)
 	assert.Contains(t, out, "Massive Attack - Angel (Mezzanine)")
 }

@@ -95,7 +95,7 @@ func dial(t *testing.T, path string) *ipc.Client {
 	return client
 }
 
-// TestRPCScan covers library.scan crossing the socket: the progress arrives as notes ahead of the
+// TestRPCScan covers local.scan crossing the socket: the progress arrives as notes ahead of the
 // result, at most once every 250 ms, so a second report right after the first is dropped, the
 // result comes back with each failure's message, no music folders to scan is the caller's
 // mistake, and any other failure is the running gofi's.
@@ -149,7 +149,7 @@ func TestRPCScan(t *testing.T) {
 }
 
 // TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans:
-// the next progress note fails, which cancels the scan, as canceling gofi library scan does
+// the next progress note fails, which cancels the scan, as canceling gofi local scan does
 // without the running gofi.
 func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 	t.Parallel()
@@ -182,7 +182,7 @@ func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, replies.Scan())
 
-	_, err = conn.Write([]byte(`{"jsonrpc":"2.0","id":2,"method":"library.scan"}` + "\n"))
+	_, err = conn.Write([]byte(`{"jsonrpc":"2.0","id":2,"method":"local.scan"}` + "\n"))
 	require.NoError(t, err)
 	require.NoError(t, conn.Close())
 	close(left)

@@ -33,25 +33,25 @@ gofi config get local.paths
 ## Scanning
 
 ```console
-$ gofi library scan
+$ gofi local scan
 0 tracks in 1ms: 0 added, 0 updated, 0 removed, 0 failed
 ```
 
-`gofi library scan` indexes the folders in `local.paths`, or your system's music folder when the list is empty. It works whether gofi runs or not: while gofi runs, the running gofi scans, and its Local card shows the progress. A scan reads only the files whose size or modification time changed, and removes the tracks whose files are gone. It prints its progress while it works, then a summary with any folder it could not find and the first errors, and exits with status 0 even when some files failed.
+`gofi local scan` indexes the folders in `local.paths`, or your system's music folder when the list is empty. It works whether gofi runs or not: while gofi runs, the running gofi scans, and its Local card shows the progress. A scan reads only the files whose size or modification time changed, and removes the tracks whose files are gone. It prints its progress while it works, then a summary with any folder it could not find and the first errors, and exits with status 0 even when some files failed.
 
 gofi skips hidden files and folders, those whose names start with a dot.
 
 To search the index from the shell:
 
 ```bash
-gofi library search massive angel
+gofi local search massive angel
 ```
 
 It prints up to 50 tracks as `Artist - Title (Album)  6:19`, best matches first. Each word matches the start of a word in the title, artist, album, album artist or genre, ignoring case and accents, so `bjork` finds Björk. [Search](/tui/search/) in the TUI searches every source.
 
 ## Keeping the library current
 
-While gofi runs, it rescans the folders in `local.paths` once it starts, then keeps them current. With the list empty, the running gofi watches no folder, not even the system's music folder that `gofi library scan` indexes then.
+While gofi runs, it rescans the folders in `local.paths` once it starts, then keeps them current. With the list empty, the running gofi watches no folder, not even the system's music folder that `gofi local scan` indexes then.
 
 | Folder                                                       | gofi                                                                  | The Local card reads           |
 |--------------------------------------------------------------|-----------------------------------------------------------------------|--------------------------------|
@@ -73,4 +73,4 @@ A music folder that is missing, or that is empty while gofi holds its tracks, as
 gofi config set local.watch false
 ```
 
-gofi then rescans the folders only when it starts, when `local.paths` changes, and when you run `gofi library scan`. Both settings apply at once, also in a running gofi.
+gofi then rescans the folders only when it starts, when `local.paths` changes, and when you run `gofi local scan`. Both settings apply at once, also in a running gofi.

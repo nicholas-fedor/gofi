@@ -54,7 +54,7 @@ With the mouse, a click on a section opens it, a click on a pill chooses it, a c
 
 ## Library
 
-`e` or **Edit** on the Local card in the [Sources view](/sources/#the-sources-view) opens this section. The **Music folders** row has two buttons. **Add folder…** opens the Add folder dialog, and **Rescan now** scans the folders, as [`gofi library scan`](/cli-reference/library/scan/) does, with the Local card showing how far it has come.
+`e` or **Edit** on the Local card in the [Sources view](/sources/#the-sources-view) opens this section. The **Music folders** row has two buttons. **Add folder…** opens the Add folder dialog, and **Rescan now** scans the folders, as [`gofi local scan`](/cli-reference/local/scan/) does, with the Local card showing how far it has come.
 
 Below it, each music folder has a row, which shows how gofi keeps it current while Watch for changes is on: `watching for changes`, `checking every 15 min` or `folder missing`, as on the [Local card](/sources/local/#keeping-the-library-current). The row under the cursor shows **Remove**. A list with no folders reads `No music folders yet`.
 

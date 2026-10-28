@@ -38,7 +38,7 @@ type MusicLibrary interface {
 }
 
 // libraryScannedMsg delivers the outcome of a scan of the music folders: the one the first run
-// starts after keeping them, the one gofi library scan asks for, or a rescan the running gofi
+// starts after keeping them, the one gofi local scan asks for, or a rescan the running gofi
 // starts itself.
 type libraryScannedMsg struct {
 	// err is the failure, or nil.
@@ -66,7 +66,7 @@ func (m *Model) countWelcome() tea.Cmd {
 	return m.view.welcome.Count()
 }
 
-// landScan takes in a scan of the music folders: the first run's, the one gofi library scan
+// landScan takes in a scan of the music folders: the first run's, the one gofi local scan
 // asked for, or a rescan gofi started itself. A failed scan is logged. A scan that changed the
 // index counts the local files again for the sidebar and their card, and lists them again
 // while they are the active source, with the cursor kept on its album where it can be.

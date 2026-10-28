@@ -26,7 +26,7 @@ const maxResizeInput = 1 << 16
 // empty object, a request with a huge ID, broken JSON and an empty line.
 func FuzzDecode(f *testing.F) {
 	for _, seed := range []string{
-		`{"jsonrpc":"2.0","method":"hello","params":{"proto":13},"id":1}`,
+		`{"jsonrpc":"2.0","method":"hello","params":{"proto":14},"id":1}`,
 		`{"jsonrpc":"2.0","method":"hello","params":{"proto":99},"id":2}`,
 		`{"jsonrpc":"2.0","method":"status","id":3}`,
 		`{}`,

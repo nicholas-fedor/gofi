@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package library_test
+package local_test
 
 import (
 	"bytes"
@@ -69,7 +69,7 @@ func scannedLibrary(t *testing.T) string {
 	data := t.TempDir()
 	mustRun(t, data, "config", "set", "local.paths", music)
 
-	out := mustRun(t, data, "library", "scan")
+	out := mustRun(t, data, "local", "scan")
 	assert.Regexp(t, `^4 tracks in \S+: 4 added, 0 updated, 0 removed, 1 failed\n`, out)
 	assert.Contains(t, out, "broken.flac")
 
@@ -84,40 +84,40 @@ func TestLibraryScanAndSearch(t *testing.T) {
 	data := scannedLibrary(t)
 
 	assert.Equal(t, "Massive Attack - Angel (Mezzanine)  0:00\n",
-		mustRun(t, data, "library", "search", "angel"))
+		mustRun(t, data, "local", "search", "angel"))
 	assert.Equal(t, "Massive Attack - Teardrop (Mezzanine)  0:00\n",
-		mustRun(t, data, "library", "search", "massive", "tear"))
-	assert.Empty(t, mustRun(t, data, "library", "search", "nothing"))
+		mustRun(t, data, "local", "search", "massive", "tear"))
+	assert.Empty(t, mustRun(t, data, "local", "search", "nothing"))
 }
 
-// TestLibrarySearchReads covers library search reading without the instance lock: a fresh data
+// TestLocalSearchReads covers local search reading without the instance lock: a fresh data
 // directory finds nothing and keeps no database, and while gofi runs, which holds the lock, the
 // search finds what the index holds.
-func TestLibrarySearchReads(t *testing.T) {
+func TestLocalSearchReads(t *testing.T) {
 	t.Parallel()
 
 	fresh := t.TempDir()
 
-	assert.Empty(t, mustRun(t, fresh, "library", "search", "angel"))
+	assert.Empty(t, mustRun(t, fresh, "local", "search", "angel"))
 	assert.NoFileExists(t, filepath.Join(fresh, "gofi.db"), "the search creates no database")
 
 	data := scannedLibrary(t)
 	ipctest.Serve(t, data)
 
-	assert.Equal(t, "Massive Attack - Angel (Mezzanine)  0:00\n", mustRun(t, data, "library", "search", "angel"),
+	assert.Equal(t, "Massive Attack - Angel (Mezzanine)  0:00\n", mustRun(t, data, "local", "search", "angel"),
 		"the search reads alongside the running gofi")
 }
 
-// TestLibrarySearchOutdated covers library search on a database an older gofi wrote: the search
+// TestLocalSearchOutdated covers local search on a database an older gofi wrote: the search
 // refuses, saying how to upgrade the database, and migrates nothing.
-func TestLibrarySearchOutdated(t *testing.T) {
+func TestLocalSearchOutdated(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
 	path := filepath.Join(data, "gofi.db")
 	version := storetest.Outdated(t, path)
 
-	err := runTo(t, data, io.Discard, "library", "search", "angel")
+	err := runTo(t, data, io.Discard, "local", "search", "angel")
 	require.ErrorIs(t, err, session.ErrNotUpgraded)
 	assert.Empty(t, storetest.Backups(t, path, version), "a read migrates nothing")
 }
@@ -133,36 +133,36 @@ func TestLibraryErrors(t *testing.T) {
 	t.Run("scan takes no arguments", func(t *testing.T) {
 		t.Parallel()
 
-		require.Error(t, runTo(t, t.TempDir(), io.Discard, "library", "scan", "extra"))
+		require.Error(t, runTo(t, t.TempDir(), io.Discard, "local", "scan", "extra"))
 	})
 
 	t.Run("search needs a query", func(t *testing.T) {
 		t.Parallel()
 
-		require.Error(t, runTo(t, t.TempDir(), io.Discard, "library", "search"))
+		require.Error(t, runTo(t, t.TempDir(), io.Discard, "local", "search"))
 	})
 
 	t.Run("scan without folders", func(t *testing.T) {
 		t.Parallel()
 
-		err := runTo(t, t.TempDir(), io.Discard, "library", "scan")
+		err := runTo(t, t.TempDir(), io.Discard, "local", "scan")
 		require.ErrorIs(t, err, scan.ErrNoFolders)
-		assert.Contains(t, err.Error(), "library scan")
+		assert.Contains(t, err.Error(), "local scan")
 	})
 
 	t.Run("unopenable data directory", func(t *testing.T) {
 		t.Parallel()
 
-		err := runTo(t, filepath.Join(blocker, "data"), io.Discard, "library", "scan")
+		err := runTo(t, filepath.Join(blocker, "data"), io.Discard, "local", "scan")
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "library scan: ")
+		assert.Contains(t, err.Error(), "local scan: ")
 	})
 
 	t.Run("search write fails", func(t *testing.T) {
 		t.Parallel()
 
-		err := runTo(t, scannedLibrary(t), failWriter{}, "library", "search", "angel")
+		err := runTo(t, scannedLibrary(t), failWriter{}, "local", "search", "angel")
 		require.ErrorIs(t, err, errWrite)
-		assert.Contains(t, err.Error(), "library search")
+		assert.Contains(t, err.Error(), "local search")
 	})
 }

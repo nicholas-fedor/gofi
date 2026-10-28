@@ -101,7 +101,7 @@ func TestRootHelp(t *testing.T) {
 
 	require.NoError(t, root.ExecuteContext(t.Context()))
 	assert.Contains(t, out.String(), "gofi is a terminal music player")
-	assert.Contains(t, out.String(), "library")
+	assert.Contains(t, out.String(), "local")
 	assert.NotContains(t, out.String(), "\n  debug ", "the debug command is hidden")
 }
 

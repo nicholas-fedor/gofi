@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package library
+package local
 
 import (
 	"context"
@@ -66,7 +66,7 @@ func scanLibrary(ctx context.Context, out, errOut io.Writer, dataDir string) err
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("library scan: %w", err)
+		return fmt.Errorf("local scan: %w", err)
 	}
 
 	return nil

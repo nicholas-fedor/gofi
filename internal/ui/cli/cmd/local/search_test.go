@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package library
+package local
 
 import (
 	"bytes"
@@ -56,7 +56,7 @@ func TestSearchClosedStore(t *testing.T) {
 
 	err = searchLibrary(t.Context(), &bytes.Buffer{}, sess, "angel")
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "search library")
+	assert.Contains(t, err.Error(), "search the local files")
 
 	_ = sess.Close()
 }

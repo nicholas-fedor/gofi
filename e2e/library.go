@@ -120,7 +120,7 @@ func DefaultLibrary() []Album {
 }
 
 // SeedLibrary writes albums into the sandbox's music folder, makes it the library folder and
-// indexes it with gofi library scan.
+// indexes it with gofi local scan.
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -139,7 +139,7 @@ func SeedLibrary(ctx context.Context, sb *Sandbox, albums []Album) error {
 }
 
 // indexLibrary makes the sandbox's music folder the library folder and indexes it with gofi
-// library scan.
+// local scan.
 //
 // Parameters:
 //   - ctx: bounds the commands.
@@ -153,7 +153,7 @@ func indexLibrary(ctx context.Context, sb *Sandbox) error {
 		return err
 	}
 
-	_, err = sb.Run(ctx, "", "library", "scan")
+	_, err = sb.Run(ctx, "", "local", "scan")
 
 	return err
 }

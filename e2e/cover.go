@@ -48,7 +48,7 @@ const (
 )
 
 // SeedCoverLibrary writes albums into the sandbox's music folder as MP3 files whose tags carry
-// a front cover in one color, makes it the library folder and indexes it with gofi library scan.
+// a front cover in one color, makes it the library folder and indexes it with gofi local scan.
 //
 // Parameters:
 //   - ctx: bounds the commands.

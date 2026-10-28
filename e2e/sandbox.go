@@ -166,7 +166,7 @@ func (sb *Sandbox) Remove() error {
 	return nil
 }
 
-// Run runs a gofi command line, such as library scan, in the sandbox without a terminal, and
+// Run runs a gofi command line, such as local scan, in the sandbox without a terminal, and
 // answers its questions from stdin, one line each.
 //
 // Parameters:

@@ -42,9 +42,9 @@ gofi [command]
 | [gofi favorite remove](/cli-reference/favorite/remove/) | Unmark the track playing, its album or artist, or a station |
 | [gofi history](/cli-reference/history/) | List what you played recently, newest first |
 | [gofi history clear](/cli-reference/history/clear/) | Delete every play from the history |
-| [gofi library](/cli-reference/library/) | Scan and search local music |
-| [gofi library scan](/cli-reference/library/scan/) | Index the folders in local.paths, or the OS music folder |
-| [gofi library search](/cli-reference/library/search/) | Search the library by title, artist, album and genre |
+| [gofi local](/cli-reference/local/) | Scan and search local music |
+| [gofi local scan](/cli-reference/local/scan/) | Index the folders in local.paths, or the OS music folder |
+| [gofi local search](/cli-reference/local/search/) | Search the local files by title, artist, album and genre |
 | [gofi next](/cli-reference/next/) | Skip to the next track |
 | [gofi pause](/cli-reference/pause/) | Pause playback |
 | [gofi play](/cli-reference/play/) | Play files and folders, or YouTube links, replacing the queue, or resume with neither |

@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/doctor"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/favorite"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/history"
-	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/library"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/local"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/playlist"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/podcast"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/radio"
@@ -41,7 +41,7 @@ func registerCmds(rootCmd *cobra.Command, rootFlags *root.Flags, connector accou
 		doctor.NewCommand(rootFlags),
 		favorite.NewCommand(rootFlags),
 		history.NewCommand(rootFlags),
-		library.NewCommand(rootFlags),
+		local.NewCommand(rootFlags),
 		playlist.NewCommand(rootFlags),
 		podcast.NewCommand(rootFlags),
 		radio.NewCommand(rootFlags),

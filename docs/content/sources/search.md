@@ -43,10 +43,10 @@ A [find](/tui/library/#finding-in-a-list) on `f` wants one kind of match: albums
 
 ## From the shell
 
-`gofi library search` searches your music folders only:
+`gofi local search` searches your music folders only:
 
 ```bash
-gofi library search massive angel
+gofi local search massive angel
 ```
 
 There is no command that searches the servers.

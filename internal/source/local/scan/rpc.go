@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// LibraryScanner indexes the music folders, as gofi library scan asks: the [Indexer] of the
+// LibraryScanner indexes the music folders, as gofi local scan asks: the [Indexer] of the
 // running gofi or of a command that runs without it, or [Remote] through the running gofi.
 type LibraryScanner interface {
 	// ScanLibrary indexes the music folders, handing progress how many audio files it has come
@@ -59,7 +59,7 @@ const progressEvery = 250 * time.Millisecond
 
 // scanMethod indexes the music folders, sending its progress before its result.
 var scanMethod = ipc.StreamMethod[ipc.None, scanProgress, scanResult]{
-	Name: "library.scan", Note: "library.progress",
+	Name: "local.scan", Note: "local.progress",
 }
 
 // The indexer and the running gofi both scan the music folders.
@@ -70,7 +70,7 @@ var (
 
 // Serve registers the scan method of the running gofi, which indexes its music folders through
 // scanner, sending how far the scan has come at most once every 250 ms before the result. A
-// client that hangs up stops the scan at the next note, as canceling gofi library scan stops it
+// client that hangs up stops the scan at the next note, as canceling gofi local scan stops it
 // without the running gofi.
 //
 // Parameters:
@@ -107,7 +107,7 @@ func Serve(reg ipc.Registrar, scanner LibraryScanner) {
 		})
 }
 
-// ScanLibrary indexes the music folders of the running gofi, as gofi library scan does without
+// ScanLibrary indexes the music folders of the running gofi, as gofi local scan does without
 // it, handing progress how far the scan has come, a few times a second, while it waits.
 //
 // Parameters:

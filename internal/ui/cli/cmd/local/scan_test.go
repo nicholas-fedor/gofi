@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package library
+package local
 
 import (
 	"bytes"
@@ -124,7 +124,7 @@ func TestScanNoMusicDir(t *testing.T) {
 	require.ErrorIs(t, scanSession(t, &bytes.Buffer{}, openSession(t)), scan.ErrNoFolders)
 }
 
-// TestScanWithoutInstance covers library scan without a running gofi, which opens the data
+// TestScanWithoutInstance covers local scan without a running gofi, which opens the data
 // directory's session itself and scans under the instance lock.
 func TestScanWithoutInstance(t *testing.T) {
 	t.Parallel()
@@ -142,7 +142,7 @@ func TestScanWithoutInstance(t *testing.T) {
 	assert.Regexp(t, `^4 tracks in \S+: 4 added, 0 updated, 0 removed, 1 failed\n`, out.String())
 }
 
-// TestScanWithInstance covers library scan while gofi runs: the running gofi scans, the command
+// TestScanWithInstance covers local scan while gofi runs: the running gofi scans, the command
 // prints the summary of what it found as without an instance, and a refusal of the running gofi
 // reads as its own message after the command's name.
 func TestScanWithInstance(t *testing.T) {
@@ -171,7 +171,7 @@ func TestScanWithInstance(t *testing.T) {
 
 	err := scanLibrary(t.Context(), &out, io.Discard, data)
 	require.Error(t, err)
-	assert.Equal(t, "library scan: "+scan.ErrNoFolders.Error(), err.Error())
+	assert.Equal(t, "local scan: "+scan.ErrNoFolders.Error(), err.Error())
 }
 
 // TestPrintResult covers the summary, missing folder, error and overflow lines.

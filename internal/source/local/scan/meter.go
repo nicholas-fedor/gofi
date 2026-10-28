@@ -8,7 +8,7 @@ package scan
 type meter struct {
 	// report hears the percentage, and whether the scan runs.
 	report func(percent int, running bool)
-	// next receives each step too, such as the progress gofi library scan streams, or is nil.
+	// next receives each step too, such as the progress gofi local scan streams, or is nil.
 	next func(found, total int)
 	// percent is the percentage last reported.
 	percent int

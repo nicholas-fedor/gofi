@@ -30,9 +30,9 @@ type Subscription[N any] struct {
 // StreamMethod names a method that sends notifications named Note, each carrying an N, before
 // its result R, as a scan of the music folders sends its progress.
 type StreamMethod[P, N, R any] struct {
-	// Name is the method's name on the wire, such as library.scan.
+	// Name is the method's name on the wire, such as local.scan.
 	Name string
-	// Note is the name of each notification, such as library.progress.
+	// Note is the name of each notification, such as local.progress.
 	Note string
 }
 

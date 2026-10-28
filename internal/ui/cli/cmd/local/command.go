@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package library
+package local
 
 import (
 	"strings"
@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// NewCommand returns the library command.
+// NewCommand returns the local command.
 //
 // Parameters:
 //   - rootFlags: the root flags, whose data directory names the session.
@@ -22,7 +22,7 @@ import (
 //   - *cobra.Command: the command.
 func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "library",
+		Use:   "local",
 		Short: "Scan and search local music",
 		Args:  cobra.NoArgs,
 	}
@@ -32,7 +32,7 @@ func NewCommand(rootFlags *root.Flags) *cobra.Command {
 	return cmd
 }
 
-// scanCommand returns library scan, which scans through the running gofi while one runs.
+// scanCommand returns local scan, which scans through the running gofi while one runs.
 //
 // Parameters:
 //   - rootFlags: the root flags.
@@ -50,7 +50,7 @@ func scanCommand(rootFlags *root.Flags) *cobra.Command {
 	}
 }
 
-// searchCommand returns library search, which reads the database alongside a running gofi.
+// searchCommand returns local search, which reads the database alongside a running gofi.
 //
 // Parameters:
 //   - rootFlags: the root flags.
@@ -60,7 +60,7 @@ func scanCommand(rootFlags *root.Flags) *cobra.Command {
 func searchCommand(rootFlags *root.Flags) *cobra.Command {
 	return &cobra.Command{
 		Use:   "search QUERY...",
-		Short: "Search the library by title, artist, album and genre",
+		Short: "Search the local files by title, artist, album and genre",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: owner.Reading(rootFlags, func(cmd *cobra.Command, args []string, sess *session.Session) error {
 			return searchLibrary(cmd.Context(), cmd.OutOrStdout(), sess, strings.Join(args, " "))

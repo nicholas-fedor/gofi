@@ -49,7 +49,7 @@ func TestLibraryWarningsStayOffScreen(t *testing.T) {
 			return err
 		}
 
-		_, err = sb.Run(ctx, "", "library", "scan")
+		_, err = sb.Run(ctx, "", "local", "scan")
 
 		return err
 	})

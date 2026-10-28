@@ -1,16 +1,16 @@
 ---
-title: "gofi library search"
-linkTitle: "search"
-description: "Search the library by title, artist, album and genre"
+title: "gofi local scan"
+linkTitle: "scan"
+description: "Index the folders in local.paths, or the OS music folder"
 type: docs
 ---
 
-Search the library by title, artist, album and genre
+Index the folders in local.paths, or the OS music folder
 
 ## Usage
 
 ```text
-gofi library search QUERY... [flags]
+gofi local scan [flags]
 ```
 
 ## Global flags
