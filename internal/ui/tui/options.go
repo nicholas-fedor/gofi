@@ -231,6 +231,7 @@ var (
 //     servers.
 //   - error: the theme or settings failure.
 func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
+	// The TUI follows every setting, since the Settings view shows the value of each.
 	changes := opts.Settings.Changes(ctx)
 
 	themes, err := theme.LoadAll(opts.Hooks.Dirs.Themes())

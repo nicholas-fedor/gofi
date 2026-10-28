@@ -11,15 +11,10 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
-
-// SettingReader reads boolean settings.
-type SettingReader interface {
-	// Bool returns the value of the boolean setting key.
-	Bool(ctx context.Context, key string) (bool, error)
-}
 
 // Players looks up the player of a source by its key, as the source registry does.
 type Players interface {
@@ -32,7 +27,7 @@ type Deps struct {
 	// Store holds the scrobble queue, the linked services and the music servers.
 	Store *store.Store
 	// Settings holds the scrobble settings, read before each submission.
-	Settings SettingReader
+	Settings settings.Reader
 	// Secrets opens the credential store. The scrobbler opens it once, when a service first
 	// needs a credential, and reads the credentials from it before each submission.
 	Secrets func(ctx context.Context) (secrets.Store, error)
@@ -91,3 +86,21 @@ const (
 	// logPlays counts the plays a log line is about.
 	logPlays = "plays"
 )
+
+// Setting returns the setting that turns a service's submissions on and off.
+//
+// Parameters:
+//   - service: [ListenBrainz], [Lastfm] or [Servers].
+//
+// Returns:
+//   - settings.Key[bool]: the setting, which is the servers' for any other name.
+func Setting(service string) settings.Key[bool] {
+	switch service {
+	case ListenBrainz:
+		return settings.ListenBrainz
+	case Lastfm:
+		return settings.Lastfm
+	default:
+		return settings.ScrobbleServers
+	}
+}

@@ -14,16 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 )
 
-// SettingReader reads one setting. [owner.SettingsReader] is the production implementation.
-type SettingReader interface {
-	// Get returns the value of key.
-	Get(ctx context.Context, key string) (settings.Value, error)
-}
-
 // Settings runs fn with the settings of the data directory the checks follow. The production
 // implementation reads them through [owner.ReadSettings], from the running gofi when one owns the
 // directory, and else from the database without the instance lock.
-type Settings func(ctx context.Context, fn func(ctx context.Context, cfg SettingReader) error) error
+type Settings func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error
 
 // Probes are what the checks reach the system through.
 type Probes struct {
@@ -96,25 +90,25 @@ func Run(ctx context.Context, out io.Writer, read Settings, probes *Probes) erro
 func readPrefs(ctx context.Context, read Settings) (prefs, error) {
 	current := prefs{backend: secrets.BackendKeyring, rate: output.DefaultSampleRate}
 
-	err := read(ctx, func(ctx context.Context, cfg SettingReader) error {
-		rate, err := cfg.Get(ctx, settings.SampleRateKey)
+	err := read(ctx, func(ctx context.Context, cfg settings.Reader) error {
+		rate, err := settings.Get(ctx, cfg, settings.SampleRate)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", settings.SampleRateKey, err)
+			return fmt.Errorf("read %s: %w", settings.SampleRate.Name(), err)
 		}
 
-		hz, err := settings.ParseSampleRate(rate.Text)
+		hz, err := settings.ParseSampleRate(rate)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", settings.SampleRateKey, err)
+			return fmt.Errorf("read %s: %w", settings.SampleRate.Name(), err)
 		}
 
 		current.rate = hz
 
-		backend, err := cfg.Get(ctx, settings.SecretsBackendKey)
+		backend, err := settings.Get(ctx, cfg, settings.SecretsBackend)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", settings.SecretsBackendKey, err)
+			return fmt.Errorf("read %s: %w", settings.SecretsBackend.Name(), err)
 		}
 
-		current.backend = backend.Text
+		current.backend = backend
 
 		return nil
 	})

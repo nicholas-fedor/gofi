@@ -16,7 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// fixedReader is settings that hold one text for every key.
+// fixedReader is settings that hold one text for every key, under the key's definition.
 type fixedReader struct {
 	// text is the value of every key.
 	text string
@@ -24,11 +24,20 @@ type fixedReader struct {
 
 // Get returns the fixed text.
 //
+// Parameters:
+//   - _: unused.
+//   - key: the setting.
+//
 // Returns:
-//   - settings.Value: the value, with the fixed text.
-//   - error: always nil.
-func (r fixedReader) Get(context.Context, string) (settings.Value, error) {
-	return settings.Value{Text: r.text, Def: settings.Def{}, Default: false}, nil
+//   - settings.Value: the value, with the fixed text and the key's definition.
+//   - error: the lookup failure of a key no setting has.
+func (r fixedReader) Get(_ context.Context, key string) (settings.Value, error) {
+	def, err := settings.Builtin().Lookup(key)
+	if err != nil {
+		return settings.Value{}, err
+	}
+
+	return settings.Value{Text: r.text, Def: def, Default: false}, nil
 }
 
 // TestReadLocalSearch covers reading search.local: a boolean reads as itself, and a failed read

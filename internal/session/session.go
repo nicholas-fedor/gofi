@@ -77,12 +77,12 @@ func Open(ctx context.Context, dataOverride string) (*Session, error) {
 //   - string: the backend.
 //   - error: the settings failure.
 func (s *Session) Backend(ctx context.Context) (string, error) {
-	backend, err := s.Settings.Get(ctx, settings.SecretsBackendKey)
+	backend, err := settings.Get(ctx, s.Settings, settings.SecretsBackend)
 	if err != nil {
 		return "", fmt.Errorf("read secrets backend: %w", err)
 	}
 
-	return backend.Text, nil
+	return backend, nil
 }
 
 // Close closes the database and releases the lock, which a read-only session does not hold.

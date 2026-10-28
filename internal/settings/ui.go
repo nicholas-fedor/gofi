@@ -41,7 +41,7 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 		return none, fmt.Errorf("read appearance: %w", err)
 	}
 
-	mouse, err := s.Bool(ctx, MouseKey)
+	mouse, err := Get(ctx, s, Mouse)
 	if err != nil {
 		return none, fmt.Errorf("read mouse: %w", err)
 	}
@@ -65,12 +65,12 @@ func (s *Settings) Interface(ctx context.Context) (Interface, error) {
 //   - bool: whether the settings ask for the first run.
 //   - error: the read failure.
 func (s *Settings) FirstRunDue(ctx context.Context) (bool, error) {
-	on, err := s.Bool(ctx, FirstRunKey)
+	on, err := Get(ctx, s, FirstRun)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", FirstRunKey, err)
 	}
 
-	folders, err := s.Paths(ctx, LocalPathsKey)
+	folders, err := Get(ctx, s, LocalPaths)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", LocalPathsKey, err)
 	}

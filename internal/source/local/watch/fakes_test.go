@@ -6,11 +6,15 @@ package watch
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"sync"
 
 	"github.com/fsnotify/fsnotify"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // call is one rescan the fake indexer was asked for.
@@ -40,10 +44,15 @@ type fakeIndexer struct {
 	panics bool
 }
 
-// fakeSettings holds the library settings a test changes.
+// fakeSettings holds the library settings a test changes, and records the keys the watcher
+// follows.
 type fakeSettings struct {
 	// err fails every read when set.
 	err error
+	// changes signals a change of the settings.
+	changes chan struct{}
+	// followed are the keys of each subscription to the changes.
+	followed [][]string
 	// roots is local.paths.
 	roots []string
 	// poll is local.poll_minutes.
@@ -153,28 +162,62 @@ func (f *fakeIndexer) take() []call {
 	return calls
 }
 
-// Bool returns local.watch.
-func (s *fakeSettings) Bool(context.Context, string) (bool, error) {
+// Changes records the keys and returns the change signal.
+//
+// Parameters:
+//   - _: unused.
+//   - keys: the settings followed.
+//
+// Returns:
+//   - <-chan struct{}: the change signal.
+func (s *fakeSettings) Changes(_ context.Context, keys ...string) <-chan struct{} {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return s.watch, s.err
+	s.followed = append(s.followed, keys)
+
+	return s.changes
 }
 
-// Int returns local.poll_minutes.
-func (s *fakeSettings) Int(context.Context, string) (int, error) {
+// Get returns one of the library settings, as the settings store it.
+//
+// Parameters:
+//   - _: unused.
+//   - key: local.paths, local.watch or local.poll_minutes.
+//
+// Returns:
+//   - settings.Value: the value, with its definition.
+//   - error: err, or [settings.ErrUnknownKey] for another key.
+func (s *fakeSettings) Get(_ context.Context, key string) (settings.Value, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return s.poll, s.err
-}
+	if s.err != nil {
+		return settings.Value{}, s.err
+	}
 
-// Paths returns local.paths.
-func (s *fakeSettings) Paths(context.Context, string) ([]string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	def, err := settings.Builtin().Lookup(key)
+	if err != nil {
+		return settings.Value{}, err
+	}
 
-	return slices.Clone(s.roots), s.err
+	var text string
+
+	switch key {
+	case settings.LocalPathsKey:
+		// A slice of strings always encodes.
+		raw, _ := json.Marshal(s.roots)
+
+		text = string(raw)
+	case settings.LocalWatchKey:
+		text = strconv.FormatBool(s.watch)
+	case settings.LocalPollKey:
+		text = strconv.Itoa(s.poll)
+	default:
+		return settings.Value{}, settings.ErrUnknownKey
+	}
+
+	return settings.Value{Text: text, Def: def, Default: false}, nil
 }
 
 // set changes the settings.

@@ -17,9 +17,9 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/audiotest"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/doctor/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	settingsmocks "github.com/nicholas-fedor/gofi/internal/settings/mocks"
 )
 
 // errNoDatabase is the failure of settings that cannot be read.
@@ -125,14 +125,34 @@ func reading(rate, backend string) func(t *testing.T) Settings {
 	return func(t *testing.T) Settings {
 		t.Helper()
 
-		cfg := mocks.NewMockSettingReader(t)
-		cfg.EXPECT().Get(mock.Anything, settings.SampleRateKey).Return(settings.Value{Text: rate}, nil).Once()
-		cfg.EXPECT().Get(mock.Anything, settings.SecretsBackendKey).Return(settings.Value{Text: backend}, nil).Maybe()
+		cfg := settingsmocks.NewMockReader(t)
+		cfg.EXPECT().Get(mock.Anything, settings.SampleRateKey).Return(valueOf(t, settings.SampleRateKey, rate), nil).
+			Once()
+		cfg.EXPECT().Get(mock.Anything, settings.SecretsBackendKey).
+			Return(valueOf(t, settings.SecretsBackendKey, backend), nil).Maybe()
 
-		return func(ctx context.Context, fn func(ctx context.Context, cfg SettingReader) error) error {
+		return func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error {
 			return fn(ctx, cfg)
 		}
 	}
+}
+
+// valueOf returns a setting's value as the settings store it, with its definition.
+//
+// Parameters:
+//   - t: the test.
+//   - key: the setting.
+//   - text: its text.
+//
+// Returns:
+//   - settings.Value: the value.
+func valueOf(t *testing.T, key, text string) settings.Value {
+	t.Helper()
+
+	def, err := settings.Builtin().Lookup(key)
+	require.NoError(t, err)
+
+	return settings.Value{Text: text, Def: def, Default: false}
 }
 
 // failing returns settings that cannot be read at all.
@@ -145,7 +165,7 @@ func reading(rate, backend string) func(t *testing.T) Settings {
 func failing(t *testing.T) Settings {
 	t.Helper()
 
-	return func(context.Context, func(ctx context.Context, cfg SettingReader) error) error {
+	return func(context.Context, func(ctx context.Context, cfg settings.Reader) error) error {
 		return fmt.Errorf("open settings: %w", errNoDatabase)
 	}
 }

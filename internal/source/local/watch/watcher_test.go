@@ -14,6 +14,8 @@ import (
 	"github.com/fsnotify/fsnotify"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // TestRunStartup covers the start of a watch: every music folder is rescanned whole once, a
@@ -105,6 +107,26 @@ func TestRunDebounce(t *testing.T) {
 		assert.Len(t, r.index.take(), 2, "a burst of 40 seconds is rescanned at 30 seconds and once it settles")
 
 		stop()
+	})
+}
+
+// TestRunFollows covers the settings the watcher follows: local.paths, local.watch and
+// local.poll_minutes alone, so a change of any other setting never wakes it.
+func TestRunFollows(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := newRig(nil)
+		stop := r.start(t)
+
+		synctest.Wait()
+		stop()
+
+		r.cfg.mu.Lock()
+		defer r.cfg.mu.Unlock()
+
+		assert.Equal(t, [][]string{{settings.LocalPathsKey, settings.LocalWatchKey, settings.LocalPollKey}},
+			r.cfg.followed)
 	})
 }
 

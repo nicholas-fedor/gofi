@@ -46,7 +46,7 @@ func TestBuiltinReplayGain(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "off", mode.Text)
 
-	clip, err := s.Bool(ctx, "audio.replaygain_clip")
+	clip, err := Get(ctx, s, Key[bool]{name: "audio.replaygain_clip"})
 	require.NoError(t, err)
 	assert.True(t, clip)
 
@@ -72,7 +72,7 @@ func TestBuiltinReplayGain(t *testing.T) {
 	_, err = s.Set(ctx, "audio.replaygain", []string{"loud"})
 	require.ErrorIs(t, err, ErrInvalidValue)
 
-	_, err = s.Int(ctx, "audio.replaygain_preamp")
+	_, err = Get(ctx, s, Key[int]{name: "audio.replaygain_preamp"})
 	require.ErrorIs(t, err, ErrWrongKind)
 }
 

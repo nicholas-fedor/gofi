@@ -22,7 +22,7 @@ func TestBuiltinPodcasts(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, def.Restart)
 
-	hours, err := s.Int(ctx, "podcasts.refresh_hours")
+	hours, err := Get(ctx, s, Key[int]{name: "podcasts.refresh_hours"})
 	require.NoError(t, err)
 	assert.Equal(t, 6, hours)
 
@@ -34,7 +34,7 @@ func TestBuiltinPodcasts(t *testing.T) {
 	_, err = s.Set(ctx, "podcasts.refresh_hours", []string{"24"})
 	require.NoError(t, err)
 
-	hours, err = s.Int(ctx, "podcasts.refresh_hours")
+	hours, err = Get(ctx, s, Key[int]{name: "podcasts.refresh_hours"})
 	require.NoError(t, err)
 	assert.Equal(t, 24, hours)
 }

@@ -14,12 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
-// settingReader reads one setting, as [settings.Settings] does.
-type settingReader interface {
-	// Get returns the value of key.
-	Get(ctx context.Context, key string) (settings.Value, error)
-}
-
 // settingsChangedMsg reports that the settings changed, such as through gofi config set, which
 // the running gofi writes itself.
 type settingsChangedMsg struct {
@@ -33,9 +27,6 @@ type coverArtMsg struct {
 	// mode is the ui.cover_art value.
 	mode string
 }
-
-// The settings are what the TUI follows.
-var _ settingReader = (*settings.Settings)(nil)
 
 // forwardSettings hands the program a settingsChangedMsg, a localSearchMsg and a coverArtMsg
 // after each change of the settings, until ctx ends or changes closes as its own context ends.
@@ -52,7 +43,7 @@ var _ settingReader = (*settings.Settings)(nil)
 //   - send: hands a message to the program, such as [tea.Program.Send].
 //   - log: receives the failed reads.
 func forwardSettings(
-	ctx context.Context, cfg settingReader, changes <-chan struct{}, send func(tea.Msg), log *zerolog.Logger,
+	ctx context.Context, cfg settings.Reader, changes <-chan struct{}, send func(tea.Msg), log *zerolog.Logger,
 ) {
 	for {
 		select {
@@ -78,11 +69,11 @@ func forwardSettings(
 			send(localSearchMsg{on: on})
 		}
 
-		mode, err := cfg.Get(ctx, settings.CoverArtKey)
+		mode, err := settings.Get(ctx, cfg, settings.CoverArt)
 		if err != nil {
 			log.Warn().Err(err).Msg("could not read how covers draw")
 		} else {
-			send(coverArtMsg{mode: mode.Text})
+			send(coverArtMsg{mode: mode})
 		}
 	}
 }
@@ -96,18 +87,18 @@ func forwardSettings(
 // Returns:
 //   - theme.Pick: the ui.theme and ui.appearance values.
 //   - error: the read failure.
-func readPick(ctx context.Context, cfg settingReader) (theme.Pick, error) {
-	name, err := cfg.Get(ctx, settings.ThemeKey)
+func readPick(ctx context.Context, cfg settings.Reader) (theme.Pick, error) {
+	name, err := settings.Get(ctx, cfg, settings.Theme)
 	if err != nil {
-		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", settings.ThemeKey, err)
+		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", settings.Theme.Name(), err)
 	}
 
-	mode, err := cfg.Get(ctx, settings.AppearanceKey)
+	mode, err := settings.Get(ctx, cfg, settings.Appearance)
 	if err != nil {
-		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", settings.AppearanceKey, err)
+		return theme.Pick{Name: "", Mode: ""}, fmt.Errorf("read %s: %w", settings.Appearance.Name(), err)
 	}
 
-	return theme.Pick{Name: name.Text, Mode: mode.Text}, nil
+	return theme.Pick{Name: name, Mode: mode}, nil
 }
 
 // liveMsg handles what changes while the TUI runs without the TUI asking for it: the settings

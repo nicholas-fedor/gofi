@@ -20,15 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
-// SettingReader reads the refresh interval and signals when settings change.
-type SettingReader interface {
-	// Int returns an integer setting's value.
-	Int(ctx context.Context, key string) (int, error)
-	// Changes returns a channel that receives a value after any of keys changes, or after any
-	// setting changes when there are no keys. It is closed once ctx ends.
-	Changes(ctx context.Context, keys ...string) <-chan struct{}
-}
-
 // Tally counts what adding the feeds of a subscription list did.
 type Tally struct {
 	// Failed are the feeds that could not be added, each failure naming its feed.
@@ -55,9 +46,6 @@ const (
 	// fetchLimit is how many feeds are fetched at once.
 	fetchLimit = 4
 )
-
-// The settings are what the refresher reads.
-var _ SettingReader = (*settings.Settings)(nil)
 
 // Import adds the feeds of a subscription list, leaving out the ones added already. Several
 // feeds are fetched at once, and one that fails is counted without stopping the others.
@@ -104,20 +92,25 @@ func (l *Library) Import(ctx context.Context, feeds []feed.Outline) Tally {
 
 // RunRefresher refreshes each podcast's feed once the hours of the podcasts.refresh_hours
 // setting have passed since its last refresh, until ctx ends, reading the setting again after
-// each change. A podcast refreshed longer ago, such as before gofi started, refreshes at once. A
-// refresh that fails is logged and tried again after the same interval.
+// each change of it. A podcast refreshed longer ago, such as before gofi started, refreshes at
+// once. A refresh that fails is logged and tried again after the same interval.
 //
 // Parameters:
 //   - ctx: the lifetime of the refresher.
 //   - lib: fetches and records the feeds.
 //   - cfg: the settings.
 //   - log: receives what each round refreshed and the failures.
-func RunRefresher(ctx context.Context, lib *Library, cfg SettingReader, log *zerolog.Logger) {
-	changes := cfg.Changes(ctx)
+func RunRefresher(ctx context.Context, lib *Library, cfg settings.Watcher, log *zerolog.Logger) {
+	readings := settings.Watch(ctx, cfg, settings.PodcastRefresh)
 	loop := refresher{lib: lib, tried: map[int64]time.Time{}}
 
+	reading, ok := <-readings
+	if !ok {
+		return
+	}
+
 	for {
-		interval := refreshInterval(ctx, cfg, log)
+		interval := refreshInterval(ctx, reading, log)
 
 		wait, err := loop.untilDue(ctx, interval)
 		if err != nil && ctx.Err() == nil {
@@ -131,7 +124,7 @@ func RunRefresher(ctx context.Context, lib *Library, cfg SettingReader, log *zer
 			timer.Stop()
 
 			return
-		case _, ok := <-changes:
+		case reading, ok = <-readings:
 			timer.Stop()
 
 			if !ok {
@@ -320,21 +313,21 @@ func (r *refresher) untilDue(ctx context.Context, interval time.Duration) (time.
 	return wait, nil
 }
 
-// refreshInterval reads the time between refreshes of a podcast, falling back to the default
-// when the setting does not read.
+// refreshInterval returns the time between refreshes of a podcast a reading of the setting
+// gives, falling back to the default when the setting did not read.
 //
 // Parameters:
-//   - ctx: bounds the read.
-//   - cfg: the settings.
+//   - ctx: tells whether the refresher is ending, when a failed read is not worth a warning.
+//   - reading: the reading of podcasts.refresh_hours.
 //   - log: receives a failed read.
 //
 // Returns:
 //   - [time.Duration]: the interval.
-func refreshInterval(ctx context.Context, cfg SettingReader, log *zerolog.Logger) time.Duration {
-	hours, err := cfg.Int(ctx, settings.PodcastRefreshKey)
-	if err != nil || hours < 1 {
+func refreshInterval(ctx context.Context, reading settings.Reading[int], log *zerolog.Logger) time.Duration {
+	hours := reading.Value
+	if reading.Err != nil || hours < 1 {
 		if ctx.Err() == nil {
-			log.Warn().Err(err).Msg("could not read podcasts.refresh_hours, so the default applies")
+			log.Warn().Err(reading.Err).Msg("could not read podcasts.refresh_hours, so the default applies")
 		}
 
 		hours = defaultRefreshHours

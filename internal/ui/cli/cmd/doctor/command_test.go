@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
-	"github.com/nicholas-fedor/gofi/internal/doctor"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
@@ -50,7 +50,7 @@ func TestReadSettings(t *testing.T) {
 
 	var rate, backend string
 
-	err := readSettings(t.TempDir())(t.Context(), func(ctx context.Context, cfg doctor.SettingReader) error {
+	err := readSettings(t.TempDir())(t.Context(), func(ctx context.Context, cfg settings.Reader) error {
 		value, err := cfg.Get(ctx, "audio.sample_rate")
 		require.NoError(t, err)
 

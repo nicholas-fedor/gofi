@@ -103,8 +103,8 @@ func NewIndexer(opts *IndexerOptions) *Indexer {
 // Returns:
 //   - []string: the folders.
 //   - error: [ErrNoFolders], or the settings failure.
-func MusicRoots(ctx context.Context, cfg *settings.Settings) ([]string, error) {
-	folders, err := cfg.Paths(ctx, settings.LocalPathsKey)
+func MusicRoots(ctx context.Context, cfg settings.Reader) ([]string, error) {
+	folders, err := settings.Get(ctx, cfg, settings.LocalPaths)
 	if err != nil {
 		return nil, fmt.Errorf("read library folders: %w", err)
 	}
@@ -156,7 +156,7 @@ func (ix *Indexer) CountFiles(ctx context.Context, folders []string) (FileCount,
 //   - []string: the folders.
 //   - error: the settings failure.
 func (ix *Indexer) Folders(ctx context.Context) ([]string, error) {
-	folders, err := ix.cfg.Paths(ctx, settings.LocalPathsKey)
+	folders, err := settings.Get(ctx, ix.cfg, settings.LocalPaths)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
 	}
@@ -191,7 +191,7 @@ func (ix *Indexer) KeepFolders(ctx context.Context, folders []string) error {
 //   - Result: what the scan found.
 //   - error: [ErrScanning], or the settings or scan failure.
 func (ix *Indexer) Scan(ctx context.Context) (Result, error) {
-	roots, err := ix.cfg.Paths(ctx, settings.LocalPathsKey)
+	roots, err := settings.Get(ctx, ix.cfg, settings.LocalPaths)
 	if err != nil {
 		return Result{}, fmt.Errorf("read %s: %w", settings.LocalPathsKey, err)
 	}

@@ -58,7 +58,7 @@ func TestSettingsWelcomeAgain(t *testing.T) {
 	assert.Nil(t, m.view.settings)
 	require.NotNil(t, m.view.welcome)
 
-	on, err := cfg.Bool(t.Context(), settings.FirstRunKey)
+	on, err := settings.Get(t.Context(), cfg, settings.FirstRun)
 	require.NoError(t, err)
 	assert.True(t, on)
 	assert.Equal(t, []string{welcomedialog.Crumb}, crumbsOf(&m.view))

@@ -41,7 +41,7 @@ func TestOpenFolderDialog(t *testing.T) {
 	update(m, tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.Nil(t, m.view.dialog)
 
-	folders, err := cfg.Paths(t.Context(), settings.LocalPathsKey)
+	folders, err := settings.Get(t.Context(), cfg, settings.LocalPaths)
 	require.NoError(t, err)
 	assert.Contains(t, folders, folder)
 }
@@ -74,7 +74,7 @@ func TestSettingsRemoveFolder(t *testing.T) {
 	update(m, keyRune('y'))
 	assert.Nil(t, m.view.dialog)
 
-	folders, err := cfg.Paths(t.Context(), settings.LocalPathsKey)
+	folders, err := settings.Get(t.Context(), cfg, settings.LocalPaths)
 	require.NoError(t, err)
 	assert.Equal(t, []string{music}, folders)
 

@@ -93,7 +93,7 @@ func TestClientSettings(t *testing.T) {
 	assert.Equal(t, []string{"local.paths", "ui.theme"}, keys)
 	assert.True(t, heard(changes))
 
-	paths, err := cfg.Paths(ctx, "local.paths")
+	paths, err := settings.Get(ctx, cfg, settings.LocalPaths)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"/music/a", "/music/b"}, paths)
 

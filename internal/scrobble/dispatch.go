@@ -54,17 +54,7 @@ func newDispatcher(deps *Deps) *dispatcher {
 // Returns:
 //   - bool: whether the service is on.
 func (d *dispatcher) enabled(ctx context.Context, service string) bool {
-	key := settings.ScrobbleServersKey
-
-	switch service {
-	case ListenBrainz:
-		key = settings.ListenBrainzKey
-	case Lastfm:
-		key = settings.LastfmKey
-	default:
-	}
-
-	on, err := d.deps.Settings.Bool(ctx, key)
+	on, err := settings.Get(ctx, d.deps.Settings, Setting(service))
 	if err != nil {
 		d.deps.Log.Debug().Err(err).Str(logService, service).Msg("could not read whether scrobbling is on")
 

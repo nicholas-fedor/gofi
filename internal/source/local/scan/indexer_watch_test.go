@@ -120,7 +120,7 @@ func TestIndexerWatched(t *testing.T) {
 	go func() {
 		defer close(done)
 
-		watcher.Run(ctx, indexer.cfg.Changes(ctx))
+		watcher.Run(ctx)
 	}()
 
 	// changed waits until Scanned heard want changes of the index.

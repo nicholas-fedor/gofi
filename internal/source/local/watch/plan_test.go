@@ -23,31 +23,21 @@ type failingSettings struct {
 	key string
 }
 
-// Bool fails for the failing key.
-func (s failingSettings) Bool(ctx context.Context, key string) (bool, error) {
+// Get fails for the failing key.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - key: the setting.
+//
+// Returns:
+//   - settings.Value: the value of another key.
+//   - error: errFake for the failing key.
+func (s failingSettings) Get(ctx context.Context, key string) (settings.Value, error) {
 	if key == s.key {
-		return false, errFake
+		return settings.Value{}, errFake
 	}
 
-	return s.fakeSettings.Bool(ctx, key)
-}
-
-// Int fails for the failing key.
-func (s failingSettings) Int(ctx context.Context, key string) (int, error) {
-	if key == s.key {
-		return 0, errFake
-	}
-
-	return s.fakeSettings.Int(ctx, key)
-}
-
-// Paths fails for the failing key.
-func (s failingSettings) Paths(ctx context.Context, key string) ([]string, error) {
-	if key == s.key {
-		return nil, errFake
-	}
-
-	return s.fakeSettings.Paths(ctx, key)
+	return s.fakeSettings.Get(ctx, key)
 }
 
 // TestReadPlan covers reading the library settings: the folders, the watch and the minutes

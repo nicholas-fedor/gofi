@@ -24,14 +24,14 @@ func TestBuiltinRadio(t *testing.T) {
 	assert.False(t, def.Restart)
 	assert.Equal(t, KindBool, def.Kind)
 
-	on, err := s.Bool(ctx, "radio.report_clicks")
+	on, err := Get(ctx, s, Key[bool]{name: "radio.report_clicks"})
 	require.NoError(t, err)
 	assert.True(t, on)
 
 	_, err = s.Set(ctx, "radio.report_clicks", []string{"false"})
 	require.NoError(t, err)
 
-	on, err = s.Bool(ctx, "radio.report_clicks")
+	on, err = Get(ctx, s, Key[bool]{name: "radio.report_clicks"})
 	require.NoError(t, err)
 	assert.False(t, on)
 

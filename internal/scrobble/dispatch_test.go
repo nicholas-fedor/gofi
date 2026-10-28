@@ -354,24 +354,24 @@ func TestOffServiceWaits(t *testing.T) {
 // countingSettings counts the setting reads it passes on.
 type countingSettings struct {
 	// next answers the reads.
-	next SettingReader
+	next settings.Reader
 	// reads counts them.
 	reads atomic.Int64
 }
 
-// Bool counts a read and passes it on.
+// Get counts a read and passes it on.
 //
 // Parameters:
 //   - ctx: bounds the read.
 //   - key: the setting.
 //
 // Returns:
-//   - bool: the setting's value.
+//   - settings.Value: the setting's value.
 //   - error: the read failure.
-func (c *countingSettings) Bool(ctx context.Context, key string) (bool, error) {
+func (c *countingSettings) Get(ctx context.Context, key string) (settings.Value, error) {
 	c.reads.Add(1)
 
-	return c.next.Bool(ctx, key)
+	return c.next.Get(ctx, key)
 }
 
 // brokenSettings fails every read.
@@ -380,11 +380,11 @@ type brokenSettings struct{}
 // errSettings is what brokenSettings returns.
 var errSettings = errors.New("settings are broken")
 
-// Bool fails.
+// Get fails.
 //
 // Returns:
-//   - bool: false.
+//   - settings.Value: the zero value.
 //   - error: errSettings.
-func (brokenSettings) Bool(context.Context, string) (bool, error) {
-	return false, errSettings
+func (brokenSettings) Get(context.Context, string) (settings.Value, error) {
+	return settings.Value{}, errSettings
 }

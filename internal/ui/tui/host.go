@@ -178,7 +178,7 @@ func (h *Host) resumes(ctx context.Context) bool {
 		return true
 	}
 
-	on, err := h.opts.Settings.Bool(ctx, settings.ResumeKey)
+	on, err := settings.Get(ctx, h.opts.Settings, settings.Resume)
 	if err != nil {
 		h.opts.Log.Warn().Err(err).Msg("could not read whether the TUI reopens as it was left")
 

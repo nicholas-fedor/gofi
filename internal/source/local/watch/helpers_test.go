@@ -31,8 +31,6 @@ type rig struct {
 	statuses *recorder
 	// log holds the log.
 	log *syncBuffer
-	// changes signals a change of the settings.
-	changes chan struct{}
 	// network holds the folders on a network file system.
 	network map[string]bool
 	// kinds guards network, which a test changes while the watcher reads it.
@@ -46,11 +44,10 @@ func newRig(roots []string, network ...string) *rig {
 	logger := zerolog.New(log)
 	r := &rig{
 		index:    &fakeIndexer{},
-		cfg:      &fakeSettings{roots: roots, poll: 15, watch: true},
+		cfg:      &fakeSettings{changes: make(chan struct{}), roots: roots, poll: 15, watch: true},
 		fs:       newFakeNotifier(),
 		statuses: &recorder{},
 		log:      log,
-		changes:  make(chan struct{}),
 		network:  map[string]bool{},
 		kinds:    sync.Mutex{},
 	}
@@ -85,7 +82,7 @@ func (r *rig) start(t *testing.T) func() {
 	go func() {
 		defer close(done)
 
-		r.watcher.Run(ctx, r.changes)
+		r.watcher.Run(ctx)
 	}()
 
 	return func() {
@@ -97,7 +94,7 @@ func (r *rig) start(t *testing.T) func() {
 // change changes the settings and signals it, as [settings.Settings.Changes] does.
 func (r *rig) change(change func(s *fakeSettings)) {
 	r.cfg.set(change)
-	r.changes <- struct{}{}
+	r.cfg.changes <- struct{}{}
 }
 
 // musicFolder returns a music folder holding Artist/Album with one file.

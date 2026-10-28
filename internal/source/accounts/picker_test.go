@@ -37,7 +37,7 @@ func TestSearchPicker(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, LocalName, shown)
 
-	on, err := f.cfg.Bool(ctx, settings.SearchLocalKey)
+	on, err := settings.Get(ctx, f.cfg, settings.SearchLocal)
 	require.NoError(t, err)
 	assert.False(t, on)
 

@@ -208,7 +208,7 @@ func TestWelcomeKeeps(t *testing.T) {
 
 	assert.Equal(t, welcomeDismissedMsg{err: nil}, rig.model.dismissWelcome()())
 
-	on, err := cfg.Bool(t.Context(), settings.FirstRunKey)
+	on, err := settings.Get(t.Context(), cfg, settings.FirstRun)
 	require.NoError(t, err)
 	assert.False(t, on)
 

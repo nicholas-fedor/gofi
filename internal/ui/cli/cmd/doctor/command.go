@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/desktop/notify"
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -80,7 +81,7 @@ func openAudio(ctx context.Context, opts output.Options, src output.FrameSource)
 // Returns:
 //   - doctor.Settings: the reader.
 func readSettings(dataDir string) doctor.Settings {
-	return func(ctx context.Context, fn func(ctx context.Context, cfg doctor.SettingReader) error) error {
+	return func(ctx context.Context, fn func(ctx context.Context, cfg settings.Reader) error) error {
 		return owner.ReadSettings(ctx, dataDir, func(ctx context.Context, cfg owner.SettingsReader) error {
 			return fn(ctx, cfg)
 		})

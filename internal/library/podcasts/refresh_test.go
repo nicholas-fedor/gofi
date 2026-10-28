@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -21,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -37,15 +39,14 @@ type memoryFeeds struct {
 	mu sync.Mutex
 }
 
-// fakeSettings holds the refresh interval and signals its changes.
-type fakeSettings struct {
-	// changes signals a change.
-	changes chan struct{}
-	// err fails the reads when set.
-	err error
-	// hours is podcasts.refresh_hours.
-	hours int
-	// mu guards hours and err.
+// keysWatcher passes the reads and the changes of the settings on, recording the keys each
+// subscription to the changes follows.
+type keysWatcher struct {
+	settings.Watcher
+
+	// keys are the keys of each subscription, in order.
+	keys [][]string
+	// mu guards keys.
 	mu sync.Mutex
 }
 
@@ -77,26 +78,31 @@ func (m *memoryFeeds) times(host string) []time.Duration {
 	return append([]time.Duration(nil), m.at[host]...)
 }
 
-// Int returns the refresh interval.
-func (s *fakeSettings) Int(context.Context, string) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// Changes records the keys and passes the subscription on.
+//
+// Parameters:
+//   - ctx: the lifetime of the channel.
+//   - keys: the settings followed.
+//
+// Returns:
+//   - <-chan struct{}: the settings' channel.
+func (w *keysWatcher) Changes(ctx context.Context, keys ...string) <-chan struct{} {
+	w.mu.Lock()
+	w.keys = append(w.keys, keys)
+	w.mu.Unlock()
 
-	return s.hours, s.err
+	return w.Watcher.Changes(ctx, keys...)
 }
 
-// Changes returns the change signal.
-func (s *fakeSettings) Changes(context.Context, ...string) <-chan struct{} {
-	return s.changes
-}
+// followed returns the keys of each subscription.
+//
+// Returns:
+//   - [][]string: the keys, in order.
+func (w *keysWatcher) followed() [][]string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
 
-// set changes the interval and signals it.
-func (s *fakeSettings) set(hours int) {
-	s.mu.Lock()
-	s.hours = hours
-	s.mu.Unlock()
-
-	s.changes <- struct{}{}
+	return slices.Clone(w.keys)
 }
 
 // TestImport covers adding the feeds of a subscription list: new feeds are added, one added
@@ -141,8 +147,9 @@ func TestImport(t *testing.T) {
 
 // TestRunRefresher covers the refresher: a podcast last refreshed longer ago than the interval
 // refreshes at once, it refreshes again each interval after, a change of the setting takes
-// effect at once, and a podcast whose feed fails is tried again an interval later rather than
-// at once.
+// effect at once, a podcast whose feed fails is tried again an interval later rather than at
+// once, and the refresher follows the changes of its setting alone, so another setting's change
+// never wakes it.
 func TestRunRefresher(t *testing.T) {
 	t.Parallel()
 
@@ -171,7 +178,11 @@ func TestRunRefresher(t *testing.T) {
 		// Both were refreshed long ago, as before gofi started.
 		require.NoError(t, setRefreshed(t, db, time.Now().Add(-48*time.Hour)))
 
-		cfg := &fakeSettings{changes: make(chan struct{}), err: nil, hours: 2, mu: sync.Mutex{}}
+		stored := settings.New(db, settings.Builtin())
+		_, err = stored.Set(t.Context(), settings.PodcastRefreshKey, []string{"2"})
+		require.NoError(t, err)
+
+		cfg := &keysWatcher{Watcher: stored, keys: nil, mu: sync.Mutex{}}
 		log := zerolog.Nop()
 
 		ctx, cancel := context.WithCancel(t.Context())
@@ -185,7 +196,8 @@ func TestRunRefresher(t *testing.T) {
 		time.Sleep(5 * time.Hour)
 		synctest.Wait()
 
-		cfg.set(1)
+		_, err = stored.Set(t.Context(), settings.PodcastRefreshKey, []string{"1"})
+		require.NoError(t, err)
 		time.Sleep(90 * time.Minute)
 		synctest.Wait()
 
@@ -198,22 +210,23 @@ func TestRunRefresher(t *testing.T) {
 			"added, at once, every 2 hours, then every hour once the setting changes")
 		assert.Equal(t, []time.Duration{0, 0, 2 * hour, 4 * hour, 5 * hour, 6 * hour}, feeds.times("broken.example"),
 			"a failed feed waits the interval too")
+		assert.Equal(t, [][]string{{settings.PodcastRefreshKey}}, cfg.followed())
 	})
 }
 
-// TestRefreshInterval covers a refresh interval that does not read, which falls back to the
-// default.
+// TestRefreshInterval covers a refresh interval that does not read, or is under an hour, which
+// falls back to the default.
 func TestRefreshInterval(t *testing.T) {
 	t.Parallel()
 
 	log := zerolog.Nop()
-	cfg := &fakeSettings{changes: nil, err: errNoSetting, hours: 0, mu: sync.Mutex{}}
 
-	assert.Equal(t, defaultRefreshHours*time.Hour, refreshInterval(t.Context(), cfg, &log))
-
-	cfg.err = nil
-	cfg.hours = 3
-	assert.Equal(t, 3*time.Hour, refreshInterval(t.Context(), cfg, &log))
+	assert.Equal(t, defaultRefreshHours*time.Hour, refreshInterval(t.Context(),
+		settings.Reading[int]{Err: errNoSetting, Value: 0, Default: false}, &log))
+	assert.Equal(t, defaultRefreshHours*time.Hour, refreshInterval(t.Context(),
+		settings.Reading[int]{Err: nil, Value: 0, Default: false}, &log))
+	assert.Equal(t, 3*time.Hour, refreshInterval(t.Context(),
+		settings.Reading[int]{Err: nil, Value: 3, Default: false}, &log))
 }
 
 // setRefreshed sets when every podcast was last refreshed.

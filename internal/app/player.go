@@ -153,7 +153,7 @@ func runPlayer(ctx context.Context, sess *session.Session, art *covers.Cache, lo
 	})
 
 	wg.Go(func() { sock.Serve(ctx, srv) })
-	wg.Go(func() { watcher.Run(ctx, sess.Settings.Changes(ctx)) })
+	wg.Go(func() { watcher.Run(ctx) })
 	wg.Go(func() { history.Follow(ctx, ctrl, started.keep.history, log) })
 
 	return run.front(ctx, started)

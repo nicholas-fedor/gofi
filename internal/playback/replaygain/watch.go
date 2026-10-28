@@ -54,29 +54,29 @@ var keys = []string{
 func Read(ctx context.Context, cfg settings.Reader) (playback.GainSettings, error) {
 	mode, err := settings.Get(ctx, cfg, settings.ReplayGain)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGain.Name(), err)
 	}
 
 	gain := playback.GainSettings{Mode: playback.GainOff, Preamp: 0, Fallback: 0, Clip: false}
 
 	gain.Mode, err = playback.ParseGainMode(mode)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGain.Name(), err)
 	}
 
 	gain.Preamp, err = settings.Get(ctx, cfg, settings.ReplayGainPreamp)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainPreampKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainPreamp.Name(), err)
 	}
 
 	gain.Clip, err = settings.Get(ctx, cfg, settings.ReplayGainClip)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainClipKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainClip.Name(), err)
 	}
 
 	gain.Fallback, err = settings.Get(ctx, cfg, settings.ReplayGainFallback)
 	if err != nil {
-		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainFallbackKey, err)
+		return playback.GainSettings{}, fmt.Errorf("read %s: %w", settings.ReplayGainFallback.Name(), err)
 	}
 
 	return gain, nil

@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -34,7 +35,7 @@ func showStatus(ctx context.Context, out io.Writer, sess *session.Session) error
 	table := output.NewTable(out)
 
 	for _, status := range statuses {
-		on, readErr := sess.Settings.Bool(ctx, "scrobble."+status.Service)
+		on, readErr := settings.Get(ctx, sess.Settings, scrobble.Setting(status.Service))
 		if readErr != nil {
 			return fmt.Errorf("read scrobble setting: %w", readErr)
 		}

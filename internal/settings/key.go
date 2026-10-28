@@ -60,6 +60,43 @@ var (
 	// ReportClicks is whether playing a station from radio-browser.info tells it the station
 	// started.
 	ReportClicks = Key[bool]{name: ReportClicksKey}
+	// SampleRate is the output sample rate: auto, or a rate in Hz, which [ParseSampleRate] reads.
+	SampleRate = Key[string]{name: SampleRateKey}
+	// LocalPaths is the music folders, the folders scanned for music.
+	LocalPaths = Key[[]string]{name: LocalPathsKey}
+	// LocalWatch is whether the running gofi watches the music folders for changes.
+	LocalWatch = Key[bool]{name: LocalWatchKey}
+	// LocalPoll is the minutes between checks of a music folder gofi cannot watch.
+	LocalPoll = Key[int]{name: LocalPollKey}
+	// SearchLocal is whether a search of every source includes the music folders.
+	SearchLocal = Key[bool]{name: SearchLocalKey}
+	// Theme is the theme family, or a single theme.
+	Theme = Key[string]{name: ThemeKey}
+	// Appearance is the dark or light variant, or auto to follow the terminal.
+	Appearance = Key[string]{name: AppearanceKey}
+	// Mouse is whether gofi takes the mouse, or leaves it to the terminal's own selection.
+	Mouse = Key[bool]{name: MouseKey}
+	// CoverArt is how covers draw.
+	CoverArt = Key[string]{name: CoverArtKey}
+	// FirstRun is whether the first run shows while gofi has no music folders and no servers.
+	FirstRun = Key[bool]{name: FirstRunKey}
+	// QAction is what q does in the TUI: close it and keep gofi playing, or quit gofi.
+	QAction = Key[string]{name: QActionKey}
+	// Resume is whether the TUI of gofi serve opens as it was left, rather than afresh.
+	Resume = Key[bool]{name: ResumeKey}
+	// Terminal is the terminal the tray icon and the widget open gofi in: empty, a terminal's
+	// desktop entry, or a command.
+	Terminal = Key[string]{name: TerminalKey}
+	// SecretsBackend is where gofi keeps credentials: the keyring or an encrypted file.
+	SecretsBackend = Key[string]{name: SecretsBackendKey}
+	// PodcastRefresh is the hours between refreshes of the podcasts' feeds.
+	PodcastRefresh = Key[int]{name: PodcastRefreshKey}
+	// ListenBrainz is whether plays go to ListenBrainz.
+	ListenBrainz = Key[bool]{name: ListenBrainzKey}
+	// Lastfm is whether plays go to Last.fm.
+	Lastfm = Key[bool]{name: LastfmKey}
+	// ScrobbleServers is whether music servers hear of the plays of their own tracks.
+	ScrobbleServers = Key[bool]{name: ScrobbleServersKey}
 )
 
 // Name returns the setting's key.

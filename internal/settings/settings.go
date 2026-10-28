@@ -63,11 +63,6 @@ func (v *Value) Display() string {
 	return strings.Join(paths, "\n")
 }
 
-// Bool returns the value of a boolean setting.
-func (s *Settings) Bool(ctx context.Context, key string) (bool, error) {
-	return Get(ctx, s, Key[bool]{name: key})
-}
-
 // Get returns the value of key.
 func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 	def, err := s.registry.Lookup(key)
@@ -88,11 +83,6 @@ func (s *Settings) Get(ctx context.Context, key string) (Value, error) {
 	default:
 		return Value{Text: text, Def: def, Default: false}, nil
 	}
-}
-
-// Int returns the value of an integer setting.
-func (s *Settings) Int(ctx context.Context, key string) (int, error) {
-	return Get(ctx, s, Key[int]{name: key})
 }
 
 // List returns every setting's value, in registry order. Stored keys this gofi does not know
@@ -118,11 +108,6 @@ func (s *Settings) List(ctx context.Context) ([]Value, error) {
 	}
 
 	return values, nil
-}
-
-// Paths returns the value of a path list setting.
-func (s *Settings) Paths(ctx context.Context, key string) ([]string, error) {
-	return Get(ctx, s, Key[[]string]{name: key})
 }
 
 // stored returns every stored key and value.

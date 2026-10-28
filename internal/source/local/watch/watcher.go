@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/rs/zerolog"
+
+	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
 // Indexer rescans the music folders, as the scan package's Indexer does. Its calls wait for any
@@ -23,16 +25,6 @@ type Indexer interface {
 	ScanAll(ctx context.Context, roots []string) ([]string, error)
 	// ScanDirs indexes the folders and files paths names inside the music folder root.
 	ScanDirs(ctx context.Context, root string, paths []string) ([]string, error)
-}
-
-// Settings reads the library settings, as [settings.Settings] does.
-type Settings interface {
-	// Bool returns the value of a boolean setting.
-	Bool(ctx context.Context, key string) (bool, error)
-	// Int returns the value of an integer setting.
-	Int(ctx context.Context, key string) (int, error)
-	// Paths returns the value of a path list setting.
-	Paths(ctx context.Context, key string) ([]string, error)
 }
 
 // Status is how the running gofi keeps the music folders current, as the Local card and the
@@ -56,8 +48,8 @@ type Options struct {
 	// Indexer rescans the folders.
 	Indexer Indexer
 	// Settings holds the music folders, whether to watch them and how often to check the
-	// folders gofi cannot watch.
-	Settings Settings
+	// folders gofi cannot watch, and tells of their changes.
+	Settings settings.Watcher
 	// Log receives the failures, which the watcher logs once each.
 	Log *zerolog.Logger
 	// Report receives the status each time it changes, on the watcher's goroutine, which waits
@@ -70,7 +62,7 @@ type Watcher struct {
 	// indexer rescans the folders.
 	indexer Indexer
 	// settings holds the library settings.
-	settings Settings
+	settings settings.Watcher
 	// log receives the failures.
 	log *zerolog.Logger
 	// report receives the status each time it changes.
@@ -130,18 +122,19 @@ func New(opts *Options) *Watcher {
 
 // Run rescans the music folders once, then keeps the index current until ctx ends: it watches
 // each folder and rescans the paths that changed once their changes settle, checks the folders
-// it cannot watch on a timer, and follows the library settings through changes. A change of the
-// music folders rescans them whole. With local.watch off, the folders are rescanned only at
+// it cannot watch on a timer, and follows the changes of local.paths, local.watch and
+// local.poll_minutes, which no other setting's change disturbs. A change of the music folders
+// rescans them whole. With local.watch off, the folders are rescanned only at
 // startup and when they change. Run returns once every rescan it started has ended, and
 // recovers from a panic, which it logs.
 //
 // Parameters:
 //   - ctx: the lifetime of the watcher.
-//   - changes: receives a value after each change of the settings, such as
-//     [settings.Settings.Changes] gives it, taken before Run reads them so that no change goes
-//     unseen. It may close once ctx ends.
-func (w *Watcher) Run(ctx context.Context, changes <-chan struct{}) {
+func (w *Watcher) Run(ctx context.Context) {
 	defer func() { w.recovered(recover()) }()
+
+	// The watcher follows the changes before it reads the settings, so no change goes unseen.
+	changes := w.settings.Changes(ctx, settings.LocalPathsKey, settings.LocalWatchKey, settings.LocalPollKey)
 
 	run := newLoop(w, changes)
 	defer run.stop()

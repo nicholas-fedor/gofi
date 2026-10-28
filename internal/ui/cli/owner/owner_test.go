@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
 )
 
@@ -142,7 +143,7 @@ func TestThrough(t *testing.T) {
 	sess, err := session.Open(ctx, data)
 	require.NoError(t, err, "the command's session let go of the lock")
 
-	on, err := sess.Settings.Bool(ctx, "search.local")
+	on, err := settings.Get(ctx, sess.Settings, settings.SearchLocal)
 	require.NoError(t, err)
 	assert.False(t, on)
 

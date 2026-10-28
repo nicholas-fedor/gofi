@@ -138,7 +138,7 @@ func click(
 
 	on, err := settings.Get(ctx, cfg, settings.ReportClicks)
 	if err != nil {
-		return fmt.Errorf("read %s: %w", settings.ReportClicksKey, err)
+		return fmt.Errorf("read %s: %w", settings.ReportClicks.Name(), err)
 	}
 
 	if !on {

@@ -33,27 +33,27 @@ func TestBool(t *testing.T) {
 	ctx := t.Context()
 	s, _ := newSettings(t)
 
-	on, err := s.Bool(ctx, "ui.mouse")
+	on, err := Get(ctx, s, Key[bool]{name: "ui.mouse"})
 	require.NoError(t, err)
 	assert.True(t, on)
 
 	_, err = s.Set(ctx, "ui.mouse", []string{"false"})
 	require.NoError(t, err)
 
-	on, err = s.Bool(ctx, "ui.mouse")
+	on, err = Get(ctx, s, Key[bool]{name: "ui.mouse"})
 	require.NoError(t, err)
 	assert.False(t, on)
 
 	require.NoError(t, s.Reset(ctx, "ui.mouse"))
 
-	on, err = s.Bool(ctx, "ui.mouse")
+	on, err = Get(ctx, s, Key[bool]{name: "ui.mouse"})
 	require.NoError(t, err)
 	assert.True(t, on)
 
-	_, err = s.Bool(ctx, "audio.rate")
+	_, err = Get(ctx, s, Key[bool]{name: "audio.rate"})
 	require.ErrorIs(t, err, ErrWrongKind)
 
-	_, err = s.Bool(ctx, "nope")
+	_, err = Get(ctx, s, Key[bool]{name: "nope"})
 	require.ErrorIs(t, err, ErrUnknownKey)
 }
 
@@ -71,14 +71,14 @@ func TestBuiltinSearchLocal(t *testing.T) {
 	assert.Equal(t, KindBool, def.Kind)
 	assert.NotEmpty(t, def.Doc)
 
-	on, err := s.Bool(ctx, "search.local")
+	on, err := Get(ctx, s, Key[bool]{name: "search.local"})
 	require.NoError(t, err)
 	assert.True(t, on, "the music folders start in search")
 
 	_, err = s.Set(ctx, "search.local", []string{"false"})
 	require.NoError(t, err)
 
-	on, err = s.Bool(ctx, "search.local")
+	on, err = Get(ctx, s, Key[bool]{name: "search.local"})
 	require.NoError(t, err)
 	assert.False(t, on)
 }
@@ -98,14 +98,14 @@ func TestBuiltinMouse(t *testing.T) {
 	assert.True(t, def.Restart, "the mouse mode is set when gofi starts")
 	assert.NotEmpty(t, def.Doc)
 
-	on, err := s.Bool(ctx, "ui.mouse")
+	on, err := Get(ctx, s, Key[bool]{name: "ui.mouse"})
 	require.NoError(t, err)
 	assert.True(t, on, "gofi takes the mouse by default")
 
 	_, err = s.Set(ctx, "ui.mouse", []string{"false"})
 	require.NoError(t, err)
 
-	on, err = s.Bool(ctx, "ui.mouse")
+	on, err = Get(ctx, s, Key[bool]{name: "ui.mouse"})
 	require.NoError(t, err)
 	assert.False(t, on)
 }
@@ -126,20 +126,20 @@ func TestBuiltinFirstRun(t *testing.T) {
 	assert.True(t, def.Restart, "the first run shows, or not, as gofi starts")
 	assert.NotEmpty(t, def.Doc)
 
-	on, err := s.Bool(ctx, "ui.first_run")
+	on, err := Get(ctx, s, Key[bool]{name: "ui.first_run"})
 	require.NoError(t, err)
 	assert.True(t, on, "the first run shows by default")
 
 	_, err = s.Set(ctx, "ui.first_run", []string{"false"})
 	require.NoError(t, err)
 
-	on, err = s.Bool(ctx, "ui.first_run")
+	on, err = Get(ctx, s, Key[bool]{name: "ui.first_run"})
 	require.NoError(t, err)
 	assert.False(t, on)
 
 	require.NoError(t, s.Reset(ctx, "ui.first_run"))
 
-	on, err = s.Bool(ctx, "ui.first_run")
+	on, err = Get(ctx, s, Key[bool]{name: "ui.first_run"})
 	require.NoError(t, err)
 	assert.True(t, on, "a reset brings the first run back")
 }
@@ -160,14 +160,14 @@ func TestBuiltinNotificationsEnabled(t *testing.T) {
 	assert.NotEmpty(t, def.Doc)
 	assert.False(t, def.Restart)
 
-	on, err := s.Bool(ctx, "notifications.enabled")
+	on, err := Get(ctx, s, Key[bool]{name: "notifications.enabled"})
 	require.NoError(t, err)
 	assert.True(t, on, "notifications start on")
 
 	_, err = s.Set(ctx, "notifications.enabled", []string{"false"})
 	require.NoError(t, err)
 
-	on, err = s.Bool(ctx, "notifications.enabled")
+	on, err = Get(ctx, s, Key[bool]{name: "notifications.enabled"})
 	require.NoError(t, err)
 	assert.False(t, on)
 }
@@ -193,18 +193,18 @@ func TestBuiltinLibraryWatch(t *testing.T) {
 	assert.Equal(t, &Bounds{Min: 1, Max: 1440}, poll.Bounds)
 	assert.False(t, poll.Restart)
 
-	on, err := s.Bool(ctx, "local.watch")
+	on, err := Get(ctx, s, Key[bool]{name: "local.watch"})
 	require.NoError(t, err)
 	assert.True(t, on, "the watch starts on")
 
-	minutes, err := s.Int(ctx, "local.poll_minutes")
+	minutes, err := Get(ctx, s, Key[int]{name: "local.poll_minutes"})
 	require.NoError(t, err)
 	assert.Equal(t, 15, minutes)
 
 	_, err = s.Set(ctx, "local.poll_minutes", []string{"5"})
 	require.NoError(t, err)
 
-	minutes, err = s.Int(ctx, "local.poll_minutes")
+	minutes, err = Get(ctx, s, Key[int]{name: "local.poll_minutes"})
 	require.NoError(t, err)
 	assert.Equal(t, 5, minutes)
 }
@@ -228,14 +228,14 @@ func TestBuiltinScrobble(t *testing.T) {
 			assert.NotEmpty(t, def.Doc)
 			assert.False(t, def.Restart)
 
-			on, err := s.Bool(ctx, key)
+			on, err := Get(ctx, s, Key[bool]{name: key})
 			require.NoError(t, err)
 			assert.True(t, on, "scrobbling starts on")
 
 			_, err = s.Set(ctx, key, []string{"false"})
 			require.NoError(t, err)
 
-			on, err = s.Bool(ctx, key)
+			on, err = Get(ctx, s, Key[bool]{name: key})
 			require.NoError(t, err)
 			assert.False(t, on)
 		})

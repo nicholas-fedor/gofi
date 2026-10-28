@@ -45,7 +45,7 @@ func TestExportImportRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, srcValues, dstValues)
 
-	paths, err := dst.Paths(ctx, "local.paths")
+	paths, err := Get(ctx, dst, Key[[]string]{name: "local.paths"})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"/music/a", "/music/b c"}, paths)
 }

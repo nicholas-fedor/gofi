@@ -35,17 +35,11 @@ type Terminals interface {
 	Which(name string) (string, error)
 }
 
-// SettingReader reads the terminal setting.
-type SettingReader interface {
-	// Get returns a setting's value.
-	Get(ctx context.Context, key string) (settings.Value, error)
-}
-
 // Launcher opens the TUI of gofi serve in a terminal, and stops gofi serve, for the desktop's
 // controls of it, such as the media controls.
 type Launcher struct {
 	// cfg holds desktop.terminal.
-	cfg SettingReader
+	cfg settings.Reader
 	// units runs the terminal.
 	units Starter
 	// terminals finds the terminal.
@@ -73,10 +67,9 @@ const (
 // The user's systemd manager runs the terminals, the finder finds them, gofi's settings name
 // them, and the media controls raise and quit gofi serve through the launcher.
 var (
-	_ Starter       = systemd.User{}
-	_ Terminals     = (*terminal.Finder)(nil)
-	_ SettingReader = (*settings.Settings)(nil)
-	_ mpris.App     = (*Launcher)(nil)
+	_ Starter   = systemd.User{}
+	_ Terminals = (*terminal.Finder)(nil)
+	_ mpris.App = (*Launcher)(nil)
 )
 
 // New returns a launcher.
@@ -90,7 +83,7 @@ var (
 //
 // Returns:
 //   - *Launcher: the launcher.
-func New(cfg SettingReader, units Starter, terminals Terminals, gofi string, stop func()) *Launcher {
+func New(cfg settings.Reader, units Starter, terminals Terminals, gofi string, stop func()) *Launcher {
 	return &Launcher{cfg: cfg, units: units, terminals: terminals, stop: stop, gofi: gofi, opened: atomic.Uint64{}}
 }
 
@@ -119,12 +112,12 @@ func Self() string {
 // Returns:
 //   - error: [terminal.ErrNotFound], or the read or start failure.
 func (l *Launcher) OpenTUI(ctx context.Context) error {
-	value, err := l.cfg.Get(ctx, settings.TerminalKey)
+	choice, err := settings.Get(ctx, l.cfg, settings.Terminal)
 	if err != nil {
-		return fmt.Errorf("read %s: %w", settings.TerminalKey, err)
+		return fmt.Errorf("read %s: %w", settings.Terminal.Name(), err)
 	}
 
-	argv, err := l.command(strings.TrimSpace(value.Text))
+	argv, err := l.command(strings.TrimSpace(choice))
 	if err != nil {
 		return err
 	}

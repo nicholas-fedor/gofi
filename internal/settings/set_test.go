@@ -29,7 +29,7 @@ func TestSetGetReset(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, value.Default)
 
-	rate, err := s.Int(ctx, "audio.rate")
+	rate, err := Get(ctx, s, Key[int]{name: "audio.rate"})
 	require.NoError(t, err)
 	assert.Equal(t, 48000, rate)
 
@@ -44,7 +44,7 @@ func TestSetGetReset(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, s.Reset(ctx, "audio.rate"))
 
-	rate, err = s.Int(ctx, "audio.rate")
+	rate, err = Get(ctx, s, Key[int]{name: "audio.rate"})
 	require.NoError(t, err)
 	assert.Equal(t, 44100, rate)
 
@@ -56,7 +56,7 @@ func TestSetGetReset(t *testing.T) {
 	_, err = s.Get(ctx, "nope")
 	require.ErrorIs(t, err, ErrUnknownKey)
 
-	_, err = s.Paths(ctx, "audio.rate")
+	_, err = Get(ctx, s, Key[[]string]{name: "audio.rate"})
 	require.ErrorIs(t, err, ErrWrongKind)
 }
 
@@ -121,7 +121,7 @@ func TestSetAll(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, mouse.Default, "the default is stored as unset")
 
-	paths, err := s.Paths(ctx, "local.paths")
+	paths, err := Get(ctx, s, Key[[]string]{name: "local.paths"})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"/music/a", "/music/b"}, paths)
 

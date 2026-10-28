@@ -6,7 +6,6 @@ package tui
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"github.com/rs/zerolog"
 
@@ -31,15 +30,10 @@ type localSearchMsg struct {
 // Returns:
 //   - bool: the search.local value.
 //   - error: the read failure, or a value that is not a boolean.
-func readLocalSearch(ctx context.Context, cfg settingReader) (bool, error) {
-	value, err := cfg.Get(ctx, settings.SearchLocalKey)
+func readLocalSearch(ctx context.Context, cfg settings.Reader) (bool, error) {
+	on, err := settings.Get(ctx, cfg, settings.SearchLocal)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", settings.SearchLocalKey, err)
-	}
-
-	on, err := strconv.ParseBool(value.Text)
-	if err != nil {
-		return false, fmt.Errorf("read %s: %w", settings.SearchLocalKey, err)
+		return false, fmt.Errorf("read %s: %w", settings.SearchLocal.Name(), err)
 	}
 
 	return on, nil
@@ -54,7 +48,7 @@ func readLocalSearch(ctx context.Context, cfg settingReader) (bool, error) {
 //   - listed: the sources, which change in place.
 //   - cfg: the settings.
 //   - log: the logger for a setting that cannot be read.
-func applyLocalSearch(ctx context.Context, listed []source.Connection, cfg settingReader, log *zerolog.Logger) {
+func applyLocalSearch(ctx context.Context, listed []source.Connection, cfg settings.Reader, log *zerolog.Logger) {
 	on, err := readLocalSearch(ctx, cfg)
 	if err != nil {
 		log.Warn().Err(err).Msg("the music folders stay in search")
