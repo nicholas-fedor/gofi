@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -60,7 +61,7 @@ func TestServePodcasts(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, client.Close()) })
 
-	refreshed, err := client.RefreshPodcasts(t.Context(), "")
+	refreshed, err := podcasts.Remote{Client: client}.Refresh(t.Context(), "")
 	require.NoError(t, err)
 	assert.Empty(t, refreshed)
 }

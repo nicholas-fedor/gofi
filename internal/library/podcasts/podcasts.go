@@ -6,12 +6,12 @@ package podcasts
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -50,16 +50,16 @@ type Podcast struct {
 const podcastColumns = `p.id, p.feed_url, p.title, p.author, p.image_url, p.added, p.refreshed, p.etag,
 	p.last_modified, p.private, (SELECT count(*) FROM episodes e WHERE e.podcast_id = p.id)`
 
-// Errors about which podcast or episode a command names.
+// Errors about which podcast or episode a command names, each the caller's mistake.
 var (
 	// ErrExists is returned for a feed the user already added.
-	ErrExists = errors.New("that podcast is already added")
+	ErrExists = refusal.New("that podcast is already added")
 	// ErrNoPodcast is returned for a name no podcast has.
-	ErrNoPodcast = errors.New("no podcast matches")
+	ErrNoPodcast = refusal.New("no podcast matches")
 	// ErrNoEpisode is returned for an episode no episode of the podcast is.
-	ErrNoEpisode = errors.New("no episode matches")
+	ErrNoEpisode = refusal.New("no episode matches")
 	// ErrAmbiguous is returned for a name that more than one podcast or episode matches.
-	ErrAmbiguous = errors.New("more than one matches")
+	ErrAmbiguous = refusal.New("more than one matches")
 )
 
 // Find returns the podcast a command names: the one whose title is name, ignoring case, else

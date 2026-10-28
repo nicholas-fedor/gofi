@@ -50,7 +50,7 @@ var ErrPrivateArg = errors.New("private feed: add it with gofi podcast add -, wh
 //   - opts: asks for the URL and opens the secrets store.
 //
 // Returns:
-//   - error: [ErrPrivateArg], [errPrivateWhileRunning], a podcasts error such as
+//   - error: [ErrPrivateArg], [podcasts.ErrPrivateFeed], a podcasts error such as
 //     [podcasts.ErrExists] or [podcasts.ErrNoSecrets], or the connect, fetch or write failure.
 func addPodcast(ctx context.Context, out io.Writer, dataDir string, feed feedArg, opts *options) error {
 	rawURL, private, err := feedURL(ctx, feed, opts.ask)
@@ -58,10 +58,10 @@ func addPodcast(ctx context.Context, out io.Writer, dataDir string, feed feedArg
 		return err
 	}
 
-	return withKeeper(ctx, dataDir, opts, func(ctx context.Context, keeper podcastKeeper) error {
-		add := keeper.AddPodcast
+	return withPodcasts(ctx, dataDir, opts, func(ctx context.Context, svc podcasts.Service) error {
+		add := svc.Add
 		if private {
-			add = keeper.AddPrivatePodcast
+			add = svc.AddPrivate
 		}
 
 		podcast, addErr := add(ctx, rawURL)

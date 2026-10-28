@@ -39,7 +39,7 @@ import (
 func Serve(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), nil, nil)
+	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), nil)
 }
 
 // ServePodcasts plays the running gofi of a data directory as [Serve] does, with the podcast
@@ -60,9 +60,11 @@ func ServePodcasts(
 ) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
-		opts.Podcasts = podcasts.NewLibrary(sess.Store, client)
-	}, nil)
+	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
+		podcasts.Serve(reg, podcasts.NewLibrary(sess.Store, client), playing)
+	}
+
+	return serveSession(t, dataDir, keeper, ctrl, serve)
 }
 
 // ServePlaylists plays the running gofi of a data directory as [Serve] does, with the playlist
@@ -94,7 +96,7 @@ func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 		playlists.Serve(reg, lib, ctrl, playing)
 	}
 
-	return serveSession(t, dataDir, keeper, ctrl, nil, serve)
+	return serveSession(t, dataDir, keeper, ctrl, serve)
 }
 
 // ServeStations plays the running gofi of a data directory as [Serve] does, with the station
@@ -114,7 +116,7 @@ func ServeStations(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Ses
 		stations.Serve(reg, stations.NewLibrary(sess.Store))
 	}
 
-	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), nil, serve)
+	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), serve)
 }
 
 // ServeFavorites plays the running gofi of a data directory as [Serve] does, with the favorite
@@ -147,7 +149,7 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 		history.Serve(reg, history.NewLog(sess.Store))
 	}
 
-	return serveSession(t, dataDir, keeper, ctrl, nil, serve)
+	return serveSession(t, dataDir, keeper, ctrl, serve)
 }
 
 // serveSession opens a data directory's session and serves it on the directory's socket until
@@ -158,8 +160,6 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 //   - dataDir: the data directory.
 //   - keeper: makes the changes the source and library methods ask for.
 //   - ctrl: the controller the playback methods drive.
-//   - use: gives the server the keepers of more methods, given the session, or is nil to add
-//     none.
 //   - serve: registers more methods on the server, given the session and the playback methods'
 //     dependencies, or is nil to register none.
 //
@@ -167,7 +167,6 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 //   - *session.Session: the instance's session.
 func serveSession(
 	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller,
-	use func(opts *ipc.ServerOptions, sess *session.Session),
 	serve func(reg ipc.Registrar, sess *session.Session, playing remote.Deps),
 ) *session.Session {
 	t.Helper()
@@ -184,16 +183,9 @@ func serveSession(
 		Ctrl: ctrl, Paths: mocks.NewMockPathResolver(t), Stations: mocks.NewMockStationResolver(t),
 		Links: mocks.NewMockLinkResolver(t),
 	}
-	opts := &ipc.ServerOptions{
-		Player: playing, Settings: sess.Settings, Keeper: keeper,
-		Podcasts: nil, Attacher: nil, Quit: nil, Log: &log,
-	}
-
-	if use != nil {
-		use(opts, sess)
-	}
-
-	srv := ipc.NewServer(opts)
+	srv := ipc.NewServer(&ipc.ServerOptions{
+		Settings: sess.Settings, Keeper: keeper, Attacher: nil, Quit: nil, Log: &log,
+	})
 	remote.Serve(srv, playing)
 
 	if serve != nil {

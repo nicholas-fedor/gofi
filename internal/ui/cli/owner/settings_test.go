@@ -48,8 +48,7 @@ func serveInstance(t *testing.T, dataDir string, cfg ipc.Configurer) {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Player: nil, Settings: cfg, Keeper: ipcmocks.NewMockKeeper(t),
-		Podcasts: nil, Log: &log,
+		Settings: cfg, Keeper: ipcmocks.NewMockKeeper(t), Log: &log,
 	})
 
 	var wg sync.WaitGroup

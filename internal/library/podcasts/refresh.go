@@ -56,7 +56,8 @@ const (
 //
 // Returns:
 //   - Tally: how many were added, how many left out, and the failures.
-func (l *Library) Import(ctx context.Context, feeds []feed.Outline) Tally {
+//   - error: always nil, since each feed's failure is in the tally.
+func (l *Library) Import(ctx context.Context, feeds []feed.Outline) (Tally, error) {
 	var (
 		tally Tally
 		mu    sync.Mutex
@@ -87,7 +88,7 @@ func (l *Library) Import(ctx context.Context, feeds []feed.Outline) Tally {
 
 	_ = group.Wait() //nolint:errcheck // Each add records its own failure.
 
-	return tally
+	return tally, nil
 }
 
 // RunRefresher refreshes each podcast's feed once the hours of the podcasts.refresh_hours

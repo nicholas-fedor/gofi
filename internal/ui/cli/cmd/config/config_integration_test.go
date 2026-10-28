@@ -226,8 +226,7 @@ func startInstance(t *testing.T, dataDir string) *settings.Settings {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Player: nil, Settings: sess.Settings, Keeper: mocks.NewMockKeeper(t),
-		Podcasts: nil, Log: &log,
+		Settings: sess.Settings, Keeper: mocks.NewMockKeeper(t), Log: &log,
 	})
 
 	var wg sync.WaitGroup

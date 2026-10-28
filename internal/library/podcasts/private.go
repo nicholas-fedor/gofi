@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
 // Private feeds.
@@ -36,8 +37,14 @@ var (
 	// ErrNoSecrets is returned for a private feed when the secrets store is not available. A
 	// private feed's address never falls back to the database.
 	ErrNoSecrets = errors.New("private feeds need the secrets store")
-	// ErrTooLong is returned for a private feed address longer than the secrets store keeps.
-	ErrTooLong = errors.New("the feed URL is too long for the secrets store")
+	// ErrTooLong is returned for a private feed address longer than the secrets store keeps, the
+	// caller's mistake.
+	ErrTooLong = refusal.New("the feed URL is too long for the secrets store")
+	// ErrPrivateFeed is returned for a private feed through the running gofi, the caller's
+	// mistake: its address carries credentials, which never cross gofi's socket, so the running
+	// gofi's [Remote] sends none, and the running gofi refuses one that arrives without repeating
+	// it. Such a feed is added while gofi is closed.
+	ErrPrivateFeed = refusal.New("already running: quit it first to add a private feed")
 )
 
 // Private reports whether a feed's address carries credentials: user info, such as

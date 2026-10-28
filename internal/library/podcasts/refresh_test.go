@@ -121,13 +121,13 @@ func TestImport(t *testing.T) {
 	broken := newFeedServer(t, rssWith("Broken", "C=c"))
 	broken.fail(http.StatusGone)
 
-	tally := lib.Import(t.Context(), []feed.Outline{
+	tally, err := lib.Import(t.Context(), []feed.Outline{
 		{Title: "First", URL: first.URL()},
 		{Title: "Second", URL: second.URL()},
 		{Title: "Private", URL: private.URL() + "?token=" + testToken},
 		{Title: "", URL: broken.URL() + "?token=" + testToken},
 	})
-
+	require.NoError(t, err)
 	assert.Equal(t, 2, tally.Added)
 	assert.Equal(t, 1, tally.Skipped)
 	require.Len(t, tally.Failed, 1)

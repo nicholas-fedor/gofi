@@ -57,8 +57,7 @@ func serveKeeperOnPipe(t *testing.T, cfg Configurer, keeper Keeper) net.Conn {
 	server, client := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Player: nil, Settings: cfg, Keeper: keeper,
-		Podcasts: nil, Log: &log,
+		Settings: cfg, Keeper: keeper, Log: &log,
 	})
 
 	var wg sync.WaitGroup

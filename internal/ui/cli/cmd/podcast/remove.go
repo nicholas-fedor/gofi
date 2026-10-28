@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -23,8 +24,8 @@ import (
 // Returns:
 //   - error: a podcasts error such as [podcasts.ErrNoPodcast], or the connect or write failure.
 func removePodcast(ctx context.Context, out io.Writer, dataDir, name string, opts *options) error {
-	return withKeeper(ctx, dataDir, opts, func(ctx context.Context, keeper podcastKeeper) error {
-		podcast, err := keeper.RemovePodcast(ctx, name)
+	return withPodcasts(ctx, dataDir, opts, func(ctx context.Context, svc podcasts.Service) error {
+		podcast, err := svc.Remove(ctx, name)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the podcasts errors say what failed.
 		}

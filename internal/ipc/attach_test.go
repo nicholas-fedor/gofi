@@ -62,8 +62,8 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Player: nil, Settings: mocks.NewMockConfigurer(t),
-		Keeper: mocks.NewMockKeeper(t), Podcasts: nil,
+		Settings: mocks.NewMockConfigurer(t),
+		Keeper:   mocks.NewMockKeeper(t),
 		Attacher: attacher, Log: &log,
 	})
 
@@ -215,8 +215,8 @@ func TestAttachRefused(t *testing.T) {
 	server, conn := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Player: nil, Settings: mocks.NewMockConfigurer(t),
-		Keeper: mocks.NewMockKeeper(t), Podcasts: nil,
+		Settings: mocks.NewMockConfigurer(t),
+		Keeper:   mocks.NewMockKeeper(t),
 		Attacher: never, Log: &log,
 	})
 

@@ -28,8 +28,8 @@ import (
 //   - error: [errSomeFailed] after reporting the refreshes that failed, a podcasts error such as
 //     [podcasts.ErrNoPodcast], or the connect failure.
 func refreshPodcasts(ctx context.Context, out io.Writer, dataDir, name string, opts *options) error {
-	return withKeeper(ctx, dataDir, opts, func(ctx context.Context, keeper podcastKeeper) error {
-		results, err := keeper.RefreshPodcasts(ctx, name)
+	return withPodcasts(ctx, dataDir, opts, func(ctx context.Context, svc podcasts.Service) error {
+		results, err := svc.Refresh(ctx, name)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the podcasts errors say what failed.
 		}

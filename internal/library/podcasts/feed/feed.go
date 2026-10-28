@@ -6,7 +6,6 @@ package feed
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 	"github.com/mmcdole/gofeed"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
 // Validators are what a server sent with a feed, so a later fetch asks for the feed only when
@@ -75,13 +75,15 @@ const (
 // itemNameEnds are the bytes that can follow an element's name in its start tag.
 var itemNameEnds = []byte(">/ \t\r\n")
 
+// Errors about a feed, each the caller's mistake: an address that names no podcast feed gofi
+// fetches.
 var (
 	// ErrNotFeed is returned for an address that does not answer with a podcast feed.
-	ErrNotFeed = errors.New("the address is not a podcast feed")
+	ErrNotFeed = refusal.New("the address is not a podcast feed")
 	// ErrFeedRefused is returned when the server refuses the feed.
-	ErrFeedRefused = errors.New("the server refused the feed")
+	ErrFeedRefused = refusal.New("the server refused the feed")
 	// ErrBadURL is returned for a feed address that is not http or https.
-	ErrBadURL = errors.New("feed URL must start with http:// or https://")
+	ErrBadURL = refusal.New("feed URL must start with http:// or https://")
 )
 
 // CheckURL reports whether rawURL can be a feed's address.

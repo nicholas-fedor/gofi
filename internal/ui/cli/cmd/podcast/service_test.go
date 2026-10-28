@@ -58,11 +58,11 @@ func TestPrivateWhileRunning(t *testing.T) {
 	used := newOptions(t, host.URL+"/feed.xml?token="+testToken, host.URL+"/p/"+testToken+"/feed.xml")
 
 	err := addPodcast(t.Context(), &bytes.Buffer{}, data, feedArg{url: "-", private: false}, used.opts)
-	require.ErrorIs(t, err, errPrivateWhileRunning)
+	require.ErrorIs(t, err, podcasts.ErrPrivateFeed)
 	assert.Equal(t, "already running: quit it first to add a private feed", err.Error())
 
 	err = addPodcast(t.Context(), &bytes.Buffer{}, data, feedArg{url: "-", private: true}, used.opts)
-	require.ErrorIs(t, err, errPrivateWhileRunning)
+	require.ErrorIs(t, err, podcasts.ErrPrivateFeed)
 
 	list := filepath.Join(t.TempDir(), "list.opml")
 	require.NoError(t, os.WriteFile(list, []byte(`<opml version="2.0"><body>`+
@@ -70,7 +70,7 @@ func TestPrivateWhileRunning(t *testing.T) {
 		`<outline text="Private" xmlUrl="`+host.URL+"/feed.xml?token="+testToken+`"/>`+
 		`</body></opml>`), 0o600))
 
-	require.ErrorIs(t, importPodcasts(t.Context(), &bytes.Buffer{}, data, list, used.opts), errPrivateWhileRunning)
+	require.ErrorIs(t, importPodcasts(t.Context(), &bytes.Buffer{}, data, list, used.opts), podcasts.ErrPrivateFeed)
 
 	all, err := podcasts.List(t.Context(), running.Store)
 	require.NoError(t, err)

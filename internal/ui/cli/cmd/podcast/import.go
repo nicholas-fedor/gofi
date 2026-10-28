@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
@@ -27,7 +28,7 @@ import (
 //   - opts: opens the secrets store.
 //
 // Returns:
-//   - error: [errSomeFailed] after reporting the feeds that failed, [errPrivateWhileRunning],
+//   - error: [errSomeFailed] after reporting the feeds that failed, [podcasts.ErrPrivateFeed],
 //     [feed.ErrNoFeeds], or the read or connect failure.
 func importPodcasts(ctx context.Context, out io.Writer, dataDir, path string, opts *options) error {
 	feeds, err := feed.ReadOPMLFile(path)
@@ -35,8 +36,8 @@ func importPodcasts(ctx context.Context, out io.Writer, dataDir, path string, op
 		return err //nolint:wrapcheck // podcasts errors already say what failed.
 	}
 
-	return withKeeper(ctx, dataDir, opts, func(ctx context.Context, keeper podcastKeeper) error {
-		tally, importErr := keeper.ImportPodcasts(ctx, feeds)
+	return withPodcasts(ctx, dataDir, opts, func(ctx context.Context, svc podcasts.Service) error {
+		tally, importErr := svc.Import(ctx, feeds)
 		if importErr != nil {
 			return importErr //nolint:wrapcheck // The running gofi's errors say what failed.
 		}

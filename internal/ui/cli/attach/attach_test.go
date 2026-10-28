@@ -105,8 +105,8 @@ func serveOn(t *testing.T, dataDir string, attacher tty.Attacher) func() {
 		ctx, cancel := context.WithCancel(t.Context())
 		log := zerolog.Nop()
 		srv := ipc.NewServer(&ipc.ServerOptions{
-			Player: nil, Settings: mocks.NewMockConfigurer(t),
-			Keeper: mocks.NewMockKeeper(t), Podcasts: nil,
+			Settings: mocks.NewMockConfigurer(t),
+			Keeper:   mocks.NewMockKeeper(t),
 			Attacher: attacher, Log: &log,
 		})
 

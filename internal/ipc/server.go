@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net"
 	"sync"
 	"time"
@@ -21,8 +20,6 @@ import (
 
 // Server answers clients on a listener.
 type Server struct {
-	// player plays items and waits until the entry opens, for the podcast methods.
-	player Player
 	// cfg holds the settings the config methods read and change.
 	cfg Configurer
 	// keeper changes the sources in search and the index.
@@ -79,28 +76,22 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that changes the settings, changes the sources in search and the
-// index through the keeper, and offers the methods of the podcasts the options hold, playing
-// their episodes through the player. The domains register the rest of the methods
-// on it.
+// NewServer returns a server that changes the settings, and changes the sources in search and
+// the index through the keeper. The domains register the rest of the methods on it.
 //
 // Parameters:
-//   - opts: the player, the settings, the keepers and the logger.
+//   - opts: the settings, the keepers and the logger.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
 func NewServer(opts *ServerOptions) *Server {
 	srv := &Server{
-		player: opts.Player, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
+		cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
 		attacher: opts.Attacher, quit: opts.Quit, streams: nil, feeds: map[string]subscription{},
 	}
 
 	srv.methods = srv.handlers()
 	srv.streams = map[string]streamer{methodLibraryScan: srv.scanLibrary}
-
-	if opts.Podcasts != nil {
-		maps.Copy(srv.methods, srv.podcastHandlers(opts.Podcasts))
-	}
 
 	return srv
 }

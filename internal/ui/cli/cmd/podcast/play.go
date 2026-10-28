@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -30,16 +31,16 @@ import (
 func playEpisode(ctx context.Context, out io.Writer, dataDir, name, episode string) error {
 	//nolint:wrapcheck // The ipc errors read well as they are, such as "gofi is not running".
 	return owner.Running(ctx, dataDir, func(ctx context.Context, client *ipc.Client) error {
-		title, podcast, resumed, err := client.PlayPodcast(ctx, name, episode)
+		played, err := podcasts.Remote{Client: client}.Play(ctx, name, episode)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's errors say what failed.
 		}
 
 		where := ""
-		if resumed > 0 {
-			where = " at " + format.Clock(resumed)
+		if played.Resumed > 0 {
+			where = " at " + format.Clock(played.Resumed)
 		}
 
-		return output.Line(out, "Playing %s from %s%s.\n", title, podcast, where)
+		return output.Line(out, "Playing %s from %s%s.\n", played.Title, played.Podcast, where)
 	})
 }

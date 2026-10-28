@@ -11,6 +11,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
 // Outline is a feed of an OPML subscription list.
@@ -87,8 +89,9 @@ const (
 	fileMode = 0o600
 )
 
-// ErrNoFeeds is returned for a subscription list that names no feed gofi fetches.
-var ErrNoFeeds = errors.New("the list names no podcast feeds")
+// ErrNoFeeds is returned for a subscription list that names no feed gofi fetches, the caller's
+// mistake.
+var ErrNoFeeds = refusal.New("the list names no podcast feeds")
 
 // ReadOPML reads the feeds of an OPML subscription list, such as another podcast app exports,
 // from every folder of it. Each feed is named once, and an address that is not http or https
