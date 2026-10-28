@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -59,31 +59,18 @@ const (
 // Returns:
 //   - []table.Row: the rows, from the first visible one down.
 func Rows(
-	rows *paging.Window[media.Album], first, visible int, build RowBuilder, ends *Ends, pal *style.Palette,
+	rows *list.List[media.Album], first, visible int, build RowBuilder, ends *Ends, pal *style.Palette,
 ) []table.Row {
-	length, more := rows.Length()
-	shown := make([]table.Row, 0, max(visible, 0))
+	var last []table.Row
 
-	for i := first; i < first+visible; i++ {
-		album, ok := rows.Row(i)
-
-		switch {
-		case ok:
-			shown = append(shown, build(&album))
-		case i >= length && !more:
-			return endRows(shown, length, i == length, ends, pal)
-		case rows.Err() != nil:
-			return append(shown, table.FailedRow(pal))
-		case length == 0:
-			return append(shown, loadingRow(ends.Loading, pal))
-		default:
-			shown = append(shown, table.Row{
-				Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false,
-			})
-		}
+	if ends.Last != nil {
+		last = []table.Row{*ends.Last}
 	}
 
-	return shown
+	return rows.Rows(first, visible, build, &list.Ends{
+		Loading: loadingRow(ends.Loading, pal), Empty: table.EmptyRow(ends.Empty, pal), Failed: table.FailedRow(pal),
+		Last: last,
+	})
 }
 
 // albumRow returns the table row of a loaded album, with its cells in the order columnsOf lays
@@ -106,29 +93,6 @@ func albumRow(album *media.Album, playing *playback.Item, now time.Time) table.R
 		Playing:  isPlaying(playing, album),
 		Pending:  false,
 		Favorite: false,
-	}
-}
-
-// endRows returns the rows of a listing that has ended: the row after its last, or the one row
-// that says a listing holds nothing.
-//
-// Parameters:
-//   - rows: the rows so far.
-//   - length: how many rows the listing holds.
-//   - last: whether the row after the listing's last shows.
-//   - ends: the rows that hold no album.
-//   - pal: the styles of the rows that hold no album.
-//
-// Returns:
-//   - []table.Row: the rows.
-func endRows(rows []table.Row, length int, last bool, ends *Ends, pal *style.Palette) []table.Row {
-	switch {
-	case ends.Last != nil && last:
-		return append(rows, *ends.Last)
-	case length == 0:
-		return append(rows, table.EmptyRow(ends.Empty, pal))
-	default:
-		return rows
 	}
 }
 

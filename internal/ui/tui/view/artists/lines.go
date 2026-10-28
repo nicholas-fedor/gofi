@@ -7,7 +7,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // albumLines returns the count and the visible lines of the Albums column: nothing until an
@@ -26,11 +26,11 @@ func (s *State) albumLines(first, visible int) (string, []columnLine) {
 		return s.emptyCount(), nil
 	}
 
-	return paging.CountText(s.albums), windowLines(s.albums, first, visible, func(album *media.Album) columnLine {
+	return s.albums.Count(), list.Lines(s.albums, first, visible, func(album *media.Album) columnLine {
 		cells := []string{album.Title, format.Year(album.Year)}
 
 		return columnLine{cells: cells, gap: gapNone, playing: false, pending: false, favorite: false}
-	})
+	}, &listGaps)
 }
 
 // artistLines returns the visible lines of the Artists column: a note when the source cannot
@@ -46,16 +46,16 @@ func (s *State) artistLines(first, visible int) []columnLine {
 	switch {
 	case s.unlisted():
 		return []columnLine{gapLine(gapUnlisted)}
-	case s.gen == 0:
+	case s.artists.Gen() == 0:
 		return nil
 	case s.noArtists():
 		return []columnLine{gapLine(gapEmpty)}
 	default:
-		return windowLines(s.artists, first, visible, func(artist *media.Artist) columnLine {
+		return list.Lines(s.artists, first, visible, func(artist *media.Artist) columnLine {
 			return columnLine{
 				cells: []string{artist.Name}, gap: gapNone, playing: false, pending: false, favorite: false,
 			}
-		})
+		}, &listGaps)
 	}
 }
 
@@ -64,7 +64,7 @@ func (s *State) artistLines(first, visible int) []columnLine {
 // Returns:
 //   - bool: whether the artist listing is known to be empty.
 func (s *State) noArtists() bool {
-	if s.gen == 0 || s.unlisted() {
+	if s.artists.Gen() == 0 || s.unlisted() {
 		return false
 	}
 

@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -63,11 +64,12 @@ func gridCanvas(t *testing.T, width, height int, s *State) *canvas.Canvas {
 //
 // Returns:
 //   - *State: the view.
-func smallState(t *testing.T, albums *paging.Window[media.Album], cursor int) *State {
+func smallState(t *testing.T, albums *list.List[media.Album], cursor int) *State {
 	t.Helper()
 
 	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
-	s.albums, s.list.Cursor = albums, cursor
+	s.albums = albums
+	s.albums.Point(cursor)
 
 	return s
 }
@@ -130,30 +132,33 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 
 // TestDrawAlbumGridStates covers the cards no board shows, in a panel of three cards: albums
 // still loading show the art placeholder and a dim ellipsis, the slots past the end stay blank,
-// the loading and failure notes take the place of the first card that did not load and are cut
-// at the panel's inside, and the playing album under the cursor keeps its marker.
+// and the loading and failure notes take the place of the first card that did not load.
 func TestDrawAlbumGridStates(t *testing.T) {
 	t.Parallel()
 
-	// pageSize is small enough that a panel of three cards reaches the second page.
-	const pageSize = 2
+	albums := designtest.BoardAlbums()
 
-	pending := paging.NewWindow[media.Album](pageSize)
-	deliver(pending, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: 5})
+	// pending has its first page loaded and two albums of its second page still loading.
+	pending := listOf(pagerOf(albums, paging.DefaultPageSize+4))
+	landAll(t, pending, pending.Load(t.Context(), testGen))
+	pending.Point(paging.DefaultPageSize + 2)
+	_ = pending.LoadAround(t.Context(), testGen, 1)
 
-	loading := paging.NewWindow[media.Album](pageSize)
-	loading.Missing(0, 1)
+	loading := listOf(pagerOf(albums, designtest.AlbumsCount))
+	_ = loading.Load(t.Context(), testGen)
 
-	failed := paging.NewWindow[media.Album](pageSize)
-	deliver(failed, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: media.TotalUnknown})
-	failPage(failed, 1)
+	// failed has its first page loaded and its second page failed.
+	failed := listOf(pagerOf(albums, media.TotalUnknown, 1))
+	landAll(t, failed, failed.Load(t.Context(), testGen))
+	failed.Point(paging.DefaultPageSize - 1)
+	landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
 	// tests list a listing and a cursor with cells of the panel's rows.
 	tests := []struct {
 		// name names the case.
 		name string
 		// albums is the listing.
-		albums *paging.Window[media.Album]
+		albums *list.List[media.Album]
 		// want maps a panel row to the cells expected from a column on.
 		want map[int]map[int]string
 		// cursor is the album under the cursor.
@@ -161,16 +166,15 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	}{
 		{"loading albums", pending, map[int]map[int]string{
 			10: {2: style.GlyphPending + "   ", 21: style.GlyphPending + "   ", 40: strings.Repeat(" ", 18)},
-			14: {49: "4–5 of 5"},
-		}, 3},
+			14: {43: "103–104 of 104"},
+		}, paging.DefaultPageSize + 2},
 		{"first page loading", loading, map[int]map[int]string{
 			1:  {2: style.GlyphLoading + loadingCopy + "Local" + style.GlyphPending},
 			10: {2: strings.Repeat(" ", 56)},
 		}, 0},
 		{"page failed", failed, map[int]map[int]string{
-			1:  {40: "× load failed · ctr", 59: style.EdgeVertical},
-			10: {2: "▶ Mezzanine", 21: "Dummy"},
-		}, 0},
+			1: {21: "× load failed · ctrl+r"},
+		}, paging.DefaultPageSize - 1},
 	}
 
 	for _, tt := range tests {
@@ -190,6 +194,49 @@ func TestDrawAlbumGridStates(t *testing.T) {
 	}
 }
 
+// TestDrawAlbumGridNoteCut covers a failure note wider than the panel: in a panel one card wide
+// and two cards tall, the note takes the place of the first album that did not load, under the
+// last one that did, and is cut at the panel's inside, within a part of the note or where one
+// ends, so the border stays whole.
+func TestDrawAlbumGridNoteCut(t *testing.T) {
+	t.Parallel()
+
+	// height fits two cards down, 13 rows tall.
+	const height = 28
+
+	// tests list panels one card across with the part of the note each shows.
+	tests := []struct {
+		// name names the case.
+		name string
+		// note is the part of the note the panel shows.
+		note string
+		// width is the width of the panel, including its border.
+		width int
+	}{
+		{"within a part", "× load failed · c", 20},
+		{"where a part ends", "× load failed", 16},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			failed := listOf(pagerOf(designtest.BoardAlbums(), media.TotalUnknown, 1))
+			landAll(t, failed, failed.Load(t.Context(), testGen))
+			failed.Point(paging.DefaultPageSize - 1)
+			landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
+
+			s := smallState(t, failed, paging.DefaultPageSize-1)
+			s.grid.top = paging.DefaultPageSize - 1
+			rows := strings.Split(gridCanvas(t, tt.width, height, s).Plain(), "\n")
+			row := []rune(rows[1+cardHeight])
+
+			assert.Equal(t, tt.note, string(row[2:tt.width-1]), "the note is cut at the panel's inside")
+			assert.Equal(t, style.EdgeVertical, string(row[tt.width-1]), "the border stays whole")
+		})
+	}
+}
+
 // TestDrawAlbumGridPlayingCursor covers the playing album under the cursor: the outline and the
 // accent title mark the cursor, and the marker keeps the playing color.
 func TestDrawAlbumGridPlayingCursor(t *testing.T) {
@@ -197,7 +244,7 @@ func TestDrawAlbumGridPlayingCursor(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	s, _ := boardState(t)
-	s.list.Cursor = 0
+	s.albums.Point(0)
 	rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, s).Render(), "\n")
 
 	assert.Equal(t, designtest.StyleCode(t, pal.Style(theme.Accent, theme.Background, true)), designtest.StyleAt(t, rows[10], "Mezzanine"))
@@ -233,7 +280,8 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 			t.Parallel()
 
 			s, _ := boardState(t)
-			s.list.Cursor, s.grid.top = tt.cursor, tt.top
+			s.albums.Point(tt.cursor)
+			s.grid.top = tt.top
 			rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, s).Plain(), "\n")
 
 			assert.True(t, strings.HasPrefix(string([]rune(rows[10])[2:]), tt.title), "first title on %q", rows[10])

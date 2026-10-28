@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Pane is one column of the Artists view.
@@ -102,33 +103,24 @@ type State struct {
 	deps Deps
 	// browser is the browser of the listed source, or nil before the view first opens.
 	browser source.Browser
-	// lister lists the artists of the listed source, or is nil when the source cannot.
-	lister source.ArtistBrowser
 	// tracksErr is why the picked album's tracks could not be loaded, or nil.
 	tracksErr error
-	// artists holds the artists of the listed source that have loaded, sorted by name.
-	artists *paging.Window[media.Artist]
-	// albums holds the albums of the picked artist that have loaded.
-	albums *paging.Window[media.Album]
+	// artists lists the artists of the listed source, sorted by name, under the source set's
+	// generation. Its key and generation are the listed source's, or "" and 0 before the view
+	// first opens.
+	artists *list.List[media.Artist]
+	// albums lists the albums of the picked artist, under the artist pick, whose key it carries.
+	albums *list.List[media.Album]
 	// artist is the artist whose albums the Albums column lists.
 	artist pick
 	// album is the album whose tracks the Tracks column lists.
 	album pick
-	// sourceKey is the key of the listed source, or "" before the view first opens.
-	sourceKey string
 	// source is the display name of the listed source, such as "Local".
 	source string
 	// tracks holds the tracks of the picked album, in disc and track order.
 	tracks []media.Track
-	// artistList is the cursor and scroll position of the Artists column.
-	artistList paging.Position
-	// albumList is the cursor and scroll position of the Albums column.
-	albumList paging.Position
 	// trackList is the cursor and scroll position of the Tracks column.
 	trackList paging.Position
-	// gen is the generation of the source set the listing belongs to, or 0 before the view
-	// first opens.
-	gen uint64
 	// rows is how many list rows each column shows.
 	rows int
 	// focus is the column the keys move in.
@@ -158,12 +150,12 @@ const (
 //   - *State: the view, with the Artists column in focus.
 func New(deps Deps) *State {
 	return &State{
-		deps: deps, browser: nil, lister: nil, tracksErr: nil,
-		artists: paging.NewWindow[media.Artist](paging.DefaultPageSize),
-		albums:  paging.NewWindow[media.Album](paging.DefaultPageSize), sourceKey: "", source: "", tracks: nil,
-		artist: pick{ctx: nil, cancel: nil, ref: "", seq: 0}, artistList: paging.Position{Cursor: 0, Offset: 0},
-		album: pick{ctx: nil, cancel: nil, ref: "", seq: 0}, albumList: paging.Position{Cursor: 0, Offset: 0},
-		trackList: paging.Position{Cursor: 0, Offset: 0}, gen: 0, rows: 0, focus: PaneArtists, tracksDone: false,
+		deps: deps, browser: nil, tracksErr: nil,
+		artists: list.New(func(page list.PageMsg[media.Artist]) tea.Msg { return pageMsg{PageMsg: page} }),
+		albums:  list.New(func(page list.PageMsg[media.Album]) tea.Msg { return albumsMsg{PageMsg: page} }),
+		artist:  pick{ctx: nil, cancel: nil, ref: "", seq: 0}, album: pick{ctx: nil, cancel: nil, ref: "", seq: 0},
+		source: "", tracks: nil, trackList: paging.Position{Cursor: 0, Offset: 0}, rows: 0, focus: PaneArtists,
+		tracksDone: false,
 	}
 }
 
@@ -173,7 +165,7 @@ func New(deps Deps) *State {
 // Returns:
 //   - []string: the parts of the breadcrumb, the last one being the current place.
 func (s *State) Crumbs() []string {
-	artist, ok := s.artists.Row(s.artistList.Cursor)
+	artist, ok := s.artists.Focused()
 	if !ok || artist.Name == "" {
 		return []string{Title}
 	}
@@ -195,7 +187,7 @@ func (s *State) Open(src *Source) tea.Cmd {
 		return nil
 	}
 
-	if _, gen := s.deps.Lineup.Generation(); gen != s.gen || src.Key != s.sourceKey {
+	if _, gen := s.deps.Lineup.Generation(); gen != s.artists.Gen() || src.Key != s.artists.Key() {
 		s.reset(src, gen)
 	}
 
@@ -213,11 +205,10 @@ func (s *State) Open(src *Source) tea.Cmd {
 func (s *State) Resize(rows int) tea.Cmd {
 	s.rows = max(rows, 0)
 
-	for _, pane := range []Pane{PaneArtists, PaneAlbums, PaneTracks} {
-		pos := s.positionOf(pane)
+	s.artists.Resize(s.rows)
+	s.albums.Resize(s.rows)
 
-		pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, s.rows, s.count(pane))
-	}
+	s.trackList.Offset = paging.Scrolled(s.trackList.Offset, s.trackList.Cursor, s.rows, len(s.tracks))
 
 	return tea.Batch(s.loadArtists(), s.loadAlbums())
 }
@@ -226,24 +217,6 @@ func (s *State) Resize(rows int) tea.Cmd {
 func (s *State) clearTracks() {
 	s.tracks, s.tracksErr, s.tracksDone = nil, nil, false
 	s.trackList = paging.Position{Cursor: 0, Offset: 0}
-}
-
-// count returns how many rows a column scrolls through, as bound gives them for a listing.
-//
-// Parameters:
-//   - pane: the column.
-//
-// Returns:
-//   - int: the rows.
-func (s *State) count(pane Pane) int {
-	switch pane {
-	case PaneArtists:
-		return s.artists.Bound()
-	case PaneAlbums:
-		return s.albums.Bound()
-	default:
-		return len(s.tracks)
-	}
 }
 
 // live reports whether an answer belongs to the listing the view shows, which must still be
@@ -256,11 +229,11 @@ func (s *State) count(pane Pane) int {
 // Returns:
 //   - bool: whether the answer counts.
 func (s *State) live(gen uint64, key string) bool {
-	if _, current := s.deps.Lineup.Generation(); s.gen != current {
+	if _, current := s.deps.Lineup.Generation(); s.artists.Gen() != current {
 		return false
 	}
 
-	return gen == s.gen && key == s.sourceKey
+	return gen == s.artists.Gen() && key == s.artists.Key()
 }
 
 // position returns the cursor and scroll position of a column.
@@ -273,29 +246,11 @@ func (s *State) live(gen uint64, key string) bool {
 func (s *State) position(pane Pane) paging.Position {
 	switch pane {
 	case PaneArtists:
-		return s.artistList
+		return s.artists.Position()
 	case PaneAlbums:
-		return s.albumList
+		return s.albums.Position()
 	default:
 		return s.trackList
-	}
-}
-
-// positionOf returns the cursor and scroll position of a column, for changing them.
-//
-// Parameters:
-//   - pane: the column.
-//
-// Returns:
-//   - *paging.Position: the column's cursor and scroll position.
-func (s *State) positionOf(pane Pane) *paging.Position {
-	switch pane {
-	case PaneArtists:
-		return &s.artistList
-	case PaneAlbums:
-		return &s.albumList
-	default:
-		return &s.trackList
 	}
 }
 
@@ -308,14 +263,11 @@ func (s *State) positionOf(pane Pane) *paging.Position {
 func (s *State) reset(src *Source, gen uint64) {
 	s.artist.drop()
 	s.album.drop()
-	s.artists.Reset()
-	s.albums.Reset()
+	s.artists.Reset(src.Key, gen, artistPager(src.Artists))
+	s.albums.Reset(pickKey(src.Key, s.artist.seq), gen, nil)
 	s.clearTracks()
 
-	s.browser, s.lister = src.Browser, src.Artists
-
-	s.sourceKey, s.source, s.gen = src.Key, src.Name, gen
-	s.artistList, s.albumList = paging.Position{Cursor: 0, Offset: 0}, paging.Position{Cursor: 0, Offset: 0}
+	s.browser, s.source = src.Browser, src.Name
 	s.focus = PaneArtists
 }
 
@@ -324,7 +276,30 @@ func (s *State) reset(src *Source, gen uint64) {
 // Returns:
 //   - bool: whether the view has opened on a source that is no [source.ArtistBrowser].
 func (s *State) unlisted() bool {
-	return s.gen != 0 && s.lister == nil
+	return s.artists.Gen() != 0 && !s.artists.Lists()
+}
+
+// visible returns where the cursor and the first visible row of a column are for a column that
+// shows visible rows, scrolled to show the cursor. It changes nothing.
+//
+// Parameters:
+//   - pane: the column.
+//   - visible: how many rows the column shows.
+//
+// Returns:
+//   - paging.Position: the cursor and the first visible row.
+func (s *State) visible(pane Pane, visible int) paging.Position {
+	switch pane {
+	case PaneArtists:
+		return s.artists.Visible(visible)
+	case PaneAlbums:
+		return s.albums.Visible(visible)
+	default:
+		return paging.Position{
+			Cursor: s.trackList.Cursor,
+			Offset: paging.Scrolled(s.trackList.Offset, s.trackList.Cursor, visible, len(s.tracks)),
+		}
+	}
 }
 
 // choose picks ref in place of the current pick, which it drops. A pick of a row derives its

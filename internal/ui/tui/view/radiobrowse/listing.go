@@ -31,7 +31,7 @@ func (s *State) Showing() bool {
 //   - directory.Station: the station.
 //   - bool: whether a loaded station is under the cursor.
 func (s *State) Station() (directory.Station, bool) {
-	return s.results.Row(s.pos.Cursor)
+	return s.results.Focused()
 }
 
 // Typing reports whether Browse shows with the focus in its search field.

@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Source is a source the Albums view lists: its key, its display name, its browser and the orders
@@ -93,9 +93,10 @@ type Deps struct {
 type State struct {
 	// deps is what the view lists from and drives.
 	deps Deps
-	// albums holds the albums that have loaded: the albums of the active source in the order in
-	// use, or the favorite albums alone, or the albums of one artist while the filter is set.
-	albums *paging.Window[media.Album]
+	// albums lists the albums of the active source in the order in use, or the favorite albums
+	// alone, or the albums of one artist while the filter is set. It follows the current
+	// generation as it loads, and keeps its rows until the view lists again.
+	albums *list.List[media.Album]
 	// artist is the artist whose albums the view lists, or the zero filter for every album.
 	artist Artist
 	// source is the display name of the listed source, such as "Local".
@@ -107,10 +108,6 @@ type State struct {
 	order order
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid Grid
-	// list is the cursor and scroll position of the list.
-	list paging.Position
-	// rows is how many rows the list shows at once, or 0 before the first resize.
-	rows int
 }
 
 // New returns the Albums view with nothing listed, in the session's default orders: recently
@@ -126,14 +123,12 @@ type State struct {
 func New(deps Deps) *State {
 	return &State{
 		deps:   deps,
-		albums: paging.NewWindow[media.Album](paging.DefaultPageSize),
+		albums: list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
 		artist: Artist{Ref: "", Name: ""},
 		source: "",
 		held:   "",
 		order:  newOrder(),
 		grid:   NewGrid(),
-		list:   paging.Position{Cursor: 0, Offset: 0},
-		rows:   0,
 	}
 }
 
@@ -151,11 +146,11 @@ func (s *State) Filter(artist Artist) {
 // loads. The caller starts a new generation and loads.
 func (s *State) Relist() {
 	held := ""
-	if album, ok := s.albums.Row(s.list.Cursor); ok {
+	if album, ok := s.albums.Focused(); ok {
 		held = album.Ref
 	}
 
-	s.albums.Reset()
+	s.albums.Clear()
 
 	s.held = held
 }
@@ -168,8 +163,7 @@ func (s *State) Relist() {
 //   - width: the width of the main panel, including its border.
 //   - height: the height of the main panel, including its border.
 func (s *State) Resize(rows, width, height int) {
-	s.rows = max(rows, 0)
-	s.follow()
+	s.albums.Resize(rows)
 	s.grid.Fit(width, height)
 }
 
@@ -183,26 +177,9 @@ func (s *State) Show() {
 
 	s.source = src.Name
 	s.order.offer(src.Sorts)
-	s.albums.Reset()
+	s.albums.Reset(src.Key, 0, nil)
 
-	s.list = paging.Position{Cursor: 0, Offset: 0}
 	s.held = ""
-}
-
-// count returns how many albums the listing holds as far as it knows.
-//
-// Returns:
-//   - int: the albums.
-func (s *State) count() int {
-	length, _ := s.albums.Length()
-
-	return length
-}
-
-// follow keeps the cursor within the albums known so far and scrolls the list to show it.
-func (s *State) follow() {
-	s.list.Cursor = max(min(s.list.Cursor, s.count()-1), 0)
-	s.list.Offset = paging.Scrolled(s.list.Offset, s.list.Cursor, s.rows, s.albums.Bound())
 }
 
 // keep moves the cursor back to the album it was on before the local files were listed again,
@@ -218,7 +195,8 @@ func (s *State) keep() {
 		return
 	}
 
-	s.list.Cursor = index
+	s.albums.Point(index)
+
 	s.held = ""
 }
 

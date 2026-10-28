@@ -58,7 +58,7 @@ func TestShown(t *testing.T) {
 	require.Len(t, shown, 10)
 	assert.Equal(t, "Mezzanine", shown[0].Title)
 
-	s.list.Cursor = 100
+	s.albums.Point(100)
 
 	assert.Len(t, s.Shown(fullWidth, fullHeight), 5, "the cards of the second page have not loaded")
 

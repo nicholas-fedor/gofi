@@ -8,9 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // Changed lists gofi's own playlists again after a command or the TUI changed them, or the
@@ -26,12 +24,15 @@ func (s *State) Changed() tea.Cmd {
 		return nil
 	}
 
-	pos, detail := s.list, s.detail
 	src, _ := s.sourceOf(source.PlaylistsKey)
 
-	s.show(&src)
-
-	s.list, s.detail = pos, detail
+	// The listing starts again in a new generation with the cursor, the scroll position and the
+	// open detail kept.
+	s.name(&src)
+	s.playlists.Clear()
+	s.grid.Rewind()
+	s.bump()
+	s.playlists.Follow(src.Key, s.gen, playlistPager(src.Lists))
 
 	return tea.Batch(s.Load(), s.refreshDetail())
 }
@@ -66,12 +67,13 @@ func (s *State) Load() tea.Cmd {
 		return nil
 	}
 
-	visible := s.rows
+	ctx, gen := s.generation()
+
 	if s.grid.On() {
-		visible = s.grid.Visible()
+		return s.playlists.LoadAround(ctx, gen, s.grid.Visible())
 	}
 
-	return s.fetch(s.playlists.Missing(s.list.Cursor, visible))
+	return s.playlists.Load(ctx, gen)
 }
 
 // Open readies the view as it opens. The first time it opens, and when the source it listed is
@@ -128,9 +130,9 @@ func (s *State) Refresh() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) Resize(rows, width, height int) tea.Cmd {
-	s.rows, s.height = rows, height
+	s.height = height
 	s.grid.Fit(width, height)
-	s.follow()
+	s.playlists.Resize(rows)
 
 	if s.detail != nil {
 		s.detail.list.Resize(height)
@@ -161,33 +163,6 @@ func (s *State) Step(by int) tea.Cmd {
 	return s.Choose(listed[(at+by+count)%count].Key)
 }
 
-// bound returns how many rows the list scrolls through, as [paging.Window.Bound] gives it, with
-// the row that creates a playlist.
-//
-// Returns:
-//   - int: the rows, or [math.MaxInt] for no bound.
-func (s *State) bound() int {
-	if _, more := s.playlists.Length(); s.creates && !more {
-		return s.count()
-	}
-
-	return s.playlists.Bound()
-}
-
-// count returns how many rows the list holds as far as it knows: its playlists, and the row that
-// creates a playlist once the list of gofi's own has loaded.
-//
-// Returns:
-//   - int: the rows.
-func (s *State) count() int {
-	length, more := s.playlists.Length()
-	if s.creates && !more {
-		return length + 1
-	}
-
-	return length
-}
-
 // creating reports whether the cursor is on the row that creates a playlist.
 //
 // Returns:
@@ -195,44 +170,7 @@ func (s *State) count() int {
 func (s *State) creating() bool {
 	length, more := s.playlists.Length()
 
-	return s.creates && !more && s.list.Cursor == length
-}
-
-// fetch asks the view's source for pages of its playlists under the view's generation, which land
-// as pages of albums.
-//
-// Parameters:
-//   - pages: the indexes of the pages, which [paging.Window.Missing] has marked in flight.
-//
-// Returns:
-//   - tea.Cmd: one command per page, or nil when the view lists no source or there is no page.
-func (s *State) fetch(pages []int) tea.Cmd {
-	src, ok := s.sourceOf(s.key)
-	if !ok || src.Lists == nil {
-		return nil
-	}
-
-	ctx, gen := s.generation()
-	size := s.playlists.Size()
-
-	cmds := make([]tea.Cmd, 0, len(pages))
-	for _, index := range pages {
-		query := media.ListQuery{Offset: index * size, Limit: size}
-
-		cmds = append(cmds, askPlaylists(ctx, gen, src.Lists, src.Key, index, query))
-	}
-
-	return tea.Batch(cmds...)
-}
-
-// follow keeps the list's cursor within the rows known so far, the row that creates a playlist
-// among them, and scrolls the list to show it.
-func (s *State) follow() {
-	length := s.count()
-	pos := &s.list
-
-	pos.Cursor = max(min(pos.Cursor, length-1), 0)
-	pos.Offset = paging.Scrolled(pos.Offset, pos.Cursor, s.rows, s.bound())
+	return s.creates && !more && s.playlists.Cursor() == length
 }
 
 // landPage takes in a page of the view's playlists and asks for the pages still missing. A page
@@ -246,27 +184,23 @@ func (s *State) follow() {
 // Returns:
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 func (s *State) landPage(msg *pageMsg) tea.Cmd {
-	if _, gen := s.generation(); msg.gen != gen || msg.key != s.key {
+	if _, gen := s.generation(); !s.playlists.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.noted(msg.key, msg.err)
+	s.noted(msg.Key, msg.Err)
 
-	if msg.err != nil {
-		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load playlists")
-		s.playlists.Fail(msg.index, msg.err)
+	if msg.Err != nil {
+		s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load playlists")
 
 		return nil
 	}
 
-	s.playlists.Store(msg.index, msg.page)
 	s.keepRow()
 
 	if total, more := s.playlists.Length(); !more {
-		s.deps.Lineup.Tallied(msg.key, total)
+		s.deps.Lineup.Tallied(msg.Key, total)
 	}
-
-	s.follow()
 
 	return s.Load()
 }

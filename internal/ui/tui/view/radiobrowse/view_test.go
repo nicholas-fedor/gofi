@@ -170,11 +170,11 @@ func TestBrowseZones(t *testing.T) {
 		PickerZone{Picker: PickCodec},
 		PickerZone{Picker: PickSort},
 		RowZone{Index: 0},
-		RowZone{Index: r.bs.rows - 1},
+		RowZone{Index: rigRows() - 1},
 	} {
 		assert.Contains(t, tags, want)
 	}
 
-	assert.NotContains(t, tags, RowZone{Index: r.bs.rows})
+	assert.NotContains(t, tags, RowZone{Index: rigRows()})
 	assert.Empty(t, stationCount(newBrowseRig(t).bs), "nothing loaded counts nothing")
 }

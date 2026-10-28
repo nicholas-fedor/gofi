@@ -35,12 +35,12 @@ func TestListZones(t *testing.T) {
 	}
 
 	click(RowZone{Index: 1})
-	assert.Equal(t, 1, r.s.list.Cursor)
+	assert.Equal(t, 1, r.s.playlists.Cursor())
 
 	cmd, ok := r.s.Scroll(RowZone{Index: 1}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.s, cmd)
-	assert.Equal(t, 2, r.s.list.Cursor)
+	assert.Equal(t, 2, r.s.playlists.Cursor())
 
 	click(ToggleZone{Grid: true})
 	require.True(t, r.s.GridOn())
@@ -49,18 +49,18 @@ func TestListZones(t *testing.T) {
 	assert.True(t, r.s.GridOn(), "the grid shows already")
 
 	click(CardZone{Index: 0})
-	assert.Equal(t, 0, r.s.list.Cursor)
+	assert.Equal(t, 0, r.s.playlists.Cursor())
 
 	cmd, ok = r.s.Scroll(CardZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.s, cmd)
-	assert.Equal(t, 0, r.s.list.Cursor, "the three playlists fill one card row")
+	assert.Equal(t, 0, r.s.playlists.Cursor(), "the three playlists fill one card row")
 
 	cmd, ok = r.s.DoubleClick(CardZone{Index: 0})
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	require.True(t, r.s.Detailed())
-	assert.Equal(t, 0, r.s.list.Cursor)
+	assert.Equal(t, 0, r.s.playlists.Cursor())
 
 	r.s.Close()
 	click(ToggleZone{Grid: false})
@@ -70,7 +70,7 @@ func TestListZones(t *testing.T) {
 	require.True(t, ok)
 	settle(t, r.s, cmd)
 	require.True(t, r.s.Detailed())
-	assert.Equal(t, 1, r.s.list.Cursor)
+	assert.Equal(t, 1, r.s.playlists.Cursor())
 
 	r.s.Close()
 

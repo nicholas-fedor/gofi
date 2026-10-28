@@ -7,20 +7,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // pageMsg delivers one page of a source's albums, or why it could not be loaded.
 type pageMsg struct {
-	// err is why the page could not be loaded, or nil.
-	err error
-	// key is the key of the source the page was asked of.
-	key string
-	// page is the page the source returned.
-	page media.Page[media.Album]
-	// index is the index of the page in the listing.
-	index int
-	// gen is the generation of the source set the page was asked for in.
-	gen uint64
+	list.PageMsg[media.Album]
 }
 
 // OpenMsg asks the caller to open the album detail of an album of the active source.
@@ -61,32 +53,28 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 //   - tea.Cmd: the commands for the pages still missing, or nil.
 func (s *State) land(msg *pageMsg) tea.Cmd {
 	src := s.deps.Active()
-	if _, gen := s.deps.Lineup.Generation(); src == nil || msg.gen != gen || msg.key != src.Key {
+	if _, gen := s.deps.Lineup.Generation(); src == nil || msg.Key != src.Key || !s.albums.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.deps.Lineup.Report(msg.gen, msg.key, msg.err)
+	s.deps.Lineup.Report(msg.Gen, msg.Key, msg.Err)
 
-	if msg.err != nil {
-		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
-		s.albums.Fail(msg.index, msg.err)
+	if msg.Err != nil {
+		s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load albums")
 
 		s.held = ""
 
 		return nil
 	}
 
-	s.albums.Store(msg.index, msg.page)
-
 	total, more := s.albums.Length()
 	counts := s.artist.Ref == "" && s.order.inUse(s.artist) != media.SortRandom && !s.listsFavorites()
 
 	if !more && counts {
-		s.deps.Lineup.Tallied(msg.key, total)
+		s.deps.Lineup.Tallied(msg.Key, total)
 	}
 
 	s.keep()
-	s.follow()
 
 	cmd := s.Load()
 

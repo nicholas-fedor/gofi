@@ -207,14 +207,14 @@ func TestStationBrowsePaging(t *testing.T) {
 	settle(t, r.bs, r.bs.start())
 
 	settle(t, r.bs, r.bs.point(80))
-	assert.Equal(t, 80, r.bs.pos.Cursor)
+	assert.Equal(t, 80, r.bs.results.Cursor())
 
 	asked := r.dir.Asked()
 	require.Len(t, asked, 2)
 	assert.Equal(t, paging.DefaultPageSize, asked[1].Offset)
 
 	settle(t, r.bs, r.bs.move("G"))
-	assert.Equal(t, 2*paging.DefaultPageSize-1, r.bs.pos.Cursor, "G goes to the last station loaded")
+	assert.Equal(t, 2*paging.DefaultPageSize-1, r.bs.results.Cursor(), "G goes to the last station loaded")
 
 	length, more := r.bs.results.Length()
 	assert.Equal(t, designtest.BrowseTotal, length)
@@ -284,10 +284,9 @@ func TestStationBrowseResize(t *testing.T) {
 	settle(t, r.bs, r.bs.start())
 
 	assert.Nil(t, r.bs.fit(30))
-	assert.Equal(t, 30, r.bs.rows)
 
 	r.bs.fit(-4)
-	assert.Zero(t, r.bs.rows)
+	assert.Equal(t, 0, r.bs.results.Visible(0).Offset, "a list with no room shows from its first station")
 }
 
 // TestStationBrowseHalt covers ending the requests in flight, once or twice over.

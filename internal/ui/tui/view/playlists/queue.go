@@ -77,7 +77,7 @@ func (s *State) withPlaylist(act Act) tea.Cmd {
 		return nil
 	}
 
-	playlist, ok := s.playlists.Row(s.list.Cursor)
+	playlist, ok := s.playlists.Focused()
 	if !ok {
 		return nil
 	}

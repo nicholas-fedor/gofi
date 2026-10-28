@@ -49,7 +49,7 @@ func TestPageReports(t *testing.T) {
 			t.Parallel()
 
 			s, lineup := newState(t, &designtest.AlbumsBrowser{}, nil)
-			s.albums.Missing(0, compactRows)
+			_ = s.Load()
 
 			gen := lineup.gen
 			if tt.stale {
@@ -57,7 +57,9 @@ func TestPageReports(t *testing.T) {
 			}
 
 			page := listingPage(designtest.AlbumListing(source.LocalKey, 150), 0, tt.total)
-			cmd, ok := s.Update(pageMsg{err: tt.err, key: tt.key, page: page, index: 0, gen: gen})
+			cmd, ok := s.Update(pageMsg{
+				Err: tt.err, Key: tt.key, Page: page, Index: 0, Gen: gen,
+			})
 
 			require.True(t, ok)
 			assert.Nil(t, cmd)
@@ -126,9 +128,10 @@ func TestPageFailure(t *testing.T) {
 
 	s.deps.Active = func() *Source { return nil }
 	s.Show()
-	s.albums.Missing(0, compactRows)
 
-	_, ok := s.Update(pageMsg{err: nil, key: source.LocalKey, page: listingPage(nil, 0, 0), index: 0, gen: 1})
+	_, ok := s.Update(pageMsg{
+		Err: nil, Key: source.LocalKey, Page: listingPage(nil, 0, 0), Index: 0, Gen: 1,
+	})
 	require.True(t, ok)
 
 	length, more := s.Length()

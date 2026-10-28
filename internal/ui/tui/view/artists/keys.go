@@ -123,7 +123,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 func (s *State) load(fn loader, act actFunc) tea.Cmd {
 	browser := s.browser
 
-	return s.deps.Load(s.sourceKey, s.gen, func(ctx context.Context) ([]playback.Item, error) {
+	return s.deps.Load(s.artists.Key(), s.artists.Gen(), func(ctx context.Context) ([]playback.Item, error) {
 		return fn(ctx, browser)
 	}, act)
 }
@@ -139,15 +139,11 @@ func (s *State) load(fn loader, act actFunc) tea.Cmd {
 func (s *State) move(key string) tea.Cmd {
 	switch s.focus {
 	case PaneArtists:
-		length, _ := s.artists.Length()
-
-		s.artistList = moved(s.artistList, length, s.rows, key)
+		s.artists.Move(key)
 
 		return tea.Batch(s.loadArtists(), s.pickArtist())
 	case PaneAlbums:
-		length, _ := s.albums.Length()
-
-		s.albumList = moved(s.albumList, length, s.rows, key)
+		s.albums.Move(key)
 
 		return tea.Batch(s.loadAlbums(), s.pickAlbum())
 	case PaneTracks:
@@ -199,7 +195,7 @@ func (s *State) trackAction(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no loaded album.
 func (s *State) withAlbum(act actFunc) tea.Cmd {
-	album, ok := s.albums.Row(s.albumList.Cursor)
+	album, ok := s.albums.Focused()
 	if !ok || album.Ref == "" {
 		return nil
 	}
@@ -218,7 +214,7 @@ func (s *State) withAlbum(act actFunc) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, or nil when the cursor is on no loaded artist.
 func (s *State) withArtist(act actFunc) tea.Cmd {
-	artist, ok := s.artists.Row(s.artistList.Cursor)
+	artist, ok := s.artists.Focused()
 	if !ok || artist.Ref == "" {
 		return nil
 	}

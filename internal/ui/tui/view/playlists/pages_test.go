@@ -29,32 +29,27 @@ func TestAlbumOf(t *testing.T) {
 	}, AlbumOf(&playlist))
 }
 
-// TestAskPlaylists covers the command asking a source for one page of its playlists under the
-// context it is given, and delivering them as albums with the generation, the source and the
-// index, or the wrapped error.
-func TestAskPlaylists(t *testing.T) {
+// TestPlaylistPager covers the pager asking a source for one page of its playlists, which it
+// gives as albums, wrapping its failure, and no pager for a source that lists none.
+func TestPlaylistPager(t *testing.T) {
 	t.Parallel()
 
 	lister := youtubeLister()
-	query := media.ListQuery{Offset: 10, Limit: 10}
+	pager := playlistPager(lister)
 
-	msg, ok := askPlaylists(t.Context(), 7, lister, designtest.YouTubeKey, 1, query)().(pageMsg)
-	require.True(t, ok)
-	require.NoError(t, msg.err)
-	assert.Equal(t, uint64(7), msg.gen)
-	assert.Equal(t, designtest.YouTubeKey, msg.key)
-	assert.Equal(t, 1, msg.index)
-	assert.Equal(t, 14, msg.page.Total)
-	require.Len(t, msg.page.Items, 4, "the last page is short")
-	assert.Equal(t, "Sunday Morning Jazz", msg.page.Items[0].Title)
-	assert.Equal(t, []media.ListQuery{query}, lister.Pages)
+	page, err := pager(t.Context(), 10, 10)
+	require.NoError(t, err)
+	assert.Equal(t, 14, page.Total)
+	require.Len(t, page.Items, 4, "the last page is short")
+	assert.Equal(t, "Sunday Morning Jazz", page.Items[0].Title)
+	assert.Equal(t, []media.ListQuery{{Offset: 10, Limit: 10}}, lister.Pages)
 
 	lister.Err = errRefused
 
-	msg, ok = askPlaylists(t.Context(), 7, lister, designtest.YouTubeKey, 0, query)().(pageMsg)
-	require.True(t, ok)
-	require.ErrorIs(t, msg.err, errRefused)
-	assert.Empty(t, msg.page.Items)
+	_, err = pager(t.Context(), 0, 10)
+	require.ErrorIs(t, err, errRefused)
+	require.ErrorContains(t, err, "load playlists")
+	assert.Nil(t, playlistPager(nil))
 }
 
 // TestKeepRow covers the open detail taking its playlist's row as a new listing gives it, and

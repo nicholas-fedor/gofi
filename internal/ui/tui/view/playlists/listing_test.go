@@ -109,7 +109,7 @@ func TestShown(t *testing.T) {
 
 	assert.False(t, r.s.GridOn())
 
-	r.s.grid.Toggle(r.s.playlists, &r.s.list)
+	r.s.grid.Toggle(r.s.playlists)
 	require.True(t, r.s.GridOn())
 	assert.Nil(t, r.s.Load(), "the cards in view have loaded")
 
@@ -118,7 +118,7 @@ func TestShown(t *testing.T) {
 	assert.Equal(t, "Liked Music", shown[0].Title)
 	assert.LessOrEqual(t, len(shown), r.s.grid.Visible())
 
-	r.s.playlists.Reset()
+	r.s.playlists.Clear()
 	assert.Empty(t, r.s.Shown(fullWidth, fullHeight), "the cards still loading are left out")
 	assert.Equal(t, []media.Album{}, r.s.Shown(fullWidth, fullHeight))
 }

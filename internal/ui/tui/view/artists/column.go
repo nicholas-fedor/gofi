@@ -10,10 +10,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
+
+// listGaps are the lines a paged column shows where it has no row of its own to show: the
+// loading note while nothing has loaded, the failure note in place of the first row that did not
+// load, and a dim ellipsis for each row still loading. A listing that holds nothing shows no line.
+var listGaps = list.Gaps[columnLine]{
+	Loading: gapLine(gapLoading),
+	Failed:  gapLine(gapFailed),
+	Pending: columnLine{
+		cells: []string{style.GlyphPending}, gap: gapNone, playing: false, pending: true, favorite: false,
+	},
+	Empty: nil,
+	Last:  nil,
+}
 
 // drawColumn draws one column of the Artists view: its header with the count at the
 // right, the rule below it, and its lines. The header and the rule of the column in focus take
@@ -267,46 +280,4 @@ func trackLine(number string, track *media.Track, playing *playback.Item) column
 		pending:  false,
 		favorite: false,
 	}
-}
-
-// windowLines returns the visible lines of a column whose rows load page by page.
-//
-// A loaded row shows its values. A row still loading shows a dim ellipsis. While nothing has
-// loaded, one line says the column is loading. After a failure, the first line that did not
-// load says so, and the lines after it stay blank. Lines past the end of the listing stay blank.
-//
-// Parameters:
-//   - win: the listing.
-//   - first: the first visible row.
-//   - visible: how many rows fit.
-//   - line: returns the line of a loaded row.
-//
-// Returns:
-//   - []columnLine: the lines, from the first visible one down.
-func windowLines[T any](win *paging.Window[T], first, visible int, line func(row *T) columnLine) []columnLine {
-	length, more := win.Length()
-	lines := make([]columnLine, 0, max(visible, 0))
-
-	for i := first; i < first+visible; i++ {
-		row, ok := win.Row(i)
-
-		switch {
-		case ok:
-			lines = append(lines, line(&row))
-		case i >= length && !more:
-			return lines
-		case win.Err() != nil:
-			return append(lines, gapLine(gapFailed))
-		case length == 0:
-			return append(lines, gapLine(gapLoading))
-		default:
-			pending := columnLine{
-				cells: []string{style.GlyphPending}, gap: gapNone, playing: false, pending: true, favorite: false,
-			}
-
-			lines = append(lines, pending)
-		}
-	}
-
-	return lines
 }

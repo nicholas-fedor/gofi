@@ -183,7 +183,7 @@ func (s *State) editsList() bool {
 //   - bool: whether the cursor is on one of the user's playlists, rather than on Favorites,
 //     Recently played or the row that creates a playlist.
 func (s *State) ownRow() (media.Album, bool) {
-	playlist, ok := s.playlists.Row(s.list.Cursor)
+	playlist, ok := s.playlists.Focused()
 
 	return playlist, ok && !library.BuiltIn(playlist.Ref)
 }

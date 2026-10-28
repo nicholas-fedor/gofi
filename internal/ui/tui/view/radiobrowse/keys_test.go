@@ -104,7 +104,7 @@ func TestStationBrowseKeys(t *testing.T) {
 
 	_, ok = r.bs.Key(keymap.Down)
 	assert.True(t, ok)
-	assert.Equal(t, 1, r.bs.pos.Cursor)
+	assert.Equal(t, 1, r.bs.results.Cursor())
 
 	for _, key := range []string{keymap.Space, "n", "q", keymap.Esc} {
 		_, ok = r.bs.Key(key)

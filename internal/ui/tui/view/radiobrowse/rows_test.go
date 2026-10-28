@@ -4,6 +4,8 @@
 package radiobrowse
 
 import (
+	"context"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -20,6 +22,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // drawnBrowseRows draws Browse's visible stations alone on a canvas the width of the board's
@@ -36,12 +39,33 @@ import (
 func drawnBrowseRows(t *testing.T, bs *State, playing *playback.Item) (*canvas.Canvas, []string) {
 	t.Helper()
 
+	return drawnRowsFrom(t, bs, playing, 0, rigRows())
+}
+
+// drawnRowsFrom draws some of Browse's station rows, from a first one, on a canvas as wide as the
+// Radio panel.
+//
+// Parameters:
+//   - t: the test.
+//   - bs: Browse's state.
+//   - playing: the current item, or the zero item.
+//   - first: the first station drawn.
+//   - height: how many rows are drawn.
+//
+// Returns:
+//   - *canvas.Canvas: the canvas.
+//   - []string: its rows as plain text.
+func drawnRowsFrom(
+	t *testing.T, bs *State, playing *playback.Item, first, height int,
+) (*canvas.Canvas, []string) {
+	t.Helper()
+
 	pal := designtest.Palette(t)
 	width := designtest.RadioPanel().Width
-	cv := canvas.New(width, bs.rows, pal.Base)
-	rows := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: bs.rows}
+	cv := canvas.New(width, height, pal.Base)
+	rows := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: height}
 
-	drawRows(cv, &rows, bs, 0, &marks{playing: playing, streams: nil, failed: nil}, pal)
+	drawRows(cv, &rows, bs, first, &marks{playing: playing, streams: nil, failed: nil}, pal)
 
 	return cv, strings.Split(cv.Plain(), "\n")
 }
@@ -55,30 +79,29 @@ func TestBrowseRowNotes(t *testing.T) {
 	r := newBrowseRig(t)
 	none := playback.Item{}
 
-	r.bs.results.Missing(0, r.bs.rows)
+	asking(t, r.bs)
 	_, rows := drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], style.GlyphLoading+loadingCopy)
 
-	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: nil, Total: media.TotalUnknown})
+	deliver(r.bs, 0, media.Page[directory.Station]{Items: nil, Total: media.TotalUnknown})
 	_, rows = drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], noStationsCopy)
 
-	r.bs.results.Reset()
-	r.bs.results.Missing(0, r.bs.rows)
-	r.bs.results.Fail(0, errDirectory)
+	asking(t, r.bs)
+	fail(r.bs, 0)
 	_, rows = drawnBrowseRows(t, r.bs, &none)
 	assert.Contains(t, rows[0], style.GlyphFailed+" "+offlineCopy+style.Separator+keymap.Refresh)
 
-	r.bs.rows = 3
-	r.bs.results = paging.NewWindow[directory.Station](2)
-	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: designtest.BrowseStations()[:2], Total: 9})
-	_, rows = drawnBrowseRows(t, r.bs, &none)
-	assert.Equal(t, style.GlyphPending, strings.TrimSpace(rows[2]), "a station still loading")
+	asking(t, r.bs)
+	deliver(r.bs, 0, media.Page[directory.Station]{Items: stationsUpTo(paging.DefaultPageSize), Total: 250})
+	_, rows = drawnRowsFrom(t, r.bs, &none, paging.DefaultPageSize-1, 3)
+	assert.Equal(t, style.GlyphPending, strings.TrimSpace(rows[1]), "a station still loading")
 
-	r.bs.results.Missing(2, r.bs.rows)
-	r.bs.results.Fail(1, errDirectory)
-	_, rows = drawnBrowseRows(t, r.bs, &none)
-	assert.Contains(t, rows[2], offlineCopy, "a later page that failed")
+	r.bs.results.Point(paging.DefaultPageSize)
+	_ = r.bs.results.Load(t.Context(), r.bs.gen)
+	fail(r.bs, 1)
+	_, rows = drawnRowsFrom(t, r.bs, &none, paging.DefaultPageSize-1, 3)
+	assert.Contains(t, rows[1], offlineCopy, "a later page that failed")
 }
 
 // TestBrowseRowLooks covers the station under the cursor in the selection colors, the playing
@@ -90,8 +113,9 @@ func TestBrowseRowLooks(t *testing.T) {
 	pal := designtest.Palette(t)
 	found := designtest.BrowseStations()
 
-	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
-	r.bs.pos.Cursor = 1
+	asking(t, r.bs)
+	deliver(r.bs, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
+	r.bs.results.Point(1)
 
 	playing := playback.Item{Ref: found[0].StreamURL()}
 	cv, rows := drawnBrowseRows(t, r.bs, &playing)
@@ -104,7 +128,7 @@ func TestBrowseRowLooks(t *testing.T) {
 
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(cols.country.Col, 2))
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(cols.codec.Col, 2))
-	assert.Len(t, rows, r.bs.rows)
+	assert.Len(t, rows, rigRows())
 }
 
 // TestBrowseRowFailed covers stations that would not play: the failed mark in the error color with
@@ -117,15 +141,16 @@ func TestBrowseRowFailed(t *testing.T) {
 	pal := designtest.Palette(t)
 	found := designtest.BrowseStations()
 
-	deliver(r.bs.results, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
-	r.bs.pos.Cursor = 2
+	asking(t, r.bs)
+	deliver(r.bs, 0, media.Page[directory.Station]{Items: found[:3], Total: 3})
+	r.bs.results.Point(2)
 
 	playing := playback.Item{Ref: found[0].StreamURL()}
 	failed := map[string]bool{found[0].StreamURL(): true, found[1].StreamURL(): true}
 
 	width := designtest.RadioPanel().Width
-	area := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: r.bs.rows}
-	cv := canvas.New(width, r.bs.rows, pal.Base)
+	area := layout.Rect{Col: 1, Row: 0, Width: width - style.BorderCells, Height: rigRows()}
+	cv := canvas.New(width, rigRows(), pal.Base)
 	drawRows(cv, &area, r.bs, 0, &marks{playing: &playing, streams: nil, failed: failed}, pal)
 
 	rows := strings.Split(cv.Plain(), "\n")
@@ -141,13 +166,65 @@ func TestBrowseRowFailed(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), cv.StyleAt(cols.station.Col, 0))
 }
 
-// deliver lands a page in win as a fetch that Missing asked for would.
+// asking starts an empty listing of Browse's stations under a new query number, with its first
+// page asked for, as a query does before its first page lands.
 //
 // Parameters:
-//   - win: the window.
-//   - index: the index of the page.
-//   - page: the page the directory returned.
-func deliver(win *paging.Window[directory.Station], index int, page media.Page[directory.Station]) {
-	win.Request(index)
-	win.Store(index, page)
+//   - t: the test.
+//   - bs: Browse's state.
+func asking(t *testing.T, bs *State) {
+	t.Helper()
+
+	bs.gen++
+	bs.results.Reset("", bs.gen, func(context.Context, int, int) (media.Page[directory.Station], error) {
+		return media.Page[directory.Station]{}, nil
+	})
+
+	_ = bs.results.Load(t.Context(), bs.gen)
+}
+
+// deliver lands one page of stations in Browse's listing, as the page of its query.
+//
+// Parameters:
+//   - bs: Browse's state.
+//   - index: the page's place in the listing.
+//   - page: the page.
+func deliver(bs *State, index int, page media.Page[directory.Station]) {
+	bs.results.Land(&list.PageMsg[directory.Station]{Err: nil, Key: "", Page: page, Index: index, Gen: bs.gen}, bs.gen)
+}
+
+// fail fails one page of Browse's listing, as the page of its query.
+//
+// Parameters:
+//   - bs: Browse's state.
+//   - index: the page's place in the listing.
+func fail(bs *State, index int) {
+	bs.results.Land(&list.PageMsg[directory.Station]{
+		Err: errDirectory, Key: "", Page: media.Page[directory.Station]{}, Index: index, Gen: bs.gen,
+	}, bs.gen)
+}
+
+// stationsUpTo returns n stations, each named by its place.
+//
+// Parameters:
+//   - n: how many.
+//
+// Returns:
+//   - []directory.Station: the stations.
+func stationsUpTo(n int) []directory.Station {
+	out := make([]directory.Station, 0, n)
+	for i := range n {
+		out = append(out, directory.Station{Name: "Station " + strconv.Itoa(i)})
+	}
+
+	return out
+}
+
+// rigRows returns how many stations the test rig's Browse shows, below its search field and its
+// filters, inside the Radio panel's border.
+//
+// Returns:
+//   - int: the rows.
+func rigRows() int {
+	return designtest.RadioPanel().Height - style.BorderCells - head
 }

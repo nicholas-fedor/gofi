@@ -5,14 +5,16 @@ package radiobrowse
 
 import (
 	"context"
+	"fmt"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Directory finds stations in radio-browser.info. Its calls run outside the update loop.
@@ -79,8 +81,8 @@ type State struct {
 	cancel context.CancelFunc
 	// lists holds the tag, country and language lists the pickers offer, by picker.
 	lists map[Picker]*choiceList
-	// results holds the stations of the query that have loaded.
-	results *paging.Window[directory.Station]
+	// results lists the stations of the current query, under the query's number.
+	results *list.List[directory.Station]
 	// asked is the search text the results are for.
 	asked string
 	// filters are the tag, country, language, codec and sort the query asks for.
@@ -89,10 +91,6 @@ type State struct {
 	query form.Input
 	// picker is the picker whose menu is open, if any.
 	picker pickerMenu
-	// pos is the cursor and the first visible row.
-	pos paging.Position
-	// rows is how many stations fit below the table header, or 0 when not known yet.
-	rows int
 	// gen numbers the queries, so the answers to an older one are dropped.
 	gen uint64
 	// typed numbers the edits of the search text, so only the pause after the last one starts a
@@ -117,10 +115,10 @@ type State struct {
 func New(ctx context.Context, deps Deps) *State {
 	return &State{
 		root: ctx, deps: deps, ctx: nil, cancel: nil, lists: make(map[Picker]*choiceList),
-		results: paging.NewWindow[directory.Station](paging.DefaultPageSize), asked: "", query: form.NewInput(""),
+		results: list.New(func(page list.PageMsg[directory.Station]) tea.Msg { return pageMsg{PageMsg: page} }),
+		asked:   "", query: form.NewInput(""),
 		filters: filters{tag: "", country: "", language: "", codec: "", sort: sortPopular},
-		picker:  pickerMenu{kind: PickTag, cursor: 0, open: false}, pos: paging.Position{Cursor: 0, Offset: 0},
-		rows: 0, gen: 0, typed: 0, typing: false, shown: false,
+		picker:  pickerMenu{kind: PickTag, cursor: 0, open: false}, gen: 0, typed: 0, typing: false, shown: false,
 	}
 }
 
@@ -144,7 +142,7 @@ func (s *State) ClosePicker() {
 func (s *State) Open() tea.Cmd {
 	s.shown = true
 
-	return tea.Batch(s.fit(s.rows), s.start())
+	return tea.Batch(s.fetch(), s.start())
 }
 
 // Resize takes how many rows the inside of the Radio panel holds, which Browse shows its search
@@ -163,31 +161,10 @@ func (s *State) Resize(rows int) tea.Cmd {
 // flight, under the current query's context.
 //
 // Returns:
-//   - tea.Cmd: one command per page, each delivering a pageMsg, or nil when none is missing.
+//   - tea.Cmd: one command per page, each delivering a pageMsg, or nil when none is missing or no
+//     query has started.
 func (s *State) fetch() tea.Cmd {
-	if s.cancel == nil {
-		return nil
-	}
-
-	pages := s.results.Missing(s.pos.Cursor, s.rows)
-	if len(pages) == 0 {
-		return nil
-	}
-
-	ctx, dir, gen, size := s.ctx, s.deps.Directory, s.gen, s.results.Size()
-	cmds := make([]tea.Cmd, 0, len(pages))
-
-	for _, index := range pages {
-		query := s.filters.query(s.asked, index, size)
-
-		cmds = append(cmds, func() tea.Msg {
-			found, err := dir.Search(ctx, &query)
-
-			return pageMsg{err: err, found: found, gen: gen, index: index}
-		})
-	}
-
-	return tea.Batch(cmds...)
+	return s.results.Load(s.ctx, s.gen)
 }
 
 // fit takes how many stations fit below the table header.
@@ -198,10 +175,7 @@ func (s *State) fetch() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the pages the taller list may now show, or nil.
 func (s *State) fit(rows int) tea.Cmd {
-	length, _ := s.results.Length()
-
-	s.rows = max(rows, 0)
-	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, length)
+	s.results.Resize(rows)
 
 	return s.fetch()
 }
@@ -223,10 +197,7 @@ func (s *State) halt() {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) move(key string) tea.Cmd {
-	length, _ := s.results.Length()
-
-	s.pos.Cursor = paging.Moved(s.pos.Cursor, length, s.rows, key)
-	s.pos.Offset = paging.Scrolled(s.pos.Offset, s.pos.Cursor, s.rows, length)
+	s.results.Move(key)
 
 	return s.fetch()
 }
@@ -239,9 +210,7 @@ func (s *State) move(key string) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) point(index int) tea.Cmd {
-	length, _ := s.results.Length()
-
-	s.pos.Point(min(index, max(length-1, 0)), s.rows, length)
+	s.results.Point(index)
 
 	return s.fetch()
 }
@@ -258,11 +227,10 @@ func (s *State) restart() tea.Cmd {
 
 	s.asked = s.query.Text()
 
-	s.results.Reset()
-
-	s.pos = paging.Position{Cursor: 0, Offset: 0}
 	//nolint:fatcontext // Each query derives from the root context, never from the last query's.
 	s.ctx, s.cancel = context.WithCancel(s.root)
+
+	s.results.Reset("", s.gen, stationPager(s.deps.Directory, s.asked, s.filters))
 
 	return s.fetch()
 }
@@ -278,4 +246,27 @@ func (s *State) start() tea.Cmd {
 	}
 
 	return s.restart()
+}
+
+// stationPager returns what asks the directory for a page of the stations a query finds. The
+// directory gives no total, so a page shorter than asked ends the listing.
+//
+// Parameters:
+//   - dir: the directory.
+//   - name: the search text, or "" for every name.
+//   - filters: the filters and the sort of the query.
+//
+// Returns:
+//   - list.Pager[directory.Station]: the pager.
+func stationPager(dir Directory, name string, filters filters) list.Pager[directory.Station] {
+	return func(ctx context.Context, offset, limit int) (media.Page[directory.Station], error) {
+		query := filters.query(name, offset, limit)
+
+		found, err := dir.Search(ctx, &query)
+		if err != nil {
+			return media.Page[directory.Station]{}, fmt.Errorf("search stations: %w", err)
+		}
+
+		return media.Page[directory.Station]{Items: found, Total: media.TotalUnknown}, nil
+	}
 }

@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // UnfavorAskMsg asks the caller to unmark a favorite of Favorites, as the favorite key does.
@@ -55,12 +54,11 @@ func (s *State) GridKey(key string) (tea.Cmd, bool) {
 		return nil, false
 	}
 
-	pages, ok := s.grid.Key(key, s.playlists, &s.list)
-	if ok {
-		s.follow()
+	if !s.grid.Key(key, s.playlists) {
+		return nil, false
 	}
 
-	return s.fetch(pages), ok
+	return s.Load(), true
 }
 
 // Key handles a key press of the view's list or of its detail that the global keys leave. On the
@@ -93,8 +91,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 			return addAll(ctx, ctrl, items)
 		}), true
 	default:
-		s.list.Cursor = paging.Moved(s.list.Cursor, s.count(), s.rows, key)
-		s.follow()
+		s.playlists.Move(key)
 
 		return s.Load(), true
 	}

@@ -12,7 +12,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // GridKey handles a key press the Albums view takes before the global keys: the view toggle key,
@@ -26,12 +25,11 @@ import (
 //   - tea.Cmd: the commands for the albums the grid shows, or nil.
 //   - bool: whether the grid took the key.
 func (s *State) GridKey(key string) (tea.Cmd, bool) {
-	pages, ok := s.grid.Key(key, s.albums, &s.list)
-	if ok {
-		s.follow()
+	if !s.grid.Key(key, s.albums) {
+		return nil, false
 	}
 
-	return s.fetch(pages), ok
+	return s.Load(), true
 }
 
 // Key handles a key press of the Albums view's list and grid that the global keys leave: enter
@@ -53,8 +51,7 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 		return s.add(), true
 	default:
 		s.held = ""
-		s.list.Cursor = paging.Moved(s.list.Cursor, s.count(), s.rows, key)
-		s.follow()
+		s.albums.Move(key)
 
 		return s.Load(), true
 	}
@@ -71,7 +68,7 @@ func (s *State) add() tea.Cmd {
 		return nil
 	}
 
-	album, ok := s.albums.Row(s.list.Cursor)
+	album, ok := s.albums.Focused()
 	if !ok {
 		return nil
 	}
@@ -97,7 +94,7 @@ func (s *State) add() tea.Cmd {
 //   - tea.Cmd: the command, which delivers an OpenMsg, or nil when there is no source or the
 //     cursor is on no loaded album.
 func (s *State) open() tea.Cmd {
-	album, ok := s.albums.Row(s.list.Cursor)
+	album, ok := s.albums.Focused()
 	if s.deps.Active() == nil || !ok {
 		return nil
 	}

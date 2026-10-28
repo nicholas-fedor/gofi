@@ -37,7 +37,7 @@ func (s *State) Close() {
 // Returns:
 //   - int: the cursor's row.
 func (s *State) Cursor() int {
-	return s.list.Cursor
+	return s.playlists.Cursor()
 }
 
 // Detailed reports whether the playlist detail shows in place of the listing.
@@ -128,7 +128,7 @@ func (s *State) Opened() (media.Album, bool) {
 // Returns:
 //   - []media.Album: the loaded playlists in view.
 func (s *State) Shown(width, height int) []media.Album {
-	first, cards := s.grid.Span(width, height, s.list.Cursor, s.playlists.Bound())
+	first, cards := s.grid.Span(width, height, s.playlists.Cursor(), s.playlists.Bound())
 	shown := make([]media.Album, 0, cards)
 
 	for i := first; i < first+cards; i++ {

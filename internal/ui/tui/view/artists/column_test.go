@@ -4,18 +4,17 @@
 package artists
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -87,8 +86,10 @@ func TestArtistsColumnNotes(t *testing.T) {
 	assert.Contains(t, rows[3], "1991 │ × load failed · ctrl+r")
 
 	files.AlbumLists["artist-14"] = nil
-	s.albums.Reset()
-	s.albums.Missing(0, s.rows)
+	s.albums.Reset(s.albums.Key(), s.albums.Gen(), func(context.Context, int, int) (media.Page[media.Album], error) {
+		return media.Page[media.Album]{}, nil
+	})
+	_ = s.albums.Load(t.Context(), s.albums.Gen())
 	rows = artistsPanelRows(t, s)
 	assert.Contains(t, rows[3], "│ ◐ loading albums…")
 
@@ -99,35 +100,17 @@ func TestArtistsColumnNotes(t *testing.T) {
 	assert.Nil(t, noteOf(gapNone, "", pal))
 }
 
-// TestArtistsWindowLines covers a paged column's lines: loaded rows, dim ellipses for rows still
-// loading, the failure note where a page failed, and nothing past the end.
-func TestArtistsWindowLines(t *testing.T) {
+// TestArtistsListGaps covers the lines a paged column shows where it has no row of its own: the
+// loading note, the failure note, a dim ellipsis for a row still loading, and no line for a
+// listing that holds nothing.
+func TestArtistsListGaps(t *testing.T) {
 	t.Parallel()
 
-	line := func(artist *media.Artist) columnLine {
-		return columnLine{cells: []string{artist.Name}, gap: gapNone, playing: false, pending: false}
-	}
-	page := media.Page[media.Artist]{Items: designtest.ArtistsBoard().ArtistList[:paging.DefaultPageSize], Total: 250}
-
-	win := paging.NewWindow[media.Artist](paging.DefaultPageSize)
-	win.Request(0)
-	win.Store(0, page)
-
-	lines := windowLines(win, paging.DefaultPageSize-1, 3, line)
-	require.Len(t, lines, 3)
-	assert.Equal(t, []string{"Artist 99"}, lines[0].cells)
-	assert.True(t, lines[1].pending)
-	assert.Equal(t, []string{style.GlyphPending}, lines[2].cells)
-
-	win.Request(1)
-	win.Fail(1, errWindowLoad)
-
-	lines = windowLines(win, paging.DefaultPageSize-1, 3, line)
-	require.Len(t, lines, 2)
-	assert.Equal(t, gapFailed, lines[1].gap)
-
-	assert.Empty(t, windowLines(win, 250, 3, line), "rows past the end stay blank")
-	assert.Equal(t, gapLoading, windowLines(paging.NewWindow[media.Artist](0), 0, 3, line)[0].gap)
+	assert.Equal(t, gapLoading, listGaps.Loading.gap)
+	assert.Equal(t, gapFailed, listGaps.Failed.gap)
+	assert.Equal(t, []string{style.GlyphPending}, listGaps.Pending.cells)
+	assert.True(t, listGaps.Pending.pending)
+	assert.Empty(t, listGaps.Empty)
 }
 
 // TestArtistsStyle covers the style of each kind of value on each kind of line.

@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
@@ -123,25 +122,22 @@ func TestAlbumGridToggle(t *testing.T) {
 	t.Parallel()
 
 	grid := newBoardGrid()
-	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	pos := paging.Position{Cursor: 0, Offset: 0}
+	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
 
-	pages, ok := grid.Key(ViewToggleKey, win, &pos)
-	require.True(t, ok)
+	require.True(t, grid.Key(ViewToggleKey, l))
 	assert.True(t, grid.On())
-	assert.Equal(t, []int{0}, pages)
+	assert.Equal(t, []int{0}, asked(l.LoadAround(t.Context(), testGen, grid.Visible())))
 
-	pages, ok = grid.Key(ViewToggleKey, win, &pos)
-	require.True(t, ok)
+	require.True(t, grid.Key(ViewToggleKey, l))
 	assert.False(t, grid.On())
-	assert.Empty(t, pages, "going back to the list asks for nothing")
+	assert.Empty(t, asked(l.Load(t.Context(), testGen)), "going back to the list asks for nothing more")
 
-	pos.Cursor = 12
+	board := boardList(t)
+	board.Point(12)
 	grid.top = 0
 
-	_, ok = grid.Key(ViewToggleKey, boardWindow(), &pos)
-	require.True(t, ok)
-	assert.Equal(t, 12, pos.Cursor, "the grid opens on the list's album")
+	require.True(t, grid.Key(ViewToggleKey, board))
+	assert.Equal(t, 12, board.Cursor(), "the grid opens on the list's album")
 	assert.Equal(t, 1, grid.top, "the grid opens scrolled to the cursor's row")
 }
 
@@ -179,15 +175,15 @@ func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 
 			grid := newBoardGrid()
 			grid.on = tt.on
-			pos := paging.Position{Cursor: 2, Offset: 0}
+			board := boardList(t)
+			board.Point(2)
 
-			pages, ok := grid.Key(tt.key, boardWindow(), &pos)
-
-			assert.Equal(t, tt.handled, ok)
-			assert.Empty(t, pages, "the loaded first page needs no fetch")
+			assert.Equal(t, tt.handled, grid.Key(tt.key, board))
+			assert.Empty(t, asked(board.LoadAround(t.Context(), testGen, grid.Visible())),
+				"the loaded first page needs no fetch")
 
 			if !tt.handled {
-				assert.Equal(t, 2, pos.Cursor, "a key left to the list does not move the cursor")
+				assert.Equal(t, 2, board.Cursor(), "a key left to the list does not move the cursor")
 			}
 		})
 	}
@@ -200,8 +196,8 @@ func TestAlbumGridScrolls(t *testing.T) {
 
 	grid := newBoardGrid()
 	grid.on = true
-	win := boardWindow()
-	pos := paging.Position{Cursor: 7, Offset: 0}
+	board := boardList(t)
+	board.Point(7)
 
 	// steps list each key press with the cursor and first row it leaves.
 	steps := []struct {
@@ -222,16 +218,15 @@ func TestAlbumGridScrolls(t *testing.T) {
 	}
 
 	for _, step := range steps {
-		_, ok := grid.Key(step.key, win, &pos)
-		require.True(t, ok)
-		assert.Equal(t, step.cursor, pos.Cursor, "cursor after %s", step.key)
+		require.True(t, grid.Key(step.key, board))
+		assert.Equal(t, step.cursor, board.Cursor(), "cursor after %s", step.key)
 		assert.Equal(t, step.top, grid.top, "first row after %s", step.key)
 	}
 
-	pos.Cursor, grid.top = 0, 40
+	board.Point(0)
+	grid.top = 40
 
-	_, ok := grid.Key(keymap.Down, win, &pos)
-	require.True(t, ok)
+	require.True(t, grid.Key(keymap.Down, board))
 	assert.Equal(t, 0, grid.top, "a first row the cursor left behind starts where the grid drew it")
 }
 
@@ -241,28 +236,23 @@ func TestAlbumGridScrolls(t *testing.T) {
 func TestAlbumGridPrefetch(t *testing.T) {
 	t.Parallel()
 
-	// pageSize is small enough that the cards in view come from two pages.
-	const pageSize = 5
-
 	grid := newBoardGrid()
 	grid.on = true
-	win := paging.NewWindow[media.Album](pageSize)
-	deliver(win, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:pageSize], Total: designtest.AlbumsCount})
+	board := boardList(t)
 
-	pos := paging.Position{Cursor: 0, Offset: 0}
+	require.True(t, grid.Key("G", board))
 
-	pages, ok := grid.Key("G", win, &pos)
-	require.True(t, ok)
+	pages := asked(board.LoadAround(t.Context(), testGen, grid.Visible()))
 	require.NotEmpty(t, pages)
 
 	first := grid.top * boardGrid.cols
 	for card := first; card < min(first+grid.Visible(), designtest.AlbumsCount); card++ {
-		assert.Contains(t, pages, card/pageSize, "the page of card %d is asked for", card)
+		assert.Contains(t, pages, card/paging.DefaultPageSize, "the page of card %d is asked for", card)
 	}
 
-	pages, ok = grid.Key("k", win, &pos)
-	require.True(t, ok)
-	assert.Equal(t, []int{196}, pages, "pages in flight are not asked for again")
+	require.True(t, grid.Key("k", board))
+	assert.Empty(t, asked(board.LoadAround(t.Context(), testGen, grid.Visible())),
+		"pages in flight are not asked for again")
 }
 
 // TestGridSpan covers the cards a panel shows: from the first card of the card row the grid
@@ -290,18 +280,15 @@ func TestGridSpan(t *testing.T) {
 }
 
 // TestGridPoint covers a click on a card moving the cursor to it, keeping the rows in view where
-// they are, and asking for the pages around it.
+// they are.
 func TestGridPoint(t *testing.T) {
 	t.Parallel()
 
 	grid := newBoardGrid()
-	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	pos := paging.Position{Cursor: 0, Offset: 0}
+	board := boardList(t)
 
-	pages := grid.Point(win, &pos, 8)
+	grid.Point(board, 8)
 
-	assert.Equal(t, 8, pos.Cursor)
+	assert.Equal(t, 8, board.Cursor())
 	assert.Zero(t, grid.top, "the card's row shows")
-	assert.Equal(t, []int{0}, pages)
-	assert.Empty(t, grid.Point(win, &pos, 9), "a page in flight is not asked for again")
 }

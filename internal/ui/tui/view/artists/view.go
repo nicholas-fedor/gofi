@@ -10,7 +10,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -187,8 +186,8 @@ const (
 func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) column {
 	visible := area.Height - table.HeaderRows
 	inner, end := area.Col+inset, area.Col+area.Width-inset
-	pos := s.position(pane)
-	offset := paging.Scrolled(pos.Offset, pos.Cursor, visible, s.count(pane))
+	pos := s.visible(pane, visible)
+	offset := pos.Offset
 
 	col := column{
 		title: "", count: "", loading: "", cells: nil, lines: nil, area: *area, first: offset,
@@ -206,7 +205,7 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) c
 
 	switch pane {
 	case PaneArtists:
-		col.title, col.count, col.loading = Title, paging.CountText(s.artists), loadingArtists
+		col.title, col.count, col.loading = Title, s.artists.Count(), loadingArtists
 		col.cells = []cellPlace{{col: inner, width: end - inner, kind: cellPrimary, alignRight: false}}
 		col.lines = s.artistLines(offset, visible)
 	case PaneAlbums:
@@ -301,7 +300,7 @@ func Draw(
 //   - style.Panel: the panel's title, count and menus.
 func panelOf(state *State, menus []style.Segment) style.Panel {
 	return style.Panel{
-		Title: Title, Count: paging.CountText(state.artists), Footer: "", Background: theme.Background,
+		Title: Title, Count: state.artists.Count(), Footer: "", Background: theme.Background,
 		Toolbar: nil, Menus: menus, CountCells: 0, Dashes: 0, Focused: true,
 	}
 }

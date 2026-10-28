@@ -164,7 +164,7 @@ func (r *rig) open(t *testing.T) []tea.Msg {
 func (r *rig) openAt(t *testing.T, row int) {
 	t.Helper()
 
-	r.s.list.Cursor = row
+	r.s.playlists.Point(row)
 
 	cmd, ok := r.s.Key(keymap.Enter)
 	require.True(t, ok)
@@ -340,7 +340,7 @@ func TestShow(t *testing.T) {
 	r.openAt(t, 0)
 
 	before, gen := r.s.generation()
-	r.s.list = paging.Position{Cursor: 3, Offset: 1}
+	r.s.playlists.Point(3)
 
 	r.s.show(&Source{Key: designtest.ServerKey, Name: "Navidrome"})
 
@@ -349,7 +349,7 @@ func TestShow(t *testing.T) {
 
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
 	assert.Equal(t, "Navidrome", r.s.SourceName())
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, r.s.list)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, r.s.playlists.Position())
 	assert.False(t, r.s.Detailed())
 	assert.Zero(t, length)
 	assert.True(t, more, "the new listing has not loaded")

@@ -100,7 +100,7 @@ func TestDetailFails(t *testing.T) {
 	r.open(t)
 
 	lister.Err = errRefused
-	r.s.list.Cursor = 0
+	r.s.playlists.Point(0)
 	settle(t, r.s, r.s.openDetail())
 
 	require.True(t, r.s.Detailed())

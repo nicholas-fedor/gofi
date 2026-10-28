@@ -29,13 +29,13 @@ func TestBrowseZoneClicks(t *testing.T) {
 	cmd, ok := r.bs.Click(RowZone{Index: 3})
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
-	assert.Equal(t, 3, r.bs.pos.Cursor)
+	assert.Equal(t, 3, r.bs.results.Cursor())
 	assert.False(t, r.bs.typing)
 
 	cmd, ok = r.bs.Scroll(RowZone{Index: 3}, keymap.Down)
 	require.True(t, ok)
 	settle(t, r.bs, cmd)
-	assert.Equal(t, 4, r.bs.pos.Cursor)
+	assert.Equal(t, 4, r.bs.results.Cursor())
 
 	cmd, ok = r.bs.DoubleClick(RowZone{Index: 4})
 	require.True(t, ok)

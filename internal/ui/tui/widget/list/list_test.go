@@ -6,6 +6,7 @@ package list
 import (
 	"context"
 	"errors"
+	"math"
 	"slices"
 	"testing"
 
@@ -14,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // testMsg is a view's own message of a page of numbers.
@@ -170,44 +170,6 @@ func TestLand(t *testing.T) {
 	}
 }
 
-// TestMove covers the list keys moving the cursor within the rows known and scrolling to show
-// it, a click pointing it at a row, and a resize keeping it in view.
-func TestMove(t *testing.T) {
-	t.Parallel()
-
-	var asked []int
-
-	l := newList(250, 10, &asked)
-	landAll(t, l, 1, l.Load(t.Context(), 1))
-
-	l.Move("j")
-	assert.Equal(t, 1, l.Cursor())
-
-	for range 3 {
-		l.Move("pgdown")
-		landAll(t, l, 1, l.Load(t.Context(), 1))
-	}
-
-	assert.Equal(t, 31, l.Cursor())
-	assert.Equal(t, paging.Position{Cursor: 31, Offset: 22}, l.Position())
-	assert.Equal(t, paging.Position{Cursor: 31, Offset: 27}, l.Visible(5), "a smaller panel scrolls further")
-
-	l.Point(25)
-	assert.Equal(t, paging.Position{Cursor: 25, Offset: 22}, l.Position(), "a click keeps the rows that show")
-
-	l.Resize(3)
-	assert.Equal(t, paging.Position{Cursor: 25, Offset: 23}, l.Position())
-
-	l.Move("G")
-	landAll(t, l, 1, l.Load(t.Context(), 1))
-	assert.Equal(t, 249, l.Cursor())
-	assert.Equal(t, []int{0, 100, 200}, asked)
-
-	row, ok := l.Row(249)
-	require.True(t, ok)
-	assert.Equal(t, 249, row)
-}
-
 // TestReset covers a new listing emptying the rows and putting the cursor on the first, and a
 // reset to a source that lists nothing.
 func TestReset(t *testing.T) {
@@ -228,4 +190,51 @@ func TestReset(t *testing.T) {
 	assert.Empty(t, l.Count())
 	assert.Nil(t, l.Load(t.Context(), 2))
 	assert.Empty(t, slices.Collect(l.All()), "no rows are left")
+}
+
+// TestFollow covers a listing that lives across generations: following the next generation keeps
+// its rows and its cursor, a page asked under the old generation is dropped, a clear empties the
+// rows and keeps the cursor, and the accessors read the loaded rows, the pages in flight and the
+// failure.
+func TestFollow(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	l := newList(250, 10, &asked)
+	landAll(t, l, 1, l.Load(t.Context(), 1))
+	l.Point(5)
+
+	stale := l.Load(t.Context(), 1)
+
+	l.Follow("a", 2, numbers(250, &asked))
+	assert.Equal(t, 5, l.Cursor(), "following keeps the cursor")
+	assert.Equal(t, uint64(2), l.Gen())
+
+	row, ok := l.Row(5)
+	require.True(t, ok, "following keeps the rows")
+	assert.Equal(t, 5, row)
+
+	index, ok := l.Find(func(n *int) bool { return *n == 42 })
+	require.True(t, ok)
+	assert.Equal(t, 42, index)
+
+	assert.Nil(t, stale, "nothing was missing in the old generation")
+	assert.False(t, l.Land(&PageMsg[int]{Err: nil, Key: "a", Page: media.Page[int]{}, Index: 1, Gen: 1}, 2),
+		"a page of the old generation is dropped")
+
+	l.Clear()
+	assert.Equal(t, 5, l.Cursor(), "a clear keeps the cursor")
+	assert.True(t, l.Idle())
+
+	_, ok = l.Row(5)
+	assert.False(t, ok, "a clear empties the rows")
+
+	cmd := l.LoadAround(t.Context(), 2, 3)
+	require.NotNil(t, cmd)
+	assert.False(t, l.Idle(), "the page asked for is in flight")
+	assert.Equal(t, math.MaxInt, l.Bound(), "no bound while the total is unknown")
+
+	l.Land(&PageMsg[int]{Err: errPage, Key: "a", Page: media.Page[int]{}, Index: 0, Gen: 2}, 2)
+	require.ErrorIs(t, l.Err(), errPage)
 }

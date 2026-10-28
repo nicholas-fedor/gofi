@@ -126,3 +126,27 @@ func rowsUpTo(n int) []int {
 
 	return out
 }
+
+// TestLines covers lines of a view's own type: a listing that shows nothing at all when it holds
+// nothing, and the lines after its last row, which stand in place of the empty note, show where
+// its end shows and nowhere past it.
+func TestLines(t *testing.T) {
+	t.Parallel()
+
+	var asked []int
+
+	line := func(n *int) string { return strconv.Itoa(*n) }
+	gaps := Gaps[string]{Loading: "loading", Failed: "failed", Pending: "…", Empty: nil, Last: nil}
+
+	empty := newList(0, 3, &asked)
+	landAll(t, empty, 1, empty.Load(t.Context(), 1))
+	assert.Empty(t, Lines(empty, 0, 3, line, &gaps), "nothing shows for a listing that holds nothing")
+
+	gaps.Last = []string{"new"}
+	assert.Equal(t, []string{"new"}, Lines(empty, 0, 3, line, &gaps), "the last line stands in for the empty one")
+
+	two := newList(2, 3, &asked)
+	landAll(t, two, 1, two.Load(t.Context(), 1))
+	assert.Equal(t, []string{"0", "1", "new"}, Lines(two, 0, 3, line, &gaps))
+	assert.Equal(t, []string{"1"}, Lines(two, 1, 1, line, &gaps), "the last line shows only where the end shows")
+}

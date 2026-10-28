@@ -29,7 +29,7 @@ type Builtins interface {
 // Returns:
 //   - tea.Cmd: the command that loads the tracks, or nil when the cursor is on no loaded playlist.
 func (s *State) openDetail() tea.Cmd {
-	playlist, ok := s.playlists.Row(s.list.Cursor)
+	playlist, ok := s.playlists.Focused()
 	if !ok {
 		return nil
 	}

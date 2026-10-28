@@ -175,7 +175,7 @@ func rowsOf(
 	default:
 		ends := list.Ends{
 			Loading: loadingRow(state.source, pal), Empty: table.EmptyRow(noTracksCopy, pal),
-			Failed: table.FailedRow(pal),
+			Failed: table.FailedRow(pal), Last: nil,
 		}
 
 		return state.list.Rows(first, visible, func(track *media.Track) table.Row {

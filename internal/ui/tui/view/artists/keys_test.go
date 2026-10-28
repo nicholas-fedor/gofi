@@ -6,6 +6,7 @@ package artists
 import (
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -16,10 +17,53 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
+// loadedMsg is how the test's load reports loading the tracks a key acts on and handing them
+// to the controller, as the caller's load does.
+type loadedMsg struct {
+	// loadErr is why the tracks could not be loaded, or nil.
+	loadErr error
+	// playErr is why the controller refused them, or nil.
+	playErr error
+	// key is the key of the source the tracks were asked of.
+	key string
+	// gen is the generation the key was pressed in.
+	gen uint64
+}
+
+// failMsg is how the test's call reports a controller call's failure.
+type failMsg struct {
+	// err is the failure.
+	err error
+}
+
 // artistsMezzanineItems returns the queue items of the tracks of Mezzanine, in order, each
 // knowing where it sits on the album.
 func artistsMezzanineItems() []playback.Item {
 	return playback.QueueOf(designtest.MezzanineTracks())
+}
+
+// pressArtists sends key presses to the view and settles what each starts.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - keys: the key presses, as [tea.KeyPressMsg.String] names them, in order.
+//
+// Returns:
+//   - []tea.Msg: the messages that were not the view's, in order.
+func pressArtists(t *testing.T, s *State, keys ...string) []tea.Msg {
+	t.Helper()
+
+	others := make([]tea.Msg, 0, len(keys))
+
+	for _, key := range keys {
+		cmd, ok := s.Key(key)
+		require.True(t, ok, "the view takes %s", key)
+
+		others = append(others, settleArtists(t, s, cmd)...)
+	}
+
+	return others
 }
 
 // TestArtistsKeyClaims covers the view taking the list keys and the arrows, and leaving the
@@ -122,7 +166,7 @@ func TestArtistsPlay(t *testing.T) {
 
 	msgs := pressArtists(t, s, keymap.Enter)
 	require.Len(t, msgs, 1)
-	assert.Equal(t, loadedMsg{loadErr: nil, playErr: nil, key: s.sourceKey, gen: s.gen}, msgs[0])
+	assert.Equal(t, loadedMsg{loadErr: nil, playErr: nil, key: s.artists.Key(), gen: s.artists.Gen()}, msgs[0])
 
 	ctrl.EXPECT().Play(mock.Anything, items, 5).Return(nil).Once()
 

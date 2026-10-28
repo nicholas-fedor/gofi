@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
-	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // AddedMsg delivers the outcome of adding a station Browse found to the stations, which the
@@ -21,14 +21,7 @@ type AddedMsg struct {
 
 // pageMsg delivers one page of the stations of a query, or why it could not be loaded.
 type pageMsg struct {
-	// err is the failure, or nil.
-	err error
-	// found are the page's stations.
-	found []directory.Station
-	// gen is the query's number.
-	gen uint64
-	// index is the page's place in the listing.
-	index int
+	list.PageMsg[directory.Station]
 }
 
 // tickMsg starts the query of the search text once typing has paused.
@@ -84,17 +77,9 @@ func (s *State) Update(msg tea.Msg) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the pages the cursor still needs, or nil.
 func (s *State) land(msg *pageMsg) tea.Cmd {
-	if msg.gen != s.gen {
+	if !s.results.Land(&msg.PageMsg, s.gen) || msg.Err != nil {
 		return nil
 	}
-
-	if msg.err != nil {
-		s.results.Fail(msg.index, msg.err)
-
-		return nil
-	}
-
-	s.results.Store(msg.index, media.Page[directory.Station]{Items: msg.found, Total: media.TotalUnknown})
 
 	return s.fetch()
 }

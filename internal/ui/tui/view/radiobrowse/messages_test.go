@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
 
@@ -44,14 +45,18 @@ func TestStationBrowseLand(t *testing.T) {
 	r := newBrowseRig(t)
 	settle(t, r.bs, r.bs.start())
 
-	assert.Nil(t, r.bs.land(&pageMsg{err: nil, found: nil, gen: r.bs.gen - 1, index: 1}), "an older query's page")
+	assert.Nil(t, r.bs.land(&pageMsg{
+		Err: nil, Key: "", Page: media.Page[directory.Station]{}, Index: 1, Gen: r.bs.gen - 1,
+	}), "an older query's page")
 
 	length, _ := r.bs.results.Length()
 	assert.Equal(t, 100, length)
 
 	_ = r.bs.restart()
 
-	assert.Nil(t, r.bs.land(&pageMsg{err: errDirectory, found: nil, gen: r.bs.gen, index: 0}))
+	assert.Nil(t, r.bs.land(&pageMsg{
+		Err: errDirectory, Key: "", Page: media.Page[directory.Station]{}, Index: 0, Gen: r.bs.gen,
+	}))
 	require.ErrorIs(t, r.bs.results.Err(), errDirectory)
 	assert.Nil(t, r.bs.move(keymap.Down), "a failed listing asks nothing more")
 }

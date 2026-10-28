@@ -4,6 +4,8 @@
 package albums
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
+
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -60,10 +62,10 @@ const (
 // Returns:
 //   - style.Panel: the panel's title, count, toolbar, menus and footer.
 func Panel(
-	head *Head, rows *paging.Window[media.Album], width, first, visible int, pal *style.Palette,
+	head *Head, rows *list.List[media.Album], width, first, visible int, pal *style.Palette,
 ) style.Panel {
 	length, _ := rows.Length()
-	count := paging.CountText(rows)
+	count := rows.Count()
 
 	dashes := narrowDashes
 	if layout.Wide(width) {
@@ -71,10 +73,10 @@ func Panel(
 	}
 
 	active, idle := pal.Style(theme.AccentFg, theme.Accent, true), pal.Style(theme.TextMuted, theme.SurfaceAlt, false)
-	list, grid := active, idle
+	listTab, gridTab := active, idle
 
 	if head.Grid {
-		list, grid = idle, active
+		listTab, gridTab = idle, active
 	}
 
 	return style.Panel{
@@ -82,8 +84,8 @@ func Panel(
 		Count:  count,
 		Footer: paging.RangeText(first, visible, length, count),
 		Toolbar: []style.Segment{
-			{Style: list, Text: " " + listIcon + " List "},
-			{Style: grid, Text: " " + gridIcon + " Grid "},
+			{Style: listTab, Text: " " + listIcon + " List "},
+			{Style: gridTab, Text: " " + gridIcon + " Grid "},
 		},
 		Menus:      head.Menus,
 		Background: theme.Background,

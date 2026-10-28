@@ -13,7 +13,51 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
+
+// settleArtists runs cmd and every command the messages it delivers start, feeding the Artists
+// view's own messages to s, until no command is left. It unpacks batches, as the program would.
+//
+// Parameters:
+//   - t: the test.
+//   - s: the view.
+//   - cmd: the first command, or nil.
+//
+// Returns:
+//   - []tea.Msg: the messages that were not the view's, such as a tracksMsg, in order.
+func settleArtists(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
+	t.Helper()
+
+	queue := []tea.Cmd{cmd}
+
+	var others []tea.Msg
+
+	for len(queue) > 0 {
+		next := queue[0]
+		queue = queue[1:]
+
+		if next == nil {
+			continue
+		}
+
+		switch msg := next().(type) {
+		case nil:
+			// The command delivered nothing.
+		case tea.BatchMsg:
+			queue = append(queue, msg...)
+		default:
+			follow, ok := s.Update(msg)
+			if !ok {
+				others = append(others, msg)
+			}
+
+			queue = append(queue, follow)
+		}
+	}
+
+	return others
+}
 
 // TestArtistsStaleAnswers covers answers from an older generation, another source or an
 // earlier pick being dropped, so they never land in the listing or fail it.
@@ -29,15 +73,11 @@ func TestArtistsStaleAnswers(t *testing.T) {
 		name string
 		msg  tea.Msg
 	}{
-		{name: "older generation", msg: pageMsg{
-			err: errWindowLoad, key: source.LocalKey, page: media.Page[media.Artist]{}, index: 0, gen: gen - 1,
-		}},
-		{name: "other source", msg: pageMsg{
-			err: errWindowLoad, key: "server:1", page: media.Page[media.Artist]{}, index: 0, gen: gen,
-		}},
-		{name: "earlier artist pick", msg: albumsMsg{
-			err: nil, key: source.LocalKey, page: page, index: 0, gen: gen, seq: s.artist.seq - 1,
-		}},
+		{name: "older generation", msg: pageMsg{PageMsg: list.PageMsg[media.Artist]{Err: errWindowLoad, Key: source.LocalKey, Page: media.Page[media.Artist]{}, Index: 0, Gen: gen - 1}}},
+		{name: "other source", msg: pageMsg{PageMsg: list.PageMsg[media.Artist]{Err: errWindowLoad, Key: "server:1", Page: media.Page[media.Artist]{}, Index: 0, Gen: gen}}},
+		{name: "earlier artist pick", msg: albumsMsg{PageMsg: list.PageMsg[media.Album]{
+			Err: nil, Key: pickKey(source.LocalKey, s.artist.seq-1), Page: page, Index: 0, Gen: gen,
+		}}},
 		{name: "earlier album pick", msg: tracksMsg{
 			err: errWindowLoad, key: source.LocalKey, tracks: nil, gen: gen, seq: s.album.seq - 1,
 		}},
@@ -59,13 +99,11 @@ func TestArtistsStaleAnswers(t *testing.T) {
 	assert.False(t, ok, "other messages are not the view's")
 
 	lineupOf(s).next()
-	s.artistList.Cursor = 250
+	s.artists.Point(250)
 
 	assert.Nil(t, s.loadArtists(), "a listing from an older generation asks for nothing")
 
-	cmd, _ := s.Update(pageMsg{
-		err: errWindowLoad, key: source.LocalKey, page: media.Page[media.Artist]{}, index: 2, gen: gen,
-	})
+	cmd, _ := s.Update(pageMsg{Err: errWindowLoad, Key: source.LocalKey, Page: media.Page[media.Artist]{}, Index: 2, Gen: gen})
 	assert.Nil(t, cmd)
 	assert.NoError(t, s.artists.Err(), "the answer for the listing's own generation is dropped once it is old")
 }

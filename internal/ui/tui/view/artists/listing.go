@@ -69,13 +69,13 @@ func (s *State) Focused() (Row, bool) {
 
 	switch s.focus {
 	case PaneArtists:
-		artist, ok := s.artists.Row(s.artistList.Cursor)
+		artist, ok := s.artists.Focused()
 
 		row.Artist = artist
 
 		return row, ok
 	case PaneAlbums:
-		album, ok := s.albums.Row(s.albumList.Cursor)
+		album, ok := s.albums.Focused()
 
 		row.Album = album
 

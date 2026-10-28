@@ -23,7 +23,7 @@ func TestKeyMoves(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
-	s.list.Cursor = 0
+	s.albums.Point(0)
 
 	// steps lists each key with where the cursor should be after it.
 	steps := []struct {
@@ -126,7 +126,7 @@ func TestKeyAdds(t *testing.T) {
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errRefused, "the tracks did not load")
 
-	s.list.Cursor = designtest.AlbumsCount - 1
+	s.albums.Point(designtest.AlbumsCount - 1)
 	assert.Nil(t, s.add(), "the last page has not loaded")
 
 	s.deps.Active = func() *Source { return nil }

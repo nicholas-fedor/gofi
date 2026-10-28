@@ -118,7 +118,7 @@ func TestListKeys(t *testing.T) {
 	cmd, ok := r.s.Key(keymap.Down)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, 1, r.s.list.Cursor)
+	assert.Equal(t, 1, r.s.playlists.Cursor())
 
 	_, ok = r.s.ViewKey(keymap.Down)
 	assert.False(t, ok, "the list's keys come after the global keys")
@@ -129,7 +129,7 @@ func TestListKeys(t *testing.T) {
 
 	ok, _ = viewKey(t, r, keymap.Right)
 	assert.True(t, ok)
-	assert.Equal(t, 2, r.s.list.Cursor, "the grid moves between its cards")
+	assert.Equal(t, 2, r.s.playlists.Cursor(), "the grid moves between its cards")
 
 	cmd, ok = r.s.Key(keymap.Enter)
 	assert.True(t, ok)

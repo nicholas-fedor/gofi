@@ -7,6 +7,7 @@ import (
 	"context"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -59,11 +60,11 @@ func TestChoose(t *testing.T) {
 	assert.Nil(t, r.s.Choose(designtest.YouTubeKey), "the view lists it already")
 	assert.Nil(t, r.s.Choose(source.LocalKey), "the local files list no playlists")
 
-	r.s.list.Cursor = 4
+	r.s.playlists.Point(4)
 	settle(t, r.s, r.s.Choose(designtest.ServerKey))
 
 	assert.Equal(t, designtest.ServerKey, r.s.SourceKey())
-	assert.Equal(t, 0, r.s.list.Cursor, "from the first playlist")
+	assert.Equal(t, 0, r.s.playlists.Cursor(), "from the first playlist")
 	assert.Len(t, server.Pages, 1)
 	assert.Equal(t, designtest.ServerPlaylists, r.lineup.tallies[designtest.ServerKey])
 }
@@ -106,8 +107,8 @@ func TestStalePages(t *testing.T) {
 	reports := len(r.lineup.reports)
 
 	for _, msg := range []pageMsg{
-		{key: designtest.YouTubeKey, page: page, index: 0, gen: gen - 1},
-		{key: designtest.ServerKey, page: page, index: 0, gen: gen},
+		{Err: nil, Key: designtest.YouTubeKey, Page: page, Index: 0, Gen: gen - 1},
+		{Err: nil, Key: designtest.ServerKey, Page: page, Index: 0, Gen: gen},
 	} {
 		cmd, ok := r.s.Update(msg)
 		assert.True(t, ok)
@@ -152,14 +153,22 @@ func TestRefresh(t *testing.T) {
 	r.open(t)
 	r.openAt(t, 1)
 
-	oldPage, oldTracks := r.s.fetch([]int{0}), r.s.reloadDetail()
+	_, oldGen := r.s.generation()
+	rows := designtest.YouTubePlaylistRows()
+	oldPage := func() tea.Msg {
+		return pageMsg{
+			Err: nil, Key: designtest.YouTubeKey, Index: 0, Gen: oldGen,
+			Page: media.Page[media.Album]{Items: []media.Album{AlbumOf(&rows[0])}, Total: 1},
+		}
+	}
+	oldTracks := r.s.reloadDetail()
 	reports := len(r.lineup.reports)
 
 	settle(t, r.s, r.s.Refresh())
 
 	assert.Equal(t, []string{designtest.YouTubeKey}, r.lineup.refreshed)
 	assert.Len(t, lister.Pages, 2, "a refresh lists the playlists again")
-	assert.Equal(t, 0, r.s.list.Cursor, "from the first playlist")
+	assert.Equal(t, 0, r.s.playlists.Cursor(), "from the first playlist")
 	assert.True(t, r.s.Detailed(), "the detail stays open")
 	assert.True(t, r.s.Loaded())
 	assert.Equal(t, []string{"PLboard01", "PLboard01"}, lister.Asked, "the detail loads again")
@@ -186,12 +195,11 @@ func TestSourcesReadLive(t *testing.T) {
 	lister := youtubeLister()
 	r := newRig(t, nil, youtubeSource(lister))
 	r.open(t)
-	r.s.playlists.Reset()
+	r.s.playlists.Clear()
 
 	r.listed = nil
 
 	assert.Nil(t, r.s.Load())
-	assert.Nil(t, r.s.fetch([]int{0}))
 	assert.Nil(t, r.s.Choose(designtest.YouTubeKey))
 	assert.Nil(t, r.s.Open())
 	assert.Nil(t, r.s.Refresh())
@@ -209,10 +217,10 @@ func TestResize(t *testing.T) {
 
 	r := newRig(t, nil, youtubeSource(youtubeLister()))
 	r.open(t)
-	r.s.list.Cursor = 13
+	r.s.playlists.Point(13)
 
 	assert.Nil(t, r.s.Resize(5, 80, 17))
-	assert.Equal(t, 9, r.s.list.Offset)
+	assert.Equal(t, 9, r.s.playlists.Position().Offset)
 
 	r.openAt(t, 0)
 	r.s.Resize(fullRows, fullWidth, fullHeight)
@@ -263,12 +271,12 @@ func TestCreatingRow(t *testing.T) {
 
 	r, _, _ := ownRig(t)
 
-	assert.Equal(t, designtest.OwnRows+1, r.s.count())
-	assert.Equal(t, designtest.OwnRows+1, r.s.bound())
+	length, more := r.s.playlists.Length()
+	assert.Equal(t, designtest.OwnRows, length)
+	assert.False(t, more)
 	assert.False(t, r.s.creating())
 
-	r.s.list.Cursor = 99
-	r.s.follow()
-	assert.Equal(t, designtest.OwnRows, r.s.list.Cursor, "the cursor stops on the row that creates one")
+	r.s.playlists.Point(99)
+	assert.Equal(t, designtest.OwnRows, r.s.playlists.Cursor(), "the cursor stops on the row that creates one")
 	assert.True(t, r.s.creating())
 }

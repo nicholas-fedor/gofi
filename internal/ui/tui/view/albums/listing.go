@@ -41,7 +41,7 @@ func (s *State) ArtistOrder() media.AlbumSort {
 // Returns:
 //   - int: the cursor's row.
 func (s *State) Cursor() int {
-	return s.list.Cursor
+	return s.albums.Cursor()
 }
 
 // FavoritesOffered reports whether the sort menu offers Favorites only, as it does for every album
@@ -67,7 +67,7 @@ func (s *State) FavoritesOnly() bool {
 //   - media.Album: the album.
 //   - bool: whether the cursor is on a loaded album.
 func (s *State) Focused() (media.Album, bool) {
-	return s.albums.Row(s.list.Cursor)
+	return s.albums.Focused()
 }
 
 // GridSize returns how many cards the grid fits across and down the main panel.
@@ -126,7 +126,7 @@ func (s *State) Orders() []media.AlbumSort {
 // Returns:
 //   - []media.Album: the loaded albums in view, in order.
 func (s *State) Shown(width, height int) []media.Album {
-	first, cards := s.grid.Span(width, height, s.list.Cursor, s.albums.Bound())
+	first, cards := s.grid.Span(width, height, s.albums.Cursor(), s.albums.Bound())
 	shown := make([]media.Album, 0, cards)
 
 	for i := first; i < first+cards; i++ {

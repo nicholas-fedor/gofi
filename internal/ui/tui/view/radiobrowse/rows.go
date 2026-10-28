@@ -69,7 +69,7 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *State, offset int, sh
 			styles = radio.FailedStyles(pal)
 		}
 
-		if index == state.pos.Cursor {
+		if index == state.results.Cursor() {
 			styles = radio.CursorStyles(pal)
 			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.Other)
 		}

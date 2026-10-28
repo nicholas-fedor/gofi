@@ -143,7 +143,7 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 	s, lineup := newState(t, files, files)
 
 	settle(t, s, s.Load())
-	s.list.Cursor = designtest.AlbumsCursor
+	s.albums.Point(designtest.AlbumsCursor)
 
 	return s, lineup
 }
@@ -201,36 +201,6 @@ func settle(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
 	return others
 }
 
-// deliver lands a page in win as a fetch that Missing asked for would.
-func deliver(win *paging.Window[media.Album], index int, page media.Page[media.Album]) {
-	win.Request(index)
-	win.Store(index, page)
-}
-
-// failPage fails a page in win as a fetch that Missing asked for would.
-func failPage(win *paging.Window[media.Album], index int) {
-	win.Request(index)
-	win.Fail(index, errRefused)
-}
-
-// listingPage returns one page of a listing as a source with pages of [paging.DefaultPageSize]
-// albums returns it.
-func listingPage(albums []media.Album, index, total int) media.Page[media.Album] {
-	first := min(index*paging.DefaultPageSize, len(albums))
-	last := min(first+paging.DefaultPageSize, len(albums))
-
-	return media.Page[media.Album]{Items: albums[first:last], Total: total}
-}
-
-// boardWindow returns the design albums with the first page loaded and the total known, as the
-// boards list them.
-func boardWindow() *paging.Window[media.Album] {
-	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	deliver(win, 0, listingPage(designtest.BoardAlbums(), 0, designtest.AlbumsCount))
-
-	return win
-}
-
 // TestNew covers a new view listing nothing, in the session's default orders, with one card in
 // view until the panel is measured.
 func TestNew(t *testing.T) {
@@ -257,13 +227,13 @@ func TestShow(t *testing.T) {
 
 	s, _ := boardState(t)
 	s.held = "7"
-	s.list = paging.Position{Cursor: 9, Offset: 4}
+	s.albums.Point(9)
 
 	s.Show()
 
 	assert.Equal(t, "Local", s.Source())
 	assert.Equal(t, localSorts(), s.Orders())
-	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.list)
+	assert.Equal(t, paging.Position{Cursor: 0, Offset: 0}, s.albums.Position())
 	assert.Empty(t, s.held)
 
 	length, more := s.Length()
@@ -322,18 +292,18 @@ func TestResize(t *testing.T) {
 	t.Parallel()
 
 	s, _ := boardState(t)
-	s.list.Cursor = 40
+	s.albums.Point(40)
 
 	s.Resize(compactRows, compactWidth, compactHeight)
 
-	assert.Equal(t, 40-compactRows+1, s.list.Offset)
+	assert.Equal(t, 40-compactRows+1, s.albums.Position().Offset)
 
 	cols, rows := s.GridSize()
 	assert.Equal(t, 4, cols)
 	assert.Equal(t, 1, rows)
 
 	s.Resize(-3, compactWidth, compactHeight)
-	assert.Zero(t, s.rows)
+	assert.Zero(t, s.albums.Position().Offset, "a list with no room keeps no scroll")
 }
 
 // TestFilter covers the artist filter, which the breadcrumb and the next listing read.

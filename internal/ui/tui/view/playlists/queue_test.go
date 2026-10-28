@@ -54,7 +54,7 @@ func TestAddFromList(t *testing.T) {
 	r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Twice()
 
 	r.open(t)
-	r.s.list.Cursor = 1
+	r.s.playlists.Point(1)
 
 	for _, key := range []string{keymap.Add, keymap.AddAlbumShift} {
 		cmd, ok := r.s.Key(key)
@@ -65,7 +65,7 @@ func TestAddFromList(t *testing.T) {
 
 	assert.Equal(t, []string{row.Ref, row.Ref}, lister.Asked, "a loads the playlist under the cursor")
 
-	r.s.list.Cursor = 40
+	r.s.playlists.Clear()
 	assert.Nil(t, r.s.withPlaylist(nil), "the cursor is on no loaded playlist")
 
 	r.listed = nil

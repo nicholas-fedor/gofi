@@ -94,15 +94,15 @@ func (s *State) point(pane Pane, index int) tea.Cmd {
 
 	switch pane {
 	case PaneArtists:
-		s.artistList.Point(index, s.rows, s.count(pane))
+		s.artists.Point(index)
 
 		return tea.Batch(s.loadArtists(), s.pickArtist())
 	case PaneAlbums:
-		s.albumList.Point(index, s.rows, s.count(pane))
+		s.albums.Point(index)
 
 		return tea.Batch(s.loadAlbums(), s.pickAlbum())
 	case PaneTracks:
-		s.trackList.Point(index, s.rows, s.count(pane))
+		s.trackList.Point(index, s.rows, len(s.tracks))
 
 		return nil
 	default:

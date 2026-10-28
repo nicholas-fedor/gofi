@@ -20,7 +20,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -280,7 +279,7 @@ func TestDrawArtistsScrolls(t *testing.T) {
 	st := artistsPlaying()
 
 	s.focus = PaneArtists
-	s.artistList = paging.Position{Cursor: 40, Offset: 0}
+	s.artists.Point(40)
 
 	rows := strings.Split(artistsCanvas(t, s, &st).Plain(), "\n")
 

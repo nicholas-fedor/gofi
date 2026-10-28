@@ -51,7 +51,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	case RowZone:
 		return s.pointRow(zone.Index), true
 	case CardZone:
-		return s.fetch(s.grid.Point(s.playlists, &s.list, zone.Index)), true
+		s.grid.Point(s.playlists, zone.Index)
+
+		return s.Load(), true
 	case ToggleZone:
 		if s.grid.On() == zone.Grid {
 			return nil, true
@@ -90,7 +92,9 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	case RowZone:
 		return tea.Batch(s.pointRow(zone.Index), s.openDetail()), true
 	case CardZone:
-		return tea.Batch(s.fetch(s.grid.Point(s.playlists, &s.list, zone.Index)), s.openDetail()), true
+		s.grid.Point(s.playlists, zone.Index)
+
+		return tea.Batch(s.Load(), s.openDetail()), true
 	default:
 		return nil, false
 	}
@@ -169,8 +173,7 @@ func (s *State) detailClick(tag any) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) pointRow(index int) tea.Cmd {
-	s.list.Point(index, s.rows, s.playlists.Bound())
-	s.follow()
+	s.playlists.Point(index)
 
 	return s.Load()
 }

@@ -4,6 +4,7 @@
 package playlists
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -124,7 +125,7 @@ func TestDrawZones(t *testing.T) {
 	assert.True(t, list[ToggleZone{Grid: false}])
 	assert.True(t, list[ToggleZone{Grid: true}])
 
-	r.s.grid.Toggle(r.s.playlists, &r.s.list)
+	r.s.grid.Toggle(r.s.playlists)
 
 	grid, spec, listed := drawPanel(t, r.s, look)
 	assert.True(t, listed)
@@ -161,8 +162,11 @@ func TestEnds(t *testing.T) {
 	require.Len(t, rows, 1)
 	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
 
-	r.s.playlists.Request(0)
-	r.s.playlists.Store(0, media.Page[media.Album]{Items: nil, Total: 0})
+	_, gen := r.s.generation()
+	r.s.playlists.Reset(r.s.SourceKey(), gen, func(context.Context, int, int) (media.Page[media.Album], error) {
+		return media.Page[media.Album]{Items: nil, Total: 0}, nil
+	})
+	settle(t, r.s, r.s.playlists.Load(t.Context(), gen))
 
 	rows = albumsview.Rows(r.s.playlists, 0, 5, build, listing, pal)
 	require.Len(t, rows, 1)

@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Source is a source the Playlists view lists: its key, its display name and its playlists.
@@ -124,8 +124,9 @@ type State struct {
 	ctx context.Context //nolint:containedctx // A generation's requests stop together when the next one starts.
 	// cancel ends ctx.
 	cancel context.CancelFunc
-	// playlists holds the source's playlists that have loaded, which its rows hold as albums.
-	playlists *paging.Window[media.Album]
+	// playlists lists the source's playlists, which its rows hold as albums, under the view's
+	// own generation.
+	playlists *list.List[media.Album]
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
 	detail *detail
@@ -135,12 +136,8 @@ type State struct {
 	source string
 	// grid is the cover grid, which shows in place of the list while it is on.
 	grid albumsview.Grid
-	// list is the cursor and scroll position of the list.
-	list paging.Position
 	// gen counts the generations, starting at 1.
 	gen uint64
-	// rows is how many rows the list shows at once.
-	rows int
 	// height is the height of the main panel, including its border, which the detail fits.
 	height int
 	// creates reports whether the list ends with a row that creates a playlist, as the list of
@@ -163,8 +160,8 @@ func New(deps Deps) *State {
 
 	return &State{
 		deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
-		playlists: paging.NewWindow[media.Album](paging.DefaultPageSize), source: "", grid: albumsview.NewGrid(),
-		list: paging.Position{Cursor: 0, Offset: 0}, rows: 0, height: 0, creates: false,
+		playlists: list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
+		source:    "", grid: albumsview.NewGrid(), height: 0, creates: false,
 	}
 }
 
@@ -186,6 +183,22 @@ func (s *State) generation() (context.Context, uint64) {
 	return s.ctx, s.gen
 }
 
+// name names the source the view lists and readies the row that creates a playlist, which ends
+// the list of gofi's own playlists.
+//
+// Parameters:
+//   - src: the source.
+func (s *State) name(src *Source) {
+	s.key, s.source, s.creates = src.Key, src.Name, src.Key == source.PlaylistsKey
+
+	trail := 0
+	if s.creates {
+		trail = 1
+	}
+
+	s.playlists.Trail(trail)
+}
+
 // noted sets the status of a source from the outcome of a call the view made for it, which runs
 // under the view's own generation, as the source set's current generation reports it.
 //
@@ -205,13 +218,12 @@ func (s *State) noted(key string, err error) {
 // Parameters:
 //   - src: the source.
 func (s *State) show(src *Source) {
-	s.key, s.source, s.creates = src.Key, src.Name, src.Key == source.PlaylistsKey
-	s.playlists.Reset()
+	s.name(src)
 
-	s.list = paging.Position{Cursor: 0, Offset: 0}
 	s.detail = nil
 	s.grid.Rewind()
 	s.bump()
+	s.playlists.Reset(src.Key, s.gen, playlistPager(src.Lists))
 }
 
 // sourceOf returns the source the view lists under key, as the sources read now give it.

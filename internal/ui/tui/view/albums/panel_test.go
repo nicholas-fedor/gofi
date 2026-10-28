@@ -9,10 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 )
 
 // TestPanel covers the borders of a panel that lists album rows: the title and the count, the room
@@ -23,8 +21,8 @@ func TestPanel(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	deliver(win, 0, listingPage(designtest.RowsLoadingAlbums(), 0, designtest.RowsLoadingTotal))
+	win := listOf(pagerOf(designtest.RowsLoadingAlbums(), designtest.RowsLoadingTotal))
+	landAll(t, win, win.Load(t.Context(), testGen))
 
 	menus := boardMenus(pal, "Navidrome", "Recently added", false)
 	head := Head{Title: Title, Menus: menus, CountCells: countCells, Grid: false}

@@ -55,7 +55,9 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 	case RowZone:
 		return s.pointRow(zone.Index), true
 	case CardZone:
-		return s.fetch(s.grid.Point(s.albums, &s.list, zone.Index)), true
+		s.grid.Point(s.albums, zone.Index)
+
+		return s.Load(), true
 	case ToggleZone:
 		if s.grid.on == zone.Grid {
 			return nil, true
@@ -123,8 +125,7 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages, or nil.
 func (s *State) pointRow(index int) tea.Cmd {
-	s.list.Point(index, s.rows, s.albums.Bound())
-	s.follow()
+	s.albums.Point(index)
 
 	return s.Load()
 }

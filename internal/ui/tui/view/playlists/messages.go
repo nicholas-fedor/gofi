@@ -10,21 +10,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // pageMsg delivers one page of a source's playlists, one row per playlist, or why it could not
 // be loaded.
 type pageMsg struct {
-	// err is why the page could not be loaded, or nil.
-	err error
-	// key is the key of the source the page was asked of.
-	key string
-	// page is the page the source returned, its playlists as albums.
-	page media.Page[media.Album]
-	// index is the index of the page in the listing.
-	index int
-	// gen is the generation of the view the page was asked for in.
-	gen uint64
+	list.PageMsg[media.Album]
 }
 
 // tracksMsg delivers the tracks of the playlist the detail asked for, or why they could not be

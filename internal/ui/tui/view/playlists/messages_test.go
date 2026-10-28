@@ -27,14 +27,17 @@ func TestUpdate(t *testing.T) {
 	full := slices.Repeat([]media.Album{AlbumOf(&rows[0])}, paging.DefaultPageSize)
 	page := media.Page[media.Album]{Items: full, Total: 2 * paging.DefaultPageSize}
 
-	r.s.playlists.Request(0)
-	r.s.list.Cursor = 90
+	_ = r.s.Load()
 
-	cmd, ok := r.s.Update(pageMsg{key: designtest.YouTubeKey, page: page, index: 0, gen: gen})
+	_, ok := r.s.Update(pageMsg{
+		Err: nil, Key: designtest.YouTubeKey, Page: page, Index: 0, Gen: gen,
+	})
 	assert.True(t, ok)
-	assert.NotNil(t, cmd, "the listing asks for the pages still missing")
 
-	cmd, ok = r.s.Update(emptyTracks(designtest.YouTubeKey, designtest.LikedRef, gen))
+	r.s.playlists.Point(90)
+	assert.NotNil(t, r.s.Load(), "the listing asks for the pages still missing")
+
+	cmd, ok := r.s.Update(emptyTracks(designtest.YouTubeKey, designtest.LikedRef, gen))
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 

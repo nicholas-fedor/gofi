@@ -8,9 +8,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// Ends are the rows a listing shows where it has no row of its own to show: while nothing has
-// loaded, once it turns out to hold nothing, and from the first row that failed to load.
+// Ends are the table rows a listing shows where it has no row of its own to show: while nothing
+// has loaded, once it turns out to hold nothing, and from the first row that failed to load.
 type Ends struct {
+	// Last are the rows after the listing's last row, such as the row that creates a playlist,
+	// which also stand in place of Empty. Most listings have none.
+	Last []table.Row
 	// Loading is the one row while the first page loads, such as one that names the source.
 	Loading table.Row
 	// Empty is the one row of a listing that holds nothing.
@@ -19,10 +22,25 @@ type Ends struct {
 	Failed table.Row
 }
 
-// Rows returns the visible rows of the listing. A loaded row shows as row makes it. A row still
-// loading shows a dim ellipsis. While nothing has loaded, one row shows ends.Loading. After a
-// failure, the first row that did not load shows ends.Failed, and the rows after it stay blank.
-// A listing that holds nothing shows ends.Empty. Rows past the end of the listing stay blank.
+// Gaps are the lines a listing drawn with lines of its own type R shows where it has no row of
+// its own to show.
+type Gaps[R any] struct {
+	// Loading is the one line while the first page loads.
+	Loading R
+	// Failed is the line where the first row that did not load would be.
+	Failed R
+	// Pending is the line of a row still loading.
+	Pending R
+	// Empty are the lines of a listing that holds nothing: one note, or none for a listing that
+	// then shows nothing at all.
+	Empty []R
+	// Last are the lines after the listing's last row, which show once its end is in view and
+	// stand in place of Empty, or none.
+	Last []R
+}
+
+// Rows returns the visible table rows of the listing, as [Lines] lays them out, with a dim
+// ellipsis for each row still loading.
 //
 // Parameters:
 //   - first: the first visible row.
@@ -33,29 +51,72 @@ type Ends struct {
 // Returns:
 //   - []table.Row: the rows, from the first visible one down.
 func (l *List[T]) Rows(first, visible int, row func(item *T) table.Row, ends *Ends) []table.Row {
-	length, more := l.window.Length()
-	rows := make([]table.Row, 0, max(visible, 0))
+	return Lines(l, first, visible, row, &Gaps[table.Row]{
+		Loading: ends.Loading,
+		Failed:  ends.Failed,
+		Pending: table.Row{
+			Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false,
+		},
+		Empty: []table.Row{ends.Empty},
+		Last:  ends.Last,
+	})
+}
+
+// Lines returns the visible lines of a listing. A loaded row shows as line makes it, and a row
+// still loading as gaps.Pending. While nothing has loaded, one line shows gaps.Loading. After a
+// failure, the first row that did not load shows gaps.Failed, and the rows after it stay blank.
+// Where the listing's end shows, gaps.Last follows its last row. A listing that holds nothing
+// shows gaps.Last when it has any, and gaps.Empty otherwise. Rows past the end stay blank.
+//
+// Parameters:
+//   - listing: the listing.
+//   - first: the first visible row.
+//   - visible: how many rows fit.
+//   - line: makes the line of a loaded row.
+//   - gaps: the lines that stand for what has not loaded.
+//
+// Returns:
+//   - []R: the lines, from the first visible one down.
+func Lines[T, R any](listing *List[T], first, visible int, line func(item *T) R, gaps *Gaps[R]) []R {
+	length, more := listing.window.Length()
+	lines := make([]R, 0, max(visible, 0))
 
 	for i := first; i < first+visible; i++ {
-		item, ok := l.window.Row(i)
+		item, ok := listing.window.Row(i)
 
 		switch {
 		case ok:
-			rows = append(rows, row(&item))
-		case length == 0 && !more:
-			return append(rows, ends.Empty)
+			lines = append(lines, line(&item))
 		case i >= length && !more:
-			return rows
-		case l.window.Err() != nil:
-			return append(rows, ends.Failed)
+			return append(lines, gaps.end(i == length, length == 0)...)
+		case listing.window.Err() != nil:
+			return append(lines, gaps.Failed)
 		case length == 0:
-			return append(rows, ends.Loading)
+			return append(lines, gaps.Loading)
 		default:
-			rows = append(rows, table.Row{
-				Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true, Favorite: false,
-			})
+			lines = append(lines, gaps.Pending)
 		}
 	}
 
-	return rows
+	return lines
+}
+
+// end returns the lines where a listing that has loaded ends: gaps.Last right after its last
+// row, and otherwise gaps.Empty for a listing that holds nothing.
+//
+// Parameters:
+//   - last: whether the line is the one right after the listing's last row.
+//   - empty: whether the listing holds nothing.
+//
+// Returns:
+//   - []R: the lines, or none.
+func (g *Gaps[R]) end(last, empty bool) []R {
+	switch {
+	case last && len(g.Last) > 0:
+		return g.Last
+	case empty:
+		return g.Empty
+	default:
+		return nil
+	}
 }

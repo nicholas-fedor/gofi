@@ -45,7 +45,7 @@ func TestListEditKeys(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, []tea.Msg{CreateAskMsg{Request: nil}}, msgs)
 
-	r.s.list.Cursor = designtest.OwnCursor
+	r.s.playlists.Point(designtest.OwnCursor)
 	late := AlbumOf(&designtest.OwnPlaylistRows()[designtest.OwnCursor])
 
 	_, msgs = viewKey(t, r, renamePlaylistKey)
@@ -54,7 +54,7 @@ func TestListEditKeys(t *testing.T) {
 	_, msgs = viewKey(t, r, removeKey)
 	assert.Equal(t, []tea.Msg{DeleteAskMsg{Playlist: late}}, msgs)
 
-	r.s.list.Cursor = designtest.OwnRows
+	r.s.playlists.Point(designtest.OwnRows)
 	require.True(t, r.s.creating())
 
 	cmd, ok := r.s.Key(keymap.Enter)

@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -86,7 +85,7 @@ func Draw(
 func drawGrid(
 	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
 ) style.Panel {
-	first, count := state.grid.Span(area.Width, area.Height, state.list.Cursor, state.albums.Bound())
+	first, count := state.grid.Span(area.Width, area.Height, state.albums.Cursor(), state.albums.Bound())
 	spec := Panel(headOf(look, true), state.albums, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
 
@@ -95,7 +94,7 @@ func drawGrid(
 
 	DrawCards(cv, area, &inside, &Cards{
 		Rows: state.albums, Cover: look.Cover, Tag: func(index int) any { return CardZone{Index: index} },
-		Shown: Rows(state.albums, first, count, build, state.ends(), pal), First: first, Cursor: state.list.Cursor,
+		Shown: Rows(state.albums, first, count, build, state.ends(), pal), First: first, Cursor: state.albums.Cursor(),
 	}, pal)
 
 	return spec
@@ -118,10 +117,7 @@ func drawList(
 	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
 ) style.Panel {
 	visible := area.Height - style.BorderCells - table.HeaderRows
-	pos := paging.Position{
-		Cursor: state.list.Cursor,
-		Offset: paging.Scrolled(state.list.Offset, state.list.Cursor, visible, state.albums.Bound()),
-	}
+	pos := state.albums.Visible(visible)
 
 	spec := Panel(headOf(look, false), state.albums, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)

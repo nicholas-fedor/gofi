@@ -9,37 +9,18 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // pageMsg delivers one page of a source's artists, or why it could not be loaded.
 type pageMsg struct {
-	// err is why the page could not be loaded, or nil.
-	err error
-	// key is the key of the source the page was asked of.
-	key string
-	// page is the page the source returned.
-	page media.Page[media.Artist]
-	// index is the index of the page in the listing.
-	index int
-	// gen is the generation of the source set the page was asked for in.
-	gen uint64
+	list.PageMsg[media.Artist]
 }
 
-// albumsMsg delivers one page of the picked artist's albums, or why it could not be
-// loaded.
+// albumsMsg delivers one page of the picked artist's albums, or why it could not be loaded. Its
+// key carries the artist pick it was asked for.
 type albumsMsg struct {
-	// err is why the page could not be loaded, or nil.
-	err error
-	// key is the key of the source the page was asked of.
-	key string
-	// page is the page the source returned.
-	page media.Page[media.Album]
-	// index is the index of the page in the listing.
-	index int
-	// gen is the generation of the source set the page was asked for in.
-	gen uint64
-	// seq is the artist pick the page was asked for.
-	seq uint64
+	list.PageMsg[media.Album]
 }
 
 // tracksMsg delivers the picked album's tracks, or why they could not be loaded.
@@ -66,24 +47,19 @@ type tracksMsg struct {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages and the picked album's tracks, or nil.
 func (s *State) landAlbums(msg *albumsMsg) tea.Cmd {
-	if !s.live(msg.gen, msg.key) || msg.seq != s.artist.seq {
+	if _, gen := s.deps.Lineup.Generation(); !s.albums.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.deps.Lineup.Report(msg.gen, msg.key, msg.err)
+	key := s.artists.Key()
 
-	if msg.err != nil {
-		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load albums")
-		s.albums.Fail(msg.index, msg.err)
+	s.deps.Lineup.Report(msg.Gen, key, msg.Err)
+
+	if msg.Err != nil {
+		s.deps.Log.Warn().Err(msg.Err).Str("source", key).Msg("could not load albums")
 
 		return nil
 	}
-
-	s.albums.Store(msg.index, msg.page)
-
-	length, _ := s.albums.Length()
-
-	s.albumList = clamped(s.albumList, length, s.rows)
 
 	return tea.Batch(s.loadAlbums(), s.pickAlbum())
 }
@@ -99,27 +75,21 @@ func (s *State) landAlbums(msg *albumsMsg) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the commands for the missing pages and the picked artist's albums, or nil.
 func (s *State) landArtists(msg *pageMsg) tea.Cmd {
-	if !s.live(msg.gen, msg.key) {
+	if _, gen := s.deps.Lineup.Generation(); !s.artists.Land(&msg.PageMsg, gen) {
 		return nil
 	}
 
-	s.deps.Lineup.Report(msg.gen, msg.key, msg.err)
+	s.deps.Lineup.Report(msg.Gen, msg.Key, msg.Err)
 
-	if msg.err != nil {
-		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("could not load artists")
-		s.artists.Fail(msg.index, msg.err)
+	if msg.Err != nil {
+		s.deps.Log.Warn().Err(msg.Err).Str("source", msg.Key).Msg("could not load artists")
 
 		return nil
 	}
 
-	s.artists.Store(msg.index, msg.page)
-
-	length, more := s.artists.Length()
-	if !more {
-		s.deps.Lineup.Tallied(msg.key, length)
+	if length, more := s.artists.Length(); !more {
+		s.deps.Lineup.Tallied(msg.Key, length)
 	}
-
-	s.artistList = clamped(s.artistList, length, s.rows)
 
 	return tea.Batch(s.loadArtists(), s.pickArtist())
 }

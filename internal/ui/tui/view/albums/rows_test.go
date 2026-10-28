@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -36,29 +37,32 @@ func TestAlbumRows(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	failed := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	deliver(failed, 0, listingPage(designtest.BoardAlbums(), 0, designtest.AlbumsCount))
-	failPage(failed, 1)
+	failed := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount, 1))
+	landAll(t, failed, failed.Load(t.Context(), testGen))
+	failed.Point(paging.DefaultPageSize - 1)
+	landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
-	ends := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	deliver(ends, 10, listingPage(designtest.BoardAlbums(), 10, designtest.AlbumsCount))
+	ends := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
+	landAll(t, ends, ends.Load(t.Context(), testGen))
+	ends.Point(designtest.AlbumsCount - 1)
+	landAll(t, ends, ends.LoadAround(t.Context(), testGen, 1))
 
-	empty := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	deliver(empty, 0, media.Page[media.Album]{Items: nil, Total: 0})
+	empty := listOf(pagerOf(nil, 0))
+	landAll(t, empty, empty.Load(t.Context(), testGen))
 
 	// tests lists a window and the first visible row, with the text each row should start with.
 	tests := []struct {
-		win   *paging.Window[media.Album]
+		win   *list.List[media.Album]
 		name  string
 		want  []string
 		first int
 	}{
 		{
-			name: "loading", win: paging.NewWindow[media.Album](paging.DefaultPageSize), first: 0,
+			name: "loading", win: listOf(pagerOf(nil, 0)), first: 0,
 			want: []string{"◐ loading albums from Local…"},
 		},
 		{
-			name: "pending rows", win: boardWindow(), first: 97,
+			name: "pending rows", win: boardList(t), first: 97,
 			want: []string{"Album", "Album", "Album", "…", "…"},
 		},
 		{
@@ -177,8 +181,8 @@ func TestRowsEnd(t *testing.T) {
 	t.Parallel()
 
 	pal := designtest.Palette(t)
-	win := paging.NewWindow[media.Album](paging.DefaultPageSize)
-	deliver(win, 0, media.Page[media.Album]{Items: designtest.BoardAlbums()[:2], Total: 2})
+	win := listOf(pagerOf(designtest.BoardAlbums()[:2], 2))
+	landAll(t, win, win.Load(t.Context(), testGen))
 
 	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false}
 	build := func(album *media.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }

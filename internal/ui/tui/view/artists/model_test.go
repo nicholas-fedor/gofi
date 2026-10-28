@@ -41,25 +41,6 @@ type fakeLineup struct {
 	gen uint64
 }
 
-// loadedMsg is how the test's load reports loading the tracks a key acts on and handing them
-// to the controller, as the caller's load does.
-type loadedMsg struct {
-	// loadErr is why the tracks could not be loaded, or nil.
-	loadErr error
-	// playErr is why the controller refused them, or nil.
-	playErr error
-	// key is the key of the source the tracks were asked of.
-	key string
-	// gen is the generation the key was pressed in.
-	gen uint64
-}
-
-// failMsg is how the test's call reports a controller call's failure.
-type failMsg struct {
-	// err is the failure.
-	err error
-}
-
 // albumsBrowser is a source's browser that lists no artists, and records the album queries it
 // is asked.
 type albumsBrowser struct {
@@ -267,73 +248,6 @@ func newArtistsTest(t *testing.T, rows int, browsers ...source.Browser) (*State,
 	return s, ctrl
 }
 
-// settleArtists runs cmd and every command the messages it delivers start, feeding the Artists
-// view's own messages to s, until no command is left. It unpacks batches, as the program would.
-//
-// Parameters:
-//   - t: the test.
-//   - s: the view.
-//   - cmd: the first command, or nil.
-//
-// Returns:
-//   - []tea.Msg: the messages that were not the view's, such as a tracksMsg, in order.
-func settleArtists(t *testing.T, s *State, cmd tea.Cmd) []tea.Msg {
-	t.Helper()
-
-	queue := []tea.Cmd{cmd}
-
-	var others []tea.Msg
-
-	for len(queue) > 0 {
-		next := queue[0]
-		queue = queue[1:]
-
-		if next == nil {
-			continue
-		}
-
-		switch msg := next().(type) {
-		case nil:
-			// The command delivered nothing.
-		case tea.BatchMsg:
-			queue = append(queue, msg...)
-		default:
-			follow, ok := s.Update(msg)
-			if !ok {
-				others = append(others, msg)
-			}
-
-			queue = append(queue, follow)
-		}
-	}
-
-	return others
-}
-
-// pressArtists sends key presses to the view and settles what each starts.
-//
-// Parameters:
-//   - t: the test.
-//   - s: the view.
-//   - keys: the key presses, as [tea.KeyPressMsg.String] names them, in order.
-//
-// Returns:
-//   - []tea.Msg: the messages that were not the view's, in order.
-func pressArtists(t *testing.T, s *State, keys ...string) []tea.Msg {
-	t.Helper()
-
-	others := make([]tea.Msg, 0, len(keys))
-
-	for _, key := range keys {
-		cmd, ok := s.Key(key)
-		require.True(t, ok, "the view takes %s", key)
-
-		others = append(others, settleArtists(t, s, cmd)...)
-	}
-
-	return others
-}
-
 // artistsBoardState returns the Artists view as the board shows it: the local files listed, Massive
 // Attack under the artist cursor, and Mezzanine under the album cursor with the Albums column in
 // focus.
@@ -388,12 +302,12 @@ func TestArtistsReopen(t *testing.T) {
 	s, _, files := artistsBoardState(t)
 
 	assert.Nil(t, openActive(s), "the listing is whole")
-	assert.Equal(t, designtest.ArtistsArtistRow, s.artistList.Cursor)
+	assert.Equal(t, designtest.ArtistsArtistRow, s.artists.Cursor())
 
 	lineupOf(s).next()
 	settleArtists(t, s, openActive(s))
 
-	assert.Equal(t, 0, s.artistList.Cursor)
+	assert.Equal(t, 0, s.artists.Cursor())
 	assert.Equal(t, PaneArtists, s.focus)
 	assert.Equal(t, "artist-0", s.artist.ref)
 	assert.Len(t, files.ArtistQueries, 2)
@@ -437,14 +351,15 @@ func TestArtistsResize(t *testing.T) {
 	settleArtists(t, s, openActive(s))
 	assert.Len(t, files.ArtistQueries, 1)
 
-	s.artistList = paging.Position{Cursor: 60, Offset: 60}
+	s.artists.Point(60)
+	offset := s.artists.Position().Offset
 	settleArtists(t, s, s.Resize(80))
 
 	assert.Len(t, files.ArtistQueries, 2, "the taller column reaches the second page")
-	assert.Equal(t, 60, s.artistList.Offset)
+	assert.Equal(t, offset, s.artists.Position().Offset, "the cursor stays in view where it was")
 
 	s.Resize(0)
-	assert.Equal(t, 60, s.artistList.Cursor)
+	assert.Equal(t, 60, s.artists.Cursor())
 	assert.Equal(t, boardRows, Rows(boardRows+1), "the board lists artists from row 4 to row 27")
 	assert.Equal(t, compactRows, Rows(compactRows+1))
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
 // Grid is the cover grid of the Albums view or the Playlists view, which shows in place of its
@@ -88,30 +89,32 @@ func (g *Grid) Fit(width, height int) {
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
-//   - rows: the rows the list and the grid show.
-//   - pos: the cursor the list and the grid share. The grid moves only its cursor.
+//   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
 //
 // Returns:
-//   - []int: the pages of rows missing around the cursor, which [paging.Window.Missing] has marked
-//     in flight, or none.
-//   - bool: whether the grid handled the key.
-func (g *Grid) Key(key string, rows *paging.Window[media.Album], pos *paging.Position) ([]int, bool) {
+//   - bool: whether the grid handled the key. The caller then loads the rows the grid or the list
+//     may now show.
+func (g *Grid) Key(key string, rows *list.List[media.Album]) bool {
 	if key == ViewToggleKey {
-		return g.Toggle(rows, pos), true
+		g.Toggle(rows)
+
+		return true
 	}
 
 	if !g.on {
-		return nil, false
+		return false
 	}
 
 	length, _ := rows.Length()
 
-	cursor, ok := gridMoved(pos.Cursor, length, g.size, key)
+	cursor, ok := gridMoved(rows.Cursor(), length, g.size, key)
 	if !ok {
-		return nil, false
+		return false
 	}
 
-	return g.Point(rows, pos, cursor), true
+	g.Point(rows, cursor)
+
+	return true
 }
 
 // On reports whether the grid shows in place of the list.
@@ -126,21 +129,16 @@ func (g *Grid) On() bool {
 // that show where they are as far as the card allows.
 //
 // Parameters:
-//   - rows: the rows the grid shows.
-//   - pos: the cursor the list and the grid share.
+//   - rows: the rows the grid shows, whose cursor the list and the grid share.
 //   - index: the card.
-//
-// Returns:
-//   - []int: the pages of rows missing around the card, or none.
-func (g *Grid) Point(rows *paging.Window[media.Album], pos *paging.Position, index int) []int {
+func (g *Grid) Point(rows *list.List[media.Album], index int) {
 	cardRows := paging.CardRows(rows.Bound(), g.size.cols)
 
 	// The grid scrolls from the rows it drew, which kept the cursor in view.
-	g.top = paging.Scrolled(g.top, pos.Cursor/g.size.cols, g.size.rows, cardRows)
-	pos.Cursor = index
-	g.top = paging.Scrolled(g.top, index/g.size.cols, g.size.rows, cardRows)
+	g.top = paging.Scrolled(g.top, rows.Cursor()/g.size.cols, g.size.rows, cardRows)
+	rows.Point(index)
 
-	return rows.Missing(index, g.Visible())
+	g.top = paging.Scrolled(g.top, index/g.size.cols, g.size.rows, cardRows)
 }
 
 // Rewind scrolls the grid back to its first card row, as a new listing does.
@@ -155,7 +153,7 @@ func (g *Grid) Rewind() {
 //   - width: the width of the panel, including its border.
 //   - height: the height of the panel, including its border.
 //   - cursor: the card under the cursor.
-//   - bound: how many cards there are, as [paging.Window.Bound] gives it.
+//   - bound: how many cards there are, as [list.List.Bound] gives it.
 //
 // Returns:
 //   - first: the first card in view.
@@ -173,20 +171,14 @@ func (g *Grid) Span(width, height, cursor, bound int) (first, cards int) {
 // scrolled to the cursor's row.
 //
 // Parameters:
-//   - rows: the rows the list and the grid show.
-//   - pos: the cursor the list and the grid share.
-//
-// Returns:
-//   - []int: the pages of rows the grid shows that are missing, or none.
-func (g *Grid) Toggle(rows *paging.Window[media.Album], pos *paging.Position) []int {
+//   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
+func (g *Grid) Toggle(rows *list.List[media.Album]) {
 	g.on = !g.on
 	if !g.on {
-		return nil
+		return
 	}
 
-	g.top = paging.Scrolled(g.top, pos.Cursor/g.size.cols, g.size.rows, paging.CardRows(rows.Bound(), g.size.cols))
-
-	return rows.Missing(pos.Cursor, g.Visible())
+	g.top = paging.Scrolled(g.top, rows.Cursor()/g.size.cols, g.size.rows, paging.CardRows(rows.Bound(), g.size.cols))
 }
 
 // Visible returns how many cards the grid shows at once, which the rows around the cursor are

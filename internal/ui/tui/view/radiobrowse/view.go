@@ -106,7 +106,7 @@ var hints = []string{"enter play", "a add to stations", keymap.Favorite + " favo
 func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette) {
 	length, _ := state.results.Length()
 	visible := max(area.Height-style.BorderCells-head, 0)
-	offset := paging.Scrolled(state.pos.Offset, state.pos.Cursor, visible, state.results.Bound())
+	offset := state.results.Visible(visible).Offset
 
 	spec := style.Panel{
 		Title: Title, Count: stationCount(state), Footer: "", Background: theme.Background, Toolbar: nil,
@@ -114,7 +114,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State
 	}
 
 	if length > 0 {
-		spec.Footer = paging.RangeText(offset, visible, length, paging.CountText(state.results))
+		spec.Footer = paging.RangeText(offset, visible, length, state.results.Count())
 	}
 
 	inside := style.DrawPanel(cv, area, &spec, pal)
@@ -170,7 +170,7 @@ func stationCount(state *State) string {
 		return ""
 	}
 
-	return paging.CountText(state.results) + " " + format.Noun(length, "station")
+	return state.results.Count() + " " + format.Noun(length, "station")
 }
 
 // sortMenus returns the sort picker of the panel's top border, in the accent color while its menu

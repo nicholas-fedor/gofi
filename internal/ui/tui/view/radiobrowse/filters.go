@@ -193,21 +193,22 @@ func (k Picker) step(by int) Picker {
 	return Picker((int(k)-1+by+count)%count + 1)
 }
 
-// query returns the directory's query for one page of the stations.
+// query returns the directory query of one page of the stations named name, with the filters
+// and the sort applied.
 //
 // Parameters:
-//   - name: the search text.
-//   - index: the page's place in the listing.
-//   - size: how many stations a page holds.
+//   - name: the search text, or "" for every name.
+//   - offset: how many stations come before the page.
+//   - limit: the most stations the page holds.
 //
 // Returns:
 //   - directory.Query: the query.
-func (f *filters) query(name string, index, size int) directory.Query {
+func (f *filters) query(name string, offset, limit int) directory.Query {
 	order, reverse := f.sort.order()
 
 	return directory.Query{
 		Name: name, Tag: f.tag, Country: "", CountryCode: f.country, Language: f.language, Codec: f.codec,
-		Order: order, BitrateMin: 0, Limit: size, Offset: index * size, Reverse: reverse,
+		Order: order, BitrateMin: 0, Limit: limit, Offset: offset, Reverse: reverse,
 	}
 }
 

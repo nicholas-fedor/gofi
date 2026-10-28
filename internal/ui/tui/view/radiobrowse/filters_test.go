@@ -64,7 +64,7 @@ func TestBrowseFilterQuery(t *testing.T) {
 	assert.Equal(t, directory.Query{
 		Name: "fip", Tag: "jazz", CountryCode: "FR", Language: "french", Codec: "AAC", Order: directory.OrderClicks,
 		Limit: 50, Offset: 100, Reverse: true,
-	}, asked.query("fip", 2, 50))
+	}, asked.query("fip", 100, 50))
 
 	for kind, want := range map[Picker]string{
 		PickTag: "jazz", PickCountry: "FR", PickLanguage: "french", PickCodec: "AAC", PickSort: clickedCopy, 0: "",
