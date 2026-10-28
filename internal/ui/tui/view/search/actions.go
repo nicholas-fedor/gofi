@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // trackAction is what a key does with the track under the cursor, such as playItems.
@@ -69,7 +70,7 @@ func (s *State) enter() tea.Cmd {
 	}
 
 	if artist, ok := s.FocusedArtist(); ok {
-		return ask(ArtistAskMsg{Artist: artist})
+		return ask(view.OpenArtistMsg{Artist: artist})
 	}
 
 	return nil

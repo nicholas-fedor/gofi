@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
@@ -35,7 +36,7 @@ func TestFavoritesKeys(t *testing.T) {
 	}{
 		{StationAskMsg{Ref: favs[3].Ref}, "a station plays", keymap.Enter, 3},
 		{AlbumAskMsg{Favorite: favs[1]}, "an album opens", keymap.Enter, 1},
-		{ArtistAskMsg{Artist: media.Artist{
+		{view.OpenArtistMsg{Artist: media.Artist{
 			Source: designtest.ServerKey, Ref: favs[4].Ref, Name: "Massive Attack", Albums: 0,
 		}}, "an artist opens", keymap.Enter, 4},
 		{UnfavorAskMsg{Favorite: favs[0]}, "x unmarks", removeKey, 0},

@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
 // UnfavorAskMsg asks the caller to unmark a favorite of Favorites, as the favorite key does.
@@ -32,12 +33,6 @@ type StationAskMsg struct {
 type AlbumAskMsg struct {
 	// Favorite is the album's favorite.
 	Favorite favorites.Favorite
-}
-
-// ArtistAskMsg asks the caller to open the albums of a favorite artist on its source.
-type ArtistAskMsg struct {
-	// Artist is the artist.
-	Artist media.Artist
 }
 
 // GridKey hands a key press to the grid: the view toggle key, and while the grid shows, the keys
@@ -163,7 +158,7 @@ func openRow(row *Row) (tea.Cmd, bool) {
 	case row.Kind == favorites.KindAlbum:
 		return ask(AlbumAskMsg{Favorite: *row.Favorite}), true
 	case row.Kind == favorites.KindArtist:
-		return ask(ArtistAskMsg{Artist: media.Artist{
+		return ask(view.OpenArtistMsg{Artist: media.Artist{
 			Source: row.Favorite.Source, Ref: row.Favorite.Ref, Name: row.Favorite.Title, Albums: 0,
 		}}), true
 	default:

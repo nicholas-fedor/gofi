@@ -38,12 +38,12 @@ import (
 func boardQueueState(t *testing.T, st *playback.State, height int) *queue.State {
 	t.Helper()
 
-	state := queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil})
+	state := queue.New(queue.Deps{Ctrl: nil, Call: nil, Gone: nil, State: func() *playback.State { return st }})
 	state.Resize(height)
 	state.Open(st)
 
 	for range designtest.QueueCursor - designtest.QueuePlaying {
-		_, handled := state.Key("down", st)
+		_, handled := state.Key("down")
 		require.True(t, handled)
 	}
 
@@ -277,7 +277,7 @@ func TestQueueUnavailable(t *testing.T) {
 	r, items := queueRig(t)
 	r.m.view.queue = queue.New(queue.Deps{Ctrl: r.m.ctrl, Call: r.m.call, Gone: func(key, ref string) media.Availability {
 		return heldIf(key == items[1].Source && ref == items[1].Ref)
-	}})
+	}, State: r.m.snapshot})
 	r.m.view.queue.Resize(panelHeight(r.m.height))
 	r.m.view.queue.Open(&r.m.state)
 

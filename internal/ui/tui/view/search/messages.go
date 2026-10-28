@@ -35,13 +35,6 @@ type PlaylistAskMsg struct {
 	Action Action
 }
 
-// ArtistAskMsg asks the caller to open an artist's albums, with the view hidden but its results
-// kept, so the caller can show them again.
-type ArtistAskMsg struct {
-	// Artist is the artist, whose Source and Ref list their albums.
-	Artist media.Artist
-}
-
 // ClosedMsg tells the caller the view closed and ended its search, so the view under it can load
 // what it shows.
 type ClosedMsg struct{}

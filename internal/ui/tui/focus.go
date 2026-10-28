@@ -165,7 +165,7 @@ func (m *Model) sidebarKey(key string) (tea.Cmd, bool) {
 func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
 	m.view.nextList.Fit(upNextRows(m.height))
 
-	cmd, ok := m.view.nextList.Key(key, &m.state)
+	cmd, ok := m.view.nextList.Key(key)
 	if ok {
 		m.revealNext()
 	}

@@ -171,31 +171,31 @@ func TestDrawAlbumsTab(t *testing.T) {
 	assert.Contains(t, cv.Plain(), detail.BackHint)
 }
 
-// TestAlbumsForwarders covers the clicks, double-clicks and wheel steps the glue hands the Albums
+// TestAlbumsPointer covers the clicks, double-clicks and wheel steps the pointer hands the Albums
 // view, which takes its own zones and leaves the others.
-func TestAlbumsForwarders(t *testing.T) {
+func TestAlbumsPointer(t *testing.T) {
 	t.Parallel()
 
 	m, _ := tabsModel(t, 80, 24, listingBrowser(source.LocalKey, 30, 30))
 
-	_, ok := m.albumsClick(albumsview.RowZone{Index: 3})
+	_, ok := m.viewClick(albumsview.RowZone{Index: 3})
 	assert.True(t, ok)
 	assert.Equal(t, 3, m.view.albums.Cursor())
 
-	_, ok = m.albumsScroll(albumsview.RowZone{Index: 3}, keymap.Down)
+	_, ok = m.viewScroll(albumsview.RowZone{Index: 3}, keymap.Down)
 	assert.True(t, ok)
 	assert.Equal(t, 4, m.view.albums.Cursor())
 
-	_, ok = m.albumsDoubleClick(albumsview.RowZone{Index: 1})
+	_, ok = m.viewDoubleClick(albumsview.RowZone{Index: 1})
 	assert.True(t, ok)
 	assert.Equal(t, 1, m.view.albums.Cursor())
 
-	for _, forward := range []func(tag any) (tea.Cmd, bool){m.albumsClick, m.albumsDoubleClick} {
-		_, ok = forward(sortPickerZone{})
+	for _, act := range []func(tag any) (tea.Cmd, bool){m.viewClick, m.viewDoubleClick} {
+		_, ok = act(sortPickerZone{})
 		assert.False(t, ok)
 	}
 
-	_, ok = m.albumsScroll(sortPickerZone{}, keymap.Down)
+	_, ok = m.viewScroll(sortPickerZone{}, keymap.Down)
 	assert.False(t, ok)
 }
 

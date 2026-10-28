@@ -37,6 +37,7 @@ func newTracksView(model *Model) *tracks.State {
 
 	return tracks.New(tracks.Deps{
 		Lineup:    viewLineup{lineup: model.lineup, kind: kindTracks},
+		Active:    model.tracksSource,
 		Ctrl:      model.ctrl,
 		Favorites: favs,
 		Call:      model.call,
@@ -138,44 +139,6 @@ func tracksMenus(state *tracks.State, vw *view, width int, pal *style.Palette) [
 	return menus
 }
 
-// tracksClick hands a click to the Tracks view when it hit one of the view's rows.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the click starts, or nil.
-//   - bool: whether the zone is the Tracks view's.
-func (m *Model) tracksClick(tag any) (tea.Cmd, bool) {
-	return m.view.tracks.Click(tag)
-}
-
-// tracksDoubleClick hands a double-click to the Tracks view when it hit one of the view's rows.
-//
-// Parameters:
-//   - tag: the tag of the zone the double-click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the double-click starts, or nil.
-//   - bool: whether the zone is one the Tracks view opens.
-func (m *Model) tracksDoubleClick(tag any) (tea.Cmd, bool) {
-	return m.view.tracks.DoubleClick(tag, m.tracksSource())
-}
-
-// tracksScroll hands a step of the wheel to the Tracks view when it turned over one of the
-// view's rows.
-//
-// Parameters:
-//   - tag: the tag of the zone under the pointer.
-//   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//
-// Returns:
-//   - tea.Cmd: the command the step starts, or nil.
-//   - bool: whether the zone is one the Tracks view scrolls.
-func (m *Model) tracksScroll(tag any, key string) (tea.Cmd, bool) {
-	return m.view.tracks.Scroll(tag, key, m.tracksSource())
-}
-
 // trackKey handles a key press of the Tracks view: the sort menu key opens its sort menu while
 // gofi keeps favorites, and the view takes the other keys.
 //
@@ -191,7 +154,7 @@ func (m *Model) trackKey(key string) tea.Cmd {
 		return nil
 	}
 
-	cmd, _ := m.view.tracks.Key(key, m.tracksSource())
+	cmd, _ := m.view.tracks.Key(key)
 
 	return cmd
 }

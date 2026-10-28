@@ -37,19 +37,18 @@ type Zones struct {
 //
 // Parameters:
 //   - tag: the tag of the zone the click hit.
-//   - st: the playback state whose queue shows.
 //
 // Returns:
 //   - tea.Cmd: the controller command the click starts, or nil.
 //   - bool: whether the zone is the Queue view's.
-func (s *State) Click(tag any, st *playback.State) (tea.Cmd, bool) {
+func (s *State) Click(tag any) (tea.Cmd, bool) {
 	switch zone := tag.(type) {
 	case RowZone:
-		s.point(st, zone.Index)
+		s.point(s.deps.State(), zone.Index)
 
 		return nil, true
 	case ToolZone:
-		cmd, _ := s.Key(zone.Key, st)
+		cmd, _ := s.Key(zone.Key)
 
 		return cmd, true
 	default:
@@ -62,20 +61,19 @@ func (s *State) Click(tag any, st *playback.State) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
-//   - st: the playback state whose queue shows.
 //
 // Returns:
 //   - tea.Cmd: the jump command, or nil.
 //   - bool: whether the zone is one the Queue view opens.
-func (s *State) DoubleClick(tag any, st *playback.State) (tea.Cmd, bool) {
+func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	zone, ok := tag.(RowZone)
 	if !ok {
 		return nil, false
 	}
 
-	s.point(st, zone.Index)
+	s.point(s.deps.State(), zone.Index)
 
-	cmd, _ := s.Key(keymap.Enter, st)
+	cmd, _ := s.Key(keymap.Enter)
 
 	return cmd, true
 }
@@ -86,17 +84,16 @@ func (s *State) DoubleClick(tag any, st *playback.State) (tea.Cmd, bool) {
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//   - st: the playback state whose queue shows.
 //
 // Returns:
 //   - tea.Cmd: nil, as the list keys start no command.
 //   - bool: whether the zone is one the Queue view scrolls.
-func (s *State) Scroll(tag any, key string, st *playback.State) (tea.Cmd, bool) {
+func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if _, ok := tag.(RowZone); !ok {
 		return nil, false
 	}
 
-	cmd, _ := s.Key(key, st)
+	cmd, _ := s.Key(key)
 
 	return cmd, true
 }

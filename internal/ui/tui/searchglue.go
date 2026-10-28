@@ -157,51 +157,11 @@ func (m *Model) searchAsk(msg tea.Msg) (tea.Cmd, bool) {
 		return m.foundAlbum(msg.Album.Source, msg.Album.Ref, foundAction(msg.Action)), true
 	case searchview.PlaylistAskMsg:
 		return m.foundPlaylist(msg.Playlist.Source, msg.Playlist.Ref, foundAction(msg.Action)), true
-	case searchview.ArtistAskMsg:
-		return m.openArtist(&msg.Artist), true
 	case searchview.ClosedMsg:
 		return m.view.albums.Load(), true
 	default:
 		return nil, false
 	}
-}
-
-// searchClick hands a click to the Search view when it hit one of the view's zones.
-//
-// Parameters:
-//   - tag: the tag of the zone the click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the click starts, or nil.
-//   - bool: whether the zone is the Search view's.
-func (m *Model) searchClick(tag any) (tea.Cmd, bool) {
-	return m.view.search.Click(tag)
-}
-
-// searchDoubleClick hands a double-click to the Search view when it hit one of the view's rows.
-//
-// Parameters:
-//   - tag: the tag of the zone the double-click hit.
-//
-// Returns:
-//   - tea.Cmd: the command the double-click starts, or nil.
-//   - bool: whether the zone is one the Search view opens.
-func (m *Model) searchDoubleClick(tag any) (tea.Cmd, bool) {
-	return m.view.search.DoubleClick(tag)
-}
-
-// searchScroll hands a step of the wheel to the Search view when it turned over one of the
-// view's rows.
-//
-// Parameters:
-//   - tag: the tag of the zone under the pointer.
-//   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//
-// Returns:
-//   - tea.Cmd: the command the step starts, or nil.
-//   - bool: whether the zone is one the Search view scrolls.
-func (m *Model) searchScroll(tag any, key string) (tea.Cmd, bool) {
-	return m.view.search.Scroll(tag, key)
 }
 
 // foundAction returns what to do with the tracks of an album or a playlist the Search view

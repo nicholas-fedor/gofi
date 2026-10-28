@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/search/mocks"
 )
 
@@ -67,7 +68,7 @@ func TestEnterAndAdd(t *testing.T) {
 	s := navidromeState(t, ctrl)
 	found := designtest.NavidromeSearchResults()
 
-	assert.Equal(t, ArtistAskMsg{Artist: found.Artists[0]}, run(t, s.enter()))
+	assert.Equal(t, view.OpenArtistMsg{Artist: found.Artists[0]}, run(t, s.enter()))
 	assert.Nil(t, s.add(), "an artist adds nothing")
 
 	s.cursor = rowKey{key: designtest.SearchNavidromeKey, kind: kindAlbum, index: 0}

@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // runFunc turns work into a command that runs outside the update loop, under the context the
@@ -168,103 +167,6 @@ func (m *Model) viewKey(key string) (tea.Cmd, bool) {
 	}
 
 	return nil, false
-}
-
-// viewMsg handles the messages of the views other than the Search view: the artists, albums
-// and tracks the Artists view asked for, the pages of the Tracks view, the tracks and the way back
-// of the album and playlist details, the outcomes of the Sources view's calls, the changes they make to the
-// source list, and the terminal's color depth and the covers the art tiles asked for.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was a view's to handle.
-func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
-	if cmd, ok := m.view.sources.Update(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.landWarm(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.view.detail.Update(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.albumsMsg(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.playlistsMsg(msg); ok {
-		return cmd, true
-	}
-
-	switch msg.(type) {
-	case detail.BackMsg:
-		m.view.closeDetail()
-
-		return nil, true
-	default:
-		if cmd, ok := m.sourcesAsk(msg); ok {
-			return cmd, true
-		}
-
-		return m.otherViewMsg(msg)
-	}
-}
-
-// otherViewMsg handles the messages of the Artists, Tracks, Now playing, Settings and Radio views,
-// of the Radio view's Browse and of the art tiles, which viewMsg leaves: the artists, albums and
-// tracks the Artists view asked for, what the Settings view read and wrote and what its sections
-// ask for, the pages of the Tracks view, the stations the Radio view asked for, Browse's messages
-// and the keys its search field takes, the
-// scrobbler's reports, which the Now playing view shows, the outcome of keeping a theme, whose
-// failure is logged, and the terminal's color depth and the covers the art tiles asked for. They
-// arrive whether the views show or not.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether the message was the Artists, Tracks, Now playing, Settings or Radio view's,
-//     Browse's, or the art tiles'.
-func (m *Model) otherViewMsg(msg tea.Msg) (tea.Cmd, bool) {
-	if cmd, ok := m.view.artists.Update(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.view.tracks.Update(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.settingsMsg(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.radioMsg(msg); ok {
-		return cmd, true
-	}
-
-	if cmd, ok := m.artMsg(msg); ok {
-		return cmd, true
-	}
-
-	switch msg := msg.(type) {
-	case scrobbleStatusMsg:
-		return m.scrobbled(&msg), true
-	case settingsSavedMsg:
-		if msg.err != nil {
-			m.log.Warn().Err(msg.err).Msg("could not keep the theme")
-		}
-
-		return nil, true
-	default:
-		return nil, false
-	}
 }
 
 // sourcesChanged takes in a change the Sources view made to the source list. The search asks

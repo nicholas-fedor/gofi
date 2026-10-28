@@ -45,6 +45,9 @@ type Controls interface {
 type Deps struct {
 	// Lineup holds the generation of the active source's requests.
 	Lineup view.CountingLineup
+	// Active returns the active source, which a key, a scroll or a double-click acts on, or nil
+	// when there is none.
+	Active func() *Source
 	// Ctrl receives the play and add commands.
 	Ctrl Controls
 	// Favorites returns what lists the favorite tracks of the source with key, for Favorites

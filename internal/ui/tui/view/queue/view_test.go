@@ -53,7 +53,7 @@ type repeatZone struct{}
 // Returns:
 //   - *State: the state.
 func boardState(st *playback.State, height int) *State {
-	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil})
+	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil})
 	state.Resize(height)
 	state.Open(st)
 
@@ -170,7 +170,7 @@ func TestDrawScrollsToCursor(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 10}
 	st := designtest.QueueState()
 
-	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil})
+	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil})
 	state.Resize(area.Height)
 	state.place(&st, len(st.Queue)-1)
 
@@ -241,7 +241,7 @@ func TestDrawEmpty(t *testing.T) {
 	area := layout.Rect{Col: 0, Row: 0, Width: 80, Height: 6}
 	st := playback.State{}
 
-	got := drawn(t, area.Width, area.Height, &area, &st, New(Deps{Ctrl: nil, Call: nil, Gone: nil}))
+	got := drawn(t, area.Width, area.Height, &area, &st, New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil}))
 
 	assert.True(t, strings.HasPrefix(got[0], "╭─ Queue ───"), got[0])
 	assert.Contains(t, got[1], "#  Title")

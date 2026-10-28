@@ -191,6 +191,7 @@ func newTestTracks(t *testing.T, rows int, logs *bytes.Buffer, srcs ...Source) (
 
 	state := New(Deps{
 		Lineup:    lineup,
+		Active:    lineup.active,
 		Ctrl:      ctrl,
 		Favorites: nil,
 		Call: func(fn func(ctx context.Context) error) tea.Cmd {
@@ -236,9 +237,9 @@ func openActive(state *State) tea.Cmd {
 	return state.Open(lineupOf(state).active())
 }
 
-// press hands a key to a test view with its lineup's active source, as the caller does.
+// press hands a key to a test view, which acts on its lineup's active source.
 func press(state *State, key string) (tea.Cmd, bool) {
-	return state.Key(key, lineupOf(state).active())
+	return state.Key(key)
 }
 
 // shownTracks returns an open Tracks view with the rows of the 120x36 board that lists the

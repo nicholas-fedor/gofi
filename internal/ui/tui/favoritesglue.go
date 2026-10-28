@@ -238,8 +238,6 @@ func (m *Model) favoritesAsk(msg tea.Msg) (tea.Cmd, bool) {
 		return m.playStation(msg.Ref), true
 	case playlistsview.AlbumAskMsg:
 		return m.openFavoriteAlbum(&msg.Favorite), true
-	case playlistsview.ArtistAskMsg:
-		return m.openArtist(&msg.Artist), true
 	default:
 		return nil, false
 	}

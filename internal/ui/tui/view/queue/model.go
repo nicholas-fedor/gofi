@@ -41,6 +41,8 @@ type Deps struct {
 	// Gone reports how much of an entry its source lets gofi play, or is nil when nothing is
 	// known of any entry.
 	Gone func(key, ref string) media.Availability
+	// State returns the latest playback snapshot, whose queue a key, a click or a scroll acts on.
+	State func() *playback.State
 }
 
 // State is the state of the Queue view: the cursor, the scroll position and the way to the

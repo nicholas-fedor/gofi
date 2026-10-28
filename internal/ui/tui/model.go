@@ -146,8 +146,10 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		started:  false,
 	}
 
-	model.view.queue = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: model.unavailable})
-	model.view.nextList = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: nil})
+	model.view.queue = queue.New(queue.Deps{
+		Ctrl: ctrl, Call: model.call, Gone: model.unavailable, State: model.snapshot,
+	})
+	model.view.nextList = queue.New(queue.Deps{Ctrl: ctrl, Call: model.call, Gone: nil, State: model.snapshot})
 	model.view.search = newSearchView(ctx, model)
 
 	model.view.radio = newRadioView(model, radioRows(opts))
@@ -221,35 +223,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 
-	cmd, ok := m.graphicsMsg(msg)
-	if !ok {
-		cmd, ok = m.mouseMsg(msg)
-	}
-
-	if !ok {
-		cmd, ok = m.flowMsg(msg)
-	}
-
-	if !ok {
-		ok = m.helpMsg(msg)
-	}
-
-	if !ok {
-		cmd, ok = m.settingsTyping(msg)
-	}
-
-	if !ok {
-		cmd, ok = m.searchMsg(msg)
-	}
-
-	if !ok {
-		cmd, ok = m.viewMsg(msg)
-	}
-
-	if !ok {
-		cmd, ok = m.liveMsg(msg)
-	}
-
+	cmd, ok := m.dispatch(msg)
 	if !ok {
 		cmd = m.handle(msg)
 	}
@@ -421,4 +395,13 @@ func (m *Model) setState(st *playback.State) tea.Cmd {
 	m.view.cursor = min(m.view.cursor, max(len(m.state.UpNext())-1, 0))
 
 	return tea.Batch(cmd, m.view.radio.Observe(&m.state))
+}
+
+// snapshot returns the latest playback snapshot the model took, which the Queue view and the
+// Up next list act on.
+//
+// Returns:
+//   - *playback.State: the snapshot.
+func (m *Model) snapshot() *playback.State {
+	return &m.state
 }

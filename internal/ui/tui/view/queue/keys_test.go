@@ -31,7 +31,7 @@ func TestKeysDriveTheController(t *testing.T) {
 	keys := []string{keymap.Enter, "x", "J", "K", "shift+down", "shift+up", "shift+j", "shift+k", "c", "S", "shift+s"}
 
 	for _, key := range keys {
-		cmd, handled := state.Key(key, &st)
+		cmd, handled := keyAt(state, key, &st)
 
 		require.True(t, handled, key)
 		require.NotNil(t, cmd, key)
@@ -77,7 +77,7 @@ func TestKeysLeaveOthers(t *testing.T) {
 	state.Open(&st)
 
 	for _, key := range []string{"s", "n", "p", "r", "q", "a", "/", "shift+left", "ctrl+r"} {
-		cmd, handled := state.Key(key, &st)
+		cmd, handled := keyAt(state, key, &st)
 
 		assert.False(t, handled, key)
 		assert.Nil(t, cmd, key)

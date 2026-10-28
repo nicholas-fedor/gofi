@@ -25,13 +25,13 @@ func TestClick(t *testing.T) {
 
 	state.Open(&st)
 
-	cmd, ok := state.Click(RowZone{Index: designtest.QueueCursor}, &st)
+	cmd, ok := clickAt(state, RowZone{Index: designtest.QueueCursor}, &st)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueueCursor, state.Position(&st))
 
 	for _, key := range []string{shuffleKey, clearKey} {
-		cmd, ok = state.Click(ToolZone{Key: key}, &st)
+		cmd, ok = clickAt(state, ToolZone{Key: key}, &st)
 		require.True(t, ok, key)
 		require.NotNil(t, cmd, key)
 		assert.Nil(t, cmd(), key)
@@ -40,7 +40,7 @@ func TestClick(t *testing.T) {
 	assert.Equal(t, 1, ctrl.reshuffles)
 	assert.Equal(t, 1, ctrl.clears)
 
-	cmd, ok = state.Click(repeatZone{}, &st)
+	cmd, ok = clickAt(state, repeatZone{}, &st)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 }
@@ -55,13 +55,13 @@ func TestDoubleClick(t *testing.T) {
 
 	state.Open(&st)
 
-	cmd, ok := state.DoubleClick(RowZone{Index: designtest.QueueCursor}, &st)
+	cmd, ok := doubleClickAt(state, RowZone{Index: designtest.QueueCursor}, &st)
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 	assert.Equal(t, []uint64{st.Queue[designtest.QueueCursor].ID}, ctrl.jumps)
 
-	cmd, ok = state.DoubleClick(ToolZone{Key: clearKey}, &st)
+	cmd, ok = doubleClickAt(state, ToolZone{Key: clearKey}, &st)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 	assert.Zero(t, ctrl.clears)
@@ -77,12 +77,12 @@ func TestScroll(t *testing.T) {
 
 	state.Open(&st)
 
-	cmd, ok := state.Scroll(RowZone{Index: 0}, keymap.Down, &st)
+	cmd, ok := scrollAt(state, RowZone{Index: 0}, keymap.Down, &st)
 	assert.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueuePlaying+1, state.Position(&st))
 
-	cmd, ok = state.Scroll(ToolZone{Key: shuffleKey}, keymap.Up, &st)
+	cmd, ok = scrollAt(state, ToolZone{Key: shuffleKey}, keymap.Up, &st)
 	assert.False(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, designtest.QueuePlaying+1, state.Position(&st))

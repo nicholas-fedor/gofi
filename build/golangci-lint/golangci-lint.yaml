@@ -1942,6 +1942,10 @@ linters:
         # view.
         - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/(\w+)
           alias: ${1}view
+        # The views' contract shares its name with the TUI root's own view type, so the root
+        # imports it as tuiview.
+        - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view$
+          alias: tuiview
 
     inamedparam:
       # Skips check for interface methods with only a single parameter.

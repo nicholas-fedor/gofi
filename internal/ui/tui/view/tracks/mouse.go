@@ -37,19 +37,18 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - tag: the tag of the zone the double-click hit.
-//   - src: the active source, or nil when there is none.
 //
 // Returns:
 //   - tea.Cmd: the commands for the tracks the list may now show and the play command, or nil.
 //   - bool: whether the zone is one the Tracks view opens.
-func (s *State) DoubleClick(tag any, src *Source) (tea.Cmd, bool) {
+func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	zone, ok := tag.(RowZone)
 	if !ok {
 		return nil, false
 	}
 
 	load := s.point(zone.Index)
-	play, _ := s.Key(keymap.Enter, src)
+	play, _ := s.Key(keymap.Enter)
 
 	return tea.Batch(load, play), true
 }
@@ -59,17 +58,16 @@ func (s *State) DoubleClick(tag any, src *Source) (tea.Cmd, bool) {
 // Parameters:
 //   - tag: the tag of the zone under the pointer.
 //   - key: keymap.Up for a step up, or keymap.Down for a step down.
-//   - src: the active source, or nil when there is none.
 //
 // Returns:
 //   - tea.Cmd: the commands for the tracks the list may now show, or nil.
 //   - bool: whether the zone is one the Tracks view scrolls.
-func (s *State) Scroll(tag any, key string, src *Source) (tea.Cmd, bool) {
+func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if _, ok := tag.(RowZone); !ok {
 		return nil, false
 	}
 
-	cmd, _ := s.Key(key, src)
+	cmd, _ := s.Key(key)
 
 	return cmd, true
 }

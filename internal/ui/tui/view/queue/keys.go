@@ -37,12 +37,13 @@ const (
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
-//   - st: the playback state whose queue shows.
 //
 // Returns:
 //   - tea.Cmd: the controller command the key starts, or nil.
 //   - bool: whether the key was the Queue view's to handle.
-func (s *State) Key(key string, st *playback.State) (tea.Cmd, bool) {
+func (s *State) Key(key string) (tea.Cmd, bool) {
+	st := s.deps.State()
+
 	switch key {
 	case keymap.Enter:
 		return s.withEntry(st, s.deps.Ctrl.Jump), true

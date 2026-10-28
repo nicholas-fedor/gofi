@@ -28,15 +28,16 @@ const playLimit = paging.DefaultPageSize
 //
 // Parameters:
 //   - key: the key press, as [tea.KeyPressMsg.String] names it.
-//   - src: the active source, or nil when there is none.
 //
 // Returns:
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was the view's to handle.
-func (s *State) Key(key string, src *Source) (tea.Cmd, bool) {
+func (s *State) Key(key string) (tea.Cmd, bool) {
 	if key == "[" || key == "]" || key == keymap.SourceMenu {
 		return nil, false
 	}
+
+	src := s.deps.Active()
 
 	if s.sync(src) {
 		return s.load(), true

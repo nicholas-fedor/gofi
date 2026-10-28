@@ -147,10 +147,75 @@ func newTestState(t *testing.T) (*State, *fakeControls) {
 
 			return nil
 		}
-	}, Gone: nil})
+	}, Gone: nil, State: nil})
 	state.Resize(6 + style.BorderCells + table.HeaderRows)
 
 	return state, ctrl
+}
+
+// keyAt hands a key to the view while st is the snapshot it reads, as the root's latest is.
+//
+// Parameters:
+//   - state: the view state.
+//   - key: the key press.
+//   - st: the playback state whose queue shows.
+//
+// Returns:
+//   - tea.Cmd: the command the key starts, or nil.
+//   - bool: whether the view handled the key.
+func keyAt(state *State, key string, st *playback.State) (tea.Cmd, bool) {
+	state.deps.State = func() *playback.State { return st }
+
+	return state.Key(key)
+}
+
+// clickAt hands a click to the view while st is the snapshot it reads.
+//
+// Parameters:
+//   - state: the view state.
+//   - tag: the tag of the zone the click hit.
+//   - st: the playback state whose queue shows.
+//
+// Returns:
+//   - tea.Cmd: the command the click starts, or nil.
+//   - bool: whether the zone is the view's.
+func clickAt(state *State, tag any, st *playback.State) (tea.Cmd, bool) {
+	state.deps.State = func() *playback.State { return st }
+
+	return state.Click(tag)
+}
+
+// doubleClickAt hands a double-click to the view while st is the snapshot it reads.
+//
+// Parameters:
+//   - state: the view state.
+//   - tag: the tag of the zone the double-click hit.
+//   - st: the playback state whose queue shows.
+//
+// Returns:
+//   - tea.Cmd: the command the double-click starts, or nil.
+//   - bool: whether the zone is one the view opens.
+func doubleClickAt(state *State, tag any, st *playback.State) (tea.Cmd, bool) {
+	state.deps.State = func() *playback.State { return st }
+
+	return state.DoubleClick(tag)
+}
+
+// scrollAt hands a step of the wheel to the view while st is the snapshot it reads.
+//
+// Parameters:
+//   - state: the view state.
+//   - tag: the tag of the zone under the pointer.
+//   - key: keymap.Up or keymap.Down.
+//   - st: the playback state whose queue shows.
+//
+// Returns:
+//   - tea.Cmd: the command the step starts, or nil.
+//   - bool: whether the zone is one the view scrolls.
+func scrollAt(state *State, tag any, key string, st *playback.State) (tea.Cmd, bool) {
+	state.deps.State = func() *playback.State { return st }
+
+	return state.Scroll(tag, key)
 }
 
 // keyRune returns the key press of a printable character.
@@ -178,7 +243,7 @@ func keyRune(r rune) tea.KeyPressMsg {
 func runKey(t *testing.T, state *State, st *playback.State, key tea.KeyPressMsg) (tea.Msg, bool) {
 	t.Helper()
 
-	cmd, handled := state.Key(key.String(), st)
+	cmd, handled := keyAt(state, key.String(), st)
 	if cmd == nil {
 		return nil, handled
 	}
@@ -261,7 +326,7 @@ func TestCursorFollowsEntry(t *testing.T) {
 	assert.Equal(t, 0, state.Position(&empty))
 
 	for _, key := range []tea.KeyPressMsg{{Code: tea.KeyEnter}, keyRune('x'), keyRune('J'), {Code: tea.KeyDown}} {
-		cmd, handled := state.Key(key.String(), &empty)
+		cmd, handled := keyAt(state, key.String(), &empty)
 
 		assert.True(t, handled, key.String())
 		assert.Nil(t, cmd, key.String())
@@ -292,7 +357,7 @@ func TestCursorClampsToShorterQueue(t *testing.T) {
 func TestResize(t *testing.T) {
 	t.Parallel()
 
-	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil})
+	state := New(Deps{Ctrl: nil, Call: nil, Gone: nil, State: nil})
 
 	state.Resize(29)
 	assert.Equal(t, 25, state.rows)
