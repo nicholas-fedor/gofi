@@ -21,6 +21,13 @@ type settingsChangedMsg struct {
 	pick theme.Pick
 }
 
+// closeActionMsg reports the ui.q setting after a change of the settings, such as through the
+// Settings view or gofi config set.
+type closeActionMsg struct {
+	// quits reports whether q quits gofi serve rather than closing the TUI.
+	quits bool
+}
+
 // coverArtMsg reports the ui.cover_art setting after a change of the settings, such as through
 // the Settings view or gofi config set.
 type coverArtMsg struct {
@@ -75,7 +82,32 @@ func forwardSettings(
 		} else {
 			send(coverArtMsg{mode: mode})
 		}
+
+		quits, err := closeAction(ctx, cfg)
+		if err != nil {
+			log.Warn().Err(err).Msg("could not read what q does")
+		} else {
+			send(closeActionMsg{quits: quits})
+		}
 	}
+}
+
+// closeAction reads whether ui.q makes q quit gofi serve.
+//
+// Parameters:
+//   - ctx: bounds the read.
+//   - cfg: the settings.
+//
+// Returns:
+//   - bool: whether q quits gofi serve.
+//   - error: the read failure.
+func closeAction(ctx context.Context, cfg settings.Reader) (bool, error) {
+	action, err := settings.Get(ctx, cfg, settings.QAction)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", settings.QAction.Name(), err)
+	}
+
+	return action == closeQuits, nil
 }
 
 // readPick reads the theme and appearance the settings hold.
@@ -121,6 +153,10 @@ func (m *Model) liveMsg(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	case settingsChangedMsg:
 		return m.settingsChanged(&msg), true
+	case closeActionMsg:
+		m.qQuits = msg.quits
+
+		return nil, true
 	case themesReadMsg:
 		m.landThemes(&msg)
 

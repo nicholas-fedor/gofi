@@ -48,6 +48,11 @@ type Model struct {
 	// changes signals each change of the settings, taken by [New] before it read them, which
 	// [Run] forwards, or is nil for a model built without settings.
 	changes <-chan struct{}
+	// drawn is the frame the last update drew to keep its zones and pictures, which View
+	// renders rather than drawing it again, or nil when the update drew none.
+	drawn *canvas.Canvas
+	// canvas is what every frame is drawn on, kept from one frame to the next.
+	canvas *canvas.Canvas
 	// held is the theme and appearance the settings hold, as their latest change reported them.
 	held theme.Pick
 	// lastKey is the last key press, which tells a quit from a close.
@@ -60,11 +65,6 @@ type Model struct {
 	sixel artwork.SixelPainter
 	// pointer is the state of the mouse: the zones of the frame on screen and the last click.
 	pointer pointer
-	// drawn is the frame the last update drew to keep its zones and pictures, which View
-	// renders rather than drawing it again, or nil when the update drew none.
-	drawn *canvas.Canvas
-	// canvas is what every frame is drawn on, kept from one frame to the next.
-	canvas *canvas.Canvas
 	// view is the state of the TUI itself.
 	view view
 	// state is the latest playback snapshot.
@@ -77,6 +77,8 @@ type Model struct {
 	width int
 	// height is the window height in cells.
 	height int
+	// qQuits reports whether ui.q makes q quit gofi serve, as the settings last said.
+	qQuits bool
 	// started reports whether a program ran the model already, so a model that opens again as
 	// it was left warns and counts nothing again.
 	started bool
@@ -130,6 +132,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		height:   0,
 		sixel:    artwork.NewSixelPainter(),
 		lastKey:  "",
+		qQuits:   opts.QQuits,
 		started:  false,
 	}
 

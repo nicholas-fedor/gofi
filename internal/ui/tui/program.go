@@ -143,7 +143,7 @@ func programOptions(
 	options = make([]tea.ProgramOption, 0, programOptionCount)
 	options = append(options,
 		tea.WithContext(running),
-		//nolint:contextcheck // A filter has no context, and the model's own bounds what it reads.
+
 		tea.WithFilter(func(_ tea.Model, msg tea.Msg) tea.Msg { return quitFilter(model, msg) }),
 	)
 

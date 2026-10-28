@@ -248,6 +248,12 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		return nil, err //nolint:wrapcheck // settings errors already say what failed.
 	}
 
+	// A ui.q that cannot be read leaves q closing the TUI.
+	qQuits, err := closeAction(ctx, opts.Settings)
+	if err != nil {
+		opts.Log.Warn().Err(err).Msg("could not read what q does")
+	}
+
 	listed := opts.Sources.All()
 	applyLocalSearch(ctx, listed, opts.Settings, &opts.Log)
 
@@ -268,6 +274,7 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 		Theme: ui.Theme, Appearance: ui.Appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.CoverArt,
 		Output: opts.Output, Sources: listed, Playlists: opts.Playlists, Favorites: opts.Favorites,
 		History: opts.History, Themes: themes, Mouse: ui.Mouse, Welcome: welcome, Stop: opts.Stop,
+		QQuits: qQuits,
 	}
 
 	model := newModel(ctx, ctrl, cfg)

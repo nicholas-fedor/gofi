@@ -9,7 +9,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 )
@@ -22,8 +21,6 @@ type detachMsg struct{}
 const (
 	// closeQuits is the ui.q value that makes q quit gofi.
 	closeQuits = "quit"
-	// closeReadTimeout bounds the read of ui.q as the TUI quits.
-	closeReadTimeout = time.Second
 	// detachGrace is how long a TUI has to quit on a detachMsg before its program is killed.
 	detachGrace = 2 * time.Second
 )
@@ -59,7 +56,7 @@ func (m *Model) stopWithQuit() {
 	case keymap.QuitGofi, keymap.QuitGofiShift, keymap.Quit:
 		m.opts.Stop()
 	case keymap.Close:
-		if m.closeQuitsGofi() {
+		if m.qQuits {
 			m.opts.Stop()
 		}
 	default:
@@ -124,28 +121,6 @@ func endOnDone(ctx, running context.Context, send func(tea.Msg), kill func()) {
 	case <-timer.C:
 		kill()
 	}
-}
-
-// closeQuitsGofi reports whether ui.q makes q quit gofi.
-//
-// Returns:
-//   - bool: whether q quits gofi, which a missing or unread setting does not.
-func (m *Model) closeQuitsGofi() bool {
-	if m.opts.Settings == nil {
-		return false
-	}
-
-	ctx, cancel := context.WithTimeout(m.ctx, closeReadTimeout)
-	defer cancel()
-
-	action, err := settings.Get(ctx, m.opts.Settings, settings.QAction)
-	if err != nil {
-		m.log.Warn().Err(err).Msg("could not read what q does")
-
-		return false
-	}
-
-	return action == closeQuits
 }
 
 // reattach makes the model ready for another terminal: the covers and the sixel pictures forget

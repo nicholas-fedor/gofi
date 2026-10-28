@@ -100,4 +100,7 @@ type modelOptions struct {
 	// Welcome shows the first run's Welcome dialog at startup, for a gofi with no music
 	// folders and no servers whose first run was not dismissed.
 	Welcome bool
+	// QQuits is the ui.q setting as the TUI starts: whether q quits gofi serve rather than
+	// closing the TUI.
+	QQuits bool
 }

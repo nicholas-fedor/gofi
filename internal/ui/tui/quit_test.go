@@ -70,21 +70,33 @@ func TestQuitFilter(t *testing.T) {
 	}
 }
 
-// TestCloseQuitsGofiUnread covers ui.q that cannot be read, which leaves q closing the TUI, and
-// a model without settings.
-func TestCloseQuitsGofiUnread(t *testing.T) {
+// TestCloseQuitsHeld covers what q does once the TUI runs: ui.q is read as the TUI starts and
+// followed after each change of it, so the quit reads no database, and a store that cannot be
+// read by then still quits as ui.q said. A change to close takes it back.
+func TestCloseQuitsHeld(t *testing.T) {
 	t.Parallel()
 
 	sess, opts := sessionOptions(t, zerolog.Nop())
 
-	m, err := New(t.Context(), nil, opts)
+	_, err := sess.Settings.Set(t.Context(), settings.QActionKey, []string{"quit"})
 	require.NoError(t, err)
 
-	require.NoError(t, sess.Close())
-	assert.False(t, m.closeQuitsGofi())
+	var stopped atomic.Bool
 
-	m.opts.Settings = nil
-	assert.False(t, m.closeQuitsGofi())
+	opts.Stop = func() { stopped.Store(true) }
+
+	m, err := New(t.Context(), nil, opts)
+	require.NoError(t, err)
+	require.NoError(t, sess.Close())
+
+	m.lastKey = keymap.Close
+	quitFilter(m, tea.QuitMsg{})
+	assert.True(t, stopped.Load(), "ui.q was read as the TUI started")
+
+	stopped.Store(false)
+	m.liveMsg(closeActionMsg{quits: false})
+	quitFilter(m, tea.QuitMsg{})
+	assert.False(t, stopped.Load(), "ui.q changed to close")
 }
 
 // TestDetach covers a detachMsg, which quits the TUI as no quit key does.

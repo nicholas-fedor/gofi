@@ -38,7 +38,7 @@ func (failingReader) Get(context.Context, string) (settings.Value, error) {
 // TestForwardSettings covers each change signal reaching the program as the theme and
 // appearance the settings hold then, followed by whether search asks the music folders and how
 // covers draw, a failed read being logged and skipped, and the forwarding ending once the
-// signal closes.
+// signal closes. What q does follows the cover art.
 func TestForwardSettings(t *testing.T) {
 	t.Parallel()
 
@@ -68,6 +68,7 @@ func TestForwardSettings(t *testing.T) {
 	assert.Equal(t, settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeAuto}}, <-sent)
 	assert.Equal(t, localSearchMsg{on: true}, <-sent, "the default")
 	assert.Equal(t, coverArtMsg{mode: "auto"}, <-sent, "the default")
+	assert.Equal(t, closeActionMsg{quits: false}, <-sent, "the default closes the TUI")
 
 	_, err = cfg.Set(ctx, settings.AppearanceKey, []string{theme.ModeLight})
 	require.NoError(t, err)
@@ -78,11 +79,15 @@ func TestForwardSettings(t *testing.T) {
 	_, err = cfg.Set(ctx, settings.CoverArtKey, []string{"sixel"})
 	require.NoError(t, err)
 
+	_, err = cfg.Set(ctx, settings.QActionKey, []string{closeQuits})
+	require.NoError(t, err)
+
 	changes <- struct{}{}
 
 	assert.Equal(t, settingsChangedMsg{pick: theme.Pick{Name: "nord", Mode: theme.ModeLight}}, <-sent)
 	assert.Equal(t, localSearchMsg{on: false}, <-sent)
 	assert.Equal(t, coverArtMsg{mode: "sixel"}, <-sent)
+	assert.Equal(t, closeActionMsg{quits: true}, <-sent)
 
 	close(changes)
 	<-done
@@ -98,6 +103,7 @@ func TestForwardSettings(t *testing.T) {
 	assert.Contains(t, logged.String(), "could not read the theme settings")
 	assert.Contains(t, logged.String(), "could not read whether search asks the music folders")
 	assert.Contains(t, logged.String(), "could not read how covers draw")
+	assert.Contains(t, logged.String(), "could not read what q does")
 	assert.Contains(t, logged.String(), errUnreadable.Error())
 }
 
