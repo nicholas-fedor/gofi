@@ -33,6 +33,36 @@ func TestEpisodesLimit(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoEpisode)
 }
 
+// TestKept covers which episodes gofi keeps, by their queue refs: the kept ones are, while an
+// episode no row has, a ref that is no episode's and no refs at all keep none, and a closed store
+// fails.
+func TestKept(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	db := newStore(t)
+	_, podcast := addFeed(t, db, newFeedServer(t, rssWith("Show", "Two=g2", "One=g1")))
+
+	all, err := Episodes(ctx, db, podcast.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, all, 2)
+
+	gone := Ref(all[0].ID + all[1].ID)
+
+	kept, err := Kept(ctx, db, []string{Ref(all[0].ID), Ref(all[1].ID), gone, "not-an-episode"})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{Ref(all[0].ID): true, Ref(all[1].ID): true}, kept)
+
+	none, err := Kept(ctx, db, nil)
+	require.NoError(t, err)
+	assert.Empty(t, none)
+
+	require.NoError(t, db.Close())
+
+	_, err = Kept(ctx, db, []string{Ref(all[0].ID)})
+	require.Error(t, err)
+}
+
 // TestPickEpisode covers naming an episode: with no name, the newest one stopped partway, else
 // the newest one not finished, else the newest; a number counting from the newest; and a title
 // or part of one, while a number out of range, a part several titles hold and a podcast without

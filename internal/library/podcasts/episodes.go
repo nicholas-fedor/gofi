@@ -73,6 +73,54 @@ func EpisodeByID(ctx context.Context, db *store.Store, id int64) (Episode, error
 	return found[0], nil
 }
 
+// Kept returns which of a set of episodes, by the refs their queue items have, gofi keeps, in one
+// query however many there are. A ref that names no episode is kept by none.
+//
+// Parameters:
+//   - ctx: bounds the query.
+//   - db: the database.
+//   - refs: the refs, as [Ref] makes them.
+//
+// Returns:
+//   - map[string]bool: true for the ref of each episode gofi keeps.
+//   - error: the query failure.
+func Kept(ctx context.Context, db *store.Store, refs []string) (map[string]bool, error) {
+	ids := make([]string, 0, len(refs))
+
+	for _, ref := range refs {
+		id, err := ParseRef(ref)
+		if err == nil {
+			ids = append(ids, strconv.FormatInt(id, 10))
+		}
+	}
+
+	kept := make(map[string]bool, len(ids))
+	if len(ids) == 0 {
+		return kept, nil
+	}
+
+	// One JSON array holds every ID, however many there are.
+	found, err := store.Rows(ctx, db.Read(), func(rows *sql.Rows) (int64, error) {
+		var id int64
+
+		scanErr := rows.Scan(&id)
+		if scanErr != nil {
+			return 0, fmt.Errorf("read episode: %w", scanErr)
+		}
+
+		return id, nil
+	}, `SELECT id FROM episodes WHERE id IN (SELECT value FROM json_each(?))`, "["+strings.Join(ids, ",")+"]")
+	if err != nil {
+		return nil, fmt.Errorf("find episodes: %w", err)
+	}
+
+	for _, id := range found {
+		kept[Ref(id)] = true
+	}
+
+	return kept, nil
+}
+
 // Episodes returns a podcast's episodes, newest first.
 //
 // Parameters:

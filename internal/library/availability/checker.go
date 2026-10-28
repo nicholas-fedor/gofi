@@ -9,9 +9,9 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strconv"
-	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -113,29 +113,14 @@ func (c *Checker) Sources(ctx context.Context) (map[string]bool, error) {
 //   - map[string]bool: the IDs, in decimal.
 //   - error: the query failure.
 func (c *Checker) Stations(ctx context.Context) (map[string]bool, error) {
-	rows, err := c.db.Read().QueryContext(ctx, `SELECT id FROM radio_stations`)
+	all, err := stations.List(ctx, c.db)
 	if err != nil {
 		return nil, fmt.Errorf("list stations: %w", err)
 	}
 
-	defer rows.Close()
-
-	found := make(map[string]bool)
-
-	for rows.Next() {
-		var id int64
-
-		err = rows.Scan(&id)
-		if err != nil {
-			return nil, fmt.Errorf("list stations: %w", err)
-		}
-
-		found[strconv.FormatInt(id, 10)] = true
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("list stations: %w", err)
+	found := make(map[string]bool, len(all))
+	for i := range all {
+		found[strconv.FormatInt(all[i].ID, 10)] = true
 	}
 
 	return found, nil
@@ -174,47 +159,17 @@ func (c *Checker) accountKeys(ctx context.Context) (map[string]bool, error) {
 //   - map[string]bool: the refs of the episodes kept.
 //   - error: the query failure.
 func (c *Checker) episodes(ctx context.Context, items []playback.Item) (map[string]bool, error) {
-	ids := make([]string, 0, len(items))
+	refs := make([]string, 0, len(items))
 
 	for i := range items {
-		if items[i].Source != source.PodcastKey {
-			continue
-		}
-
-		id, err := podcasts.ParseRef(items[i].Ref)
-		if err == nil {
-			ids = append(ids, strconv.FormatInt(id, 10))
+		if items[i].Source == source.PodcastKey {
+			refs = append(refs, items[i].Ref)
 		}
 	}
 
-	kept := make(map[string]bool, len(ids))
-	if len(ids) == 0 {
-		return kept, nil
-	}
-
-	// One JSON array holds every ID, however many there are.
-	rows, err := c.db.Read().QueryContext(ctx,
-		`SELECT id FROM episodes WHERE id IN (SELECT value FROM json_each(?))`, "["+strings.Join(ids, ",")+"]")
+	kept, err := podcasts.Kept(ctx, c.db, refs)
 	if err != nil {
-		return nil, fmt.Errorf("find episodes: %w", err)
-	}
-
-	defer rows.Close()
-
-	for rows.Next() {
-		var id int64
-
-		err = rows.Scan(&id)
-		if err != nil {
-			return nil, fmt.Errorf("find episodes: %w", err)
-		}
-
-		kept[podcasts.Ref(id)] = true
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("find episodes: %w", err)
+		return nil, fmt.Errorf("check episodes: %w", err)
 	}
 
 	return kept, nil
