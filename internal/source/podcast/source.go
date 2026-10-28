@@ -91,7 +91,8 @@ func NewSource(db *store.Store, client *http.Client, locate Locator) *Source {
 }
 
 // Open streams an episode's audio from its start, read ahead on its own goroutine, so the
-// decoder waits on memory instead of on the host.
+// decoder waits on memory instead of on the host. A connection that drops or stalls asks for the
+// rest of the file from the next byte, from a host that sends ranges.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -125,9 +126,13 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 		return nil, fmt.Errorf("%w: %q", ErrUnknownFormat, episode.EnclosureType)
 	}
 
+	refetch := func(ctx context.Context, first int64) (*http.Response, error) {
+		return file.Fetch(ctx, first, -1)
+	}
+	body := readahead.Open(ctx, resp.Body, readahead.Resume{Refetch: refetch, Start: 0}, readahead.LimitFor(codec))
+
 	return &media.Stream{
-		Body: readahead.New(resp.Body, 0), Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0,
-		Length: episode.Duration,
+		Body: body, Redial: nil, Live: nil, Codec: codec, Path: "", Start: 0, Length: episode.Duration,
 	}, nil
 }
 

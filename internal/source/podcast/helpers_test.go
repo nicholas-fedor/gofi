@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -33,6 +34,8 @@ type host struct {
 	audio []byte
 	// feeds counts the private feed's requests.
 	feeds atomic.Int64
+	// dropOnce makes the next request for the whole ranged episode end its connection halfway.
+	dropOnce atomic.Bool
 }
 
 // Episode files.
@@ -71,7 +74,7 @@ const hostFeed = `<?xml version="1.0"?>
 func newHost(t *testing.T) *host {
 	t.Helper()
 
-	served := &host{server: nil, audio: silentFrames(episodeFrames), feeds: atomic.Int64{}}
+	served := &host{server: nil, audio: silentFrames(episodeFrames), feeds: atomic.Int64{}, dropOnce: atomic.Bool{}}
 	modified := time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC)
 
 	mux := http.NewServeMux()
@@ -85,6 +88,14 @@ func newHost(t *testing.T) *host {
 	})
 	mux.HandleFunc("GET /ranged.mp3", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "audio/mpeg")
+
+		if r.Header.Get("Range") == "" && served.dropOnce.CompareAndSwap(true, false) {
+			w.Header().Set("Content-Length", strconv.Itoa(len(served.audio)))
+			_, _ = w.Write(served.audio[:len(served.audio)/2])
+
+			panic(http.ErrAbortHandler)
+		}
+
 		http.ServeContent(w, r, "ranged.mp3", modified, bytes.NewReader(served.audio))
 	})
 	mux.HandleFunc("GET /whole.mp3", func(w http.ResponseWriter, _ *http.Request) {

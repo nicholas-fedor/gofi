@@ -46,6 +46,25 @@ func TestOpen(t *testing.T) {
 	assert.Equal(t, 26*time.Second, stream.Length)
 }
 
+// TestOpenResumes covers an episode whose connection drops halfway from its start: the rest is
+// asked for from the next byte, so the whole file arrives.
+func TestOpenResumes(t *testing.T) {
+	t.Parallel()
+
+	served := newHost(t)
+	src, _, episodes := subscribed(t, served)
+	served.dropOnce.Store(true)
+
+	stream, err := src.Open(t.Context(), podcasts.Ref(episodes["Ranged"].ID))
+	require.NoError(t, err)
+
+	got, err := io.ReadAll(stream.Body)
+	require.NoError(t, err, "the dropped connection resumes")
+	require.NoError(t, stream.Body.Close())
+	assert.Equal(t, served.audio, got)
+	assert.False(t, served.dropOnce.Load(), "the connection dropped")
+}
+
 // TestOpenRefuses covers episodes that do not open: a format gofi cannot tell, a file the host
 // does not have, a ref that is no episode's ID, and an episode that is not in the database. The
 // failure never shows an enclosure's token.
