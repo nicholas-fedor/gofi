@@ -26,7 +26,7 @@ func serveQuit(t *testing.T, quit func()) *Client {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
 		Settings: mocks.NewMockConfigurer(t),
-		Keeper:   mocks.NewMockKeeper(t),
+
 		Attacher: nil, Quit: quit, Log: &log,
 	})
 

@@ -1,0 +1,191 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scan
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/rs/zerolog"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/ipc"
+)
+
+// fakeScanner scans as its run says.
+type fakeScanner struct {
+	// run is each scan.
+	run func(ctx context.Context, progress func(found, total int)) (Result, error)
+}
+
+// errScanDown is the failure of a scan that cannot read the index.
+var errScanDown = errors.New("down")
+
+// ScanLibrary scans as run says.
+//
+// Parameters:
+//   - ctx: bounds the scan.
+//   - progress: receives how far the scan has come.
+//
+// Returns:
+//   - Result: what run found.
+//   - error: run's failure.
+func (s fakeScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (Result, error) {
+	return s.run(ctx, progress)
+}
+
+// serveScan serves the scan method of scanner on a socket until the test ends, and returns the
+// socket's path.
+//
+// Parameters:
+//   - t: the test.
+//   - scanner: indexes the music folders.
+//
+// Returns:
+//   - string: the socket's path.
+func serveScan(t *testing.T, scanner LibraryScanner) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "s")
+	ln, err := ipc.Listen(t.Context(), path)
+	require.NoError(t, err)
+
+	log := zerolog.Nop()
+	srv := ipc.NewServer(&ipc.ServerOptions{Log: &log})
+	Serve(srv, scanner)
+
+	ctx, cancel := context.WithCancel(t.Context())
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { assert.NoError(t, srv.Serve(ctx, ln)) })
+
+	t.Cleanup(func() {
+		cancel()
+		wg.Wait()
+	})
+
+	return path
+}
+
+// dial connects a client to the socket at path, closed when the test ends.
+//
+// Parameters:
+//   - t: the test.
+//   - path: the socket's path.
+//
+// Returns:
+//   - *ipc.Client: the client.
+func dial(t *testing.T, path string) *ipc.Client {
+	t.Helper()
+
+	client, err := ipc.Dial(t.Context(), path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = client.Close() })
+
+	return client
+}
+
+// TestRPCScan covers library.scan crossing the socket: the progress arrives as notes ahead of the
+// result, at most once every 250 ms, so a second report right after the first is dropped, the
+// result comes back with each failure's message, no music folders to scan is the caller's
+// mistake, and any other failure is the running gofi's.
+func TestRPCScan(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	scans := []func(ctx context.Context, progress func(found, total int)) (Result, error){
+		func(_ context.Context, progress func(found, total int)) (Result, error) {
+			progress(1, 3)
+			progress(2, 3)
+
+			return Result{
+				Errors: []error{errors.New("read /music/broken.flac: bad header")}, Missing: []string{"/gone"},
+				Added: 2, Updated: 1, Removed: 0, Unchanged: 0, Failed: 1,
+			}, nil
+		},
+		func(context.Context, func(found, total int)) (Result, error) {
+			return Result{}, fmt.Errorf("%w: none set", ErrNoFolders)
+		},
+		func(context.Context, func(found, total int)) (Result, error) { return Result{}, errScanDown },
+	}
+
+	var mu sync.Mutex
+
+	path := serveScan(t, fakeScanner{run: func(ctx context.Context, progress func(found, total int)) (Result, error) {
+		mu.Lock()
+		next := scans[0]
+		scans = scans[1:]
+		mu.Unlock()
+
+		return next(ctx, progress)
+	}})
+	remote := Remote{Client: dial(t, path)}
+
+	var reports [][2]int
+
+	res, err := remote.ScanLibrary(ctx, func(found, total int) { reports = append(reports, [2]int{found, total}) })
+	require.NoError(t, err)
+	assert.Equal(t, [][2]int{{1, 3}}, reports)
+	assert.Equal(t, []string{"/gone"}, res.Missing)
+	assert.Equal(t, []int{2, 1, 0, 0, 1}, []int{res.Added, res.Updated, res.Removed, res.Unchanged, res.Failed})
+	require.Len(t, res.Errors, 1)
+	require.EqualError(t, res.Errors[0], "read /music/broken.flac: bad header")
+
+	_, err = remote.ScanLibrary(ctx, func(int, int) {})
+	assert.Equal(t, &ipc.Error{Message: ErrNoFolders.Error() + ": none set", Code: ipc.CodeInvalidParams}, err)
+
+	_, err = remote.ScanLibrary(ctx, func(int, int) {})
+	assert.Equal(t, &ipc.Error{Message: "scan library: down", Code: ipc.CodeFailed}, err)
+}
+
+// TestRPCScanStopsWhenClientLeaves covers a client that hangs up while the running gofi scans:
+// the next progress note fails, which cancels the scan, as canceling gofi library scan does
+// without the running gofi.
+func TestRPCScanStopsWhenClientLeaves(t *testing.T) {
+	t.Parallel()
+
+	left, stopped := make(chan struct{}), make(chan error, 1)
+
+	path := serveScan(t, fakeScanner{run: func(ctx context.Context, progress func(found, total int)) (Result, error) {
+		<-left
+
+		progress(1, 1)
+
+		select {
+		case <-ctx.Done():
+			stopped <- ctx.Err()
+		case <-time.After(time.Minute):
+			stopped <- errScanDown
+		}
+
+		return Result{}, ctx.Err()
+	}})
+
+	var dialer net.Dialer
+
+	conn, err := dialer.DialContext(t.Context(), "unix", path)
+	require.NoError(t, err)
+
+	replies := bufio.NewScanner(conn)
+
+	_, err = fmt.Fprintf(conn, `{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":%d}}`+"\n", ipc.ProtoVersion)
+	require.NoError(t, err)
+	require.True(t, replies.Scan())
+
+	_, err = conn.Write([]byte(`{"jsonrpc":"2.0","id":2,"method":"library.scan"}` + "\n"))
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
+	close(left)
+
+	require.ErrorIs(t, <-stopped, context.Canceled)
+}

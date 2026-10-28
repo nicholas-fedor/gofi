@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
@@ -68,7 +67,7 @@ func TestAuthStatusWhileRunning(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	running := ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+	running := ipctest.Serve(t, data)
 
 	_, err := running.Settings.Set(t.Context(), "secrets.backend", []string{secrets.BackendFile})
 	require.NoError(t, err)

@@ -9,12 +9,13 @@ import (
 	"strconv"
 	"testing"
 
+	accountsmocks "github.com/nicholas-fedor/gofi/internal/source/accounts/mocks"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
@@ -102,7 +103,7 @@ func TestSearch(t *testing.T) {
 
 			on, err := parseOnOff(tt.value)
 			if err == nil {
-				shown, err = setInSearch(ctx, sess, tt.source, on)
+				shown, err = sessionPicker{sess: sess}.SetInSearch(ctx, tt.source, on)
 			}
 
 			if tt.wantErr != nil {
@@ -132,13 +133,13 @@ func TestSearchWithInstance(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().SetInSearch(mock.Anything, "Local", false).Return("local", nil).Once()
-	keeper.EXPECT().SetInSearch(mock.Anything, "attic", true).Return("attic", nil).Once()
-	keeper.EXPECT().SetInSearch(mock.Anything, "nope", true).
+	picker := accountsmocks.NewMockPicker(t)
+	picker.EXPECT().SetInSearch(mock.Anything, "Local", false).Return("local", nil).Once()
+	picker.EXPECT().SetInSearch(mock.Anything, "attic", true).Return("attic", nil).Once()
+	picker.EXPECT().SetInSearch(mock.Anything, "nope", true).
 		Return("", fmt.Errorf("%w: nope", accounts.ErrNoAccount)).Once()
 
-	ipctest.Serve(t, data, keeper)
+	ipctest.ServeSearch(t, data, picker)
 
 	var out bytes.Buffer
 

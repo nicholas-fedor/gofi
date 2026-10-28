@@ -50,6 +50,17 @@ type notification struct {
 	Method string `json:"method"`
 }
 
+// streamNote is a notification a method sends ahead of its result, such as a scan's progress.
+// It encodes jsonrpc, method and params in that order.
+type streamNote struct {
+	// JSONRPC is always "2.0".
+	JSONRPC string `json:"jsonrpc"`
+	// Method names the notification.
+	Method string `json:"method"`
+	// Params holds what the notification carries, encoded.
+	Params json.RawMessage `json:"params"`
+}
+
 // helloParams opens a connection.
 type helloParams struct {
 	// Proto is the protocol version the client speaks.
@@ -105,12 +116,6 @@ const (
 	methodConfigReset = "config.reset"
 	// methodConfigImport changes several settings at once.
 	methodConfigImport = "config.import"
-	// methodSourceSearch puts a source in search or leaves it out.
-	methodSourceSearch = "source.search"
-	// methodLibraryScan indexes the music folders, sending its progress before its result.
-	methodLibraryScan = "library.scan"
-	// methodLibraryProgress is the notification that carries a scan's progress.
-	methodLibraryProgress = "library.progress"
 	// methodAttach hands the running gofi the caller's terminal, which then runs the TUI.
 	methodAttach = "attach"
 	// methodQuit stops gofi serve.

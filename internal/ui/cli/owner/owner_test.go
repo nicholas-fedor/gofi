@@ -9,6 +9,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	accountsmocks "github.com/nicholas-fedor/gofi/internal/source/accounts/mocks"
+
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -18,7 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
@@ -152,14 +154,14 @@ func TestThrough(t *testing.T) {
 	require.NoError(t, sess.Close())
 
 	running := t.TempDir()
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().SetInSearch(mock.Anything, "local", true).Return("local", nil).Once()
+	picker := accountsmocks.NewMockPicker(t)
+	picker.EXPECT().SetInSearch(mock.Anything, "local", true).Return("local", nil).Once()
 
-	ipctest.Serve(t, running, keeper)
+	ipctest.ServeSearch(t, running, picker)
 
 	err = Through(ctx, running,
 		func(ctx context.Context, client *ipc.Client) error {
-			_, callErr := client.SetInSearch(ctx, "local", true)
+			_, callErr := accounts.Remote{Client: client}.SetInSearch(ctx, "local", true)
 
 			return callErr
 		},
@@ -186,13 +188,13 @@ func TestRunning(t *testing.T) {
 	require.ErrorIs(t, err, ipc.ErrNotRunning)
 
 	running := t.TempDir()
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
+	picker := accountsmocks.NewMockPicker(t)
+	picker.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
 
-	ipctest.Serve(t, running, keeper)
+	ipctest.ServeSearch(t, running, picker)
 
 	require.NoError(t, Running(ctx, running, func(ctx context.Context, client *ipc.Client) error {
-		_, callErr := client.SetInSearch(ctx, "local", false)
+		_, callErr := accounts.Remote{Client: client}.SetInSearch(ctx, "local", false)
 
 		return callErr
 	}))

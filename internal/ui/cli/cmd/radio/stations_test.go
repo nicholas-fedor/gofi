@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 )
 
@@ -31,7 +30,7 @@ func TestWithStations(t *testing.T) {
 	}))
 
 	running := t.TempDir()
-	ipctest.ServeStations(t, running, ipcmocks.NewMockKeeper(t))
+	ipctest.ServeStations(t, running)
 
 	require.NoError(t, withStations(ctx, running, func(_ context.Context, svc stations.Service) error {
 		_, ok := svc.(stations.Remote)

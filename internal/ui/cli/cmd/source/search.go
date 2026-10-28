@@ -19,6 +19,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
+// sessionPicker puts the sources of a session in search, without a running gofi.
+type sessionPicker struct {
+	// sess is the session, which holds the instance lock.
+	sess *session.Session
+}
+
 // What the source commands say about a source's place in search.
 const (
 	// inSearch marks a source a search of every source asks.
@@ -29,6 +35,9 @@ const (
 
 // ErrNotOnOff is returned by source search for a value other than on or off.
 var ErrNotOnOff = errors.New("the value is on or off")
+
+// The running gofi and a session both put the sources in search.
+var _ accounts.Picker = sessionPicker{sess: nil}
 
 // setSearch puts a source in search of every source, or leaves it out. The name local, in any
 // case, means the music folders. Any other name is a source the user added. While gofi runs, the
@@ -53,20 +62,20 @@ func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) 
 
 	var shown string
 
+	pick := func(ctx context.Context, picker accounts.Picker) error {
+		var setErr error
+
+		shown, setErr = picker.SetInSearch(ctx, name, on)
+
+		return setErr //nolint:wrapcheck // The running gofi's and the accounts errors say what failed.
+	}
+
 	err = owner.Through(ctx, dataDir,
 		func(ctx context.Context, client *ipc.Client) error {
-			var callErr error
-
-			shown, callErr = client.SetInSearch(ctx, name, on)
-
-			return callErr //nolint:wrapcheck // The running gofi's errors say what failed.
+			return pick(ctx, accounts.Remote{Client: client})
 		},
 		func(ctx context.Context, sess *session.Session) error {
-			var setErr error
-
-			shown, setErr = setInSearch(ctx, sess, name, on)
-
-			return setErr
+			return pick(ctx, sessionPicker{sess: sess})
 		},
 	)
 	if err != nil {
@@ -100,18 +109,19 @@ func parseOnOff(value string) (bool, error) {
 	}
 }
 
-// setInSearch records whether a search of every source asks the music folders or a source.
+// SetInSearch records whether a search of every source asks the music folders or a source.
 //
 // Parameters:
 //   - ctx: bounds the database calls.
-//   - sess: the session with the settings and the sources.
 //   - name: local, or the source name.
 //   - on: whether the music folders or the source are in search.
 //
 // Returns:
 //   - string: what the result calls the music folders or the source.
 //   - error: [accounts.ErrNoAccount], or the database failure.
-func setInSearch(ctx context.Context, sess *session.Session, name string, on bool) (string, error) {
+func (p sessionPicker) SetInSearch(ctx context.Context, name string, on bool) (string, error) {
+	sess := p.sess
+
 	if strings.EqualFold(name, accounts.LocalName) {
 		_, err := sess.Settings.Set(ctx, settings.SearchLocalKey, []string{strconv.FormatBool(on)})
 		if err != nil {

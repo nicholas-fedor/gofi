@@ -15,7 +15,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -143,7 +142,7 @@ func TestRadioListReads(t *testing.T) {
 	assert.Equal(t, "No stations yet. Add one with gofi radio add.\n", out)
 	assert.NoFileExists(t, filepath.Join(data, "gofi.db"), "the list creates no database")
 
-	running := ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+	running := ipctest.Serve(t, data)
 
 	_, err = stations.NewLibrary(running.Store).AddStation(t.Context(), "Groove Salad", "https://ice.somafm.com/groovesalad-128-mp3", stations.Details{})
 	require.NoError(t, err)

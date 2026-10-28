@@ -4,6 +4,7 @@
 package ipc
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -51,6 +52,8 @@ var (
 	failMethod = Method[None, None]{Name: "fail"}
 	// ticks sends three ticks, then waits for the client to hang up, or ends at once.
 	ticks = Subscription[tick]{Name: "ticks", Note: "tick"}
+	// countMethod sends a tick for each number up to A, then answers A, or refuses a negative A.
+	countMethod = StreamMethod[addParams, tick, sumResult]{Name: "count", Note: "tick"}
 )
 
 // Error returns the refusal's text.
@@ -79,7 +82,7 @@ func serveMethods(t *testing.T, feed Feed) net.Conn {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
 		Settings: mocks.NewMockConfigurer(t),
-		Keeper:   mocks.NewMockKeeper(t), Log: &log,
+		Log:      &log,
 	})
 
 	Register(srv, pingMethod, func(context.Context, None) (None, error) { return None{}, nil })
@@ -89,6 +92,21 @@ func serveMethods(t *testing.T, feed Feed) net.Conn {
 	Register(srv, refuseMethod, func(context.Context, None) (None, error) { return None{}, refusal("no such thing") })
 	Register(srv, failMethod, func(context.Context, None) (None, error) { return None{}, errRefused })
 	srv.Subscribe(ticks.Name, ticks.Note, feed)
+	RegisterStream(srv, countMethod,
+		func(_ context.Context, params addParams, notify func(note tick) error) (sumResult, error) {
+			if params.A < 0 {
+				return sumResult{}, refusal("no negative counts")
+			}
+
+			for n := 1; n <= params.A; n++ {
+				err := notify(tick{N: n})
+				if err != nil {
+					return sumResult{}, err
+				}
+			}
+
+			return sumResult{Sum: params.A}, nil
+		})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
@@ -177,6 +195,140 @@ func TestCall(t *testing.T) {
 
 	_, err = Call(t.Context(), client, failMethod, None{})
 	assert.Equal(t, &Error{Message: "refused", Code: CodeFailed}, err)
+}
+
+// TestRegisterStream covers the wire form of a method that sends notifications before its
+// result: each note named as the method's notes are, ahead of the result, and params that do not
+// decode refused without a note.
+func TestRegisterStream(t *testing.T) {
+	t.Parallel()
+
+	conn := serveMethods(t, threeTicks(true))
+	reader := bufio.NewScanner(conn)
+
+	read := func(line string, n int) []string {
+		_, err := conn.Write([]byte(line + "\n"))
+		require.NoError(t, err)
+
+		got := make([]string, 0, n)
+		for range n {
+			require.True(t, reader.Scan())
+
+			got = append(got, reader.Text())
+		}
+
+		return got
+	}
+
+	read(`{"jsonrpc":"2.0","id":1,"method":"hello","params":{"proto":13}}`, 1)
+
+	assert.Equal(t, []string{
+		`{"jsonrpc":"2.0","method":"tick","params":{"n":1}}`,
+		`{"jsonrpc":"2.0","method":"tick","params":{"n":2}}`,
+		`{"jsonrpc":"2.0","result":{"sum":2},"id":2}`,
+	}, read(`{"jsonrpc":"2.0","id":2,"method":"count","params":{"a":2,"b":0}}`, 3))
+	assert.Equal(t, []string{`{"error":{"message":"invalid params","code":-32602},"jsonrpc":"2.0","id":3}`},
+		read(`{"jsonrpc":"2.0","id":3,"method":"count","params":{"a":"two"}}`, 1))
+}
+
+// TestCallStream covers a call handing each notification to its callback before decoding the
+// result, a refusal arriving as an [*Error] with its code, and the callback's failure failing the
+// call.
+func TestCallStream(t *testing.T) {
+	t.Parallel()
+
+	client, err := greet(t.Context(), serveMethods(t, threeTicks(true)))
+	require.NoError(t, err)
+
+	var got []int
+
+	sum, err := CallStream(t.Context(), client, countMethod, addParams{A: 3, B: 0}, func(note tick) error {
+		got = append(got, note.N)
+
+		return nil
+	})
+	require.NoError(t, err)
+	assert.Equal(t, sumResult{Sum: 3}, sum)
+	assert.Equal(t, []int{1, 2, 3}, got)
+
+	_, err = CallStream(t.Context(), client, countMethod, addParams{A: -1, B: 0}, func(tick) error { return nil })
+	assert.Equal(t, &Error{Message: "no negative counts", Code: CodeInvalidParams}, err)
+
+	other, err := greet(t.Context(), serveMethods(t, threeTicks(true)))
+	require.NoError(t, err)
+
+	_, err = CallStream(t.Context(), other, countMethod, addParams{A: 1, B: 0}, func(tick) error { return errRefused })
+	require.ErrorIs(t, err, errRefused)
+}
+
+// TestCallNotes covers a call that receives a notification it did not ask for, and a streaming
+// call that receives one of another name, both failing as a mismatch, and a notification that
+// does not decode.
+func TestCallNotes(t *testing.T) {
+	t.Parallel()
+
+	// tests lists each call with the line the server writes ahead of any response.
+	tests := []struct {
+		// call makes the call.
+		call func(ctx context.Context, client *Client) error
+		// name names the case.
+		name string
+		// note is the raw notification.
+		note string
+		// want is the error the call wraps, or nil for any error.
+		want error
+	}{
+		{
+			name: "plain call", note: `{"jsonrpc":"2.0","method":"tick","params":{"n":1}}`,
+			call: func(ctx context.Context, client *Client) error {
+				_, err := Call(ctx, client, pingMethod, None{})
+
+				return err
+			},
+			want: errMismatch,
+		},
+		{
+			name: "other note", note: `{"jsonrpc":"2.0","method":"state","params":{}}`,
+			call: func(ctx context.Context, client *Client) error {
+				_, err := CallStream(ctx, client, countMethod, addParams{A: 1, B: 0}, func(tick) error { return nil })
+
+				return err
+			},
+			want: errMismatch,
+		},
+		{
+			name: "bad note", note: `{"jsonrpc":"2.0","method":"tick","params":{"n":"x"}}`,
+			call: func(ctx context.Context, client *Client) error {
+				_, err := CallStream(ctx, client, countMethod, addParams{A: 1, B: 0}, func(tick) error { return nil })
+
+				return err
+			},
+			want: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server, conn := net.Pipe()
+
+			go greetOnly(server, tt.note)
+
+			client, err := greet(t.Context(), conn)
+			require.NoError(t, err)
+
+			err = tt.call(t.Context(), client)
+			if tt.want != nil {
+				require.ErrorIs(t, err, tt.want)
+
+				return
+			}
+
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "decode tick")
+		})
+	}
 }
 
 // TestFail covers a handler's failure as the server answers it: a refusal, wrapped or not, as it

@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// stream runs a subscription's feed on a connection, sending each notification it gives, until
+// runFeed runs a subscription's feed on a connection, sending each notification it gives, until
 // the client hangs up, the feed ends or ctx is canceled.
 //
 // Parameters:
@@ -21,7 +21,7 @@ import (
 //   - conn: the client connection, closed on return.
 //   - out: the encoder writing to conn.
 //   - sub: the subscription.
-func (s *Server) stream(ctx context.Context, conn net.Conn, out *json.Encoder, sub subscription) {
+func (s *Server) runFeed(ctx context.Context, conn net.Conn, out *json.Encoder, sub subscription) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	var wg sync.WaitGroup

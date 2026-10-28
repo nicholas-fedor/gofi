@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -89,7 +88,7 @@ func TestScrobbleStatusWhileRunning(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	running := ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+	running := ipctest.Serve(t, data)
 
 	_, err := running.Settings.Set(t.Context(), "scrobble.lastfm", []string{"false"})
 	require.NoError(t, err)

@@ -4,13 +4,14 @@
 package scan
 
 import (
-	"errors"
 	"os"
+
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 )
 
 // ErrNoFolders is returned by [Roots] when no music folder is set and the OS music folder is not
-// there.
-var ErrNoFolders = errors.New("no music folders, set local.paths with gofi config set")
+// there. It is the caller's mistake.
+var ErrNoFolders = refusal.New("no music folders, set local.paths with gofi config set")
 
 // Roots returns the folders a scan of the library indexes: the music folders the settings hold,
 // or the OS music folder when they hold none and it is there.

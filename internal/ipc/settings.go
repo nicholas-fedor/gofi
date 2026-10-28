@@ -296,6 +296,26 @@ func settingOf(value *settings.Value) Setting {
 	return Setting{Key: value.Def.Key, Value: value.Text, Default: value.Default}
 }
 
+// withParams adapts a call that takes decoded params to a handler.
+//
+// Parameters:
+//   - fn: the call.
+//
+// Returns:
+//   - RawHandler: the handler, which rejects params that do not decode into P.
+func withParams[P any](fn func(ctx context.Context, params P) error) RawHandler {
+	return func(ctx context.Context, raw json.RawMessage) (any, error) {
+		var params P
+
+		err := json.Unmarshal(raw, &params)
+		if err != nil {
+			return nil, &Error{Message: "invalid params", Code: CodeInvalidParams}
+		}
+
+		return nil, fn(ctx, params)
+	}
+}
+
 // withResult adapts a call that takes decoded params and returns a result to a handler.
 //
 // Parameters:

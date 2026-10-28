@@ -14,7 +14,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -164,7 +163,7 @@ func TestEditRunning(t *testing.T) {
 	ctx := t.Context()
 	data := t.TempDir()
 	ctrl := remotemocks.NewMockController(t)
-	sess := ipctest.ServePlaylists(t, data, ipcmocks.NewMockKeeper(t), ctrl)
+	sess := ipctest.ServePlaylists(t, data, ctrl)
 
 	var out bytes.Buffer
 

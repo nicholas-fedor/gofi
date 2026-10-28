@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 )
@@ -44,7 +43,7 @@ func TestRemoveStationWithInstance(t *testing.T) {
 
 	data := t.TempDir()
 
-	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
+	sess := ipctest.ServeStations(t, data)
 
 	_, err := stations.NewLibrary(sess.Store).AddStation(t.Context(), "Drone Zone",
 		"https://ice.somafm.com/dronezone-128-mp3", stations.Details{})

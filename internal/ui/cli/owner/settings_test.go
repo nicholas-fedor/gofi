@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -48,7 +47,7 @@ func serveInstance(t *testing.T, dataDir string, cfg ipc.Configurer) {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: cfg, Keeper: ipcmocks.NewMockKeeper(t), Log: &log,
+		Settings: cfg, Log: &log,
 	})
 
 	var wg sync.WaitGroup

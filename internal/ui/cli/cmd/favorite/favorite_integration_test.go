@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -192,7 +191,7 @@ func TestFavoriteCommandsRunning(t *testing.T) {
 
 	data := t.TempDir()
 	ctrl := remotemocks.NewMockController(t)
-	sess := ipctest.ServeFavorites(t, data, ipcmocks.NewMockKeeper(t), ctrl)
+	sess := ipctest.ServeFavorites(t, data, ctrl)
 
 	salad, err := stations.NewLibrary(sess.Store).AddStation(t.Context(), "Groove Salad", "https://ice.somafm.com/groovesalad", stations.Details{})
 	require.NoError(t, err)

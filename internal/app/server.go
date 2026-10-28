@@ -14,13 +14,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/tty"
 )
 
 // newServer returns the IPC server of the running gofi, which serves the playback methods of
-// playback/remote, and changes the settings, the sources in search, the stations, the index, the
-// podcasts, gofi's own playlists, the favorites and the history through the keepers the TUI lists
-// them from.
+// playback/remote, the settings, and the methods of the libraries, the sources in search and the
+// index through the keepers the TUI lists them from.
 //
 // Parameters:
 //   - started: the started player: the controller the commands drive, the session with the
@@ -39,13 +39,8 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 		Ctrl: started.ctrl, Paths: local.NewCatalog(started.sess.Store, source.LocalKey), Stations: keep.stations,
 		Links: srcs.registry,
 	}
-	changes := ipc.Keepers{
-		SourcePicker:   accounts.NewSearchPicker(keep.accounts, started.events.SearchChanged),
-		LibraryScanner: keep.library,
-	}
-
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: started.sess.Settings, Keeper: changes, Attacher: attacher, Quit: quit, Log: started.log,
+		Settings: started.sess.Settings, Attacher: attacher, Quit: quit, Log: started.log,
 	})
 
 	remote.Serve(srv, playing)
@@ -54,6 +49,8 @@ func newServer(started *player, attacher tty.Attacher, quit func()) *ipc.Server 
 	history.Serve(srv, keep.history)
 	stations.Serve(srv, keep.stations)
 	podcasts.Serve(srv, srcs.pods, playing)
+	accounts.ServeSearch(srv, accounts.NewSearchPicker(keep.accounts, started.events.SearchChanged))
+	scan.Serve(srv, keep.library)
 
 	return srv
 }

@@ -16,7 +16,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
@@ -37,7 +36,7 @@ func TestPlayRunning(t *testing.T) {
 
 	data := t.TempDir()
 	ctrl := remotemocks.NewMockController(t)
-	ipctest.ServePodcasts(t, data, ipcmocks.NewMockKeeper(t), ctrl, httpx.NewClient())
+	ipctest.ServePodcasts(t, data, ctrl, httpx.NewClient())
 
 	var out bytes.Buffer
 

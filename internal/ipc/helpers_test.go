@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/rs/zerolog"
-	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 )
@@ -25,8 +24,8 @@ var (
 	pingMethod = Method[None, None]{Name: "ping"}
 )
 
-// serveOnPipe runs a server for one in-memory connection and returns the client end, with a mock
-// controller and a mock keeper that expect no call. The server stops when the test ends.
+// serveOnPipe runs a server for one in-memory connection and returns the client end. The server
+// stops when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -37,28 +36,10 @@ var (
 func serveOnPipe(t *testing.T, cfg Configurer) net.Conn {
 	t.Helper()
 
-	return serveKeeperOnPipe(t, cfg, mocks.NewMockKeeper(t))
-}
-
-// serveKeeperOnPipe runs a server for one in-memory connection and returns the client end. The
-// server stops when the test ends.
-//
-// Parameters:
-//   - t: the test.
-//   - cfg: the settings the server reads and changes.
-//   - keeper: changes the sources in search, the stations and the index.
-//
-// Returns:
-//   - net.Conn: the client end of the connection.
-func serveKeeperOnPipe(t *testing.T, cfg Configurer, keeper Keeper) net.Conn {
-	t.Helper()
-
 	ctx, cancel := context.WithCancel(t.Context())
 	server, client := net.Pipe()
 	log := zerolog.Nop()
-	srv := NewServer(&ServerOptions{
-		Settings: cfg, Keeper: keeper, Log: &log,
-	})
+	srv := NewServer(&ServerOptions{Settings: cfg, Log: &log})
 
 	var wg sync.WaitGroup
 
@@ -130,27 +111,6 @@ func answerOnce(conn net.Conn, reply string) {
 	if bufio.NewScanner(conn).Scan() {
 		_, _ = conn.Write([]byte(reply + "\n"))
 	}
-}
-
-// newKeeperClient returns a client talking to a server over an in-memory connection, with a mock
-// keeper for the source, radio and library methods.
-//
-// Parameters:
-//   - t: the test.
-//
-// Returns:
-//   - *Client: the greeted client.
-//   - *mocks.MockKeeper: the keeper mock.
-func newKeeperClient(t *testing.T) (*Client, *mocks.MockKeeper) {
-	t.Helper()
-
-	keeper := mocks.NewMockKeeper(t)
-	conn := serveKeeperOnPipe(t, mocks.NewMockConfigurer(t), keeper)
-
-	client, err := greet(t.Context(), conn)
-	require.NoError(t, err)
-
-	return client, keeper
 }
 
 // greetOnly plays a server that answers the hello, then writes each of replies once a request

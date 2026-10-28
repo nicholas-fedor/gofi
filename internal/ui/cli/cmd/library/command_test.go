@@ -73,7 +73,7 @@ func scanSession(t *testing.T, out io.Writer, sess *session.Session) error {
 
 	start := time.Now()
 
-	return scanWith(t.Context(), out, sessionScanner{sess: sess}, newProgressPrinter(io.Discard, start), start)
+	return scanWith(t.Context(), out, sessionIndexer(t.Context(), sess), newProgressPrinter(io.Discard, start), start)
 }
 
 // setPaths stores paths as local.paths.

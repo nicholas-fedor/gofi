@@ -18,7 +18,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/config"
@@ -226,7 +225,7 @@ func startInstance(t *testing.T, dataDir string) *settings.Settings {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: sess.Settings, Keeper: mocks.NewMockKeeper(t), Log: &log,
+		Settings: sess.Settings, Log: &log,
 	})
 
 	var wg sync.WaitGroup

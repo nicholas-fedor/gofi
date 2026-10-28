@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	radioflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/radio"
 )
@@ -77,7 +76,7 @@ func TestImportStationsWithInstance(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
+	sess := ipctest.ServeStations(t, data)
 
 	_, err := stations.NewLibrary(sess.Store).AddStation(t.Context(), "Groove Salad",
 		"https://ice.somafm.com/groovesalad-128-mp3", stations.Details{})

@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	scanmocks "github.com/nicholas-fedor/gofi/internal/source/local/scan/mocks"
+
 	"github.com/adrg/xdg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -21,7 +23,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
@@ -148,8 +149,8 @@ func TestScanWithInstance(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
+	scanner := scanmocks.NewMockLibraryScanner(t)
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, progress func(found, total int)) (scan.Result, error) {
 			progress(1, 2)
 
@@ -158,9 +159,9 @@ func TestScanWithInstance(t *testing.T) {
 				Added: 2, Updated: 0, Removed: 1, Unchanged: 3, Failed: 1,
 			}, nil
 		}).Once()
-	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(scan.Result{}, scan.ErrNoFolders).Once()
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(scan.Result{}, scan.ErrNoFolders).Once()
 
-	ipctest.Serve(t, data, keeper)
+	ipctest.ServeScan(t, data, scanner)
 
 	var out bytes.Buffer
 

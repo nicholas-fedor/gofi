@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -134,7 +133,7 @@ func TestHistoryCommandsRunning(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	sess := ipctest.ServeFavorites(t, data, ipcmocks.NewMockKeeper(t), remotemocks.NewMockController(t))
+	sess := ipctest.ServeFavorites(t, data, remotemocks.NewMockController(t))
 	recordPlays(t, sess.Store)
 
 	out, err := gofi(t, data, "history", "-n", "0")

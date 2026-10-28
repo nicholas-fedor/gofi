@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
@@ -58,7 +57,7 @@ func TestAddStationWithInstance(t *testing.T) {
 
 	data := t.TempDir()
 	ctx := t.Context()
-	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
+	sess := ipctest.ServeStations(t, data)
 
 	var out bytes.Buffer
 
@@ -150,7 +149,7 @@ func TestAddPickedWithInstance(t *testing.T) {
 	data := t.TempDir()
 	finder, _ := fakeFinder(t)
 
-	sess := ipctest.ServeStations(t, data, ipcmocks.NewMockKeeper(t))
+	sess := ipctest.ServeStations(t, data)
 
 	var out bytes.Buffer
 

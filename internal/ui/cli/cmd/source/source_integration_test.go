@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	accountsmocks "github.com/nicholas-fedor/gofi/internal/source/accounts/mocks"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -17,7 +19,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs"
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -149,10 +150,10 @@ func TestSourceCommandsWhileRunning(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	keeper := ipcmocks.NewMockKeeper(t)
-	keeper.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
+	picker := accountsmocks.NewMockPicker(t)
+	picker.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
 
-	running := ipctest.Serve(t, data, keeper)
+	running := ipctest.ServeSearch(t, data, picker)
 
 	out, err := gofi(t, data, "source", "search", "local", "off")
 	require.NoError(t, err)

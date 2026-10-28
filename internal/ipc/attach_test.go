@@ -63,7 +63,7 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
 		Settings: mocks.NewMockConfigurer(t),
-		Keeper:   mocks.NewMockKeeper(t),
+
 		Attacher: attacher, Log: &log,
 	})
 
@@ -216,7 +216,7 @@ func TestAttachRefused(t *testing.T) {
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
 		Settings: mocks.NewMockConfigurer(t),
-		Keeper:   mocks.NewMockKeeper(t),
+
 		Attacher: never, Log: &log,
 	})
 

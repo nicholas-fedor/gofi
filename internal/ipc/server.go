@@ -22,8 +22,6 @@ import (
 type Server struct {
 	// cfg holds the settings the config methods read and change.
 	cfg Configurer
-	// keeper changes the sources in search and the index.
-	keeper Keeper
 	// log receives connection failures.
 	log *zerolog.Logger
 	// methods maps each method name to its handler.
@@ -32,8 +30,8 @@ type Server struct {
 	attacher tty.Attacher
 	// quit stops gofi serve, or is nil when gofi runs its own TUI.
 	quit func()
-	// streams maps each method that sends notifications before its result to its handler.
-	streams map[string]streamer
+	// streams maps each method that sends notifications before its result to its streamer.
+	streams map[string]RawStreamer
 	// feeds maps each subscription's method name to its feed.
 	feeds map[string]subscription
 }
@@ -43,10 +41,6 @@ type connState int
 
 // notifier sends one notification on the connection a call came in on, ahead of its result.
 type notifier func(note any) error
-
-// streamer runs one method with its raw params, sending notifications through notify before it
-// returns its result.
-type streamer func(ctx context.Context, params json.RawMessage, notify notifier) (any, error)
 
 // Connection timeouts.
 const (
@@ -76,22 +70,21 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that changes the settings, and changes the sources in search and
-// the index through the keeper. The domains register the rest of the methods on it.
+// NewServer returns a server that reads and changes the settings. The domains register the rest
+// of the methods on it.
 //
 // Parameters:
-//   - opts: the settings, the keepers and the logger.
+//   - opts: the settings, the terminal host, the quit and the logger.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
 func NewServer(opts *ServerOptions) *Server {
 	srv := &Server{
-		cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
-		attacher: opts.Attacher, quit: opts.Quit, streams: nil, feeds: map[string]subscription{},
+		cfg: opts.Settings, log: opts.Log, methods: nil, attacher: opts.Attacher, quit: opts.Quit,
+		streams: map[string]RawStreamer{}, feeds: map[string]subscription{},
 	}
 
-	srv.methods = srv.handlers()
-	srv.streams = map[string]streamer{methodLibraryScan: srv.scanLibrary}
+	srv.methods = srv.configHandlers()
 
 	return srv
 }
@@ -211,7 +204,7 @@ func (s *Server) finish(
 	case connStreaming:
 		// answer turns a connection into a stream only for a request it decoded.
 		req, _ := decode(line)
-		s.stream(ctx, conn, out, s.feeds[req.Method])
+		s.runFeed(ctx, conn, out, s.feeds[req.Method])
 	case connAttaching:
 		// answerAttach accepts an attach only over a Unix socket.
 		if unix, ok := conn.(*net.UnixConn); ok {

@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
@@ -103,7 +102,7 @@ func TestLibrarySearchReads(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(fresh, "gofi.db"), "the search creates no database")
 
 	data := scannedLibrary(t)
-	ipctest.Serve(t, data, ipcmocks.NewMockKeeper(t))
+	ipctest.Serve(t, data)
 
 	assert.Equal(t, "Massive Attack - Angel (Mezzanine)  0:00\n", mustRun(t, data, "library", "search", "angel"),
 		"the search reads alongside the running gofi")

@@ -8,6 +8,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	accountsmocks "github.com/nicholas-fedor/gofi/internal/source/accounts/mocks"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -15,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/instance"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
-	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -27,16 +29,16 @@ func TestMain(m *testing.M) {
 }
 
 // TestServe covers the played gofi holding the instance lock, so no command takes the lock to
-// change the database itself, and answering on the data directory's socket through the keeper it
+// change the database itself, and answering on the data directory's socket through the picker it
 // was given.
 func TestServe(t *testing.T) {
 	t.Parallel()
 
 	data := t.TempDir()
-	keeper := mocks.NewMockKeeper(t)
-	keeper.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
+	picker := accountsmocks.NewMockPicker(t)
+	picker.EXPECT().SetInSearch(mock.Anything, "local", false).Return("local", nil).Once()
 
-	sess := Serve(t, data, keeper)
+	sess := ServeSearch(t, data, picker)
 
 	_, err := session.Open(t.Context(), data)
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
@@ -45,7 +47,7 @@ func TestServe(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { assert.NoError(t, client.Close()) })
 
-	shown, err := client.SetInSearch(t.Context(), "local", false)
+	shown, err := accounts.Remote{Client: client}.SetInSearch(t.Context(), "local", false)
 	require.NoError(t, err)
 	assert.Equal(t, "local", shown)
 }
@@ -55,7 +57,7 @@ func TestServe(t *testing.T) {
 func TestServePodcasts(t *testing.T) {
 	t.Parallel()
 
-	sess := ServePodcasts(t, t.TempDir(), mocks.NewMockKeeper(t), remotemocks.NewMockController(t), http.DefaultClient)
+	sess := ServePodcasts(t, t.TempDir(), remotemocks.NewMockController(t), http.DefaultClient)
 
 	client, err := ipc.Dial(t.Context(), sess.Dirs.Socket())
 	require.NoError(t, err)

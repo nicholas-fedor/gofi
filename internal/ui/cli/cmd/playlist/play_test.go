@@ -16,7 +16,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
@@ -54,7 +53,7 @@ func TestPlayRunning(t *testing.T) {
 	require.NoError(t, createPlaylist(ctx, &out, data, "Empty"))
 
 	ctrl := remotemocks.NewMockController(t)
-	ipctest.ServePlaylists(t, data, ipcmocks.NewMockKeeper(t), ctrl)
+	ipctest.ServePlaylists(t, data, ctrl)
 
 	// Each play waits on the snapshots until its entry opens, which the state shows done.
 	ctrl.EXPECT().Subscribe(mock.Anything).RunAndReturn(func(context.Context) (<-chan playback.State, error) {

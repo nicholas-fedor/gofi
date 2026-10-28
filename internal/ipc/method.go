@@ -27,6 +27,15 @@ type Subscription[N any] struct {
 	Note string
 }
 
+// StreamMethod names a method that sends notifications named Note, each carrying an N, before
+// its result R, as a scan of the music folders sends its progress.
+type StreamMethod[P, N, R any] struct {
+	// Name is the method's name on the wire, such as library.scan.
+	Name string
+	// Note is the name of each notification, such as library.progress.
+	Note string
+}
+
 // subscription is the feed of a subscription and the name of its notifications.
 type subscription struct {
 	// feed sends the notifications.
@@ -45,6 +54,10 @@ type Handler[P, R any] func(ctx context.Context, params P) (R, error)
 // RawHandler runs a method with its params as they arrived.
 type RawHandler func(ctx context.Context, params json.RawMessage) (any, error)
 
+// RawStreamer runs a method with its params as they arrived, sending each whole notification
+// through notify before it returns its result.
+type RawStreamer func(ctx context.Context, params json.RawMessage, notify func(note any) error) (any, error)
+
 // Feed runs on a connection that subscribed, sending each notification through send, until ctx
 // ends or a send fails.
 type Feed func(ctx context.Context, send func(params any) error) error
@@ -58,6 +71,8 @@ type Registrar interface {
 	Handle(name string, run RawHandler)
 	// Subscribe takes the feed of the subscription name, whose notifications are named note.
 	Subscribe(name, note string, feed Feed)
+	// Stream takes the streamer of the method name, which sends notifications before its result.
+	Stream(name string, run RawStreamer)
 }
 
 // Refusal is a failure that is the caller's mistake, such as a name nothing has. The server
@@ -94,6 +109,15 @@ func (s *Server) Subscribe(name, note string, feed Feed) {
 	s.feeds[name] = subscription{feed: feed, note: note}
 }
 
+// Stream takes the streamer of a method, as [RegisterStream] gives it.
+//
+// Parameters:
+//   - name: the method's name.
+//   - run: the streamer.
+func (s *Server) Stream(name string, run RawStreamer) {
+	s.streams[name] = run
+}
+
 // Register gives reg the handler of a method. Params that do not decode into P are refused with
 // [CodeInvalidParams].
 //
@@ -113,6 +137,49 @@ func Register[P, R any](reg Registrar, m Method[P, R], run Handler[P, R]) {
 		}
 
 		result, err := run(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+
+		if _, none := any(result).(None); none {
+			return nil, nil //nolint:nilnil // A method of no result answers null, which a nil result encodes.
+		}
+
+		return result, nil
+	})
+}
+
+// RegisterStream gives reg the streamer of a method that sends notifications before its result.
+// Params that do not decode into Params are refused with [CodeInvalidParams]. Each notification run
+// hands notify goes out named as the method's notes are.
+//
+// Parameters:
+//   - reg: the registrar, usually the server.
+//   - method: the method.
+//   - run: the streamer, which hands each notification to notify, whose failure means the client
+//     can no longer hear it.
+func RegisterStream[Params, Note, Result any](
+	reg Registrar, method StreamMethod[Params, Note, Result],
+	run func(ctx context.Context, params Params, notify func(note Note) error) (Result, error),
+) {
+	reg.Stream(method.Name, func(ctx context.Context, raw json.RawMessage, notify func(note any) error) (any, error) {
+		var params Params
+
+		if _, none := any(params).(None); !none {
+			err := json.Unmarshal(raw, &params)
+			if err != nil {
+				return nil, &Error{Message: "invalid params", Code: CodeInvalidParams}
+			}
+		}
+
+		result, err := run(ctx, params, func(note Note) error {
+			encoded, encodeErr := json.Marshal(note)
+			if encodeErr != nil {
+				return fmt.Errorf("encode %s: %w", method.Note, encodeErr)
+			}
+
+			return notify(streamNote{JSONRPC: jsonrpcVersion, Method: method.Note, Params: encoded})
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -156,6 +223,63 @@ func Call[Params, Result any](
 	}
 
 	err := client.call(ctx, method.Name, send, into)
+	if err != nil {
+		var zero Result
+
+		return zero, err
+	}
+
+	return result, nil
+}
+
+// CallStream calls a method that sends notifications before its result, handing each to note,
+// and decodes the result.
+//
+// Parameters:
+//   - ctx: bounds the call. Canceling it closes the connection, which stops the method.
+//   - client: the client.
+//   - method: the method.
+//   - params: the arguments, which a method of [None] params sends none of.
+//   - note: receives each notification, and fails the call when it fails.
+//
+// Returns:
+//   - Result: the result.
+//   - error: an [*Error] from the server, errMismatch for a notification of another name, the
+//     failure of note or of a notification that does not decode, or the transport failure.
+//
+//nolint:ireturn // Result is the concrete type the method names, not an interface.
+func CallStream[Params, Note, Result any](
+	ctx context.Context, client *Client, method StreamMethod[Params, Note, Result], params Params,
+	note func(note Note) error,
+) (Result, error) {
+	var (
+		result Result
+		send   any = params
+		into   any = &result
+	)
+
+	if _, none := send.(None); none {
+		send = nil
+	}
+
+	if _, none := any(result).(None); none {
+		into = nil
+	}
+
+	err := client.callNoted(ctx, method.Name, send, into, func(name string, raw json.RawMessage) error {
+		if name != method.Note {
+			return fmt.Errorf("read %s: %w", method.Name, errMismatch)
+		}
+
+		var at Note
+
+		decodeErr := json.Unmarshal(raw, &at)
+		if decodeErr != nil {
+			return fmt.Errorf("decode %s: %w", method.Note, decodeErr)
+		}
+
+		return note(at)
+	})
 	if err != nil {
 		var zero Result
 

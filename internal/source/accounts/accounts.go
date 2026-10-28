@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -73,8 +74,8 @@ var (
 	// ErrMissingDetails is returned for a source whose stored details are incomplete, such as a
 	// Jellyfin source without its user ID.
 	ErrMissingDetails = errors.New("source details are missing (remove and add the source again)")
-	// ErrNoAccount is returned for a name no source has.
-	ErrNoAccount = errors.New("no source with that name")
+	// ErrNoAccount is returned for a name no source has. It is the caller's mistake.
+	ErrNoAccount = refusal.New("no source with that name")
 	// ErrBadName is returned for a source name outside the allowed form.
 	ErrBadName = errors.New("source names use letters, digits, dots, dashes and underscores")
 )

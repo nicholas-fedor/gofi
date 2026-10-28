@@ -23,23 +23,64 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/remote"
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
+	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
 // Serve plays the running gofi of a data directory until the test ends: it opens the
-// directory's session, which holds the instance lock, and serves keeper and the session's own
-// settings on the directory's socket. The playback methods reach mocks that expect no call.
+// directory's session, which holds the instance lock, and serves the session's own settings on
+// the directory's socket. The playback methods reach mocks that expect no call.
 //
 // Parameters:
 //   - t: the test.
 //   - dataDir: the data directory.
-//   - keeper: makes the changes the source and library methods ask for.
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
-func Serve(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
+func Serve(t *testing.T, dataDir string) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), nil)
+	return serveSession(t, dataDir, mocks.NewMockController(t), nil)
+}
+
+// ServeSearch plays the running gofi of a data directory as [Serve] does, with the source search
+// method too, which puts the sources in search through picker.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - picker: puts the sources in search.
+//
+// Returns:
+//   - *session.Session: the instance's session, whose database the test reads.
+func ServeSearch(t *testing.T, dataDir string, picker accounts.Picker) *session.Session {
+	t.Helper()
+
+	serve := func(reg ipc.Registrar, _ *session.Session, _ remote.Deps) {
+		accounts.ServeSearch(reg, picker)
+	}
+
+	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
+}
+
+// ServeScan plays the running gofi of a data directory as [Serve] does, with the scan method too,
+// which indexes the music folders through scanner.
+//
+// Parameters:
+//   - t: the test.
+//   - dataDir: the data directory.
+//   - scanner: indexes the music folders.
+//
+// Returns:
+//   - *session.Session: the instance's session, whose database the test reads.
+func ServeScan(t *testing.T, dataDir string, scanner scan.LibraryScanner) *session.Session {
+	t.Helper()
+
+	serve := func(reg ipc.Registrar, _ *session.Session, _ remote.Deps) {
+		scan.Serve(reg, scanner)
+	}
+
+	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
 }
 
 // ServePodcasts plays the running gofi of a data directory as [Serve] does, with the podcast
@@ -49,14 +90,13 @@ func Serve(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
 // Parameters:
 //   - t: the test.
 //   - dataDir: the data directory.
-//   - keeper: makes the changes the source and library methods ask for.
 //   - ctrl: the controller the playback methods drive.
 //   - client: fetches the feeds.
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
 func ServePodcasts(
-	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller, client *http.Client,
+	t *testing.T, dataDir string, ctrl remote.Controller, client *http.Client,
 ) *session.Session {
 	t.Helper()
 
@@ -64,7 +104,7 @@ func ServePodcasts(
 		podcasts.Serve(reg, podcasts.NewLibrary(sess.Store, client), playing)
 	}
 
-	return serveSession(t, dataDir, keeper, ctrl, serve)
+	return serveSession(t, dataDir, ctrl, serve)
 }
 
 // ServePlaylists plays the running gofi of a data directory as [Serve] does, with the playlist
@@ -74,12 +114,11 @@ func ServePodcasts(
 // Parameters:
 //   - t: the test.
 //   - dataDir: the data directory.
-//   - keeper: makes the changes the source and library methods ask for.
 //   - ctrl: the controller an add reads the queue of and a play drives.
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
-func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller) *session.Session {
+func ServePlaylists(t *testing.T, dataDir string, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, sess *session.Session, playing remote.Deps) {
@@ -96,7 +135,7 @@ func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 		playlists.Serve(reg, lib, ctrl, playing)
 	}
 
-	return serveSession(t, dataDir, keeper, ctrl, serve)
+	return serveSession(t, dataDir, ctrl, serve)
 }
 
 // ServeStations plays the running gofi of a data directory as [Serve] does, with the station
@@ -105,18 +144,17 @@ func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 // Parameters:
 //   - t: the test.
 //   - dataDir: the data directory.
-//   - keeper: makes the changes the source and library methods ask for.
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
-func ServeStations(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Session {
+func ServeStations(t *testing.T, dataDir string) *session.Session {
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
 		stations.Serve(reg, stations.NewLibrary(sess.Store))
 	}
 
-	return serveSession(t, dataDir, keeper, mocks.NewMockController(t), serve)
+	return serveSession(t, dataDir, mocks.NewMockController(t), serve)
 }
 
 // ServeFavorites plays the running gofi of a data directory as [Serve] does, with the favorite
@@ -126,12 +164,11 @@ func ServeStations(t *testing.T, dataDir string, keeper ipc.Keeper) *session.Ses
 // Parameters:
 //   - t: the test.
 //   - dataDir: the data directory.
-//   - keeper: makes the changes the source and library methods ask for.
 //   - ctrl: the controller a favorite of the current item reads the queue of.
 //
 // Returns:
 //   - *session.Session: the instance's session, whose database the test reads.
-func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller) *session.Session {
+func ServeFavorites(t *testing.T, dataDir string, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
 	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
@@ -149,7 +186,7 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 		history.Serve(reg, history.NewLog(sess.Store))
 	}
 
-	return serveSession(t, dataDir, keeper, ctrl, serve)
+	return serveSession(t, dataDir, ctrl, serve)
 }
 
 // serveSession opens a data directory's session and serves it on the directory's socket until
@@ -158,7 +195,6 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 // Parameters:
 //   - t: the test.
 //   - dataDir: the data directory.
-//   - keeper: makes the changes the source and library methods ask for.
 //   - ctrl: the controller the playback methods drive.
 //   - serve: registers more methods on the server, given the session and the playback methods'
 //     dependencies, or is nil to register none.
@@ -166,7 +202,7 @@ func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 // Returns:
 //   - *session.Session: the instance's session.
 func serveSession(
-	t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller,
+	t *testing.T, dataDir string, ctrl remote.Controller,
 	serve func(reg ipc.Registrar, sess *session.Session, playing remote.Deps),
 ) *session.Session {
 	t.Helper()
@@ -184,7 +220,7 @@ func serveSession(
 		Links: mocks.NewMockLinkResolver(t),
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Settings: sess.Settings, Keeper: keeper, Attacher: nil, Quit: nil, Log: &log,
+		Settings: sess.Settings, Attacher: nil, Quit: nil, Log: &log,
 	})
 	remote.Serve(srv, playing)
 

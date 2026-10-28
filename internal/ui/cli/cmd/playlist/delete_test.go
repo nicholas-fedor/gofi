@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
-	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	remotemocks "github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
@@ -65,7 +64,7 @@ func TestDelete(t *testing.T) {
 
 	require.ErrorIs(t, deletePlaylist(ctx, &out, data, "mix", confirm.Yes), playlists.ErrNoPlaylist)
 
-	ipctest.ServePlaylists(t, data, ipcmocks.NewMockKeeper(t), remotemocks.NewMockController(t))
+	ipctest.ServePlaylists(t, data, remotemocks.NewMockController(t))
 
 	out.Reset()
 	require.NoError(t, deletePlaylist(ctx, &out, data, "Other", confirm.Yes))
