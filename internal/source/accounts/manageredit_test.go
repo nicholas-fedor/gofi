@@ -91,13 +91,24 @@ func TestManagerRename(t *testing.T) {
 	t.Parallel()
 
 	f := newManagerFixture(t)
-	f.manager.creds = secrets.NewHolder(nil, nil, nil)
 	ctx := t.Context()
+	enlistAll(t, f)
+
+	before, err := f.registry.Lookup(f.navidrome)
+	require.NoError(t, err)
+
+	f.manager.creds = secrets.NewHolder(nil, nil, nil)
+	opened := len(f.opened)
 
 	renamed, err := f.manager.Rename(ctx, f.navidrome, "work")
 	require.NoError(t, err)
 	assert.Equal(t, "work", renamed.Name)
-	assert.Empty(t, f.registry.All(), "nothing is built again")
+	assert.Len(t, f.opened, opened, "nothing is built again")
+	assert.Equal(t, "work", listed(t, f.registry, f.navidrome).Name, "the registry lists the new name")
+
+	after, err := f.registry.Lookup(f.navidrome)
+	require.NoError(t, err)
+	assert.Equal(t, before, after, "the source plays on as it was")
 
 	_, err = f.manager.Rename(ctx, f.navidrome, "Jellyfin")
 	require.ErrorIs(t, err, ErrExists)

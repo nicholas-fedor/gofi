@@ -107,6 +107,23 @@ func (r *Registry) Remove(key string) {
 	delete(r.players, key)
 }
 
+// Rename gives the listed source with key the name the sidebar shows, and leaves its player as
+// it is. A key the registry does not list changes nothing.
+//
+// Parameters:
+//   - key: the source's key.
+//   - name: the source's display name.
+func (r *Registry) Rename(key, name string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	conn, ok := r.listed[key]
+	if ok {
+		conn.Name = name
+		r.listed[key] = conn
+	}
+}
+
 // SetInSearch records whether a search of every source asks the listed source with key. A key
 // the registry does not list changes nothing.
 //

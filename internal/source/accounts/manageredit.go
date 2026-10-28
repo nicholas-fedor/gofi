@@ -269,8 +269,9 @@ func (m *Manager) Relink(ctx context.Context, key string, update Change) (source
 	return m.Enlist(ctx, creds, &relinked), nil
 }
 
-// Rename gives the source with key a new name, once the name is free. Its credentials and its
-// playback source stay as they are, so a source that spends its refresh tokens goes on.
+// Rename gives the source with key a new name, once the name is free, which the registry lists.
+// Its credentials and its player stay as they are, so a source that spends its refresh tokens
+// goes on.
 //
 // Parameters:
 //   - ctx: bounds the calls.
@@ -281,7 +282,14 @@ func (m *Manager) Relink(ctx context.Context, key string, update Change) (source
 //   - Account: the account as stored.
 //   - error: [ErrNoAccount], a name [CheckRename] refuses, or the rename's failure.
 func (m *Manager) Rename(ctx context.Context, key, name string) (Account, error) {
-	return m.EditWith(ctx, key, name, nil, keep)
+	renamed, err := m.EditWith(ctx, key, name, nil, keep)
+	if err != nil {
+		return Account{}, err
+	}
+
+	m.registry.Rename(key, renamed.DisplayName())
+
+	return renamed, nil
 }
 
 // RenameSource gives a server a new name and builds its server again, as the Plex edit does.

@@ -58,8 +58,8 @@ func TestRegistry(t *testing.T) {
 
 // TestRegistryListed covers the listed sources: the local files first and the others by name
 // whatever their case, a source put again in place of the first, one that could not be built,
-// which lists but plays nothing, a source left out of search, and a source removed, which lists
-// and plays no more.
+// which lists but plays nothing, a source left out of search, a source renamed, which keeps
+// its player, and a source removed, which lists and plays no more.
 func TestRegistryListed(t *testing.T) {
 	t.Parallel()
 
@@ -87,6 +87,15 @@ func TestRegistryListed(t *testing.T) {
 	registry.SetInSearch("subsonic:1", false)
 	registry.SetInSearch("nowhere", false)
 	assert.False(t, registry.All()[1].InSearch)
+
+	registry.Rename("subsonic:1", "Basement")
+	registry.Rename("nowhere", "Nowhere")
+	assert.Equal(t, []string{LocalKey, "plex:4", "subsonic:1", "subsonic:2"}, keysOf(registry.All()),
+		"a renamed source takes its place by its new name")
+
+	player, err := registry.Lookup("subsonic:1")
+	require.NoError(t, err)
+	assert.Equal(t, silent{name: "attic"}, player.Open, "it plays on as it was")
 
 	registry.Remove("subsonic:1")
 	registry.Remove("nowhere")

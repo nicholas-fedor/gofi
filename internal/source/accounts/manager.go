@@ -31,6 +31,8 @@ type Registry interface {
 	Registrar
 	// Remove drops the source with key, which lists and plays no more.
 	Remove(key string)
+	// Rename gives the listed source with key the name the sidebar shows.
+	Rename(key, name string)
 	// SetInSearch records whether a search of every source asks the source with key.
 	SetInSearch(key string, on bool)
 }
