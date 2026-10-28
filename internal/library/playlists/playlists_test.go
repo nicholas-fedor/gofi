@@ -6,6 +6,8 @@ package playlists
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -75,7 +77,7 @@ func TestCheck(t *testing.T) {
 
 	found, err := lib.Check(ctx, songs("A", "B"))
 	require.NoError(t, err)
-	assert.Equal(t, []Availability{Available, SourceGone}, found)
+	assert.Equal(t, []availability.Availability{availability.Available, availability.SourceGone}, found)
 
 	lib.UseChecker(gone{titles: nil, err: errCheck, short: false})
 

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playlists
+package availability
 
 import (
 	"os"
@@ -16,11 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// TestStoreChecker covers telling which entries can still play from the database and the local
+// TestCheck covers telling which tracks can still play from the database and the local
 // files: a server's song while its account is there and after it is removed, a podcast episode
 // gofi keeps and one it no longer does, a local file, a moved one, a folder and a relative
 // path, and an entry of a source gofi does not know.
-func TestStoreChecker(t *testing.T) {
+func TestCheck(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
@@ -46,7 +46,7 @@ func TestStoreChecker(t *testing.T) {
 
 	file := writeFile(t, dir, "a.flac")
 
-	checker := NewChecker(db, os.Stat)
+	checker := New(db, os.Stat)
 
 	// cases lists each entry's source and ref and its availability.
 	cases := []struct {
@@ -88,23 +88,48 @@ func TestStoreChecker(t *testing.T) {
 	assert.Empty(t, found)
 }
 
-// TestStoreCheckerFails covers a check whose database is closed, which fails.
-func TestStoreCheckerFails(t *testing.T) {
+// TestCheckFails covers checks whose database is closed, which fail.
+func TestCheckFails(t *testing.T) {
 	t.Parallel()
 
 	db := newStore(t)
 	require.NoError(t, db.Close())
 
-	_, err := NewChecker(db, os.Stat).Check(t.Context(), []playback.Item{song("A")})
+	checker := New(db, os.Stat)
+
+	_, err := checker.Check(t.Context(), []playback.Item{song("A")})
+	require.Error(t, err)
+
+	_, err = checker.Sources(t.Context())
+	require.Error(t, err)
+
+	_, err = checker.Stations(t.Context())
 	require.Error(t, err)
 }
 
-// TestAvailabilityString covers the names the CLI shows.
-func TestAvailabilityString(t *testing.T) {
+// TestSourcesAndStations covers the sources gofi has, the local files and each account, and the
+// stations the user keeps, by ID.
+func TestSourcesAndStations(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "available", Available.String())
-	assert.Equal(t, "source removed", SourceGone.String())
-	assert.Equal(t, "missing", Missing.String())
-	assert.Equal(t, "unknown", Availability(9).String())
+	ctx := t.Context()
+	db := newStore(t)
+
+	kept, err := accounts.Add(ctx, db, secretstest.NewMemory(), &accounts.Account{
+		Added: testNow, Kind: "subsonic", Name: "home", URL: "https://music.example", User: "nick",
+		Server: "navidrome", Extra: nil, Fields: nil, ID: 0, InSearch: true,
+	}, nil)
+	require.NoError(t, err)
+
+	exec(t, db, `INSERT INTO radio_stations (id, name, url, added) VALUES (3, 'FIP', 'https://fip.example/live', 1)`)
+
+	checker := New(db, os.Stat)
+
+	keys, err := checker.Sources(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{"local": true, kept.Key(): true}, keys)
+
+	stations, err := checker.Stations(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{"3": true}, stations)
 }

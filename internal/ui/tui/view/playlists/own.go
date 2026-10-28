@@ -5,8 +5,8 @@ package playlists
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -72,7 +72,7 @@ func (s *detail) builtinPlays(at int) bool {
 	switch s.builtin() {
 	case library.FavoritesRef:
 		return at < len(s.favorites) && s.favorites[at].Kind == favorites.KindTrack &&
-			s.favorites[at].Availability == playlists.Available
+			s.favorites[at].Availability == availability.Available
 	case library.RecentRef:
 		return s.playPlays(at)
 	default:
@@ -175,7 +175,7 @@ func (s *detail) playPlays(at int) bool {
 		return false
 	}
 
-	return s.plays.Plays[at].Source != source.RadioKey && s.plays.Found[at] == playlists.Available
+	return s.plays.Plays[at].Source != source.RadioKey && s.plays.Found[at] == availability.Available
 }
 
 // sourced reports whether the detail's rows name their sources, as the rows of gofi's own lists

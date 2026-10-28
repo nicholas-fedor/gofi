@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
@@ -112,7 +114,7 @@ func (s *detail) addTrack() tea.Cmd {
 	}
 
 	items, ctrl := s.trackQueue()[s.list.Pos.Cursor:s.list.Pos.Cursor+1], s.ctrl
-	if s.list.Pos.Cursor < len(s.entries) && s.entries[s.list.Pos.Cursor].Availability != playlists.Available {
+	if s.list.Pos.Cursor < len(s.entries) && s.entries[s.list.Pos.Cursor].Availability != availability.Available {
 		return nil
 	}
 

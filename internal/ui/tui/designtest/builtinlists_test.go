@@ -6,11 +6,12 @@ package designtest
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -31,7 +32,7 @@ func TestBuiltinLists(t *testing.T) {
 	assert.Equal(t, map[favorites.Kind]int{
 		favorites.KindTrack: 128, favorites.KindAlbum: 12, favorites.KindArtist: 5, favorites.KindStation: 3,
 	}, kinds)
-	assert.Equal(t, playlists.SourceGone, favs[5].Availability)
+	assert.Equal(t, availability.SourceGone, favs[5].Availability)
 
 	plays := BoardPlays()
 	require.Len(t, plays.Plays, PlayCount)
@@ -39,6 +40,6 @@ func TestBuiltinLists(t *testing.T) {
 	assert.True(t, plays.Plays[0].Started.After(plays.Plays[1].Started), "newest first")
 	assert.Equal(t, source.RadioKey, plays.Plays[2].Source)
 	assert.Equal(t, "Bonobo - Kerala", plays.Plays[2].StreamTitle)
-	assert.Equal(t, playlists.SourceGone, plays.Found[12])
+	assert.Equal(t, availability.SourceGone, plays.Found[12])
 	assert.True(t, RecentNow().After(plays.Plays[0].Started))
 }

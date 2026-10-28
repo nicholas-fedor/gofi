@@ -6,6 +6,8 @@ package designtest
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,7 +28,7 @@ func TestOwnLists(t *testing.T) {
 
 	entries := LateNightEntries()
 	require.Len(t, entries, LateNightTracks)
-	assert.Equal(t, playlists.SourceGone, entries[4].Availability)
+	assert.Equal(t, availability.SourceGone, entries[4].Availability)
 	assert.Equal(t, LikedTracks()[PlayingVideo].Ref, entries[2].Item.Ref)
 
 	for _, entry := range LateNightPlayback().Queue {

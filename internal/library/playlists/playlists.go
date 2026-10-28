@@ -11,6 +11,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -40,7 +42,7 @@ type Entry struct {
 	// Position is the entry's place in the playlist, from 0.
 	Position int
 	// Availability tells whether the entry can still play.
-	Availability Availability
+	Availability availability.Availability
 }
 
 // Library keeps the playlists of a database. The running gofi holds one, and so does a command
@@ -93,7 +95,7 @@ var (
 // Returns:
 //   - *Library: the library.
 func NewLibrary(db *store.Store) *Library {
-	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now, most: maxEntries}
+	return &Library{db: db, checker: availability.New(db, os.Stat), now: time.Now, most: maxEntries}
 }
 
 // Check tells which of a set of items can still play, as the library tells it of its entries, so
@@ -104,9 +106,9 @@ func NewLibrary(db *store.Store) *Library {
 //   - items: the items.
 //
 // Returns:
-//   - []Availability: one per item.
+//   - []availability.Availability: one per item.
 //   - error: the check failure.
-func (l *Library) Check(ctx context.Context, items []playback.Item) ([]Availability, error) {
+func (l *Library) Check(ctx context.Context, items []playback.Item) ([]availability.Availability, error) {
 	found, err := l.checker.Check(ctx, items)
 	if err != nil {
 		return nil, fmt.Errorf("check items: %w", err)

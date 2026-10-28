@@ -7,8 +7,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 )
 
 // AddFavorite marks what a target names as one of the instance's favorites: its current item,
@@ -88,6 +89,6 @@ func (c *Client) favoriteCall(
 
 	return favorites.Favorite{
 		Added: time.Time{}, Source: "", Ref: "", Title: result.Title, Artist: result.Artist,
-		Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: kind, Availability: playlists.Available,
+		Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: kind, Availability: availability.Available,
 	}, result.Changed, nil
 }

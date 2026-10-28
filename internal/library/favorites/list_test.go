@@ -6,10 +6,11 @@ package favorites
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -59,7 +60,7 @@ func TestList(t *testing.T) {
 	rest, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 2, Limit: 2})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"track Angel"}, titles(rest), "a short page ends the listing")
-	assert.Equal(t, playlists.Available, rest.Items[0].Availability)
+	assert.Equal(t, availability.Available, rest.Items[0].Availability)
 
 	past, err := lib.List(ctx, KindTrack, media.ListQuery{Offset: 9, Limit: 2})
 	require.NoError(t, err)

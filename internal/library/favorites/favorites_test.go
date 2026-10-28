@@ -8,10 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
@@ -171,12 +172,12 @@ func TestStationNewID(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, page.Items, 2)
 
-	byTitle := map[string]playlists.Availability{}
+	byTitle := map[string]availability.Availability{}
 	for _, fav := range page.Items {
 		byTitle[fav.Title] = fav.Availability
 	}
 
-	assert.Equal(t, map[string]playlists.Availability{"Lush": playlists.Available, "Drone Zone": playlists.Missing}, byTitle)
+	assert.Equal(t, map[string]availability.Availability{"Lush": availability.Available, "Drone Zone": availability.Missing}, byTitle)
 }
 
 // TestToggle covers the favorite key's change: a row that is no favorite is marked, one that is

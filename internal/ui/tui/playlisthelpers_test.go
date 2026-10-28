@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
@@ -294,17 +296,17 @@ type refChecker struct{}
 var _ playlists.Checker = refChecker{}
 
 // Check returns each item's availability by its ref.
-func (refChecker) Check(_ context.Context, items []playback.Item) ([]playlists.Availability, error) {
-	found := make([]playlists.Availability, 0, len(items))
+func (refChecker) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+	found := make([]availability.Availability, 0, len(items))
 
 	for i := range items {
 		switch {
 		case strings.HasPrefix(items[i].Ref, "gone"):
-			found = append(found, playlists.SourceGone)
+			found = append(found, availability.SourceGone)
 		case strings.HasPrefix(items[i].Ref, "missing"):
-			found = append(found, playlists.Missing)
+			found = append(found, availability.Missing)
 		default:
-			found = append(found, playlists.Available)
+			found = append(found, availability.Available)
 		}
 	}
 

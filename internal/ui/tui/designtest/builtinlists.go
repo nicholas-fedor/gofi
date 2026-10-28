@@ -7,10 +7,11 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
@@ -27,7 +28,7 @@ type boardFavorite struct {
 	// kind is what it is.
 	kind favorites.Kind
 	// found tells whether it can still play.
-	found playlists.Availability
+	found availability.Availability
 }
 
 // boardPlay is one play the Recently played board shows.
@@ -41,7 +42,7 @@ type boardPlay struct {
 	// age is how long before RecentNow the play started.
 	age time.Duration
 	// found tells whether it can still play.
-	found playlists.Availability
+	found availability.Availability
 }
 
 // PlayCount is how many plays the Recently played board lists.
@@ -66,24 +67,27 @@ func RecentNow() time.Time {
 //nolint:mnd // The counts, ages and lengths are the boards' data.
 func BoardFavorites() []favorites.Favorite {
 	shown := []boardFavorite{
-		{"Reckoner", boardRadiohead, source.LocalKey, MinSec(4, 50), favorites.KindTrack, playlists.Available},
-		{"In Rainbows", boardRadiohead, source.LocalKey, MinSec(42, 39), favorites.KindAlbum, playlists.Available},
-		{boardDissolvedGirl, boardArtist, YouTubeKey, MinSec(6, 5), favorites.KindTrack, playlists.Available},
-		{boardGrooveSalad, "", source.RadioKey, 0, favorites.KindStation, playlists.Available},
-		{boardArtist, "", ServerKey, 0, favorites.KindArtist, playlists.Available},
-		{boardTeardrop, boardArtist, GoneServerKey, MinSec(5, 29), favorites.KindTrack, playlists.SourceGone},
-		{"Mezzanine", boardArtist, ServerKey, MinSec(63, 23), favorites.KindAlbum, playlists.Available},
-		{"Hyperballad", boardBjork, YouTubeKey, MinSec(5, 21), favorites.KindTrack, playlists.Available},
-		{SearchArtist, "", source.LocalKey, 0, favorites.KindArtist, playlists.Available},
-		{boardGloryBox, boardPortishead, ServerKey, MinSec(5, 6), favorites.KindTrack, playlists.Available},
+		{"Reckoner", boardRadiohead, source.LocalKey, MinSec(4, 50), favorites.KindTrack, availability.Available},
+		{"In Rainbows", boardRadiohead, source.LocalKey, MinSec(42, 39), favorites.KindAlbum, availability.Available},
+		{boardDissolvedGirl, boardArtist, YouTubeKey, MinSec(6, 5), favorites.KindTrack, availability.Available},
+		{boardGrooveSalad, "", source.RadioKey, 0, favorites.KindStation, availability.Available},
+		{boardArtist, "", ServerKey, 0, favorites.KindArtist, availability.Available},
+		{boardTeardrop, boardArtist, GoneServerKey, MinSec(5, 29), favorites.KindTrack, availability.SourceGone},
+		{"Mezzanine", boardArtist, ServerKey, MinSec(63, 23), favorites.KindAlbum, availability.Available},
+		{"Hyperballad", boardBjork, YouTubeKey, MinSec(5, 21), favorites.KindTrack, availability.Available},
+		{SearchArtist, "", source.LocalKey, 0, favorites.KindArtist, availability.Available},
+		{boardGloryBox, boardPortishead, ServerKey, MinSec(5, 6), favorites.KindTrack, availability.Available},
 		{
 			"Selected Ambient Works 85–92", boardAphexTwin, source.LocalKey, MinSec(74, 26), favorites.KindAlbum,
-			playlists.Available,
+			availability.Available,
 		},
-		{boardRoygbiv, SearchArtist, source.LocalKey, MinSec(2, 31), favorites.KindTrack, playlists.Available},
-		{"NTS Radio 1", "", source.RadioKey, 0, favorites.KindStation, playlists.Available},
-		{"Unfinished Sympathy", boardArtist, source.LocalKey, MinSec(5, 8), favorites.KindTrack, playlists.Available},
-		{"Svefn-g-englar", boardSigurRos, source.LocalKey, MinSec(10, 4), favorites.KindTrack, playlists.Missing},
+		{boardRoygbiv, SearchArtist, source.LocalKey, MinSec(2, 31), favorites.KindTrack, availability.Available},
+		{"NTS Radio 1", "", source.RadioKey, 0, favorites.KindStation, availability.Available},
+		{
+			"Unfinished Sympathy", boardArtist, source.LocalKey, MinSec(5, 8), favorites.KindTrack,
+			availability.Available,
+		},
+		{"Svefn-g-englar", boardSigurRos, source.LocalKey, MinSec(10, 4), favorites.KindTrack, availability.Missing},
 	}
 
 	// rest counts the favorites of each kind after the board's, to the board's totals.
@@ -97,7 +101,7 @@ func BoardFavorites() []favorites.Favorite {
 			title := fmt.Sprintf("%s %d", each.kind, i)
 
 			shown = append(shown, boardFavorite{
-				title, "Artist", source.LocalKey, MinSec(3, 0), each.kind, playlists.Available,
+				title, "Artist", source.LocalKey, MinSec(3, 0), each.kind, availability.Available,
 			})
 		}
 	}
@@ -132,31 +136,31 @@ func BoardFavorites() []favorites.Favorite {
 func BoardPlays() library.Plays {
 	hour, day := time.Hour, 24*time.Hour
 	shown := []boardPlay{
-		{boardDissolvedGirl, boardArtist, YouTubeKey, 2 * time.Minute, playlists.Available},
-		{boardTeardrop, boardArtist, YouTubeKey, 8 * time.Minute, playlists.Available},
-		{"Bonobo - Kerala", boardGrooveSalad, source.RadioKey, hour + 5*time.Minute, playlists.Available},
-		{"Tycho - Awake", boardGrooveSalad, source.RadioKey, hour + 20*time.Minute, playlists.Available},
-		{"Reckoner", boardRadiohead, source.LocalKey, 3*hour + 5*time.Minute, playlists.Available},
-		{boardGloryBox, boardPortishead, ServerKey, 3*hour + 40*time.Minute, playlists.Available},
-		{boardRoygbiv, SearchArtist, source.LocalKey, day, playlists.Available},
-		{"Svefn-g-englar", boardSigurRos, source.LocalKey, day + 2*hour, playlists.Available},
-		{"Four Tet - Baby", "NTS Radio 1", source.RadioKey, day + 4*hour, playlists.Available},
-		{"Hyperballad", boardBjork, YouTubeKey, 2 * day, playlists.Available},
-		{"Kiara", "Bonobo", YouTubeKey, 2*day + hour, playlists.Available},
-		{"Unfinished Sympathy", boardArtist, source.LocalKey, 4 * day, playlists.Available},
-		{boardTeardrop, boardArtist, GoneServerKey, 11 * day, playlists.SourceGone},
-		{"Archangel", boardBurial, ServerKey, 15 * day, playlists.Available},
-		{"So What", "Miles Davis", source.LocalKey, 425 * day, playlists.Available},
+		{boardDissolvedGirl, boardArtist, YouTubeKey, 2 * time.Minute, availability.Available},
+		{boardTeardrop, boardArtist, YouTubeKey, 8 * time.Minute, availability.Available},
+		{"Bonobo - Kerala", boardGrooveSalad, source.RadioKey, hour + 5*time.Minute, availability.Available},
+		{"Tycho - Awake", boardGrooveSalad, source.RadioKey, hour + 20*time.Minute, availability.Available},
+		{"Reckoner", boardRadiohead, source.LocalKey, 3*hour + 5*time.Minute, availability.Available},
+		{boardGloryBox, boardPortishead, ServerKey, 3*hour + 40*time.Minute, availability.Available},
+		{boardRoygbiv, SearchArtist, source.LocalKey, day, availability.Available},
+		{"Svefn-g-englar", boardSigurRos, source.LocalKey, day + 2*hour, availability.Available},
+		{"Four Tet - Baby", "NTS Radio 1", source.RadioKey, day + 4*hour, availability.Available},
+		{"Hyperballad", boardBjork, YouTubeKey, 2 * day, availability.Available},
+		{"Kiara", "Bonobo", YouTubeKey, 2*day + hour, availability.Available},
+		{"Unfinished Sympathy", boardArtist, source.LocalKey, 4 * day, availability.Available},
+		{boardTeardrop, boardArtist, GoneServerKey, 11 * day, availability.SourceGone},
+		{"Archangel", boardBurial, ServerKey, 15 * day, availability.Available},
+		{"So What", "Miles Davis", source.LocalKey, 425 * day, availability.Available},
 	}
 
 	for i := len(shown); i < PlayCount; i++ {
 		age := 430*day + time.Duration(i)*hour
 
-		shown = append(shown, boardPlay{"Track", "Artist", source.LocalKey, age, playlists.Available})
+		shown = append(shown, boardPlay{"Track", "Artist", source.LocalKey, age, availability.Available})
 	}
 
 	plays := library.Plays{
-		Plays: make([]history.Play, 0, len(shown)), Found: make([]playlists.Availability, 0, len(shown)),
+		Plays: make([]history.Play, 0, len(shown)), Found: make([]availability.Availability, 0, len(shown)),
 	}
 
 	for i, each := range shown {

@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -20,7 +22,7 @@ type Plays struct {
 	// Plays are the plays.
 	Plays []history.Play
 	// Found tells whether each play can still play, one per play.
-	Found []playlists.Availability
+	Found []availability.Availability
 }
 
 // Recent returns every play, newest first, each with whether it can still play.
@@ -96,11 +98,11 @@ func PlayTrack(play *history.Play) media.Track {
 //   - plays: the plays.
 //
 // Returns:
-//   - []playlists.Availability: one per play.
+//   - []availability.Availability: one per play.
 //   - error: the check failure.
 func playsAvailable(
 	ctx context.Context, checker playlists.Checker, plays []history.Play,
-) ([]playlists.Availability, error) {
+) ([]availability.Availability, error) {
 	items, places := playedTracks(plays)
 
 	checked, err := checkTracks(ctx, checker, items)
@@ -108,16 +110,16 @@ func playsAvailable(
 		return nil, err
 	}
 
-	found := make([]playlists.Availability, 0, len(plays))
+	found := make([]availability.Availability, 0, len(plays))
 
 	for i := range plays {
 		play := &plays[i]
 
 		switch {
 		case play.Source == source.RadioKey && play.Ref == "":
-			found = append(found, playlists.SourceGone)
+			found = append(found, availability.SourceGone)
 		case play.Source == source.RadioKey:
-			found = append(found, playlists.Available)
+			found = append(found, availability.Available)
 		default:
 			found = append(found, checked[places[history.Key{Source: play.Source, Ref: play.Ref}]])
 		}
@@ -162,13 +164,13 @@ func playedTracks(plays []history.Play) ([]playback.Item, map[history.Key]int) {
 //   - items: the tracks.
 //
 // Returns:
-//   - []playlists.Availability: one per track, any the checker did not answer for taken as
+//   - []availability.Availability: one per track, any the checker did not answer for taken as
 //     playable.
 //   - error: the check failure.
 func checkTracks(
 	ctx context.Context, checker playlists.Checker, items []playback.Item,
-) ([]playlists.Availability, error) {
-	var answer []playlists.Availability
+) ([]availability.Availability, error) {
+	var answer []availability.Availability
 
 	if checker != nil && len(items) > 0 {
 		var err error
@@ -179,9 +181,9 @@ func checkTracks(
 		}
 	}
 
-	checked := make([]playlists.Availability, 0, len(items))
+	checked := make([]availability.Availability, 0, len(items))
 	for i := range items {
-		found := playlists.Available
+		found := availability.Available
 		if i < len(answer) {
 			found = answer[i]
 		}
@@ -201,11 +203,11 @@ func checkTracks(
 //
 // Returns:
 //   - []media.Track: the tracks.
-func playTracks(plays []history.Play, found []playlists.Availability) []media.Track {
+func playTracks(plays []history.Play, found []availability.Availability) []media.Track {
 	tracks := make([]media.Track, 0, len(plays))
 
 	for i := range plays {
-		if plays[i].Source != source.RadioKey && i < len(found) && found[i] == playlists.Available {
+		if plays[i].Source != source.RadioKey && i < len(found) && found[i] == availability.Available {
 			tracks = append(tracks, PlayTrack(&plays[i]))
 		}
 	}

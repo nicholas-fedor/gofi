@@ -10,7 +10,7 @@ package mocks
 import (
 	"context"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -52,23 +52,23 @@ func (_m *MockChecker) EXPECT() *MockChecker_Expecter {
 }
 
 // Check provides a mock function for the type MockChecker
-func (_mock *MockChecker) Check(ctx context.Context, items []playback.Item) ([]playlists.Availability, error) {
+func (_mock *MockChecker) Check(ctx context.Context, items []playback.Item) ([]availability.Availability, error) {
 	ret := _mock.Called(ctx, items)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Check")
 	}
 
-	var r0 []playlists.Availability
+	var r0 []availability.Availability
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) ([]playlists.Availability, error)); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) ([]availability.Availability, error)); ok {
 		return returnFunc(ctx, items)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) []playlists.Availability); ok {
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []playback.Item) []availability.Availability); ok {
 		r0 = returnFunc(ctx, items)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]playlists.Availability)
+			r0 = ret.Get(0).([]availability.Availability)
 		}
 	}
 	if returnFunc, ok := ret.Get(1).(func(context.Context, []playback.Item) error); ok {
@@ -109,12 +109,12 @@ func (_c *MockChecker_Check_Call) Run(run func(ctx context.Context, items []play
 	return _c
 }
 
-func (_c *MockChecker_Check_Call) Return(availabilitys []playlists.Availability, err error) *MockChecker_Check_Call {
+func (_c *MockChecker_Check_Call) Return(availabilitys []availability.Availability, err error) *MockChecker_Check_Call {
 	_c.Call.Return(availabilitys, err)
 	return _c
 }
 
-func (_c *MockChecker_Check_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item) ([]playlists.Availability, error)) *MockChecker_Check_Call {
+func (_c *MockChecker_Check_Call) RunAndReturn(run func(ctx context.Context, items []playback.Item) ([]availability.Availability, error)) *MockChecker_Check_Call {
 	_c.Call.Return(run)
 	return _c
 }

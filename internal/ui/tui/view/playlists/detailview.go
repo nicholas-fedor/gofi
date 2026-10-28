@@ -7,8 +7,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -199,7 +200,7 @@ func detailRow(detail *detail, at int, number string, playing *playback.Item) ta
 	switch {
 	case detail.entries != nil:
 		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), format.Length(track.Duration)}
-		row.Pending = detail.entries[at].Availability != playlists.Available
+		row.Pending = detail.entries[at].Availability != availability.Available
 	case isGone(detail.gone, track):
 		why := availabilityOf(detail.gone, track).String()
 

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -37,9 +39,9 @@ var _ playlists.Checker = (*countingChecker)(nil)
 //   - items: the items.
 //
 // Returns:
-//   - []playlists.Availability: one per item.
+//   - []availability.Availability: one per item.
 //   - error: c.err.
-func (c *countingChecker) Check(ctx context.Context, items []playback.Item) ([]playlists.Availability, error) {
+func (c *countingChecker) Check(ctx context.Context, items []playback.Item) ([]availability.Availability, error) {
 	if c.err != nil {
 		return nil, c.err
 	}
@@ -67,14 +69,14 @@ func TestPlaysAvailable(t *testing.T) {
 
 	found, err := playsAvailable(t.Context(), checker, plays)
 	require.NoError(t, err)
-	assert.Equal(t, []playlists.Availability{
-		playlists.Available, playlists.Available, playlists.SourceGone, playlists.Available, playlists.SourceGone,
+	assert.Equal(t, []availability.Availability{
+		availability.Available, availability.Available, availability.SourceGone, availability.Available, availability.SourceGone,
 	}, found)
 	assert.Equal(t, 2, checker.asked, "each track is asked about once")
 
 	found, err = playsAvailable(t.Context(), nil, plays[:1])
 	require.NoError(t, err)
-	assert.Equal(t, []playlists.Availability{playlists.Available}, found)
+	assert.Equal(t, []availability.Availability{availability.Available}, found)
 
 	_, err = playsAvailable(t.Context(), &countingChecker{err: errors.New("boom"), asked: 0}, plays)
 	require.Error(t, err)
@@ -102,7 +104,7 @@ func TestRecent(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, plays.Plays, 2)
 	assert.Equal(t, "B", plays.Plays[0].Title)
-	assert.Equal(t, []playlists.Availability{playlists.SourceGone, playlists.Available}, plays.Found)
+	assert.Equal(t, []availability.Availability{availability.SourceGone, availability.Available}, plays.Found)
 
 	item := PlayItem(&plays.Plays[1])
 	assert.Equal(t, []string{"subsonic:3", "tr-A", "A"}, []string{item.Source, item.Ref, item.Title})

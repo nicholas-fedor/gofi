@@ -5,7 +5,7 @@ package playlists
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/library"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
@@ -35,7 +35,7 @@ func playOrigins(plays *library.Plays, name func(key string) string) []string {
 	origins := make([]string, 0, len(plays.Plays))
 
 	for i := range plays.Plays {
-		found := playlists.Available
+		found := availability.Available
 		if i < len(plays.Found) {
 			found = plays.Found[i]
 		}

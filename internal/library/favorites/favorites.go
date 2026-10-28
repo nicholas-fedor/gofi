@@ -11,7 +11,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -41,7 +42,7 @@ type Favorite struct {
 	// Kind is what it is.
 	Kind Kind
 	// Availability tells whether it can still play.
-	Availability playlists.Availability
+	Availability availability.Availability
 }
 
 // Key identifies a favorite, as the rows of a listing name what they show.

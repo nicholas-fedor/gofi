@@ -6,11 +6,12 @@ package playlists
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -24,7 +25,7 @@ func TestPlayOrigins(t *testing.T) {
 		Plays: []history.Play{
 			{Source: designtest.YouTubeKey}, {Source: designtest.GoneServerKey}, {Source: source.RadioKey},
 		},
-		Found: []playlists.Availability{playlists.Available, playlists.SourceGone},
+		Found: []availability.Availability{availability.Available, availability.SourceGone},
 	}
 
 	assert.Equal(t, []string{"YouTube", "source removed", "Internet radio"}, playOrigins(&plays, sourceName))

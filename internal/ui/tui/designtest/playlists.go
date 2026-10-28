@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -247,7 +249,7 @@ func (l *PlaylistLibrary) Items(_ context.Context, id int64) ([]playback.Item, i
 	items := make([]playback.Item, 0, len(rows))
 
 	for i := range rows {
-		if rows[i].Availability == playlists.Available {
+		if rows[i].Availability == availability.Available {
 			items = append(items, rows[i].Item)
 		}
 	}

@@ -7,11 +7,12 @@ import (
 	"context"
 	"strings"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -88,13 +89,13 @@ func builtinRow(detail *detail, at int, number string, raw *playback.Item) table
 		fav := &detail.favorites[at]
 
 		row.Cells[len(row.Cells)-1] = favoriteLength(fav)
-		row.Pending = fav.Availability != playlists.Available
+		row.Pending = fav.Availability != availability.Available
 		row.Playing = favoritePlays(fav, raw)
 	case at < len(detail.plays.Plays):
 		play := &detail.plays.Plays[at]
 
 		row.Cells[len(row.Cells)-1] = format.PlayedAgo(play.Started, detail.now())
-		row.Pending = at < len(detail.plays.Found) && detail.plays.Found[at] != playlists.Available
+		row.Pending = at < len(detail.plays.Found) && detail.plays.Found[at] != availability.Available
 		row.Playing = at == 0 && raw.Source == play.Source &&
 			(raw.Ref == play.Ref || (play.Source == source.RadioKey && raw.Title == play.Title))
 	default:

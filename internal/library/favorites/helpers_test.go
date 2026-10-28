@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -30,10 +31,10 @@ var testNow = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 //   - favs: the favorites.
 //
 // Returns:
-//   - []playlists.Availability: [playlists.Available] for each.
+//   - []availability.Availability: [availability.Available] for each.
 //   - error: always nil.
-func (everything) Check(_ context.Context, favs []Favorite) ([]playlists.Availability, error) {
-	return make([]playlists.Availability, len(favs)), nil
+func (everything) Check(_ context.Context, favs []Favorite) ([]availability.Availability, error) {
+	return make([]availability.Availability, len(favs)), nil
 }
 
 // newStore opens a fresh database, closed when the test ends.

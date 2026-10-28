@@ -9,6 +9,6 @@
 // are stream addresses, are not kept.
 //
 // Entries keep their place when their source goes, such as a removed server or a moved file.
-// Such an entry is listed with its [Availability], and playing the playlist skips it. Every
+// Such an entry is listed with its [availability.Availability], and playing the playlist skips it. Every
 // change is one transaction, which leaves the positions of a playlist's entries dense from 0.
 package playlists

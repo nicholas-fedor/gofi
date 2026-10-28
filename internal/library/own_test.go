@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -30,16 +32,16 @@ type goneTitles map[string]bool
 //   - items: the items.
 //
 // Returns:
-//   - []playlists.Availability: one per item.
+//   - []availability.Availability: one per item.
 //   - error: always nil.
-func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]playlists.Availability, error) {
-	found := make([]playlists.Availability, 0, len(items))
+func (g goneTitles) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+	found := make([]availability.Availability, 0, len(items))
 
 	for i := range items {
 		if g[items[i].Title] {
-			found = append(found, playlists.SourceGone)
+			found = append(found, availability.SourceGone)
 		} else {
-			found = append(found, playlists.Available)
+			found = append(found, availability.Available)
 		}
 	}
 

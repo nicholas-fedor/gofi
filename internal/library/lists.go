@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
@@ -226,7 +228,7 @@ func playableFavorites(favs []favorites.Favorite) []media.Track {
 	tracks := make([]media.Track, 0, len(favs))
 
 	for i := range favs {
-		if favs[i].Kind == favorites.KindTrack && favs[i].Availability == playlists.Available {
+		if favs[i].Kind == favorites.KindTrack && favs[i].Availability == availability.Available {
 			tracks = append(tracks, favs[i].AsTrack())
 		}
 	}

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/require"
@@ -59,12 +61,12 @@ var _ favorites.Checker = everyFavorite{}
 //   - favs: the favorites.
 //
 // Returns:
-//   - []playlists.Availability: [playlists.Available] for each.
+//   - []availability.Availability: [availability.Available] for each.
 //   - error: nil.
-func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]playlists.Availability, error) {
-	found := make([]playlists.Availability, 0, len(favs))
+func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]availability.Availability, error) {
+	found := make([]availability.Availability, 0, len(favs))
 	for range favs {
-		found = append(found, playlists.Available)
+		found = append(found, availability.Available)
 	}
 
 	return found, nil

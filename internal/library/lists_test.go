@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -46,10 +48,10 @@ var _ favorites.Checker = everyFavorite{}
 //   - favs: the favorites.
 //
 // Returns:
-//   - []playlists.Availability: [playlists.Available] for each.
+//   - []availability.Availability: [availability.Available] for each.
 //   - error: nil.
-func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]playlists.Availability, error) {
-	return make([]playlists.Availability, len(favs)), nil
+func (everyFavorite) Check(_ context.Context, favs []favorites.Favorite) ([]availability.Availability, error) {
+	return make([]availability.Availability, len(favs)), nil
 }
 
 // newListsRig returns the libraries of a fresh database, closed when the test ends, whose

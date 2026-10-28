@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -30,26 +32,26 @@ type gone struct {
 // errCheck is what a failing check fails with.
 var errCheck = errors.New("check failed")
 
-// Check marks the items titled in titles as [SourceGone].
+// Check marks the items titled in titles as [availability.SourceGone].
 //
 // Parameters:
 //   - _: the context.
 //   - items: the items.
 //
 // Returns:
-//   - []Availability: one per item, or one fewer when short.
+//   - []availability.Availability: one per item, or one fewer when short.
 //   - error: g.err.
-func (g gone) Check(_ context.Context, items []playback.Item) ([]Availability, error) {
+func (g gone) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
 	if g.err != nil {
 		return nil, g.err
 	}
 
-	found := make([]Availability, 0, len(items))
+	found := make([]availability.Availability, 0, len(items))
 	for i := range items {
 		if g.titles[items[i].Title] {
-			found = append(found, SourceGone)
+			found = append(found, availability.SourceGone)
 		} else {
-			found = append(found, Available)
+			found = append(found, availability.Available)
 		}
 	}
 
@@ -145,8 +147,8 @@ func TestItemsSkipUnavailable(t *testing.T) {
 	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 3)
-	assert.Equal(t, []Availability{Available, SourceGone, Available},
-		[]Availability{page.Items[0].Availability, page.Items[1].Availability, page.Items[2].Availability})
+	assert.Equal(t, []availability.Availability{availability.Available, availability.SourceGone, availability.Available},
+		[]availability.Availability{page.Items[0].Availability, page.Items[1].Availability, page.Items[2].Availability})
 
 	items, skipped, err := lib.Items(ctx, playlist.ID)
 	require.NoError(t, err)
@@ -175,5 +177,5 @@ func TestEntriesCheckFails(t *testing.T) {
 
 	page, err := lib.Entries(ctx, playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
-	assert.Equal(t, SourceGone, page.Items[1].Availability)
+	assert.Equal(t, availability.SourceGone, page.Items[1].Availability)
 }

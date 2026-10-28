@@ -16,6 +16,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -100,7 +102,7 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, source.PodcastKey, page.Items[0].Item.Source)
 	assert.Equal(t, podcasts.Ref(episode.ID), page.Items[0].Item.Ref, "the entry keeps the episode's ID")
-	assert.Equal(t, playlists.Available, page.Items[0].Availability)
+	assert.Equal(t, availability.Available, page.Items[0].Availability)
 
 	require.NoError(t, db.Close())
 	assert.Empty(t, holding(t, dir, token), "no file of the database holds the token")
@@ -144,7 +146,7 @@ func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	page, err := lib.Entries(ctx, added.Playlist.ID, media.ListQuery{Offset: 0, Limit: 0})
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1, "the entry stays")
-	assert.Equal(t, playlists.Missing, page.Items[0].Availability)
+	assert.Equal(t, availability.Missing, page.Items[0].Availability)
 
 	items, skipped, err := lib.Items(ctx, added.Playlist.ID)
 	require.NoError(t, err)

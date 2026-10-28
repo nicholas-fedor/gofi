@@ -10,7 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
@@ -85,7 +86,7 @@ func FromItem(item *playback.Item, kind Kind) (Favorite, error) {
 	fav := Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
 		Artist: item.Artist, Album: item.Album, AlbumRef: item.AlbumRef, Year: item.Year, Duration: item.Duration,
-		Kind: kind, Availability: playlists.Available,
+		Kind: kind, Availability: availability.Available,
 	}
 
 	switch kind {
@@ -131,7 +132,7 @@ func FromAlbum(album *media.Album) Favorite {
 	return Favorite{
 		Added: time.Time{}, Source: album.Source, Ref: album.Ref, Title: album.Title,
 		Artist: album.Artist, Album: album.Title, AlbumRef: album.Ref, Year: album.Year, Duration: album.Duration,
-		Kind: KindAlbum, Availability: playlists.Available,
+		Kind: KindAlbum, Availability: availability.Available,
 	}
 }
 
@@ -146,7 +147,7 @@ func FromArtist(artist *media.Artist) Favorite {
 	return Favorite{
 		Added: time.Time{}, Source: artist.Source, Ref: artist.Ref, Title: artist.Name,
 		Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindArtist,
-		Availability: playlists.Available,
+		Availability: availability.Available,
 	}
 }
 
@@ -163,7 +164,7 @@ func FromStation(station *stations.Station) Favorite {
 		Added: time.Time{}, Source: source.RadioKey,
 		Ref:   strconv.FormatInt(station.ID, 10),
 		Title: station.Name, Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: KindStation,
-		Availability: playlists.Available,
+		Availability: availability.Available,
 	}
 }
 

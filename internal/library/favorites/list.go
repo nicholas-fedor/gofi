@@ -13,7 +13,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -230,7 +231,7 @@ func (l *Library) mark(ctx context.Context, found []Favorite) error {
 	}
 
 	for i := range found {
-		found[i].Availability = playlists.SourceGone
+		found[i].Availability = availability.SourceGone
 		if i < len(marks) {
 			found[i].Availability = marks[i]
 		}

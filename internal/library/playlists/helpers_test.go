@@ -6,10 +6,11 @@ package playlists
 import (
 	"context"
 	"database/sql"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 
 	"github.com/stretchr/testify/require"
 
@@ -31,10 +32,10 @@ var testNow = time.Date(2026, time.October, 13, 9, 30, 0, 0, time.UTC)
 //   - items: the items.
 //
 // Returns:
-//   - []Availability: [Available] for each.
+//   - []availability.Availability: [availability.Available] for each.
 //   - error: always nil.
-func (everything) Check(_ context.Context, items []playback.Item) ([]Availability, error) {
-	return make([]Availability, len(items)), nil
+func (everything) Check(_ context.Context, items []playback.Item) ([]availability.Availability, error) {
+	return make([]availability.Availability, len(items)), nil
 }
 
 // newStore opens a fresh database in a temporary directory, closed when the test ends.
@@ -158,22 +159,4 @@ func exec(t *testing.T, db *store.Store, query string) {
 
 		return err
 	}))
-}
-
-// writeFile creates a file with a little content in dir.
-//
-// Parameters:
-//   - t: the test.
-//   - dir: the directory.
-//   - name: the file's name.
-//
-// Returns:
-//   - string: the file's absolute path.
-func writeFile(t *testing.T, dir, name string) string {
-	t.Helper()
-
-	path := filepath.Join(dir, name)
-	require.NoError(t, os.WriteFile(path, []byte("fLaC"), 0o600))
-
-	return path
 }

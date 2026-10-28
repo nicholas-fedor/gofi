@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -101,7 +103,7 @@ func (l *Library) Items(ctx context.Context, id int64) ([]playback.Item, int, er
 	items := make([]playback.Item, 0, len(page.Items))
 
 	for i := range page.Items {
-		if page.Items[i].Availability == Available {
+		if page.Items[i].Availability == availability.Available {
 			items = append(items, page.Items[i].Item)
 		}
 	}
@@ -133,7 +135,7 @@ func (l *Library) mark(ctx context.Context, entries []Entry) error {
 	}
 
 	for i := range entries {
-		entries[i].Availability = SourceGone
+		entries[i].Availability = availability.SourceGone
 		if i < len(found) {
 			entries[i].Availability = found[i]
 		}

@@ -6,6 +6,8 @@ package playlists
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -59,17 +61,17 @@ func TestEntryOrigins(t *testing.T) {
 	t.Parallel()
 
 	// entry builds an entry of a source with an availability.
-	entry := func(key string, found playlists.Availability) playlists.Entry {
+	entry := func(key string, found availability.Availability) playlists.Entry {
 		return playlists.Entry{Item: playback.Item{Source: key}, Availability: found}
 	}
 
 	origins := entryOrigins([]playlists.Entry{
-		entry(source.LocalKey, playlists.Available), entry(designtest.GoneServerKey, playlists.SourceGone),
-		entry(source.LocalKey, playlists.Missing), entry(designtest.YouTubeKey, playlists.Available),
+		entry(source.LocalKey, availability.Available), entry(designtest.GoneServerKey, availability.SourceGone),
+		entry(source.LocalKey, availability.Missing), entry(designtest.YouTubeKey, availability.Available),
 	}, sourceName)
 
 	assert.Equal(t, []string{"Local", "source removed", "missing", "YouTube"}, origins)
-	assert.Empty(t, originName(playlists.Availability(9), source.LocalKey, nil))
+	assert.Empty(t, originName(availability.Availability(9), source.LocalKey, nil))
 }
 
 // TestOwnQueue covers the queue items of a gofi playlist's entries that can still play, from the

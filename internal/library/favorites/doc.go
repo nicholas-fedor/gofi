@@ -8,5 +8,5 @@
 // credential: a station is its ID in gofi's database, never its stream's address.
 //
 // A favorite stays when its source goes, such as a removed server, a moved file or a removed
-// station, and is listed with its [playlists.Availability].
+// station, and is listed with its [availability.Availability].
 package favorites

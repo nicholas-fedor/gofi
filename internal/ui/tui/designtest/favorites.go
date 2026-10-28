@@ -7,8 +7,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -52,7 +53,7 @@ func (Favorites) Current(_ context.Context, item *playback.Item, _ favorites.Kin
 	return favorites.Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
 		Artist: "", Album: "", AlbumRef: "", Year: 0, Duration: 0, Kind: favorites.KindTrack,
-		Availability: playlists.Available,
+		Availability: availability.Available,
 	}, nil
 }
 

@@ -17,6 +17,6 @@ type AvailabilityChecker interface {
 	//   - ref: the track's Ref.
 	//
 	// Returns:
-	//   - Availability: [Available] for a track the source plays, or one it has not listed.
+	//   - availability.Availability: [Available] for a track the source plays, or one it has not listed.
 	Availability(ref string) media.Availability
 }

@@ -7,13 +7,10 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
-	"strconv"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -28,19 +25,17 @@ type Checker interface {
 	//   - favs: the favorites.
 	//
 	// Returns:
-	//   - []playlists.Availability: one per favorite.
+	//   - []availability.Availability: one per favorite.
 	//   - error: the check failure.
-	Check(ctx context.Context, favs []Favorite) ([]playlists.Availability, error)
+	Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error)
 }
 
-// StoreChecker tells which favorites can still play from what a database records and the local
-// files: a track as a playlist entry can, an album or an artist while its source is there, and a
-// station while the station the user added is there, under its ID.
+// StoreChecker tells which favorites can still play, as an [availability.Checker] finds: a track
+// as a playlist entry can, an album or an artist while its source is there, and a station while
+// the station the user added is there, under its ID.
 type StoreChecker struct {
-	// db is the database.
-	db *store.Store
-	// tracks tells which tracks can still play.
-	tracks playlists.Checker
+	// found tells what can still play.
+	found *availability.Checker
 }
 
 var _ Checker = (*StoreChecker)(nil)
@@ -54,7 +49,7 @@ var _ Checker = (*StoreChecker)(nil)
 // Returns:
 //   - *StoreChecker: the check.
 func NewChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *StoreChecker {
-	return &StoreChecker{db: db, tracks: playlists.NewChecker(db, stat)}
+	return &StoreChecker{found: availability.New(db, stat)}
 }
 
 // Check returns whether each favorite can still play.
@@ -64,22 +59,22 @@ func NewChecker(db *store.Store, stat func(name string) (fs.FileInfo, error)) *S
 //   - favs: the favorites.
 //
 // Returns:
-//   - []playlists.Availability: one per favorite.
+//   - []availability.Availability: one per favorite.
 //   - error: the query failure.
-func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]playlists.Availability, error) {
-	keys, err := c.accountKeys(ctx)
+func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error) {
+	keys, err := c.found.Sources(ctx)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // The check says what it could not read.
 	}
 
-	stations, err := c.stations(ctx)
+	stations, err := c.found.Stations(ctx)
 	if err != nil {
-		return nil, err
+		return nil, err //nolint:wrapcheck // The check says what it could not read.
 	}
 
-	found := make([]playlists.Availability, 0, len(favs))
+	found := make([]availability.Availability, 0, len(favs))
 	for i := range favs {
-		found = append(found, availability(&favs[i], keys, stations))
+		found = append(found, availabilityOf(&favs[i], keys, stations))
 	}
 
 	err = c.checkTracks(ctx, favs, found)
@@ -88,29 +83,6 @@ func (c *StoreChecker) Check(ctx context.Context, favs []Favorite) ([]playlists.
 	}
 
 	return found, nil
-}
-
-// accountKeys returns the source keys of the accounts the database keeps, as [accounts.Account.Key] names
-// them in the registry.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//
-// Returns:
-//   - map[string]bool: the keys.
-//   - error: the query failure.
-func (c *StoreChecker) accountKeys(ctx context.Context) (map[string]bool, error) {
-	accts, err := accounts.List(ctx, c.db)
-	if err != nil {
-		return nil, fmt.Errorf("list sources: %w", err)
-	}
-
-	keys := make(map[string]bool, len(accts))
-	for i := range accts {
-		keys[accts[i].Key()] = true
-	}
-
-	return keys, nil
 }
 
 // checkTracks marks whether each track among favs can still play, as a playlist entry can.
@@ -122,7 +94,7 @@ func (c *StoreChecker) accountKeys(ctx context.Context) (map[string]bool, error)
 //
 // Returns:
 //   - error: the check failure.
-func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found []playlists.Availability) error {
+func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found []availability.Availability) error {
 	var (
 		items  []playback.Item
 		places []int
@@ -144,13 +116,13 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 		return nil
 	}
 
-	marks, err := c.tracks.Check(ctx, items)
+	marks, err := c.found.Check(ctx, items)
 	if err != nil {
 		return fmt.Errorf("check tracks: %w", err)
 	}
 
 	for j, i := range places {
-		found[i] = playlists.SourceGone
+		found[i] = availability.SourceGone
 		if j < len(marks) {
 			found[i] = marks[j]
 		}
@@ -159,71 +131,34 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 	return nil
 }
 
-// stations returns the IDs of the stations the user added.
-//
-// Parameters:
-//   - ctx: bounds the query.
-//
-// Returns:
-//   - map[string]bool: the IDs, in decimal.
-//   - error: the query failure.
-func (c *StoreChecker) stations(ctx context.Context) (map[string]bool, error) {
-	rows, err := c.db.Read().QueryContext(ctx, `SELECT id FROM radio_stations`)
-	if err != nil {
-		return nil, fmt.Errorf("list stations: %w", err)
-	}
-
-	defer rows.Close()
-
-	found := make(map[string]bool)
-
-	for rows.Next() {
-		var id int64
-
-		err = rows.Scan(&id)
-		if err != nil {
-			return nil, fmt.Errorf("list stations: %w", err)
-		}
-
-		found[strconv.FormatInt(id, 10)] = true
-	}
-
-	err = rows.Err()
-	if err != nil {
-		return nil, fmt.Errorf("list stations: %w", err)
-	}
-
-	return found, nil
-}
-
-// availability tells whether a favorite other than a track can still play: an album or an artist
+// availabilityOf tells whether a favorite other than a track can still play: an album or an artist
 // while its source is there, and a station while the station the user added is there, under its
-// ID. A track is marked [playlists.SourceGone] until [StoreChecker.checkTracks] marks it.
+// ID. A track is marked [availability.SourceGone] until [StoreChecker.checkTracks] marks it.
 //
 // Parameters:
 //   - fav: the favorite.
-//   - keys: the source keys of the accounts the database keeps.
+//   - keys: the keys of the sources gofi has, the local files among them.
 //   - stations: the IDs of the stations the user added, in decimal.
 //
 // Returns:
-//   - playlists.Availability: whether it can still play.
-func availability(fav *Favorite, keys, stations map[string]bool) playlists.Availability {
+//   - availability.Availability: whether it can still play.
+func availabilityOf(fav *Favorite, keys, stations map[string]bool) availability.Availability {
 	switch fav.Kind {
 	case KindStation:
 		if stations[fav.Ref] {
-			return playlists.Available
+			return availability.Available
 		}
 
-		return playlists.Missing
+		return availability.Missing
 	case KindAlbum, KindArtist:
-		if fav.Source == source.LocalKey || keys[fav.Source] {
-			return playlists.Available
+		if keys[fav.Source] {
+			return availability.Available
 		}
 
-		return playlists.SourceGone
+		return availability.SourceGone
 	case KindTrack, AnyKind:
-		return playlists.SourceGone
+		return availability.SourceGone
 	default:
-		return playlists.SourceGone
+		return availability.SourceGone
 	}
 }

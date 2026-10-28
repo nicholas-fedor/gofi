@@ -9,6 +9,8 @@ import (
 	"io"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/session"
@@ -44,7 +46,7 @@ func showPlaylist(ctx context.Context, out io.Writer, sess *session.Session, nam
 	unavailable := 0
 
 	for i := range page.Items {
-		if page.Items[i].Availability != playlists.Available {
+		if page.Items[i].Availability != availability.Available {
 			unavailable++
 		}
 	}
@@ -83,7 +85,7 @@ func writeEntries(out io.Writer, entries []playlists.Entry) error {
 		}
 
 		// An entry that plays ends at its length, so no line ends in spaces.
-		if entry.Availability != playlists.Available {
+		if entry.Availability != availability.Available {
 			cells = append(cells, entry.Availability.String())
 		}
 

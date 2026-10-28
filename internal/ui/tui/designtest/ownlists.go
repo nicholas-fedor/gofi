@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -118,9 +120,9 @@ func LateNightEntries() []playlists.Entry {
 			item.Ref = LikedTracks()[PlayingVideo].Ref
 		}
 
-		found := playlists.Available
+		found := availability.Available
 		if item.Source == GoneServerKey {
-			found = playlists.SourceGone
+			found = availability.SourceGone
 		}
 
 		entries = append(entries, playlists.Entry{Added: time.Time{}, Item: item, Position: i, Availability: found})

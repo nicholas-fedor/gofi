@@ -7,6 +7,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/library"
@@ -86,11 +88,11 @@ func entryOrigins(entries []playlists.Entry, name func(key string) string) []str
 //
 // Returns:
 //   - string: the name.
-func originName(found playlists.Availability, source string, name func(key string) string) string {
+func originName(found availability.Availability, source string, name func(key string) string) string {
 	switch found {
-	case playlists.Available:
+	case availability.Available:
 		return name(source)
-	case playlists.SourceGone, playlists.Missing:
+	case availability.SourceGone, availability.Missing:
 		return found.String()
 	default:
 		return ""
@@ -113,7 +115,7 @@ func ownQueue(entries []playlists.Entry, entry int) ([]playback.Item, int) {
 	start := -1
 
 	for i := range entries {
-		if entries[i].Availability != playlists.Available {
+		if entries[i].Availability != availability.Available {
 			continue
 		}
 

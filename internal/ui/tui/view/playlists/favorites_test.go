@@ -6,10 +6,11 @@ package playlists
 import (
 	"testing"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
+
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -62,10 +63,10 @@ func TestFavoriteOrigins(t *testing.T) {
 	t.Parallel()
 
 	favs := []favorites.Favorite{
-		{Source: source.LocalKey, Availability: playlists.Available},
-		{Source: source.RadioKey, Availability: playlists.Available},
-		{Source: designtest.GoneServerKey, Availability: playlists.SourceGone},
-		{Source: source.LocalKey, Availability: playlists.Missing},
+		{Source: source.LocalKey, Availability: availability.Available},
+		{Source: source.RadioKey, Availability: availability.Available},
+		{Source: designtest.GoneServerKey, Availability: availability.SourceGone},
+		{Source: source.LocalKey, Availability: availability.Missing},
 	}
 
 	assert.Equal(t, []string{"Local", "Internet radio", "source removed", "missing"}, favoriteOrigins(favs, sourceName))
