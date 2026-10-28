@@ -3,7 +3,7 @@
 
 package soundcloud
 
-import "github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
+import "github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 
 // addresses returns the addresses a source reaches: SoundCloud's own, or those of the server at
 // base with SoundCloud's paths, such as the end-to-end tests' fake.
@@ -12,12 +12,12 @@ import "github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
 //   - base: the server's base URL, or "" for SoundCloud.
 //
 // Returns:
-//   - oauth.Endpoints: the sign-in's addresses.
+//   - auth.Endpoints: the sign-in's addresses.
 //   - string: the address of the API.
-func addresses(base string) (oauth.Endpoints, string) {
+func addresses(base string) (auth.Endpoints, string) {
 	if base == "" {
-		return oauth.Endpoints{Authorize: authorizeURL, Token: tokenURL}, apiURL
+		return auth.Endpoints{Authorize: authorizeURL, Token: tokenURL}, apiURL
 	}
 
-	return oauth.Endpoints{Authorize: base + "/authorize", Token: base + "/oauth/token"}, base
+	return auth.Endpoints{Authorize: base + "/authorize", Token: base + "/oauth/token"}, base
 }

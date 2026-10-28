@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -178,8 +178,8 @@ func (d *Dialog) pasted(msg *pastedMsg) tea.Cmd {
 		return d.waitAndAdd()
 	case errors.Is(msg.err, context.Canceled):
 		return nil
-	case errors.Is(msg.err, oauth.ErrNotRedirect), errors.Is(msg.err, oauth.ErrState),
-		errors.Is(msg.err, oauth.ErrNoCode):
+	case errors.Is(msg.err, auth.ErrNotRedirect), errors.Is(msg.err, auth.ErrState),
+		errors.Is(msg.err, auth.ErrNoCode):
 		d.status = failure(msg.err)
 
 		return nil
@@ -334,15 +334,15 @@ func failure(err error) form.Status {
 	var text string
 
 	switch {
-	case errors.Is(err, oauth.ErrNotRedirect):
+	case errors.Is(err, auth.ErrNotRedirect):
 		text = notRedirectCopy
-	case errors.Is(err, oauth.ErrState), errors.Is(err, oauth.ErrNoCode):
+	case errors.Is(err, auth.ErrState), errors.Is(err, auth.ErrNoCode):
 		text = otherSignInCopy
-	case errors.Is(err, oauth.ErrDenied):
+	case errors.Is(err, auth.ErrDenied):
 		text = deniedCopy
-	case errors.Is(err, oauth.ErrInvalidClient):
+	case errors.Is(err, auth.ErrInvalidClient):
 		text = wrongAppCopy
-	case errors.Is(err, oauth.ErrCodeRefused):
+	case errors.Is(err, auth.ErrCodeRefused):
 		text = codeRefusedCopy
 	case errors.Is(err, soundcloud.ErrRateLimited):
 		text = limitedCopy

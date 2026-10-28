@@ -15,8 +15,8 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
 )
 
 // api reads SoundCloud's API as the signed-in account. The account's token goes to the API's

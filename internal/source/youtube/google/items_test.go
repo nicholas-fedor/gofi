@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
@@ -21,7 +22,7 @@ func TestItems(t *testing.T) {
 	t.Parallel()
 
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 1, Items: 60})
-	session := newTestClient(fake).Session(refreshOnly())
+	session := newTestClient(fake).Session(&oauth.MemoryKeeper{}, refreshOnly())
 	ctx := t.Context()
 
 	first, err := session.Items(ctx, googletest.PlaylistID(0), "")
@@ -45,7 +46,7 @@ func TestItems(t *testing.T) {
 
 	missing := googletest.New(t, &googletest.Options{Channel: "nick", Items: 5, Gone: []string{googletest.VideoID(0, 2)}})
 
-	gone, err := newTestClient(missing).Session(refreshOnly()).
+	gone, err := newTestClient(missing).Session(&oauth.MemoryKeeper{}, refreshOnly()).
 		Durations(ctx, []string{googletest.VideoID(0, 1), googletest.VideoID(0, 2)})
 	require.NoError(t, err)
 	assert.Equal(t, []string{googletest.VideoID(0, 1)}, slices.Collect(maps.Keys(gone)), "a video the API leaves out is absent")

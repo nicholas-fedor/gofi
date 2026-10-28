@@ -5,7 +5,6 @@ package oauth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -13,62 +12,39 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// Keeper keeps a session's refresh token in the secrets store.
-type Keeper interface {
-	// Stored returns the refresh token the store holds now.
-	//
-	// Parameters:
-	//   - ctx: bounds the read.
-	//
-	// Returns:
-	//   - secrets.Secret: the token.
-	//   - error: the read's failure.
-	Stored(ctx context.Context) (secrets.Secret, error)
-	// Keep stores the refresh token that replaced the one a renewal spent.
-	//
-	// Parameters:
-	//   - ctx: bounds the write.
-	//   - refresh: the new refresh token.
-	//
-	// Returns:
-	//   - error: the write's failure.
-	Keep(ctx context.Context, refresh secrets.Secret) error
-}
-
 // Session keeps an access token working for one signed-in account. [Session.Access] renews it a
-// minute before it expires, and once more when the API refuses it, and it is the one place the
-// account's refresh token is spent. One renewal runs at a time, so two calls never spend the same
-// token, and a call that waits for one uses the token it gave. It is safe for concurrent use.
+// minute before it expires, and once more when the service refuses it, and it is the one place
+// the account's refresh token is spent. One renewal runs at a time, so two calls never spend the
+// same token, and a call that waits for one uses the token it gave. It is safe for concurrent use.
 //
-// SoundCloud spends a refresh token the moment it answers a renewal, so a renewal is made to
-// survive what can go wrong after that answer:
+// A service that spends a refresh token the moment it answers a renewal, as SoundCloud does, has
+// the renewal made to survive what can go wrong after that answer:
 //   - The renewal and the write of the new refresh token run on a context the caller's
 //     cancellation does not reach, with a timeout of their own, so a skipped track or a search
-//     that timed out never drops a token SoundCloud already replaced.
-//   - The new refresh token replaces the spent one in memory first, and the [Keeper] stores it
-//     at once, before the new access token is handed out.
-//   - A store that does not take it, such as a locked keyring, leaves it in memory, where it
-//     keeps the session working. Every later call writes it again until the store takes it, and
+//     that timed out never drops a token the service already replaced.
+//   - The new refresh token replaces the spent one in memory first, and the [Keeper] keeps it at
+//     once, before the new access token is handed out.
+//   - A keeper that does not take it, such as a locked keyring, leaves it in memory, where it
+//     keeps the session working. Every later call writes it again until the keeper takes it, and
 //     [Session.Unsaved] says why it has not yet.
-//   - A renewal SoundCloud refuses reads the store once, and a token another session kept there,
-//     such as a sign-in again from the Sources view, replaces the one held and is tried.
+//   - A renewal that fails reads the keeper once, and a token another session kept there, such
+//     as a sign-in again from the Sources view, replaces the one held and is tried.
 //
-// What is left is a crash in the moment between SoundCloud's answer and the write. The store
-// then holds the spent token, the next renewal is refused with [ErrSignedOut], and signing in
-// again, with the client ID and secret the store still keeps, restores the account with its ID
-// and its songs in the queue.
+// What is left is a crash in the moment between the service's answer and the write. The store
+// then holds the spent token, the next renewal is refused, and signing in again restores the
+// account.
 type Session struct {
 	// expires is when access stops working.
 	expires time.Time
-	// client is the app.
-	client *Client
+	// refresher renews the tokens.
+	refresher Refresher
 	// keeper stores the refresh token.
 	keeper Keeper
 	// unsaved is why the refresh token held is not in the store yet, or nil.
 	unsaved error
 	// slot lets one renewal run at a time.
 	slot chan struct{}
-	// refresh is the refresh token SoundCloud accepts now.
+	// refresh is the refresh token the service accepts now.
 	refresh secrets.Secret
 	// access is the access token, or empty before the first renewal.
 	access secrets.Secret
@@ -85,18 +61,19 @@ const (
 	renewTimeout = time.Minute
 )
 
-// Session returns a session for an account signed in to the app.
+// NewSession returns a session for a signed-in account.
 //
 // Parameters:
-//   - keeper: stores the refresh tokens that renewals give.
+//   - refresher: renews the tokens, as the service's token endpoint does.
+//   - keeper: keeps the refresh tokens that renewals give.
 //   - token: the refresh token, and the access token when one is at hand, such as right after
 //     the sign-in.
 //
 // Returns:
 //   - *Session: the session.
-func (c *Client) Session(keeper Keeper, token Token) *Session {
+func NewSession(refresher Refresher, keeper Keeper, token *Token) *Session {
 	return &Session{
-		expires: token.Expires, client: c, keeper: keeper, unsaved: nil, slot: make(chan struct{}, 1),
+		expires: token.Expires, refresher: refresher, keeper: keeper, unsaved: nil, slot: make(chan struct{}, 1),
 		refresh: token.Refresh, access: token.Access, mu: sync.Mutex{},
 	}
 }
@@ -112,12 +89,12 @@ func (c *Client) Session(keeper Keeper, token Token) *Session {
 //
 // Returns:
 //   - secrets.Secret: the access token.
-//   - error: as [Client.Refresh] returns, or the cause of ctx when it ended while waiting.
+//   - error: as the refresher returns, or the cause of ctx when it ended while waiting.
 func (s *Session) Access(ctx context.Context, refused secrets.Secret) (secrets.Secret, error) {
 	select {
 	case s.slot <- struct{}{}:
 	case <-ctx.Done():
-		return secrets.Secret{}, fmt.Errorf("wait for the SoundCloud sign-in: %w", context.Cause(ctx))
+		return secrets.Secret{}, fmt.Errorf("wait for the sign-in: %w", context.Cause(ctx))
 	}
 
 	defer func() { <-s.slot }()
@@ -154,27 +131,27 @@ func (s *Session) Unsaved() error {
 }
 
 // renew spends the refresh token for a new access token, and keeps the refresh token that
-// replaces it. A refresh token SoundCloud refuses gives way to a different one the store holds,
+// replaces it. A renewal that fails gives way to a different refresh token the keeper holds,
 // which is tried once. The caller holds the slot.
 //
 // Parameters:
 //   - ctx: bounds the renewal and the write, beyond the caller's cancellation.
 //
 // Returns:
-//   - error: as [Client.Refresh] returns.
+//   - error: as the refresher returns.
 func (s *Session) renew(ctx context.Context) error {
-	token, err := s.client.Refresh(ctx, s.refresh)
-	if errors.Is(err, ErrSignedOut) {
+	token, err := s.refresher.Refresh(ctx, s.refresh)
+	if err != nil {
 		stored, readErr := s.keeper.Stored(ctx)
 		if readErr == nil && !stored.Empty() && stored.Reveal() != s.refresh.Reveal() {
 			s.set(func() { s.refresh, s.unsaved = stored, nil })
 
-			token, err = s.client.Refresh(ctx, stored)
+			token, err = s.refresher.Refresh(ctx, stored)
 		}
 	}
 
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // The refresher names the service and what failed.
 	}
 
 	spent := s.refresh
@@ -202,7 +179,7 @@ func (s *Session) renew(ctx context.Context) error {
 func (s *Session) save(ctx context.Context) {
 	err := s.keeper.Keep(ctx, s.refresh)
 	if err != nil {
-		err = fmt.Errorf("keep the renewed SoundCloud sign-in: %w", err)
+		err = fmt.Errorf("keep the renewed sign-in: %w", err)
 	}
 
 	s.set(func() { s.unsaved = err })

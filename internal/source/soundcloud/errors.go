@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
@@ -35,10 +35,10 @@ const messageLimit = 200
 var (
 	// ErrSignedOut is returned when SoundCloud no longer accepts the account's sign-in. It is
 	// wrapped with [source.ErrSignIn], since signing in again fixes it.
-	ErrSignedOut = oauth.ErrSignedOut
+	ErrSignedOut = auth.ErrSignedOut
 	// ErrRateLimited is returned for an answer of HTTP 429: the app has made too many requests
 	// for now, or played its 15,000 streams for the day.
-	ErrRateLimited = oauth.ErrRateLimited
+	ErrRateLimited = auth.ErrRateLimited
 	// ErrPreviewOnly is returned for a track SoundCloud serves to the account as a 30-second
 	// preview alone, which gofi does not play.
 	ErrPreviewOnly = errors.New("preview only: SoundCloud serves this account a 30-second preview of the track alone")
@@ -51,7 +51,7 @@ var (
 	// ErrNotFound is returned for a track or playlist SoundCloud does not have.
 	ErrNotFound = errors.New("not found on SoundCloud")
 	// ErrBadResponse is returned for an answer gofi cannot read.
-	ErrBadResponse = oauth.ErrBadResponse
+	ErrBadResponse = auth.ErrBadResponse
 	// ErrForeignLink is returned for a link SoundCloud's answer names off its API's host, which
 	// the account's token never goes to.
 	ErrForeignLink = errors.New("SoundCloud's answer links off its API")

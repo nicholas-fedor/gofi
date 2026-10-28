@@ -73,5 +73,5 @@ func (l *Link) credentials(ctx context.Context) (map[string]secrets.Secret, stri
 
 // forget drops the refresh token, which the secrets store keeps once a source keeps the sign-in.
 func (l *Link) forget() {
-	l.keeper.drop()
+	l.keeper.Drop()
 }

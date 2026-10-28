@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package oauth
+package auth
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -41,18 +42,6 @@ type Client struct {
 	redirect string
 }
 
-// Token is what SoundCloud gives for a sign-in or a renewal: the access token, which lives in
-// memory alone, and the refresh token, which replaces the one spent and which the secrets store
-// keeps.
-type Token struct {
-	// Expires is when the access token stops working.
-	Expires time.Time
-	// Access is the access token.
-	Access secrets.Secret
-	// Refresh is the refresh token, or empty when the answer gave none.
-	Refresh secrets.Secret
-}
-
 // tokenAnswer is the token endpoint's answer.
 //
 //nolint:tagliatelle // The fields match SoundCloud's token answer.
@@ -75,6 +64,9 @@ const (
 	// maxCode is the longest error code an error repeats.
 	maxCode = 64
 )
+
+// The app renews the tokens of its sessions.
+var _ oauth.Refresher = (*Client)(nil)
 
 // NewClient returns a client for the user's app.
 //
@@ -118,21 +110,21 @@ func (c *Client) AuthorizeURL(pkce PKCE) string {
 //   - verifier: the sign-in's code verifier.
 //
 // Returns:
-//   - Token: the access and refresh tokens.
+//   - oauth.Token: the access and refresh tokens.
 //   - error: [ErrCodeRefused], [ErrInvalidClient], [ErrRateLimited], [ErrBadResponse], or the
 //     call failure.
-func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (Token, error) {
+func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (oauth.Token, error) {
 	form := c.form("authorization_code")
 	form.Set("code", code.Reveal())
 	form.Set("code_verifier", verifier.Reveal())
 
 	token, err := c.post(ctx, form, ErrCodeRefused)
 	if err != nil {
-		return Token{}, fmt.Errorf("finish the SoundCloud sign-in: %w", err)
+		return oauth.Token{}, fmt.Errorf("finish the SoundCloud sign-in: %w", err)
 	}
 
 	if token.Refresh.Empty() {
-		return Token{}, fmt.Errorf("finish the SoundCloud sign-in: %w: no refresh token", ErrBadResponse)
+		return oauth.Token{}, fmt.Errorf("finish the SoundCloud sign-in: %w: no refresh token", ErrBadResponse)
 	}
 
 	return token, nil
@@ -146,17 +138,17 @@ func (c *Client) Exchange(ctx context.Context, code, verifier secrets.Secret) (T
 //   - refresh: the refresh token, which SoundCloud no longer accepts once it answers.
 //
 // Returns:
-//   - Token: the new tokens. Refresh is empty only when SoundCloud gave no new one, and the
+//   - oauth.Token: the new tokens. Refresh is empty only when SoundCloud gave no new one, and the
 //     token sent stays the one to keep then.
 //   - error: [ErrSignedOut] for a refresh token SoundCloud no longer accepts, [ErrInvalidClient],
 //     [ErrRateLimited], [ErrBadResponse], or the call failure.
-func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (Token, error) {
+func (c *Client) Refresh(ctx context.Context, refresh secrets.Secret) (oauth.Token, error) {
 	form := c.form("refresh_token")
 	form.Set("refresh_token", refresh.Reveal())
 
 	token, err := c.post(ctx, form, ErrSignedOut)
 	if err != nil {
-		return Token{}, fmt.Errorf("renew the SoundCloud sign-in: %w", err)
+		return oauth.Token{}, fmt.Errorf("renew the SoundCloud sign-in: %w", err)
 	}
 
 	return token, nil
@@ -185,15 +177,15 @@ func (c *Client) form(grant string) url.Values {
 //   - grant: the error invalid_grant becomes.
 //
 // Returns:
-//   - Token: the tokens.
+//   - oauth.Token: the tokens.
 //   - error: as tokenFailure returns, [ErrBadResponse], or the call failure with its URL redacted.
-func (c *Client) post(ctx context.Context, form url.Values, grant error) (Token, error) {
+func (c *Client) post(ctx context.Context, form url.Values, grant error) (oauth.Token, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoints.Token, strings.NewReader(form.Encode()))
 	if err != nil {
-		return Token{}, fmt.Errorf("ask SoundCloud: %w", httpx.Redact(err))
+		return oauth.Token{}, fmt.Errorf("ask SoundCloud: %w", httpx.Redact(err))
 	}
 
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -201,18 +193,18 @@ func (c *Client) post(ctx context.Context, form url.Values, grant error) (Token,
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return Token{}, fmt.Errorf("reach SoundCloud: %w", httpx.Redact(err))
+		return oauth.Token{}, fmt.Errorf("reach SoundCloud: %w", httpx.Redact(err))
 	}
 
 	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, bodyLimit))
 	if err != nil {
-		return Token{}, fmt.Errorf("read SoundCloud's answer: %w", httpx.Redact(err))
+		return oauth.Token{}, fmt.Errorf("read SoundCloud's answer: %w", httpx.Redact(err))
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return Token{}, tokenFailure(resp.StatusCode, body, grant)
+		return oauth.Token{}, tokenFailure(resp.StatusCode, body, grant)
 	}
 
 	var answer tokenAnswer
@@ -220,7 +212,7 @@ func (c *Client) post(ctx context.Context, form url.Values, grant error) (Token,
 	err = json.Unmarshal(body, &answer)
 	if err != nil || answer.AccessToken == "" {
 		// The answer may hold a token, so it is never quoted.
-		return Token{}, fmt.Errorf("%w: %d bytes without an access token", ErrBadResponse, len(body))
+		return oauth.Token{}, fmt.Errorf("%w: %d bytes without an access token", ErrBadResponse, len(body))
 	}
 
 	expiry := defaultExpiry
@@ -233,5 +225,5 @@ func (c *Client) post(ctx context.Context, form url.Values, grant error) (Token,
 		refresh = secrets.New(answer.RefreshToken)
 	}
 
-	return Token{Expires: time.Now().Add(expiry), Access: secrets.New(answer.AccessToken), Refresh: refresh}, nil
+	return oauth.Token{Expires: time.Now().Add(expiry), Access: secrets.New(answer.AccessToken), Refresh: refresh}, nil
 }

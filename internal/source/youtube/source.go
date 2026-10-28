@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
@@ -293,7 +294,8 @@ func (s *Source) locked() []string {
 //   - base: the base URL of a server with Google's paths, or "" for Google.
 //
 // Returns:
-//   - *google.Session: the session, which renews its access token on its first call.
+//   - *google.Session: the session, which renews its access token on its first call and keeps a
+//     refresh token Google replaces in the store.
 //   - error: the read's failure, matching [source.ErrSignIn], or [secrets.ErrUnavailable] for a
 //     nil store.
 func googleSession(
@@ -314,9 +316,10 @@ func googleSession(
 		values[field] = value
 	}
 
-	token := google.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
+	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
+	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, FieldRefreshToken)}
 
-	return google.NewClient(client, base, values[FieldClientID], values[FieldClientSecret]).Session(&token), nil
+	return google.NewClient(client, base, values[FieldClientID], values[FieldClientSecret]).Session(keeper, &token), nil
 }
 
 // signedOut marks a failure that signing in again fixes with [source.ErrSignIn], so the Sources

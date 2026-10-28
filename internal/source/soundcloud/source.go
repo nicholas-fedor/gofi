@@ -12,9 +12,9 @@ import (
 	"sync"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/search"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
 )
 
 // Source plays, searches and lists one SoundCloud account. Every item it lists carries its key,
@@ -151,7 +151,7 @@ func (s *Source) Summary(ctx context.Context) (Summary, error) {
 
 	err = s.api.session.Unsaved()
 	if err != nil {
-		return Summary{}, err //nolint:wrapcheck // The session says what failed.
+		return Summary{}, fmt.Errorf("SoundCloud: %w", err)
 	}
 
 	return Summary{User: me.Username, Playlists: len(all)}, nil

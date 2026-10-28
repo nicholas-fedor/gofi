@@ -36,7 +36,7 @@ func TestSummary(t *testing.T) {
 
 	_, err = src.Summary(t.Context())
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "keep the renewed SoundCloud sign-in")
+	assert.Contains(t, err.Error(), "SoundCloud: keep the renewed sign-in")
 
 	_, err = src.Describe(t.Context())
 	require.Error(t, err)

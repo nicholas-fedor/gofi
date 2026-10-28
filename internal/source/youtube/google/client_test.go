@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
@@ -46,7 +47,7 @@ func TestRequestFailuresRedacted(t *testing.T) {
 	require.ErrorIs(t, err, errUnreachable)
 	assertClean(t, err)
 
-	session := client.Session(&Token{
+	session := client.Session(&oauth.MemoryKeeper{}, &oauth.Token{
 		Expires: timeFar(), Access: secrets.New(googletest.AccessPrefix + "9"), Refresh: secrets.New(googletest.RefreshToken),
 	})
 
@@ -87,7 +88,7 @@ func TestBadAnswers(t *testing.T) {
 	_, err = client.StartDevice(t.Context())
 	require.ErrorIs(t, err, ErrBadResponse)
 
-	_, err = client.Session(refreshOnly()).Channel(t.Context())
+	_, err = client.Session(&oauth.MemoryKeeper{}, refreshOnly()).Channel(t.Context())
 	require.ErrorIs(t, err, ErrSignedOut)
 
 	device := &Device{

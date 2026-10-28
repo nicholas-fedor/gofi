@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -21,7 +21,7 @@ type soundCloudLogin struct {
 	// Listen is the loopback address the sign-in listens on, or "" for
 	// [soundcloud.ListenAddress].
 	Listen string
-	// Wait is how long the sign-in waits for the browser, or 0 for [oauth.WaitTimeout].
+	// Wait is how long the sign-in waits for the browser, or 0 for [auth.WaitTimeout].
 	Wait time.Duration
 }
 
@@ -110,7 +110,7 @@ func approveSoundCloud(
 
 	wait := login.Wait
 	if wait <= 0 {
-		wait = oauth.WaitTimeout
+		wait = auth.WaitTimeout
 	}
 
 	waitCtx, cancel := context.WithTimeout(ctx, wait)

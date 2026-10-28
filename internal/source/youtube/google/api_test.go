@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 )
 
@@ -19,14 +20,14 @@ func TestChannel(t *testing.T) {
 
 	fake := googletest.New(t, &googletest.Options{Channel: "nick"})
 
-	channel, err := newTestClient(fake).Session(refreshOnly()).Channel(t.Context())
+	channel, err := newTestClient(fake).Session(&oauth.MemoryKeeper{}, refreshOnly()).Channel(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, Channel{Title: "nick", Likes: googletest.LikedVideos}, channel)
 	assert.Contains(t, fake.Hosts(), "www.googleapis.com")
 
 	empty := googletest.New(t, &googletest.Options{})
 
-	channel, err = newTestClient(empty).Session(refreshOnly()).Channel(t.Context())
+	channel, err = newTestClient(empty).Session(&oauth.MemoryKeeper{}, refreshOnly()).Channel(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, Channel{Title: "", Likes: ""}, channel)
 }
@@ -37,7 +38,7 @@ func TestPlaylistsPaging(t *testing.T) {
 	t.Parallel()
 
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Playlists: 120, Items: 7})
-	session := newTestClient(fake).Session(refreshOnly())
+	session := newTestClient(fake).Session(&oauth.MemoryKeeper{}, refreshOnly())
 	ctx := t.Context()
 
 	var (
@@ -105,7 +106,7 @@ func TestAPIFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			session := newTestClient(googletest.New(t, &tc.opts)).Session(refreshOnly())
+			session := newTestClient(googletest.New(t, &tc.opts)).Session(&oauth.MemoryKeeper{}, refreshOnly())
 
 			_, err := session.Playlists(t.Context(), "")
 			require.ErrorIs(t, err, tc.want)

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -228,12 +228,12 @@ func TestSoundCloudFailure(t *testing.T) {
 		err  error
 		want string
 	}{
-		{err: oauth.ErrNotRedirect, want: notRedirectCopy},
-		{err: oauth.ErrState, want: otherSignInCopy},
-		{err: oauth.ErrNoCode, want: otherSignInCopy},
-		{err: oauth.ErrDenied, want: deniedCopy},
-		{err: fmt.Errorf("trade: %w", oauth.ErrInvalidClient), want: wrongAppCopy},
-		{err: oauth.ErrCodeRefused, want: codeRefusedCopy},
+		{err: auth.ErrNotRedirect, want: notRedirectCopy},
+		{err: auth.ErrState, want: otherSignInCopy},
+		{err: auth.ErrNoCode, want: otherSignInCopy},
+		{err: auth.ErrDenied, want: deniedCopy},
+		{err: fmt.Errorf("trade: %w", auth.ErrInvalidClient), want: wrongAppCopy},
+		{err: auth.ErrCodeRefused, want: codeRefusedCopy},
 		{err: soundcloud.ErrRateLimited, want: limitedCopy},
 		{err: errors.New("network down"), want: "Network down"},
 	}

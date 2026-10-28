@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
@@ -110,10 +111,10 @@ func (c *Client) StartDevice(ctx context.Context) (*Device, error) {
 //   - poll: how long to wait between checks, or 0 for as long as Google asks.
 //
 // Returns:
-//   - Token: the tokens, with the refresh token to keep.
+//   - oauth.Token: the tokens, with the refresh token to keep.
 //   - error: [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], the cause of ctx, or the call
 //     failure.
-func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (Token, error) {
+func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (oauth.Token, error) {
 	interval := device.interval
 	if poll > 0 {
 		interval = poll
@@ -125,12 +126,12 @@ func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (
 	for {
 		select {
 		case <-ctx.Done():
-			return Token{}, fmt.Errorf("wait for the Google sign-in: %w", context.Cause(ctx))
+			return oauth.Token{}, fmt.Errorf("wait for the Google sign-in: %w", context.Cause(ctx))
 		case <-timer.C:
 		}
 
 		if !time.Now().Before(device.Expires) {
-			return Token{}, ErrCodeExpired
+			return oauth.Token{}, ErrCodeExpired
 		}
 
 		token, err := c.claim(ctx, device)
@@ -143,7 +144,7 @@ func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (
 		case errors.Is(err, errSlowDown):
 			interval += device.step
 		default:
-			return Token{}, fmt.Errorf("finish the Google sign-in: %w", err)
+			return oauth.Token{}, fmt.Errorf("finish the Google sign-in: %w", err)
 		}
 
 		timer.Reset(interval)
@@ -157,10 +158,10 @@ func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (
 //   - device: the sign-in.
 //
 // Returns:
-//   - Token: the tokens.
+//   - oauth.Token: the tokens.
 //   - error: errPending, errSlowDown, [ErrDenied], [ErrCodeExpired], [ErrInvalidClient], or
 //     the call failure.
-func (c *Client) claim(ctx context.Context, device *Device) (Token, error) {
+func (c *Client) claim(ctx context.Context, device *Device) (oauth.Token, error) {
 	form := url.Values{
 		"client_id": {c.id.Reveal()}, "client_secret": {c.secret.Reveal()}, "device_code": {device.code.Reveal()},
 		"grant_type": {grantDevice},
@@ -168,11 +169,11 @@ func (c *Client) claim(ctx context.Context, device *Device) (Token, error) {
 
 	token, err := c.exchange(ctx, form, ErrCodeExpired)
 	if err != nil {
-		return Token{}, err
+		return oauth.Token{}, err
 	}
 
 	if token.Refresh.Empty() {
-		return Token{}, fmt.Errorf("finish the Google sign-in: %w: no refresh token", ErrBadResponse)
+		return oauth.Token{}, fmt.Errorf("finish the Google sign-in: %w: no refresh token", ErrBadResponse)
 	}
 
 	return token, nil

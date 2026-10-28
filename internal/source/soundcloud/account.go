@@ -9,18 +9,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/oauth"
+	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 )
-
-// storeKeeper keeps an account's refresh token in the secrets store, in its one item.
-type storeKeeper struct {
-	// creds is the secrets store.
-	creds secrets.Store
-	// item is the refresh token's item.
-	item string
-}
 
 // The account's credential fields, which the secrets store keeps, one item each, and its details.
 const (
@@ -41,9 +34,6 @@ const (
 
 // fields are the account's credential fields.
 var fields = []string{FieldClientID, FieldClientSecret, FieldRefreshToken}
-
-// The keeper stores the session's refresh tokens.
-var _ oauth.Keeper = storeKeeper{creds: nil, item: ""}
 
 // Connect returns the source of a SoundCloud account, keyed by its [accounts.Account.Key], from its
 // stored credentials. It sends no request: the first call renews the access token.
@@ -79,35 +69,11 @@ func Connect(
 	}
 
 	endpoints, api := addresses(base)
-	app := oauth.NewClient(client, endpoints, values[FieldClientID], values[FieldClientSecret], redirectOf(acct))
-	keeper := storeKeeper{creds: creds, item: secrets.Item(acct.ID, FieldRefreshToken)}
+	app := auth.NewClient(client, endpoints, values[FieldClientID], values[FieldClientSecret], redirectOf(acct))
+	keeper := oauth.StoreKeeper{Creds: creds, Item: secrets.Item(acct.ID, FieldRefreshToken)}
 	token := oauth.Token{Expires: time.Time{}, Access: secrets.Secret{}, Refresh: values[FieldRefreshToken]}
 
-	return newSource(client, app.Session(keeper, token), api, acct.Key())
-}
-
-// Keep stores the refresh token that replaced the one a renewal spent.
-//
-// Parameters:
-//   - ctx: bounds the write.
-//   - refresh: the new refresh token.
-//
-// Returns:
-//   - error: the store's failure.
-func (k storeKeeper) Keep(ctx context.Context, refresh secrets.Secret) error {
-	return k.creds.Set(ctx, k.item, refresh) //nolint:wrapcheck // The session says what failed.
-}
-
-// Stored returns the refresh token the store holds now.
-//
-// Parameters:
-//   - ctx: bounds the read.
-//
-// Returns:
-//   - secrets.Secret: the token.
-//   - error: the store's failure.
-func (k storeKeeper) Stored(ctx context.Context) (secrets.Secret, error) {
-	return k.creds.Get(ctx, k.item) //nolint:wrapcheck // The session says what failed.
+	return newSource(client, oauth.NewSession(app, keeper, &token), api, acct.Key())
 }
 
 // redirectOf returns the redirect address an account signed in with.

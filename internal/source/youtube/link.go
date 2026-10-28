@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/oauth"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -90,15 +91,15 @@ func startGoogle(
 
 	id, secret = secrets.New(strings.TrimSpace(id.Reveal())), secrets.New(strings.TrimSpace(secret.Reveal()))
 
-	oauth := google.NewClient(client, base, id, secret)
+	app := google.NewClient(client, base, id, secret)
 
-	device, err := oauth.StartDevice(ctx)
+	device, err := app.StartDevice(ctx)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The google package says what failed.
 	}
 
 	return &googleLink{
-		client: oauth, device: device, refresh: secrets.Secret{}, id: id, secret: secret, channel: "",
+		client: app, device: device, refresh: secrets.Secret{}, id: id, secret: secret, channel: "",
 		mu: sync.Mutex{},
 	}, nil
 }
@@ -174,7 +175,8 @@ func (l *googleLink) Wait(ctx context.Context, poll time.Duration) error {
 		return err //nolint:wrapcheck // The google package says what failed.
 	}
 
-	channel, err := l.client.Session(&token).Channel(ctx)
+	// The access token the approval gave is fresh, so the lookup renews nothing to keep.
+	channel, err := l.client.Session(&oauth.MemoryKeeper{}, &token).Channel(ctx)
 	if err != nil {
 		return err //nolint:wrapcheck // The google package says what failed.
 	}
