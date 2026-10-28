@@ -116,8 +116,8 @@ func startInstance(t *testing.T, data string) func() {
 		Links: remotemocks.NewMockLinkResolver(t),
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Ctrl: ctrl, Player: playing, Settings: ipcmocks.NewMockConfigurer(t), Keeper: ipcmocks.NewMockKeeper(t),
-		Podcasts: nil, Favorites: nil, History: nil, Log: &log,
+		Player: playing, Settings: ipcmocks.NewMockConfigurer(t), Keeper: ipcmocks.NewMockKeeper(t),
+		Podcasts: nil, Log: &log,
 	})
 	remote.Serve(srv, playing)
 

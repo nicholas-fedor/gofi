@@ -87,6 +87,7 @@ func newKeepers(
 	keep.playlists.OnChange(events.PlaylistsChanged)
 	keep.playlists.UseQueue(ctrl.Saved)
 	keep.favorites.OnChange(events.FavoritesChanged)
+	keep.favorites.UseQueue(ctrl.Saved)
 	keep.history.OnChange(events.HistoryChanged)
 
 	return keep

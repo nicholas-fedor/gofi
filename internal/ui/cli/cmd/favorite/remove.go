@@ -22,8 +22,8 @@ import (
 // Returns:
 //   - error: a favorites error, or the connect, read or write failure.
 func removeFavorite(ctx context.Context, out io.Writer, dataDir string, target favorites.Target) error {
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper favoriteKeeper) error {
-		fav, removed, err := keeper.RemoveFavorite(ctx, target)
+	return withFavorites(ctx, dataDir, func(ctx context.Context, svc favorites.Service) error {
+		fav, removed, err := svc.Unmark(ctx, target)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the favorites errors say what failed.
 		}

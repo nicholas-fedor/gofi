@@ -54,8 +54,8 @@ func TestLongRuntimeDir(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	log := zerolog.Nop()
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
-		Podcasts: nil, Favorites: nil, History: nil, Log: &log,
+		Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Log: &log,
 	})
 
 	var wg sync.WaitGroup

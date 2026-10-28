@@ -20,20 +20,100 @@ type Target struct {
 	Kind Kind
 }
 
-// Resolve returns the favorite a target names, of the current item of a queue or of a station.
+// Service marks and unmarks what the favorite commands name: the local [Library] of a command
+// that runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of
+// it would import this package back, and the tests use the library itself.
+//
+//mockery:generate: false
+type Service interface {
+	// Mark marks what a target names as a favorite, and reports whether it was not one before.
+	Mark(ctx context.Context, target Target) (Favorite, bool, error)
+	// Unmark unmarks what a target names, and reports whether it was a favorite.
+	Unmark(ctx context.Context, target Target) (Favorite, bool, error)
+}
+
+// The library marks the favorites of its own database.
+var _ Service = (*Library)(nil)
+
+// Mark marks what a target names as a favorite: a station by its name, or the current item of
+// the queue the library reads, as a track, or its album or artist.
 //
 // Parameters:
-//   - ctx: bounds the station's lookup.
-//   - queue: the queue, as the running gofi's state or the saved queue gives it.
+//   - ctx: bounds the reads and the write.
 //   - target: what to mark.
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [playback.ErrNothingPlaying] with no current item, or the errors [Library.Current]
-//     and [Library.Station] return.
-func (l *Library) Resolve(ctx context.Context, queue *playback.Saved, target Target) (Favorite, error) {
+//   - bool: whether it was not a favorite before.
+//   - error: [playback.ErrNothingPlaying] with no current item, the errors [Library.Current],
+//     [Library.Station] and [Library.Add] return, or the failure to read the queue.
+func (l *Library) Mark(ctx context.Context, target Target) (Favorite, bool, error) {
+	fav, err := l.resolve(ctx, target)
+	if err != nil {
+		return Favorite{}, false, err
+	}
+
+	added, err := l.Add(ctx, &fav)
+	if err != nil {
+		return Favorite{}, false, err
+	}
+
+	return fav, added, nil
+}
+
+// Unmark unmarks what a target names, as [Library.Mark] finds it.
+//
+// Parameters:
+//   - ctx: bounds the reads and the write.
+//   - target: what to unmark.
+//
+// Returns:
+//   - Favorite: the favorite.
+//   - bool: whether it was a favorite.
+//   - error: the errors [Library.Mark] returns finding it, or the write failure.
+func (l *Library) Unmark(ctx context.Context, target Target) (Favorite, bool, error) {
+	fav, err := l.resolve(ctx, target)
+	if err != nil {
+		return Favorite{}, false, err
+	}
+
+	removed, err := l.Remove(ctx, fav.Key())
+	if err != nil {
+		return Favorite{}, false, err
+	}
+
+	return fav, removed, nil
+}
+
+// UseQueue names the queue whose current item a target names: the running gofi's, or the saved
+// queue a command reads without it. It is set before the library is used, and a library given
+// none reads an empty queue, so only a station can be marked through it.
+//
+// Parameters:
+//   - saved: reads the queue.
+func (l *Library) UseQueue(saved func(ctx context.Context) (playback.Saved, error)) {
+	l.saved = saved
+}
+
+// resolve returns the favorite a target names: a station by its name, or the current item of
+// the queue the library reads, which it reads only for a target that names no station.
+//
+// Parameters:
+//   - ctx: bounds the reads.
+//   - target: what to find.
+//
+// Returns:
+//   - Favorite: the favorite.
+//   - error: [playback.ErrNothingPlaying] with no current item, the errors [Library.Current] and
+//     [Library.Station] return, or the failure to read the queue.
+func (l *Library) resolve(ctx context.Context, target Target) (Favorite, error) {
 	if target.Station != "" {
 		return l.Station(ctx, target.Station)
+	}
+
+	queue, err := l.saved(ctx)
+	if err != nil {
+		return Favorite{}, err
 	}
 
 	items, err := queue.Take(playback.PickCurrent)
@@ -42,4 +122,18 @@ func (l *Library) Resolve(ctx context.Context, queue *playback.Saved, target Tar
 	}
 
 	return l.Current(ctx, &items[0], target.Kind)
+}
+
+// noQueue reads an empty queue, for a library that was given none.
+//
+// Parameters:
+//   - _: unused.
+//
+// Returns:
+//   - playback.Saved: a queue with no items and no current entry.
+//   - error: always nil.
+func noQueue(context.Context) (playback.Saved, error) {
+	return playback.Saved{
+		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 0, Repeat: playback.RepeatOff, Shuffle: false,
+	}, nil
 }

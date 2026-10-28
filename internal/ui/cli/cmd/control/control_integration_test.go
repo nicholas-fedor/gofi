@@ -92,8 +92,8 @@ func serve(t *testing.T, data string) (*remotemocks.MockController, *resolvers) 
 		Ctrl: ctrl, Paths: items.paths, Stations: remotemocks.NewMockStationResolver(t), Links: items.links,
 	}
 	srv := ipc.NewServer(&ipc.ServerOptions{
-		Ctrl: ctrl, Player: playing, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
-		Podcasts: nil, Favorites: nil, History: nil, Log: &log,
+		Player: playing, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Log: &log,
 	})
 	remote.Serve(srv, playing)
 

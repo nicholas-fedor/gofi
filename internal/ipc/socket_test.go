@@ -54,8 +54,8 @@ func TestSocketServe(t *testing.T) {
 
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
-		Podcasts: nil, Favorites: nil, History: nil, Log: &log,
+		Player: nil, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: nil, Log: &log,
 	})
 
 	path := filepath.Join(t.TempDir(), "gofi.sock")

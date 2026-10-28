@@ -21,8 +21,6 @@ import (
 
 // Server answers clients on a listener.
 type Server struct {
-	// ctrl reads the queue for the favorite methods.
-	ctrl Controller
 	// player plays items and waits until the entry opens, for the podcast methods.
 	player Player
 	// cfg holds the settings the config methods read and change.
@@ -81,18 +79,19 @@ const (
 // errHangup is returned by readLine when the client closed the connection.
 var errHangup = errors.New("client hung up")
 
-// NewServer returns a server that drives the controller, changes the settings, changes the
-// sources in search, the stations and the index through the keeper, and offers the methods of
-// the podcasts, the favorites and the history the options hold.
+// NewServer returns a server that changes the settings, changes the sources in search, the
+// stations and the index through the keeper, and offers the methods of the podcasts the options
+// hold, playing their episodes through the player. The domains register the rest of the methods
+// on it.
 //
 // Parameters:
-//   - opts: the controller, the resolvers, the settings, the keepers and the logger.
+//   - opts: the player, the settings, the keepers and the logger.
 //
 // Returns:
 //   - *Server: the server, not yet serving.
 func NewServer(opts *ServerOptions) *Server {
 	srv := &Server{
-		ctrl: opts.Ctrl, player: opts.Player, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
+		player: opts.Player, cfg: opts.Settings, keeper: opts.Keeper, log: opts.Log, methods: nil,
 		attacher: opts.Attacher, quit: opts.Quit, streams: nil, feeds: map[string]subscription{},
 	}
 
@@ -101,14 +100,6 @@ func NewServer(opts *ServerOptions) *Server {
 
 	if opts.Podcasts != nil {
 		maps.Copy(srv.methods, srv.podcastHandlers(opts.Podcasts))
-	}
-
-	if opts.Favorites != nil {
-		maps.Copy(srv.methods, srv.favoriteHandlers(opts.Favorites))
-	}
-
-	if opts.History != nil {
-		maps.Copy(srv.methods, historyHandlers(opts.History))
 	}
 
 	return srv

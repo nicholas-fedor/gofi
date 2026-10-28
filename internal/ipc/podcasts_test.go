@@ -38,8 +38,8 @@ func servePodcastsOnPipe(t *testing.T) (net.Conn, *mocks.MockPlayer, *mocks.Mock
 	player, keeper := mocks.NewMockPlayer(t), mocks.NewMockPodcastKeeper(t)
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Player: player, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
-		Podcasts: keeper, Favorites: nil, History: nil, Log: &log,
+		Player: player, Settings: mocks.NewMockConfigurer(t), Keeper: mocks.NewMockKeeper(t),
+		Podcasts: keeper, Log: &log,
 	})
 
 	ctx, cancel := context.WithCancel(t.Context())

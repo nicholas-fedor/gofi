@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -89,7 +90,7 @@ var (
 	// in use.
 	ErrExists = errors.New("a station with that name already exists")
 	// ErrNoStation is returned for a name no station has.
-	ErrNoStation = errors.New("no station with that name")
+	ErrNoStation = refusal.New("no station with that name")
 	// ErrBadName is returned for an empty or overlong name, or one that holds control
 	// characters, which would reach a terminal or a desktop as they are.
 	ErrBadName = errors.New("station names must be 1 to 100 characters, without control characters")

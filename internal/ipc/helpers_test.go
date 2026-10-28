@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // Test doubles of the protocol.
@@ -58,8 +57,8 @@ func serveKeeperOnPipe(t *testing.T, cfg Configurer, keeper Keeper) net.Conn {
 	server, client := net.Pipe()
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Player: nil, Settings: cfg, Keeper: keeper,
-		Podcasts: nil, Favorites: nil, History: nil, Log: &log,
+		Player: nil, Settings: cfg, Keeper: keeper,
+		Podcasts: nil, Log: &log,
 	})
 
 	var wg sync.WaitGroup
@@ -178,29 +177,4 @@ func greetOnly(conn net.Conn, replies ...string) {
 	for _, reply := range replies {
 		_, _ = conn.Write([]byte(reply + "\n"))
 	}
-}
-
-// queued returns a state whose queue holds the songs titled by names, in play order, with the
-// one at current playing.
-//
-// Parameters:
-//   - current: the index of the current entry, or -1 for none.
-//   - names: the titles.
-//
-// Returns:
-//   - playback.State: the state.
-func queued(current int, names ...string) playback.State {
-	st := playback.State{Status: playback.StatusPlaying}
-
-	for i, name := range names {
-		st.Queue = append(st.Queue, playback.Entry{
-			Item: playback.Item{Source: "subsonic:3", Ref: "tr-" + name, Title: name}, ID: uint64(10 - i),
-		})
-	}
-
-	if current >= 0 {
-		st.Current = st.Queue[current].ID
-	}
-
-	return st
 }

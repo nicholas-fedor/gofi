@@ -8,13 +8,14 @@ import (
 	"errors"
 	"strconv"
 
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
 var (
 	// ErrNotAdded is returned for a stream URL no station the user added has, such as a station
 	// played from Browse. It never names the URL, which may carry a credential.
-	ErrNotAdded = errors.New("that stream is not one of your stations")
+	ErrNotAdded = refusal.New("that stream is not one of your stations")
 	// ErrGone is returned for an ID no station the user keeps has, such as one a play or a
 	// favorite names after the station was removed.
 	ErrGone = errors.New("the station is gone")

@@ -12,110 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/store"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
 
-// favoriteKeeper changes the favorites: the running gofi, or the database of a session the
-// command holds.
-type favoriteKeeper interface {
-	// AddFavorite marks what a target names, and reports whether it was not a favorite before.
-	AddFavorite(ctx context.Context, target favorites.Target) (favorites.Favorite, bool, error)
-	// RemoveFavorite unmarks what a target names, and reports whether it was a favorite.
-	RemoveFavorite(ctx context.Context, target favorites.Target) (favorites.Favorite, bool, error)
-}
-
-// sessionFavorites keeps the favorites of a session, without a running gofi.
-type sessionFavorites struct {
-	// lib keeps the session's favorites.
-	lib *favorites.Library
-	// db is the session's database, whose saved queue holds the current item.
-	db *store.Store
-}
-
-var (
-	// The running gofi keeps the favorites.
-	_ favoriteKeeper = (*ipc.Client)(nil)
-	// A session keeps the favorites.
-	_ favoriteKeeper = sessionFavorites{lib: nil, db: nil}
-)
-
-// AddFavorite marks what a target names in the session, of the saved queue's current item.
-//
-// Parameters:
-//   - ctx: bounds the reads and the write.
-//   - target: what to mark.
-//
-// Returns:
-//   - favorites.Favorite: the favorite.
-//   - bool: whether it was not a favorite before.
-//   - error: a favorites error, or the read or write failure.
-func (s sessionFavorites) AddFavorite(ctx context.Context, target favorites.Target) (favorites.Favorite, bool, error) {
-	fav, err := s.resolve(ctx, target)
-	if err != nil {
-		return favorites.Favorite{}, false, err
-	}
-
-	added, err := s.lib.Add(ctx, &fav)
-	if err != nil {
-		return favorites.Favorite{}, false, err //nolint:wrapcheck // favorites errors already say what failed.
-	}
-
-	return fav, added, nil
-}
-
-// RemoveFavorite unmarks what a target names in the session, of the saved queue's current item.
-//
-// Parameters:
-//   - ctx: bounds the reads and the write.
-//   - target: what to unmark.
-//
-// Returns:
-//   - favorites.Favorite: the favorite.
-//   - bool: whether it was a favorite.
-//   - error: a favorites error, or the read or write failure.
-func (s sessionFavorites) RemoveFavorite(
-	ctx context.Context, target favorites.Target,
-) (favorites.Favorite, bool, error) {
-	fav, err := s.resolve(ctx, target)
-	if err != nil {
-		return favorites.Favorite{}, false, err
-	}
-
-	removed, err := s.lib.Remove(ctx, fav.Key())
-	if err != nil {
-		return favorites.Favorite{}, false, err //nolint:wrapcheck // favorites errors already say what failed.
-	}
-
-	return fav, removed, nil
-}
-
-// resolve returns the favorite a target names, of the saved queue's current item or a station.
-//
-// Parameters:
-//   - ctx: bounds the reads.
-//   - target: what to find.
-//
-// Returns:
-//   - favorites.Favorite: the favorite.
-//   - error: a favorites error, or the read failure.
-func (s sessionFavorites) resolve(ctx context.Context, target favorites.Target) (favorites.Favorite, error) {
-	var queue playback.Saved
-
-	if target.Station == "" {
-		saved, err := resume.Load(ctx, s.db)
-		if err != nil {
-			return favorites.Favorite{}, fmt.Errorf("read the saved queue: %w", err)
-		}
-
-		queue = saved
-	}
-
-	return s.lib.Resolve(ctx, &queue, target) //nolint:wrapcheck // favorites errors already say what failed.
-}
-
-// withKeeper runs fn with the favorites of a data directory: the running gofi's while one runs,
-// or a session's of the command's own otherwise.
+// withFavorites runs fn with the favorites of a data directory: the running gofi's while one
+// runs, or a session's of the command's own otherwise, whose current item is the saved queue's.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.
@@ -125,11 +26,23 @@ func (s sessionFavorites) resolve(ctx context.Context, target favorites.Target) 
 // Returns:
 //   - error: the failures of fn and of closing what it ran with, joined, or the connect or open
 //     failure.
-func withKeeper(ctx context.Context, dataDir string, fn func(ctx context.Context, keeper favoriteKeeper) error) error {
+func withFavorites(
+	ctx context.Context, dataDir string, fn func(ctx context.Context, svc favorites.Service) error,
+) error {
 	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
-		func(ctx context.Context, client *ipc.Client) error { return fn(ctx, client) },
+		func(ctx context.Context, client *ipc.Client) error { return fn(ctx, favorites.Remote{Client: client}) },
 		func(ctx context.Context, sess *session.Session) error {
-			return fn(ctx, sessionFavorites{lib: favorites.NewLibrary(sess.Store), db: sess.Store})
+			lib := favorites.NewLibrary(sess.Store)
+			lib.UseQueue(func(ctx context.Context) (playback.Saved, error) {
+				saved, err := resume.Load(ctx, sess.Store)
+				if err != nil {
+					return playback.Saved{}, fmt.Errorf("read the saved queue: %w", err)
+				}
+
+				return saved, nil
+			})
+
+			return fn(ctx, lib)
 		},
 	)
 }

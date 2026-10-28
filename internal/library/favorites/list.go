@@ -200,7 +200,7 @@ func (l *Library) Streams(ctx context.Context, urls []string) (map[string]bool, 
 	return found, nil
 }
 
-// mark sets whether each favorite can still play.
+// markAvailability sets whether each favorite can still play.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -208,7 +208,7 @@ func (l *Library) Streams(ctx context.Context, urls []string) (map[string]bool, 
 //
 // Returns:
 //   - error: the check failure.
-func (l *Library) mark(ctx context.Context, found []Favorite) error {
+func (l *Library) markAvailability(ctx context.Context, found []Favorite) error {
 	if len(found) == 0 {
 		return nil
 	}
@@ -262,7 +262,7 @@ func (l *Library) page(ctx context.Context, filter string, query media.ListQuery
 		return media.Page[Favorite]{}, err
 	}
 
-	err = l.mark(ctx, found)
+	err = l.markAvailability(ctx, found)
 	if err != nil {
 		return media.Page[Favorite]{}, err
 	}

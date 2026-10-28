@@ -77,8 +77,8 @@ func serveMethods(t *testing.T, feed Feed) net.Conn {
 
 	log := zerolog.Nop()
 	srv := NewServer(&ServerOptions{
-		Ctrl: mocks.NewMockController(t), Player: nil, Settings: mocks.NewMockConfigurer(t),
-		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Favorites: nil, History: nil, Log: &log,
+		Player: nil, Settings: mocks.NewMockConfigurer(t),
+		Keeper: mocks.NewMockKeeper(t), Podcasts: nil, Log: &log,
 	})
 
 	Register(srv, pingMethod, func(context.Context, None) (None, error) { return None{}, nil })

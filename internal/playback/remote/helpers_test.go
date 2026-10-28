@@ -56,7 +56,7 @@ func newRig(t *testing.T) *rig {
 	require.NoError(t, err)
 
 	log := zerolog.Nop()
-	srv := ipc.NewServer(&ipc.ServerOptions{Ctrl: r.ctrl, Player: deps, Log: &log})
+	srv := ipc.NewServer(&ipc.ServerOptions{Player: deps, Log: &log})
 	Serve(srv, deps)
 
 	ctx, cancel := context.WithCancel(t.Context())

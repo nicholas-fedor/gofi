@@ -111,9 +111,22 @@ func ServePlaylists(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote
 func ServeFavorites(t *testing.T, dataDir string, keeper ipc.Keeper, ctrl remote.Controller) *session.Session {
 	t.Helper()
 
-	return serveSession(t, dataDir, keeper, ctrl, func(opts *ipc.ServerOptions, sess *session.Session) {
-		opts.Favorites, opts.History = favorites.NewLibrary(sess.Store), history.NewLog(sess.Store)
-	}, nil)
+	serve := func(reg ipc.Registrar, sess *session.Session, _ remote.Deps) {
+		favs := favorites.NewLibrary(sess.Store)
+		favs.UseQueue(func(ctx context.Context) (playback.Saved, error) {
+			st, err := ctrl.State(ctx)
+			if err != nil {
+				return playback.Saved{}, err //nolint:wrapcheck // The mock's failure is the test's own.
+			}
+
+			return st.Saved(), nil
+		})
+
+		favorites.Serve(reg, favs)
+		history.Serve(reg, history.NewLog(sess.Store))
+	}
+
+	return serveSession(t, dataDir, keeper, ctrl, nil, serve)
 }
 
 // serveSession opens a data directory's session and serves it on the directory's socket until
@@ -151,8 +164,8 @@ func serveSession(
 		Links: mocks.NewMockLinkResolver(t),
 	}
 	opts := &ipc.ServerOptions{
-		Ctrl: ctrl, Player: playing, Settings: sess.Settings, Keeper: keeper,
-		Podcasts: nil, Favorites: nil, History: nil, Attacher: nil, Quit: nil, Log: &log,
+		Player: playing, Settings: sess.Settings, Keeper: keeper,
+		Podcasts: nil, Attacher: nil, Quit: nil, Log: &log,
 	}
 
 	if use != nil {

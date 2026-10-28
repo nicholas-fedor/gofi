@@ -6,12 +6,13 @@ package favorites
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
+	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/refusal"
 
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -66,20 +67,22 @@ type Library struct {
 	now func() time.Time
 	// changed hears of each change the library makes.
 	changed func()
+	// saved reads the queue whose current item a target names.
+	saved func(ctx context.Context) (playback.Saved, error)
 }
 
 var (
 	// ErrBadKind is returned for a kind other than track, album, artist and station.
-	ErrBadKind = errors.New("a favorite is a track, an album, an artist or a station")
+	ErrBadKind = refusal.New("a favorite is a track, an album, an artist or a station")
 	// ErrNotKept is returned for an item that cannot be a favorite of its kind, such as one of no
 	// source, or a radio stream as a track.
-	ErrNotKept = errors.New("that cannot be a favorite")
+	ErrNotKept = refusal.New("that cannot be a favorite")
 	// ErrAddress is returned for a ref that is an address, which a favorite never keeps.
-	ErrAddress = errors.New("a favorite never keeps an address")
+	ErrAddress = refusal.New("a favorite never keeps an address")
 	// ErrNoAlbum is returned for the album of an item that names none.
-	ErrNoAlbum = errors.New("the track names no album")
+	ErrNoAlbum = refusal.New("the track names no album")
 	// ErrNoArtist is returned for the artist of an item that names none.
-	ErrNoArtist = errors.New("the track names no artist")
+	ErrNoArtist = refusal.New("the track names no artist")
 )
 
 // NewLibrary returns the favorites of db, which tells which favorites can still play from what
@@ -91,7 +94,7 @@ var (
 // Returns:
 //   - *Library: the favorites.
 func NewLibrary(db *store.Store) *Library {
-	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now, changed: func() {}}
+	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now, changed: func() {}, saved: noQueue}
 }
 
 // Add marks a favorite, with the snapshot it carries. Marking a favorite again leaves the one

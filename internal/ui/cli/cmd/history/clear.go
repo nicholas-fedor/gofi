@@ -53,30 +53,30 @@ func clearHistory(ctx context.Context, out io.Writer, dataDir string, ask confir
 
 	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
 		func(ctx context.Context, client *ipc.Client) error {
-			return cleared(out)(client.ClearHistory(ctx))
+			return clearPlays(ctx, out, history.Remote{Client: client})
 		},
 		func(ctx context.Context, sess *session.Session) error {
-			return cleared(out)(history.NewLog(sess.Store).Clear(ctx))
+			return clearPlays(ctx, out, history.NewLog(sess.Store))
 		},
 	)
 }
 
-// cleared reports a clear.
+// clearPlays deletes every play through the history, and reports how many there were.
 //
 // Parameters:
+//   - ctx: bounds the write.
 //   - out: where the result is reported.
+//   - svc: the running gofi's history, or a session's.
 //
 // Returns:
-//   - func(int, error) error: takes the clear's results and reports them, or returns its
-//     failure.
-func cleared(out io.Writer) func(int, error) error {
-	return func(n int, err error) error {
-		if err != nil {
-			return err
-		}
-
-		return output.Line(out, "Cleared %s.\n", plays(n))
+//   - error: the clear or write failure.
+func clearPlays(ctx context.Context, out io.Writer, svc history.Service) error {
+	n, err := svc.Clear(ctx)
+	if err != nil {
+		return err //nolint:wrapcheck // The running gofi's and the history's errors say what failed.
 	}
+
+	return output.Line(out, "Cleared %s.\n", plays(n))
 }
 
 // countPlays reads how many plays there are from the database, alongside a running gofi.

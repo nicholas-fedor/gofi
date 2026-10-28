@@ -24,8 +24,8 @@ import (
 //   - error: a favorites error such as [favorites.ErrNoAlbum] or nothing playing, or
 //     the connect, read or write failure.
 func addFavorite(ctx context.Context, out io.Writer, dataDir string, target favorites.Target) error {
-	return withKeeper(ctx, dataDir, func(ctx context.Context, keeper favoriteKeeper) error {
-		fav, added, err := keeper.AddFavorite(ctx, target)
+	return withFavorites(ctx, dataDir, func(ctx context.Context, svc favorites.Service) error {
+		fav, added, err := svc.Mark(ctx, target)
 		if err != nil {
 			return err //nolint:wrapcheck // The running gofi's and the favorites errors say what failed.
 		}
