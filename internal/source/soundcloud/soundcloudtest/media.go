@@ -33,14 +33,13 @@ var (
 	// field the link goes under, and its path after /streams/. The DRM stream goes under the
 	// AAC field, as a DRM transcoding would.
 	links = map[string][2]string{
-		StreamMP3: {StreamMP3, "mp3/hls"},
 		StreamAAC: {StreamAAC, "aac160/hls"}, StreamAAC96: {StreamAAC96, "aac96/hls"},
 		StreamPreview: {StreamPreview, "mp3/http-preview"}, StreamDRM: {StreamAAC, kindDRM + "/hls"},
 	}
 	// mediaPaths are the CDN paths the stream links redirect to, by their paths after /streams/.
 	mediaPaths = map[string]string{
-		"mp3/http-preview": previewPath, "mp3/hls": "/media/mp3/mp3.m3u8",
-		"aac160/hls": "/media/aac160/aac.m3u8", "aac96/hls": "/media/aac96/aac.m3u8",
+		"mp3/http-preview": previewPath,
+		"aac160/hls":       "/media/aac160/aac.m3u8", "aac96/hls": "/media/aac96/aac.m3u8",
 		kindDRM + "/hls": "/media/" + kindDRM + "/aac.m3u8",
 	}
 )

@@ -37,8 +37,6 @@ type Playlist struct {
 
 // The transcodings of the streams answer, by their field names.
 const (
-	// StreamMP3 is MP3 at 128 kbit/s over HLS.
-	StreamMP3 = "hls_mp3_128_url"
 	// StreamAAC is AAC at 160 kbit/s over HLS, in fragmented MP4.
 	StreamAAC = "hls_aac_160_url"
 	// StreamAAC96 is AAC at 96 kbit/s over HLS, in fragmented MP4.
@@ -61,9 +59,9 @@ const (
 
 // The catalog's tracks, by ID, which tests name.
 const (
-	// NightDrive plays through MP3 over HLS, with AAC beside it.
+	// NightDrive plays through AAC at 160 kbit/s, with AAC at 96 kbit/s beside it.
 	NightDrive = 1
-	// MorningLight plays through MP3 over HLS, with AAC at 96 kbit/s beside it.
+	// MorningLight plays through AAC at 96 kbit/s alone, as LowAAC does.
 	MorningLight = 2
 	// OnlyAAC plays through AAC at 160 kbit/s alone.
 	OnlyAAC = 3
@@ -96,12 +94,12 @@ const (
 func Catalog() []Track {
 	return []Track{
 		{
-			Title: "Night Drive", User: "coastals", Access: AccessPlayable, Streams: []string{StreamMP3, StreamAAC},
+			Title: "Night Drive", User: "coastals", Access: AccessPlayable, Streams: []string{StreamAAC, StreamAAC96},
 			ID: NightDrive, Artwork: true,
 		},
 		{
 			Title: "Morning Light", User: "coastals", Access: AccessPlayable,
-			Streams: []string{StreamMP3, StreamAAC96}, ID: MorningLight, Artwork: true,
+			Streams: []string{StreamAAC96}, ID: MorningLight, Artwork: true,
 		},
 		{
 			Title: "Only AAC", User: "duskline", Access: AccessPlayable, Streams: []string{StreamAAC}, ID: OnlyAAC,
@@ -121,7 +119,7 @@ func Catalog() []Track {
 			Artwork: true,
 		},
 		{
-			Title: "Older Mix", User: "nick", Access: AccessPlayable, Streams: []string{StreamMP3}, ID: OlderMix,
+			Title: "Older Mix", User: "nick", Access: AccessPlayable, Streams: []string{StreamAAC}, ID: OlderMix,
 			Artwork: true,
 		},
 	}

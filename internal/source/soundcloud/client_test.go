@@ -70,7 +70,7 @@ func TestMedia(t *testing.T) {
 	src, _ := connected(t, fake)
 
 	target, err := src.api.media(t.Context(),
-		"https://api.soundcloud.com/tracks/soundcloud:tracks:1/streams/mp3/hls")
+		"https://api.soundcloud.com/tracks/soundcloud:tracks:1/streams/aac160/hls")
 	require.NoError(t, err)
 	assert.Equal(t, "cf-media.sndcdn.com", target.Host)
 	assert.Equal(t, soundcloudtest.Signature, target.Query().Get("Signature"))
@@ -82,7 +82,7 @@ func TestMedia(t *testing.T) {
 	_, err = src.api.media(t.Context(), "ftp://cdn.example/x")
 	require.ErrorIs(t, err, ErrForeignLink)
 
-	_, err = src.api.media(t.Context(), "https://api.soundcloud.com/tracks/soundcloud:tracks:6/streams/mp3/hls")
+	_, err = src.api.media(t.Context(), "https://api.soundcloud.com/tracks/soundcloud:tracks:6/streams/aac160/hls")
 	require.ErrorIs(t, err, ErrUnavailable, "a link the API refuses")
 
 	_, err = src.api.media(t.Context(), "https://api.soundcloud.com/me")

@@ -85,8 +85,6 @@ type page[T any] struct {
 //
 //nolint:tagliatelle // The fields match SoundCloud's API.
 type streamLinks struct {
-	// MP3 is MP3 at 128 kbit/s over HLS.
-	MP3 string `json:"hls_mp3_128_url"`
 	// AAC is AAC at 160 kbit/s over HLS, in fragmented MP4.
 	AAC string `json:"hls_aac_160_url"`
 	// AAC96 is AAC at 96 kbit/s over HLS, for tracks whose upload has less than 160 kbit/s.

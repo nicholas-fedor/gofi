@@ -4,7 +4,7 @@ description: Play your SoundCloud likes, reposts and playlists, and search Sound
 weight: 7
 ---
 
-gofi plays [SoundCloud](https://soundcloud.com) through SoundCloud's official API, with an app you register yourself. It is off until you add it, and it needs no other program: gofi plays SoundCloud's MP3 streams itself, and ffmpeg decodes its AAC streams.
+gofi plays [SoundCloud](https://soundcloud.com) through SoundCloud's official API, with an app you register yourself. It is off until you add it, and it needs [ffmpeg](/playback/output/#formats-that-need-ffmpeg), which decodes SoundCloud's AAC streams.
 
 ## Registering an app
 
@@ -130,7 +130,7 @@ The [Playlists view](/tui/library/#playlists) lists **Likes**, **Reposts**, then
 
 gofi lists previews and blocked tracks with their availability, and refuses to play them. It never plays the 30-second preview in place of the track. In a search and in a playlist's detail, such a track is dimmed whole, and reads `preview only` or `unavailable`: in a search left of its length, where the cursor never starts, and in a playlist's detail in place of its artist, where playing the playlist leaves it out. `enter` and `a` on it do nothing in either.
 
-A track plays from the best stream SoundCloud gives it: AAC at 160 kbit/s or 96 kbit/s, or MP3 at 128 kbit/s, over HLS. gofi prefers MP3, which it decodes itself, then AAC, which needs ffmpeg. The stream's address comes from SoundCloud with your access token and leads to SoundCloud's CDN, which gofi asks without it, and the address is never stored, logged or shown. A seek opens the stream again at the segment that holds the new position.
+A track plays from the best stream SoundCloud gives it: AAC over HLS, at 160 kbit/s or else 96 kbit/s, which ffmpeg decodes. The stream's address comes from SoundCloud with your access token and leads to SoundCloud's CDN, which gofi asks without it, and the address is never stored, logged or shown. A seek opens the stream again at the segment that holds the new position.
 
 ## The play limit
 

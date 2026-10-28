@@ -17,8 +17,8 @@
 // serves only as a preview, or blocks, are listed with their [media.Availability] and not
 // played.
 //
-// A track plays from GET /tracks/{urn}/streams: MP3 over HLS when SoundCloud gives one, then AAC
-// over HLS in fragmented MP4, which ffmpeg decodes. The stream
+// A track plays from GET /tracks/{urn}/streams: AAC over HLS in fragmented MP4, at 160 kbit/s or
+// else 96 kbit/s, which ffmpeg decodes. The stream
 // links need the account's token and redirect to signed CDN addresses, which gofi follows by
 // hand and fetches without the token. A signed address lives in memory for one open alone: it is
 // never stored, logged, sent over IPC or put in an error. A stream that names a DRM key is

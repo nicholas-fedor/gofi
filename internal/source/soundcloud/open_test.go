@@ -75,27 +75,56 @@ func played(t *testing.T, dec *decode.Decoded) time.Duration {
 	return dec.Format.SampleRate.D(frames)
 }
 
-// TestOpenHLS covers a track that plays through MP3 over HLS, which gofi decodes itself: the
-// stream link resolves with the token on the API's host, the CDN serves the segments without
-// it, and the whole track plays. MP3 comes before the AAC the track also has.
+// findFFmpeg returns ffmpeg, which decodes SoundCloud's AAC, or skips the test where it is not
+// installed.
+//
+// Parameters:
+//   - t: the test.
+//
+// Returns:
+//   - *ffmpeg.Decoder: ffmpeg.
+func findFFmpeg(t *testing.T) *ffmpeg.Decoder {
+	t.Helper()
+
+	ff, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate)
+	if err != nil {
+		t.Skip("ffmpeg is not installed")
+	}
+
+	return ff
+}
+
+// TestOpenHLS covers a track that plays through AAC over HLS: the stream link resolves with the
+// token on the API's host, the CDN serves the segments without it, and 160 kbit/s comes before
+// the 96 kbit/s the track also has. With ffmpeg installed, the whole track plays.
 func TestOpenHLS(t *testing.T) {
 	t.Parallel()
 
 	fake := soundcloudtest.New(t, nil)
 	src, _ := connected(t, fake)
+
+	stream, err := src.Open(t.Context(), soundcloudtest.TrackURN(soundcloudtest.NightDrive))
+	require.NoError(t, err)
+
+	_, err = io.ReadAll(stream.Body)
+	require.NoError(t, err)
+	require.NoError(t, stream.Body.Close())
+
+	assert.Contains(t, fake.CDNCalls(), "GET /media/aac160/aac-0.m4s")
+	assert.Contains(t, fake.CDNCalls(), "GET /media/aac160/aac-1.m4s")
+	assert.NotContains(t, fake.CDNCalls(), "GET /media/aac96/aac-0.m4s")
+	assert.Zero(t, fake.Leaks(), "the CDN never sees the token")
+
 	reg, item := registered(src, soundcloudtest.NightDrive)
 
-	dec, err := open.New(reg, nil, nil).Open(t.Context(), item)
+	dec, err := open.New(reg, findFFmpeg(t), nil).Open(t.Context(), item)
 	require.NoError(t, err)
-	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.1)
-
-	assert.Contains(t, fake.CDNCalls(), "GET /media/mp3/mp3-0.mp3")
-	assert.Contains(t, fake.CDNCalls(), "GET /media/mp3/mp3-1.mp3")
-	assert.Zero(t, fake.Leaks(), "the CDN never sees the token")
+	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.15)
 }
 
 // TestOpenAtHLS covers a seek in an HLS track: the stream starts at the segment that holds the
-// new position, which it reports, and the registry decodes from there to the position exactly.
+// new position, which it reports, and with ffmpeg installed, the registry decodes from there to
+// the position exactly.
 func TestOpenAtHLS(t *testing.T) {
 	t.Parallel()
 
@@ -105,17 +134,17 @@ func TestOpenAtHLS(t *testing.T) {
 
 	stream, err := src.OpenAt(t.Context(), ref, 2500*time.Millisecond)
 	require.NoError(t, err)
-	assert.Equal(t, 2011429*time.Microsecond, stream.Start, "the second segment's start")
+	assert.Equal(t, 2020136*time.Microsecond, stream.Start, "the second segment's start")
 	assert.InDelta(t, trackLength.Seconds(), stream.Length.Seconds(), 0.1)
 	require.NoError(t, stream.Body.Close())
-	assert.NotContains(t, fake.CDNCalls(), "GET /media/mp3/mp3-0.mp3", "the first segment is not fetched")
+	assert.NotContains(t, fake.CDNCalls(), "GET /media/aac160/aac-0.m4s", "the first segment is not fetched")
 
 	reg, item := registered(src, soundcloudtest.NightDrive)
 
-	dec, start, err := open.New(reg, nil, nil).OpenAt(t.Context(), item, 2500*time.Millisecond)
+	dec, start, err := open.New(reg, findFFmpeg(t), nil).OpenAt(t.Context(), item, 2500*time.Millisecond)
 	require.NoError(t, err)
 	assert.Equal(t, 2500*time.Millisecond, start)
-	assert.InDelta(t, 1.5, played(t, dec).Seconds(), 0.1)
+	assert.InDelta(t, 1.5, played(t, dec).Seconds(), 0.15)
 }
 
 // TestOpenAAC covers tracks that have AAC over HLS alone, at 160 or 96 kbit/s: the stream sends
@@ -142,14 +171,9 @@ func TestOpenAAC(t *testing.T) {
 		require.NoError(t, stream.Body.Close())
 	}
 
-	ff, err := ffmpeg.Find(t.Context(), output.DefaultSampleRate)
-	if err != nil {
-		t.Skip("ffmpeg is not installed")
-	}
-
 	reg, item := registered(src, soundcloudtest.OnlyAAC)
 
-	dec, err := open.New(reg, ff, nil).Open(t.Context(), item)
+	dec, err := open.New(reg, findFFmpeg(t), nil).Open(t.Context(), item)
 	require.NoError(t, err)
 	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.15)
 }

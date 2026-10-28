@@ -174,7 +174,7 @@ func TestFakeAPI(t *testing.T) {
 
 	for _, path := range []string{
 		"/playlists/" + PlaylistURN(999), "/playlists/" + PlaylistURN(999) + "/tracks", "/tracks/" + TrackURN(999),
-		"/tracks/" + TrackURN(999) + "/streams", "/tracks/" + TrackURN(LockedAway) + "/streams/mp3/hls",
+		"/tracks/" + TrackURN(999) + "/streams", "/tracks/" + TrackURN(LockedAway) + "/streams/aac160/hls",
 		"/tracks/" + TrackURN(NightDrive) + "/streams/mp3/dash",
 	} {
 		status, _, _ = send(t, client, get(t, fake.APIURL()+path, access))
@@ -184,7 +184,7 @@ func TestFakeAPI(t *testing.T) {
 	status, _, _ = send(t, client, get(t, fake.APIURL()+"/tracks/"+TrackURN(LockedAway)+"/streams", access))
 	assert.Equal(t, http.StatusForbidden, status)
 
-	status, body, _ = send(t, client, get(t, fake.APIURL()+"/tracks/"+TrackURN(MorningLight)+"/streams", access))
+	status, body, _ = send(t, client, get(t, fake.APIURL()+"/tracks/"+TrackURN(NightDrive)+"/streams", access))
 	require.Equal(t, http.StatusOK, status)
 
 	var links map[string]string

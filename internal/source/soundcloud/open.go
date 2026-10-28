@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
-// Open starts a track's stream: MP3 over HLS when SoundCloud gives one, then AAC over HLS, at
-// 160 kbit/s or else 96 kbit/s, which ffmpeg decodes. The audio is read
+// Open starts a track's stream: AAC over HLS, at 160 kbit/s or else 96 kbit/s, which ffmpeg
+// decodes. The audio is read
 // ahead, from the CDN, without the account's token.
 //
 // Parameters:
@@ -97,8 +97,8 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 	}, nil
 }
 
-// openStream opens the transcoding the order prefers: MP3 over HLS, then AAC over HLS at 160
-// kbit/s or else 96 kbit/s.
+// openStream opens the transcoding the order prefers: AAC over HLS at 160 kbit/s, or else at 96
+// kbit/s.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
@@ -111,8 +111,6 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 //     stream, or the stream's failure.
 func (s *Source) openStream(ctx context.Context, links *streamLinks, offset time.Duration) (*media.Stream, error) {
 	switch {
-	case links.MP3 != "":
-		return s.openHLS(ctx, links.MP3, offset)
 	case links.AAC != "":
 		return s.openHLS(ctx, links.AAC, offset)
 	case links.AAC96 != "":

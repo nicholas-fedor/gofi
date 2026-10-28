@@ -60,5 +60,6 @@ gofi decodes MP3, FLAC, Ogg Vorbis and WAV itself. These play through [ffmpeg](h
 
 - Files ending in `.m4a`, `.m4b`, `.mp4`, `.aac`, `.opus`, `.webm`, `.mka`, `.wma`, `.aif`, `.aiff`, `.ape` and `.wv`, which covers AAC, ALAC, Opus, WMA, AIFF, Monkey's Audio and WavPack.
 - Streams that a server or a radio station sends as AAC, MP4, Opus or WebM audio, [HLS stations](/sources/radio/#hls-stations) whose segments are AAC or MPEG-TS, and podcast episodes in those formats.
+- The audio of [YouTube](/sources/youtube/) and [SoundCloud](/sources/soundcloud/), which they send as Opus or AAC.
 
 gofi looks for `ffmpeg` on your `PATH` when the TUI starts, so restart gofi after installing it. Without it, those tracks fail with an **ffmpeg not installed** toast, and `gofi doctor` warns that AAC, M4A, Opus and some radio stations will not play.

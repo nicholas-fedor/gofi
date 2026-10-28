@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec" //nolint:depguard // The harness checks for ffmpeg, which YouTube's audio needs.
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -146,19 +145,15 @@ JSON
 esac
 `
 
-// ErrNoFFmpeg is returned by [NewYouTube] where ffmpeg, which decodes YouTube's audio, is not
-// installed.
-var ErrNoFFmpeg = errors.New("ffmpeg is not installed")
-
 // NewYouTube starts the media server and writes the fake yt-dlp. The caller closes it.
 //
 // Returns:
 //   - *YouTube: the fake.
 //   - error: [ErrNoFFmpeg], [ErrNoModule], or the fixture or file failure.
 func NewYouTube() (*YouTube, error) {
-	_, err := exec.LookPath("ffmpeg")
+	err := NeedFFmpeg()
 	if err != nil {
-		return nil, ErrNoFFmpeg
+		return nil, err
 	}
 
 	root, err := ModuleRoot()

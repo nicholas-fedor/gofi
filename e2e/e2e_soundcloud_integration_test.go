@@ -7,6 +7,7 @@ package e2e_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -22,8 +23,9 @@ import (
 // TestSoundCloud covers SoundCloud added headless with gofi source add soundcloud against a fake
 // SoundCloud that GOFI_E2E_SOUNDCLOUD names, signed in by pasting the address the browser ended
 // on: the command prints the redirect URI and the link, and adds the account. In the TUI, the
-// search finds a track in the SoundCloud group, enter plays it through MP3 over HLS from the
-// fake's CDN, which never sees the token, and no secret reaches the command's output or the log.
+// search finds a track in the SoundCloud group, and no secret reaches the command's output or the
+// log. With ffmpeg installed, enter plays it through AAC over HLS from the fake's CDN, which never
+// sees the token.
 func TestSoundCloud(t *testing.T) {
 	t.Parallel()
 
@@ -56,23 +58,28 @@ func TestSoundCloud(t *testing.T) {
 	tui.Press("/")
 	tui.Type("night drive")
 	tui.WaitForFunc(t, "the SoundCloud group", containsAll("SoundCloud", "Night Drive"), screenTimeout)
+	require.NotEmpty(t, fake.Calls())
+
+	t.Cleanup(func() {
+		for _, text := range []string{added, tui.Sandbox().Log()} {
+			for _, secret := range []string{
+				soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
+				soundcloudtest.CodePrefix, soundcloudtest.Signature,
+			} {
+				assert.NotContains(t, text, secret, "a secret, %q, reached the output or the log", secret)
+			}
+		}
+	})
+
+	if errors.Is(e2e.NeedFFmpeg(), e2e.ErrNoFFmpeg) {
+		t.Skip("ffmpeg is not installed, so the track does not play")
+	}
 
 	tui.Press("enter", "enter")
 	tui.WaitForFunc(t, "the track playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
 
-	assert.Contains(t, fake.CDNCalls(), "GET /media/mp3/mp3-0.mp3")
+	assert.Contains(t, fake.CDNCalls(), "GET /media/aac160/aac-0.m4s")
 	assert.Zero(t, fake.Leaks(), "the CDN never sees the token")
-
-	for _, text := range []string{added, tui.Sandbox().Log()} {
-		for _, secret := range []string{
-			soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
-			soundcloudtest.CodePrefix, soundcloudtest.Signature,
-		} {
-			assert.NotContains(t, text, secret, "a secret, %q, reached the output or the log", secret)
-		}
-	}
-
-	require.NotEmpty(t, fake.Calls())
 }
 
 // TestSoundCloudAddInTUI covers adding SoundCloud through the TUI against a fake SoundCloud that
@@ -80,10 +87,10 @@ func TestSoundCloud(t *testing.T) {
 // source menu's SoundCloud entry asks for the secrets file's passphrase, then opens Add SoundCloud
 // with the redirect URI to register, Add source shows the wait, Copy link copies the sign-in
 // link, and the address its redirect names, pasted in, adds the source, whose card counts its
-// playlists. The Playlists view lists Likes, Reposts and the account's playlists, Likes dims its
-// preview and its blocked track, and enter plays its first track from the fake's CDN, which
-// never sees the token. No secret reaches the screen, the log or any file of the sandbox, and the
-// pasted address, which holds the one-time code, shows masked.
+// playlists. The Playlists view lists Likes, Reposts and the account's playlists, and Likes dims
+// its preview and its blocked track. With ffmpeg installed, enter plays its first track from the
+// fake's CDN, which never sees the token. No secret reaches the screen, the log or any file of the
+// sandbox, and the pasted address, which holds the one-time code, shows masked.
 func TestSoundCloudAddInTUI(t *testing.T) {
 	t.Parallel()
 
@@ -138,19 +145,25 @@ func TestSoundCloudAddInTUI(t *testing.T) {
 	), screenTimeout)
 	tui.Snapshot("soundcloud-likes")
 
+	t.Cleanup(func() {
+		noLeaks(t, tui, soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
+			soundcloudtest.Signature, passphrase)
+
+		// The one-time code is too short for the scan of the sandbox's files, so the screen and
+		// the log are checked for it alone.
+		for _, text := range []string{tui.Term().Output(), tui.Sandbox().Log()} {
+			assert.NotContains(t, text, soundcloudtest.CodePrefix, "the pasted code never shows")
+		}
+	})
+
+	if errors.Is(e2e.NeedFFmpeg(), e2e.ErrNoFFmpeg) {
+		t.Skip("ffmpeg is not installed, so the track does not play")
+	}
+
 	tui.Press("enter")
 	tui.WaitForFunc(t, "the track playing", elapsedAtLeast(time.Second, 5*time.Second), screenTimeout)
 	tui.WaitFor(t, "● SoundCloud", screenTimeout)
 
-	assert.Contains(t, fake.CDNCalls(), "GET /media/mp3/mp3-0.mp3")
+	assert.Contains(t, fake.CDNCalls(), "GET /media/aac160/aac-0.m4s")
 	assert.Zero(t, fake.Leaks(), "the CDN never sees the token")
-
-	noLeaks(t, tui, soundcloudtest.ClientSecret, soundcloudtest.AccessPrefix, soundcloudtest.RefreshPrefix,
-		soundcloudtest.Signature, passphrase)
-
-	// The one-time code is too short for the scan of the sandbox's files, so the screen and the
-	// log are checked for it alone.
-	for _, text := range []string{tui.Term().Output(), tui.Sandbox().Log()} {
-		assert.NotContains(t, text, soundcloudtest.CodePrefix, "the pasted code never shows")
-	}
 }
