@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
 // Section is a section of the Settings view, by its place in the section list.
@@ -46,11 +46,11 @@ type LinkReader interface {
 // source's search, which its admin makes.
 type Sources interface {
 	// Sources returns every source the cards show, in display order.
-	Sources() []sourcesview.Source
+	Sources() []sourcecard.Source
 	// Badge returns the mark, the word and the color a source's card shows its status with.
-	Badge(src *sourcesview.Source) sourcesview.Badge
+	Badge(src *sourcecard.Source) sourcecard.Badge
 	// Local returns what the local files are doing.
-	Local() sourcesview.LocalActivity
+	Local() sourcecard.LocalActivity
 	// ToggleSearch puts the source with key in search or leaves it out.
 	ToggleSearch(key string) tea.Cmd
 }

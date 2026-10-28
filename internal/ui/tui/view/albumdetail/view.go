@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -51,12 +52,12 @@ func Draw(
 	numbers := caption.TrackNumbers(list.Tracks)
 	playing, _ := st.CurrentItem()
 
-	page := Page{
+	page := detail.Page{
 		Cover:   look.Cover,
 		List:    list,
-		Columns: func(part *layout.Rect) table.Table { return TrackTable(part, numbers) },
+		Columns: func(part *layout.Rect) table.Table { return detail.TrackTable(part, numbers) },
 		Row: func(at int) table.Row {
-			row := TrackRow(numbers[at], &list.Tracks[at], &playing)
+			row := detail.TrackRow(numbers[at], &list.Tracks[at], playing.IsTrack(&list.Tracks[at]))
 
 			row.Favorite = look.Favorites.Track(&list.Tracks[at])
 
@@ -66,12 +67,12 @@ func Draw(
 		Footer:   footer(album, list),
 		Artist:   album.Artist,
 		Meta:     meta(album, list),
-		Encoding: caption.Encoding(SharedFormat(list.Tracks)),
-		Hint:     BackHint,
+		Encoding: caption.Encoding(detail.SharedFormat(list.Tracks)),
+		Hint:     detail.BackHint,
 		Loading:  table.LoadingTracks,
 		Empty:    "",
 		Favorite: look.Favorites.Album(album),
 	}
 
-	DrawPage(cv, area, &page, pal)
+	detail.DrawPage(cv, area, &page, pal)
 }

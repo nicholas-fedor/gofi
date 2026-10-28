@@ -326,6 +326,57 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: the domains register their methods with the transport, which imports nothing of gofi's own but internal/dirs and internal/tty
+        widgets-toolkit:
+          list-mode: lax
+          files:
+            - "**/internal/ui/tui/widget/*.go"
+            - "**/internal/ui/tui/widget/**/*.go"
+            - "!$test"
+            - "!**/mocks/**"
+          allow:
+            - github.com/nicholas-fedor/gofi/internal/media$
+            - github.com/nicholas-fedor/gofi/internal/ui/format$
+            - github.com/nicholas-fedor/gofi/internal/ui/theme$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/artwork$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/canvas$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/keymap$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/layout$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/paging$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/style$
+            - github.com/nicholas-fedor/gofi/internal/ui/tui/widget
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi
+              desc: the widgets draw the media vocabulary with the TUI toolkit and know no domain, which their callers pass in as values
+        views-apart:
+          list-mode: lax
+          files:
+            - "**/internal/ui/tui/view/*/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/artists$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/radiobrowse$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/search$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/settings$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui/tui/view/tracks$
+              desc: a view shares what another view draws through a widget or internal/ui/tui/sourcecard, never by importing it
         tui-transport:
           list-mode: lax
           files:

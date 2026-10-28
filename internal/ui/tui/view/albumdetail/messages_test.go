@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestUpdateLandsTheOpenAlbum covers only the answer for the open album in the latest generation
@@ -92,6 +93,6 @@ func TestUpdateOthers(t *testing.T) {
 	assert.True(t, ok, "the tracks of a closed detail are still the detail's")
 	assert.Nil(t, cmd)
 
-	_, ok = closed.Update(BackMsg{})
+	_, ok = closed.Update(detail.BackMsg{})
 	assert.False(t, ok)
 }

@@ -16,9 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // gainStep is how far one press of a gain stepper moves it, in dB.
@@ -126,7 +125,7 @@ func (s *State) advancedLines() []paneLine {
 	covers := choiceAct(settings.CoverArtKey, s.values[settings.CoverArtKey].Def.Choices...)
 	pane.add(coverArtCopy, coverArtHintCopy, pillsValue(s.chosenOf(covers), "Auto", "Kitty", "Sixel", "Blocks"), covers)
 	pane.add(secretsCopy, secretsHintCopy,
-		textValue("", theme.Text, sourcesview.BackendName(s.values.text(settings.SecretsBackendKey)),
+		textValue("", theme.Text, sourcecard.BackendName(s.values.text(settings.SecretsBackendKey)),
 			theme.TextMuted), nil)
 	pane.add(welcomedialog.Crumb, welcomeHintCopy, buttonsValue(welcomeAgainCopy), pressAct(func(int) tea.Cmd {
 		return action(ActionWelcome, "")
@@ -180,7 +179,7 @@ func (s *State) desktopValue() paneValue {
 	case !s.desktop.asked:
 		return noValue()
 	case !s.desktop.done:
-		return textValue(style.GlyphLoading, theme.Accent, sourcesview.CheckingCopy, theme.TextMuted)
+		return textValue(style.GlyphLoading, theme.Accent, sourcecard.CheckingCopy, theme.TextMuted)
 	case check.Err != nil:
 		return textValue(style.GlyphFailed, theme.Error, check.Err.Error(), theme.TextMuted)
 	case check.Warn != "":
@@ -256,12 +255,12 @@ func (s *State) playbackLines() []paneLine {
 		output = textValue("", theme.Text, text, theme.TextMuted)
 	}
 
-	pane.add(nowplaying.OutputLabel, outputHintCopy, output, nil)
+	pane.add(caption.OutputLabel, outputHintCopy, output, nil)
 	pane.group()
 
 	mode := choiceAct(settings.ReplayGainKey, s.values[settings.ReplayGainKey].Def.Choices...)
 	pane.add(
-		nowplaying.GainLabel, replayGainHintCopy, pillsValue(s.chosenOf(mode), "Off", "Track", "Album", "Auto"), mode,
+		caption.GainLabel, replayGainHintCopy, pillsValue(s.chosenOf(mode), "Off", "Track", "Album", "Auto"), mode,
 	)
 	s.gainRow(pane, preampCopy, preampHintCopy, settings.ReplayGainPreampKey)
 	pane.toggle(clipCopy, clipHintCopy, settings.ReplayGainClipKey, s.values)

@@ -18,8 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -52,39 +51,39 @@ const (
 //   - look: which tracks are favorites, and the playlist's thumbnail.
 //   - pal: the styles to draw with.
 func drawDetail(
-	cv *canvas.Canvas, area *layout.Rect, detail *detail, st *playback.State, look *Look, pal *style.Palette,
+	cv *canvas.Canvas, area *layout.Rect, open *openPlaylist, st *playback.State, look *Look, pal *style.Palette,
 ) {
-	numbers := detail.numbers()
+	numbers := open.numbers()
 	playing, _ := st.CurrentItem()
 	empty := ""
 
-	if detail.builtin() != "" {
-		empty = builtinEmptyCopy(detail)
+	if open.builtin() != "" {
+		empty = builtinEmptyCopy(open)
 	}
 
-	page := albumdetail.Page{
+	page := detail.Page{
 		Cover:   look.DetailCover,
-		List:    &detail.list,
-		Columns: func(part *layout.Rect) table.Table { return trackTable(part, numbers, detail) },
+		List:    &open.list,
+		Columns: func(part *layout.Rect) table.Table { return trackTable(part, numbers, open) },
 		Row: func(at int) table.Row {
-			row := detailRow(detail, at, numbers[at], &playing)
+			row := detailRow(open, at, numbers[at], &playing)
 
-			row.Favorite = detail.marked(at, look.Favorites)
+			row.Favorite = open.marked(at, look.Favorites)
 
 			return row
 		},
-		Title:    detail.album.Title,
-		Footer:   footer(detail, albumdetail.TrackRows(area.Height)),
-		Artist:   detail.album.Artist,
-		Meta:     meta(detail),
-		Encoding: caption.Encoding(albumdetail.SharedFormat(detail.list.Tracks)),
-		Hint:     detailHint(detail),
-		Loading:  loadingText(detail),
+		Title:    open.album.Title,
+		Footer:   footer(open, detail.TrackRows(area.Height)),
+		Artist:   open.album.Artist,
+		Meta:     meta(open),
+		Encoding: caption.Encoding(detail.SharedFormat(open.list.Tracks)),
+		Hint:     detailHint(open),
+		Loading:  loadingText(open),
 		Empty:    empty,
 		Favorite: false,
 	}
 
-	albumdetail.DrawPage(cv, area, &page, pal)
+	detail.DrawPage(cv, area, &page, pal)
 }
 
 // meta returns the meta row of a playlist's detail: its track or video count and its length in
@@ -95,16 +94,16 @@ func drawDetail(
 //
 // Returns:
 //   - string: the known parts, joined by [albumdetail.MetaSeparator].
-func meta(detail *detail) string {
-	if detail.builtin() != "" {
-		return builtinMeta(detail)
+func meta(open *openPlaylist) string {
+	if open.builtin() != "" {
+		return builtinMeta(open)
 	}
 
-	count, length := albumdetail.Totals(&detail.album, &detail.list)
-	parts := []string{caption.PlaylistCount(detail.album.Source, count), LengthText(length)}
+	count, length := detail.Totals(&open.album, &open.list)
+	parts := []string{caption.PlaylistCount(open.album.Source, count), LengthText(length)}
 
 	return strings.Join(
-		slices.DeleteFunc(parts, func(part string) bool { return part == "" }), albumdetail.MetaSeparator,
+		slices.DeleteFunc(parts, func(part string) bool { return part == "" }), detail.MetaSeparator,
 	)
 }
 
@@ -125,11 +124,11 @@ func meta(detail *detail) string {
 // Returns:
 //   - table.Table: the columns, in the order of a row's cells, and the marker column, with no
 //     rows.
-func trackTable(area *layout.Rect, numbers []string, detail *detail) table.Table {
-	tbl := albumdetail.TrackTable(area, numbers)
+func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.Table {
+	tbl := detail.TrackTable(area, numbers)
 	number, title, length := tbl.Columns[0], tbl.Columns[1], tbl.Columns[2]
 
-	switch detail.builtin() {
+	switch open.builtin() {
 	case library.RecentRef:
 		number.Title = ""
 		length = table.Column{
@@ -142,7 +141,7 @@ func trackTable(area *layout.Rect, numbers []string, detail *detail) table.Table
 	}
 
 	artistName := artistTitle
-	if accounts.PlaysVideos(detail.album.Source) {
+	if accounts.PlaysVideos(open.album.Source) {
 		artistName = channelTitle
 	}
 
@@ -151,9 +150,9 @@ func trackTable(area *layout.Rect, numbers []string, detail *detail) table.Table
 
 	var origin []table.Column
 
-	if detail.sourced() {
+	if open.sourced() {
 		source := table.Column{
-			Title: nowplaying.SourceLabel, Col: end - layout.Margin - sourceWidth, Width: sourceWidth,
+			Title: caption.SourceLabel, Col: end - layout.Margin - sourceWidth, Width: sourceWidth,
 			AlignRight: false,
 		}
 
@@ -186,24 +185,24 @@ func trackTable(area *layout.Rect, numbers []string, detail *detail) table.Table
 //
 // Returns:
 //   - table.Row: the row, marked when the item plays the track.
-func detailRow(detail *detail, at int, number string, playing *playback.Item) table.Row {
-	if detail.builtin() != "" {
-		return builtinRow(detail, at, number, playing)
+func detailRow(open *openPlaylist, at int, number string, playing *playback.Item) table.Row {
+	if open.builtin() != "" {
+		return builtinRow(open, at, number, playing)
 	}
 
-	track := &detail.list.Tracks[at]
-	row := albumdetail.TrackRow(number, track, playing)
+	track := &open.list.Tracks[at]
+	row := detail.TrackRow(number, track, playing.IsTrack(track))
 
-	if !playing.IsFrom(originOf(&detail.album)) {
+	if !playing.IsFrom(originOf(&open.album)) {
 		row.Playing = false
 	}
 
 	switch {
-	case detail.entries != nil:
-		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(detail, at), format.Length(track.Duration)}
-		row.Pending = detail.entries[at].Availability != availability.Available
-	case isGone(detail.gone, track):
-		why := availabilityOf(detail.gone, track).String()
+	case open.entries != nil:
+		row.Cells = []string{number, track.Title, track.Artist, detailOrigin(open, at), format.Length(track.Duration)}
+		row.Pending = open.entries[at].Availability != availability.Available
+	case isGone(open.gone, track):
+		why := availabilityOf(open.gone, track).String()
 
 		row.Cells = []string{number, track.Title, why, format.Length(track.Duration)}
 		row.Pending = true
@@ -223,12 +222,12 @@ func detailRow(detail *detail, at int, number string, playing *playback.Item) ta
 //
 // Returns:
 //   - string: the name, or "" while the names are not known.
-func detailOrigin(detail *detail, at int) string {
-	if at >= len(detail.origins) {
+func detailOrigin(open *openPlaylist, at int) string {
+	if at >= len(open.origins) {
 		return ""
 	}
 
-	return detail.origins[at]
+	return open.origins[at]
 }
 
 // footer describes the tracks of a playlist's detail that show, such as 1–15 of 412, for its
@@ -240,9 +239,9 @@ func detailOrigin(detail *detail, at int) string {
 //
 // Returns:
 //   - string: the range, or "" while no track has loaded.
-func footer(detail *detail, visible int) string {
-	count := len(detail.list.Tracks)
-	offset := paging.Scrolled(detail.list.Pos.Offset, detail.list.Pos.Cursor, visible, count)
+func footer(open *openPlaylist, visible int) string {
+	count := len(open.list.Tracks)
+	offset := paging.Scrolled(open.list.Pos.Offset, open.list.Pos.Cursor, visible, count)
 
 	return paging.RangeText(offset, visible, count, format.Thousands(count))
 }
@@ -254,8 +253,8 @@ func footer(detail *detail, visible int) string {
 //
 // Returns:
 //   - string: loadingVideosCopy for a YouTube playlist, or [table.LoadingTracks].
-func loadingText(detail *detail) string {
-	if accounts.PlaysVideos(detail.album.Source) {
+func loadingText(open *openPlaylist) string {
+	if accounts.PlaysVideos(open.album.Source) {
 		return loadingVideosCopy
 	}
 

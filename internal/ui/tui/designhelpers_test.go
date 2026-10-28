@@ -24,6 +24,7 @@ import (
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/queue"
 	searchview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/search"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // designView returns the TUI state each design board shows, chosen by its file name. Every board
@@ -132,7 +133,7 @@ func designView(t *testing.T, file string) view {
 	case "albums-grid-120x36":
 		// The board highlights Moon Safari, the third album.
 		vw.albums = localBoardAlbums(t, width, height)
-		cmd, ok := vw.albums.GridKey(albumsview.ViewToggleKey)
+		cmd, ok := vw.albums.GridKey(grid.ViewToggleKey)
 		require.True(t, ok)
 		settleAlbums(t, vw.albums, cmd)
 

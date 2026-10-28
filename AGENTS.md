@@ -127,6 +127,7 @@ No hardcoded paths. Use `adrg/xdg`: data `$XDG_DATA_HOME/gofi`, config `$XDG_CON
 - Colours come only from the semantic theme tokens. Hard-coded colours are forbidden.
 - A design change starts in Penpot (and its changelog page), then `design/` is re-exported, then code changes.
 - No em-dashes in UI copy, docs or messages.
+- A view imports no other view (depguard). What two views draw alike lives in a widget under `internal/ui/tui/widget` (such as `list`, `grid`, `detail` and `table`), which knows no domain and takes what it shows as values, or in `internal/ui/tui/sourcecard` for how a source shows.
 
 ### 14. Entry Points
 

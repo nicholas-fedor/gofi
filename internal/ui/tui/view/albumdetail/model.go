@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // Lineup is the part of the source set the album detail loads under: the generation of the
@@ -62,7 +63,7 @@ type State struct {
 	// album is the album the detail shows.
 	album media.Album
 	// list is the album's tracks and the cursor on them.
-	list List
+	list detail.List
 }
 
 // New returns the album detail of an album, with no tracks loaded and the cursor on the first
@@ -79,7 +80,7 @@ func New(album *media.Album, deps Deps) *State {
 	return &State{
 		deps:  deps,
 		album: *album,
-		list: List{
+		list: detail.List{
 			Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
 		},
 	}

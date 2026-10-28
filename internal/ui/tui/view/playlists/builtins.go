@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -76,26 +76,26 @@ func loadBuiltin(ctx context.Context, gen uint64, lists Builtins, playlist *medi
 //
 // Returns:
 //   - table.Row: the row.
-func builtinRow(detail *detail, at int, number string, raw *playback.Item) table.Row {
-	track := &detail.list.Tracks[at]
+func builtinRow(open *openPlaylist, at int, number string, raw *playback.Item) table.Row {
+	track := &open.list.Tracks[at]
 	row := table.Row{
-		Cells:   []string{number, track.Title, track.Artist, detailOrigin(detail, at), ""},
+		Cells:   []string{number, track.Title, track.Artist, detailOrigin(open, at), ""},
 		Note:    nil,
-		Playing: false, Pending: false, Favorite: false,
+		Playing: false, Pending: false, Favorite: false, Failed: false,
 	}
 
 	switch {
-	case detail.builtin() == library.FavoritesRef && at < len(detail.favorites):
-		fav := &detail.favorites[at]
+	case open.builtin() == library.FavoritesRef && at < len(open.favorites):
+		fav := &open.favorites[at]
 
 		row.Cells[len(row.Cells)-1] = favoriteLength(fav)
 		row.Pending = fav.Availability != availability.Available
 		row.Playing = favoritePlays(fav, raw)
-	case at < len(detail.plays.Plays):
-		play := &detail.plays.Plays[at]
+	case at < len(open.plays.Plays):
+		play := &open.plays.Plays[at]
 
-		row.Cells[len(row.Cells)-1] = format.PlayedAgo(play.Started, detail.now())
-		row.Pending = at < len(detail.plays.Found) && detail.plays.Found[at] != availability.Available
+		row.Cells[len(row.Cells)-1] = format.PlayedAgo(play.Started, open.now())
+		row.Pending = at < len(open.plays.Found) && open.plays.Found[at] != availability.Available
 		row.Playing = at == 0 && raw.Source == play.Source &&
 			(raw.Ref == play.Ref || stations.PlaysNamed(raw, play.Title))
 	default:
@@ -113,13 +113,13 @@ func builtinRow(detail *detail, at int, number string, raw *playback.Item) table
 //
 // Returns:
 //   - string: the meta row, or "" while nothing has loaded.
-func builtinMeta(detail *detail) string {
-	if !detail.list.Loaded {
+func builtinMeta(open *openPlaylist) string {
+	if !open.list.Loaded {
 		return ""
 	}
 
-	if detail.builtin() == library.RecentRef {
-		return format.Plural(len(detail.plays.Plays), playsNoun)
+	if open.builtin() == library.RecentRef {
+		return format.Plural(len(open.plays.Plays), playsNoun)
 	}
 
 	parts := make([]string, 0, len(favorites.Kinds()))
@@ -127,8 +127,8 @@ func builtinMeta(detail *detail) string {
 	for _, kind := range favorites.Kinds() {
 		count := 0
 
-		for i := range detail.favorites {
-			if detail.favorites[i].Kind == kind {
+		for i := range open.favorites {
+			if open.favorites[i].Kind == kind {
 				count++
 			}
 		}
@@ -138,7 +138,7 @@ func builtinMeta(detail *detail) string {
 		}
 	}
 
-	return strings.Join(parts, albumdetail.MetaSeparator)
+	return strings.Join(parts, detail.MetaSeparator)
 }
 
 // builtinEmptyCopy returns the one row of Favorites or Recently played while it holds nothing.
@@ -148,8 +148,8 @@ func builtinMeta(detail *detail) string {
 //
 // Returns:
 //   - string: noFavoritesCopy or noPlaysCopy.
-func builtinEmptyCopy(detail *detail) string {
-	if detail.builtin() == library.RecentRef {
+func builtinEmptyCopy(open *openPlaylist) string {
+	if open.builtin() == library.RecentRef {
 		return noPlaysCopy
 	}
 

@@ -20,6 +20,9 @@ const (
 	LengthTitle = "Length"
 	// LengthGap is the space between the length and the column before it, such as the year.
 	LengthGap = 2
+	// StationGap is the space between two columns of a station list, the Radio list's or
+	// Browse's.
+	StationGap = 2
 	// LoadingTracks follows style.GlyphLoading while an album's tracks load, in the album detail
 	// and in the Artists view's Tracks column.
 	LoadingTracks = " loading tracks"

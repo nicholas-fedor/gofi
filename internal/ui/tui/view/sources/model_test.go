@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
 // fakeLineup is a source set that holds the sources in memory, counts them from maps and records
@@ -33,7 +34,7 @@ type fakeLineup struct {
 	// active is the key of the active source, which a removal of it switches away from.
 	active string
 	// list holds the sources, in display order.
-	list []Source
+	list []sourcecard.Source
 }
 
 // Board sources.
@@ -69,7 +70,7 @@ func (f *fakeLineup) Albums(key string) (int, bool) {
 // Returns:
 //   - bool: whether the active source changed.
 func (f *fakeLineup) Drop(key string) bool {
-	f.list = slices.DeleteFunc(f.list, func(src Source) bool { return src.Key == key })
+	f.list = slices.DeleteFunc(f.list, func(src sourcecard.Source) bool { return src.Key == key })
 
 	if key != f.active || len(f.list) == 0 {
 		return false
@@ -117,7 +118,7 @@ func (f *fakeLineup) Report(key string, err error) {
 }
 
 // newFakeLineup returns a source set of list that counts nothing, with the first source active.
-func newFakeLineup(list []Source) *fakeLineup {
+func newFakeLineup(list []sourcecard.Source) *fakeLineup {
 	lineup := &fakeLineup{
 		reported: map[string]error{}, albums: map[string]int{}, playlists: map[string]int{}, active: "",
 		list: slices.Clone(list),
@@ -136,7 +137,7 @@ func newViewOf(t *testing.T, lineup *fakeLineup, admin Admin, log *zerolog.Logge
 	t.Helper()
 
 	return New(Deps{
-		Sources: func() []Source { return slices.Clone(lineup.list) }, Lineup: lineup, Admin: admin,
+		Sources: func() []sourcecard.Source { return slices.Clone(lineup.list) }, Lineup: lineup, Admin: admin,
 		Run: designtest.Run(t), Log: log,
 	})
 }
@@ -144,7 +145,7 @@ func newViewOf(t *testing.T, lineup *fakeLineup, admin Admin, log *zerolog.Logge
 // newTestState returns the Sources view of list with a fake lineup that counts nothing and an
 // admin that answers nothing, whose calls run at once under the test's context, and the buffer
 // its failures are logged to.
-func newTestState(t *testing.T, list []Source) (*State, *fakeLineup, *designtest.SourceAdmin, *bytes.Buffer) {
+func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, *designtest.SourceAdmin, *bytes.Buffer) {
 	t.Helper()
 
 	lineup := newFakeLineup(list)
@@ -159,7 +160,7 @@ func newTestState(t *testing.T, list []Source) (*State, *fakeLineup, *designtest
 
 // testState returns the Sources view of list, as newTestState does, without its fakes, logging
 // nowhere.
-func testState(t *testing.T, list []Source) *State {
+func testState(t *testing.T, list []sourcecard.Source) *State {
 	t.Helper()
 
 	log := zerolog.Nop()
@@ -170,8 +171,8 @@ func testState(t *testing.T, list []Source) *State {
 // boardList returns the sources the Sources board lists: the local files, Jellyfin and
 // Navidrome connected and in search, and Plex out of search with its credentials missing.
 // Jellyfin and Navidrome answer their tests through server.
-func boardList(server *designtest.TestedServer) []Source {
-	return []Source{
+func boardList(server *designtest.TestedServer) []sourcecard.Source {
+	return []sourcecard.Source{
 		{
 			Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 			Status: source.StatusConnected, InSearch: true, Local: true,
@@ -217,11 +218,11 @@ func boardState(t *testing.T) (*State, *fakeLineup) {
 }
 
 // numbered returns n sources named source 0, source 1 and on, none of them connected.
-func numbered(n int) []Source {
-	list := make([]Source, 0, n)
+func numbered(n int) []sourcecard.Source {
+	list := make([]sourcecard.Source, 0, n)
 
 	for i := range n {
-		list = append(list, Source{
+		list = append(list, sourcecard.Source{
 			Searcher: nil, Err: nil, Key: "navidrome:" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i),
 			Kind: accounts.KindSubsonic, Host: "", Status: source.StatusUnchecked, InSearch: true, Local: false,
 		})

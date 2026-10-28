@@ -4,6 +4,7 @@
 package jellyfin
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -63,8 +64,8 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 		d.drawQuickConnect(cv, &box, pal)
 	}
 
-	if at != urlControl {
-		form.DrawPlainWarningAt(cv, &box, &d.url, d.lead(), pal)
+	if at != urlControl && httpx.PlainPublic(d.url.Text()) {
+		form.DrawPlainWarning(cv, &box, d.lead(), pal)
 	}
 }
 

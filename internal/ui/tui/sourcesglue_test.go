@@ -26,6 +26,7 @@ import (
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -46,7 +47,7 @@ func TestCardSources(t *testing.T) {
 	shown := cardSources(newSourceSet(t.Context(), list))
 
 	require.Len(t, shown, 4)
-	assert.Equal(t, sourcesview.Source{
+	assert.Equal(t, sourcecard.Source{
 		Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
 		Host: "", Status: source.StatusOffline, InSearch: true, Local: false,
 	}, shown[2])
@@ -304,7 +305,7 @@ func TestYouTubeCardButtons(t *testing.T) {
 	sources := rig.m.view.sources
 	rig.m.keepZones()
 
-	at := slices.IndexFunc(sources.Sources(), func(src sourcesview.Source) bool { return src.Key == boardYouTubeKey })
+	at := slices.IndexFunc(sources.Sources(), func(src sourcecard.Source) bool { return src.Key == boardYouTubeKey })
 	require.GreaterOrEqual(t, at, 0)
 
 	_, top := rig.cellOf(t, "YouTube ─ YouTube", fullTop)

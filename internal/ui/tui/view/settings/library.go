@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -100,11 +100,11 @@ func (s *State) folderStatus(folder string) string {
 
 	switch local.Folders[at].State {
 	case watch.FolderWatched:
-		return sourcesview.WatchingCopy
+		return sourcecard.WatchingCopy
 	case watch.FolderPolled:
-		return sourcesview.Polling(max(local.Poll, 1))
+		return sourcecard.Polling(max(local.Poll, 1))
 	case watch.FolderMissing:
-		return sourcesview.MissingFolderCopy
+		return sourcecard.MissingFolderCopy
 	default:
 		return ""
 	}
@@ -151,8 +151,8 @@ func (s *State) libraryLines() []paneLine {
 
 	lo, hi := s.values.bounds(settings.LocalPollKey)
 	pane.add(pollCopy, pollHintCopy+rangeFromCopy+strconv.Itoa(int(lo))+rangeToCopy+strconv.Itoa(int(hi))+
-		sourcesview.MinutesUnit+rangeEndCopy,
-		stepperValue(strconv.Itoa(int(s.values.number(settings.LocalPollKey)))+sourcesview.MinutesUnit),
+		sourcecard.MinutesUnit+rangeEndCopy,
+		stepperValue(strconv.Itoa(int(s.values.number(settings.LocalPollKey)))+sourcecard.MinutesUnit),
 		stepAct(settings.LocalPollKey, pollStep, lo, hi))
 	pane.group()
 	pane.toggle(includeCopy, includeHintCopy, settings.SearchLocalKey, s.values)

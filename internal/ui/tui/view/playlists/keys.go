@@ -181,14 +181,14 @@ func openRow(row *Row) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the key starts, or nil.
 //   - bool: whether the key was one of them.
 func (s *State) detailKey(key string) (tea.Cmd, bool) {
-	detail := s.detail
+	open := s.detail
 
 	switch {
-	case detail == nil:
+	case open == nil:
 		return nil, false
-	case detail.builtin() != "":
+	case open.builtin() != "":
 		return s.builtinKey(key)
-	case !detail.own() || s.deps.Library == nil:
+	case !open.own() || s.deps.Library == nil:
 		return nil, false
 	default:
 		return s.editKey(key)

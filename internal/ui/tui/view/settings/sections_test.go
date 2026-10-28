@@ -27,12 +27,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
@@ -40,7 +41,7 @@ import (
 // change of a source's search, which the Sources section makes through the Sources view.
 type listLineup struct {
 	// list holds the sources, in display order.
-	list []sourcesview.Source
+	list []sourcecard.Source
 }
 
 // fakeReports holds a scrobbler's latest report.
@@ -141,7 +142,7 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 	log := zerolog.Nop()
 	lineup := &listLineup{list: boardSources()}
 	view := sourcesview.New(sourcesview.Deps{
-		Sources: func() []sourcesview.Source { return slices.Clone(lineup.list) }, Lineup: lineup,
+		Sources: func() []sourcecard.Source { return slices.Clone(lineup.list) }, Lineup: lineup,
 		Admin: designtest.NewSourceAdmin(), Run: designtest.Run(t), Log: &log,
 	})
 	view.Watch(&watch.Status{
@@ -163,8 +164,8 @@ func boardLive(t *testing.T, state *State) *sourcesview.State {
 // boardSources returns the sources the Sources board lists, as the Settings view's Sources
 // section shows them: the local files and Navidrome connected and in search, Jellyfin in search
 // and not checked yet, and Plex out of search with its credentials missing.
-func boardSources() []sourcesview.Source {
-	return []sourcesview.Source{
+func boardSources() []sourcecard.Source {
+	return []sourcecard.Source{
 		{
 			Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 			Status: source.StatusConnected, InSearch: true, Local: true,
@@ -216,7 +217,7 @@ func TestPlaybackLines(t *testing.T) {
 	state := settingsBoardState(t, "settings-playback-120x36")
 	lines := state.playbackLines()
 
-	assert.Equal(t, []string{sampleRateCopy, nowplaying.GainLabel, preampCopy, clipCopy, fallbackGainCopy}, labels(lines))
+	assert.Equal(t, []string{sampleRateCopy, caption.GainLabel, preampCopy, clipCopy, fallbackGainCopy}, labels(lines))
 	assert.Equal(t, "Auto", lines[2].value.text)
 	assert.Equal(t, valuePicker, lines[2].value.kind)
 	assert.Equal(t, len("Auto")+pickerPad, lines[2].value.width)
@@ -252,7 +253,7 @@ func TestDesktopLines(t *testing.T) {
 		{
 			"running",
 			desktopCheck{check: doctor.Check{}, asked: true, done: false},
-			textValue(style.GlyphLoading, theme.Accent, sourcesview.CheckingCopy, theme.TextMuted),
+			textValue(style.GlyphLoading, theme.Accent, sourcecard.CheckingCopy, theme.TextMuted),
 		},
 		{
 			"warning",
@@ -314,7 +315,7 @@ func TestAdvancedLines(t *testing.T) {
 	assert.Equal(t, []string{"Auto", "Kitty", "Sixel", "Blocks"}, lines[5].value.pills)
 	assert.Equal(t, settings.CoverArtKey, lines[5].act.key)
 	assert.Equal(t, []string{"auto", "kitty", "sixel", "blocks"}, lines[5].act.choices)
-	assert.Equal(t, sourcesview.BackendName(secrets.BackendKeyring), lines[8].value.text)
+	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), lines[8].value.text)
 	assert.Equal(t, "~/.config/gofi", lines[17].value.text)
 	assert.Equal(t, "info", lines[21].value.text)
 	assert.Equal(t, ActionMsg{Arg: "", Act: ActionWelcome}, lines[11].act.press(0)())
@@ -322,7 +323,7 @@ func TestAdvancedLines(t *testing.T) {
 	file := state.values[settings.SecretsBackendKey]
 	file.Text = secrets.BackendFile
 	state.values[settings.SecretsBackendKey] = file
-	assert.Equal(t, sourcesview.BackendName(secrets.BackendFile), state.advancedLines()[8].value.text)
+	assert.Equal(t, sourcecard.BackendName(secrets.BackendFile), state.advancedLines()[8].value.text)
 }
 
 // TestSigned covers the ends of a range: below zero with the minus sign, above it with a plus,

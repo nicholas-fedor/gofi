@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
@@ -175,5 +176,5 @@ func kindLabel(kind string) string {
 		return subsonicKindCopy
 	}
 
-	return kindName(kind)
+	return sourcecard.KindLabel(kind)
 }

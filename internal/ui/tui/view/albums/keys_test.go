@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestKeyMoves covers the movement keys moving the cursor within the listing, page keys included,
@@ -140,7 +141,7 @@ func TestGridKey(t *testing.T) {
 
 	s, _ := boardState(t)
 
-	cmd, ok := s.GridKey(ViewToggleKey)
+	cmd, ok := s.GridKey(grid.ViewToggleKey)
 	require.True(t, ok)
 	assert.Nil(t, cmd, "the cards in view have loaded")
 	assert.True(t, s.GridOn())
@@ -153,7 +154,7 @@ func TestGridKey(t *testing.T) {
 	_, ok = s.GridKey(keymap.Enter)
 	assert.False(t, ok, "enter is the list's")
 
-	_, ok = s.GridKey(ViewToggleKey)
+	_, ok = s.GridKey(grid.ViewToggleKey)
 	require.True(t, ok)
 
 	_, ok = s.GridKey("right")

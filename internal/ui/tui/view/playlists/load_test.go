@@ -169,9 +169,9 @@ func TestRefresh(t *testing.T) {
 	assert.Equal(t, []string{designtest.YouTubeKey}, r.lineup.refreshed)
 	assert.Len(t, lister.Pages, 2, "a refresh lists the playlists again")
 	assert.Equal(t, 0, r.s.playlists.Cursor(), "from the first playlist")
-	assert.True(t, r.s.Detailed(), "the detail stays open")
+	assert.True(t, r.s.Detailed(), "the open stays open")
 	assert.True(t, r.s.Loaded())
-	assert.Equal(t, []string{"PLboard01", "PLboard01"}, lister.Asked, "the detail loads again")
+	assert.Equal(t, []string{"PLboard01", "PLboard01"}, lister.Asked, "the open loads again")
 	assert.Len(t, r.lineup.reports, reports+2)
 
 	settle(t, r.s, oldPage)
@@ -183,7 +183,7 @@ func TestRefresh(t *testing.T) {
 		require.NotErrorIs(t, each.err, context.Canceled)
 	}
 
-	assert.True(t, r.s.Loaded(), "the stale tracks leave the detail's rows alone")
+	assert.True(t, r.s.Loaded(), "the stale tracks leave the open's rows alone")
 }
 
 // TestSourcesReadLive covers the sources read at each call: once the view's source is no longer
@@ -244,9 +244,9 @@ func TestChanged(t *testing.T) {
 	settle(t, r.s, r.s.Changed())
 
 	opened, ok := r.s.Opened()
-	require.True(t, ok, "the detail stays open")
+	require.True(t, ok, "the open stays open")
 	assert.Equal(t, "Late Late Night", opened.Title)
-	assert.Equal(t, 1, r.s.detail.list.Pos.Cursor, "the detail keeps its cursor")
+	assert.Equal(t, 1, r.s.detail.list.Pos.Cursor, "the open keeps its cursor")
 	assert.True(t, r.s.Loaded())
 
 	length, _ := r.s.playlists.Length()
@@ -257,7 +257,7 @@ func TestChanged(t *testing.T) {
 
 	settle(t, r.s, r.s.Changed())
 
-	assert.False(t, r.s.Detailed(), "the deleted playlist's detail closes")
+	assert.False(t, r.s.Detailed(), "the deleted playlist's open closes")
 	assert.Len(t, r.lineup.reports, reports+1, "the listing reports, the deleted playlist does not")
 
 	r.s.key = designtest.YouTubeKey

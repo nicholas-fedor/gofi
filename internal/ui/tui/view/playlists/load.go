@@ -109,11 +109,11 @@ func (s *State) Refresh() tea.Cmd {
 
 	s.deps.Lineup.Refresh(src.Key)
 
-	detail := s.detail
+	open := s.detail
 
 	s.show(&src)
 
-	s.detail = detail
+	s.detail = open
 
 	return tea.Batch(s.Load(), s.reloadDetail())
 }

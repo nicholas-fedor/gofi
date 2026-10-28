@@ -32,9 +32,9 @@ func testTable(pal *style.Palette) Table {
 			{Title: LengthTitle, Col: 18, Width: LengthWidth, AlignRight: true},
 		},
 		Rows: []Row{
-			{Cells: []string{"Blue Train", "John", "42:28"}, Note: nil, Playing: true, Pending: false, Favorite: false},
-			{Cells: []string{"Kind of Blue", "Miles", "45:44"}, Note: nil, Playing: false, Pending: false, Favorite: false},
-			{Cells: []string{"Moanin'"}, Note: nil, Playing: false, Pending: false, Favorite: true},
+			{Cells: []string{"Blue Train", "John", "42:28"}, Note: nil, Playing: true, Pending: false, Favorite: false, Failed: false},
+			{Cells: []string{"Kind of Blue", "Miles", "45:44"}, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false},
+			{Cells: []string{"Moanin'"}, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: false},
 			EmptyRow("No albums yet", pal),
 		},
 		MarkerCol: 0, Cursor: 1, Others: MutedFrom,

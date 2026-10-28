@@ -129,7 +129,7 @@ func (d *Dialog) client() (id, secret secrets.Secret, ok bool) {
 	case d.clientSecret.Empty():
 		d.status = form.Status{Text: status.MissingCopy + signindialog.ClientSecretWhat, Tone: form.ToneFailed}
 	default:
-		return d.clientID.Secret(), d.clientSecret.Secret(), true
+		return secrets.New(d.clientID.Text()), secrets.New(d.clientSecret.Text()), true
 	}
 
 	return secrets.Secret{}, secrets.Secret{}, false

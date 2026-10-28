@@ -27,12 +27,6 @@ type detail struct {
 const (
 	// FormatLabel names the format detail.
 	FormatLabel = "Format"
-	// GainLabel names the ReplayGain detail.
-	GainLabel = "ReplayGain"
-	// SourceLabel names the source detail.
-	SourceLabel = "Source"
-	// OutputLabel names the audio output detail.
-	OutputLabel = "Output"
 )
 
 // detailsOf returns the details the Now playing view lists for a track: its format when the
@@ -58,13 +52,13 @@ func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, de
 	if gain.Source != playback.GainNone {
 		value, note := gainText(gain)
 
-		details = append(details, detail{label: GainLabel, value: value, note: note})
+		details = append(details, detail{label: caption.GainLabel, value: value, note: note})
 	}
 
-	details = append(details, detail{label: SourceLabel, value: source, note: ""})
+	details = append(details, detail{label: caption.SourceLabel, value: source, note: ""})
 
 	if label := caption.Output(device); label != "" {
-		details = append(details, detail{label: OutputLabel, value: label, note: ""})
+		details = append(details, detail{label: caption.OutputLabel, value: label, note: ""})
 	}
 
 	return details

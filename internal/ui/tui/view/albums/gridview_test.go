@@ -6,21 +6,17 @@ package albums
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // gridBoard is the frame of the 120x36 grid board.
@@ -48,11 +44,46 @@ func gridCanvas(t *testing.T, width, height int, s *State) *canvas.Canvas {
 	st := designtest.State()
 	cv := canvas.New(width, height, pal.Base)
 
-	s.grid.on = true
+	showGrid(s, width, height)
 	look := boardLook(pal, width)
 	Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: width, Height: height}, &st, s, &look, pal)
 
 	return cv
+}
+
+// cardRowHeight is the height of a card with its outline, from the 120x36 grid board.
+const cardRowHeight = 13
+
+// showGrid shows the view's grid fitted to a panel, as a resize and the grid toggle do.
+//
+// Parameters:
+//   - s: the view.
+//   - width: the width of the panel, including its border.
+//   - height: the height of the panel, including its border.
+func showGrid(s *State, width, height int) {
+	s.grid.Fit(width, height)
+
+	if !s.grid.On() {
+		s.grid.Toggle(s.albums)
+	}
+}
+
+// scrollGrid scrolls the grid of a panel so its first visible card row is top, keeping the
+// cursor where it is, as moving the cursor down past the cards in view and back does.
+//
+// Parameters:
+//   - s: the view.
+//   - width: the width of the panel, including its border.
+//   - height: the height of the panel, including its border.
+//   - top: the first visible card row.
+func scrollGrid(s *State, width, height, top int) {
+	showGrid(s, width, height)
+
+	cursor := s.albums.Cursor()
+	cols, rows := s.grid.Size()
+
+	s.grid.Point(s.albums, (top+rows-1)*cols)
+	s.albums.Point(cursor)
 }
 
 // smallState returns the Albums view of the local files with albums, the cursor and nothing else.
@@ -108,8 +139,8 @@ func TestDrawAlbumGridStyles(t *testing.T) {
 		// row is the panel row the text is on.
 		row int
 	}{
-		{"grid toggle", gridIcon + " Grid", pal.Style(theme.AccentFg, theme.Accent, true), 0},
-		{"list toggle", listIcon + " List", pal.Style(theme.TextMuted, theme.SurfaceAlt, false), 0},
+		{"grid toggle", "▦ Grid", pal.Style(theme.AccentFg, theme.Accent, true), 0},
+		{"list toggle", "≡ List", pal.Style(theme.TextMuted, theme.SurfaceAlt, false), 0},
 		{"cursor outline", style.CornerTopLeft, pal.Style(theme.BorderFocus, theme.Background, false), 1},
 		{"cursor title", "Moon Safari", pal.Style(theme.Accent, theme.Background, true), 10},
 		{"playing marker", style.GlyphPlaying, pal.Style(theme.Playing, theme.Background, false), 10},
@@ -227,9 +258,9 @@ func TestDrawAlbumGridNoteCut(t *testing.T) {
 			landAll(t, failed, failed.LoadAround(t.Context(), testGen, 1))
 
 			s := smallState(t, failed, paging.DefaultPageSize-1)
-			s.grid.top = paging.DefaultPageSize - 1
+			scrollGrid(s, tt.width, height, paging.DefaultPageSize-1)
 			rows := strings.Split(gridCanvas(t, tt.width, height, s).Plain(), "\n")
-			row := []rune(rows[1+cardHeight])
+			row := []rune(rows[1+cardRowHeight])
 
 			assert.Equal(t, tt.note, string(row[2:tt.width-1]), "the note is cut at the panel's inside")
 			assert.Equal(t, style.EdgeVertical, string(row[tt.width-1]), "the border stays whole")
@@ -281,29 +312,13 @@ func TestDrawAlbumGridScroll(t *testing.T) {
 
 			s, _ := boardState(t)
 			s.albums.Point(tt.cursor)
-			s.grid.top = tt.top
+			scrollGrid(s, gridBoardPanel.Width, gridBoardPanel.Height, tt.top)
 			rows := strings.Split(gridCanvas(t, gridBoardPanel.Width, gridBoardPanel.Height, s).Plain(), "\n")
 
 			assert.True(t, strings.HasPrefix(string([]rune(rows[10])[2:]), tt.title), "first title on %q", rows[10])
 			assert.Contains(t, rows[len(rows)-1], tt.footer)
 		})
 	}
-}
-
-// TestCardCell covers a card reading the cells a row holds and nothing for the cells a row
-// still loading lacks.
-func TestCardCell(t *testing.T) {
-	t.Parallel()
-
-	playing := playback.Item{}
-	album := designtest.BoardAlbums()[1]
-	row := albumRow(&album, &playing, time.Time{})
-	short := table.Row{Cells: []string{style.GlyphPending}, Note: nil, Playing: false, Pending: true}
-
-	assert.Equal(t, "Dummy", cardCell(&row, cellTitle))
-	assert.Equal(t, "Portishead", cardCell(&row, cellArtist))
-	assert.Equal(t, "1994", cardCell(&row, cellYear))
-	assert.Empty(t, cardCell(&short, cellArtist))
 }
 
 // TestDrawCardsTags covers each card's zone taking the tag the caller gives it, by the card's place
@@ -324,5 +339,4 @@ func TestDrawCardsTags(t *testing.T) {
 	}
 
 	assert.True(t, tags[ToggleZone{Grid: true}])
-	assert.Equal(t, artwork.TileSize{Cols: cardWidth, Rows: cardArtRows}, CardTile())
 }

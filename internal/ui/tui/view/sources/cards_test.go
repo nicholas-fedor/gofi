@@ -19,6 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -45,7 +46,7 @@ func TestServerCard(t *testing.T) {
 		// button is the card's first button, which Edit and Remove follow.
 		button string
 		// status is the card's status.
-		status Badge
+		status sourcecard.Badge
 		// state is the server's status.
 		state source.Status
 		// testing is whether a test of the server is running.
@@ -53,48 +54,48 @@ func TestServerCard(t *testing.T) {
 	}{
 		{
 			name: "connected", kind: accounts.KindSubsonic, state: source.StatusConnected,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
-			status: Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			status: sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
 		},
 		{
 			name: "not checked", kind: accounts.KindJellyfin, state: source.StatusUnchecked,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
-			status: Badge{Mark: style.GlyphStatus, Word: notCheckedCopy, Tone: theme.TextDim},
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			status: sourcecard.Badge{Mark: style.GlyphStatus, Word: notCheckedCopy, Tone: theme.TextDim},
 		},
 		{
 			name: "offline", kind: accounts.KindSubsonic, state: source.StatusOffline, err: errUnreachable,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
-			status: Badge{Mark: style.GlyphFailed, Word: OfflineCopy, Tone: theme.Error},
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			status: sourcecard.Badge{Mark: style.GlyphFailed, Word: sourcecard.OfflineCopy, Tone: theme.Error},
 		},
 		{
 			name: "sign in", kind: accounts.KindJellyfin, state: source.StatusSignIn, err: source.ErrSignIn,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy,
-			button: signin.SignInCopy, status: Badge{Mark: style.GlyphSignIn, Word: SignInCopy, Tone: theme.Warning},
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
+			button: signin.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
 		},
 		{
 			name: "plex not linked", kind: accounts.KindPlex, state: source.StatusSignIn,
 			err:     fmt.Errorf("%w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			details: "Not linked · in search", stored: noCredentialsCopy, button: signin.SignInCopy,
-			status: Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning},
+			status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			// The card says it in its own words, with no word of the error's.
 			name: "plex signed out", kind: accounts.KindPlex, state: source.StatusSignIn,
 			err:     fmt.Errorf("den: %w", plex.ErrSignedOut),
-			details: "Not linked · in search", stored: keyringCopy, button: signin.SignInCopy,
-			status: Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning},
+			details: "Not linked · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.SignInCopy,
+			status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning},
 		},
 		{
 			name: "keyring out of reach", kind: accounts.KindJellyfin,
 			state:   source.StatusSignIn,
 			err:     fmt.Errorf("open secrets: %w", secrets.ErrUnavailable),
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy,
-			button: signin.SignInCopy, status: Badge{Mark: style.GlyphSignIn, Word: SignInCopy, Tone: theme.Warning},
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
+			button: signin.SignInCopy, status: sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.SignInCopy, Tone: theme.Warning},
 		},
 		{
 			name: "testing", kind: accounts.KindSubsonic, state: source.StatusOffline, testing: true,
-			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: keyringCopy, button: signin.TestCopy,
-			status: Badge{Mark: style.GlyphLoading, Word: CheckingCopy, Tone: theme.Accent},
+			details: "https://music.home.lan · nick · 2,104 albums · in search", stored: sourcecard.BackendName(secrets.BackendKeyring), button: signin.TestCopy,
+			status: sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent},
 		},
 	}
 
@@ -103,7 +104,7 @@ func TestServerCard(t *testing.T) {
 			t.Parallel()
 
 			s, _ := boardState(t)
-			src := Source{
+			src := sourcecard.Source{
 				Searcher: nil, Err: tt.err, Key: designtest.ServerKey, Name: boardServerName, Kind: tt.kind, Host: "",
 				Status: tt.state, InSearch: true, Local: false,
 			}
@@ -113,7 +114,7 @@ func TestServerCard(t *testing.T) {
 			}
 
 			assert.Equal(t, card{
-				status: tt.status, name: boardServerName, kind: kindName(tt.kind), details: tt.details,
+				status: tt.status, name: boardServerName, kind: sourcecard.KindLabel(tt.kind), details: tt.details,
 				stored: tt.stored, buttons: []string{tt.button, editButtonCopy, dialog.RemoveCopy}, focused: false,
 			}, s.serverCard(&src))
 		})
@@ -130,7 +131,7 @@ func TestServerCardBeforeDetails(t *testing.T) {
 
 	require.Len(t, cards, 4)
 	assert.True(t, cards[0].focused)
-	assert.Equal(t, inSearchCopy, cards[1].details)
+	assert.Equal(t, "in search", cards[1].details)
 	assert.Empty(t, cards[1].stored)
 	assert.Equal(t, credentialsCopy, credentialsLine(&cards[1]))
 }
@@ -146,18 +147,18 @@ func TestLocalCard(t *testing.T) {
 	require.True(t, ok)
 
 	assert.Equal(t, card{
-		status: Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, name: localName,
-		kind: filesCopy, details: "~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search",
+		status: sourcecard.Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, name: localName,
+		kind: sourcecard.FilesCopy, details: "~/Music · /mnt/nas/music · 1,046 albums · watching for changes · in search",
 		stored: noCredentialsCopy, buttons: []string{editButtonCopy}, focused: false,
 	}, s.localCard(&src))
 
-	s.local = LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false}
+	s.local = sourcecard.LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false}
 	s.details.folders = nil
 	src.InSearch = false
 
 	assert.Equal(t, card{
-		status: Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}, name: localName,
-		kind: filesCopy, details: "1,046 albums · not in search", stored: noCredentialsCopy, buttons: []string{editButtonCopy},
+		status: sourcecard.Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}, name: localName,
+		kind: sourcecard.FilesCopy, details: "1,046 albums · not in search", stored: noCredentialsCopy, buttons: []string{editButtonCopy},
 		focused: false,
 	}, s.localCard(&src))
 }
@@ -168,7 +169,7 @@ func TestLocalCard(t *testing.T) {
 func TestLocalCardStates(t *testing.T) {
 	t.Parallel()
 
-	ready := Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}
+	ready := sourcecard.Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}
 
 	// tests lists each state with the card's details and status.
 	tests := []struct {
@@ -177,30 +178,30 @@ func TestLocalCardStates(t *testing.T) {
 		// details is the card's first row.
 		details string
 		// status is the card's status.
-		status Badge
+		status sourcecard.Badge
 		// local is what the local files are doing.
-		local LocalActivity
+		local sourcecard.LocalActivity
 	}{
 		{
-			name: "watching", local: LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: true, Missing: false},
+			name: "watching", local: sourcecard.LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: true, Missing: false},
 			details: "~/Music · 1,046 albums · watching for changes · in search", status: ready,
 		},
 		{
-			name: "checking", local: LocalActivity{Folders: nil, Percent: 0, Poll: 15, Scanning: false, Watching: false, Missing: false},
+			name: "checking", local: sourcecard.LocalActivity{Folders: nil, Percent: 0, Poll: 15, Scanning: false, Watching: false, Missing: false},
 			details: "~/Music · 1,046 albums · checking every 15 min · in search", status: ready,
 		},
 		{
-			name: "watch off", local: LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false},
+			name: "watch off", local: sourcecard.LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false},
 			details: "~/Music · 1,046 albums · in search", status: ready,
 		},
 		{
-			name: "missing", local: LocalActivity{Folders: nil, Percent: 0, Poll: 15, Scanning: false, Watching: false, Missing: true},
+			name: "missing", local: sourcecard.LocalActivity{Folders: nil, Percent: 0, Poll: 15, Scanning: false, Watching: false, Missing: true},
 			details: "~/Music · 1,046 albums · folder missing · tracks kept · in search", status: ready,
 		},
 		{
-			name: "scanning", local: LocalActivity{Folders: nil, Percent: 7, Poll: 5, Scanning: true, Watching: false, Missing: false},
+			name: "scanning", local: sourcecard.LocalActivity{Folders: nil, Percent: 7, Poll: 5, Scanning: true, Watching: false, Missing: false},
 			details: "~/Music · 1,046 albums · checking every 5 min · in search",
-			status:  Badge{Mark: style.GlyphStatus, Word: "scanning 7%", Tone: theme.Accent},
+			status:  sourcecard.Badge{Mark: style.GlyphStatus, Word: "scanning 7%", Tone: theme.Accent},
 		},
 	}
 
@@ -229,12 +230,12 @@ func TestCardCopy(t *testing.T) {
 
 	local := boardList(nil)[0]
 
-	assert.Equal(t, []string{filesCopy, "Subsonic", "Jellyfin", "Plex", "spotify"}, []string{
-		local.KindName(), kindName(accounts.KindSubsonic), kindName(accounts.KindJellyfin), kindName(accounts.KindPlex),
-		kindName("spotify"),
+	assert.Equal(t, []string{sourcecard.FilesCopy, "Subsonic", "Jellyfin", "Plex", "spotify"}, []string{
+		local.KindName(), sourcecard.KindLabel(accounts.KindSubsonic), sourcecard.KindLabel(accounts.KindJellyfin), sourcecard.KindLabel(accounts.KindPlex),
+		sourcecard.KindLabel("spotify"),
 	})
-	assert.Equal(t, []string{keyringCopy, encryptedFileCopy, "vault", ""}, []string{
-		BackendName(secrets.BackendKeyring), BackendName(secrets.BackendFile), BackendName("vault"), BackendName(""),
+	assert.Equal(t, []string{sourcecard.BackendName(secrets.BackendKeyring), sourcecard.BackendName(secrets.BackendFile), "vault", ""}, []string{
+		sourcecard.BackendName(secrets.BackendKeyring), sourcecard.BackendName(secrets.BackendFile), sourcecard.BackendName("vault"), sourcecard.BackendName(""),
 	})
 }
 
@@ -246,11 +247,11 @@ func TestBadge(t *testing.T) {
 	s, _ := boardState(t)
 	list := s.Sources()
 
-	assert.Equal(t, Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, s.Badge(&list[0]))
-	assert.Equal(t, Badge{Mark: style.GlyphSignIn, Word: NotLinkedCopy, Tone: theme.Warning}, s.Badge(&list[3]))
+	assert.Equal(t, sourcecard.Badge{Mark: style.GlyphStatus, Word: "scanning 62%", Tone: theme.Accent}, s.Badge(&list[0]))
+	assert.Equal(t, sourcecard.Badge{Mark: style.GlyphSignIn, Word: sourcecard.NotLinkedCopy, Tone: theme.Warning}, s.Badge(&list[3]))
 
 	s.testing[designtest.JellyfinKey] = struct{}{}
-	assert.Equal(t, Badge{Mark: style.GlyphLoading, Word: CheckingCopy, Tone: theme.Accent}, s.Badge(&list[1]))
-	assert.Equal(t, inSearchCopy, list[1].SearchWord())
-	assert.Equal(t, notInSearchCopy, list[3].SearchWord())
+	assert.Equal(t, sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent}, s.Badge(&list[1]))
+	assert.Equal(t, "in search", list[1].SearchWord())
+	assert.Equal(t, "not in search", list[3].SearchWord())
 }

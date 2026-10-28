@@ -22,9 +22,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/graphics"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/mocks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // Where the art tiles of the 120x36 boards start.
@@ -239,10 +239,10 @@ func TestArtTilesDrawn(t *testing.T) {
 		},
 		{
 			name: "album detail", keys: []tea.KeyPressMsg{{Code: tea.KeyEnter}}, bg: theme.Background,
-			size: albumdetail.Tile(), col: panelArtCol, row: panelArtRow,
+			size: detail.Tile(), col: panelArtCol, row: panelArtRow,
 		},
 		{
-			name: "album grid", keys: []tea.KeyPressMsg{keyRune('v')}, bg: theme.Background, size: albumsview.CardTile(),
+			name: "album grid", keys: []tea.KeyPressMsg{keyRune('v')}, bg: theme.Background, size: grid.CardTile(),
 			col: panelArtCol, row: panelArtRow,
 		},
 	}
@@ -266,7 +266,7 @@ func TestArtTilesDrawn(t *testing.T) {
 			assertTile(t, cv, tt.col, tt.row, artwork.Render(quadrants(), tt.size.Cols, tt.size.Rows, artwork.TrueColor, bg))
 
 			if tt.name == "album grid" {
-				assertPlaceholder(t, cv, tt.col+nextCardCol, tt.row, albumsview.CardTile(), &m.palette)
+				assertPlaceholder(t, cv, tt.col+nextCardCol, tt.row, grid.CardTile(), &m.palette)
 			}
 		})
 	}
@@ -363,14 +363,14 @@ func TestArtTilesCompact(t *testing.T) {
 	background, ok := m.palette.Theme.RGB(theme.Background)
 	require.True(t, ok)
 
-	cover := artwork.Render(quadrants(), albumsview.CardTile().Cols, albumsview.CardTile().Rows, artwork.TrueColor, background)
+	cover := artwork.Render(quadrants(), grid.CardTile().Cols, grid.CardTile().Rows, artwork.TrueColor, background)
 	assertTile(t, m.frame(), panelArtCol, panelArtRow, cover)
 
 	landing(t, m, tea.WindowSizeMsg{Width: 80, Height: 24})
 	require.NotNil(t, m.view.detail, "the album detail stays open")
 
 	// The compact detail's cover starts inside the panel's border, below the header and tabs.
-	assertPlaceholder(t, m.frame(), detailArtInset+1, compactTop+1+detailArtInset, albumdetail.Tile(), &m.palette)
+	assertPlaceholder(t, m.frame(), detailArtInset+1, compactTop+1+detailArtInset, detail.Tile(), &m.palette)
 
 	landing(t, m, tea.WindowSizeMsg{Width: 120, Height: 36})
 	assertTile(t, m.frame(), panelArtCol, panelArtRow, cover)

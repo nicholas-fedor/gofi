@@ -73,7 +73,7 @@ func (d *Dialog) login() tea.Cmd {
 
 	in := &signin.Inputs{
 		Text:    map[string]string{signin.FieldURL: d.url.Text(), signin.FieldUser: d.user.Text()},
-		Secrets: map[string]secrets.Secret{signin.FieldPassword: d.password.Secret()},
+		Secrets: map[string]secrets.Secret{signin.FieldPassword: secrets.New(d.password.Text())},
 	}
 
 	d.password.Wipe()

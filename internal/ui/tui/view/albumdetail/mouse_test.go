@@ -14,6 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestClick covers a click on a row selecting its track, Play playing the album from its first
@@ -26,7 +27,7 @@ func TestClick(t *testing.T) {
 	ctrl := mocks.NewMockControls(t)
 	s := loaded(t, ctrl, 15)
 
-	cmd, ok := s.Click(RowZone{Index: 2})
+	cmd, ok := s.Click(detail.RowZone{Index: 2})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 2, s.list.Pos.Cursor)
@@ -38,17 +39,17 @@ func TestClick(t *testing.T) {
 		ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	for _, zone := range []any{PlayZone{Shuffle: false}, PlayZone{Shuffle: true}, AddZone{}} {
+	for _, zone := range []any{detail.PlayZone{Shuffle: false}, detail.PlayZone{Shuffle: true}, detail.AddZone{}} {
 		cmd, ok = s.Click(zone)
 		require.True(t, ok)
 		require.NotNil(t, cmd)
 		assert.Nil(t, cmd())
 	}
 
-	cmd, ok = s.Click(BackZone{})
+	cmd, ok = s.Click(detail.BackZone{})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, BackMsg{}, cmd())
+	assert.Equal(t, detail.BackMsg{}, cmd())
 
 	cmd, ok = s.Click("other")
 	assert.False(t, ok)
@@ -61,7 +62,7 @@ func TestClickBeforeTracks(t *testing.T) {
 
 	s, _ := newDetail(t, mocks.NewMockControls(t))
 
-	for _, zone := range []any{PlayZone{Shuffle: false}, PlayZone{Shuffle: true}, AddZone{}} {
+	for _, zone := range []any{detail.PlayZone{Shuffle: false}, detail.PlayZone{Shuffle: true}, detail.AddZone{}} {
 		cmd, ok := s.Click(zone)
 
 		assert.True(t, ok)
@@ -79,13 +80,13 @@ func TestDoubleClick(t *testing.T) {
 
 	s := loaded(t, ctrl, 15)
 
-	cmd, ok := s.DoubleClick(RowZone{Index: 1})
+	cmd, ok := s.DoubleClick(detail.RowZone{Index: 1})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 	assert.Equal(t, 1, s.list.Pos.Cursor)
 
-	_, ok = s.DoubleClick(AddZone{})
+	_, ok = s.DoubleClick(detail.AddZone{})
 	assert.False(t, ok)
 }
 
@@ -95,12 +96,12 @@ func TestScroll(t *testing.T) {
 
 	s := loaded(t, mocks.NewMockControls(t), 15)
 
-	cmd, ok := s.Scroll(RowZone{Index: 0}, keymap.Down)
+	cmd, ok := s.Scroll(detail.RowZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 1, s.list.Pos.Cursor)
 
-	_, ok = s.Scroll(BackZone{}, keymap.Down)
+	_, ok = s.Scroll(detail.BackZone{}, keymap.Down)
 	assert.False(t, ok)
 }
 
@@ -120,16 +121,16 @@ func TestPlayZonePlay(t *testing.T) {
 		ctrl.EXPECT().Play(mock.Anything, items, 0).Return(errDetailGone).Once(),
 	)
 
-	assert.Nil(t, PlayZone{Shuffle: false}.Play(testCall(t), ctrl, items)())
-	assert.Nil(t, PlayZone{Shuffle: true}.Play(testCall(t), ctrl, items)())
+	assert.Nil(t, detail.Play(detail.PlayZone{Shuffle: false}, testCall(t), ctrl, items)())
+	assert.Nil(t, detail.Play(detail.PlayZone{Shuffle: true}, testCall(t), ctrl, items)())
 
-	msg, ok := PlayZone{Shuffle: true}.Play(testCall(t), ctrl, items)().(failedMsg)
+	msg, ok := detail.Play(detail.PlayZone{Shuffle: true}, testCall(t), ctrl, items)().(failedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errDetailGone, "a refused shuffle stops the play")
 
-	msg, ok = PlayZone{Shuffle: false}.Play(testCall(t), ctrl, items)().(failedMsg)
+	msg, ok = detail.Play(detail.PlayZone{Shuffle: false}, testCall(t), ctrl, items)().(failedMsg)
 	require.True(t, ok)
 	require.ErrorIs(t, msg.err, errDetailGone)
 
-	assert.Nil(t, PlayZone{Shuffle: true}.Play(testCall(t), ctrl, nil), "nothing plays without items")
+	assert.Nil(t, detail.Play(detail.PlayZone{Shuffle: true}, testCall(t), ctrl, []playback.Item(nil)), "nothing plays without items")
 }

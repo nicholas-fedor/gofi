@@ -18,9 +18,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // playlistsSourceSet is the source set as the Playlists view reports to it.
@@ -288,14 +288,14 @@ func drawPlaylistsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, 
 	look := playlistsview.Look{
 		Favorites: &vw.marks,
 		Cover: func(album *media.Album) *artwork.Tile {
-			return vw.artwork.Cover(album.Source, album.Ref, albumsview.CardTile(), bg)
+			return vw.artwork.Cover(album.Source, album.Ref, grid.CardTile(), bg)
 		},
 		DetailCover: nil,
 		Menus:       playlistsMenus(vw, area.Width, pal),
 	}
 
 	if album, ok := vw.lists.Opened(); ok {
-		look.DetailCover = vw.artwork.Cover(album.Source, album.Ref, albumdetail.Tile(), bg)
+		look.DetailCover = vw.artwork.Cover(album.Source, album.Ref, detail.Tile(), bg)
 	}
 
 	spec, listed := playlistsview.Draw(cv, area, st, vw.lists, &look, pal)

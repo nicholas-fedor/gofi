@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // albumDetailSourceSet is the source set as the album detail loads under it.
@@ -126,7 +127,7 @@ func drawAlbumDetailTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State
 	album := vw.detail.Album()
 	look := albumdetail.Look{
 		Favorites: &vw.marks,
-		Cover:     vw.artwork.Cover(album.Source, album.Ref, albumdetail.Tile(), pal.Theme.Color(theme.Background)),
+		Cover:     vw.artwork.Cover(album.Source, album.Ref, detail.Tile(), pal.Theme.Color(theme.Background)),
 	}
 
 	albumdetail.Draw(cv, area, st, vw.detail, &look, pal)
@@ -188,20 +189,20 @@ func (m *Model) albumDetailScroll(tag any, key string) (tea.Cmd, bool) {
 //
 // Parameters:
 //   - keys: the keys so far.
-//   - detail: the detail, or nil.
+//   - open: the detail, or nil.
 //
 // Returns:
 //   - []favorites.Key: keys with the detail's.
-func albumDetailKeys(keys []favorites.Key, detail *albumdetail.State) []favorites.Key {
-	if detail == nil {
+func albumDetailKeys(keys []favorites.Key, open *albumdetail.State) []favorites.Key {
+	if open == nil {
 		return keys
 	}
 
-	album := detail.Album()
+	album := open.Album()
 
 	keys = append(keys, favorites.AlbumKey(&album))
 
-	for track := range detail.Tracks() {
+	for track := range open.Tracks() {
 		keys = append(keys, favorites.TrackKey(track.Source, track.Ref))
 	}
 

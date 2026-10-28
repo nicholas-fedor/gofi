@@ -32,8 +32,8 @@ func TestAvailabilityOf(t *testing.T) {
 func TestTrackQueueFrom(t *testing.T) {
 	t.Parallel()
 
-	detail := soundCloudDetail(t)
-	items := detail.trackQueue()
+	open := soundCloudDetail(t)
+	items := open.trackQueue()
 
 	// tests lists the cursors with the start each gives.
 	tests := []struct {
@@ -70,13 +70,13 @@ func TestTrackQueueFrom(t *testing.T) {
 func TestHeldBack(t *testing.T) {
 	t.Parallel()
 
-	detail := soundCloudDetail(t)
-	assert.True(t, detail.heldBack())
+	open := soundCloudDetail(t)
+	assert.True(t, open.heldBack())
 
-	detail.list.Pos.Cursor = 2
-	assert.False(t, detail.heldBack())
+	open.list.Pos.Cursor = 2
+	assert.False(t, open.heldBack())
 
-	detail.list.Pos.Cursor = 0
-	detail.album.Source = designtest.YouTubeKey
-	assert.False(t, detail.heldBack(), "enter plays from the next video that can play")
+	open.list.Pos.Cursor = 0
+	open.album.Source = designtest.YouTubeKey
+	assert.False(t, open.heldBack(), "enter plays from the next video that can play")
 }

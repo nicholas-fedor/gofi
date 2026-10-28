@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -44,7 +45,7 @@ func TestYouTubeCards(t *testing.T) {
 	}{
 		{
 			name: "google", known: true, kept: true, login: youtube.Login{Channel: "nick", Google: true},
-			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: keyringCopy,
+			details: "youtube.com · Google account · nick · 14 playlists · in search", stored: sourcecard.BackendName(secrets.BackendKeyring),
 			buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
@@ -56,16 +57,16 @@ func TestYouTubeCards(t *testing.T) {
 		{
 			name: "both", known: true, kept: true, login: youtube.Login{Cookies: brave, Channel: "nick", Google: true},
 			details: "youtube.com · cookies from Brave · Google account · nick · 14 playlists · in search",
-			stored:  keyringCopy, buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
+			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "google kept off with cookies", known: true, kept: true, login: youtube.Login{Cookies: brave},
 			details: "youtube.com · cookies from Brave · Google account off · 14 playlists · in search",
-			stored:  keyringCopy, buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
+			stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
 			name: "google kept off alone", known: true, kept: true, backend: secrets.BackendFile, login: youtube.Login{},
-			details: "youtube.com · Google account off · in search", stored: encryptedFileCopy,
+			details: "youtube.com · Google account off · in search", stored: sourcecard.BackendName(secrets.BackendFile),
 			buttons: []string{signin.TestCopy, editButtonCopy, dialog.RemoveCopy},
 		},
 		{
@@ -94,7 +95,7 @@ func TestYouTubeCards(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s, lineup, _, _ := newTestState(t, []Source{{
+			s, lineup, _, _ := newTestState(t, []sourcecard.Source{{
 				Searcher: nil, Err: tt.err, Key: designtest.YouTubeKey, Name: "YouTube", Kind: accounts.KindYouTube,
 				Host: "youtube.com", Status: source.StatusConnected, InSearch: true, Local: false,
 			}})

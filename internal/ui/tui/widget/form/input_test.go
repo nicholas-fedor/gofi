@@ -4,14 +4,12 @@
 package form
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -72,9 +70,7 @@ func TestMaskedField(t *testing.T) {
 	assert.Equal(t, "•••••••", before)
 	assert.Equal(t, "•", after)
 
-	secret := field.Secret()
-	assert.Equal(t, "password", secret.Reveal())
-	assert.Equal(t, secrets.Redacted, fmt.Sprintf("%v", secret))
+	assert.Equal(t, "password", field.Text())
 
 	held := field.runes
 

@@ -18,6 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // noFavorites marks no album as a favorite.
@@ -174,7 +175,7 @@ func TestDrawGrid(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	s, _ := boardState(t)
-	s.grid.on = true
+	showGrid(s, fullWidth, fullHeight)
 	look := boardLook(pal, fullWidth)
 
 	spec := func() style.Panel {
@@ -196,6 +197,6 @@ func TestEnds(t *testing.T) {
 
 	s, _ := newState(t, &designtest.AlbumsBrowser{}, nil)
 
-	assert.Equal(t, &Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}, s.ends())
-	assert.Equal(t, &Head{Title: Title, Menus: nil, CountCells: countCells, Grid: true}, headOf(&Look{}, true))
+	assert.Equal(t, &grid.Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}, s.ends())
+	assert.Equal(t, &grid.Head{Title: Title, Menus: nil, CountCells: countCells, Grid: true}, headOf(&Look{}, true))
 }

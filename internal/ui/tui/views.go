@@ -10,8 +10,8 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // runFunc turns work into a command that runs outside the update loop, under the context the
@@ -229,7 +229,7 @@ func (m *Model) viewMsg(msg tea.Msg) (tea.Cmd, bool) {
 	}
 
 	switch msg.(type) {
-	case albumdetail.BackMsg:
+	case detail.BackMsg:
 		m.view.closeDetail()
 
 		return nil, true

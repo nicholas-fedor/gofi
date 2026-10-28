@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
@@ -146,7 +147,7 @@ func (a sourcesSourceSet) Report(key string, err error) {
 //   - *sourcesview.State: the view.
 func newSourcesView(set *sourceSet, admin sourcesview.Admin, run runFunc, log *zerolog.Logger) *sourcesview.State {
 	return sourcesview.New(sourcesview.Deps{
-		Sources: func() []sourcesview.Source { return cardSources(set) }, Lineup: sourcesSourceSet{set: set},
+		Sources: func() []sourcecard.Source { return cardSources(set) }, Lineup: sourcesSourceSet{set: set},
 		Admin: admin, Run: run, Log: log,
 	})
 }
@@ -158,13 +159,13 @@ func newSourcesView(set *sourceSet, admin sourcesview.Admin, run runFunc, log *z
 //
 // Returns:
 //   - []sourcesview.Source: the sources.
-func cardSources(set *sourceSet) []sourcesview.Source {
-	shown := make([]sourcesview.Source, 0, len(set.list))
+func cardSources(set *sourceSet) []sourcecard.Source {
+	shown := make([]sourcecard.Source, 0, len(set.list))
 
 	for i := range set.list {
 		src := &set.list[i]
 
-		shown = append(shown, sourcesview.Source{
+		shown = append(shown, sourcecard.Source{
 			Searcher: src.Searcher, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Host: src.Host,
 			Status: src.Status, InSearch: src.InSearch, Local: src.Key == source.LocalKey,
 		})

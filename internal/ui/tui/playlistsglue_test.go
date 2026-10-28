@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	playlistsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestDrawPlaylistsTab covers the Playlists panel: its list with a zone per row, the List and
@@ -66,9 +66,9 @@ func TestDrawPlaylistsTab(t *testing.T) {
 	settlePlaylists(t, vw.lists, clickPlaylists(t, vw.lists, playlistsview.ToggleZone{Grid: false}))
 	openBoardPlaylist(t, vw.lists, 0)
 
-	detail := draw()
-	assert.Contains(t, detail.Plain(), albumdetail.BackHint)
-	assert.False(t, tags(detail)[sourcePickerZone{}], "the detail shows no pickers")
+	page := draw()
+	assert.Contains(t, page.Plain(), detail.BackHint)
+	assert.False(t, tags(page)[sourcePickerZone{}], "the detail shows no pickers")
 }
 
 // TestPlaylistsMenus covers the pickers of the Playlists panel's top border: the source the view
@@ -95,41 +95,41 @@ func TestPlaylistDetailZones(t *testing.T) {
 	lister := newFakePlaylists()
 	m, ctrl := playlistsModel(t, lister)
 
-	_, ok := m.playlistsClick(albumdetail.RowZone{Index: 1})
+	_, ok := m.playlistsClick(detail.RowZone{Index: 1})
 	assert.False(t, ok, "no detail shows on the Albums tab")
 
 	pressAndLoad(t, m, tabPress(tabPlaylists))
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
-	cmd, ok := m.playlistsClick(albumdetail.RowZone{Index: 2})
+	cmd, ok := m.playlistsClick(detail.RowZone{Index: 2})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, lister.videos[2].Ref, focusedTrack(t, m).Ref)
 
-	cmd, ok = m.playlistsScroll(albumdetail.RowZone{Index: 2}, keymap.Down)
+	cmd, ok = m.playlistsScroll(detail.RowZone{Index: 2}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, lister.videos[3].Ref, focusedTrack(t, m).Ref)
 
 	ctrl.EXPECT().Play(mock.Anything, mock.AnythingOfType("[]playback.Item"), 1).Return(nil).Once()
 
-	cmd, ok = m.playlistsDoubleClick(albumdetail.RowZone{Index: 1})
+	cmd, ok = m.playlistsDoubleClick(detail.RowZone{Index: 1})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())
 
-	cmd, ok = m.playlistsClick(albumdetail.BackZone{})
+	cmd, ok = m.playlistsClick(detail.BackZone{})
 	require.True(t, ok)
-	assert.Equal(t, albumdetail.BackMsg{}, cmd())
+	assert.Equal(t, detail.BackMsg{}, cmd())
 
 	_, ok = m.playlistsClick("other")
 	assert.False(t, ok)
 
-	_, ok = m.playlistsDoubleClick(albumdetail.AddZone{})
+	_, ok = m.playlistsDoubleClick(detail.AddZone{})
 	assert.False(t, ok, "a button plays nothing on a double-click")
 
-	_, ok = m.playlistsScroll(albumdetail.AddZone{}, keymap.Down)
+	_, ok = m.playlistsScroll(detail.AddZone{}, keymap.Down)
 	assert.False(t, ok)
 }
 
@@ -151,7 +151,7 @@ func TestPlaylistDetailButtons(t *testing.T) {
 	pressAndLoad(t, m, keyCode(tea.KeyEnter))
 	require.True(t, m.view.lists.Detailed())
 
-	cmd, ok := m.playlistsClick(albumdetail.PlayZone{Shuffle: false})
+	cmd, ok := m.playlistsClick(detail.PlayZone{Shuffle: false})
 	require.True(t, ok)
 	require.NotNil(t, cmd)
 	assert.Nil(t, cmd())

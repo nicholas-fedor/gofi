@@ -31,7 +31,7 @@ func (s *State) Load() tea.Cmd {
 
 	s.albums.Follow(src.Key, gen, s.pager(src))
 
-	if s.grid.on {
+	if s.grid.On() {
 		return s.albums.LoadAround(ctx, gen, s.grid.Visible())
 	}
 

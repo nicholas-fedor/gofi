@@ -11,6 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -36,7 +37,7 @@ var _ summarizer = (*soundcloud.Source)(nil)
 //
 // Returns:
 //   - card: the card.
-func (s *State) soundcloudCard(src *Source) card {
+func (s *State) soundcloudCard(src *sourcecard.Source) card {
 	summary, known := s.summaries[src.Key]
 
 	user := s.details.servers[src.Key].User
@@ -55,7 +56,7 @@ func (s *State) soundcloudCard(src *Source) card {
 		// No test or listing has counted the playlists yet.
 	}
 
-	stored := BackendName(s.details.backend)
+	stored := sourcecard.BackendName(s.details.backend)
 	if errors.Is(src.Err, secrets.ErrNotFound) {
 		stored = noCredentialsCopy
 	}

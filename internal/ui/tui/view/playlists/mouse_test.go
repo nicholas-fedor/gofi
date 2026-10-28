@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestListZones covers the rows and the cards of the Playlists view: a click selects a playlist,
@@ -100,21 +100,21 @@ func TestDetailZones(t *testing.T) {
 		r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	cmd, ok := r.s.Click(albumdetail.RowZone{Index: 2})
+	cmd, ok := r.s.Click(detail.RowZone{Index: 2})
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 2, r.s.detail.list.Pos.Cursor)
 
-	cmd, ok = r.s.Scroll(albumdetail.RowZone{Index: 2}, keymap.Down)
+	cmd, ok = r.s.Scroll(detail.RowZone{Index: 2}, keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
 	assert.Equal(t, 3, r.s.detail.list.Pos.Cursor)
 
-	cmd, ok = r.s.DoubleClick(albumdetail.RowZone{Index: 1})
+	cmd, ok = r.s.DoubleClick(detail.RowZone{Index: 1})
 	require.True(t, ok)
 	assert.Empty(t, settle(t, r.s, cmd))
 
-	buttons := []any{albumdetail.PlayZone{Shuffle: false}, albumdetail.PlayZone{Shuffle: true}, albumdetail.AddZone{}}
+	buttons := []any{detail.PlayZone{Shuffle: false}, detail.PlayZone{Shuffle: true}, detail.AddZone{}}
 
 	for _, zone := range buttons {
 		cmd, ok = r.s.Click(zone)
@@ -122,17 +122,17 @@ func TestDetailZones(t *testing.T) {
 		assert.Empty(t, settle(t, r.s, cmd))
 	}
 
-	cmd, ok = r.s.Click(albumdetail.BackZone{})
+	cmd, ok = r.s.Click(detail.BackZone{})
 	require.True(t, ok)
-	assert.Equal(t, albumdetail.BackMsg{}, cmd())
+	assert.Equal(t, detail.BackMsg{}, cmd())
 
 	assert.False(t, second(r.s.Click(RowZone{Index: 0})), "the list's rows are hidden")
-	assert.False(t, second(r.s.DoubleClick(albumdetail.AddZone{})), "a button plays nothing on a double-click")
-	assert.False(t, second(r.s.Scroll(albumdetail.AddZone{}, keymap.Down)))
+	assert.False(t, second(r.s.DoubleClick(detail.AddZone{})), "a button plays nothing on a double-click")
+	assert.False(t, second(r.s.Scroll(detail.AddZone{}, keymap.Down)))
 
 	r.s.reloadDetail()
 
-	cmd, ok = r.s.Click(albumdetail.PlayZone{Shuffle: false})
+	cmd, ok = r.s.Click(detail.PlayZone{Shuffle: false})
 	assert.True(t, ok)
 	assert.Nil(t, cmd, "nothing plays before the videos load")
 }

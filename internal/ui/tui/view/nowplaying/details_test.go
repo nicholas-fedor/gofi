@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -89,7 +90,7 @@ func TestNowPlayingViewGainColors(t *testing.T) {
 		return designtest.StyleCode(t, pal.Style(fg, theme.Background, false))
 	}
 
-	assert.Equal(t, on(theme.TextDim), designtest.StyleAt(t, row, GainLabel))
+	assert.Equal(t, on(theme.TextDim), designtest.StyleAt(t, row, caption.GainLabel))
 	assert.Equal(t, on(theme.TextMuted), designtest.StyleAt(t, row, "track  −0.3 dB  (peak 1.04)"))
 	assert.Equal(t, on(theme.TextDim), designtest.StyleAt(t, row, "· limited"))
 }

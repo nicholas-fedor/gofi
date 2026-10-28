@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // Refs of the SoundCloud tracks of the tests that do not play in full.
@@ -68,7 +68,7 @@ func soundCloudAvailability(_, ref string) media.Availability {
 
 // soundCloudDetail returns the detail of a SoundCloud account's Likes, whose first track is a
 // preview and whose second is blocked.
-func soundCloudDetail(t *testing.T) *detail {
+func soundCloudDetail(t *testing.T) *openPlaylist {
 	t.Helper()
 
 	likes := media.Album{Source: designtest.SoundCloudKey, Ref: "likes", Title: "Likes", Artist: "nick"}
@@ -157,8 +157,8 @@ func TestDetailKeys(t *testing.T) {
 	t.Parallel()
 
 	r := likedRig(t)
-	detail := r.s.detail
-	items := playback.ListQueue(detail.list.Tracks, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
+	open := r.s.detail
+	items := playback.ListQueue(open.list.Tracks, media.Origin{Source: designtest.YouTubeKey, Ref: designtest.LikedRef})
 
 	mock.InOrder(
 		r.ctrl.EXPECT().Play(mock.Anything, items, 1).Return(nil).Once(),
@@ -166,23 +166,23 @@ func TestDetailKeys(t *testing.T) {
 		r.ctrl.EXPECT().Add(mock.Anything, items).Return(nil).Once(),
 	)
 
-	cmd, ok := detail.key(keymap.Down)
+	cmd, ok := open.key(keymap.Down)
 	require.True(t, ok)
 	assert.Nil(t, cmd)
-	assert.Equal(t, paging.Position{Cursor: 1, Offset: 0}, detail.list.Pos)
+	assert.Equal(t, paging.Position{Cursor: 1, Offset: 0}, open.list.Pos)
 
 	for _, key := range []string{keymap.Enter, keymap.Add, keymap.AddAlbum} {
-		cmd, ok = detail.key(key)
+		cmd, ok = open.key(key)
 		require.True(t, ok, key)
 		require.NotNil(t, cmd, key)
 		assert.Nil(t, cmd(), key)
 	}
 
-	cmd, ok = detail.key(keymap.Esc)
+	cmd, ok = open.key(keymap.Esc)
 	require.True(t, ok)
-	assert.Equal(t, albumdetail.BackMsg{}, cmd())
+	assert.Equal(t, detail.BackMsg{}, cmd())
 
-	_, ok = detail.key(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}.String())
+	_, ok = open.key(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}.String())
 	assert.False(t, ok, "the playback keys are the caller's")
 }
 
@@ -219,7 +219,7 @@ func TestOwnPlaylistPlay(t *testing.T) {
 
 	r := builtinRig(t, designtest.OwnCursor)
 	entries := designtest.LateNightEntries()
-	playable, _ := (&detail{entries: entries}).queueFrom(0)
+	playable, _ := (&openPlaylist{entries: entries}).queueFrom(0)
 	require.Len(t, playable, designtest.LateNightTracks-2, "both Glory Box entries come from the removed server")
 
 	mock.InOrder(
@@ -229,20 +229,20 @@ func TestOwnPlaylistPlay(t *testing.T) {
 		r.ctrl.EXPECT().Add(mock.Anything, playable).Return(nil).Once(),
 	)
 
-	detail := r.s.detail
-	assert.Nil(t, detail.play()())
+	open := r.s.detail
+	assert.Nil(t, open.play()())
 
-	detail.list.Pos.Cursor = 4
-	assert.Nil(t, detail.play()(), "the first entry after Glory Box plays")
-	assert.Nil(t, detail.addTrack(), "an entry whose source is gone is not added")
+	open.list.Pos.Cursor = 4
+	assert.Nil(t, open.play()(), "the first entry after Glory Box plays")
+	assert.Nil(t, open.addTrack(), "an entry whose source is gone is not added")
 
-	detail.list.Pos.Cursor = 5
-	assert.Nil(t, detail.addTrack()())
-	assert.Nil(t, detail.addAlbum()())
+	open.list.Pos.Cursor = 5
+	assert.Nil(t, open.addTrack()())
+	assert.Nil(t, open.addAlbum()())
 
-	detail.entries = []playlists.Entry{}
+	open.entries = []playlists.Entry{}
 
-	items, start := detail.queueFrom(0)
+	items, start := open.queueFrom(0)
 	assert.Empty(t, items)
 	assert.Equal(t, 0, start, "an empty playlist plays nothing")
 }
@@ -254,9 +254,9 @@ func TestFavoritesPlay(t *testing.T) {
 	t.Parallel()
 
 	r := builtinRig(t, 0)
-	detail := r.s.detail
-	queued, _ := detail.queueFrom(0)
-	first, ok := detail.builtinItem(0)
+	open := r.s.detail
+	queued, _ := open.queueFrom(0)
+	first, ok := open.builtinItem(0)
 	require.True(t, ok)
 
 	mock.InOrder(
@@ -265,13 +265,13 @@ func TestFavoritesPlay(t *testing.T) {
 		r.ctrl.EXPECT().Add(mock.Anything, queued).Return(nil).Once(),
 	)
 
-	assert.Nil(t, detail.play()())
-	assert.Nil(t, detail.addTrack()())
-	assert.Nil(t, detail.addAlbum()())
+	assert.Nil(t, open.play()())
+	assert.Nil(t, open.addTrack()())
+	assert.Nil(t, open.addAlbum()())
 
-	detail.list.Pos.Cursor = 3
-	assert.Nil(t, detail.addTrack(), "a station goes in no queue as a track")
-	assert.Equal(t, queued, detail.queue())
+	open.list.Pos.Cursor = 3
+	assert.Nil(t, open.addTrack(), "a station goes in no queue as a track")
+	assert.Equal(t, queued, open.queue())
 }
 
 // TestSoundCloudDetail covers a SoundCloud playlist's tracks that do not play in full: enter and
@@ -279,22 +279,22 @@ func TestFavoritesPlay(t *testing.T) {
 func TestSoundCloudDetail(t *testing.T) {
 	t.Parallel()
 
-	detail := soundCloudDetail(t)
+	open := soundCloudDetail(t)
 
-	assert.True(t, detail.heldBack())
-	assert.Nil(t, detail.play(), "enter on a preview plays nothing")
-	assert.Nil(t, detail.addTrack(), "a on a preview queues nothing")
+	assert.True(t, open.heldBack())
+	assert.Nil(t, open.play(), "enter on a preview plays nothing")
+	assert.Nil(t, open.addTrack(), "a on a preview queues nothing")
 
-	items := detail.queue()
+	items := open.queue()
 	require.Len(t, items, 1, "playing the playlist leaves the held-back tracks out")
 	assert.Equal(t, "soundcloud:tracks:1", items[0].Ref)
 
-	detail.list.Tracks = detail.list.Tracks[:2]
-	assert.Nil(t, detail.addAlbum(), "no track can play")
+	open.list.Tracks = open.list.Tracks[:2]
+	assert.Nil(t, open.addAlbum(), "no track can play")
 
-	detail.list.Pos.Cursor = 1
-	assert.True(t, detail.heldBack())
-	assert.Nil(t, detail.play(), "no track from the cursor on can play")
+	open.list.Pos.Cursor = 1
+	assert.True(t, open.heldBack())
+	assert.Nil(t, open.play(), "no track from the cursor on can play")
 }
 
 // TestEmptyTracks covers the answer that holds no tracks yet, for its playlist and generation.

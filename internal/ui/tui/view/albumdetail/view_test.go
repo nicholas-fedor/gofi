@@ -20,6 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -46,7 +47,7 @@ func (f favoriteRefs) Track(track *media.Track) bool { return f[track.Ref] }
 func boardState(t *testing.T) *State {
 	t.Helper()
 
-	s := loaded(t, mocks.NewMockControls(t), TrackRows(designtest.DetailPanel().Height))
+	s := loaded(t, mocks.NewMockControls(t), detail.TrackRows(designtest.DetailPanel().Height))
 	s.list.Pos.Cursor = designtest.DetailCursor
 
 	return s
@@ -131,9 +132,9 @@ func TestDrawStyles(t *testing.T) {
 		want string
 		row  int
 	}{
-		{"art placeholder", designtest.SGR(pal.Art) + strings.Repeat(" ", artCols) + designtest.SGR(pal.Base) + " ", 2},
+		{"art placeholder", designtest.SGR(pal.Art) + strings.Repeat(" ", detail.Tile().Cols) + designtest.SGR(pal.Base) + " ", 2},
 		{"title", designtest.SGR(pal.Title) + "Mezzanine" + designtest.SGR(pal.Base), 2},
-		{"back hint", designtest.SGR(pal.Dim) + BackHint, 2},
+		{"back hint", designtest.SGR(pal.Dim) + detail.BackHint, 2},
 		{"artist", designtest.SGR(pal.Accent) + "Massive Attack" + designtest.SGR(pal.Base), 3},
 		{"meta", designtest.SGR(pal.Muted) + "1998  ·  Trip hop  ·  11 tracks  ·  63 min" + designtest.SGR(pal.Base), 5},
 		{"format", designtest.SGR(pal.Dim) + "FLAC · 16-bit · 44.1 kHz" + designtest.SGR(pal.Base), 6},
@@ -262,6 +263,10 @@ func TestDrawStaysInside(t *testing.T) {
 	}
 }
 
+// narrowestInside is the narrowest inside of a panel a detail draws in, from the album detail
+// board: the number, one title cell and the length.
+const narrowestInside = 16
+
 // TestDrawNarrow covers the narrowest panel that shows the album, whose table keeps
 // the number, one title cell and the length, and a panel one cell narrower, which stays empty
 // inside its border.
@@ -270,7 +275,7 @@ func TestDrawNarrow(t *testing.T) {
 
 	height := designtest.DetailPanel().Height
 	st := designtest.DetailPlayback(source.LocalKey)
-	narrowest := minWidth + style.BorderCells
+	narrowest := narrowestInside + style.BorderCells
 
 	rows := strings.Split(detailCanvas(t, boardState(t), &st, narrowest, height).Plain(), "\n")
 
@@ -280,7 +285,7 @@ func TestDrawNarrow(t *testing.T) {
 	rows = strings.Split(detailCanvas(t, boardState(t), &st, narrowest-1, height).Plain(), "\n")
 
 	for row := 1; row < height-1; row++ {
-		assert.Equal(t, "│"+strings.Repeat(" ", minWidth-1)+"│", rows[row], "row %d", row)
+		assert.Equal(t, "│"+strings.Repeat(" ", narrowestInside-1)+"│", rows[row], "row %d", row)
 	}
 }
 

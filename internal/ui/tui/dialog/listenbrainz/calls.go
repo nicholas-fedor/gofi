@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -28,7 +29,7 @@ func (d *Dialog) link() tea.Cmd {
 		return nil
 	}
 
-	token := d.token.Secret()
+	token := secrets.New(d.token.Text())
 	d.token.Wipe()
 
 	d.linking, d.gen = true, d.gen+1

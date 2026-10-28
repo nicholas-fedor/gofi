@@ -27,12 +27,6 @@ const (
 
 // Places of an album's table cells, in the order of the columns.
 const (
-	// cellTitle is the album title's place.
-	cellTitle = 0
-	// cellArtist is the artist's place.
-	cellArtist = 1
-	// cellYear is the year's place.
-	cellYear = 2
 	// cellAdded is the added time's place, after the genre.
 	cellAdded = 6
 )

@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package grid
 
 import (
 	"testing"
@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
 // TestPanel covers the borders of a panel that lists album rows: the title and the count, the room
@@ -22,16 +23,19 @@ func TestPanel(t *testing.T) {
 
 	pal := designtest.Palette(t)
 	win := listOf(pagerOf(designtest.RowsLoadingAlbums(), designtest.RowsLoadingTotal))
-	landAll(t, win, win.Load(t.Context(), testGen))
 
-	menus := boardMenus(pal, "Navidrome", "Recently added", false)
-	head := Head{Title: Title, Menus: menus, CountCells: countCells, Grid: false}
-	spec := Panel(&head, win, compactWidth, 94, compactRows, pal)
+	for _, msg := range run(win.Load(t.Context(), testGen)) {
+		win.Land(&msg.PageMsg, testGen)
+	}
 
-	assert.Equal(t, Title, spec.Title)
+	menus := []style.Segment{{Style: pal.Base, Text: "source Navidrome ▾"}}
+	head := Head{Title: "Albums", Menus: menus, CountCells: 6, Grid: false}
+	spec := Panel(&head, win, compactWidth, 94, 13, pal)
+
+	assert.Equal(t, "Albums", spec.Title)
 	assert.Equal(t, "2,104", spec.Count)
 	assert.Equal(t, "95–107 of 2,104", spec.Footer)
-	assert.Equal(t, countCells, spec.CountCells)
+	assert.Equal(t, 6, spec.CountCells)
 	assert.Equal(t, menus, spec.Menus)
 	assert.Equal(t, narrowDashes, spec.Dashes)
 	require.Len(t, spec.Toolbar, 2)

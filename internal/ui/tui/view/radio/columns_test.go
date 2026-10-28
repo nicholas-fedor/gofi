@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // TestRadioLayoutShares covers the station and genre columns sharing what the columns at the
@@ -39,7 +40,7 @@ func TestRadioLayoutShares(t *testing.T) {
 			cols := layoutColumns(&tt.inside)
 			assert.Equal(t, tt.station, cols.station.Width, "station")
 			assert.Equal(t, tt.genre, cols.genre.Width, "genre")
-			assert.Equal(t, cols.codec.Col-ColumnGap, cols.genre.Col+cols.genre.Width,
+			assert.Equal(t, cols.codec.Col-table.StationGap, cols.genre.Col+cols.genre.Width,
 				"the genre ends a gap before the codec")
 		})
 	}

@@ -21,6 +21,8 @@ type Styles struct {
 	Marker canvas.Style
 	// Favorite styles the favorite's mark.
 	Favorite canvas.Style
+	// Failed styles the failed mark.
+	Failed canvas.Style
 }
 
 // PlainStyles returns the styles of a row away from the cursor.
@@ -50,6 +52,7 @@ func PlainStyles(data *Row, pal *style.Palette) Styles {
 		Other:     pal.Style(theme.TextMuted, theme.Background, false),
 		Marker:    pal.Style(theme.Playing, theme.Background, false),
 		Favorite:  pal.Style(theme.Accent, theme.Background, false),
+		Failed:    pal.Style(theme.Error, theme.Background, false),
 	}
 }
 
@@ -69,6 +72,24 @@ func CursorStyles(pal *style.Palette) Styles {
 		Other:     selected,
 		Marker:    selected,
 		Favorite:  selected,
+		Failed:    selected,
+	}
+}
+
+// FailedStyles returns the styles of a row whose item would not play: every column in text-dim,
+// and the failed mark in error.
+//
+// Parameters:
+//   - pal: the styles to draw with.
+//
+// Returns:
+//   - Styles: the styles.
+func FailedStyles(pal *style.Palette) Styles {
+	dim := pal.Style(theme.TextDim, theme.Background, false)
+
+	return Styles{
+		Primary: dim, Secondary: dim, Other: dim, Marker: dim, Favorite: dim,
+		Failed: pal.Style(theme.Error, theme.Background, false),
 	}
 }
 

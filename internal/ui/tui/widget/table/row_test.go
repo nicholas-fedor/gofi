@@ -46,7 +46,9 @@ func TestDrawRow(t *testing.T) {
 		},
 		Rows: nil, MarkerCol: 0, Cursor: -1, Others: 1,
 	}
-	data := Row{Cells: []string{"Abbey Road", "47"}, Note: nil, Playing: false, Pending: true, Favorite: false}
+	data := Row{
+		Cells: []string{"Abbey Road", "47"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false,
+	}
 	styles := PlainStyles(&data, pal)
 	cv := canvas.New(16, 1, pal.Base)
 
@@ -55,4 +57,37 @@ func TestDrawRow(t *testing.T) {
 	assert.Equal(t, "  Abbe…   47    ", cv.Plain())
 	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), cv.StyleAt(2, 0), "a pending row is dim")
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), cv.StyleAt(10, 0), "from others on")
+}
+
+// TestDrawMarker covers the marker cell: the playing marker before the failed mark, the failed
+// mark before the favorite's, the favorite's mark alone, and no mark at all.
+func TestDrawMarker(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	styles := PlainStyles(&Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false}, pal)
+
+	tests := []struct {
+		// name names the case.
+		name string
+		// row holds the marks.
+		row Row
+		// want is the marker cell.
+		want string
+	}{
+		{"playing", Row{Cells: nil, Note: nil, Playing: true, Pending: false, Favorite: true, Failed: true}, style.GlyphPlaying},
+		{"failed", Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: true}, style.GlyphFailed},
+		{"favorite", Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: true, Failed: false}, style.GlyphFavorite},
+		{"none", Row{Cells: nil, Note: nil, Playing: false, Pending: false, Favorite: false, Failed: false}, " "},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cv := canvas.New(1, 1, pal.Base)
+			DrawMarker(cv, 0, 0, &tt.row, &styles)
+			assert.Equal(t, tt.want, cv.Plain())
+		})
+	}
 }

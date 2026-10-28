@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -129,13 +129,13 @@ type State struct {
 	playlists *list.List[media.Album]
 	// detail is the playlist detail, which shows in place of the listing while it is open, or nil
 	// while the listing shows.
-	detail *detail
+	detail *openPlaylist
 	// key is the key of the source the view lists, or "" until the view first opens.
 	key string
 	// source is the display name of the source the view lists, such as "Navidrome".
 	source string
 	// grid is the cover grid, which shows in place of the list while it is on.
-	grid albumsview.Grid
+	grid grid.State
 	// gen counts the generations, starting at 1.
 	gen uint64
 	// height is the height of the main panel, including its border, which the detail fits.
@@ -161,7 +161,7 @@ func New(deps Deps) *State {
 	return &State{
 		deps: deps, ctx: ctx, cancel: cancel, key: "", gen: 1, detail: nil,
 		playlists: list.New(func(page list.PageMsg[media.Album]) tea.Msg { return pageMsg{PageMsg: page} }),
-		source:    "", grid: albumsview.NewGrid(), height: 0, creates: false,
+		source:    "", grid: grid.New(), height: 0, creates: false,
 	}
 }
 

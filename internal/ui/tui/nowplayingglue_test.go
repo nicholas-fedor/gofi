@@ -12,8 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestNowViewSource covers the source line: a server the sidebar lists with its host, a source
@@ -80,7 +80,7 @@ func TestNowPlayingKey(t *testing.T) {
 		{name: "j", key: "j", open: true, taken: true, wantOpen: true},
 		{name: "add to queue", key: keymap.Add, open: true, taken: true, wantOpen: true},
 		{name: "change source", key: "]", open: true, taken: true, wantOpen: true},
-		{name: "list or grid", key: albumsview.ViewToggleKey, open: true, taken: true, wantOpen: true},
+		{name: "list or grid", key: grid.ViewToggleKey, open: true, taken: true, wantOpen: true},
 	}
 
 	for _, tt := range tests {

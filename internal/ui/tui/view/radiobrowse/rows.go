@@ -13,7 +13,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -26,6 +25,14 @@ type marks struct {
 	streams map[string]bool
 	// failed are the stream addresses of the stations that would not play.
 	failed map[string]bool
+}
+
+// rowStyles are the styles of one station row of Browse: the table's, with the country column.
+type rowStyles struct {
+	table.Styles
+
+	// country styles the country code.
+	country canvas.Style
 }
 
 // drawRows draws the visible stations, or the row that says they are loading, failed to load or
@@ -59,24 +66,23 @@ func drawRows(cv *canvas.Canvas, rows *layout.Rect, state *State, offset int, sh
 			continue
 		}
 
-		mark := radio.RowMarks{
-			Playing: stations.PlaysStream(shown.playing, found.StreamURL()), Failed: false,
-			Favorite: favorite(&found, shown.streams),
+		plays := stations.PlaysStream(shown.playing, found.StreamURL())
+		mark := table.Row{
+			Cells: nil, Note: nil, Playing: plays, Pending: false, Favorite: favorite(&found, shown.streams),
+			Failed: !plays && shown.failed[found.StreamURL()],
 		}
-
-		mark.Failed = !mark.Playing && shown.failed[found.StreamURL()]
 
 		styles := plainStyles(&found, shown.playing, pal)
 		if mark.Failed {
-			styles = radio.FailedStyles(pal)
+			styles = styledRow(table.FailedStyles(pal))
 		}
 
 		if index == state.results.Cursor() {
-			styles = radio.CursorStyles(pal)
+			styles = styledRow(table.CursorStyles(pal))
 			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.Other)
 		}
 
-		radio.DrawMarker(cv, rows.Col, row, mark, &styles)
+		table.DrawMarker(cv, rows.Col, row, &mark, &styles.Styles)
 
 		drawCells(cv, row, &cols, &found, &styles)
 		cv.Mark(rows.Col, row, rows.Width-1, 1, RowZone{Index: index})
@@ -142,18 +148,26 @@ func offline(pal *style.Palette) []style.Segment {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - radio.RowStyles: the row's styles.
-func plainStyles(found *directory.Station, playing *playback.Item, pal *style.Palette) radio.RowStyles {
+//   - rowStyles: the row's styles.
+func plainStyles(found *directory.Station, playing *playback.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
 		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, found.StreamURL()), Pending: false,
-		Favorite: false,
+		Favorite: false, Failed: false,
 	}, pal)
 
-	return radio.RowStyles{
-		Primary: plain.Primary, Other: plain.Other, Country: pal.Style(theme.TextDim, theme.Background, false),
-		Decoder: plain.Other, Marker: plain.Marker, Favorite: plain.Favorite,
-		Failed: pal.Style(theme.Error, theme.Background, false),
-	}
+	return rowStyles{Styles: plain, country: pal.Style(theme.TextDim, theme.Background, false)}
+}
+
+// styledRow returns a station row's styles that keep the country column with the others, as the
+// row under the cursor and a station that would not play do.
+//
+// Parameters:
+//   - styles: the table's styles of the row.
+//
+// Returns:
+//   - rowStyles: the row's styles.
+func styledRow(styles table.Styles) rowStyles {
+	return rowStyles{Styles: styles, country: styles.Other}
 }
 
 // favorite reports whether a station Browse found is a favorite: one of the favorite stations
@@ -177,7 +191,7 @@ func favorite(found *directory.Station, streams map[string]bool) bool {
 //   - cols: the columns.
 //   - found: the station.
 //   - styles: the row's styles.
-func drawCells(cv *canvas.Canvas, row int, cols *columns, found *directory.Station, styles *radio.RowStyles) {
+func drawCells(cv *canvas.Canvas, row int, cols *columns, found *directory.Station, styles *rowStyles) {
 	cells := []struct {
 		col   table.Column
 		text  string
@@ -186,7 +200,7 @@ func drawCells(cv *canvas.Canvas, row int, cols *columns, found *directory.Stati
 		{cols.station, fitCut(found.Name, cols.station.Width, " "), styles.Primary},
 		{cols.codec, codecText(found), styles.Other},
 		{cols.kbps, kbpsText(found), styles.Other},
-		{cols.country, found.CountryCode, styles.Country},
+		{cols.country, found.CountryCode, styles.country},
 		{cols.tags, tagsText(found.Tags, cols.tags.Width), styles.Other},
 		{cols.votes, format.Thousands(found.Votes), styles.Other},
 	}

@@ -120,7 +120,7 @@ func TestDetailEditKeys(t *testing.T) {
 	}
 
 	_, ok = r.s.editKey("q")
-	assert.False(t, ok, "other keys are the detail's own")
+	assert.False(t, ok, "other keys are the open's own")
 
 	r.s.detail.list.Pos.Cursor = designtest.LateNightTracks
 	assert.Nil(t, r.s.editEntry(nil), "the cursor is on no entry")

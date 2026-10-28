@@ -203,7 +203,7 @@ func trackRow(track *media.Track, playing *playback.Item) table.Row {
 		Note:     nil,
 		Playing:  playing.IsTrack(track),
 		Pending:  false,
-		Favorite: false,
+		Favorite: false, Failed: false,
 	}
 }
 
@@ -222,7 +222,7 @@ func loadingRow(source string, pal *style.Palette) table.Row {
 			Style: pal.Style(theme.TextMuted, theme.Background, false),
 			Text:  loadingCopy + source + style.GlyphPending,
 		},
-	}, Playing: false, Pending: false, Favorite: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false}
 }
 
 // unlistedRow returns the row shown for a source that lists no tracks, such as a plain
@@ -237,5 +237,5 @@ func loadingRow(source string, pal *style.Palette) table.Row {
 func unlistedRow(source string, pal *style.Palette) table.Row {
 	return table.Row{Cells: nil, Note: []style.Segment{
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: unlistedCopy + source},
-	}, Playing: false, Pending: false, Favorite: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false}
 }

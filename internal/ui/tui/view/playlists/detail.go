@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // tracksLoader lists the tracks of a playlist in playlist order, as
@@ -31,7 +31,7 @@ type tracksLoader func(ctx context.Context, playlist string) ([]media.Track, err
 // videos once they load, and the cursor on them, or one of gofi's own lists and its entries. The
 // tracks load under the Playlists view's generation, so an answer for a playlist that is no longer
 // open, or one asked for before a refresh, is dropped.
-type detail struct {
+type openPlaylist struct {
 	// ctrl plays the playlist and adds to the queue.
 	ctrl Controls
 	// call runs the controller calls outside the update loop.
@@ -56,7 +56,7 @@ type detail struct {
 	album media.Album
 	// list holds the playlist's tracks in playlist order, once they have loaded, and the cursor
 	// on them.
-	list albumdetail.List
+	list detail.List
 }
 
 // newDetail returns the detail of a playlist, with no tracks loaded and the cursor on the first
@@ -69,9 +69,9 @@ type detail struct {
 //
 // Returns:
 //   - *detail: the detail's state.
-func newDetail(playlist *media.Album, deps *Deps) *detail {
-	return &detail{
-		list: albumdetail.List{
+func newDetail(playlist *media.Album, deps *Deps) *openPlaylist {
+	return &openPlaylist{
+		list: detail.List{
 			Err: nil, Tracks: nil, Pos: paging.Position{Cursor: 0, Offset: 0}, Rows: 0, Gen: 0, Loaded: false,
 		},
 		ctrl:      deps.Ctrl,
@@ -90,7 +90,7 @@ func newDetail(playlist *media.Album, deps *Deps) *detail {
 //
 // Returns:
 //   - tea.Cmd: the add command, or nil while no track has loaded or none can play.
-func (s *detail) addAlbum() tea.Cmd {
+func (s *openPlaylist) addAlbum() tea.Cmd {
 	if len(s.list.Tracks) == 0 {
 		return nil
 	}
@@ -108,7 +108,7 @@ func (s *detail) addAlbum() tea.Cmd {
 //
 // Returns:
 //   - tea.Cmd: the add command, or nil while no track has loaded.
-func (s *detail) addTrack() tea.Cmd {
+func (s *openPlaylist) addTrack() tea.Cmd {
 	if len(s.list.Tracks) == 0 {
 		return nil
 	}
@@ -146,7 +146,7 @@ func (s *detail) addTrack() tea.Cmd {
 //   - tea.Cmd: the command the key starts, such as the play command or an [albumdetail.BackMsg],
 //     or nil.
 //   - bool: whether the key was the detail's to handle.
-func (s *detail) key(key string) (tea.Cmd, bool) {
+func (s *openPlaylist) key(key string) (tea.Cmd, bool) {
 	switch key {
 	case keymap.Enter:
 		return s.play(), true
@@ -155,7 +155,7 @@ func (s *detail) key(key string) (tea.Cmd, bool) {
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(), true
 	case keymap.Esc:
-		return albumdetail.Back, true
+		return detail.Back, true
 	default:
 		return nil, s.list.Move(key)
 	}
@@ -170,7 +170,7 @@ func (s *detail) key(key string) (tea.Cmd, bool) {
 // Returns:
 //   - bool: whether the answer belonged to the open playlist and its generation, so the caller
 //     reports it as the source's status.
-func (s *detail) land(msg *tracksMsg) bool {
+func (s *openPlaylist) land(msg *tracksMsg) bool {
 	if msg.gen != s.list.Gen || msg.key != s.album.Source || msg.ref != s.album.Ref {
 		return false
 	}
@@ -194,7 +194,7 @@ func (s *detail) land(msg *tracksMsg) bool {
 //
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg.
-func (s *detail) load(ctx context.Context, gen uint64, loader tracksLoader) tea.Cmd {
+func (s *openPlaylist) load(ctx context.Context, gen uint64, loader tracksLoader) tea.Cmd {
 	s.start(gen)
 
 	return loadTracks(ctx, gen, loader, &s.album)
@@ -209,7 +209,7 @@ func (s *detail) load(ctx context.Context, gen uint64, loader tracksLoader) tea.
 // Returns:
 //   - tea.Cmd: the play command, or nil while no track has loaded, or when no entry from the
 //     cursor on can play.
-func (s *detail) play() tea.Cmd {
+func (s *openPlaylist) play() tea.Cmd {
 	if len(s.list.Tracks) == 0 || s.heldBack() {
 		return nil
 	}
@@ -237,7 +237,7 @@ func (s *detail) play() tea.Cmd {
 //
 // Returns:
 //   - []playback.Item: the items, in order.
-func (s *detail) queue() []playback.Item {
+func (s *openPlaylist) queue() []playback.Item {
 	items, _ := s.queueFrom(0)
 
 	return items
@@ -255,7 +255,7 @@ func (s *detail) queue() []playback.Item {
 //   - []playback.Item: the items that can play.
 //   - int: the index of the item to play first, len of the items when no row from from on can
 //     play.
-func (s *detail) queueFrom(from int) ([]playback.Item, int) {
+func (s *openPlaylist) queueFrom(from int) ([]playback.Item, int) {
 	switch {
 	case s.builtin() != "":
 		return playback.QueueFrom(len(s.list.Tracks), s.builtinItem, from)
@@ -278,7 +278,7 @@ func (s *detail) queueFrom(from int) ([]playback.Item, int) {
 //
 // Parameters:
 //   - gen: the generation, which the answer must carry to land.
-func (s *detail) start(gen uint64) {
+func (s *openPlaylist) start(gen uint64) {
 	s.list.Start(gen)
 
 	s.entries, s.favorites, s.plays = nil, nil, library.Plays{Plays: nil, Found: nil}
@@ -290,7 +290,7 @@ func (s *detail) start(gen uint64) {
 //
 // Returns:
 //   - []playback.Item: one item per track.
-func (s *detail) trackQueue() []playback.Item {
+func (s *openPlaylist) trackQueue() []playback.Item {
 	if s.entries == nil {
 		return playback.ListQueue(s.list.Tracks, originOf(&s.album))
 	}

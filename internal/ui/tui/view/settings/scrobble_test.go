@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // TestScrobbleLines covers the Scrobbling section: ListenBrainz and Last.fm, each with its link
@@ -52,7 +52,7 @@ func TestLinkValue(t *testing.T) {
 
 	assert.Equal(t, statusValue(style.GlyphDone, theme.Success, "linked as nick · 0 queued", UnlinkCopy),
 		state.linkValue(scrobble.ListenBrainz))
-	assert.Equal(t, statusValue("", theme.Text, sourcesview.NotLinkedCopy, linkButtonCopy), state.linkValue(scrobble.Lastfm))
+	assert.Equal(t, statusValue("", theme.Text, sourcecard.NotLinkedCopy, linkButtonCopy), state.linkValue(scrobble.Lastfm))
 
 	state.links[0].Queued = 4
 	assert.Equal(t, "linked as nick · 4 queued", state.linkValue(scrobble.ListenBrainz).text, "the links count")
@@ -64,13 +64,13 @@ func TestLinkValue(t *testing.T) {
 		{Service: scrobble.Lastfm, Queued: 1, Play: scrobble.PlayNone, Linked: true, On: true, Failing: false},
 	}
 	assert.Equal(t, "linked as nick · 2 queued", state.linkValue(scrobble.ListenBrainz).text, "the report counts")
-	assert.Equal(t, sourcesview.NotLinkedCopy, state.linkValue(scrobble.Lastfm).text, "the links say Last.fm is not linked")
+	assert.Equal(t, sourcecard.NotLinkedCopy, state.linkValue(scrobble.Lastfm).text, "the links say Last.fm is not linked")
 
 	state.links = nil
 	assert.Equal(t, "linked · 1 queued", state.linkValue(scrobble.Lastfm).text, "before the links are read")
 
 	state.deps.Scrobble = nil
-	assert.Equal(t, sourcesview.NotLinkedCopy, state.linkValue(scrobble.Lastfm).text)
+	assert.Equal(t, sourcecard.NotLinkedCopy, state.linkValue(scrobble.Lastfm).text)
 }
 
 // TestLoadLinks covers reading the links: nothing to read with, a read that lands, and a failed

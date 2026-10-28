@@ -4,6 +4,7 @@
 package subsonic
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -60,8 +61,8 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 			},
 		}, pal)
 
-	if at != URLControl {
-		form.DrawPlainWarning(cv, &box, &d.url, pal)
+	if at != URLControl && httpx.PlainPublic(d.url.Text()) {
+		form.DrawPlainWarning(cv, &box, 0, pal)
 	}
 }
 

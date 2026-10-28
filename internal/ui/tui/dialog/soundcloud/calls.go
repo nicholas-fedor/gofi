@@ -236,7 +236,8 @@ func (d *Dialog) start() tea.Cmd {
 	ctx, accts, gen := d.ctx, d.deps.Accounts, d.gen
 	in := &signin.Inputs{
 		Text: nil, Secrets: map[string]secrets.Secret{
-			soundcloud.FieldClientID: d.id.Secret(), soundcloud.FieldClientSecret: d.secret.Secret(),
+			soundcloud.FieldClientID:     secrets.New(d.id.Text()),
+			soundcloud.FieldClientSecret: secrets.New(d.secret.Text()),
 		},
 	}
 

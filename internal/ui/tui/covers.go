@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // loadArt loads the covers of the art tiles the frame shows, each from its album's source, as
@@ -97,7 +97,7 @@ func (m *Model) listArt() []artwork.Want {
 	vw := &m.view
 
 	if album, ok := vw.detailAlbum(); ok {
-		return []artwork.Want{{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: albumdetail.Tile()}}
+		return []artwork.Want{{Source: album.Source, Album: album.Ref, BG: theme.Background, Size: detail.Tile()}}
 	}
 
 	switch {
@@ -126,7 +126,7 @@ func cardArt(shown []media.Album) []artwork.Want {
 
 	for i := range shown {
 		wanted = append(wanted, artwork.Want{
-			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: albumsview.CardTile(),
+			Source: shown[i].Source, Album: shown[i].Ref, BG: theme.Background, Size: grid.CardTile(),
 		})
 	}
 

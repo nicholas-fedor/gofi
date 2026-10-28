@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
@@ -107,7 +108,7 @@ type State struct {
 	// order is the order of the listing and the orders the active source offers.
 	order order
 	// grid is the cover grid, which shows in place of the list while it is on.
-	grid Grid
+	grid grid.State
 }
 
 // New returns the Albums view with nothing listed, in the session's default orders: recently
@@ -128,7 +129,7 @@ func New(deps Deps) *State {
 		source: "",
 		held:   "",
 		order:  newOrder(),
-		grid:   NewGrid(),
+		grid:   grid.New(),
 	}
 }
 

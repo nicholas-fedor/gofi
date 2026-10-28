@@ -24,6 +24,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -211,7 +212,7 @@ func detailBoardState(t *testing.T) *albumdetail.State {
 	album := designtest.DetailAlbum()
 	s := loadedAlbumDetail(t, &album, designtest.DetailTracks(), designtest.DetailPanel().Height)
 
-	_, ok := s.Click(albumdetail.RowZone{Index: designtest.DetailCursor})
+	_, ok := s.Click(detail.RowZone{Index: designtest.DetailCursor})
 	require.True(t, ok)
 
 	return s
@@ -300,7 +301,7 @@ func TestDetailButtons(t *testing.T) {
 	r.clickText(t, style.GlyphShuffle+" Shuffle", 0)
 	r.clickText(t, "+ Add to queue", 0)
 
-	r.clickText(t, albumdetail.BackHint, 0)
+	r.clickText(t, detail.BackHint, 0)
 	assert.Nil(t, r.m.view.detail)
 }
 

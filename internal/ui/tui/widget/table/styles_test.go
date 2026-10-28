@@ -17,7 +17,7 @@ func TestStylesCell(t *testing.T) {
 	t.Parallel()
 
 	pal := gofiPalette(t)
-	styles := PlainStyles(&Row{Cells: nil, Note: nil, Playing: true, Pending: false, Favorite: false}, pal)
+	styles := PlainStyles(&Row{Cells: nil, Note: nil, Playing: true, Pending: false, Favorite: false, Failed: false}, pal)
 
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), styles.Cell(0, 2), "a playing row is bright")
 	assert.Equal(t, pal.Style(theme.Text, theme.Background, false), styles.Cell(1, 2))
@@ -36,5 +36,20 @@ func TestCursorStyles(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.SelectionFg, theme.SelectionBg, true), styles.Primary)
 	assert.Equal(t, Styles{
 		Primary: styles.Primary, Secondary: selected, Other: selected, Marker: selected, Favorite: selected,
+		Failed: selected,
 	}, styles)
+}
+
+// TestFailedStyles covers a row whose item would not play: every column dim, and the failed mark
+// in error.
+func TestFailedStyles(t *testing.T) {
+	t.Parallel()
+
+	pal := gofiPalette(t)
+	dim := pal.Style(theme.TextDim, theme.Background, false)
+
+	assert.Equal(t, Styles{
+		Primary: dim, Secondary: dim, Other: dim, Marker: dim, Favorite: dim,
+		Failed: pal.Style(theme.Error, theme.Background, false),
+	}, FailedStyles(pal))
 }

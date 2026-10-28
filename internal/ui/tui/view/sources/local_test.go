@@ -11,13 +11,14 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
 // TestPolling covers the copy of a folder gofi checks on a timer.
 func TestPolling(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, "checking every 15 min", Polling(15))
+	assert.Equal(t, "checking every 15 min", sourcecard.Polling(15))
 }
 
 // TestLocalActivity covers what the local files are doing as the scans and the watch report it:
@@ -30,7 +31,7 @@ func TestLocalActivity(t *testing.T) {
 	folders := []watch.Folder{{Root: "/mnt/nas/music", State: watch.FolderMissing}}
 
 	s.Scan(true, 62)
-	assert.Equal(t, LocalActivity{
+	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 62, Poll: 0, Scanning: true, Watching: false, Missing: false,
 	}, s.Local())
 
@@ -38,7 +39,7 @@ func TestLocalActivity(t *testing.T) {
 	s.Watch(&watch.Status{Folders: folders, PollEvery: 15 * time.Minute, Watching: false, Missing: true})
 
 	local := s.Local()
-	assert.Equal(t, LocalActivity{
+	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: folders, Percent: 100, Poll: 15, Scanning: false, Watching: false, Missing: true,
 	}, local)
 

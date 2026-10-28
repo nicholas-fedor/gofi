@@ -95,7 +95,7 @@ func playlistRow(playlist *media.Album, playing *playback.Item) table.Row {
 		Note:     nil,
 		Playing:  playing.IsFrom(originOf(playlist)),
 		Pending:  false,
-		Favorite: false,
+		Favorite: false, Failed: false,
 	}
 }
 
@@ -114,7 +114,7 @@ func cardRow(playlist *media.Album, playing *playback.Item) table.Row {
 		Note:     nil,
 		Playing:  playing.IsFrom(originOf(playlist)),
 		Pending:  false,
-		Favorite: false,
+		Favorite: false, Failed: false,
 	}
 }
 
@@ -182,5 +182,7 @@ func LengthText(length time.Duration) string {
 // Returns:
 //   - table.Row: the row.
 func newPlaylistRow() table.Row {
-	return table.Row{Cells: []string{NewPlaylistCopy}, Note: nil, Playing: false, Pending: true, Favorite: false}
+	return table.Row{
+		Cells: []string{NewPlaylistCopy}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false,
+	}
 }

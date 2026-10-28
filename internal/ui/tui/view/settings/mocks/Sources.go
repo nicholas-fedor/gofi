@@ -9,7 +9,7 @@ package mocks
 
 import (
 	"charm.land/bubbletea/v2"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -50,18 +50,18 @@ func (_m *MockSources) EXPECT() *MockSources_Expecter {
 }
 
 // Badge provides a mock function for the type MockSources
-func (_mock *MockSources) Badge(src *sources.Source) sources.Badge {
+func (_mock *MockSources) Badge(src *sourcecard.Source) sourcecard.Badge {
 	ret := _mock.Called(src)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Badge")
 	}
 
-	var r0 sources.Badge
-	if returnFunc, ok := ret.Get(0).(func(*sources.Source) sources.Badge); ok {
+	var r0 sourcecard.Badge
+	if returnFunc, ok := ret.Get(0).(func(*sourcecard.Source) sourcecard.Badge); ok {
 		r0 = returnFunc(src)
 	} else {
-		r0 = ret.Get(0).(sources.Badge)
+		r0 = ret.Get(0).(sourcecard.Badge)
 	}
 	return r0
 }
@@ -72,16 +72,16 @@ type MockSources_Badge_Call struct {
 }
 
 // Badge is a helper method to define mock.On call
-//   - src *sources.Source
+//   - src *sourcecard.Source
 func (_e *MockSources_Expecter) Badge(src any) *MockSources_Badge_Call {
 	return &MockSources_Badge_Call{Call: _e.mock.On("Badge", src)}
 }
 
-func (_c *MockSources_Badge_Call) Run(run func(src *sources.Source)) *MockSources_Badge_Call {
+func (_c *MockSources_Badge_Call) Run(run func(src *sourcecard.Source)) *MockSources_Badge_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 *sources.Source
+		var arg0 *sourcecard.Source
 		if args[0] != nil {
-			arg0 = args[0].(*sources.Source)
+			arg0 = args[0].(*sourcecard.Source)
 		}
 		run(
 			arg0,
@@ -90,29 +90,29 @@ func (_c *MockSources_Badge_Call) Run(run func(src *sources.Source)) *MockSource
 	return _c
 }
 
-func (_c *MockSources_Badge_Call) Return(badge sources.Badge) *MockSources_Badge_Call {
+func (_c *MockSources_Badge_Call) Return(badge sourcecard.Badge) *MockSources_Badge_Call {
 	_c.Call.Return(badge)
 	return _c
 }
 
-func (_c *MockSources_Badge_Call) RunAndReturn(run func(src *sources.Source) sources.Badge) *MockSources_Badge_Call {
+func (_c *MockSources_Badge_Call) RunAndReturn(run func(src *sourcecard.Source) sourcecard.Badge) *MockSources_Badge_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Local provides a mock function for the type MockSources
-func (_mock *MockSources) Local() sources.LocalActivity {
+func (_mock *MockSources) Local() sourcecard.LocalActivity {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Local")
 	}
 
-	var r0 sources.LocalActivity
-	if returnFunc, ok := ret.Get(0).(func() sources.LocalActivity); ok {
+	var r0 sourcecard.LocalActivity
+	if returnFunc, ok := ret.Get(0).(func() sourcecard.LocalActivity); ok {
 		r0 = returnFunc()
 	} else {
-		r0 = ret.Get(0).(sources.LocalActivity)
+		r0 = ret.Get(0).(sourcecard.LocalActivity)
 	}
 	return r0
 }
@@ -134,30 +134,30 @@ func (_c *MockSources_Local_Call) Run(run func()) *MockSources_Local_Call {
 	return _c
 }
 
-func (_c *MockSources_Local_Call) Return(localActivity sources.LocalActivity) *MockSources_Local_Call {
+func (_c *MockSources_Local_Call) Return(localActivity sourcecard.LocalActivity) *MockSources_Local_Call {
 	_c.Call.Return(localActivity)
 	return _c
 }
 
-func (_c *MockSources_Local_Call) RunAndReturn(run func() sources.LocalActivity) *MockSources_Local_Call {
+func (_c *MockSources_Local_Call) RunAndReturn(run func() sourcecard.LocalActivity) *MockSources_Local_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Sources provides a mock function for the type MockSources
-func (_mock *MockSources) Sources() []sources.Source {
+func (_mock *MockSources) Sources() []sourcecard.Source {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Sources")
 	}
 
-	var r0 []sources.Source
-	if returnFunc, ok := ret.Get(0).(func() []sources.Source); ok {
+	var r0 []sourcecard.Source
+	if returnFunc, ok := ret.Get(0).(func() []sourcecard.Source); ok {
 		r0 = returnFunc()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]sources.Source)
+			r0 = ret.Get(0).([]sourcecard.Source)
 		}
 	}
 	return r0
@@ -180,12 +180,12 @@ func (_c *MockSources_Sources_Call) Run(run func()) *MockSources_Sources_Call {
 	return _c
 }
 
-func (_c *MockSources_Sources_Call) Return(sources1 []sources.Source) *MockSources_Sources_Call {
-	_c.Call.Return(sources1)
+func (_c *MockSources_Sources_Call) Return(sources []sourcecard.Source) *MockSources_Sources_Call {
+	_c.Call.Return(sources)
 	return _c
 }
 
-func (_c *MockSources_Sources_Call) RunAndReturn(run func() []sources.Source) *MockSources_Sources_Call {
+func (_c *MockSources_Sources_Call) RunAndReturn(run func() []sourcecard.Source) *MockSources_Sources_Call {
 	_c.Call.Return(run)
 	return _c
 }

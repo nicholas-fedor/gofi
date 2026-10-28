@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
 // scanned lands a scan that changed the index in m, with every command it starts.
@@ -115,20 +115,20 @@ func TestLandLibrary(t *testing.T) {
 	m, _ := tabsModel(t, 80, 24, listingBrowser(source.LocalKey, 3, 3))
 
 	m.Update(scanProgressMsg{percent: 62, running: true})
-	assert.Equal(t, sourcesview.LocalActivity{
+	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 62, Poll: 0, Scanning: true, Watching: false, Missing: false,
 	},
 		m.view.sources.Local())
 
 	m.Update(scanProgressMsg{percent: 100, running: false})
 	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 15 * time.Minute, Watching: false, Missing: true}})
-	assert.Equal(t, sourcesview.LocalActivity{
+	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 100, Poll: 15, Scanning: false, Watching: false, Missing: true,
 	},
 		m.view.sources.Local())
 
 	m.Update(libraryWatchMsg{status: watch.Status{PollEvery: 0, Watching: true, Missing: false}})
-	assert.Equal(t, sourcesview.LocalActivity{
+	assert.Equal(t, sourcecard.LocalActivity{
 		Folders: nil, Percent: 100, Poll: 0, Scanning: false, Watching: true, Missing: false,
 	},
 		m.view.sources.Local())

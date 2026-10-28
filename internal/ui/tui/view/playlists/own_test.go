@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestBuiltinDetail covers what a detail of gofi's own lists is: Favorites and Recently played,
@@ -32,7 +32,7 @@ func TestBuiltinDetail(t *testing.T) {
 	recent := builtinRig(t, 1).s.detail
 	assert.Equal(t, library.RecentRef, recent.builtin())
 	assert.Equal(t, []string{"♪", "♪", "◎"}, recent.numbers()[:3])
-	assert.Equal(t, albumdetail.BackHint, detailHint(recent))
+	assert.Equal(t, detail.BackHint, detailHint(recent))
 
 	late := builtinRig(t, designtest.OwnCursor).s.detail
 	assert.Empty(t, late.builtin())
@@ -43,7 +43,7 @@ func TestBuiltinDetail(t *testing.T) {
 
 	other := likedRig(t).s.detail
 	assert.False(t, other.own() || other.sourced())
-	assert.Equal(t, albumdetail.BackHint, detailHint(other))
+	assert.Equal(t, detail.BackHint, detailHint(other))
 
 	known := favoriteRefs{favs.list.Tracks[0].Ref: true, late.list.Tracks[0].Ref: true}
 	assert.False(t, favs.marked(0, known), "Favorites marks none of its rows")

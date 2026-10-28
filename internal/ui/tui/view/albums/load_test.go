@@ -72,27 +72,6 @@ func landAll(t *testing.T, l *list.List[media.Album], cmd tea.Cmd) {
 	}
 }
 
-// asked runs the commands a load returned and returns the pages they asked for, in order,
-// without landing them.
-//
-// Parameters:
-//   - cmd: the commands.
-//
-// Returns:
-//   - []int: the indexes of the pages.
-func asked(cmd tea.Cmd) []int {
-	msgs := run(cmd)
-	pages := make([]int, 0, len(msgs))
-
-	for _, msg := range msgs {
-		pages = append(pages, msg.Index)
-	}
-
-	slices.Sort(pages)
-
-	return pages
-}
-
 // run runs commands and the batches they return, and returns the pages they deliver.
 //
 // Parameters:
@@ -195,7 +174,7 @@ func TestLoad(t *testing.T) {
 	assert.Nil(t, s.Load(), "the pages around the cursor have loaded")
 
 	s.albums.Point(140)
-	s.grid.on, s.grid.size = true, gridSize{cols: 7, rows: 3}
+	showGrid(s, 136, 43)
 
 	before := len(files.Queries)
 	settle(t, s, s.Load())

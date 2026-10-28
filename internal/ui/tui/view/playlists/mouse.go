@@ -6,8 +6,8 @@ package playlists
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // RowZone is a row of the Playlists list. A click selects it, a double-click opens it, and the
@@ -59,7 +59,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 			return nil, true
 		}
 
-		cmd, _ := s.GridKey(albumsview.ViewToggleKey)
+		cmd, _ := s.GridKey(grid.ViewToggleKey)
 
 		return cmd, true
 	default:
@@ -78,7 +78,7 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one the view opens.
 func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 	if s.detail != nil {
-		zone, ok := tag.(albumdetail.RowZone)
+		zone, ok := tag.(detail.RowZone)
 		if !ok {
 			return nil, false
 		}
@@ -112,7 +112,7 @@ func (s *State) DoubleClick(tag any) (tea.Cmd, bool) {
 //   - bool: whether the zone is one the view scrolls.
 func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 	if s.detail != nil {
-		if _, ok := tag.(albumdetail.RowZone); !ok {
+		if _, ok := tag.(detail.RowZone); !ok {
 			return nil, false
 		}
 
@@ -142,23 +142,23 @@ func (s *State) Scroll(tag any, key string) (tea.Cmd, bool) {
 //   - tea.Cmd: the command the click starts, or nil.
 //   - bool: whether the zone is the detail's.
 func (s *State) detailClick(tag any) (tea.Cmd, bool) {
-	detail := s.detail
+	open := s.detail
 
 	switch zone := tag.(type) {
-	case albumdetail.RowZone:
-		detail.list.Point(zone.Index)
+	case detail.RowZone:
+		open.list.Point(zone.Index)
 
 		return nil, true
-	case albumdetail.PlayZone:
-		if len(detail.list.Tracks) == 0 {
+	case detail.PlayZone:
+		if len(open.list.Tracks) == 0 {
 			return nil, true
 		}
 
-		return zone.Play(s.deps.Call, s.deps.Ctrl, detail.queue()), true
-	case albumdetail.AddZone:
-		return detail.addAlbum(), true
-	case albumdetail.BackZone:
-		return albumdetail.Back, true
+		return detail.Play(zone, s.deps.Call, s.deps.Ctrl, open.queue()), true
+	case detail.AddZone:
+		return open.addAlbum(), true
+	case detail.BackZone:
+		return detail.Back, true
 	default:
 		return nil, false
 	}

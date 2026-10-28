@@ -1,11 +1,10 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albumdetail
+package detail
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -20,17 +19,17 @@ import (
 // Parameters:
 //   - number: the number the track shows, such as 6 or 2-6.
 //   - track: the track.
-//   - playing: the current item, or the zero item.
+//   - playing: whether the track plays.
 //
 // Returns:
-//   - table.Row: the row, marked when the item plays the track.
-func TrackRow(number string, track *media.Track, playing *playback.Item) table.Row {
+//   - table.Row: the row, marked when the track plays.
+func TrackRow(number string, track *media.Track, playing bool) table.Row {
 	return table.Row{
 		Cells:    []string{number, track.Title, format.Length(track.Duration)},
 		Note:     nil,
-		Playing:  playing.IsTrack(track),
+		Playing:  playing,
 		Pending:  false,
-		Favorite: false,
+		Favorite: false, Failed: false,
 	}
 }
 
@@ -53,7 +52,9 @@ func TrackStyles(data *table.Row, pal *style.Palette) table.Styles {
 	favorite := pal.Style(theme.Accent, theme.Background, false)
 
 	if data.Pending {
-		return table.Styles{Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim, Favorite: favorite}
+		return table.Styles{
+			Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim, Favorite: favorite, Failed: pal.Dim,
+		}
 	}
 
 	return table.Styles{
@@ -62,6 +63,7 @@ func TrackStyles(data *table.Row, pal *style.Palette) table.Styles {
 		Other:     pal.Muted,
 		Marker:    pal.Style(theme.Playing, theme.Background, false),
 		Favorite:  favorite,
+		Failed:    pal.Style(theme.Error, theme.Background, false),
 	}
 }
 
@@ -199,5 +201,6 @@ func noteOf(page *Page, pal *style.Palette) []style.Segment {
 func cursorStyles(pal *style.Palette) table.Styles {
 	return table.Styles{
 		Primary: pal.Cursor, Secondary: pal.CursorBold, Other: pal.Cursor, Marker: pal.Cursor, Favorite: pal.Cursor,
+		Failed: pal.Cursor,
 	}
 }

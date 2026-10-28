@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -136,10 +136,10 @@ func TestDrawZones(t *testing.T) {
 
 	r.openAt(t, 0)
 
-	detail, spec, listed := drawPanel(t, r.s, look)
-	assert.False(t, listed, "the detail shows in place of the listing")
+	open, spec, listed := drawPanel(t, r.s, look)
+	assert.False(t, listed, "the open shows in place of the listing")
 	assert.Empty(t, spec.Title)
-	assert.Contains(t, detail.Plain(), albumdetail.BackHint)
+	assert.Contains(t, open.Plain(), detail.BackHint)
 }
 
 // TestEnds covers the rows of the listing that hold no playlist: the loading row, which names the
@@ -158,7 +158,7 @@ func TestEnds(t *testing.T) {
 	assert.Equal(t, loadingCopy+"YouTube", listing.Loading)
 	assert.Equal(t, noPlaylistsCopy, listing.Empty)
 
-	rows := albumsview.Rows(r.s.playlists, 0, 5, build, listing, pal)
+	rows := grid.Rows(r.s.playlists, 0, 5, build, listing, pal)
 	require.Len(t, rows, 1)
 	assert.Equal(t, "◐ loading playlists from YouTube…", rowText(&rows[0]))
 
@@ -168,7 +168,7 @@ func TestEnds(t *testing.T) {
 	})
 	settle(t, r.s, r.s.playlists.Load(t.Context(), gen))
 
-	rows = albumsview.Rows(r.s.playlists, 0, 5, build, listing, pal)
+	rows = grid.Rows(r.s.playlists, 0, 5, build, listing, pal)
 	require.Len(t, rows, 1)
 	assert.Equal(t, noPlaylistsCopy, rowText(&rows[0]))
 
@@ -184,6 +184,6 @@ func TestHead(t *testing.T) {
 
 	look := boardLook(designtest.Palette(t), "YouTube")
 
-	assert.Equal(t, &albumsview.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: true},
+	assert.Equal(t, &grid.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: true},
 		head(look, true))
 }

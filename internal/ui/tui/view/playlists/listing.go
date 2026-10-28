@@ -61,23 +61,23 @@ func (s *State) Focused() (Row, bool) {
 		return none, false
 	}
 
-	detail := s.detail
-	at := detail.list.Pos.Cursor
+	open := s.detail
+	at := open.list.Pos.Cursor
 
-	if at >= len(detail.list.Tracks) {
+	if at >= len(open.list.Tracks) {
 		return none, false
 	}
 
-	row := Row{Favorite: nil, Play: nil, Track: detail.list.Tracks[at], Kind: favorites.KindTrack}
+	row := Row{Favorite: nil, Play: nil, Track: open.list.Tracks[at], Kind: favorites.KindTrack}
 
-	switch detail.builtin() {
+	switch open.builtin() {
 	case library.FavoritesRef:
-		if at < len(detail.favorites) {
-			row.Favorite, row.Kind = &detail.favorites[at], detail.favorites[at].Kind
+		if at < len(open.favorites) {
+			row.Favorite, row.Kind = &open.favorites[at], open.favorites[at].Kind
 		}
 	case library.RecentRef:
-		if at < len(detail.plays.Plays) {
-			row.Play = &detail.plays.Plays[at]
+		if at < len(open.plays.Plays) {
+			row.Play = &open.plays.Plays[at]
 			if row.Play.Source == source.RadioKey {
 				row.Kind = favorites.KindStation
 			}

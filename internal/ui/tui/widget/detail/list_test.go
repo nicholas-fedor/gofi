@@ -1,9 +1,10 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albumdetail
+package detail
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -71,3 +72,6 @@ func TestTrackRows(t *testing.T) {
 	assert.Equal(t, 0, TrackRows(14))
 	assert.Equal(t, 0, TrackRows(3))
 }
+
+// errDetailGone is the failure the tests give a list's tracks.
+var errDetailGone = errors.New("detail gone")

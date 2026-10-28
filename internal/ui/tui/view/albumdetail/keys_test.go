@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // keyRune builds the key press of a printable key, with its text.
@@ -94,8 +95,8 @@ func TestKeyBack(t *testing.T) {
 	cmd, ok := loaded(t, mocks.NewMockControls(t), 15).Key(keymap.Esc)
 	require.True(t, ok)
 	require.NotNil(t, cmd)
-	assert.Equal(t, BackMsg{}, cmd())
-	assert.Equal(t, BackMsg{}, Back())
+	assert.Equal(t, detail.BackMsg{}, cmd())
+	assert.Equal(t, detail.BackMsg{}, detail.Back())
 }
 
 // TestKeyMovesCursor covers the list keys moving the cursor within the tracks and scrolling to

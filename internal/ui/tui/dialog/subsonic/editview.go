@@ -4,6 +4,7 @@
 package subsonic
 
 import (
+	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -60,8 +61,8 @@ func (d *EditDialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 		form.DrawUnchanged(cv, &box, editPasswordControl, pal)
 	}
 
-	if at != editURLControl {
-		form.DrawPlainWarningAt(cv, &box, &d.url, editURLControl, pal)
+	if at != editURLControl && httpx.PlainPublic(d.url.Text()) {
+		form.DrawPlainWarning(cv, &box, editURLControl, pal)
 	}
 }
 

@@ -5,6 +5,7 @@ package sources
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
 // Cursor returns the place of the focused card in the list.
@@ -20,12 +21,12 @@ func (s *State) Cursor() int {
 // Returns:
 //   - Source: the source.
 //   - bool: false when there is no source.
-func (s *State) Focused() (Source, bool) {
+func (s *State) Focused() (sourcecard.Source, bool) {
 	list := s.deps.Sources()
 	if len(list) == 0 {
 		s.cursor = 0
 
-		return Source{}, false
+		return sourcecard.Source{}, false
 	}
 
 	s.cursor = max(min(s.cursor, len(list)-1), 0)
@@ -48,7 +49,7 @@ func (s *State) Server(key string) Server {
 //
 // Returns:
 //   - []Source: the sources.
-func (s *State) Sources() []Source {
+func (s *State) Sources() []sourcecard.Source {
 	return s.deps.Sources()
 }
 

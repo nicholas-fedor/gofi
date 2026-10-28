@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // Key handles a key press of the album detail: enter plays the album from the track under the
@@ -29,18 +30,8 @@ func (s *State) Key(key string) (tea.Cmd, bool) {
 	case keymap.AddAlbum, keymap.AddAlbumShift:
 		return s.addAlbum(), true
 	case keymap.Esc:
-		return Back, true
+		return detail.Back, true
 	default:
 		return nil, s.list.Move(key)
 	}
-}
-
-// Back is the command that asks the caller to close a detail, as esc and the back hint do.
-//
-// Returns:
-//   - tea.Msg: a BackMsg.
-//
-//nolint:ireturn // A command delivers its message as a [tea.Msg].
-func Back() tea.Msg {
-	return BackMsg{}
 }

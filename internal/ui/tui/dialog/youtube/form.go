@@ -46,7 +46,7 @@ func (d *Dialog) Restore(held *Form) {
 //   - *Form: the form.
 func (d *Dialog) form() *Form {
 	return &Form{
-		clientID: d.clientID.Secret(),
+		clientID: secrets.New(d.clientID.Text()),
 		choice:   browsers.Cookies{Browser: d.browserName(), Profile: d.profileName()},
 		cookies:  d.cookies,
 	}

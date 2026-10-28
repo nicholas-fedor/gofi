@@ -59,17 +59,17 @@ func playlistPager(lister source.PlaylistBrowser) list.Pager[media.Album] {
 // keepRow gives the open playlist detail the playlist's row as a new listing gives it, such as a
 // gofi playlist renamed by a command, so its title and the breadcrumb follow.
 func (s *State) keepRow() {
-	detail := s.detail
-	if detail == nil {
+	open := s.detail
+	if open == nil {
 		return
 	}
 
-	at, ok := s.playlists.Find(func(row *media.Album) bool { return row.Ref == detail.album.Ref })
+	at, ok := s.playlists.Find(func(row *media.Album) bool { return row.Ref == open.album.Ref })
 	if !ok {
 		return
 	}
 
 	if row, ok := s.playlists.Row(at); ok {
-		detail.album = row
+		open.album = row
 	}
 }

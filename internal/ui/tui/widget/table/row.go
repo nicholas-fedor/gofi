@@ -22,8 +22,11 @@ type Row struct {
 	// Pending marks a row that is still loading, whose cells are drawn dim.
 	Pending bool
 	// Favorite marks a row that is a favorite, whose marker cell shows the favorite's mark while
-	// it shows no playing marker.
+	// it shows no playing marker and no failed marker.
 	Favorite bool
+	// Failed marks a row whose item would not play, such as a station whose stream failed, whose
+	// marker cell shows the failed mark while it shows no playing marker.
+	Failed bool
 }
 
 // FailedCopy follows [style.GlyphFailed] in the row shown where a page of a listing failed to
@@ -52,7 +55,7 @@ func DrawNote(cv *canvas.Canvas, col, row int, note []style.Segment) {
 //   - data: the row.
 //   - styles: the styles of the row.
 func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) {
-	drawMarker(cv, tbl.MarkerCol, row, data, styles)
+	DrawMarker(cv, tbl.MarkerCol, row, data, styles)
 
 	for i, col := range tbl.Columns {
 		if i >= len(data.Cells) {
@@ -70,8 +73,9 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 	}
 }
 
-// drawMarker draws a row's marker cell: the playing marker on the row that holds what is being
-// heard, or else the favorite's mark on a favorite.
+// DrawMarker draws a row's marker cell: the playing marker on the row that holds what is being
+// heard, else the failed mark on a row that would not play, else the favorite's mark on a
+// favorite. A list that draws its own cells, such as a station list, draws its marker through it.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -79,10 +83,12 @@ func DrawRow(cv *canvas.Canvas, row int, tbl *Table, data *Row, styles *Styles) 
 //   - row: the canvas row to draw on.
 //   - data: the row.
 //   - styles: the styles of the row.
-func drawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
+func DrawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
 	switch {
 	case data.Playing:
 		cv.Text(col, row, style.GlyphPlaying, styles.Marker, 1)
+	case data.Failed:
+		cv.Text(col, row, style.GlyphFailed, styles.Failed, 1)
 	case data.Favorite:
 		cv.Text(col, row, style.GlyphFavorite, styles.Favorite, 1)
 	default:
@@ -101,7 +107,7 @@ func drawMarker(cv *canvas.Canvas, col, row int, data *Row, styles *Styles) {
 func EmptyRow(note string, pal *style.Palette) Row {
 	return Row{
 		Cells: nil, Note: []style.Segment{{Style: pal.Style(theme.TextDim, theme.Background, false), Text: note}},
-		Playing: false, Pending: false, Favorite: false,
+		Playing: false, Pending: false, Favorite: false, Failed: false,
 	}
 }
 
@@ -117,5 +123,5 @@ func FailedRow(pal *style.Palette) Row {
 		{Style: pal.Style(theme.Error, theme.Background, false), Text: style.GlyphFailed + FailedCopy},
 		{Style: pal.Style(theme.TextDim, theme.Background, false), Text: style.Separator},
 		{Style: pal.Style(theme.TextMuted, theme.Background, false), Text: keymap.Refresh},
-	}, Playing: false, Pending: false, Favorite: false}
+	}, Playing: false, Pending: false, Favorite: false, Failed: false}
 }

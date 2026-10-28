@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -59,11 +60,11 @@ func (s *State) Click(tag any) (tea.Cmd, bool) {
 
 		return s.Load(), true
 	case ToggleZone:
-		if s.grid.on == zone.Grid {
+		if s.grid.On() == zone.Grid {
 			return nil, true
 		}
 
-		cmd, _ := s.GridKey(ViewToggleKey)
+		cmd, _ := s.GridKey(grid.ViewToggleKey)
 
 		return cmd, true
 	case ColumnZone:
@@ -159,11 +160,11 @@ func markColumns(cv *canvas.Canvas, row int, columns []table.Column, offered []m
 //   - bool: false for a column that names no order, such as the length.
 func columnOrder(cell int) (media.AlbumSort, bool) {
 	switch cell {
-	case cellTitle:
+	case grid.CellTitle:
 		return media.SortName, true
-	case cellArtist:
+	case grid.CellArtist:
 		return media.SortArtist, true
-	case cellYear:
+	case grid.CellYear:
 		return media.SortYear, true
 	case cellAdded:
 		return media.SortAdded, true

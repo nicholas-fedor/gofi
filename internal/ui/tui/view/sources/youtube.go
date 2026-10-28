@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -39,7 +40,7 @@ const (
 //
 // Returns:
 //   - card: the card.
-func (s *State) youtubeCard(src *Source) card {
+func (s *State) youtubeCard(src *sourcecard.Source) card {
 	login, known := s.details.logins[src.Key]
 	kept := s.details.googles[src.Key]
 	parts := []string{src.Host}
@@ -63,7 +64,7 @@ func (s *State) youtubeCard(src *Source) card {
 	}
 
 	if kept && !errors.Is(src.Err, secrets.ErrNotFound) {
-		shown.stored = BackendName(s.details.backend)
+		shown.stored = sourcecard.BackendName(s.details.backend)
 	}
 
 	return shown
@@ -101,7 +102,7 @@ func loginParts(login youtube.Login, kept bool) []string {
 //
 // Returns:
 //   - bool: whether enter signs in.
-func (s *State) signsIn(src *Source) bool {
+func (s *State) signsIn(src *sourcecard.Source) bool {
 	switch src.Kind {
 	case accounts.KindYouTube:
 		return s.details.logins[src.Key].Google

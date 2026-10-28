@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package grid
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -11,12 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 )
 
-// Grid is the cover grid of the Albums view or the Playlists view, which shows in place of its
+// State is the cover grid of the Albums view or the Playlists view, which shows in place of its
 // list while it is on. It browses the list's rows with the list's cursor, so the same row stays
 // under the cursor when the view toggles, and enter and a act on it through the list's keys. Its
 // keys and clicks return the pages of rows the cards in view miss, which the view asks its source
 // for.
-type Grid struct {
+type State struct {
 	// size is how many cards fit across and down the main panel, as Fit last measured it.
 	size gridSize
 	// top is the first visible card row. The grid scrolls it only as far as keeps the cursor's row
@@ -55,19 +55,19 @@ const (
 // the keymap binds it.
 const ViewToggleKey = "v"
 
-// NewGrid returns the grid, off, with one card in view until Fit measures the panel.
+// New returns the grid, off, with one card in view until Fit measures the panel.
 //
 // Returns:
 //   - Grid: the grid.
-func NewGrid() Grid {
-	return Grid{size: gridSize{cols: 1, rows: 1}, top: 0, on: false}
+func New() State {
+	return State{size: gridSize{cols: 1, rows: 1}, top: 0, on: false}
 }
 
 // Columns returns how many cards fit across the panel, as Fit last measured it.
 //
 // Returns:
 //   - int: the cards across.
-func (g *Grid) Columns() int {
+func (g *State) Columns() int {
 	return g.size.cols
 }
 
@@ -76,7 +76,7 @@ func (g *Grid) Columns() int {
 // Parameters:
 //   - width: the width of the main panel, including its border.
 //   - height: the height of the main panel, including its border.
-func (g *Grid) Fit(width, height int) {
+func (g *State) Fit(width, height int) {
 	g.size = gridSizeOf(width, height)
 }
 
@@ -94,7 +94,7 @@ func (g *Grid) Fit(width, height int) {
 // Returns:
 //   - bool: whether the grid handled the key. The caller then loads the rows the grid or the list
 //     may now show.
-func (g *Grid) Key(key string, rows *list.List[media.Album]) bool {
+func (g *State) Key(key string, rows *list.List[media.Album]) bool {
 	if key == ViewToggleKey {
 		g.Toggle(rows)
 
@@ -121,7 +121,7 @@ func (g *Grid) Key(key string, rows *list.List[media.Album]) bool {
 //
 // Returns:
 //   - bool: whether it does.
-func (g *Grid) On() bool {
+func (g *State) On() bool {
 	return g.on
 }
 
@@ -131,7 +131,7 @@ func (g *Grid) On() bool {
 // Parameters:
 //   - rows: the rows the grid shows, whose cursor the list and the grid share.
 //   - index: the card.
-func (g *Grid) Point(rows *list.List[media.Album], index int) {
+func (g *State) Point(rows *list.List[media.Album], index int) {
 	cardRows := paging.CardRows(rows.Bound(), g.size.cols)
 
 	// The grid scrolls from the rows it drew, which kept the cursor in view.
@@ -142,8 +142,19 @@ func (g *Grid) Point(rows *list.List[media.Album], index int) {
 }
 
 // Rewind scrolls the grid back to its first card row, as a new listing does.
-func (g *Grid) Rewind() {
+func (g *State) Rewind() {
 	g.top = 0
+}
+
+// Size returns how many cards fit across and down the panel, as Fit last measured it.
+//
+// Returns:
+//   - cols: the cards across.
+//   - rows: the card rows down.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (g *State) Size() (cols, rows int) {
+	return g.size.cols, g.size.rows
 }
 
 // Span returns which cards a panel shows: the first card of the first card row that keeps the
@@ -160,7 +171,7 @@ func (g *Grid) Rewind() {
 //   - cards: how many cards fit.
 //
 //nolint:nonamedreturns // Same-type returns need names.
-func (g *Grid) Span(width, height, cursor, bound int) (first, cards int) {
+func (g *State) Span(width, height, cursor, bound int) (first, cards int) {
 	size := gridSizeOf(width, height)
 	rows := paging.CardRows(bound, size.cols)
 
@@ -172,7 +183,7 @@ func (g *Grid) Span(width, height, cursor, bound int) (first, cards int) {
 //
 // Parameters:
 //   - rows: the rows the list and the grid show, whose cursor the list and the grid share.
-func (g *Grid) Toggle(rows *list.List[media.Album]) {
+func (g *State) Toggle(rows *list.List[media.Album]) {
 	g.on = !g.on
 	if !g.on {
 		return
@@ -186,7 +197,7 @@ func (g *Grid) Toggle(rows *list.List[media.Album]) {
 //
 // Returns:
 //   - int: the columns times the rows of cards.
-func (g *Grid) Visible() int {
+func (g *State) Visible() int {
 	return g.size.cols * g.size.rows
 }
 

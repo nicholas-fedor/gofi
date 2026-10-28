@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/marks"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // albumsSourceSet is the source set as the Albums view lists under it.
@@ -205,7 +206,7 @@ func drawAlbumsTab(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw 
 	look := albumsview.Look{
 		Favorites: &vw.marks,
 		Cover: func(album *media.Album) *artwork.Tile {
-			return vw.artwork.Cover(album.Source, album.Ref, albumsview.CardTile(), bg)
+			return vw.artwork.Cover(album.Source, album.Ref, grid.CardTile(), bg)
 		},
 		Menus: albumsMenus(vw, area.Width, pal),
 	}

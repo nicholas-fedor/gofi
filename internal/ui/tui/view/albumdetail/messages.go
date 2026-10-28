@@ -24,9 +24,6 @@ type tracksMsg struct {
 	gen uint64
 }
 
-// BackMsg asks the caller to close the detail and show the list it opened from again.
-type BackMsg struct{}
-
 // Update handles the messages of the album detail: the tracks it asked for, which arrive whether
 // it still shows or not. An answer for the open album and its generation sets the source's
 // status, and its failure is logged. Other answers are stale and dropped.

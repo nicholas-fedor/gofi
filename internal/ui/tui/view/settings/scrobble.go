@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // Settings and copy of the Scrobbling section, from its board.
@@ -79,7 +79,7 @@ func (s *State) LoadLinks() tea.Cmd {
 func (s *State) linkValue(service string) paneValue {
 	linked, user, queued := s.Link(service)
 	if !linked {
-		return statusValue("", theme.Text, sourcesview.NotLinkedCopy, linkButtonCopy)
+		return statusValue("", theme.Text, sourcecard.NotLinkedCopy, linkButtonCopy)
 	}
 
 	text := linkedCopy

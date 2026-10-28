@@ -228,11 +228,11 @@ func drawStations(cv *canvas.Canvas, rows *layout.Rect, state *State, playing *p
 		marks, styles := rowLook(station, playing, state.failed, pal)
 
 		if i == state.pos.Cursor {
-			styles = CursorStyles(pal)
+			styles = cursorStyles(pal)
 			cv.Fill(rows.Col, row, rows.Width-1, 1, styles.Other)
 		}
 
-		DrawMarker(cv, rows.Col, row, marks, &styles)
+		table.DrawMarker(cv, rows.Col, row, &marks, &styles.Styles)
 
 		drawStation(cv, row, &cols, station, &styles)
 		cv.Mark(rows.Col, row, rows.Width-1, 1, RowZone{Index: i})
@@ -271,7 +271,7 @@ func buttonKey(button int) string {
 //   - cols: the columns.
 //   - station: the station.
 //   - styles: the row's styles.
-func drawStation(cv *canvas.Canvas, row int, cols *columns, station *Station, styles *RowStyles) {
+func drawStation(cv *canvas.Canvas, row int, cols *columns, station *Station, styles *rowStyles) {
 	cells := []struct {
 		col   table.Column
 		text  string
@@ -281,8 +281,8 @@ func drawStation(cv *canvas.Canvas, row int, cols *columns, station *Station, st
 		{cols.genre, station.Genre, styles.Other},
 		{cols.codec, format.Codec(station.Codec), styles.Other},
 		{cols.kbps, kbpsText(station), styles.Other},
-		{cols.country, station.Country, styles.Country},
-		{cols.decoder, decoderText(station.Decoder), styles.Decoder},
+		{cols.country, station.Country, styles.country},
+		{cols.decoder, decoderText(station.Decoder), styles.decoder},
 	}
 
 	for _, cell := range cells {

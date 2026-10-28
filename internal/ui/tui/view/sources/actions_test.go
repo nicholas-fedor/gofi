@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -84,7 +85,7 @@ func TestSourcesTest(t *testing.T) {
 			cmd, taken := s.Key(testSourceKey)
 			require.True(t, taken)
 			require.NotNil(t, cmd)
-			assert.Equal(t, CheckingCopy, s.statusOf(&src).Word)
+			assert.Equal(t, sourcecard.CheckingCopy, s.statusOf(&src).Word)
 
 			again, _ := s.Key(testSourceKey)
 			assert.Nil(t, again, "a running test is not started twice")
@@ -101,7 +102,7 @@ func TestSourcesTest(t *testing.T) {
 				require.ErrorIs(t, reported, tt.want)
 			}
 
-			assert.NotEqual(t, CheckingCopy, s.statusOf(&src).Word)
+			assert.NotEqual(t, sourcecard.CheckingCopy, s.statusOf(&src).Word)
 			assert.Equal(t, tt.want != nil, out.Len() > 0, "failures are logged")
 		})
 	}

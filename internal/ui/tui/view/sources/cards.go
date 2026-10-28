@@ -11,29 +11,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// Badge is how a card shows its source's status: a mark and a word in a tone, at the right of
-// its top border. The Settings view's Sources section shows the same.
-type Badge struct {
-	// Mark is the glyph before the word.
-	Mark string
-	// Word says what the status is.
-	Word string
-	// Tone colors the mark and the word.
-	Tone theme.Token
-}
-
 // card is one card of the Sources view as it is drawn.
 type card struct {
 	// status is the mark and word at the right of the top border.
-	status Badge
+	status sourcecard.Badge
 	// name is the source's name, at the left of the top border.
 	name string
 	// kind names the kind of source after the name, such as files or Subsonic.
@@ -52,32 +41,18 @@ type card struct {
 
 // Copy of the Sources view, from the Sources board.
 const (
-	// SignInCopy says a server needs signing in again, on its card and in the sidebar.
-	SignInCopy = "sign in"
-	// OfflineCopy says a server could not be reached, on its card and in the sidebar.
-	OfflineCopy = "offline"
 	// sourcesTitle is the title of the panel.
 	sourcesTitle = "Sources"
 	// configuredCopy follows the number of sources in the panel's top border.
 	configuredCopy = "configured"
-	// filesCopy is the kind of the local files.
-	filesCopy = "files"
 	// tracksKeptCopy follows MissingFolderCopy: the missing folder's tracks stay in the library.
 	tracksKeptCopy = "tracks kept"
-	// inSearchCopy says a search of every source asks the source.
-	inSearchCopy = "in search"
-	// notInSearchCopy says a search of every source leaves the source out.
-	notInSearchCopy = "not in search"
 	// notLinkedLead starts the details of a Plex server that needs linking again.
 	notLinkedLead = "Not linked"
 	// credentialsCopy starts the second row of a card.
 	credentialsCopy = "Credentials"
 	// noCredentialsCopy says a source keeps no credentials.
 	noCredentialsCopy = "none"
-	// keyringCopy says the credentials are in the OS keyring.
-	keyringCopy = "OS keyring"
-	// encryptedFileCopy says the credentials are in the encrypted secrets file.
-	encryptedFileCopy = "encrypted file"
 	// editButtonCopy is the button that edits a source.
 	editButtonCopy = "Edit"
 	// scanningCopy says the music folders are being scanned, before the percentage.
@@ -86,83 +61,9 @@ const (
 	readyCopy = "ready"
 	// connectedCopy says a server answered its last call.
 	connectedCopy = "connected"
-	// NotLinkedCopy says an account is not linked: a Plex server that needs linking again, or a
-	// scrobbling service on the Settings view.
-	NotLinkedCopy = "not linked"
 	// notCheckedCopy says nothing has been asked of a server yet.
 	notCheckedCopy = "not checked"
-	// CheckingCopy says a check runs: a server being tested, or the Settings view's check of
-	// the desktop.
-	CheckingCopy = "checking"
 )
-
-// BackendName names where the credentials are kept.
-//
-// Parameters:
-//   - backend: the secrets.backend setting.
-//
-// Returns:
-//   - string: the place, or the setting as it is when it names no known place.
-func BackendName(backend string) string {
-	switch backend {
-	case secrets.BackendKeyring:
-		return keyringCopy
-	case secrets.BackendFile:
-		return encryptedFileCopy
-	default:
-		return backend
-	}
-}
-
-// KindName names the kind of a source as the cards do.
-//
-// Returns:
-//   - string: the name, such as files or Subsonic, or the kind as it is for a kind the cards do
-//     not know.
-func (src *Source) KindName() string {
-	if src.Local {
-		return filesCopy
-	}
-
-	return kindName(src.Kind)
-}
-
-// kindName names a kind of server or account as the cards do.
-//
-// Parameters:
-//   - kind: the kind, such as subsonic.
-//
-// Returns:
-//   - string: the name, such as Subsonic, or the kind as it is for a kind the cards do not
-//     know.
-func kindName(kind string) string {
-	switch kind {
-	case accounts.KindSubsonic:
-		return "Subsonic"
-	case accounts.KindJellyfin:
-		return "Jellyfin"
-	case accounts.KindPlex:
-		return "Plex"
-	case accounts.KindYouTube:
-		return "YouTube"
-	case accounts.KindSoundCloud:
-		return soundcloud.Name
-	default:
-		return kind
-	}
-}
-
-// SearchWord says whether a search of every source asks the source.
-//
-// Returns:
-//   - string: in search or not in search.
-func (src *Source) SearchWord() string {
-	if src.InSearch {
-		return inSearchCopy
-	}
-
-	return notInSearchCopy
-}
 
 // Badge returns how a source's card shows its status: the scan or ready for the local files,
 // checking while a server's test runs, and otherwise the status of its last call.
@@ -172,7 +73,7 @@ func (src *Source) SearchWord() string {
 //
 // Returns:
 //   - Badge: the mark, the word and their color.
-func (s *State) Badge(src *Source) Badge {
+func (s *State) Badge(src *sourcecard.Source) sourcecard.Badge {
 	if src.Local {
 		return s.localBadge()
 	}
@@ -233,14 +134,14 @@ func (s *State) cards() []card {
 //
 // Returns:
 //   - Badge: the mark, the word and their color.
-func (s *State) localBadge() Badge {
+func (s *State) localBadge() sourcecard.Badge {
 	if s.local.Scanning {
-		return Badge{
+		return sourcecard.Badge{
 			Mark: style.GlyphStatus, Word: scanningCopy + " " + strconv.Itoa(s.local.Percent) + "%", Tone: theme.Accent,
 		}
 	}
 
-	return Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}
+	return sourcecard.Badge{Mark: style.GlyphStatus, Word: readyCopy, Tone: theme.Success}
 }
 
 // localCard returns the card of the local files: the music folders, the albums once a listing
@@ -256,7 +157,7 @@ func (s *State) localBadge() Badge {
 //
 // Returns:
 //   - card: the card.
-func (s *State) localCard(src *Source) card {
+func (s *State) localCard(src *sourcecard.Source) card {
 	parts := make([]string, 0, len(s.details.folders))
 	for _, folder := range s.details.folders {
 		parts = append(parts, format.HomePath(folder))
@@ -266,17 +167,17 @@ func (s *State) localCard(src *Source) card {
 
 	switch {
 	case s.local.Missing:
-		watching = format.Join(MissingFolderCopy, tracksKeptCopy)
+		watching = format.Join(sourcecard.MissingFolderCopy, tracksKeptCopy)
 	case s.local.Watching:
-		watching = WatchingCopy
+		watching = sourcecard.WatchingCopy
 	case s.local.Poll > 0:
-		watching = Polling(s.local.Poll)
+		watching = sourcecard.Polling(s.local.Poll)
 	default:
 		// The folders are not watched, or the watch has not reported yet.
 	}
 
 	return card{
-		status: s.localBadge(), name: src.Name, kind: filesCopy,
+		status: s.localBadge(), name: src.Name, kind: sourcecard.FilesCopy,
 		details: format.Join(strings.Join(parts, style.Separator), s.albums(src.Key), watching, src.SearchWord()),
 		stored:  noCredentialsCopy, buttons: []string{editButtonCopy}, focused: false,
 	}
@@ -292,7 +193,7 @@ func (s *State) localCard(src *Source) card {
 //
 // Returns:
 //   - card: the card.
-func (s *State) serverCard(src *Source) card {
+func (s *State) serverCard(src *sourcecard.Source) card {
 	acct := s.details.servers[src.Key]
 	shown := format.Join(acct.URL, acct.User, s.albums(src.Key), src.SearchWord())
 	button := signin.TestCopy
@@ -305,7 +206,7 @@ func (s *State) serverCard(src *Source) card {
 		}
 	}
 
-	stored := BackendName(s.details.backend)
+	stored := sourcecard.BackendName(s.details.backend)
 	if errors.Is(src.Err, secrets.ErrNotFound) {
 		stored = noCredentialsCopy
 	}
@@ -324,25 +225,25 @@ func (s *State) serverCard(src *Source) card {
 //
 // Returns:
 //   - Badge: the mark, the word and their color.
-func (s *State) statusOf(src *Source) Badge {
+func (s *State) statusOf(src *sourcecard.Source) sourcecard.Badge {
 	if _, running := s.testing[src.Key]; running {
-		return Badge{Mark: style.GlyphLoading, Word: CheckingCopy, Tone: theme.Accent}
+		return sourcecard.Badge{Mark: style.GlyphLoading, Word: sourcecard.CheckingCopy, Tone: theme.Accent}
 	}
 
 	switch src.Status {
 	case source.StatusConnected:
-		return Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success}
+		return sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success}
 	case source.StatusSignIn:
-		word := SignInCopy
+		word := sourcecard.SignInCopy
 		if src.Kind == accounts.KindPlex {
-			word = NotLinkedCopy
+			word = sourcecard.NotLinkedCopy
 		}
 
-		return Badge{Mark: style.GlyphSignIn, Word: word, Tone: theme.Warning}
+		return sourcecard.Badge{Mark: style.GlyphSignIn, Word: word, Tone: theme.Warning}
 	case source.StatusOffline:
-		return Badge{Mark: style.GlyphFailed, Word: OfflineCopy, Tone: theme.Error}
+		return sourcecard.Badge{Mark: style.GlyphFailed, Word: sourcecard.OfflineCopy, Tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot, as in the sidebar.
-		return Badge{Mark: style.GlyphStatus, Word: notCheckedCopy, Tone: theme.TextDim}
+		return sourcecard.Badge{Mark: style.GlyphStatus, Word: notCheckedCopy, Tone: theme.TextDim}
 	}
 }

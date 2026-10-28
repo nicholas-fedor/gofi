@@ -11,11 +11,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 )
 
@@ -241,10 +243,10 @@ func TestDrawCardCutsLongText(t *testing.T) {
 	box := layout.Rect{Col: 0, Row: 0, Width: 40, Height: 4}
 
 	drawCard(cv, &box, &card{
-		status: Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
+		status: sourcecard.Badge{Mark: style.GlyphStatus, Word: connectedCopy, Tone: theme.Success},
 		name:   "a-very-long-server-name", kind: "Subsonic",
 		details: "https://music.example.com · someone · 2,104 albums · in search",
-		stored:  keyringCopy, buttons: []string{signin.TestCopy}, focused: false,
+		stored:  sourcecard.BackendName(secrets.BackendKeyring), buttons: []string{signin.TestCopy}, focused: false,
 	}, pal)
 
 	require.Equal(t, strings.Join([]string{

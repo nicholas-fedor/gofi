@@ -48,28 +48,28 @@ func (s *State) openDetail() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg, or nil while no detail shows.
 func (s *State) reloadDetail() tea.Cmd {
-	detail := s.detail
+	open := s.detail
 
 	src, ok := s.sourceOf(s.key)
-	if detail == nil || !ok {
+	if open == nil || !ok {
 		return nil
 	}
 
 	ctx, gen := s.generation()
 
-	if mine, ok := src.Lists.(Builtins); ok && library.BuiltIn(detail.album.Ref) {
-		detail.start(gen)
+	if mine, ok := src.Lists.(Builtins); ok && library.BuiltIn(open.album.Ref) {
+		open.start(gen)
 
-		return loadBuiltin(ctx, gen, mine, &detail.album)
+		return loadBuiltin(ctx, gen, mine, &open.album)
 	}
 
 	if own := s.own(&src); own != nil {
-		detail.start(gen)
+		open.start(gen)
 
-		return loadEntries(ctx, gen, own, &detail.album)
+		return loadEntries(ctx, gen, own, &open.album)
 	}
 
-	return detail.load(ctx, gen, src.Lists.PlaylistTracks)
+	return open.load(ctx, gen, src.Lists.PlaylistTracks)
 }
 
 // refreshDetail asks again for the rows of the open detail of one of gofi's own lists, under the
@@ -79,23 +79,23 @@ func (s *State) reloadDetail() tea.Cmd {
 // Returns:
 //   - tea.Cmd: the command, which delivers a tracksMsg, or nil while no such detail shows.
 func (s *State) refreshDetail() tea.Cmd {
-	detail := s.detail
+	open := s.detail
 
 	src, ok := s.sourceOf(s.key)
-	if detail == nil || !ok {
+	if open == nil || !ok {
 		return nil
 	}
 
 	ctx, gen := s.generation()
 
-	detail.list.Gen = gen
+	open.list.Gen = gen
 
-	if mine, isOwn := src.Lists.(Builtins); isOwn && library.BuiltIn(detail.album.Ref) {
-		return loadBuiltin(ctx, gen, mine, &detail.album)
+	if mine, isOwn := src.Lists.(Builtins); isOwn && library.BuiltIn(open.album.Ref) {
+		return loadBuiltin(ctx, gen, mine, &open.album)
 	}
 
 	if own := s.own(&src); own != nil {
-		return loadEntries(ctx, gen, own, &detail.album)
+		return loadEntries(ctx, gen, own, &open.album)
 	}
 
 	return nil
@@ -127,15 +127,15 @@ func (s *State) landDetail(msg *tracksMsg) {
 		return
 	}
 
-	detail := s.detail
+	open := s.detail
 
 	switch {
-	case detail.entries != nil:
-		detail.origins = entryOrigins(detail.entries, s.deps.SourceName)
-	case detail.builtin() == library.FavoritesRef:
-		detail.origins = favoriteOrigins(detail.favorites, s.deps.SourceName)
-	case detail.builtin() == library.RecentRef:
-		detail.origins = playOrigins(&detail.plays, s.deps.SourceName)
+	case open.entries != nil:
+		open.origins = entryOrigins(open.entries, s.deps.SourceName)
+	case open.builtin() == library.FavoritesRef:
+		open.origins = favoriteOrigins(open.favorites, s.deps.SourceName)
+	case open.builtin() == library.RecentRef:
+		open.origins = playOrigins(&open.plays, s.deps.SourceName)
 	default:
 		// The other playlists' tracks all play from the playlist's source.
 	}

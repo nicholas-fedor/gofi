@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestFavoritesKeys covers the keys of Favorites' rows: enter on a station asks to play it, on an
@@ -52,7 +52,7 @@ func TestFavoritesKeys(t *testing.T) {
 	r.s.detail.list.Pos.Cursor = 0
 
 	_, ok := r.s.ViewKey(keymap.Enter)
-	assert.False(t, ok, "enter on a track is the detail's own")
+	assert.False(t, ok, "enter on a track is the open's own")
 
 	_, ok = r.s.ViewKey(renamePlaylistKey)
 	assert.False(t, ok, "Favorites keeps its name")
@@ -123,7 +123,7 @@ func TestListKeys(t *testing.T) {
 	_, ok = r.s.ViewKey(keymap.Down)
 	assert.False(t, ok, "the list's keys come after the global keys")
 
-	ok, _ = viewKey(t, r, albumsview.ViewToggleKey)
+	ok, _ = viewKey(t, r, grid.ViewToggleKey)
 	assert.True(t, ok)
 	require.True(t, r.s.GridOn())
 
@@ -136,6 +136,6 @@ func TestListKeys(t *testing.T) {
 	settle(t, r.s, cmd)
 	require.True(t, r.s.Detailed())
 
-	_, ok = r.s.GridKey(albumsview.ViewToggleKey)
-	assert.False(t, ok, "the detail takes the keys")
+	_, ok = r.s.GridKey(grid.ViewToggleKey)
+	assert.False(t, ok, "the open takes the keys")
 }

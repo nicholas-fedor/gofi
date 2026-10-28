@@ -93,12 +93,12 @@ func (s *State) edit(change func(ctx context.Context) error) tea.Cmd {
 // Returns:
 //   - tea.Cmd: the change, or nil while the cursor is on no entry.
 func (s *State) editEntry(change func(ctx context.Context, at int) error) tea.Cmd {
-	detail := s.detail
-	if detail.list.Pos.Cursor >= len(detail.entries) {
+	open := s.detail
+	if open.list.Pos.Cursor >= len(open.entries) {
 		return nil
 	}
 
-	at := detail.entries[detail.list.Pos.Cursor].Position
+	at := open.entries[open.list.Pos.Cursor].Position
 
 	return s.edit(func(ctx context.Context) error { return change(ctx, at) })
 }
@@ -197,19 +197,19 @@ func (s *State) ownRow() (media.Album, bool) {
 // Returns:
 //   - tea.Cmd: the move, or nil.
 func (s *State) moveEntry(key string) tea.Cmd {
-	detail, lib := s.detail, s.deps.Library
+	open, lib := s.detail, s.deps.Library
 
 	step := 1
 	if key == keymap.MoveUp || key == keymap.MoveUpShift {
 		step = -1
 	}
 
-	to := detail.list.Pos.Cursor + step
-	if to < 0 || to >= len(detail.entries) {
+	to := open.list.Pos.Cursor + step
+	if to < 0 || to >= len(open.entries) {
 		return nil
 	}
 
-	name, from := detail.album.Title, detail.list.Pos.Cursor
+	name, from := open.album.Title, open.list.Pos.Cursor
 
 	cmd := s.editEntry(func(ctx context.Context, at int) error {
 		_, err := lib.Move(ctx, name, at, at+step)
@@ -217,8 +217,8 @@ func (s *State) moveEntry(key string) tea.Cmd {
 		return wrapped("move entry", err)
 	})
 
-	if cmd != nil && from == detail.list.Pos.Cursor {
-		detail.list.Pos.Cursor = to
+	if cmd != nil && from == open.list.Pos.Cursor {
+		open.list.Pos.Cursor = to
 	}
 
 	return cmd

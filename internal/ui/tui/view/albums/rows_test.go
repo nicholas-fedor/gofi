@@ -17,6 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
@@ -81,8 +82,8 @@ func TestAlbumRows(t *testing.T) {
 			t.Parallel()
 
 			build := func(album *media.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
-			ends := Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}
-			rows := Rows(tt.win, tt.first, 5, build, &ends, pal)
+			ends := grid.Ends{Last: nil, Loading: loadingCopy + "Local", Empty: emptyCopy}
+			rows := grid.Rows(tt.win, tt.first, 5, build, &ends, pal)
 
 			got := make([]string, 0, len(rows))
 			for i := range rows {
@@ -184,13 +185,13 @@ func TestRowsEnd(t *testing.T) {
 	win := listOf(pagerOf(designtest.BoardAlbums()[:2], 2))
 	landAll(t, win, win.Load(t.Context(), testGen))
 
-	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false}
+	last := table.Row{Cells: []string{"+ New playlist"}, Note: nil, Playing: false, Pending: true, Favorite: false, Failed: false}
 	build := func(album *media.Album) table.Row { return albumRow(album, &playback.Item{}, time.Time{}) }
-	ends := Ends{Last: &last, Loading: "", Empty: emptyCopy}
+	ends := grid.Ends{Last: &last, Loading: "", Empty: emptyCopy}
 
-	rows := Rows(win, 0, 5, build, &ends, pal)
+	rows := grid.Rows(win, 0, 5, build, &ends, pal)
 	require.Len(t, rows, 3)
 	assert.Equal(t, last, rows[2])
 
-	assert.Len(t, Rows(win, 1, 1, build, &ends, pal), 1, "the row after the last does not show")
+	assert.Len(t, grid.Rows(win, 1, 1, build, &ends, pal), 1, "the row after the last does not show")
 }

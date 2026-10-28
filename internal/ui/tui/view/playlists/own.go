@@ -11,23 +11,23 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // Key lines of the details of gofi's own lists, from the Favorites and gofi playlist boards.
 const (
 	// favoritesHint names the keys of the Favorites detail.
-	favoritesHint = "x remove" + style.Separator + albumdetail.BackHint
+	favoritesHint = "x remove" + style.Separator + detail.BackHint
 	// ownPlaylistHint names the keys of the detail of one of the user's own playlists.
 	ownPlaylistHint = "e rename" + style.Separator + "x remove" + style.Separator + "J/K move" + style.Separator +
-		"X delete" + style.Separator + albumdetail.BackHint
+		"X delete" + style.Separator + detail.BackHint
 )
 
 // builtin returns which of gofi's built-in lists the detail shows.
 //
 // Returns:
 //   - string: [library.FavoritesRef], [library.RecentRef], or "" for any other playlist.
-func (s *detail) builtin() string {
+func (s *openPlaylist) builtin() string {
 	if s.album.Source == source.PlaylistsKey && library.BuiltIn(s.album.Ref) {
 		return s.album.Ref
 	}
@@ -44,7 +44,7 @@ func (s *detail) builtin() string {
 // Returns:
 //   - playback.Item: the item.
 //   - bool: whether the row is a track that can play.
-func (s *detail) builtinItem(at int) (playback.Item, bool) {
+func (s *openPlaylist) builtinItem(at int) (playback.Item, bool) {
 	if !s.builtinPlays(at) {
 		return playback.Item{}, false
 	}
@@ -64,7 +64,7 @@ func (s *detail) builtinItem(at int) (playback.Item, bool) {
 //
 // Returns:
 //   - bool: whether it is.
-func (s *detail) builtinPlays(at int) bool {
+func (s *openPlaylist) builtinPlays(at int) bool {
 	if at < 0 || at >= len(s.list.Tracks) {
 		return false
 	}
@@ -89,7 +89,7 @@ func (s *detail) builtinPlays(at int) bool {
 //
 // Returns:
 //   - bool: whether the track is a favorite to mark.
-func (s *detail) marked(at int, favs Favorites) bool {
+func (s *openPlaylist) marked(at int, favs Favorites) bool {
 	return s.builtin() == "" && at < len(s.list.Tracks) && favs.Track(&s.list.Tracks[at])
 }
 
@@ -99,7 +99,7 @@ func (s *detail) marked(at int, favs Favorites) bool {
 //
 // Returns:
 //   - []string: one per track.
-func (s *detail) numbers() []string {
+func (s *openPlaylist) numbers() []string {
 	switch s.builtin() {
 	case library.FavoritesRef:
 		icons := make([]string, 0, len(s.favorites))
@@ -124,7 +124,7 @@ func (s *detail) numbers() []string {
 //
 // Returns:
 //   - bool: whether it does.
-func (s *detail) own() bool {
+func (s *openPlaylist) own() bool {
 	return s.album.Source == source.PlaylistsKey && !library.BuiltIn(s.album.Ref)
 }
 
@@ -136,7 +136,7 @@ func (s *detail) own() bool {
 //
 // Returns:
 //   - bool: whether it is.
-func (s *detail) playPlays(at int) bool {
+func (s *openPlaylist) playPlays(at int) bool {
 	if at >= len(s.plays.Plays) || at >= len(s.plays.Found) {
 		return false
 	}
@@ -149,7 +149,7 @@ func (s *detail) playPlays(at int) bool {
 //
 // Returns:
 //   - bool: whether a Source column shows.
-func (s *detail) sourced() bool {
+func (s *openPlaylist) sourced() bool {
 	return s.entries != nil || s.builtin() != ""
 }
 
@@ -161,13 +161,13 @@ func (s *detail) sourced() bool {
 //
 // Returns:
 //   - string: the key line, which ends with [albumdetail.BackHint].
-func detailHint(detail *detail) string {
+func detailHint(open *openPlaylist) string {
 	switch {
-	case detail.builtin() == library.FavoritesRef:
+	case open.builtin() == library.FavoritesRef:
 		return favoritesHint
-	case detail.own():
+	case open.own():
 		return ownPlaylistHint
 	default:
-		return albumdetail.BackHint
+		return detail.BackHint
 	}
 }

@@ -48,7 +48,7 @@ func TestDialogTest(t *testing.T) {
 	assert.Equal(t, "https://music.home.lan", adder.Forms[0].URL)
 	assert.Equal(t, "nick", adder.Forms[0].User)
 	assert.Equal(t, designtest.BoardPassword, adder.Forms[0].Password.Reveal())
-	assert.Equal(t, designtest.BoardPassword, d.password.Secret().Reveal(), "a test keeps the password for the add")
+	assert.Equal(t, designtest.BoardPassword, d.password.Text(), "a test keeps the password for the add")
 
 	d.focus.At = UserControl
 	d.Key(keymap.Backspace, "")

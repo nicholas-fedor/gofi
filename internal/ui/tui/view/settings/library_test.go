@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
 
 // TestLibraryLines covers the Library section: the buttons that ask the caller for the Add
@@ -67,12 +67,12 @@ func TestFolderStatus(t *testing.T) {
 		view.Watch(&watch.Status{Folders: local.Folders, PollEvery: poll, Watching: false, Missing: false})
 	}
 
-	assert.Equal(t, sourcesview.WatchingCopy, state.folderStatus(music))
+	assert.Equal(t, sourcecard.WatchingCopy, state.folderStatus(music))
 	assert.Equal(t, "checking every 15 min", state.folderStatus(designtest.BoardNASFolder))
 	assert.Empty(t, state.folderStatus("/elsewhere"), "a folder the watch has not reported")
 
 	rewatch(watch.FolderMissing, 15*time.Minute)
-	assert.Equal(t, sourcesview.MissingFolderCopy, state.folderStatus(designtest.BoardNASFolder))
+	assert.Equal(t, sourcecard.MissingFolderCopy, state.folderStatus(designtest.BoardNASFolder))
 
 	rewatch(watch.FolderState(0), 15*time.Minute)
 	assert.Empty(t, state.folderStatus(designtest.BoardNASFolder))

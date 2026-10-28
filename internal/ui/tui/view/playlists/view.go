@@ -11,7 +11,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -97,13 +97,13 @@ func drawList(
 	visible := area.Height - style.BorderCells - table.HeaderRows
 	pos := state.playlists.Visible(visible)
 
-	spec := albumsview.Panel(head(look, false), state.playlists, area.Width, pos.Offset, visible, pal)
+	spec := grid.Panel(head(look, false), state.playlists, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	build := func(playlist *media.Album) table.Row { return playlistRow(playlist, playing) }
 
 	tbl := table.Table{
 		Columns:   columnsOf(&inside, state.key),
-		Rows:      albumsview.Rows(state.playlists, pos.Offset, visible, build, ends(state), pal),
+		Rows:      grid.Rows(state.playlists, pos.Offset, visible, build, ends(state), pal),
 		MarkerCol: inside.Col,
 		Cursor:    pos.Cursor - pos.Offset,
 		Others:    table.MutedFrom,
@@ -132,15 +132,15 @@ func drawGrid(
 	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
 ) style.Panel {
 	first, count := state.grid.Span(area.Width, area.Height, state.playlists.Cursor(), state.playlists.Bound())
-	spec := albumsview.Panel(head(look, true), state.playlists, area.Width, first, count, pal)
+	spec := grid.Panel(head(look, true), state.playlists, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	build := func(playlist *media.Album) table.Row { return cardRow(playlist, playing) }
 
-	albumsview.DrawCards(cv, area, &inside, &albumsview.Cards{
+	grid.DrawCards(cv, area, &inside, &grid.Cards{
 		Rows:   state.playlists,
 		Cover:  look.Cover,
 		Tag:    func(index int) any { return CardZone{Index: index} },
-		Shown:  albumsview.Rows(state.playlists, first, count, build, ends(state), pal),
+		Shown:  grid.Rows(state.playlists, first, count, build, ends(state), pal),
 		First:  first,
 		Cursor: state.playlists.Cursor(),
 	}, pal)
@@ -153,12 +153,12 @@ func drawGrid(
 //
 // Parameters:
 //   - look: the pickers.
-//   - grid: whether the grid shows.
+//   - gridOn: whether the grid shows.
 //
 // Returns:
-//   - *albumsview.Head: the title, the room the count keeps, the pickers and the active button.
-func head(look *Look, grid bool) *albumsview.Head {
-	return &albumsview.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: grid}
+//   - *grid.Head: the title, the room the count keeps, the pickers and the active button.
+func head(look *Look, gridOn bool) *grid.Head {
+	return &grid.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: gridOn}
 }
 
 // ends returns the rows the view's listing shows where it holds no playlist: the loading row,
@@ -170,8 +170,8 @@ func head(look *Look, grid bool) *albumsview.Head {
 //
 // Returns:
 //   - *albumsview.Ends: the rows.
-func ends(state *State) *albumsview.Ends {
-	rows := albumsview.Ends{Last: nil, Loading: loadingCopy + state.source, Empty: noPlaylistsCopy}
+func ends(state *State) *grid.Ends {
+	rows := grid.Ends{Last: nil, Loading: loadingCopy + state.source, Empty: noPlaylistsCopy}
 
 	if state.creates {
 		row := newPlaylistRow()

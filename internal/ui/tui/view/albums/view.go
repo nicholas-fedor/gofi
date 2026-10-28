@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -59,7 +60,7 @@ func Draw(
 
 	var spec style.Panel
 
-	if state.grid.on {
+	if state.grid.On() {
 		spec = drawGrid(cv, area, &playing, state, look, pal)
 	} else {
 		spec = drawList(cv, area, &playing, state, look, pal)
@@ -86,15 +87,17 @@ func drawGrid(
 	cv *canvas.Canvas, area *layout.Rect, playing *playback.Item, state *State, look *Look, pal *style.Palette,
 ) style.Panel {
 	first, count := state.grid.Span(area.Width, area.Height, state.albums.Cursor(), state.albums.Bound())
-	spec := Panel(headOf(look, true), state.albums, area.Width, first, count, pal)
+	spec := grid.Panel(headOf(look, true), state.albums, area.Width, first, count, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
 
 	// No card shows the added time, so the grid reads no clock.
 	build := func(album *media.Album) table.Row { return albumRow(album, playing, time.Time{}) }
 
-	DrawCards(cv, area, &inside, &Cards{
+	grid.DrawCards(cv, area, &inside, &grid.Cards{
 		Rows: state.albums, Cover: look.Cover, Tag: func(index int) any { return CardZone{Index: index} },
-		Shown: Rows(state.albums, first, count, build, state.ends(), pal), First: first, Cursor: state.albums.Cursor(),
+		Shown:  grid.Rows(state.albums, first, count, build, state.ends(), pal),
+		First:  first,
+		Cursor: state.albums.Cursor(),
 	}, pal)
 
 	return spec
@@ -119,7 +122,7 @@ func drawList(
 	visible := area.Height - style.BorderCells - table.HeaderRows
 	pos := state.albums.Visible(visible)
 
-	spec := Panel(headOf(look, false), state.albums, area.Width, pos.Offset, visible, pal)
+	spec := grid.Panel(headOf(look, false), state.albums, area.Width, pos.Offset, visible, pal)
 	inside := style.DrawPanel(cv, area, &spec, pal)
 	columns := columnsOf(&inside)
 
@@ -140,7 +143,7 @@ func drawList(
 
 	tbl := table.Table{
 		Columns:   columns,
-		Rows:      Rows(state.albums, pos.Offset, visible, build, state.ends(), pal),
+		Rows:      grid.Rows(state.albums, pos.Offset, visible, build, state.ends(), pal),
 		MarkerCol: inside.Col,
 		Cursor:    pos.Cursor - pos.Offset,
 		Others:    table.MutedFrom,
@@ -158,18 +161,18 @@ func drawList(
 //
 // Returns:
 //   - *Ends: the rows.
-func (s *State) ends() *Ends {
-	return &Ends{Last: nil, Loading: loadingCopy + s.source, Empty: emptyCopy}
+func (s *State) ends() *grid.Ends {
+	return &grid.Ends{Last: nil, Loading: loadingCopy + s.source, Empty: emptyCopy}
 }
 
 // headOf returns what the Albums panel's top border shows beside its count.
 //
 // Parameters:
 //   - look: the pickers the caller gives.
-//   - grid: whether the grid shows.
+//   - gridOn: whether the grid shows.
 //
 // Returns:
-//   - *Head: the title, the room the count keeps, the pickers and the active button.
-func headOf(look *Look, grid bool) *Head {
-	return &Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: grid}
+//   - *grid.Head: the title, the room the count keeps, the pickers and the active button.
+func headOf(look *Look, gridOn bool) *grid.Head {
+	return &grid.Head{Title: Title, Menus: look.Menus, CountCells: countCells, Grid: gridOn}
 }

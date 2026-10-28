@@ -18,93 +18,43 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// RowStyles are the styles of one station row, of the Radio list or of Browse.
-type RowStyles struct {
-	// Primary styles the station's name.
-	Primary canvas.Style
-	// Other styles the genre, the codec and the bitrate.
-	Other canvas.Style
-	// Country styles the country code.
-	Country canvas.Style
-	// Decoder styles the decoder label.
-	Decoder canvas.Style
-	// Marker styles the playing marker.
-	Marker canvas.Style
-	// Favorite styles the favorite's mark.
-	Favorite canvas.Style
-	// Failed styles the mark of a station that would not play.
-	Failed canvas.Style
+// rowStyles are the styles of one station row: the table's, with the country and decoder
+// columns of the Radio list.
+type rowStyles struct {
+	table.Styles
+
+	// country styles the country code.
+	country canvas.Style
+	// decoder styles the decoder label.
+	decoder canvas.Style
 }
 
-// RowMarks is what a station row's marker cell may mark, which [DrawMarker] picks one of.
-type RowMarks struct {
-	// Playing reports whether the station plays.
-	Playing bool
-	// Failed reports whether the station would not play.
-	Failed bool
-	// Favorite reports whether the station is a favorite.
-	Favorite bool
-}
-
-// CursorStyles returns the styles of the station row under the cursor, which takes the selection
+// cursorStyles returns the styles of the station row under the cursor, which takes the selection
 // colors throughout.
 //
 // Parameters:
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - RowStyles: the row's styles.
-func CursorStyles(pal *style.Palette) RowStyles {
+//   - rowStyles: the row's styles.
+func cursorStyles(pal *style.Palette) rowStyles {
 	selected := table.CursorStyles(pal)
 
-	return RowStyles{
-		Primary:  selected.Primary,
-		Other:    selected.Other,
-		Country:  selected.Other,
-		Decoder:  selected.Other,
-		Marker:   selected.Marker,
-		Favorite: selected.Favorite,
-		Failed:   selected.Marker,
-	}
+	return rowStyles{Styles: selected, country: selected.Other, decoder: selected.Other}
 }
 
-// FailedStyles returns the styles of a station row away from the cursor whose station would not
-// play: its text takes the dim color, and its mark the error color.
+// failedStyles returns the styles of a station that would not play: dim throughout, with the
+// failed mark in error.
 //
 // Parameters:
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - RowStyles: the row's styles.
-func FailedStyles(pal *style.Palette) RowStyles {
-	dim := pal.Style(theme.TextDim, theme.Background, false)
+//   - rowStyles: the row's styles.
+func failedStyles(pal *style.Palette) rowStyles {
+	failed := table.FailedStyles(pal)
 
-	return RowStyles{
-		Primary: dim, Other: dim, Country: dim, Decoder: dim, Marker: dim, Favorite: dim,
-		Failed: pal.Style(theme.Error, theme.Background, false),
-	}
-}
-
-// DrawMarker draws a station row's marker cell: the playing marker on the station that plays, the
-// failed mark on a station that would not play, or else the favorite's mark on a favorite.
-//
-// Parameters:
-//   - cv: the canvas to draw on.
-//   - col: the marker cell's column.
-//   - row: the canvas row to draw on.
-//   - marks: what the cell may mark.
-//   - styles: the row's styles.
-func DrawMarker(cv *canvas.Canvas, col, row int, marks RowMarks, styles *RowStyles) {
-	switch {
-	case marks.Playing:
-		cv.Text(col, row, style.GlyphPlaying, styles.Marker, 1)
-	case marks.Failed:
-		cv.Text(col, row, style.GlyphFailed, styles.Failed, 1)
-	case marks.Favorite:
-		cv.Text(col, row, style.GlyphFavorite, styles.Favorite, 1)
-	default:
-		// The marker cell stays blank.
-	}
+	return rowStyles{Styles: failed, country: failed.Other, decoder: failed.Other}
 }
 
 // kbpsText returns a station's bitrate as the list shows it, in a column too narrow for a
@@ -202,21 +152,17 @@ func stationStream(station *Station) media.Live {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - RowStyles: the row's styles.
-func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) RowStyles {
+//   - rowStyles: the row's styles.
+func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) rowStyles {
 	plain := table.PlainStyles(&table.Row{
 		Cells: nil, Note: nil, Playing: stations.PlaysStream(playing, station.URL), Pending: false,
-		Favorite: station.Favorite,
+		Favorite: station.Favorite, Failed: false,
 	}, pal)
 
-	return RowStyles{
-		Primary:  plain.Primary,
-		Other:    plain.Other,
-		Country:  pal.Style(theme.TextDim, theme.Background, false),
-		Decoder:  pal.Style(decoderToken(station.Decoder), theme.Background, false),
-		Marker:   plain.Marker,
-		Favorite: plain.Favorite,
-		Failed:   pal.Style(theme.Error, theme.Background, false),
+	return rowStyles{
+		Styles:  plain,
+		country: pal.Style(theme.TextDim, theme.Background, false),
+		decoder: pal.Style(decoderToken(station.Decoder), theme.Background, false),
 	}
 }
 
@@ -230,17 +176,19 @@ func plainStyles(station *Station, playing *playback.Item, pal *style.Palette) R
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - RowMarks: what the marker cell marks.
-//   - RowStyles: the row's styles.
+//   - table.Row: what the marker cell marks.
+//   - rowStyles: the row's styles.
 func rowLook(
 	station *Station, playing *playback.Item, failed map[string]bool, pal *style.Palette,
-) (RowMarks, RowStyles) {
-	marks := RowMarks{Playing: stations.PlaysStream(playing, station.URL), Failed: false, Favorite: station.Favorite}
-
-	marks.Failed = !marks.Playing && failed[station.URL]
+) (table.Row, rowStyles) {
+	plays := stations.PlaysStream(playing, station.URL)
+	marks := table.Row{
+		Cells: nil, Note: nil, Playing: plays, Pending: false, Favorite: station.Favorite,
+		Failed: !plays && failed[station.URL],
+	}
 
 	if marks.Failed {
-		return marks, FailedStyles(pal)
+		return marks, failedStyles(pal)
 	}
 
 	return marks, plainStyles(station, playing, pal)

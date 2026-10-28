@@ -16,6 +16,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
@@ -24,8 +25,8 @@ var _ summarizer = (*designtest.SummarizingServer)(nil)
 
 // soundcloudSource returns the SoundCloud source of the SoundCloud card board, connected and in
 // search, whose tests go to searcher.
-func soundcloudSource(searcher source.Searcher) Source {
-	return Source{
+func soundcloudSource(searcher source.Searcher) sourcecard.Source {
+	return sourcecard.Source{
 		Searcher: searcher, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloud.Name,
 		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
 	}
@@ -49,7 +50,7 @@ func TestSoundCloudCards(t *testing.T) {
 	shown := s.soundcloudCard(&src)
 	assert.Equal(t, "SoundCloud", shown.kind)
 	assert.Equal(t, "soundcloud.com · nick · 6 playlists · in search", shown.details)
-	assert.Equal(t, keyringCopy, shown.stored)
+	assert.Equal(t, sourcecard.BackendName(secrets.BackendKeyring), shown.stored)
 	assert.Equal(t, []string{signin.TestCopy, signin.SignInCopy, editButtonCopy, dialog.RemoveCopy}, shown.buttons)
 
 	delete(s.summaries, designtest.SoundCloudKey)
@@ -77,7 +78,7 @@ func TestSoundCloudTest(t *testing.T) {
 	}
 	src := soundcloudSource(server)
 
-	s, lineup, _, _ := newTestState(t, []Source{src})
+	s, lineup, _, _ := newTestState(t, []sourcecard.Source{src})
 
 	msg, ok := s.Test(designtest.SoundCloudKey)().(testedMsg)
 	require.True(t, ok)

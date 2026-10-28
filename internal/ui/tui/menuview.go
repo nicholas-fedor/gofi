@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
@@ -156,9 +156,9 @@ func lookOf(status source.Status) statusLook {
 	case source.StatusConnected:
 		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.Success}
 	case source.StatusSignIn:
-		return statusLook{mark: style.GlyphSignIn, word: sourcesview.SignInCopy, tone: theme.Warning}
+		return statusLook{mark: style.GlyphSignIn, word: sourcecard.SignInCopy, tone: theme.Warning}
 	case source.StatusOffline:
-		return statusLook{mark: style.GlyphFailed, word: sourcesview.OfflineCopy, tone: theme.Error}
+		return statusLook{mark: style.GlyphFailed, word: sourcecard.OfflineCopy, tone: theme.Error}
 	default:
 		// A server not checked yet gets the dim dot.
 		return statusLook{mark: style.GlyphStatus, word: "", tone: theme.TextDim}

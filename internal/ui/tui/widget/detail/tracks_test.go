@@ -1,14 +1,13 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albumdetail
+package detail
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -34,21 +33,16 @@ func TestTrackTable(t *testing.T) {
 	assert.Equal(t, 8, tbl.Columns[1].Col)
 }
 
-// TestTrackRow covers a track's number, title and length, marked only while the current item
-// plays it from its own source.
+// TestTrackRow covers a track's number, title and length, marked only while it plays.
 func TestTrackRow(t *testing.T) {
 	t.Parallel()
 
 	track := designtest.DetailTracks()[5]
-	playing := playback.ItemOf(track)
 
-	row := TrackRow("6", &track, &playing)
+	row := TrackRow("6", &track, true)
 	assert.Equal(t, []string{"6", "Dissolved Girl", "6:05"}, row.Cells)
 	assert.True(t, row.Playing)
-
-	playing.Source = "subsonic:3"
-	assert.False(t, TrackRow("6", &track, &playing).Playing, "another source's track is not marked")
-	assert.False(t, TrackRow("6", &track, &playback.Item{}).Playing)
+	assert.False(t, TrackRow("6", &track, false).Playing)
 }
 
 // TestTrackStyles covers the styles of a row away from the cursor: the playing title, and a row
@@ -65,7 +59,7 @@ func TestTrackStyles(t *testing.T) {
 	styles = TrackStyles(&table.Row{Pending: true}, pal)
 	assert.Equal(t, table.Styles{
 		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
-		Favorite: pal.Style(theme.Accent, theme.Background, false),
+		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,
 	}, styles)
 	assert.Equal(t, pal.CursorBold, cursorStyles(pal).Secondary)
 }

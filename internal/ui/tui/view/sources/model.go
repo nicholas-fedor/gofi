@@ -10,38 +10,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
-	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
-
-// Source is one source the Sources view shows a card for: the local files, one server, or one
-// YouTube or SoundCloud account.
-type Source struct {
-	// Searcher answers the source's searches. The card's test asks it to describe the server, or
-	// to summarize a SoundCloud account. A server that could not be connected gets a searcher
-	// whose every call fails with Err.
-	Searcher source.Searcher
-	// Err is why the server could not be connected, or nil.
-	Err error
-	// Key is the key the source is registered under, such as "local" or "subsonic:3".
-	Key string
-	// Name is what the sidebar calls the source, such as "Local" or "attic".
-	Name string
-	// Kind is the kind of source, such as "local" or "subsonic".
-	Kind string
-	// Host is the host name a YouTube or SoundCloud card starts its details with, such as
-	// youtube.com.
-	Host string
-	// Status is what the source's last call said about it.
-	Status source.Status
-	// InSearch reports whether a search of every source asks this one.
-	InSearch bool
-	// Local reports whether the source is the local files, which have no server to test and
-	// cannot be removed.
-	Local bool
-}
 
 // Admin changes the sources the Sources view lists, and reads what its cards show beyond the
 // source list. Its calls run outside the update loop. The running gofi holds the instance lock,
@@ -80,7 +53,7 @@ type Lineup interface {
 // Deps is what the Sources view lists, counts and changes outside itself.
 type Deps struct {
 	// Sources returns every source, in display order.
-	Sources func() []Source
+	Sources func() []sourcecard.Source
 	// Lineup counts the sources and takes in their changes.
 	Lineup Lineup
 	// Admin changes the sources and reads their details.
@@ -110,7 +83,7 @@ type State struct {
 	// details holds what the cards show beyond the source list.
 	details details
 	// local is what the local files are doing.
-	local LocalActivity
+	local sourcecard.LocalActivity
 	// adding is the add source menu.
 	adding addMenu
 	// cursor is the position of the focused card.
@@ -134,7 +107,9 @@ func New(deps Deps) *State {
 			servers: map[string]Server{}, logins: map[string]youtube.Login{}, googles: nil, backend: "",
 			folders: nil,
 		},
-		local:  LocalActivity{Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false},
+		local: sourcecard.LocalActivity{
+			Folders: nil, Percent: 0, Poll: 0, Scanning: false, Watching: false, Missing: false,
+		},
 		adding: addMenu{cursor: 0, open: false}, cursor: 0,
 	}
 }
@@ -144,7 +119,7 @@ func New(deps Deps) *State {
 // Parameters:
 //   - key: the source's key. A key the sources do not hold leaves the cursor where it is.
 func (s *State) Follow(key string) {
-	index := slices.IndexFunc(s.deps.Sources(), func(src Source) bool { return src.Key == key })
+	index := slices.IndexFunc(s.deps.Sources(), func(src sourcecard.Source) bool { return src.Key == key })
 	if index >= 0 {
 		s.cursor = index
 	}
@@ -158,12 +133,12 @@ func (s *State) Follow(key string) {
 // Returns:
 //   - Source: the source.
 //   - bool: false when the sources hold none with key.
-func (s *State) byKey(key string) (Source, bool) {
+func (s *State) byKey(key string) (sourcecard.Source, bool) {
 	list := s.deps.Sources()
 
-	index := slices.IndexFunc(list, func(src Source) bool { return src.Key == key })
+	index := slices.IndexFunc(list, func(src sourcecard.Source) bool { return src.Key == key })
 	if index < 0 {
-		return Source{}, false
+		return sourcecard.Source{}, false
 	}
 
 	return list[index], true

@@ -78,7 +78,7 @@ func (s *State) Focused() (media.Album, bool) {
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func (s *State) GridSize() (cols, rows int) {
-	return s.grid.size.cols, s.grid.size.rows
+	return s.grid.Size()
 }
 
 // GridOn reports whether the cover grid shows in place of the list.
@@ -86,7 +86,7 @@ func (s *State) GridSize() (cols, rows int) {
 // Returns:
 //   - bool: whether it does.
 func (s *State) GridOn() bool {
-	return s.grid.on
+	return s.grid.On()
 }
 
 // Length returns how many albums the listing holds as far as it knows: its total once a page has

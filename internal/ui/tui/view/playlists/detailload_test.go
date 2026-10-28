@@ -30,13 +30,13 @@ func TestOpenDetail(t *testing.T) {
 	r.openAt(t, 0)
 
 	_, gen := r.s.generation()
-	detail := r.s.detail
+	open := r.s.detail
 
 	assert.Equal(t, []string{designtest.LikedRef}, lister.Asked)
-	assert.Equal(t, gen, detail.list.Gen)
-	assert.Equal(t, 15, detail.list.Rows)
-	assert.Len(t, detail.list.Tracks, designtest.LikedVideos)
-	assert.Nil(t, detail.origins, "a YouTube playlist's videos all play from YouTube")
+	assert.Equal(t, gen, open.list.Gen)
+	assert.Equal(t, 15, open.list.Rows)
+	assert.Len(t, open.list.Tracks, designtest.LikedVideos)
+	assert.Nil(t, open.origins, "a YouTube playlist's videos all play from YouTube")
 	assert.Equal(t, report{err: nil, key: designtest.YouTubeKey, gen: lineupGen}, r.lineup.reports[1])
 }
 
@@ -117,13 +117,13 @@ func TestReloadDetail(t *testing.T) {
 	r := newRig(t, nil, youtubeSource(youtubeLister()))
 	r.open(t)
 
-	assert.Nil(t, r.s.reloadDetail(), "no detail shows")
+	assert.Nil(t, r.s.reloadDetail(), "no open shows")
 
 	r.openAt(t, 0)
 
 	cmd := r.s.reloadDetail()
 	require.NotNil(t, cmd)
-	assert.False(t, r.s.Loaded(), "the detail shows its loading row")
+	assert.False(t, r.s.Loaded(), "the open shows its loading row")
 
 	settle(t, r.s, cmd)
 	assert.True(t, r.s.Loaded())
@@ -141,7 +141,7 @@ func TestRefreshDetail(t *testing.T) {
 	assert.Nil(t, likedRig(t).s.refreshDetail(), "a YouTube playlist keeps its videos")
 
 	r := newRig(t, nil)
-	assert.Nil(t, r.s.refreshDetail(), "no detail shows")
+	assert.Nil(t, r.s.refreshDetail(), "no open shows")
 
 	for _, row := range []int{0, designtest.OwnCursor} {
 		r = builtinRig(t, row)

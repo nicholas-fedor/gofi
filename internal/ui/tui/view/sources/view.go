@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/paging"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -137,7 +138,7 @@ func Draw(cv *canvas.Canvas, area *layout.Rect, state *State, look *Look, pal *s
 //   - cards: the cards, in display order.
 //   - pal: the styles to draw with.
 func drawRemove(cv *canvas.Canvas, area *layout.Rect, state *State, cards []card, pal *style.Palette) {
-	at := slices.IndexFunc(state.deps.Sources(), func(src Source) bool { return src.Key == state.removing })
+	at := slices.IndexFunc(state.deps.Sources(), func(src sourcecard.Source) bool { return src.Key == state.removing })
 	if state.removing == "" || at < 0 {
 		return
 	}

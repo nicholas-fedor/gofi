@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package grid
 
 import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/list"
@@ -120,9 +120,9 @@ func drawCard(
 		titleCol, titleWidth = col+playingMarkCells, cardWidth-playingMarkCells
 	}
 
-	title := canvas.Fit(cardCell(data, cellTitle), titleWidth)
-	artist := canvas.Fit(cardCell(data, cellArtist), cardWidth)
-	year := canvas.Fit(cardCell(data, cellYear), cardWidth)
+	title := canvas.Fit(cardCell(data, CellTitle), titleWidth)
+	artist := canvas.Fit(cardCell(data, CellArtist), cardWidth)
+	year := canvas.Fit(cardCell(data, CellYear), cardWidth)
 
 	cv.Text(titleCol, row, title, styles.Primary, titleWidth)
 	cv.Text(col, row+1, artist, styles.Secondary, cardWidth)
@@ -195,6 +195,7 @@ func cardStyles(data *table.Row, pal *style.Palette) table.Styles {
 		Other:     pal.Style(theme.TextDim, theme.Background, false),
 		Marker:    pal.Style(theme.Playing, theme.Background, false),
 		Favorite:  pal.Style(theme.Accent, theme.Background, false),
+		Failed:    pal.Style(theme.Error, theme.Background, false),
 	}
 }
 

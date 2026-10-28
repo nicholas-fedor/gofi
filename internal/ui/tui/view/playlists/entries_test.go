@@ -81,12 +81,12 @@ func TestEntryQueueFrom(t *testing.T) {
 
 	entries := designtest.LateNightEntries()
 
-	items, start := (&detail{entries: entries}).queueFrom(4)
+	items, start := (&openPlaylist{entries: entries}).queueFrom(4)
 	assert.Len(t, items, designtest.LateNightTracks-2)
 	assert.Equal(t, 4, start, "the entry after Glory Box plays first")
 	assert.Equal(t, entries[5].Item, items[start])
 
-	items, start = (&detail{entries: entries[4:5]}).queueFrom(0)
+	items, start = (&openPlaylist{entries: entries[4:5]}).queueFrom(0)
 	assert.Empty(t, items)
 	assert.Equal(t, 0, start, "no entry can play")
 }

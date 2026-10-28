@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package albums
+package grid
 
 import (
 	"testing"
@@ -18,11 +18,11 @@ import (
 var boardGrid = gridSize{cols: 5, rows: 2}
 
 // newBoardGrid returns a grid shaped like the board's.
-func newBoardGrid() *Grid {
-	grid := NewGrid()
-	grid.size = boardGrid
+func newBoardGrid() *State {
+	g := New()
+	g.size = boardGrid
 
-	return &grid
+	return &g
 }
 
 // TestGridSizeOf covers the cards that fit the main panel at each design size: one row of four
@@ -38,7 +38,7 @@ func TestGridSizeOf(t *testing.T) {
 		name string
 		// width and height are the panel's size, border included.
 		width, height int
-		// want is the shape of the grid.
+		// want is the shape of the g.
 		want gridSize
 	}{
 		{"compact 80x24", compactWidth, compactHeight, gridSize{cols: 4, rows: 1}},
@@ -53,10 +53,10 @@ func TestGridSizeOf(t *testing.T) {
 
 			assert.Equal(t, tt.want, gridSizeOf(tt.width, tt.height))
 
-			grid := NewGrid()
-			grid.Fit(tt.width, tt.height)
-			assert.Equal(t, tt.want.cols*tt.want.rows, grid.Visible())
-			assert.Equal(t, tt.want.cols, grid.Columns())
+			g := New()
+			g.Fit(tt.width, tt.height)
+			assert.Equal(t, tt.want.cols*tt.want.rows, g.Visible())
+			assert.Equal(t, tt.want.cols, g.Columns())
 		})
 	}
 }
@@ -121,24 +121,24 @@ func TestGridMoved(t *testing.T) {
 func TestAlbumGridToggle(t *testing.T) {
 	t.Parallel()
 
-	grid := newBoardGrid()
+	g := newBoardGrid()
 	l := listOf(pagerOf(designtest.BoardAlbums(), designtest.AlbumsCount))
 
-	require.True(t, grid.Key(ViewToggleKey, l))
-	assert.True(t, grid.On())
-	assert.Equal(t, []int{0}, asked(l.LoadAround(t.Context(), testGen, grid.Visible())))
+	require.True(t, g.Key(ViewToggleKey, l))
+	assert.True(t, g.On())
+	assert.Equal(t, []int{0}, asked(l.LoadAround(t.Context(), testGen, g.Visible())))
 
-	require.True(t, grid.Key(ViewToggleKey, l))
-	assert.False(t, grid.On())
+	require.True(t, g.Key(ViewToggleKey, l))
+	assert.False(t, g.On())
 	assert.Empty(t, asked(l.Load(t.Context(), testGen)), "going back to the list asks for nothing more")
 
 	board := boardList(t)
 	board.Point(12)
-	grid.top = 0
+	g.top = 0
 
-	require.True(t, grid.Key(ViewToggleKey, board))
+	require.True(t, g.Key(ViewToggleKey, board))
 	assert.Equal(t, 12, board.Cursor(), "the grid opens on the list's album")
-	assert.Equal(t, 1, grid.top, "the grid opens scrolled to the cursor's row")
+	assert.Equal(t, 1, g.top, "the grid opens scrolled to the cursor's row")
 }
 
 // TestAlbumGridKeysLeftToTheList covers the grid leaving every key but v to the list while it
@@ -173,13 +173,13 @@ func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			grid := newBoardGrid()
-			grid.on = tt.on
+			g := newBoardGrid()
+			g.on = tt.on
 			board := boardList(t)
 			board.Point(2)
 
-			assert.Equal(t, tt.handled, grid.Key(tt.key, board))
-			assert.Empty(t, asked(board.LoadAround(t.Context(), testGen, grid.Visible())),
+			assert.Equal(t, tt.handled, g.Key(tt.key, board))
+			assert.Empty(t, asked(board.LoadAround(t.Context(), testGen, g.Visible())),
 				"the loaded first page needs no fetch")
 
 			if !tt.handled {
@@ -194,8 +194,8 @@ func TestAlbumGridKeysLeftToTheList(t *testing.T) {
 func TestAlbumGridScrolls(t *testing.T) {
 	t.Parallel()
 
-	grid := newBoardGrid()
-	grid.on = true
+	g := newBoardGrid()
+	g.on = true
 	board := boardList(t)
 	board.Point(7)
 
@@ -218,16 +218,16 @@ func TestAlbumGridScrolls(t *testing.T) {
 	}
 
 	for _, step := range steps {
-		require.True(t, grid.Key(step.key, board))
+		require.True(t, g.Key(step.key, board))
 		assert.Equal(t, step.cursor, board.Cursor(), "cursor after %s", step.key)
-		assert.Equal(t, step.top, grid.top, "first row after %s", step.key)
+		assert.Equal(t, step.top, g.top, "first row after %s", step.key)
 	}
 
 	board.Point(0)
-	grid.top = 40
+	g.top = 40
 
-	require.True(t, grid.Key(keymap.Down, board))
-	assert.Equal(t, 0, grid.top, "a first row the cursor left behind starts where the grid drew it")
+	require.True(t, g.Key(keymap.Down, board))
+	assert.Equal(t, 0, g.top, "a first row the cursor left behind starts where the grid drew it")
 }
 
 // TestAlbumGridPrefetch covers a move asking for the pages around the cursor that are neither
@@ -236,22 +236,22 @@ func TestAlbumGridScrolls(t *testing.T) {
 func TestAlbumGridPrefetch(t *testing.T) {
 	t.Parallel()
 
-	grid := newBoardGrid()
-	grid.on = true
+	g := newBoardGrid()
+	g.on = true
 	board := boardList(t)
 
-	require.True(t, grid.Key("G", board))
+	require.True(t, g.Key("G", board))
 
-	pages := asked(board.LoadAround(t.Context(), testGen, grid.Visible()))
+	pages := asked(board.LoadAround(t.Context(), testGen, g.Visible()))
 	require.NotEmpty(t, pages)
 
-	first := grid.top * boardGrid.cols
-	for card := first; card < min(first+grid.Visible(), designtest.AlbumsCount); card++ {
+	first := g.top * boardGrid.cols
+	for card := first; card < min(first+g.Visible(), designtest.AlbumsCount); card++ {
 		assert.Contains(t, pages, card/paging.DefaultPageSize, "the page of card %d is asked for", card)
 	}
 
-	require.True(t, grid.Key("k", board))
-	assert.Empty(t, asked(board.LoadAround(t.Context(), testGen, grid.Visible())),
+	require.True(t, g.Key("k", board))
+	assert.Empty(t, asked(board.LoadAround(t.Context(), testGen, g.Visible())),
 		"pages in flight are not asked for again")
 }
 
@@ -261,22 +261,22 @@ func TestAlbumGridPrefetch(t *testing.T) {
 func TestGridSpan(t *testing.T) {
 	t.Parallel()
 
-	grid := newBoardGrid()
+	g := newBoardGrid()
 
-	first, cards := grid.Span(fullWidth, fullHeight, 2, designtest.AlbumsCount)
+	first, cards := g.Span(fullWidth, fullHeight, 2, designtest.AlbumsCount)
 	assert.Equal(t, 0, first)
 	assert.Equal(t, 10, cards)
 
-	grid.top = 3
+	g.top = 3
 
-	first, _ = grid.Span(fullWidth, fullHeight, 2, designtest.AlbumsCount)
+	first, _ = g.Span(fullWidth, fullHeight, 2, designtest.AlbumsCount)
 	assert.Equal(t, 0, first, "the cursor's row shows")
 
-	first, _ = grid.Span(fullWidth, fullHeight, 17, designtest.AlbumsCount)
+	first, _ = g.Span(fullWidth, fullHeight, 17, designtest.AlbumsCount)
 	assert.Equal(t, 15, first, "the grid keeps its first row while the cursor's row shows")
 
-	grid.Rewind()
-	assert.Zero(t, grid.top)
+	g.Rewind()
+	assert.Zero(t, g.top)
 }
 
 // TestGridPoint covers a click on a card moving the cursor to it, keeping the rows in view where
@@ -284,11 +284,11 @@ func TestGridSpan(t *testing.T) {
 func TestGridPoint(t *testing.T) {
 	t.Parallel()
 
-	grid := newBoardGrid()
+	g := newBoardGrid()
 	board := boardList(t)
 
-	grid.Point(board, 8)
+	g.Point(board, 8)
 
 	assert.Equal(t, 8, board.Cursor())
-	assert.Zero(t, grid.top, "the card's row shows")
+	assert.Zero(t, g.top, "the card's row shows")
 }

@@ -81,16 +81,16 @@ func TestRadioStyles(t *testing.T) {
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, true), heard.Primary)
 	assert.Equal(t, pal.Style(theme.Playing, theme.Background, false), heard.Marker)
 	assert.Equal(t, pal.Style(theme.TextMuted, theme.Background, false), heard.Other)
-	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), heard.Country)
-	assert.Equal(t, pal.Style(theme.Success, theme.Background, false), heard.Decoder)
+	assert.Equal(t, pal.Style(theme.TextDim, theme.Background, false), heard.country)
+	assert.Equal(t, pal.Style(theme.Success, theme.Background, false), heard.decoder)
 
 	quiet := plainStyles(&station, &none, pal)
 	assert.Equal(t, pal.Style(theme.Text, theme.Background, false), quiet.Primary)
 
-	cursor := CursorStyles(pal)
+	cursor := cursorStyles(pal)
 	assert.Equal(t, pal.CursorBold, cursor.Primary)
 
-	for _, paint := range []any{cursor.Other, cursor.Country, cursor.Decoder, cursor.Marker} {
+	for _, paint := range []any{cursor.Other, cursor.country, cursor.decoder, cursor.Marker} {
 		assert.Equal(t, pal.Cursor, paint)
 	}
 }

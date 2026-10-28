@@ -11,7 +11,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/radio"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
@@ -68,16 +67,16 @@ func layoutColumns(inside *layout.Rect) columns {
 	// The votes end one cell before the border, as the rule below the header does.
 	votesCol := inside.Col + inside.Width - 1 - votesWidth
 	stationCol := inside.Col + layout.Margin
-	fixed := nameGap + codecWidth + radio.ColumnGap + kbpsWidth + radio.ColumnGap + countryWidth + radio.ColumnGap
+	fixed := nameGap + codecWidth + table.StationGap + kbpsWidth + table.StationGap + countryWidth + table.StationGap
 
-	shared := max(votesCol-radio.ColumnGap-stationCol-fixed, 0)
+	shared := max(votesCol-table.StationGap-stationCol-fixed, 0)
 	tagsWidth := shared * tagsShare / (stationShare + tagsShare)
 	stationWidth := shared - tagsWidth
 
 	codecCol := stationCol + stationWidth + nameGap
-	kbpsCol := codecCol + codecWidth + radio.ColumnGap
-	countryCol := kbpsCol + kbpsWidth + radio.ColumnGap
-	tagsCol := countryCol + countryWidth + radio.ColumnGap
+	kbpsCol := codecCol + codecWidth + table.StationGap
+	countryCol := kbpsCol + kbpsWidth + table.StationGap
+	tagsCol := countryCol + countryWidth + table.StationGap
 
 	return columns{
 		station: table.Column{Title: "Station", Col: stationCol, Width: stationWidth, AlignRight: false},

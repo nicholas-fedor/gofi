@@ -133,7 +133,7 @@ func (d *Dialog) login() (credentials, bool) {
 		}
 	}
 
-	return credentials{url: d.url.Text(), user: d.user.Text(), password: d.password.Secret()}, true
+	return credentials{url: d.url.Text(), user: d.user.Text(), password: secrets.New(d.password.Text())}, true
 }
 
 // test starts testing the login, unless a field is empty or an add is in flight.
@@ -175,7 +175,7 @@ func (d *EditDialog) edit() (string, credentials, bool) {
 	case d.url.Empty():
 		d.status = form.Status{Text: status.MissingCopy + "server URL", Tone: form.ToneFailed}
 	default:
-		return name, credentials{url: d.url.Text(), user: d.user.Text(), password: d.password.Secret()}, true
+		return name, credentials{url: d.url.Text(), user: d.user.Text(), password: secrets.New(d.password.Text())}, true
 	}
 
 	return "", credentials{}, false

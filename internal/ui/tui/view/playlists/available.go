@@ -14,7 +14,7 @@ import (
 //
 // Returns:
 //   - bool: whether enter plays nothing.
-func (s *detail) heldBack() bool {
+func (s *openPlaylist) heldBack() bool {
 	return !accounts.PlaysVideos(s.album.Source) && s.list.Pos.Cursor < len(s.list.Tracks) &&
 		isGone(s.gone, &s.list.Tracks[s.list.Pos.Cursor])
 }

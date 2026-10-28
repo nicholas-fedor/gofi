@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestClick covers a click on a row or a card selecting its album, on a button showing the list
@@ -94,12 +95,13 @@ func TestScroll(t *testing.T) {
 	settle(t, s, cmd)
 	assert.Equal(t, designtest.AlbumsCursor+1, s.Cursor())
 
-	s.grid.on, s.grid.size = true, boardGrid
+	showGrid(s, fullWidth, fullHeight)
 
 	cmd, ok = s.Scroll(CardZone{Index: 0}, keymap.Down)
 	require.True(t, ok)
 	settle(t, s, cmd)
-	assert.Equal(t, designtest.AlbumsCursor+1+boardGrid.cols, s.Cursor())
+	cols, _ := s.grid.Size()
+	assert.Equal(t, designtest.AlbumsCursor+1+cols, s.Cursor())
 
 	_, ok = s.Scroll(ColumnZone{Order: media.SortName}, keymap.Down)
 	assert.False(t, ok)
@@ -110,7 +112,7 @@ func TestColumnOrder(t *testing.T) {
 	t.Parallel()
 
 	for cell, want := range map[int]media.AlbumSort{
-		cellTitle: media.SortName, cellArtist: media.SortArtist, cellYear: media.SortYear, cellAdded: media.SortAdded,
+		grid.CellTitle: media.SortName, grid.CellArtist: media.SortArtist, grid.CellYear: media.SortYear, cellAdded: media.SortAdded,
 	} {
 		order, ok := columnOrder(cell)
 

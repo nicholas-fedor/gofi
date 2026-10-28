@@ -13,19 +13,19 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/nowplaying"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
 // detailRows draws a detail in a canvas the size of the full layout's main panel, with no
 // playback, and returns its rows.
-func detailRows(t *testing.T, s *detail, look *Look) []string {
+func detailRows(t *testing.T, s *openPlaylist, look *Look) []string {
 	t.Helper()
 
 	pal := designtest.Palette(t)
@@ -68,7 +68,7 @@ func TestTrackTable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			s := &detail{album: media.Album{Source: designtest.YouTubeKey}}
+			s := &openPlaylist{album: media.Album{Source: designtest.YouTubeKey}}
 			tbl := trackTable(&tt.area, []string{"1", "412"}, s)
 
 			cols, widths := map[string]int{}, map[string]int{}
@@ -83,12 +83,12 @@ func TestTrackTable(t *testing.T) {
 		})
 	}
 
-	server := trackTable(&tests[0].area, []string{"1"}, &detail{})
+	server := trackTable(&tests[0].area, []string{"1"}, &openPlaylist{})
 	assert.Equal(t, artistTitle, server.Columns[2].Title, "a server's playlist names its artists")
 
-	cols := trackTable(&tests[0].area, []string{"1"}, &detail{entries: []playlists.Entry{{}}}).Columns
+	cols := trackTable(&tests[0].area, []string{"1"}, &openPlaylist{entries: []playlists.Entry{{}}}).Columns
 	require.Len(t, cols, 5, "a gofi playlist adds the source")
-	assert.Equal(t, []string{"#", "Title", "Artist", nowplaying.SourceLabel, table.LengthTitle},
+	assert.Equal(t, []string{"#", "Title", "Artist", caption.SourceLabel, table.LengthTitle},
 		[]string{cols[0].Title, cols[1].Title, cols[2].Title, cols[3].Title, cols[4].Title})
 	assert.Equal(t, cols[4].Col-layout.Margin, cols[3].Col+cols[3].Width, "the source ends two cells before the length")
 	assert.Less(t, cols[2].Col+cols[2].Width, cols[3].Col, "the artist ends before the source")
@@ -115,11 +115,11 @@ func TestDetailText(t *testing.T) {
 	assert.Equal(t, []string{"6", "Dissolved Girl", "Massive Attack", "6:05"}, row.Cells)
 	assert.True(t, row.Playing)
 
-	visible := albumdetail.TrackRows(fullHeight)
+	visible := detail.TrackRows(fullHeight)
 	assert.Equal(t, "412 videos  ·  27 h 48 min", meta(s))
 	assert.Equal(t, "1–15 of 412", footer(s, visible))
 	assert.Equal(t, loadingVideosCopy, loadingText(s))
-	assert.Equal(t, table.LoadingTracks, loadingText(&detail{}))
+	assert.Equal(t, table.LoadingTracks, loadingText(&openPlaylist{}))
 
 	s.list.Pos.Cursor = 411
 	assert.Equal(t, "398–412 of 412", footer(s, visible), "the range follows the cursor")
@@ -175,7 +175,7 @@ func TestDrawBuiltinDetails(t *testing.T) {
 	frame := strings.Join(detailRows(t, favs, look), "\n")
 	assert.Contains(t, frame, "128 tracks  ·  12 albums  ·  5 artists  ·  3 stations")
 	assert.Contains(t, frame, favoritesHint)
-	assert.Contains(t, frame, nowplaying.SourceLabel)
+	assert.Contains(t, frame, caption.SourceLabel)
 
 	recent := builtinRig(t, 1).s.detail
 	assert.Contains(t, strings.Join(detailRows(t, recent, look), "\n"), playedTitle)
@@ -197,8 +197,8 @@ func TestDetailRows(t *testing.T) {
 	assert.Equal(t, []string{"5", "Glory Box", "Portishead", "source removed", "5:06"}, gone.Cells)
 	assert.Equal(t, table.Styles{
 		Primary: pal.Dim, Secondary: pal.Dim, Other: pal.Dim, Marker: pal.Dim,
-		Favorite: pal.Style(theme.Accent, theme.Background, false),
-	}, albumdetail.TrackStyles(&gone, pal), "an entry that cannot play is dim")
+		Favorite: pal.Style(theme.Accent, theme.Background, false), Failed: pal.Dim,
+	}, detail.TrackStyles(&gone, pal), "an entry that cannot play is dim")
 	assert.False(t, detailRow(late, 0, "1", &playback.Item{}).Pending)
 	assert.Empty(t, detailOrigin(late, designtest.LateNightTracks), "a row past the names has none")
 

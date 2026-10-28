@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble/lastfm"
+	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -69,7 +70,7 @@ func (d *Dialog) start() tea.Cmd {
 		}
 	}
 
-	key, secret := d.apiKey.Secret(), d.secret.Secret()
+	key, secret := secrets.New(d.apiKey.Text()), secrets.New(d.secret.Text())
 	d.apiKey.Wipe()
 	d.secret.Wipe()
 

@@ -21,8 +21,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/grid"
 )
 
 // TestAlbumsSourceSet covers the source set as the Albums view lists under it: its generation, a
@@ -167,7 +168,7 @@ func TestDrawAlbumsTab(t *testing.T) {
 
 	cv = canvas.New(layout.FullMinWidth, 36, pal.Base)
 	drawAlbumsTab(cv, &area, &st, &vw, pal)
-	assert.Contains(t, cv.Plain(), albumdetail.BackHint)
+	assert.Contains(t, cv.Plain(), detail.BackHint)
 }
 
 // TestAlbumsForwarders covers the clicks, double-clicks and wheel steps the glue hands the Albums
@@ -264,7 +265,7 @@ func TestGridCardZones(t *testing.T) {
 
 		col, row := r.cellOf(t, "Moon Safari", 0)
 		// A card's title sits below the outline and the art.
-		r.click(t, col, row-albumsview.CardTile().Rows)
+		r.click(t, col, row-grid.CardTile().Rows)
 		assert.Equal(t, 2, r.m.view.albums.Cursor(), "a click on the art selects, %dx%d", size[0], size[1])
 
 		r.wheel(t, col, row, tea.MouseWheelDown)
@@ -289,7 +290,7 @@ func TestDrawAlbumGridSourceMenu(t *testing.T) {
 	t.Parallel()
 
 	vw := designView(t, "albums-120x36-source-menu.txt")
-	cmd, ok := vw.albums.GridKey(albumsview.ViewToggleKey)
+	cmd, ok := vw.albums.GridKey(grid.ViewToggleKey)
 	require.True(t, ok)
 	settleAlbums(t, vw.albums, cmd)
 

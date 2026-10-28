@@ -8,7 +8,6 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
@@ -152,14 +151,6 @@ func (f *Input) Insert(text string) {
 //   - bool: whether the field is masked.
 func (f *Input) Masked() bool {
 	return f.masked
-}
-
-// Secret returns the field's text as a secret, which formats as redacted.
-//
-// Returns:
-//   - secrets.Secret: the text.
-func (f *Input) Secret() secrets.Secret {
-	return secrets.New(string(f.runes))
 }
 
 // Shown returns the field's text as it is drawn: the text, or a bullet for each character of a

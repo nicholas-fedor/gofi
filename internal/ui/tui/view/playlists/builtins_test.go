@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/albumdetail"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view/playlists/mocks"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/detail"
 )
 
 // TestLoadBuiltin covers loading Favorites and Recently played for their details, one track per
@@ -81,8 +81,8 @@ func TestBuiltinRows(t *testing.T) {
 	assert.True(t, builtinRow(recent, 12, plays[12], &playing).Pending)
 	assert.Equal(t, "source removed", builtinRow(recent, 12, plays[12], &playing).Cells[3])
 
-	short := &detail{
-		album: recent.album, list: albumdetail.List{Tracks: recent.list.Tracks[:1]}, now: designtest.RecentNow,
+	short := &openPlaylist{
+		album: recent.album, list: detail.List{Tracks: recent.list.Tracks[:1]}, now: designtest.RecentNow,
 	}
 	assert.Empty(t, builtinRow(short, 0, "♪", &playing).Cells[4], "a row whose play has not loaded says nothing")
 }

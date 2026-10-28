@@ -24,9 +24,6 @@ type columns struct {
 	decoder table.Column
 }
 
-// ColumnGap is the space between two columns of a station list, the Radio list's or Browse's.
-const ColumnGap = 2
-
 // Station list columns, from the 120x36 Radio board. The columns right of the genre keep to the
 // right edge, and the station and genre columns share what they leave as the board does.
 const (
@@ -55,17 +52,17 @@ const (
 func layoutColumns(inside *layout.Rect) columns {
 	// The decoder ends one cell before the border, as the rule below the header does.
 	decoderCol := inside.Col + inside.Width - 1 - decoderWidth
-	countryCol := decoderCol - ColumnGap - countryWidth
-	kbpsCol := countryCol - ColumnGap - kbpsWidth
-	codecCol := kbpsCol - ColumnGap - codecWidth
+	countryCol := decoderCol - table.StationGap - countryWidth
+	kbpsCol := countryCol - table.StationGap - kbpsWidth
+	codecCol := kbpsCol - table.StationGap - codecWidth
 	stationCol := inside.Col + layout.Margin
 
 	// The station and the genre split what the columns at the right leave, by the board's
 	// shares, so the station stays the wider at every width.
-	shared := max(codecCol-ColumnGap-ColumnGap-stationCol, 0)
+	shared := max(codecCol-table.StationGap-table.StationGap-stationCol, 0)
 	genreWidth := shared * genreShare / (stationShare + genreShare)
 	stationWidth := shared - genreWidth
-	genreCol := codecCol - ColumnGap - genreWidth
+	genreCol := codecCol - table.StationGap - genreWidth
 
 	return columns{
 		station: table.Column{Title: "Station", Col: stationCol, Width: stationWidth, AlignRight: false},
