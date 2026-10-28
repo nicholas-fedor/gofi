@@ -6,12 +6,14 @@ package favorites
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/availability"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -25,8 +27,33 @@ type albumsFake struct {
 	tracks []media.Track
 }
 
-// albumsFake serves the album browser's tests.
-var _ source.Browser = (*albumsFake)(nil)
+// overlapFake is a source's browser whose AlbumTracks calls each wait, for up to a second, until
+// want of them run at once, and fail when they do not.
+type overlapFake struct {
+	albumsFake
+
+	// all closes once want calls run.
+	all chan struct{}
+	// calls counts the calls.
+	calls atomic.Int64
+	// want is how many calls must run at once.
+	want int64
+}
+
+// countingChecker marks every favorite available and counts the favorites it was asked about.
+type countingChecker struct {
+	// checked counts the favorites.
+	checked atomic.Int64
+}
+
+// errNoOverlap is the failure of an [overlapFake] call that ran alone.
+var errNoOverlap = errors.New("the lookups did not run at once")
+
+// The fakes serve the album browser's tests.
+var (
+	_ source.Browser = (*albumsFake)(nil)
+	_ source.Browser = (*overlapFake)(nil)
+)
 
 // AlbumTracks returns the tracks, or the failure.
 //
@@ -52,6 +79,45 @@ func (f *albumsFake) AlbumTracks(context.Context, string) ([]media.Track, error)
 //   - error: always nil.
 func (*albumsFake) Albums(context.Context, media.AlbumQuery) (media.Page[media.Album], error) {
 	return media.Page[media.Album]{Items: nil, Total: 0}, nil
+}
+
+// AlbumTracks waits until want calls run, then returns the tracks.
+//
+// Parameters:
+//   - ctx: bounds the wait.
+//   - _: unused.
+//
+// Returns:
+//   - []media.Track: the tracks.
+//   - error: [errNoOverlap] after a second alone, or the cause of ctx.
+func (f *overlapFake) AlbumTracks(ctx context.Context, _ string) ([]media.Track, error) {
+	if f.calls.Add(1) == f.want {
+		close(f.all)
+	}
+
+	select {
+	case <-f.all:
+		return f.tracks, nil
+	case <-time.After(time.Second):
+		return nil, errNoOverlap
+	case <-ctx.Done():
+		return nil, context.Cause(ctx)
+	}
+}
+
+// Check marks every favorite available, counting them.
+//
+// Parameters:
+//   - _: unused.
+//   - favs: the favorites.
+//
+// Returns:
+//   - []availability.Availability: [availability.Available] for each.
+//   - error: always nil.
+func (c *countingChecker) Check(_ context.Context, favs []Favorite) ([]availability.Availability, error) {
+	c.checked.Add(int64(len(favs)))
+
+	return make([]availability.Availability, len(favs)), nil
 }
 
 // TestAlbumBrowser covers the listing of a source's favorite albums: the source's alone, newest
@@ -107,6 +173,45 @@ func TestAlbumBrowser(t *testing.T) {
 	require.Error(t, err)
 }
 
+// TestAlbumBrowserPage covers what a page of a source's favorite albums costs: only the page's
+// favorites are read and checked, not every favorite album, and the page's albums are looked up
+// at once rather than one after another.
+func TestAlbumBrowserPage(t *testing.T) {
+	t.Parallel()
+
+	ctx := t.Context()
+	lib := testLibrary(t)
+	checker := &countingChecker{}
+	lib.UseChecker(checker)
+
+	for _, title := range []string{"Mezzanine", "Protection", "Blue Lines", "Heligoland"} {
+		fav := FromAlbum(&media.Album{Source: source.LocalKey, Ref: title, Title: title})
+
+		_, err := lib.Add(ctx, &fav)
+		require.NoError(t, err)
+	}
+
+	other := FromAlbum(&media.Album{Source: "subsonic:3", Ref: "al-9", Title: "Elsewhere"})
+	_, err := lib.Add(ctx, &other)
+	require.NoError(t, err)
+
+	files := &overlapFake{
+		err: nil, tracks: []media.Track{{Title: "Angel", Duration: 6 * time.Minute}},
+		all: make(chan struct{}), calls: atomic.Int64{}, want: 3,
+	}
+
+	page, err := NewAlbumBrowser(lib, files, source.LocalKey).Albums(ctx,
+		media.AlbumQuery{Artist: "", Offset: 1, Limit: 3})
+	require.NoError(t, err)
+	assert.Equal(t, 4, page.Total)
+	require.Len(t, page.Items, 3)
+	assert.Equal(t, int64(3), checker.checked.Load(), "only the page's favorites are checked")
+
+	for _, album := range page.Items {
+		assert.Equal(t, 1, album.Tracks, "%s is looked up beside the others", album.Title)
+	}
+}
+
 // TestTrackBrowser covers the listing of a source's favorite tracks, newest first, page by page,
 // without another source's, and a library that cannot list.
 func TestTrackBrowser(t *testing.T) {
@@ -135,17 +240,4 @@ func TestTrackBrowser(t *testing.T) {
 
 	_, err = listing.Tracks(ctx, media.ListQuery{})
 	require.Error(t, err)
-}
-
-// TestPageOf covers one page of a listing held whole: from its offset up to its limit, every row
-// from the offset with no limit, and none past the end.
-func TestPageOf(t *testing.T) {
-	t.Parallel()
-
-	all := []int{1, 2, 3, 4}
-
-	assert.Equal(t, []int{2, 3}, pageOf(all, 1, 2))
-	assert.Equal(t, []int{3, 4}, pageOf(all, 2, 0))
-	assert.Empty(t, pageOf(all, 9, 2))
-	assert.Equal(t, []int{1}, pageOf(all, -1, 1))
 }

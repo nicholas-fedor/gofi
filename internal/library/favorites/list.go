@@ -121,6 +121,25 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 	return found, nil
 }
 
+// From returns one page of the favorites of a kind from one source, newest first, each with
+// whether it can still play. A page shorter than its limit ends the listing, and an offset at or
+// past the end returns an empty page.
+//
+// Parameters:
+//   - ctx: bounds the queries and the check.
+//   - kind: the kind.
+//   - key: the key of the source.
+//   - query: the page to return. A limit of 0 or less returns every favorite from the offset.
+//
+// Returns:
+//   - media.Page[Favorite]: the favorites, with how many of the kind the source has as the total.
+//   - error: the query or check failure.
+func (l *Library) From(ctx context.Context, kind Kind, key string, query media.ListQuery) (
+	media.Page[Favorite], error,
+) {
+	return l.page(ctx, `WHERE kind = ?1 AND source = ?2`, query, kind.String(), key)
+}
+
 // List returns one page of the favorites of a kind, or of every kind, newest first, each with
 // whether it can still play. A page shorter than its limit ends the listing, and an offset at or
 // past the end returns an empty page.
@@ -139,32 +158,7 @@ func (l *Library) List(ctx context.Context, kind Kind, query media.ListQuery) (m
 	}
 
 	// AnyKind matches every row, as ?1 = 'any' holds for each.
-	filter := `WHERE (?1 = 'any' OR kind = ?1)`
-
-	var total int
-
-	err := l.db.Read().QueryRowContext(ctx, `SELECT count(*) FROM favorites `+filter, kind.String()).Scan(&total)
-	if err != nil {
-		return media.Page[Favorite]{}, fmt.Errorf("count favorites: %w", err)
-	}
-
-	limit := query.Limit
-	if limit <= 0 {
-		limit = math.MaxInt32
-	}
-
-	found, err := l.read(ctx, filter+` ORDER BY added DESC, id DESC LIMIT ?2 OFFSET ?3`, kind.String(), limit,
-		max(query.Offset, 0))
-	if err != nil {
-		return media.Page[Favorite]{}, err
-	}
-
-	err = l.mark(ctx, found)
-	if err != nil {
-		return media.Page[Favorite]{}, err
-	}
-
-	return media.Page[Favorite]{Items: found, Total: total}, nil
+	return l.page(ctx, `WHERE (?1 = 'any' OR kind = ?1)`, query, kind.String())
 }
 
 // Streams finds which of a set of radio streams are favorite stations. Each stream is found among
@@ -238,6 +232,48 @@ func (l *Library) mark(ctx context.Context, found []Favorite) error {
 	}
 
 	return nil
+}
+
+// page returns one page of the favorites a filter selects, newest first, each with whether it
+// can still play, and how many the filter selects.
+//
+// Parameters:
+//   - ctx: bounds the queries and the check.
+//   - filter: the WHERE clause, whose arguments are numbered from ?1.
+//   - query: the page to return. A limit of 0 or less returns every favorite from the offset.
+//   - args: the filter's arguments.
+//
+// Returns:
+//   - media.Page[Favorite]: the page, with the count as its total.
+//   - error: the query or check failure.
+func (l *Library) page(ctx context.Context, filter string, query media.ListQuery, args ...any) (
+	media.Page[Favorite], error,
+) {
+	var total int
+
+	err := l.db.Read().QueryRowContext(ctx, `SELECT count(*) FROM favorites `+filter, args...).Scan(&total)
+	if err != nil {
+		return media.Page[Favorite]{}, fmt.Errorf("count favorites: %w", err)
+	}
+
+	limit := query.Limit
+	if limit <= 0 {
+		limit = math.MaxInt32
+	}
+
+	// A bare ? takes the number after the largest the filter used.
+	found, err := l.read(ctx, filter+` ORDER BY added DESC, id DESC LIMIT ? OFFSET ?`,
+		append(args, limit, max(query.Offset, 0))...)
+	if err != nil {
+		return media.Page[Favorite]{}, err
+	}
+
+	err = l.mark(ctx, found)
+	if err != nil {
+		return media.Page[Favorite]{}, err
+	}
+
+	return media.Page[Favorite]{Items: found, Total: total}, nil
 }
 
 // read returns the favorites a filter selects.

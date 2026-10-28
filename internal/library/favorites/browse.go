@@ -6,6 +6,7 @@ package favorites
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
@@ -31,6 +32,11 @@ type TrackBrowser struct {
 	// key is the key of the source.
 	key string
 }
+
+// lookupLimit is how many favorite albums' tracks a page looks up at once, and the size of the
+// channel that bounds them: a page of a slow server's albums does not wait on each in turn, and
+// the server is not sent the whole page at once.
+const lookupLimit = 4
 
 // The favorites list albums and tracks as a source lists its own.
 var (
@@ -82,8 +88,9 @@ func (b AlbumBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Tr
 }
 
 // Albums returns one page of the source's favorite albums, newest first, each with the count and
-// the length of its tracks once they load. An album whose tracks do not load keeps what its
-// favorite knows of it. The query's artist and order do not apply.
+// the length of its tracks once they load. The page's albums are looked up at once, at most 4 at
+// a time. An album whose tracks do not load keeps what its favorite knows of it. The query's
+// artist and order do not apply.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -94,32 +101,34 @@ func (b AlbumBrowser) AlbumTracks(ctx context.Context, album string) ([]media.Tr
 //     total.
 //   - error: the failure to list the favorites.
 func (b AlbumBrowser) Albums(ctx context.Context, query media.AlbumQuery) (media.Page[media.Album], error) {
-	favs, err := b.lib.From(ctx, KindAlbum, b.key)
+	favs, err := b.lib.From(ctx, KindAlbum, b.key, media.ListQuery{Offset: query.Offset, Limit: query.Limit})
 	if err != nil {
 		return media.Page[media.Album]{}, err
 	}
 
-	page := pageOf(favs, query.Offset, query.Limit)
-	rows := make([]media.Album, 0, len(page))
+	rows := make([]media.Album, 0, len(favs.Items))
 
-	for i := range page {
-		album := page[i].AsAlbum()
-
-		tracks, tracksErr := b.browser.AlbumTracks(ctx, album.Ref)
-		if tracksErr == nil && len(tracks) > 0 {
-			var length time.Duration
-
-			for j := range tracks {
-				length += tracks[j].Duration
-			}
-
-			album.Tracks, album.Duration = len(tracks), max(album.Duration, length)
-		}
-
-		rows = append(rows, album)
+	for i := range favs.Items {
+		rows = append(rows, favs.Items[i].AsAlbum())
 	}
 
-	return media.Page[media.Album]{Items: rows, Total: len(favs)}, nil
+	// Each lookup holds a slot while it runs, so at most 4 run at once.
+	slots := make(chan struct{}, lookupLimit)
+
+	var lookups sync.WaitGroup
+
+	for i := range rows {
+		lookups.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+
+			b.tally(ctx, &rows[i])
+		})
+	}
+
+	lookups.Wait()
+
+	return media.Page[media.Album]{Items: rows, Total: favs.Total}, nil
 }
 
 // Tracks returns one page of the source's favorite tracks, newest first.
@@ -133,64 +142,38 @@ func (b AlbumBrowser) Albums(ctx context.Context, query media.AlbumQuery) (media
 //     total.
 //   - error: the failure to list the favorites.
 func (b TrackBrowser) Tracks(ctx context.Context, query media.ListQuery) (media.Page[media.Track], error) {
-	favs, err := b.lib.From(ctx, KindTrack, b.key)
+	favs, err := b.lib.From(ctx, KindTrack, b.key, query)
 	if err != nil {
 		return media.Page[media.Track]{}, err
 	}
 
-	page := pageOf(favs, query.Offset, query.Limit)
-	rows := make([]media.Track, 0, len(page))
+	rows := make([]media.Track, 0, len(favs.Items))
 
-	for i := range page {
-		rows = append(rows, page[i].AsTrack())
+	for i := range favs.Items {
+		rows = append(rows, favs.Items[i].AsTrack())
 	}
 
-	return media.Page[media.Track]{Items: rows, Total: len(favs)}, nil
+	return media.Page[media.Track]{Items: rows, Total: favs.Total}, nil
 }
 
-// From returns the favorites of a kind from one source, newest first.
+// tally gives an album the count and the length of its tracks, as the source lists them, keeping
+// the longer of its own length and theirs. An album whose tracks do not load, or that has none,
+// keeps what it has.
 //
 // Parameters:
-//   - ctx: bounds the query.
-//   - kind: the kind.
-//   - key: the key of the source.
-//
-// Returns:
-//   - []Favorite: the favorites.
-//   - error: the query failure.
-func (l *Library) From(ctx context.Context, kind Kind, key string) ([]Favorite, error) {
-	page, err := l.List(ctx, kind, media.ListQuery{Offset: 0, Limit: 0})
-	if err != nil {
-		return nil, fmt.Errorf("list favorites: %w", err)
+//   - ctx: bounds the request.
+//   - album: the album.
+func (b AlbumBrowser) tally(ctx context.Context, album *media.Album) {
+	tracks, err := b.browser.AlbumTracks(ctx, album.Ref)
+	if err != nil || len(tracks) == 0 {
+		return
 	}
 
-	found := make([]Favorite, 0, len(page.Items))
+	var length time.Duration
 
-	for i := range page.Items {
-		if page.Items[i].Source == key {
-			found = append(found, page.Items[i])
-		}
+	for i := range tracks {
+		length += tracks[i].Duration
 	}
 
-	return found, nil
-}
-
-// pageOf returns one page of a listing held whole.
-//
-// Parameters:
-//   - all: the listing.
-//   - offset: how many rows come before the page.
-//   - limit: the most rows the page holds, or 0 or less for every row from the offset.
-//
-// Returns:
-//   - []T: the page, which shares all's rows.
-func pageOf[T any](all []T, offset, limit int) []T {
-	start := min(max(offset, 0), len(all))
-	end := len(all)
-
-	if limit > 0 {
-		end = min(start+limit, end)
-	}
-
-	return all[start:end]
+	album.Tracks, album.Duration = len(tracks), max(album.Duration, length)
 }
