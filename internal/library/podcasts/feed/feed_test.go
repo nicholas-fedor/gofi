@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package feed
 
 import (
 	"bytes"
@@ -43,15 +43,15 @@ const atomFeed = `<?xml version="1.0" encoding="utf-8"?>
 func TestParseFeedAtom(t *testing.T) {
 	t.Parallel()
 
-	parsed, err := parseFeed(strings.NewReader(atomFeed))
+	parsed, err := Parse(strings.NewReader(atomFeed))
 	require.NoError(t, err)
 
-	assert.Equal(t, "Atom Cast", parsed.title)
-	assert.Equal(t, "Ada", parsed.author)
-	assert.Equal(t, "https://cdn.example/atom.png", parsed.image)
-	require.Len(t, parsed.episodes, 1)
+	assert.Equal(t, "Atom Cast", parsed.Title)
+	assert.Equal(t, "Ada", parsed.Author)
+	assert.Equal(t, "https://cdn.example/atom.png", parsed.Image)
+	require.Len(t, parsed.Items, 1)
 
-	episode := parsed.episodes[0]
+	episode := parsed.Items[0]
 
 	assert.Equal(t, "First light", episode.Title)
 	assert.Equal(t, "urn:uuid:1", episode.GUID)
@@ -67,7 +67,7 @@ func TestParseFeedAtom(t *testing.T) {
 func TestParseFeedFallbacks(t *testing.T) {
 	t.Parallel()
 
-	parsed, err := parseFeed(strings.NewReader(`<rss version="2.0"><channel>
+	parsed, err := Parse(strings.NewReader(`<rss version="2.0"><channel>
 		<title>Odd` + "\x1b[31m" + ` Show</title>
 		<image><url>https://cdn.example/rss.png</url></image>
 		<author>someone</author>
@@ -78,22 +78,22 @@ func TestParseFeedFallbacks(t *testing.T) {
 	</channel></rss>`))
 	require.NoError(t, err)
 
-	assert.NotContains(t, parsed.title, "\x1b", "no escape reaches the terminal")
-	assert.Contains(t, parsed.title, "Show")
-	assert.Equal(t, "https://cdn.example/rss.png", parsed.image)
-	require.Len(t, parsed.episodes, 2)
-	assert.Equal(t, "ep-12", parsed.episodes[0].Title)
-	assert.Equal(t, "https://cdn.example/files/ep-12.mp3", parsed.episodes[0].GUID)
-	assert.True(t, parsed.episodes[0].Published.IsZero())
-	assert.Equal(t, "Untyped", parsed.episodes[1].Title)
-	assert.Empty(t, parsed.episodes[1].EnclosureType)
+	assert.NotContains(t, parsed.Title, "\x1b", "no escape reaches the terminal")
+	assert.Contains(t, parsed.Title, "Show")
+	assert.Equal(t, "https://cdn.example/rss.png", parsed.Image)
+	require.Len(t, parsed.Items, 2)
+	assert.Equal(t, "ep-12", parsed.Items[0].Title)
+	assert.Equal(t, "https://cdn.example/files/ep-12.mp3", parsed.Items[0].GUID)
+	assert.True(t, parsed.Items[0].Published.IsZero())
+	assert.Equal(t, "Untyped", parsed.Items[1].Title)
+	assert.Empty(t, parsed.Items[1].EnclosureType)
 }
 
 // TestParseFeedRefuses covers a document that is not a feed.
 func TestParseFeedRefuses(t *testing.T) {
 	t.Parallel()
 
-	_, err := parseFeed(strings.NewReader("{not a feed"))
+	_, err := Parse(strings.NewReader("{not a feed"))
 	require.ErrorIs(t, err, ErrNotFeed)
 }
 
@@ -129,22 +129,22 @@ func TestFetchFeed(t *testing.T) {
 	client := httpx.NewClient()
 	none := Validators{ETag: "", LastModified: ""}
 
-	first, err := fetchFeed(t.Context(), client, feeds.URL(), none, httpx.Redact)
+	first, err := Fetch(t.Context(), client, feeds.URL(), none, httpx.Redact)
 	require.NoError(t, err)
-	require.NotNil(t, first.feed)
-	assert.Equal(t, Validators{ETag: `"v1"`, LastModified: lastModified}, first.validators)
+	require.NotNil(t, first.Feed)
+	assert.Equal(t, Validators{ETag: `"v1"`, LastModified: lastModified}, first.Validators)
 
-	again, err := fetchFeed(t.Context(), client, feeds.URL(), first.validators, httpx.Redact)
+	again, err := Fetch(t.Context(), client, feeds.URL(), first.Validators, httpx.Redact)
 	require.NoError(t, err)
-	assert.Nil(t, again.feed)
-	assert.Equal(t, first.validators, again.validators)
+	assert.Nil(t, again.Feed)
+	assert.Equal(t, first.Validators, again.Validators)
 
 	huge := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write(bytes.Repeat([]byte(" "), maxFeed+1))
 	}))
 	t.Cleanup(huge.Close)
 
-	_, err = fetchFeed(t.Context(), client, huge.URL, none, httpx.Redact)
+	_, err = Fetch(t.Context(), client, huge.URL, none, httpx.Redact)
 	require.ErrorIs(t, err, ErrNotFeed)
 
 	tags := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -153,7 +153,7 @@ func TestFetchFeed(t *testing.T) {
 	}))
 	t.Cleanup(tags.Close)
 
-	_, err = fetchFeed(t.Context(), client, tags.URL, none, httpx.Redact)
+	_, err = Fetch(t.Context(), client, tags.URL, none, httpx.Redact)
 	require.ErrorIs(t, err, ErrNotFeed)
 	require.ErrorContains(t, err, "tags")
 
@@ -163,7 +163,7 @@ func TestFetchFeed(t *testing.T) {
 	}))
 	t.Cleanup(items.Close)
 
-	_, err = fetchFeed(t.Context(), client, items.URL, none, httpx.Redact)
+	_, err = Fetch(t.Context(), client, items.URL, none, httpx.Redact)
 	require.ErrorIs(t, err, ErrNotFeed)
 	require.ErrorContains(t, err, "episodes")
 
@@ -172,9 +172,20 @@ func TestFetchFeed(t *testing.T) {
 	}))
 	t.Cleanup(unchanged.Close)
 
-	_, err = fetchFeed(t.Context(), client, unchanged.URL, none, httpx.Redact)
+	_, err = Fetch(t.Context(), client, unchanged.URL, none, httpx.Redact)
 	require.ErrorIs(t, err, ErrFeedRefused)
 
-	_, err = fetchFeed(t.Context(), client, "http://[::1", none, httpx.Redact)
+	_, err = Fetch(t.Context(), client, "http://[::1", none, httpx.Redact)
 	require.Error(t, err)
+}
+
+// TestCheckURL covers the addresses a feed may have.
+func TestCheckURL(t *testing.T) {
+	t.Parallel()
+
+	require.NoError(t, CheckURL("https://feeds.example/show.xml"))
+	require.NoError(t, CheckURL("http://192.168.1.5/feed"))
+	require.ErrorIs(t, CheckURL("feeds.example/show.xml"), ErrBadURL)
+	require.ErrorIs(t, CheckURL("file:///etc/passwd"), ErrBadURL)
+	require.ErrorIs(t, CheckURL("http://"), ErrBadURL)
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
@@ -20,7 +21,7 @@ type PodcastKeeper interface {
 	// Add subscribes to the podcast whose feed is at rawURL.
 	Add(ctx context.Context, rawURL string) (podcasts.Podcast, error)
 	// Import adds the feeds of a subscription list, leaving out the ones added already.
-	Import(ctx context.Context, feeds []podcasts.Outline) podcasts.Tally
+	Import(ctx context.Context, feeds []feed.Outline) podcasts.Tally
 	// Pick returns the podcast name names and its episode episode names, or the one to play next.
 	Pick(ctx context.Context, name, episode string) (podcasts.Podcast, podcasts.Episode, error)
 	// Refresh fetches the feed of the podcast name names, or of every podcast for "".
@@ -128,8 +129,8 @@ const (
 
 // podcastRefusals are the podcast failures that are the client's mistake.
 var podcastRefusals = []error{
-	podcasts.ErrExists, podcasts.ErrNoPodcast, podcasts.ErrNoEpisode, podcasts.ErrAmbiguous, podcasts.ErrBadURL,
-	podcasts.ErrNotFeed, podcasts.ErrFeedRefused, podcasts.ErrNoFeeds,
+	podcasts.ErrExists, podcasts.ErrNoPodcast, podcasts.ErrNoEpisode, podcasts.ErrAmbiguous, feed.ErrBadURL,
+	feed.ErrNotFeed, feed.ErrFeedRefused, feed.ErrNoFeeds,
 }
 
 // ErrPrivateFeed is the refusal of a private feed, whose address carries credentials, which never
@@ -229,9 +230,9 @@ func (s *Server) playEpisode(
 // Returns:
 //   - podcastTallyResult: how many were added and left out, and the failures.
 func importPodcasts(ctx context.Context, keeper PodcastKeeper, params podcastImportParams) podcastTallyResult {
-	feeds := make([]podcasts.Outline, 0, len(params.Feeds))
-	for _, feed := range params.Feeds {
-		feeds = append(feeds, podcasts.Outline{Title: feed.Title, URL: feed.URL})
+	feeds := make([]feed.Outline, 0, len(params.Feeds))
+	for _, listed := range params.Feeds {
+		feeds = append(feeds, feed.Outline{Title: listed.Title, URL: listed.URL})
 	}
 
 	tally := keeper.Import(ctx, feeds)

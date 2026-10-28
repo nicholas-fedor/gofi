@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -40,8 +41,8 @@ type feedSource struct {
 //
 // Returns:
 //   - Podcast: the podcast added.
-//   - error: [ErrBadURL], [ErrTooLong], [ErrNoSecrets], [ErrExists], [ErrFeedRefused],
-//     [ErrNotFeed], or the fetch, store or write failure, none of which shows the token.
+//   - error: [feed.ErrBadURL], [ErrTooLong], [ErrNoSecrets], [ErrExists], [feed.ErrFeedRefused],
+//     [feed.ErrNotFeed], or the fetch, store or write failure, none of which shows the token.
 func (l *Library) AddPrivate(ctx context.Context, rawURL string) (Podcast, error) {
 	rawURL = strings.TrimSpace(rawURL)
 
@@ -64,15 +65,15 @@ func (l *Library) AddPrivate(ctx context.Context, rawURL string) (Podcast, error
 
 	shown := Shown(kept)
 
-	got, err := fetchFeed(ctx, l.private, rawURL, Validators{ETag: "", LastModified: ""}, hiding(shown))
+	got, err := feed.Fetch(ctx, l.private, rawURL, feed.Validators{ETag: "", LastModified: ""}, hiding(shown))
 	if err != nil {
-		return Podcast{}, err
+		return Podcast{}, err //nolint:wrapcheck // The feed package says what failed.
 	}
 
-	stored, found := got.feed.private()
+	stored, found := strip(got.Feed)
 
 	id, err := l.insertPrivate(ctx, creds, kept, rawURL, func(tx *sql.Tx, id int64) error {
-		_, saveErr := l.save(ctx, tx, id, stored, got.validators, shown)
+		_, saveErr := l.save(ctx, tx, id, stored, got.Validators, shown)
 
 		return saveErr
 	})

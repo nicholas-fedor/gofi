@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package feed
 
 import (
 	"mime"
@@ -14,6 +14,27 @@ import (
 
 	"github.com/mmcdole/gofeed"
 )
+
+// Item is an episode a feed lists with its audio, cleaned.
+type Item struct {
+	// Published is when the episode came out, or the zero time when the feed does not say.
+	Published time.Time
+	// GUID identifies the episode in its feed: the feed's own GUID, or the enclosure address
+	// when the feed gives none.
+	GUID string
+	// Title is the episode's title.
+	Title string
+	// EnclosureURL is the address of the episode's audio.
+	EnclosureURL string
+	// EnclosureType is the media type the feed gives the audio, such as audio/mpeg, or "".
+	EnclosureType string
+	// Description is the episode's description as plain text, or "".
+	Description string
+	// Size is the audio's size in bytes, or 0 when the feed does not say.
+	Size int64
+	// Duration is the episode's length, or 0 when the feed does not say.
+	Duration time.Duration
+}
 
 // Reading an item's duration.
 const (
@@ -31,40 +52,40 @@ const (
 // nothing about it.
 var audioExtensions = []string{".mp3", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".flac", ".wav"}
 
-// episodeOf turns a feed item into an episode, from its first audio enclosure.
+// itemOf turns a feed item into an episode, from its first audio enclosure.
 //
 // Parameters:
-//   - item: the item.
+//   - raw: the item, as the parser read it.
 //
 // Returns:
-//   - Episode: the episode, cleaned, with no ID yet.
+//   - Item: the episode, cleaned.
 //   - bool: false for an item without audio.
-func episodeOf(item *gofeed.Item) (Episode, bool) {
-	enclosure, ok := audioEnclosure(item.Enclosures)
+func itemOf(raw *gofeed.Item) (Item, bool) {
+	enclosure, ok := audioEnclosure(raw.Enclosures)
 	if !ok {
-		return Episode{}, false
+		return Item{}, false
 	}
 
-	episode := Episode{
-		Published: itemTime(item), GUID: cleanText(item.GUID, maxTitle), Title: cleanText(item.Title, maxTitle),
+	item := Item{
+		Published: itemTime(raw), GUID: cleanText(raw.GUID, maxTitle), Title: cleanText(raw.Title, maxTitle),
 		EnclosureURL: cleanURL(enclosure.URL), EnclosureType: enclosureType(enclosure.Type),
-		Description: plainText(itemDescription(item), maxDescription), ID: 0, PodcastID: 0,
-		Size: max(parseInt(enclosure.Length), 0), Duration: 0, Position: 0, Finished: false,
+		Description: plainText(itemDescription(raw), maxDescription), Size: max(parseInt(enclosure.Length), 0),
+		Duration: 0,
 	}
 
-	if episode.GUID == "" {
-		episode.GUID = cleanText(episode.EnclosureURL, maxTitle)
+	if item.GUID == "" {
+		item.GUID = cleanText(item.EnclosureURL, maxTitle)
 	}
 
-	if episode.Title == "" {
-		episode.Title = cleanText(fileTitle(episode.EnclosureURL), maxTitle)
+	if item.Title == "" {
+		item.Title = cleanText(fileTitle(item.EnclosureURL), maxTitle)
 	}
 
-	if item.ITunesExt != nil {
-		episode.Duration = parseDuration(item.ITunesExt.Duration)
+	if raw.ITunesExt != nil {
+		item.Duration = parseDuration(raw.ITunesExt.Duration)
 	}
 
-	return episode, true
+	return item, true
 }
 
 // audioEnclosure returns an item's first enclosure of audio gofi fetches: one whose media type

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
 
 // TestClientPodcasts covers podcast.add, podcast.import, podcast.refresh and podcast.remove
@@ -28,17 +29,17 @@ func TestClientPodcasts(t *testing.T) {
 		ID: 3, Title: "Song Exploder", Author: "Hrishikesh Hirway", Episodes: 200,
 		FeedURL: "https://feeds.example/se.xml",
 	}
-	feeds := []podcasts.Outline{{Title: "A", URL: "https://feeds.example/a"}, {Title: "", URL: "https://b.example/"}}
+	feeds := []feed.Outline{{Title: "A", URL: "https://feeds.example/a"}, {Title: "", URL: "https://b.example/"}}
 
 	keeper.EXPECT().Add(mock.Anything, "https://feeds.example/se.xml").Return(added, nil).Once()
 	keeper.EXPECT().Add(mock.Anything, "https://feeds.example/se.xml").Return(podcasts.Podcast{},
 		fmt.Errorf("add podcast: %w", podcasts.ErrExists)).Once()
 	keeper.EXPECT().Import(mock.Anything, feeds).Return(podcasts.Tally{
-		Failed: []error{fmt.Errorf("b.example/: %w", podcasts.ErrFeedRefused)}, Added: 1, Skipped: 0,
+		Failed: []error{fmt.Errorf("b.example/: %w", feed.ErrFeedRefused)}, Added: 1, Skipped: 0,
 	}).Once()
 	keeper.EXPECT().Refresh(mock.Anything, "").Return([]podcasts.Refreshed{
 		{Err: nil, Podcast: added, New: 2, Changed: true},
-		{Err: podcasts.ErrFeedRefused, Podcast: podcasts.Podcast{Title: "Gone"}, New: 0, Changed: false},
+		{Err: feed.ErrFeedRefused, Podcast: podcasts.Podcast{Title: "Gone"}, New: 0, Changed: false},
 	}, nil).Once()
 	keeper.EXPECT().Refresh(mock.Anything, "x").Return(nil, podcasts.ErrAmbiguous).Once()
 	keeper.EXPECT().Remove(mock.Anything, "Song").Return(added, nil).Once()
@@ -92,7 +93,7 @@ func TestClientRefusesPrivate(t *testing.T) {
 	_, err = client.AddPodcast(ctx, "https://member:"+privateToken+"@feeds.example/show.xml")
 	require.ErrorIs(t, err, ErrPrivateFeed)
 
-	_, err = client.ImportPodcasts(ctx, []podcasts.Outline{
+	_, err = client.ImportPodcasts(ctx, []feed.Outline{
 		{Title: "Public", URL: "https://feeds.example/a"}, {Title: "Private", URL: private},
 	})
 	require.ErrorIs(t, err, ErrPrivateFeed)

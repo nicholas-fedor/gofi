@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
@@ -26,7 +27,7 @@ type podcastKeeper interface {
 	// AddPrivatePodcast subscribes to the private podcast whose feed is at rawURL.
 	AddPrivatePodcast(ctx context.Context, rawURL string) (podcasts.Podcast, error)
 	// ImportPodcasts adds the feeds of a subscription list, leaving out the ones added already.
-	ImportPodcasts(ctx context.Context, feeds []podcasts.Outline) (podcasts.Tally, error)
+	ImportPodcasts(ctx context.Context, feeds []feed.Outline) (podcasts.Tally, error)
 	// RefreshPodcasts fetches the feed of the podcast name names, or of every podcast for "".
 	RefreshPodcasts(ctx context.Context, name string) ([]podcasts.Refreshed, error)
 	// RemovePodcast unsubscribes from the podcast name names.
@@ -93,7 +94,7 @@ func (s sessionPodcasts) AddPrivatePodcast(ctx context.Context, rawURL string) (
 // Returns:
 //   - podcasts.Tally: how many were added and left out, and the failures.
 //   - error: always nil, as each failure is in the tally.
-func (s sessionPodcasts) ImportPodcasts(ctx context.Context, feeds []podcasts.Outline) (podcasts.Tally, error) {
+func (s sessionPodcasts) ImportPodcasts(ctx context.Context, feeds []feed.Outline) (podcasts.Tally, error) {
 	return s.lib.Import(ctx, feeds), nil
 }
 
@@ -163,8 +164,8 @@ func (runningPodcasts) AddPrivatePodcast(_ context.Context, _ string) (podcasts.
 // Returns:
 //   - podcasts.Tally: how many were added and left out, and the failures.
 //   - error: [errPrivateWhileRunning], or the call failure.
-func (r runningPodcasts) ImportPodcasts(ctx context.Context, feeds []podcasts.Outline) (podcasts.Tally, error) {
-	if slices.ContainsFunc(feeds, func(feed podcasts.Outline) bool { return podcasts.Private(feed.URL) }) {
+func (r runningPodcasts) ImportPodcasts(ctx context.Context, feeds []feed.Outline) (podcasts.Tally, error) {
+	if slices.ContainsFunc(feeds, func(listed feed.Outline) bool { return podcasts.Private(listed.URL) }) {
 		return podcasts.Tally{}, errPrivateWhileRunning
 	}
 

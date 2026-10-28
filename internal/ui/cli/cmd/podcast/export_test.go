@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
@@ -67,7 +67,7 @@ func TestExportPrivate(t *testing.T) {
 	require.NoError(t, exportWithCredentials(t.Context(), &out, sess, list, used.opts))
 	assert.Equal(t, "Exported 2 podcasts to "+list+".\n", out.String())
 
-	feeds, err := podcasts.ReadOPMLFile(list)
+	feeds, err := feed.ReadOPMLFile(list)
 	require.NoError(t, err)
 	assert.ElementsMatch(t, []string{public, private}, []string{feeds[0].URL, feeds[1].URL})
 

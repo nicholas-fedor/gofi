@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/session"
 )
 
@@ -47,7 +48,7 @@ func TestImportReports(t *testing.T) {
 
 	empty := filepath.Join(t.TempDir(), "empty.opml")
 	require.NoError(t, os.WriteFile(empty, []byte(`<opml version="2.0"><body/></opml>`), 0o600))
-	require.ErrorIs(t, importPodcasts(t.Context(), &out, data, empty, newOptions(t).opts), podcasts.ErrNoFeeds)
+	require.ErrorIs(t, importPodcasts(t.Context(), &out, data, empty, newOptions(t).opts), feed.ErrNoFeeds)
 }
 
 // TestImportPrivate covers importing a list with a private feed while gofi is closed: the

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
@@ -28,9 +28,9 @@ import (
 //
 // Returns:
 //   - error: [errSomeFailed] after reporting the feeds that failed, [errPrivateWhileRunning],
-//     [podcasts.ErrNoFeeds], or the read or connect failure.
+//     [feed.ErrNoFeeds], or the read or connect failure.
 func importPodcasts(ctx context.Context, out io.Writer, dataDir, path string, opts *options) error {
-	feeds, err := podcasts.ReadOPMLFile(path)
+	feeds, err := feed.ReadOPMLFile(path)
 	if err != nil {
 		return err //nolint:wrapcheck // podcasts errors already say what failed.
 	}

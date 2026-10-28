@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/settings"
 )
 
@@ -63,11 +64,11 @@ var _ SettingReader = (*settings.Settings)(nil)
 //
 // Parameters:
 //   - ctx: bounds the fetches and the writes.
-//   - feeds: the list's feeds, as [ReadOPML] returns them.
+//   - feeds: the list's feeds, as [feed.ReadOPML] returns them.
 //
 // Returns:
 //   - Tally: how many were added, how many left out, and the failures.
-func (l *Library) Import(ctx context.Context, feeds []Outline) Tally {
+func (l *Library) Import(ctx context.Context, feeds []feed.Outline) Tally {
 	var (
 		tally Tally
 		mu    sync.Mutex
@@ -181,7 +182,7 @@ func (l *Library) refreshAll(ctx context.Context, podcasts []Podcast) []Refreshe
 func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 	result := Refreshed{Err: nil, Podcast: *podcast, New: 0, Changed: false}
 
-	known := Validators{ETag: podcast.ETag, LastModified: podcast.LastModified}
+	known := feed.Validators{ETag: podcast.ETag, LastModified: podcast.LastModified}
 
 	src, err := l.sourceOf(ctx, podcast)
 	if err != nil {
@@ -190,7 +191,7 @@ func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 		return result
 	}
 
-	got, err := fetchFeed(ctx, src.client, src.address, known, src.redact)
+	got, err := feed.Fetch(ctx, src.client, src.address, known, src.redact)
 	if err != nil {
 		result.Err = err
 
@@ -199,12 +200,12 @@ func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 
 	var found *places
 
-	if got.feed != nil && podcast.Private {
-		got.feed, found = got.feed.private()
+	if got.Feed != nil && podcast.Private {
+		got.Feed, found = strip(got.Feed)
 	}
 
 	err = l.db.Write(ctx, func(tx *sql.Tx) error {
-		if got.feed == nil {
+		if got.Feed == nil {
 			_, execErr := tx.ExecContext(ctx, `UPDATE podcasts SET refreshed = ? WHERE id = ?`, l.now().Unix(),
 				podcast.ID)
 			if execErr != nil {
@@ -214,7 +215,7 @@ func (l *Library) refreshOne(ctx context.Context, podcast *Podcast) Refreshed {
 			return nil
 		}
 
-		added, saveErr := l.save(ctx, tx, podcast.ID, got.feed, got.validators, Shown(podcast.FeedURL))
+		added, saveErr := l.save(ctx, tx, podcast.ID, got.Feed, got.Validators, Shown(podcast.FeedURL))
 
 		result.New, result.Changed = added, true
 
@@ -350,7 +351,7 @@ func refreshInterval(ctx context.Context, cfg SettingReader, log *zerolog.Logger
 //
 // Returns:
 //   - string: the name.
-func outlineName(outline *Outline) string {
+func outlineName(outline *feed.Outline) string {
 	if outline.Title != "" {
 		return outline.Title
 	}

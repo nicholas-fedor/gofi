@@ -87,17 +87,6 @@ func TestListAndGet(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPodcast)
 }
 
-// TestCheckURL covers the addresses a feed may have.
-func TestCheckURL(t *testing.T) {
-	t.Parallel()
-
-	require.NoError(t, CheckURL("https://feeds.example/show.xml"))
-	require.NoError(t, CheckURL("http://192.168.1.5/feed"))
-	require.ErrorIs(t, CheckURL("feeds.example/show.xml"), ErrBadURL)
-	require.ErrorIs(t, CheckURL("file:///etc/passwd"), ErrBadURL)
-	require.ErrorIs(t, CheckURL("http://"), ErrBadURL)
-}
-
 // TestUnixTime covers the zero time standing for an unknown time in the database.
 func TestUnixTime(t *testing.T) {
 	t.Parallel()

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
 
 // TestPrivate covers telling a private feed by its address: user info or a query string, even
@@ -150,7 +151,7 @@ func TestCheckPrivate(t *testing.T) {
 	t.Parallel()
 
 	require.NoError(t, checkPrivate("https://feeds.example/show?auth="+testToken))
-	require.ErrorIs(t, checkPrivate("feeds.example/show?auth=x"), ErrBadURL)
+	require.ErrorIs(t, checkPrivate("feeds.example/show?auth=x"), feed.ErrBadURL)
 
 	long := "https://feeds.example/show?auth=" + strings.Repeat("x", maxSecretURL)
 	require.ErrorIs(t, checkPrivate(long), ErrTooLong)

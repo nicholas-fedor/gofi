@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package feed
 
 import (
 	"bytes"
@@ -34,7 +34,7 @@ func FuzzParseFeed(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, data []byte) {
-		parsed, err := parseFeed(bytes.NewReader(data))
+		parsed, err := Parse(bytes.NewReader(data))
 		if err != nil {
 			if !errors.Is(err, ErrNotFeed) {
 				t.Fatalf("failed without ErrNotFeed: %v", err)
@@ -43,12 +43,12 @@ func FuzzParseFeed(f *testing.F) {
 			return
 		}
 
-		for _, text := range []string{parsed.title, parsed.author} {
+		for _, text := range []string{parsed.Title, parsed.Author} {
 			checkText(t, text, maxTitle, "")
 		}
 
-		for i := range parsed.episodes {
-			episode := &parsed.episodes[i]
+		for i := range parsed.Items {
+			episode := &parsed.Items[i]
 
 			if episode.GUID == "" || CheckURL(episode.EnclosureURL) != nil || len(episode.EnclosureURL) > maxURL ||
 				episode.Size < 0 || episode.Duration < 0 {

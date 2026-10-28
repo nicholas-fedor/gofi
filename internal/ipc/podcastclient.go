@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
 
 // AddPodcast subscribes the instance to a public podcast. A private feed's address, which
@@ -42,20 +43,20 @@ func (c *Client) AddPodcast(ctx context.Context, rawURL string) (podcasts.Podcas
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the instance to fetch the feeds.
-//   - feeds: the list's feeds, as [podcasts.ReadOPML] returns them.
+//   - feeds: the list's feeds, as [feed.ReadOPML] returns them.
 //
 // Returns:
 //   - podcasts.Tally: how many were added and left out, and the failures.
 //   - error: [ErrPrivateFeed], or the call failure.
-func (c *Client) ImportPodcasts(ctx context.Context, feeds []podcasts.Outline) (podcasts.Tally, error) {
+func (c *Client) ImportPodcasts(ctx context.Context, feeds []feed.Outline) (podcasts.Tally, error) {
 	sent := make([]podcastFeed, 0, len(feeds))
 
-	for _, feed := range feeds {
-		if podcasts.Private(feed.URL) {
+	for _, listed := range feeds {
+		if podcasts.Private(listed.URL) {
 			return podcasts.Tally{}, ErrPrivateFeed
 		}
 
-		sent = append(sent, podcastFeed{Title: feed.Title, URL: feed.URL})
+		sent = append(sent, podcastFeed{Title: listed.Title, URL: listed.URL})
 	}
 
 	var result podcastTallyResult

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
 
 // TestAdd covers subscribing to a podcast: the feed's title, author and cover art, its
@@ -67,7 +68,7 @@ func TestAddRefuses(t *testing.T) {
 	lib, _ := addFeed(t, db, feeds)
 
 	_, err := lib.Add(t.Context(), "ftp://example.com/feed.xml")
-	require.ErrorIs(t, err, ErrBadURL)
+	require.ErrorIs(t, err, feed.ErrBadURL)
 
 	_, err = lib.Add(t.Context(), feeds.URL())
 	require.ErrorIs(t, err, ErrExists)
@@ -76,13 +77,13 @@ func TestAddRefuses(t *testing.T) {
 	refused.fail(http.StatusForbidden)
 
 	_, err = lib.Add(t.Context(), refused.URL())
-	require.ErrorIs(t, err, ErrFeedRefused)
+	require.ErrorIs(t, err, feed.ErrFeedRefused)
 	assert.Contains(t, err.Error(), "HTTP 403")
 
 	page := newFeedServer(t, "<html><body>Not a feed</body></html>")
 
 	_, err = lib.Add(t.Context(), page.URL())
-	require.ErrorIs(t, err, ErrNotFeed)
+	require.ErrorIs(t, err, feed.ErrNotFeed)
 
 	all, err := List(t.Context(), db)
 	require.NoError(t, err)
@@ -182,7 +183,7 @@ func TestRefreshFails(t *testing.T) {
 	results, err := lib.Refresh(t.Context(), "")
 	require.NoError(t, err)
 	require.Len(t, results, 1)
-	require.ErrorIs(t, results[0].Err, ErrFeedRefused)
+	require.ErrorIs(t, results[0].Err, feed.ErrFeedRefused)
 	assert.Equal(t, "Song Exploder", results[0].Podcast.Title)
 
 	_, err = lib.Refresh(t.Context(), "Nothing like it")
@@ -245,11 +246,11 @@ func TestSaveKeepsNewest(t *testing.T) {
 	}))
 	require.Positive(t, started)
 
-	got := &feed{title: "Big", author: "", image: "", episodes: nil}
+	got := &feed.Feed{Title: "Big", Author: "", Image: "", Items: nil}
 	base := time.Date(2030, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 	for i := range maxEpisodes + 10 {
-		got.episodes = append(got.episodes, Episode{
+		got.Items = append(got.Items, feed.Item{
 			GUID: fmt.Sprintf("big-%d", i), Title: fmt.Sprintf("Episode %d", i),
 			Published: base.Add(time.Duration(i) * time.Hour), EnclosureURL: fmt.Sprintf("https://example.com/%d.mp3", i),
 		})
@@ -260,7 +261,7 @@ func TestSaveKeepsNewest(t *testing.T) {
 	require.NoError(t, db.Write(ctx, func(tx *sql.Tx) error {
 		var err error
 
-		added, err = lib.save(ctx, tx, podcast.ID, got, Validators{}, "")
+		added, err = lib.save(ctx, tx, podcast.ID, got, feed.Validators{}, "")
 
 		return err
 	}))

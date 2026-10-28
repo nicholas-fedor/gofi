@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -114,7 +115,7 @@ func TestImport(t *testing.T) {
 	broken := newFeedServer(t, rssWith("Broken", "C=c"))
 	broken.fail(http.StatusGone)
 
-	tally := lib.Import(t.Context(), []Outline{
+	tally := lib.Import(t.Context(), []feed.Outline{
 		{Title: "First", URL: first.URL()},
 		{Title: "Second", URL: second.URL()},
 		{Title: "Private", URL: private.URL() + "?token=" + testToken},
@@ -124,7 +125,7 @@ func TestImport(t *testing.T) {
 	assert.Equal(t, 2, tally.Added)
 	assert.Equal(t, 1, tally.Skipped)
 	require.Len(t, tally.Failed, 1)
-	require.ErrorIs(t, tally.Failed[0], ErrFeedRefused)
+	require.ErrorIs(t, tally.Failed[0], feed.ErrFeedRefused)
 	assert.NotContains(t, tally.Failed[0].Error(), testToken, "the failure names the feed without its token")
 
 	all, err := List(t.Context(), db)

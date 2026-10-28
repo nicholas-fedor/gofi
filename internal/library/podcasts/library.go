@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
@@ -85,7 +86,7 @@ func NewLibrary(db *store.Store, client *http.Client) *Library {
 //
 // Returns:
 //   - Podcast: the podcast added.
-//   - error: [ErrBadURL], [ErrExists], [ErrFeedRefused], [ErrNotFeed], an error of
+//   - error: [feed.ErrBadURL], [ErrExists], [feed.ErrFeedRefused], [feed.ErrNotFeed], an error of
 //     [Library.AddPrivate] for a private feed, or the fetch or write failure.
 func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 	rawURL = strings.TrimSpace(rawURL)
@@ -94,9 +95,9 @@ func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 		return l.AddPrivate(ctx, rawURL)
 	}
 
-	err := CheckURL(rawURL)
+	err := feed.CheckURL(rawURL)
 	if err != nil {
-		return Podcast{}, err
+		return Podcast{}, err //nolint:wrapcheck // The feed package says what failed.
 	}
 
 	err = l.checkNew(ctx, rawURL)
@@ -104,9 +105,9 @@ func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 		return Podcast{}, err
 	}
 
-	got, err := fetchFeed(ctx, l.client, rawURL, Validators{ETag: "", LastModified: ""}, httpx.Redact)
+	got, err := feed.Fetch(ctx, l.client, rawURL, feed.Validators{ETag: "", LastModified: ""}, httpx.Redact)
 	if err != nil {
-		return Podcast{}, err
+		return Podcast{}, err //nolint:wrapcheck // The feed package says what failed.
 	}
 
 	var id int64
@@ -122,7 +123,7 @@ func (l *Library) Add(ctx context.Context, rawURL string) (Podcast, error) {
 			return fmt.Errorf("insert: %w", insertErr)
 		}
 
-		_, saveErr := l.save(ctx, tx, id, got.feed, got.validators, rawURL)
+		_, saveErr := l.save(ctx, tx, id, got.Feed, got.Validators, rawURL)
 
 		return saveErr
 	})
@@ -266,15 +267,15 @@ func (l *Library) checkNew(ctx context.Context, rawURL string) error {
 //   - int: how many episodes were added.
 //   - error: the write failure.
 func (l *Library) save(
-	ctx context.Context, tx *sql.Tx, id int64, got *feed, validators Validators, rawURL string,
+	ctx context.Context, tx *sql.Tx, id int64, got *feed.Feed, validators feed.Validators, rawURL string,
 ) (int, error) {
-	title := got.title
+	title := got.Title
 	if title == "" {
 		title = hostOf(rawURL)
 	}
 
 	_, err := tx.ExecContext(ctx, `UPDATE podcasts SET title = ?, author = ?, image_url = ?, refreshed = ?,
-		etag = ?, last_modified = ? WHERE id = ?`, title, got.author, got.image, l.now().Unix(), validators.ETag,
+		etag = ?, last_modified = ? WHERE id = ?`, title, got.Author, got.Image, l.now().Unix(), validators.ETag,
 		validators.LastModified, id)
 	if err != nil {
 		return 0, fmt.Errorf("update podcast: %w", err)
@@ -287,7 +288,7 @@ func (l *Library) save(
 		return 0, fmt.Errorf("count episodes: %w", err)
 	}
 
-	episodes := newest(got.episodes, maxEpisodes)
+	episodes := newest(got.Items, maxEpisodes)
 	for i := range episodes {
 		err = upsertEpisode(ctx, tx, id, &episodes[i])
 		if err != nil {
@@ -312,22 +313,22 @@ func (l *Library) save(
 	return after - before, nil
 }
 
-// newest returns the newest limit episodes, by when they were published, or all of them when
-// there are no more.
+// newest returns the newest limit episodes of a feed, by when they were published, or all of them
+// when there are no more.
 //
 // Parameters:
 //   - episodes: the episodes.
 //   - limit: the most to return.
 //
 // Returns:
-//   - []Episode: the newest episodes, in no particular order.
-func newest(episodes []Episode, limit int) []Episode {
+//   - []feed.Item: the newest episodes, in no particular order.
+func newest(episodes []feed.Item, limit int) []feed.Item {
 	if len(episodes) <= limit {
 		return episodes
 	}
 
 	sorted := slices.Clone(episodes)
-	slices.SortStableFunc(sorted, func(a, b Episode) int { return b.Published.Compare(a.Published) })
+	slices.SortStableFunc(sorted, func(a, b feed.Item) int { return b.Published.Compare(a.Published) })
 
 	return sorted[:limit]
 }
@@ -343,7 +344,7 @@ func newest(episodes []Episode, limit int) []Episode {
 //
 // Returns:
 //   - error: the write failure.
-func upsertEpisode(ctx context.Context, tx *sql.Tx, podcastID int64, episode *Episode) error {
+func upsertEpisode(ctx context.Context, tx *sql.Tx, podcastID int64, episode *feed.Item) error {
 	_, err := tx.ExecContext(ctx, `
 		INSERT INTO episodes (podcast_id, guid, title, published, duration_ms, enclosure_url, enclosure_type, size,
 			description)

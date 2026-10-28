@@ -8,10 +8,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"strings"
 	"time"
 
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
@@ -60,25 +60,7 @@ var (
 	ErrNoEpisode = errors.New("no episode matches")
 	// ErrAmbiguous is returned for a name that more than one podcast or episode matches.
 	ErrAmbiguous = errors.New("more than one matches")
-	// ErrBadURL is returned for a feed address that is not http or https.
-	ErrBadURL = errors.New("feed URL must start with http:// or https://")
 )
-
-// CheckURL reports whether rawURL can be a feed's address.
-//
-// Parameters:
-//   - rawURL: the address.
-//
-// Returns:
-//   - error: [ErrBadURL], or nil.
-func CheckURL(rawURL string) error {
-	parsed, err := url.Parse(rawURL)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		return ErrBadURL
-	}
-
-	return nil
-}
 
 // Find returns the podcast a command names: the one whose title is name, ignoring case, else
 // the only one whose title holds name. A name that is a feed address names the podcast of that
@@ -102,7 +84,7 @@ func Find(ctx context.Context, db *store.Store, name string) (Podcast, error) {
 		return Podcast{}, err
 	}
 
-	if CheckURL(name) != nil {
+	if feed.CheckURL(name) != nil {
 		return pick(all, name, func(p *Podcast) string { return p.Title }, ErrNoPodcast)
 	}
 

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
@@ -79,7 +80,7 @@ func exportWithCredentials(
 		return err //nolint:wrapcheck // podcasts errors already say what failed.
 	}
 
-	_, left := podcasts.Shareable(all)
+	list, left := podcasts.Shareable(all)
 
 	if left > 0 {
 		creds, openErr := opts.openSecrets(ctx, sess)
@@ -87,31 +88,31 @@ func exportWithCredentials(
 			return fmt.Errorf("export podcasts: %w", openErr)
 		}
 
-		all, err = podcasts.Revealed(ctx, creds, all)
+		list, err = podcasts.Revealed(ctx, creds, all)
 		if err != nil {
 			return fmt.Errorf("export podcasts: %w", err)
 		}
 	}
 
-	return writeList(out, all, path)
+	return writeList(out, list, path)
 }
 
-// writeList writes podcasts as an OPML subscription list to path, readable by the owner only,
-// and reports it to out, or writes the list to out for -.
+// writeList writes the podcasts' feeds as an OPML subscription list to path, readable by the
+// owner only, and reports it to out, or writes the list to out for -.
 //
 // Parameters:
 //   - out: where the result is reported, or the list goes for -.
-//   - list: the podcasts, with the addresses the list holds.
+//   - list: the feeds, with the addresses the list holds.
 //   - path: the file to write, replaced when it exists, or - for out.
 //
 // Returns:
 //   - error: the write failure.
-func writeList(out io.Writer, list []podcasts.Podcast, path string) error {
+func writeList(out io.Writer, list []feed.Outline, path string) error {
 	if path == stdoutPath {
-		return podcasts.WriteOPML(out, list, time.Now()) //nolint:wrapcheck // podcasts errors already say what failed.
+		return feed.WriteOPML(out, list, time.Now()) //nolint:wrapcheck // feed errors already say what failed.
 	}
 
-	err := podcasts.WriteOPMLFile(path, list, time.Now())
+	err := feed.WriteOPMLFile(path, list, time.Now())
 	if err != nil {
 		return fmt.Errorf("export podcasts: %w", err)
 	}

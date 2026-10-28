@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package podcasts
+package feed
 
 import (
 	"bytes"
@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/mmcdole/gofeed"
@@ -26,24 +27,24 @@ type Validators struct {
 	LastModified string
 }
 
-// feed is what a podcast's feed says, cleaned: the podcast and its episodes.
-type feed struct {
-	// title is the podcast's title.
-	title string
-	// author is who makes it, or "".
-	author string
-	// image is the address of its cover art, or "".
-	image string
-	// episodes are the episodes with audio, in feed order.
-	episodes []Episode
+// Feed is what a podcast's feed says, cleaned: the podcast and its episodes.
+type Feed struct {
+	// Title is the podcast's title, or "".
+	Title string
+	// Author is who makes it, or "".
+	Author string
+	// Image is the address of its cover art, or "".
+	Image string
+	// Items are the episodes with audio, in feed order.
+	Items []Item
 }
 
-// fetched is the answer to a fetch of a feed.
-type fetched struct {
-	// feed is what the feed says, or nil when it did not change since the validators sent.
-	feed *feed
-	// validators are what the server sent with the feed this time.
-	validators Validators
+// Fetched is the answer to a fetch of a feed.
+type Fetched struct {
+	// Feed is what the feed says, or nil when it did not change since the validators sent.
+	Feed *Feed
+	// Validators are what the server sent with the feed this time.
+	Validators Validators
 }
 
 // Fetching feeds.
@@ -79,9 +80,27 @@ var (
 	ErrNotFeed = errors.New("the address is not a podcast feed")
 	// ErrFeedRefused is returned when the server refuses the feed.
 	ErrFeedRefused = errors.New("the server refused the feed")
+	// ErrBadURL is returned for a feed address that is not http or https.
+	ErrBadURL = errors.New("feed URL must start with http:// or https://")
 )
 
-// fetchFeed fetches a feed, asking for it only when it changed since known, and parses it. A
+// CheckURL reports whether rawURL can be a feed's address.
+//
+// Parameters:
+//   - rawURL: the address.
+//
+// Returns:
+//   - error: [ErrBadURL], or nil.
+func CheckURL(rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return ErrBadURL
+	}
+
+	return nil
+}
+
+// Fetch fetches a feed, asking for it only when it changed since known, and parses it. A
 // fetch without validators always gets the whole feed.
 //
 // Parameters:
@@ -92,43 +111,43 @@ var (
 //   - redact: hides the address in a failure, such as the redaction of package httpx.
 //
 // Returns:
-//   - fetched: the feed, or no feed when the server says it did not change.
+//   - Fetched: the feed, or no feed when the server says it did not change.
 //   - error: [ErrFeedRefused], [ErrNotFeed], or the redacted request failure.
-func fetchFeed(
+func Fetch(
 	ctx context.Context, client *http.Client, rawURL string, known Validators, redact func(err error) error,
-) (fetched, error) {
+) (Fetched, error) {
 	// A feed on the public internet may not redirect gofi onto the user's own network.
 	ctx, cancel := context.WithTimeout(httpx.WithOrigin(ctx, rawURL), feedTimeout)
 	defer cancel()
 
 	req, err := feedRequest(ctx, rawURL, known, redact)
 	if err != nil {
-		return fetched{}, err
+		return Fetched{}, err
 	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return fetched{}, fmt.Errorf("fetch feed: %w", redact(err))
+		return Fetched{}, fmt.Errorf("fetch feed: %w", redact(err))
 	}
 
 	defer func() { _ = resp.Body.Close() }()
 
 	switch {
 	case resp.StatusCode == http.StatusNotModified && known != (Validators{ETag: "", LastModified: ""}):
-		return fetched{feed: nil, validators: known}, nil
+		return Fetched{Feed: nil, Validators: known}, nil
 	case resp.StatusCode == http.StatusOK:
 	default:
-		return fetched{}, fmt.Errorf("%w: HTTP %d", ErrFeedRefused, resp.StatusCode)
+		return Fetched{}, fmt.Errorf("%w: HTTP %d", ErrFeedRefused, resp.StatusCode)
 	}
 
 	body, err := readFeed(resp.Body, redact)
 	if err != nil {
-		return fetched{}, err
+		return Fetched{}, err
 	}
 
-	parsed, err := parseFeed(bytes.NewReader(body))
+	parsed, err := Parse(bytes.NewReader(body))
 	if err != nil {
-		return fetched{}, err
+		return Fetched{}, err
 	}
 
 	validators := Validators{
@@ -136,7 +155,7 @@ func fetchFeed(
 		LastModified: cleanText(resp.Header.Get("Last-Modified"), maxTitle),
 	}
 
-	return fetched{feed: parsed, validators: validators}, nil
+	return Fetched{Feed: parsed, Validators: validators}, nil
 }
 
 // feedRequest builds the request for a feed, which asks for it only when it changed since the
@@ -267,28 +286,28 @@ func startsItem(tag []byte) bool {
 	return false
 }
 
-// parseFeed parses an RSS or Atom feed with its iTunes tags, keeping the items that have audio.
+// Parse parses an RSS or Atom feed with its iTunes tags, keeping the items that have audio.
 //
 // Parameters:
 //   - body: the feed.
 //
 // Returns:
-//   - *feed: what the feed says, cleaned.
+//   - *Feed: what the feed says, cleaned.
 //   - error: [ErrNotFeed] for a document that is not a feed.
-func parseFeed(body io.Reader) (*feed, error) {
+func Parse(body io.Reader) (*Feed, error) {
 	raw, err := gofeed.NewParser().Parse(body)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrNotFeed, err)
 	}
 
-	parsed := &feed{
-		title: cleanText(raw.Title, maxTitle), author: feedAuthor(raw), image: feedImage(raw), episodes: nil,
+	parsed := &Feed{
+		Title: cleanText(raw.Title, maxTitle), Author: feedAuthor(raw), Image: feedImage(raw), Items: nil,
 	}
 
-	for _, item := range raw.Items {
-		episode, ok := episodeOf(item)
+	for _, entry := range raw.Items {
+		item, ok := itemOf(entry)
 		if ok {
-			parsed.episodes = append(parsed.episodes, episode)
+			parsed.Items = append(parsed.Items, item)
 		}
 	}
 

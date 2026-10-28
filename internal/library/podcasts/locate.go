@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
 
 // places are where a private feed's audio and cover art are, as a fetch of the feed gave them.
@@ -120,34 +122,37 @@ func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) error {
 		return err
 	}
 
-	got, err := fetchFeed(ctx, src.client, src.address, Validators{ETag: "", LastModified: ""}, src.redact)
+	got, err := feed.Fetch(ctx, src.client, src.address, feed.Validators{ETag: "", LastModified: ""}, src.redact)
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // The feed package says what failed.
 	}
 
-	_, found := got.feed.private()
+	_, found := strip(got.Feed)
 	l.places.remember(podcast.ID, found)
 
 	return nil
 }
 
-// private returns what a private feed's rows keep of it, and where its audio and cover art are,
+// strip returns what a private feed's rows keep of it, and where its audio and cover art are,
 // which stay in memory: the feed without the cover art's address and without its episodes'
-// audio addresses, each episode with the GUID [sealGUID] gives it.
+// audio addresses, each episode with a sealed GUID, a hash for a GUID that is an address.
+//
+// Parameters:
+//   - got: the feed, as it was fetched.
 //
 // Returns:
-//   - *feed: what the rows keep.
+//   - *feed.Feed: what the rows keep.
 //   - *places: the addresses, by the GUIDs the rows keep.
-func (f *feed) private() (*feed, *places) {
-	kept := &feed{title: f.title, author: f.author, image: "", episodes: make([]Episode, 0, len(f.episodes))}
-	found := &places{audio: make(map[string]string, len(f.episodes)), image: f.image}
+func strip(got *feed.Feed) (*feed.Feed, *places) {
+	kept := &feed.Feed{Title: got.Title, Author: got.Author, Image: "", Items: make([]feed.Item, 0, len(got.Items))}
+	found := &places{audio: make(map[string]string, len(got.Items)), image: got.Image}
 
-	for _, episode := range f.episodes {
+	for _, episode := range got.Items {
 		episode.GUID = sealGUID(episode.GUID)
 		found.audio[episode.GUID] = episode.EnclosureURL
 		episode.EnclosureURL = ""
 
-		kept.episodes = append(kept.episodes, episode)
+		kept.Items = append(kept.Items, episode)
 	}
 
 	return kept, found

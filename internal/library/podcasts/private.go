@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
 
 // Private feeds.
@@ -100,7 +102,7 @@ func Shown(rawURL string) string {
 //   - string: the name to send.
 func SafeName(name string) string {
 	name = strings.TrimSpace(name)
-	if CheckURL(name) != nil || !Private(name) {
+	if feed.CheckURL(name) != nil || !Private(name) {
 		return name
 	}
 
@@ -150,7 +152,7 @@ func OriginOf(rawURL string) string {
 // again finds its row. The fragment is never sent, and reveals nothing of the token.
 //
 // Parameters:
-//   - rawURL: the full address, which [CheckURL] accepts.
+//   - rawURL: the full address, which [feed.CheckURL] accepts.
 //
 // Returns:
 //   - string: the address the row keeps.
@@ -212,11 +214,11 @@ func digest(text string, digits int) string {
 //   - rawURL: the address.
 //
 // Returns:
-//   - error: [ErrBadURL], [ErrTooLong] naming the limit, or nil.
+//   - error: [feed.ErrBadURL], [ErrTooLong] naming the limit, or nil.
 func checkPrivate(rawURL string) error {
-	err := CheckURL(rawURL)
+	err := feed.CheckURL(rawURL)
 	if err != nil {
-		return err
+		return err //nolint:wrapcheck // The feed package says what failed.
 	}
 
 	if len(rawURL) > maxSecretURL {
