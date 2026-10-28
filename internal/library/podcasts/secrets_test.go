@@ -22,8 +22,18 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	secretsmocks "github.com/nicholas-fedor/gofi/internal/secrets/mocks"
+	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
+
+// writingStore is an in-memory secrets store whose Set writes to the database first, as any
+// other writer would while the keyring waits for the user to unlock it.
+type writingStore struct {
+	*secretstest.Memory
+
+	// db is the database Set writes to.
+	db *store.Store
+}
 
 // errStoreBroken is the failure of a secrets store that cannot keep an item.
 var errStoreBroken = errors.New("store broken")
@@ -129,28 +139,107 @@ func TestAddPrivateFailsClosed(t *testing.T) {
 }
 
 // TestAddPrivateStoreFails covers a secrets store that cannot keep the address: the podcast's
-// row goes with the failed write, and an address too long for the store is refused before
-// anything is fetched.
+// row is taken out again, also when the add is canceled while the store keeps it, and an address
+// too long for the store is refused before anything is fetched.
 func TestAddPrivateStoreFails(t *testing.T) {
 	t.Parallel()
 
+	tests := []struct {
+		// name names the case.
+		name string
+		// set is the store's Set, given the cancel of the add's context.
+		set func(cancel context.CancelFunc) func(ctx context.Context, item string, value secrets.Secret) error
+		// want is the failure the add returns.
+		want error
+	}{
+		{
+			name: "store broken",
+			set: func(context.CancelFunc) func(context.Context, string, secrets.Secret) error {
+				return func(context.Context, string, secrets.Secret) error { return errStoreBroken }
+			},
+			want: errStoreBroken,
+		},
+		{
+			name: "canceled",
+			set: func(cancel context.CancelFunc) func(context.Context, string, secrets.Secret) error {
+				return func(ctx context.Context, _ string, _ secrets.Secret) error {
+					cancel()
+
+					return ctx.Err()
+				}
+			},
+			want: context.Canceled,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+
+			db, host := newStore(t), newPrivateHost(t)
+			creds := secretsmocks.NewMockStore(t)
+			creds.EXPECT().Set(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(tt.set(cancel)).Once()
+
+			lib := NewLibrary(db, httpx.NewClient())
+			lib.UseSecrets(func(context.Context) (secrets.Store, error) { return creds, nil })
+
+			_, err := lib.Add(ctx, host.QueryURL())
+			require.ErrorIs(t, err, tt.want)
+
+			all, err := List(t.Context(), db)
+			require.NoError(t, err)
+			assert.Empty(t, all, "no row is left without its address")
+		})
+	}
+
 	db, host := newStore(t), newPrivateHost(t)
-	creds := secretsmocks.NewMockStore(t)
-	creds.EXPECT().Set(mock.Anything, mock.Anything, mock.Anything).Return(errStoreBroken).Once()
+	lib := NewLibrary(db, httpx.NewClient())
+	lib.UseSecrets(func(context.Context) (secrets.Store, error) { return secretsmocks.NewMockStore(t), nil })
+
+	_, err := lib.Add(t.Context(), host.QueryURL()+strings.Repeat("x", maxSecretURL))
+	require.ErrorIs(t, err, ErrTooLong)
+	assert.Zero(t, host.Requests())
+}
+
+// TestAddPrivateFreesTheWriter covers keeping a private feed's address outside the database
+// writer's transaction: another write made while the secrets store keeps the address goes
+// through, rather than waiting for a keyring call that may wait on the user.
+func TestAddPrivateFreesTheWriter(t *testing.T) {
+	t.Parallel()
+
+	db, host := newStore(t), newPrivateHost(t)
+	creds := &writingStore{Memory: secretstest.NewMemory(), db: db}
 
 	lib := NewLibrary(db, httpx.NewClient())
 	lib.UseSecrets(func(context.Context) (secrets.Store, error) { return creds, nil })
 
-	_, err := lib.Add(t.Context(), host.QueryURL())
-	require.ErrorIs(t, err, errStoreBroken)
-
-	all, err := List(t.Context(), db)
+	podcast, err := lib.AddPrivate(t.Context(), host.PathURL())
 	require.NoError(t, err)
-	assert.Empty(t, all, "no row is left without its address")
+	assert.Equal(t, map[string]secrets.Secret{FeedItem(podcast.ID): secrets.New(host.PathURL())}, creds.Items())
+}
 
-	_, err = lib.Add(t.Context(), host.QueryURL()+strings.Repeat("x", maxSecretURL))
-	require.ErrorIs(t, err, ErrTooLong)
-	assert.Equal(t, 1, host.Requests())
+// Set writes to the database, giving up after 2 seconds, then keeps the item.
+//
+// Parameters:
+//   - ctx: bounds the write and the call.
+//   - item: the item name.
+//   - value: the secret.
+//
+// Returns:
+//   - error: the write failure, such as the writer held past the 2 seconds.
+func (s *writingStore) Set(ctx context.Context, item string, value secrets.Secret) error {
+	writeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+
+	err := s.db.Write(writeCtx, func(*sql.Tx) error { return nil })
+	if err != nil {
+		return fmt.Errorf("write while keeping %s: %w", item, err)
+	}
+
+	return s.Memory.Set(ctx, item, value)
 }
 
 // TestCountPrivate covers counting the private podcasts: one whose address is in the secrets

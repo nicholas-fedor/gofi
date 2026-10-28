@@ -126,12 +126,13 @@ func CountPrivate(ctx context.Context, db *store.Store) (int, error) {
 	return count, nil
 }
 
-// insertPrivate records a private podcast: its row, what save writes, and its full address in
-// the secrets store, together, so a failure to keep the address leaves no row, and a failure to
-// write the row takes the address out of the store again.
+// insertPrivate records a private podcast: its row and what save writes, then its full address
+// in the secrets store. The store is called after the write commits, since a keyring call can
+// wait on the user to unlock it and no other write waits with it. A failure to keep the address
+// takes the row out again, even when ctx ends meanwhile.
 //
 // Parameters:
-//   - ctx: bounds the write and the store's calls.
+//   - ctx: bounds the write and the store's call.
 //   - creds: the secrets store.
 //   - kept: what the row keeps of the address.
 //   - rawURL: the full address.
@@ -143,10 +144,7 @@ func CountPrivate(ctx context.Context, db *store.Store) (int, error) {
 func (l *Library) insertPrivate(
 	ctx context.Context, creds secrets.Store, kept, rawURL string, save func(tx *sql.Tx, id int64) error,
 ) (int64, error) {
-	var (
-		id     int64
-		stored bool
-	)
+	var id int64
 
 	err := l.db.Write(ctx, func(tx *sql.Tx) error {
 		insertErr := tx.QueryRowContext(ctx, `INSERT INTO podcasts (feed_url, title, added, private)
@@ -159,26 +157,18 @@ func (l *Library) insertPrivate(
 			return fmt.Errorf("insert: %w", insertErr)
 		}
 
-		saveErr := save(tx, id)
-		if saveErr != nil {
-			return saveErr
-		}
-
-		setErr := creds.Set(ctx, FeedItem(id), secrets.New(rawURL))
-		if setErr != nil {
-			return fmt.Errorf("keep the feed's address: %w", setErr)
-		}
-
-		stored = true
-
-		return nil
+		return save(tx, id)
 	})
 	if err != nil {
-		if stored {
-			err = errors.Join(err, creds.Delete(ctx, FeedItem(id)))
-		}
-
 		return 0, fmt.Errorf("add podcast: %w", err)
+	}
+
+	err = creds.Set(ctx, FeedItem(id), secrets.New(rawURL))
+	if err != nil {
+		return 0, errors.Join(
+			fmt.Errorf("add podcast: keep the feed's address: %w", err),
+			remove(context.WithoutCancel(ctx), l.db, id),
+		)
 	}
 
 	return id, nil
