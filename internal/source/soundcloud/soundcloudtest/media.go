@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 )
 
 // The media the CDN serves.
@@ -21,8 +20,8 @@ const (
 		"KEYFORMAT=\"urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed\",KEYFORMATVERSIONS=\"1\"\n"
 	// fakeJPEG is the artwork the CDN serves: the start of a JPEG.
 	fakeJPEG = "\xff\xd8\xff\xe0\x00\x10JFIF\x00"
-	// progressivePath is the CDN path of the progressive MP3 and of the preview.
-	progressivePath = "/media/track.mp3"
+	// previewPath is the CDN path of the preview.
+	previewPath = "/media/preview/track.mp3"
 )
 
 var (
@@ -34,13 +33,13 @@ var (
 	// field the link goes under, and its path after /streams/. The DRM stream goes under the
 	// AAC field, as a DRM transcoding would.
 	links = map[string][2]string{
-		StreamProgressive: {StreamProgressive, "mp3/http"}, StreamMP3: {StreamMP3, "mp3/hls"},
+		StreamMP3: {StreamMP3, "mp3/hls"},
 		StreamAAC: {StreamAAC, "aac160/hls"}, StreamAAC96: {StreamAAC96, "aac96/hls"},
 		StreamPreview: {StreamPreview, "mp3/http-preview"}, StreamDRM: {StreamAAC, kindDRM + "/hls"},
 	}
 	// mediaPaths are the CDN paths the stream links redirect to, by their paths after /streams/.
 	mediaPaths = map[string]string{
-		"mp3/http": progressivePath, "mp3/http-preview": progressivePath, "mp3/hls": "/media/mp3/mp3.m3u8",
+		"mp3/http-preview": previewPath, "mp3/hls": "/media/mp3/mp3.m3u8",
 		"aac160/hls": "/media/aac160/aac.m3u8", "aac96/hls": "/media/aac96/aac.m3u8",
 		kindDRM + "/hls": "/media/" + kindDRM + "/aac.m3u8",
 	}
@@ -121,8 +120,6 @@ func (f *Fake) cdnHandler() http.Handler {
 		switch path := req.URL.Path; {
 		case leaked:
 			http.Error(resp, "the CDN takes no token", http.StatusBadRequest)
-		case path == progressivePath:
-			f.progressive(resp, req)
 		case strings.HasPrefix(path, "/media/"):
 			serveMedia(resp, req, path)
 		case strings.HasSuffix(path, "-t500x500.jpg"):
@@ -133,28 +130,6 @@ func (f *Fake) cdnHandler() http.Handler {
 			http.NotFound(resp, req)
 		}
 	})
-}
-
-// progressive serves the progressive MP3 with byte ranges, and records each request's range.
-//
-// Parameters:
-//   - resp: the response.
-//   - req: the request.
-func (f *Fake) progressive(resp http.ResponseWriter, req *http.Request) {
-	f.mu.Lock()
-
-	f.ranges = append(f.ranges, req.Header.Get("Range"))
-	f.mu.Unlock()
-
-	data, err := media.ReadFile("testdata/track.mp3")
-	if err != nil {
-		http.Error(resp, err.Error(), http.StatusInternalServerError)
-
-		return
-	}
-
-	resp.Header().Set("Content-Type", "audio/mpeg")
-	http.ServeContent(resp, req, "track.mp3", time.Time{}, bytes.NewReader(data))
 }
 
 // serveMedia serves a playlist or a segment under /media/<kind>/, the DRM stream's playlist with

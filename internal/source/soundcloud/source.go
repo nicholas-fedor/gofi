@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -46,8 +45,6 @@ type Summary struct {
 type note struct {
 	// artwork is the artwork's address at the API's default size, or "".
 	artwork string
-	// duration is the track's length, or 0.
-	duration time.Duration
 	// access is how much of the track the source plays.
 	access media.Availability
 }

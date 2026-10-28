@@ -33,7 +33,7 @@ var (
 )
 
 // trackOf turns a track the API wrote into the source's, with the uploader as its artist, and
-// remembers its artwork, length and access.
+// remembers its artwork and access.
 //
 // Parameters:
 //   - item: the track.
@@ -48,7 +48,7 @@ func (s *Source) trackOf(item *track) media.Track {
 		artwork = item.User.AvatarURL
 	}
 
-	s.known.keep(item.URN, note{artwork: artwork, duration: length, access: availabilityOf(item.Access)})
+	s.known.keep(item.URN, note{artwork: artwork, access: availabilityOf(item.Access)})
 
 	return media.Track{
 		Source: s.key, Ref: item.URN, Title: item.Title, Artist: item.User.Username, Album: "", AlbumRef: item.URN,
@@ -84,7 +84,7 @@ func (s *Source) tracksOf(items []track) []media.Track {
 // Returns:
 //   - media.Playlist: the playlist, whose ref is its URN.
 func (s *Source) playlistOf(item *playlist) media.Playlist {
-	s.known.keep(item.URN, note{artwork: item.ArtworkURL, duration: 0, access: media.Available})
+	s.known.keep(item.URN, note{artwork: item.ArtworkURL, access: media.Available})
 
 	return media.Playlist{
 		Source: s.key, Ref: item.URN, Title: item.Title, Owner: item.User.Username, Count: item.TrackCount,

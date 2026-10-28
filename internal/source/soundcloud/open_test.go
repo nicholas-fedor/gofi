@@ -118,34 +118,6 @@ func TestOpenAtHLS(t *testing.T) {
 	assert.InDelta(t, 1.5, played(t, dec).Seconds(), 0.1)
 }
 
-// TestOpenProgressive covers a track with a progressive MP3, which comes first: it plays whole,
-// and a seek asks the CDN for the byte the position falls on at 128 kbit/s.
-func TestOpenProgressive(t *testing.T) {
-	t.Parallel()
-
-	fake := soundcloudtest.New(t, nil)
-	src, _ := connected(t, fake)
-	reg, item := registered(src, soundcloudtest.MorningLight)
-
-	dec, err := open.New(reg, nil, nil).Open(t.Context(), item)
-	require.NoError(t, err)
-	assert.InDelta(t, trackLength.Seconds(), played(t, dec).Seconds(), 0.1)
-
-	stream, err := src.OpenAt(t.Context(), item.Ref, 2*time.Second)
-	require.NoError(t, err)
-	assert.Equal(t, 2*time.Second, stream.Start)
-	assert.Equal(t, media.CodecMP3, stream.Codec)
-	require.NoError(t, stream.Body.Close())
-
-	assert.Equal(t, []string{"", "bytes=32000-"}, fake.Ranges())
-
-	dec, start, err := open.New(reg, nil, nil).OpenAt(t.Context(), item, 3*time.Second)
-	require.NoError(t, err)
-	assert.Equal(t, 3*time.Second, start)
-	assert.InDelta(t, 1, played(t, dec).Seconds(), 0.15)
-	assert.Zero(t, fake.Leaks())
-}
-
 // TestOpenAAC covers tracks that have AAC over HLS alone, at 160 or 96 kbit/s: the stream sends
 // the fragmented MP4's initialization section, then its segments, named .m4a for ffmpeg, which
 // decodes the whole track when it is installed.

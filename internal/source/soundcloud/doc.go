@@ -17,13 +17,13 @@
 // serves only as a preview, or blocks, are listed with their [media.Availability] and not
 // played.
 //
-// A track plays from GET /tracks/{urn}/streams: a progressive MP3 when SoundCloud gives one,
-// then MP3 over HLS, then AAC over HLS in fragmented MP4, which ffmpeg decodes. The stream
+// A track plays from GET /tracks/{urn}/streams: MP3 over HLS when SoundCloud gives one, then AAC
+// over HLS in fragmented MP4, which ffmpeg decodes. The stream
 // links need the account's token and redirect to signed CDN addresses, which gofi follows by
 // hand and fetches without the token. A signed address lives in memory for one open alone: it is
 // never stored, logged, sent over IPC or put in an error. A stream that names a DRM key is
-// refused, and so is any other encrypted stream. Seeks open the stream again at a byte offset of
-// the progressive MP3, or at the HLS segment that holds the new position.
+// refused, and so is any other encrypted stream. Seeks open the stream again at the HLS segment
+// that holds the new position.
 //
 // Every request to SoundCloud's API and sign-in goes through a client from [httpx.Guard], every
 // [*url.Error] is redacted, and an answer of HTTP 429, for the app's request rate or its 15,000

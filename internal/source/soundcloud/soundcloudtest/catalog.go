@@ -37,8 +37,6 @@ type Playlist struct {
 
 // The transcodings of the streams answer, by their field names.
 const (
-	// StreamProgressive is the progressive MP3 at 128 kbit/s.
-	StreamProgressive = "http_mp3_128_url"
 	// StreamMP3 is MP3 at 128 kbit/s over HLS.
 	StreamMP3 = "hls_mp3_128_url"
 	// StreamAAC is AAC at 160 kbit/s over HLS, in fragmented MP4.
@@ -65,7 +63,7 @@ const (
 const (
 	// NightDrive plays through MP3 over HLS, with AAC beside it.
 	NightDrive = 1
-	// MorningLight plays through a progressive MP3, with HLS beside it.
+	// MorningLight plays through MP3 over HLS, with AAC at 96 kbit/s beside it.
 	MorningLight = 2
 	// OnlyAAC plays through AAC at 160 kbit/s alone.
 	OnlyAAC = 3
@@ -103,7 +101,7 @@ func Catalog() []Track {
 		},
 		{
 			Title: "Morning Light", User: "coastals", Access: AccessPlayable,
-			Streams: []string{StreamProgressive, StreamMP3, StreamAAC}, ID: MorningLight, Artwork: true,
+			Streams: []string{StreamMP3, StreamAAC96}, ID: MorningLight, Artwork: true,
 		},
 		{
 			Title: "Only AAC", User: "duskline", Access: AccessPlayable, Streams: []string{StreamAAC}, ID: OnlyAAC,

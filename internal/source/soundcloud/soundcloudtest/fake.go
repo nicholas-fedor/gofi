@@ -33,8 +33,6 @@ type Fake struct {
 	calls []string
 	// cdnCalls are the CDN's requests, as method and path, in order.
 	cdnCalls []string
-	// ranges are the Range headers of the progressive MP3's requests, in order.
-	ranges []string
 	// opts is how the fake answers.
 	opts Options
 	// issued counts the token pairs handed out.
@@ -126,7 +124,7 @@ func New(t *testing.T, opts *Options) *Fake {
 
 	fake := &Fake{
 		api: nil, cdn: nil, codes: map[string]grant{}, access: map[string]bool{}, refresh: "", calls: nil,
-		cdnCalls: nil, ranges: nil, opts: Options{}, issued: 0, refreshes: 0, leaks: 0, mu: sync.Mutex{},
+		cdnCalls: nil, opts: Options{}, issued: 0, refreshes: 0, leaks: 0, mu: sync.Mutex{},
 	}
 
 	if opts != nil {
@@ -252,17 +250,6 @@ func (f *Fake) Leaks() int {
 	defer f.mu.Unlock()
 
 	return f.leaks
-}
-
-// Ranges returns the Range headers of the progressive MP3's requests so far.
-//
-// Returns:
-//   - []string: the headers, "" for a request without one, in order.
-func (f *Fake) Ranges() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-
-	return append([]string(nil), f.ranges...)
 }
 
 // Refresh returns the refresh token the token endpoint accepts now.

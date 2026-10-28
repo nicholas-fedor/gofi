@@ -85,8 +85,6 @@ type page[T any] struct {
 //
 //nolint:tagliatelle // The fields match SoundCloud's API.
 type streamLinks struct {
-	// Progressive is a progressive MP3 at 128 kbit/s, which SoundCloud stopped giving in 2026.
-	Progressive string `json:"http_mp3_128_url"`
 	// MP3 is MP3 at 128 kbit/s over HLS.
 	MP3 string `json:"hls_mp3_128_url"`
 	// AAC is AAC at 160 kbit/s over HLS, in fragmented MP4.

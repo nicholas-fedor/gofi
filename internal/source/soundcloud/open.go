@@ -6,24 +6,16 @@ package soundcloud
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 
-	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/stream/hls"
 )
 
-// Playing a track.
-const (
-	// progressiveRate is the bytes a second of the progressive MP3, at its 128 kbit/s.
-	progressiveRate = 128_000 / 8
-)
-
-// Open starts a track's stream: a progressive MP3 when SoundCloud gives one, then MP3 over HLS,
-// then AAC over HLS, at 160 kbit/s or else 96 kbit/s, which ffmpeg decodes. The audio is read
+// Open starts a track's stream: MP3 over HLS when SoundCloud gives one, then AAC over HLS, at
+// 160 kbit/s or else 96 kbit/s, which ffmpeg decodes. The audio is read
 // ahead, from the CDN, without the account's token.
 //
 // Parameters:
@@ -37,8 +29,7 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 	return s.OpenAt(ctx, ref, 0)
 }
 
-// OpenAt starts a track's stream partway through: a progressive MP3 at the byte that offset
-// falls on at 128 kbit/s, or an HLS stream at the segment that holds offset, with
+// OpenAt starts a track's stream partway through, at the HLS segment that holds offset, with
 // [media.Stream.Start] saying where.
 //
 // Parameters:
@@ -73,7 +64,7 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		return nil, err
 	}
 
-	return s.openStream(ctx, &links, offset, known.duration)
+	return s.openStream(ctx, &links, offset)
 }
 
 // openHLS opens an HLS transcoding from the segment that holds offset, its fragmented MP4 with
@@ -106,82 +97,20 @@ func (s *Source) openHLS(ctx context.Context, link string, offset time.Duration)
 	}, nil
 }
 
-// openProgressive opens the progressive MP3 from the byte offset falls on.
-//
-// Parameters:
-//   - ctx: bounds the stream for as long as it plays.
-//   - link: the transcoding's stream link.
-//   - offset: where to start.
-//   - length: the track's length, or 0 when unknown.
-//
-// Returns:
-//   - *media.Stream: the audio, read ahead.
-//   - error: [hls.ErrRefused] for a status other than the one asked, [httpx.ErrNoRanges] for a
-//     CDN that ignores the range, or the request's failure, with its URL redacted.
-func (s *Source) openProgressive(
-	ctx context.Context, link string, offset, length time.Duration,
-) (*media.Stream, error) {
-	target, err := s.api.media(ctx, link)
-	if err != nil {
-		return nil, fmt.Errorf("open the SoundCloud stream: %w", err)
-	}
-
-	first := max(int64(offset.Seconds()*progressiveRate), 0)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), http.NoBody)
-	if err != nil {
-		return nil, fmt.Errorf("open the SoundCloud stream: %w", httpx.Redact(err))
-	}
-
-	if first > 0 {
-		req.Header.Set("Range", httpx.RangeHeader(first, -1))
-	}
-
-	resp, err := s.media.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("open the SoundCloud stream: %w", httpx.Redact(err))
-	}
-
-	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
-		_ = resp.Body.Close()
-
-		return nil, fmt.Errorf("open the SoundCloud stream: %w: HTTP %d", hls.ErrRefused, resp.StatusCode)
-	}
-
-	if first > 0 {
-		_, err = httpx.Partial(resp, first)
-		if err != nil {
-			_ = resp.Body.Close()
-
-			return nil, fmt.Errorf("open the SoundCloud stream: %w", err)
-		}
-	}
-
-	return &media.Stream{
-		Body: readahead.New(resp.Body, 0), Redial: nil, Live: nil, Codec: media.CodecMP3, Path: "",
-		Start: time.Duration(first) * time.Second / progressiveRate, Length: length,
-	}, nil
-}
-
-// openStream opens the transcoding the order prefers: a progressive MP3, then MP3 over HLS,
-// then AAC over HLS at 160 kbit/s or else 96 kbit/s.
+// openStream opens the transcoding the order prefers: MP3 over HLS, then AAC over HLS at 160
+// kbit/s or else 96 kbit/s.
 //
 // Parameters:
 //   - ctx: bounds the stream for as long as it plays.
 //   - links: the track's stream links.
 //   - offset: where to start.
-//   - length: the track's length, or 0 when unknown.
 //
 // Returns:
 //   - *media.Stream: the audio, read ahead.
 //   - error: [ErrPreviewOnly] for a track with a preview alone, [ErrUnavailable] for one with no
 //     stream, or the stream's failure.
-func (s *Source) openStream(
-	ctx context.Context, links *streamLinks, offset, length time.Duration,
-) (*media.Stream, error) {
+func (s *Source) openStream(ctx context.Context, links *streamLinks, offset time.Duration) (*media.Stream, error) {
 	switch {
-	case links.Progressive != "":
-		return s.openProgressive(ctx, links.Progressive, offset, length)
 	case links.MP3 != "":
 		return s.openHLS(ctx, links.MP3, offset)
 	case links.AAC != "":

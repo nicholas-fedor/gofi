@@ -190,7 +190,7 @@ func TestFakeAPI(t *testing.T) {
 	var links map[string]string
 
 	require.NoError(t, json.Unmarshal([]byte(body), &links))
-	assert.Len(t, links, 3)
+	assert.Len(t, links, 2)
 
 	for _, link := range links {
 		linkStatus, _, header := send(t, client, get(t, link, access))
@@ -203,7 +203,7 @@ func TestFakeAPI(t *testing.T) {
 		assert.Equal(t, http.StatusOK, cdnStatus)
 	}
 
-	status, _, _ = send(t, client, get(t, fake.cdnURL()+"/media/track.mp3", access))
+	status, _, _ = send(t, client, get(t, fake.cdnURL()+"/media/preview/track.mp3", access))
 	assert.Equal(t, http.StatusBadRequest, status)
 	assert.Equal(t, 1, fake.Leaks())
 
@@ -214,7 +214,6 @@ func TestFakeAPI(t *testing.T) {
 
 	assert.NotEmpty(t, fake.CDNCalls())
 	assert.NotEmpty(t, fake.Calls())
-	assert.NotEmpty(t, fake.Ranges())
 	assert.NotEmpty(t, fake.URL())
 
 	fake.Change(func(opts *Options) { opts.RateLimited, opts.Direct = true, true })
