@@ -341,20 +341,20 @@ func TestKindConnect(t *testing.T) {
 	fields := map[string]secrets.Secret{FieldToken: secrets.New("tok")}
 
 	for ffmpeg, want := range map[bool]string{false: streamContainers, true: ffmpegContainers} {
-		conn, player := Kind{FFmpeg: ffmpeg}.Connect(ctx, &acct, storedFor(t, &acct, fields), httpx.NewClient())
+		conn := Kind{FFmpeg: ffmpeg}.Connect(ctx, &acct, storedFor(t, &acct, fields), httpx.NewClient())
 		require.NoError(t, conn.Err)
 
-		src, ok := player.Open.(*Source)
+		src, ok := conn.Open.(*Source)
 		require.True(t, ok)
 		assert.Equal(t, want, src.containers, "with ffmpeg: %v", ffmpeg)
 	}
 
-	conn, _ := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), httpx.NewClient())
+	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), httpx.NewClient())
 	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails)
 
 	bad := acct
 	bad.URL = "jf.example"
-	conn, _ = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), httpx.NewClient())
+	conn = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), httpx.NewClient())
 	require.ErrorIs(t, conn.Err, ErrBadURL)
 }
 

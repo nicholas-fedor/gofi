@@ -93,10 +93,9 @@ func (connectKind) Revise(acct *Account, _ *signin.Inputs) (Account, error) {
 //
 // Returns:
 //   - source.Connection: the source.
-//   - source.Player: the server's player.
 func (k connectKind) Connect(
 	ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
-) (source.Connection, source.Player) {
+) source.Connection {
 	return Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
 		return k(acct, stored, creds, client)
 	})
@@ -152,23 +151,23 @@ func TestConnect(t *testing.T) {
 	connector := NewConnector(openers)
 	openers[KindJellyfin] = connectKind(refusingOpener)
 
-	conn, player := connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn := connector.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.NoError(t, conn.Err)
-	assert.NotNil(t, player.Open)
+	assert.NotNil(t, conn.Open)
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.Equal(t, []string{"den=tok"}, opened)
 
-	conn, _ = Connector{kinds: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn = Connector{kinds: nil}.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, ErrUnknownKind, "the zero connector knows no kind")
 
 	refusing := NewConnector(map[string]Kind{KindJellyfin: connectKind(refusingOpener)})
-	conn, player = refusing.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn = refusing.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, errRefused)
-	assert.Nil(t, player.Open)
+	assert.Nil(t, conn.Open)
 
 	require.NoError(t, creds.Delete(ctx, secrets.Item(acct.ID, "token")))
 
-	conn, _ = connector.Connect(ctx, creds, &acct, http.DefaultClient)
+	conn = connector.Connect(ctx, creds, &acct, http.DefaultClient)
 	require.ErrorIs(t, conn.Err, source.ErrSignIn)
 	require.ErrorIs(t, conn.Err, secrets.ErrNotFound)
 	assert.Equal(t, source.StatusSignIn, conn.Status)

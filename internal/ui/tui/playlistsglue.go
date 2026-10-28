@@ -141,7 +141,7 @@ func ownSource(opts *modelOptions) *source.Connection {
 
 	return &source.Connection{
 		Browser: nil, Lists: library.NewLists(lib, opts.Favorites, opts.History), Searcher: nil, Art: nil, Artists: nil,
-		Tracks: nil, Warm: nil, Avail: nil, Refresh: nil, Err: nil,
+		Tracks: nil, Open: nil, Seek: nil, Warm: nil, Report: nil, Avail: nil, Refresh: nil, Err: nil,
 		Key: source.PlaylistsKey, Name: ownName, Kind: source.PlaylistsKey, Host: "", Sorts: nil,
 		Status: source.StatusConnected, InSearch: false, PlaylistsOnly: true,
 	}

@@ -89,9 +89,9 @@ func TestKindAdd(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, creds.Items(), 3)
 
-	conn, player := testKind.Connect(ctx, &added, creds, fake.Client())
+	conn := testKind.Connect(ctx, &added, creds, fake.Client())
 	require.NoError(t, conn.Err)
-	assert.NotNil(t, player.Open)
+	assert.NotNil(t, conn.Open)
 
 	checked, err := Kind{Listen: "", Base: ""}.Check(ctx, &added, nil, creds, fake.Client())
 	require.NoError(t, err)
@@ -148,7 +148,7 @@ func TestKindConnect(t *testing.T) {
 
 	fake, acct := soundcloudtest.New(t, nil), testAccount()
 
-	conn, _ := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
+	conn := testKind.Connect(t.Context(), &acct, signedIn(t, fake), fake.Client())
 	require.NoError(t, conn.Err)
 	assert.True(t, conn.PlaylistsOnly)
 	assert.Equal(t, []media.AlbumSort{media.SortAdded}, conn.Sorts)
@@ -156,10 +156,10 @@ func TestKindConnect(t *testing.T) {
 	assert.Equal(t, acct.Key(), conn.Key)
 	assert.NotNil(t, conn.Avail)
 
-	down, player := testKind.Connect(t.Context(), &acct, secretstest.NewMemory(), fake.Client())
+	down := testKind.Connect(t.Context(), &acct, secretstest.NewMemory(), fake.Client())
 	require.ErrorIs(t, down.Err, source.ErrSignIn)
 	assert.Equal(t, source.StatusSignIn, down.Status)
-	assert.Nil(t, player.Open)
+	assert.Nil(t, down.Open)
 
 	_, err := down.Lists.Playlists(t.Context(), media.ListQuery{Offset: 0, Limit: 10})
 	require.ErrorIs(t, err, source.ErrSignIn)

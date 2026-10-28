@@ -140,10 +140,9 @@ func (Kind) Check(
 //
 // Returns:
 //   - source.Connection: the server's source, failing with missing credentials or a bad URL when it could not be built.
-//   - source.Player: the server's player.
 func (Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
-) (source.Connection, source.Player) {
+) source.Connection {
 	return accounts.Serve(ctx, acct, creds, func(stored map[string]secrets.Secret) (source.Server, error) {
 		return newServer(acct, stored, client)
 	})

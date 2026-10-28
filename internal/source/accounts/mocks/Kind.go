@@ -231,7 +231,7 @@ func (_c *MockKind_Check_Call) RunAndReturn(run func(ctx context.Context, acct *
 }
 
 // Connect provides a mock function for the type MockKind
-func (_mock *MockKind) Connect(ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client) (source.Connection, source.Player) {
+func (_mock *MockKind) Connect(ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client) source.Connection {
 	ret := _mock.Called(ctx, acct, creds, client)
 
 	if len(ret) == 0 {
@@ -239,21 +239,12 @@ func (_mock *MockKind) Connect(ctx context.Context, acct *accounts.Account, cred
 	}
 
 	var r0 source.Connection
-	var r1 source.Player
-	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, secrets.Store, *http.Client) (source.Connection, source.Player)); ok {
-		return returnFunc(ctx, acct, creds, client)
-	}
 	if returnFunc, ok := ret.Get(0).(func(context.Context, *accounts.Account, secrets.Store, *http.Client) source.Connection); ok {
 		r0 = returnFunc(ctx, acct, creds, client)
 	} else {
 		r0 = ret.Get(0).(source.Connection)
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, *accounts.Account, secrets.Store, *http.Client) source.Player); ok {
-		r1 = returnFunc(ctx, acct, creds, client)
-	} else {
-		r1 = ret.Get(1).(source.Player)
-	}
-	return r0, r1
+	return r0
 }
 
 // MockKind_Connect_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Connect'
@@ -298,12 +289,12 @@ func (_c *MockKind_Connect_Call) Run(run func(ctx context.Context, acct *account
 	return _c
 }
 
-func (_c *MockKind_Connect_Call) Return(connection source.Connection, player source.Player) *MockKind_Connect_Call {
-	_c.Call.Return(connection, player)
+func (_c *MockKind_Connect_Call) Return(connection source.Connection) *MockKind_Connect_Call {
+	_c.Call.Return(connection)
 	return _c
 }
 
-func (_c *MockKind_Connect_Call) RunAndReturn(run func(ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client) (source.Connection, source.Player)) *MockKind_Connect_Call {
+func (_c *MockKind_Connect_Call) RunAndReturn(run func(ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client) source.Connection) *MockKind_Connect_Call {
 	_c.Call.Return(run)
 	return _c
 }

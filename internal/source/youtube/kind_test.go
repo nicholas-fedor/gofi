@@ -269,10 +269,10 @@ func TestKindWithoutYtdlp(t *testing.T) {
 	acct := cookieAccount()
 	kind := Kind{Find: noYtdlp, Links: f.links, Ends: Endpoints{}, Poll: 0}
 
-	conn, player := kind.Connect(ctx, &acct, nil, nil)
+	conn := kind.Connect(ctx, &acct, nil, nil)
 	require.ErrorIs(t, conn.Err, ytdlp.ErrNoYtdlp)
 	assert.Equal(t, source.StatusOffline, conn.Status)
-	assert.Nil(t, player.Open)
+	assert.Nil(t, conn.Open)
 	assert.Nil(t, f.links.current())
 
 	_, err = conn.Lists.Playlists(ctx, sourcesQuery())
@@ -296,7 +296,7 @@ func TestKindConnectGoogle(t *testing.T) {
 	require.NoError(t, lost.Set(ctx, secrets.Item(acct.ID, FieldClientID), secrets.New(googletest.ClientID)))
 
 	for name, creds := range map[string]secrets.Store{"no store": nil, "lost token": lost} {
-		conn, _ := Kind{Find: anyYtdlp, Links: nil, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
+		conn := Kind{Find: anyYtdlp, Links: nil, Ends: Endpoints{}, Poll: 0}.Connect(ctx, &acct, creds, api.Client())
 		require.Error(t, conn.Err, name)
 		assert.Equal(t, source.StatusSignIn, conn.Status, name)
 	}

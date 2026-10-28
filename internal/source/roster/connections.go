@@ -115,7 +115,8 @@ func Local(db *store.Store, inSearch bool) source.Connection {
 	catalog := local.NewCatalog(db, source.LocalKey)
 
 	return source.Connection{
-		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Artists: catalog, Tracks: catalog, Warm: nil,
+		Open: nil, Seek: nil, Warm: nil, Report: nil,
+		Browser: catalog, Lists: nil, Searcher: catalog, Art: catalog, Artists: catalog, Tracks: catalog,
 		Avail: nil, Refresh: nil, Err: nil, Sorts: local.AlbumSorts(),
 		Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 		Status: source.StatusConnected, InSearch: inSearch,

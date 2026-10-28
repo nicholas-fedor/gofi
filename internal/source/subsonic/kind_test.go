@@ -439,28 +439,28 @@ func TestKindConnect(t *testing.T) {
 	acct := accounts.Account{Kind: accounts.KindSubsonic, Name: "attic", URL: fake.URL, Server: "navidrome", ID: 3}
 	keyed := map[string]secrets.Secret{"apikey": secrets.New(testKey)}
 
-	conn, player := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, keyed), client)
+	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, keyed), client)
 	require.NoError(t, conn.Err)
-	assert.NotNil(t, player.Open)
+	assert.NotNil(t, conn.Open)
 	assert.Zero(t, count.total(), "opening sends no request")
 
 	_, err := conn.Browser.Albums(ctx, query)
 	require.NoError(t, err)
 
-	refused, _ := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}), client)
+	refused := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{"apikey": secrets.New("wrong")}), client)
 	require.NoError(t, refused.Err)
 
 	_, err = refused.Browser.Albums(ctx, query)
 	require.ErrorIs(t, err, ErrBadCredentials)
 
-	none, player := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
+	none := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
 	require.ErrorIs(t, none.Err, ErrNoCredentials)
-	assert.Nil(t, player.Open)
+	assert.Nil(t, none.Open)
 
 	bad := acct
 	bad.URL = "music.example"
 
-	broken, _ := Kind{}.Connect(ctx, &bad, storedFor(t, &bad, keyed), client)
+	broken := Kind{}.Connect(ctx, &bad, storedFor(t, &bad, keyed), client)
 	require.ErrorIs(t, broken.Err, ErrBadURL)
 }
 

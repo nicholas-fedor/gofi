@@ -9,6 +9,11 @@ import "github.com/nicholas-fedor/gofi/internal/media"
 // of a server or service, or gofi's own playlists. Each capability field is nil when the source
 // lacks the capability, so a consumer checks the field and never asks the source what it is.
 type Connection struct {
+	// Player plays the source's items, as the [Registry] holds it under Key. It is the zero
+	// Player for a source that could not be built, and for gofi's own playlists, whose entries
+	// play through the sources they come from.
+	Player
+
 	// Browser lists the source's albums. A server's browser keeps its answers in a cache that a
 	// refresh of the source empties. A server that could not be connected gets a browser whose
 	// every call fails with Err. gofi's own playlists have none.
@@ -29,9 +34,6 @@ type Connection struct {
 	// itself rather than its cached browser. A server that could not be connected has none, so
 	// its albums show the art placeholder.
 	Art ArtFetcher
-	// Warm knows which of the source's items cannot play, or is nil for a source that never
-	// finds out ahead of playing, such as a media server.
-	Warm Warmer
 	// Avail tells how much of each listed track the source lets gofi play, or is nil for a
 	// source whose listed tracks all play in full.
 	Avail AvailabilityChecker

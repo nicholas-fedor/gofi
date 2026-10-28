@@ -179,12 +179,12 @@ func (k Kind) Check(
 //
 // Returns:
 //   - source.Connection: the source.
-//   - source.Player: the source's player, or the zero Player when it was not built.
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
-) (source.Connection, source.Player) {
+) source.Connection {
 	conn := source.Connection{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Warm: nil, Avail: nil,
+		Open: nil, Seek: nil, Warm: nil, Report: nil,
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
 		Key: acct.Key(), Name: DisplayName(acct.Name), Kind: acct.Kind, Host: host,
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
@@ -204,16 +204,17 @@ func (k Kind) Connect(
 		conn.Err, conn.Status = err, source.StatusOf(err)
 		conn.Browser, conn.Lists, conn.Searcher = down, down, down
 
-		return conn, source.Player{Open: nil, Seek: nil, Warm: nil, Report: nil}
+		return conn
 	}
 
-	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Warm = src, src, src, src, src
+	conn.Browser, conn.Lists, conn.Searcher, conn.Art = src, src, src, src
+	conn.Player = source.Player{Open: src, Seek: src, Warm: src, Report: nil}
 
 	if k.Links != nil {
 		k.Links.Offer(src)
 	}
 
-	return conn, source.Player{Open: src, Seek: src, Warm: src, Report: nil}
+	return conn
 }
 
 // Keeps reports whether a sign-in with method keeps credentials: a Google account's OAuth client

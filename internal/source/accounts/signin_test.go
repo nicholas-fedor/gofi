@@ -104,10 +104,9 @@ func (*fakeKind) Revise(acct *Account, in *signin.Inputs) (Account, error) {
 //
 // Returns:
 //   - source.Connection: the source, failing with errRefused without connect.
-//   - source.Player: the server's player.
 func (k *fakeKind) Connect(
 	ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
-) (source.Connection, source.Player) {
+) source.Connection {
 	if k.connect == nil {
 		return served(acct, nil, errRefused)
 	}

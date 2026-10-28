@@ -24,13 +24,11 @@ type Kind interface {
 		ctx context.Context, method string, in *signin.Inputs, existing *Account, creds secrets.Store,
 		client *http.Client,
 	) (signin.Flow, error)
-	// Connect builds the source of an account from its stored credentials and the player that
-	// plays it, without contacting the service. The secrets store keeps the tokens a service
+	// Connect builds the source of an account and the player that plays it from its stored
+	// credentials, without contacting the service. The secrets store keeps the tokens a service
 	// renews. A source that cannot be built comes back with its Err set, listings that fail with
 	// it, and the zero Player.
-	Connect(
-		ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
-	) (source.Connection, source.Player)
+	Connect(ctx context.Context, acct *Account, creds secrets.Store, client *http.Client) source.Connection
 	// Keeps reports whether a sign-in with method keeps credentials in the secrets store.
 	Keeps(method string) bool
 	// Revise returns the account as an edit that gives no new credential leaves it, such as at a

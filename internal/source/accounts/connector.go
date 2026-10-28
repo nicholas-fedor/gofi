@@ -76,12 +76,11 @@ func (c Connector) Check(
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the source, whose Err says why it could not be built and matches
-//     [source.ErrSignIn] when signing in again fixes it.
-//   - source.Player: the source's player, or the zero Player when it could not be built.
+//   - source.Connection: the source with its player, or with the zero Player and an Err that says
+//     why it could not be built and matches [source.ErrSignIn] when signing in again fixes it.
 func (c Connector) Connect(
 	ctx context.Context, creds secrets.Store, acct *Account, client *http.Client,
-) (source.Connection, source.Player) {
+) source.Connection {
 	kind, ok := c.kinds[acct.Kind]
 	if !ok {
 		return served(acct, nil, fmt.Errorf("%w: %q", ErrUnknownKind, acct.Kind))
@@ -107,9 +106,9 @@ func (c Connector) Connect(
 func (c Connector) Enlist(
 	ctx context.Context, creds secrets.Store, acct *Account, registrar Registrar, client *http.Client,
 ) source.Connection {
-	conn, player := c.Connect(ctx, creds, acct, client)
+	conn := c.Connect(ctx, creds, acct, client)
 	if conn.Err == nil {
-		registrar.Register(acct.Key(), player)
+		registrar.Register(acct.Key(), conn.Player)
 	}
 
 	return conn

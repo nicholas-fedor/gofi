@@ -256,23 +256,23 @@ func TestKindConnect(t *testing.T) {
 	fields := map[string]secrets.Secret{FieldToken: secrets.New("t"), FieldAccount: secrets.New("a")}
 	client := httpx.NewClient()
 
-	conn, _ := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, fields), client)
+	conn := Kind{}.Connect(ctx, &acct, storedFor(t, &acct, fields), client)
 	require.NoError(t, conn.Err)
 
-	conn, _ = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
+	conn = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{}), client)
 	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails)
 
-	conn, _ = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}), client)
+	conn = Kind{}.Connect(ctx, &acct, storedFor(t, &acct, map[string]secrets.Secret{FieldToken: secrets.New("t")}), client)
 	require.ErrorIs(t, conn.Err, accounts.ErrMissingDetails, "no account token")
 
 	bad := acct
 	bad.URL = "den.example"
-	conn, _ = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), client)
+	conn = Kind{}.Connect(ctx, &bad, storedFor(t, &bad, fields), client)
 	require.ErrorIs(t, conn.Err, ErrBadResponse)
 
 	badTV := acct
 	badTV.Extra = map[string]string{ExtraClient: "c", ExtraMachine: "m", ExtraTV: "::"}
-	conn, _ = Kind{}.Connect(ctx, &badTV, storedFor(t, &badTV, fields), client)
+	conn = Kind{}.Connect(ctx, &badTV, storedFor(t, &badTV, fields), client)
 	require.ErrorIs(t, conn.Err, ErrBadResponse)
 }
 

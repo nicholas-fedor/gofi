@@ -304,7 +304,8 @@ func ofKind(key, kind string) bool {
 //   - source.Connection: the source.
 func ServerConn(key, name, kind string) source.Connection {
 	conn := source.Connection{
-		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Warm: nil, Avail: nil,
+		Open: nil, Seek: nil, Warm: nil, Report: nil,
+		Browser: nil, Lists: nil, Searcher: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
 		Refresh: nil, Err: nil, Sorts: media.AlbumSorts(), Key: key, Name: name, Kind: kind, Host: "",
 		Status: source.StatusUnchecked, InSearch: true, PlaylistsOnly: false,
 	}
@@ -326,13 +327,11 @@ func ServerConn(key, name, kind string) source.Connection {
 func Served(t *testing.T, acct *accounts.Account, server source.Server, err error) source.Connection {
 	t.Helper()
 
-	conn, _ := accounts.Serve(t.Context(), acct, nil, func(map[string]secrets.Secret) (source.Server, error) {
+	return accounts.Serve(t.Context(), acct, nil, func(map[string]secrets.Secret) (source.Server, error) {
 		if err != nil {
 			return nil, err
 		}
 
 		return server, nil
 	})
-
-	return conn
 }

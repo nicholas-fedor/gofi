@@ -162,10 +162,9 @@ func (Kind) Check(
 // Returns:
 //   - source.Connection: the server's source, failing with [accounts.ErrMissingDetails], a bad
 //     URL or a token the store does not hold when it could not be built.
-//   - source.Player: the server's player.
 func (k Kind) Connect(
 	ctx context.Context, acct *accounts.Account, creds secrets.Store, client *http.Client,
-) (source.Connection, source.Player) {
+) source.Connection {
 	containers := streamContainers
 	if k.FFmpeg {
 		containers = ffmpegContainers

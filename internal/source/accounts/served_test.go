@@ -55,7 +55,7 @@ func TestServe(t *testing.T) {
 		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "https://music.home.lan:4533/navidrome", InSearch: true}
 		server := sourcemocks.NewMockServer(t)
 		server.EXPECT().Source().Return(sourcemocks.NewMockSeekable(t)).Once()
-		src, player := served(&acct, server, nil)
+		src := served(&acct, server, nil)
 
 		require.NoError(t, src.Err)
 		assert.Equal(t, "music.home.lan", src.Host)
@@ -64,7 +64,7 @@ func TestServe(t *testing.T) {
 		assert.IsType(t, &cache.Browser{}, src.Browser)
 		assert.Same(t, server, src.Searcher)
 		assert.Same(t, server, src.Art, "the server fetches its covers, past the cache")
-		assert.Same(t, server, player.Report, "the server hears of its plays")
+		assert.Same(t, server, src.Report, "the server hears of its plays")
 		assert.Equal(t, media.AlbumSorts(), src.Sorts)
 	})
 
@@ -73,14 +73,14 @@ func TestServe(t *testing.T) {
 
 		refused := fmt.Errorf("log in: %w: %w", source.ErrSignIn, errRefused)
 		acct := Account{ID: 3, Name: "parlor", Kind: KindSubsonic, URL: "http://192.168.1.10:4533", InSearch: false}
-		src, player := served(&acct, nil, refused)
+		src := served(&acct, nil, refused)
 
 		require.ErrorIs(t, src.Err, refused)
 		assert.Equal(t, "192.168.1.10", src.Host)
 		assert.Equal(t, source.StatusSignIn, src.Status)
 		assert.False(t, src.InSearch)
 		assert.Nil(t, src.Art, "a server that could not be connected draws the art placeholder")
-		assert.Nil(t, player.Open, "it registers no player")
+		assert.Nil(t, src.Open, "it registers no player")
 		require.ErrorContains(t, src.Err, "connect parlor")
 		assert.Equal(t, media.AlbumSorts(), src.Sorts)
 
