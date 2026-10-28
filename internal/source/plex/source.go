@@ -17,7 +17,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/splice"
+	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
 // Connector hands out the server to talk to, and a fresh one when its token has expired.
@@ -44,9 +44,9 @@ type partFile struct {
 }
 
 var (
-	_ source.Source  = (*Source)(nil)
-	_ source.Seeker  = (*Source)(nil)
-	_ splice.Fetcher = partFile{server: nil, key: ""}
+	_ source.Source = (*Source)(nil)
+	_ source.Seeker = (*Source)(nil)
+	_ seek.Fetcher  = partFile{server: nil, key: ""}
 )
 
 // NewSource returns a source that streams from the server conn hands out.
@@ -106,13 +106,13 @@ func (s *Source) Open(ctx context.Context, ref string) (*media.Stream, error) {
 //     the request failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
 	stream, err := WithRefresh(ctx, s.conn, func(server *MediaServer) (*media.Stream, error) {
-		return splice.Open(ctx, partFile{server: server, key: ref}, offset)
+		return seek.Open(ctx, partFile{server: server, key: ref}, offset)
 	})
 
 	switch {
 	case err == nil:
 		return stream, nil
-	case errors.Is(err, splice.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
+	case errors.Is(err, seek.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
 		return nil, fmt.Errorf("%w: %w", media.ErrNotSeekable, err)
 	default:
 		return nil, err

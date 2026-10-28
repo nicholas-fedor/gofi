@@ -1,7 +1,7 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package splice opens a remote audio file partway through by fetching byte ranges of it, for
+// Package seek opens a remote audio file partway through by fetching byte ranges of it, for
 // seeking in a song a media server streams forward only. It reads the file's header, works out
 // the byte where the offset lies, fetches the file from there, and puts a header in front, so a
 // decoder reads the range as a file of its own. The strategy depends on the codec:
@@ -20,4 +20,4 @@
 // Other formats, such as Ogg Vorbis and those only ffmpeg decodes, cannot be spliced. Their
 // sources fall back to a server's time offset where the server has one. Every fetch runs on the
 // caller's goroutine, never on the audio thread, and the range is read ahead.
-package splice
+package seek

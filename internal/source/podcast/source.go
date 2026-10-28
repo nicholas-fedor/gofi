@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/splice"
 	"github.com/nicholas-fedor/gofi/internal/store"
+	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
 // Locator finds the addresses of a podcast's cover art and of its episodes' audio, which the
@@ -70,10 +70,10 @@ var (
 )
 
 var (
-	_ source.Source  = (*Source)(nil)
-	_ source.Seeker  = (*Source)(nil)
-	_ splice.Fetcher = enclosure{client: nil, redact: nil, address: "", origin: ""}
-	_ Locator        = (*podcasts.Library)(nil)
+	_ source.Source = (*Source)(nil)
+	_ source.Seeker = (*Source)(nil)
+	_ seek.Fetcher  = enclosure{client: nil, redact: nil, address: "", origin: ""}
+	_ Locator       = (*podcasts.Library)(nil)
 )
 
 // NewSource returns a source of the podcasts in db.
@@ -160,12 +160,12 @@ func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (
 		return nil, err
 	}
 
-	stream, err := splice.Open(ctx, file, offset)
+	stream, err := seek.Open(ctx, file, offset)
 
 	switch {
 	case err == nil:
 		return stream, nil
-	case errors.Is(err, splice.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
+	case errors.Is(err, seek.ErrUnspliceable), errors.Is(err, httpx.ErrNoRanges):
 		return nil, fmt.Errorf("%w: %w", media.ErrNotSeekable, err)
 	default:
 		return nil, fmt.Errorf("open at %s: %w", offset, err)

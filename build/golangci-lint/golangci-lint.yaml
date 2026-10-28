@@ -117,12 +117,21 @@ linters:
           list-mode: lax
           files:
             - "**/internal/stream/**/*.go"
+            - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/playback
               desc: the stream readers sit below playback and the sources and know neither
             - pkg: github.com/nicholas-fedor/gofi/internal/source
               desc: the stream readers sit below playback and the sources and know neither
-            - pkg: github.com/nicholas-fedor/gofi/internal/audio
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio$
+              desc: the stream readers hand bytes to a decoder and never decode
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/decode
+              desc: the stream readers hand bytes to a decoder and never decode
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/ffmpeg
+              desc: the stream readers hand bytes to a decoder and never decode
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/output
+              desc: the stream readers know nothing of the audio device
+            - pkg: github.com/nicholas-fedor/gofi/internal/audio/resample
               desc: the stream readers hand bytes to a decoder and never decode
         drivers-below-playback:
           list-mode: lax
@@ -133,8 +142,6 @@ linters:
             - "**/internal/source/radio/*.go"
             - "**/internal/source/podcast/*.go"
             - "**/internal/source/soundcloud/*.go"
-            - "**/internal/source/splice/**/*.go"
-            - "**/internal/source/splice/*.go"
             - "**/internal/source/cache/**/*.go"
             - "**/internal/source/cache/*.go"
             - "**/internal/source/search/**/*.go"

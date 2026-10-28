@@ -20,7 +20,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/source/splice"
+	"github.com/nicholas-fedor/gofi/internal/stream/seek"
 )
 
 // songFile is a song's original file, read by byte ranges of its raw stream.
@@ -53,8 +53,8 @@ const (
 )
 
 var (
-	_ source.Seeker  = (*Source)(nil)
-	_ splice.Fetcher = songFile{client: nil, id: ""}
+	_ source.Seeker = (*Source)(nil)
+	_ seek.Fetcher  = songFile{client: nil, id: ""}
 )
 
 // Extensions lists the OpenSubsonic extensions the server supports.
@@ -157,12 +157,12 @@ func (c *Client) StreamAt(ctx context.Context, id string, seconds int64) (*Strea
 //   - error: an error wrapping [media.ErrNotSeekable] for a song the server cannot start
 //     partway through, or the request failure.
 func (s *Source) OpenAt(ctx context.Context, ref string, offset time.Duration) (*media.Stream, error) {
-	stream, err := splice.Open(ctx, songFile{client: s.client, id: ref}, offset)
+	stream, err := seek.Open(ctx, songFile{client: s.client, id: ref}, offset)
 
 	switch {
 	case err == nil:
 		return stream, nil
-	case errors.Is(err, splice.ErrUnspliceable):
+	case errors.Is(err, seek.ErrUnspliceable):
 		return s.transcodeAt(ctx, ref, offset)
 	case errors.Is(err, httpx.ErrNoRanges):
 		return nil, fmt.Errorf("%w: %w", media.ErrNotSeekable, err)
