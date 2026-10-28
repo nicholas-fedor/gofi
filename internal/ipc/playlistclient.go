@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // AddToPlaylist adds the instance's current item, or every item it queued, to the end of a
@@ -22,7 +23,7 @@ import (
 //   - playlists.Added: the playlist after the add, and how many items were added and left out.
 //   - error: the call failure, a [CodeInvalidParams] error for nothing playing, an empty queue,
 //     only radio stations, or a name nothing has.
-func (c *Client) AddToPlaylist(ctx context.Context, name string, pick playlists.Pick) (playlists.Added, error) {
+func (c *Client) AddToPlaylist(ctx context.Context, name string, pick playback.Pick) (playlists.Added, error) {
 	var result playlistAddedResult
 
 	err := c.call(ctx, methodPlaylistAdd, playlistAddParams{Name: name, Pick: pick.String()}, &result)

@@ -30,7 +30,7 @@ func TestShow(t *testing.T) {
 	saveQueue(t, data, 0, song("Angel"), moved)
 
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playlists.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
 
 	out.Reset()
 

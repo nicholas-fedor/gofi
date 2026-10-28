@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestList covers listing the playlists, with none yet and then with one, with its size, length
@@ -29,7 +29,7 @@ func TestList(t *testing.T) {
 
 	saveQueue(t, data, 0, song("Angel"), song("Teardrop"))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playlists.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
 
 	out.Reset()
 

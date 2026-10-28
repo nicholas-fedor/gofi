@@ -135,7 +135,7 @@ const (
 var playlistRefusals = []error{
 	playlists.ErrBadName, playlists.ErrExists, playlists.ErrNoPlaylist, playlists.ErrNoEntry,
 	playlists.ErrNothingToAdd, playlists.ErrNotKept, playlists.ErrFull, playlists.ErrNothingToPlay,
-	playlists.ErrNothingPlaying, playlists.ErrQueueEmpty, playlists.ErrBadPick,
+	playback.ErrNothingPlaying, playback.ErrQueueEmpty, playback.ErrBadPick,
 }
 
 // The library keeps the instance's playlists.
@@ -196,7 +196,7 @@ func (s *Server) playlistHandlers(keeper PlaylistKeeper) map[string]handler {
 func (s *Server) addToPlaylist(
 	ctx context.Context, keeper PlaylistKeeper, params playlistAddParams,
 ) (playlistAddedResult, error) {
-	pick, err := playlists.ParsePick(params.Pick)
+	pick, err := playback.ParsePick(params.Pick)
 	if err != nil {
 		return playlistAddedResult{}, playlistError("add to playlist", err)
 	}
@@ -208,7 +208,7 @@ func (s *Server) addToPlaylist(
 
 	saved := st.Saved()
 
-	items, err := playlists.Take(&saved, pick)
+	items, err := saved.Take(pick)
 	if err != nil {
 		return playlistAddedResult{}, playlistError("add to playlist", err)
 	}

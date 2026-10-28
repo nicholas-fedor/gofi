@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
@@ -30,14 +29,14 @@ type Target struct {
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [playlists.ErrNothingPlaying] with no current item, or the errors [Library.Current]
+//   - error: [playback.ErrNothingPlaying] with no current item, or the errors [Library.Current]
 //     and [Library.Station] return.
 func (l *Library) Resolve(ctx context.Context, queue *playback.Saved, target Target) (Favorite, error) {
 	if target.Station != "" {
 		return l.Station(ctx, target.Station)
 	}
 
-	items, err := playlists.Take(queue, playlists.PickCurrent)
+	items, err := queue.Take(playback.PickCurrent)
 	if err != nil {
 		return Favorite{}, fmt.Errorf("find the current item: %w", err)
 	}

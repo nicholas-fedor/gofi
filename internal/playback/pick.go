@@ -1,15 +1,12 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playlists
+package playback
 
-import (
-	"errors"
+import "errors"
 
-	"github.com/nicholas-fedor/gofi/internal/playback"
-)
-
-// Pick is which of the queue's items an add takes.
+// Pick is which of a queue's items a command takes, such as an add to a playlist or a favorite of
+// what plays.
 type Pick int
 
 // The picks of an add.
@@ -21,37 +18,34 @@ const (
 )
 
 var (
-	// ErrNothingPlaying is returned for [PickCurrent] with no current item.
-	ErrNothingPlaying = errors.New("nothing is playing")
 	// ErrQueueEmpty is returned for [PickQueue] with nothing queued.
 	ErrQueueEmpty = errors.New("the queue is empty")
 	// ErrBadPick is returned for a pick other than [PickCurrent] and [PickQueue].
 	ErrBadPick = errors.New("add takes the current item or the queue")
 )
 
-// Take returns the items of a queue that an add takes.
+// Take returns the items of the queue that a pick takes.
 //
 // Parameters:
-//   - queue: the queue, as the running gofi's state or the saved queue gives it.
 //   - pick: which items to take.
 //
 // Returns:
-//   - []playback.Item: the current item, or every item in play order.
+//   - []Item: the current item, or every item in play order.
 //   - error: [ErrNothingPlaying], [ErrQueueEmpty], or [ErrBadPick].
-func Take(queue *playback.Saved, pick Pick) ([]playback.Item, error) {
+func (s *Saved) Take(pick Pick) ([]Item, error) {
 	switch pick {
 	case PickCurrent:
-		if queue.Current < 0 || queue.Current >= len(queue.Items) {
+		if s.Current < 0 || s.Current >= len(s.Items) {
 			return nil, ErrNothingPlaying
 		}
 
-		return []playback.Item{queue.Items[queue.Current]}, nil
+		return []Item{s.Items[s.Current]}, nil
 	case PickQueue:
-		items := make([]playback.Item, 0, len(queue.Order))
+		items := make([]Item, 0, len(s.Order))
 
-		for _, i := range queue.Order {
-			if i >= 0 && i < len(queue.Items) {
-				items = append(items, queue.Items[i])
+		for _, i := range s.Order {
+			if i >= 0 && i < len(s.Items) {
+				items = append(items, s.Items[i])
 			}
 		}
 
@@ -76,7 +70,7 @@ func (p Pick) String() string {
 	case PickQueue:
 		return "queue"
 	default:
-		return "unknown"
+		return unknownName
 	}
 }
 

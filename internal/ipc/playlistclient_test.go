@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestPlaylistOf covers reading a playlist's wire form: its name, count and length, with
@@ -34,7 +35,7 @@ func TestPlaylistCallsFail(t *testing.T) {
 	_, err := client.CreatePlaylist(ctx, "Mix")
 	require.Error(t, err)
 
-	_, err = client.AddToPlaylist(ctx, "Mix", playlists.PickQueue)
+	_, err = client.AddToPlaylist(ctx, "Mix", playback.PickQueue)
 	require.Error(t, err)
 
 	_, _, _, err = client.ShufflePlaylist(ctx, "Mix") //nolint:dogsled // Only the failure matters here.

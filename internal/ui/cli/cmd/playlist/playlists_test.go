@@ -125,8 +125,8 @@ func TestEditAlone(t *testing.T) {
 	saveQueue(t, data, 1, song("A"), song("B"), fip(), song("C"))
 
 	require.NoError(t, createPlaylist(ctx, &out, data, "Road  Trip"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "road trip", playlists.PickCurrent))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Road Trip", playlists.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "road trip", playback.PickCurrent))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Road Trip", playback.PickQueue))
 	require.NoError(t, removeFromPlaylist(ctx, &out, data, "Road Trip", []int{1, 1}))
 	require.NoError(t, moveInPlaylist(ctx, &out, data, "Road Trip", 3, 1))
 	require.NoError(t, renamePlaylist(ctx, &out, data, "road trip", "Night Drive"))
@@ -174,8 +174,8 @@ func TestEditRunning(t *testing.T) {
 	ctrl.EXPECT().State(mock.Anything).Return(st, nil).Twice()
 
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playlists.PickCurrent))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playlists.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickCurrent))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
 	require.NoError(t, moveInPlaylist(ctx, &out, data, "Mix", 1, 3))
 	require.NoError(t, removeFromPlaylist(ctx, &out, data, "Mix", []int{1, 2}))
 	require.NoError(t, renamePlaylist(ctx, &out, data, "Mix", "Mix 2"))

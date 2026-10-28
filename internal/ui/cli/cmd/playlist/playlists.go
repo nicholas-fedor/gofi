@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/store"
@@ -26,7 +27,7 @@ type playlistKeeper interface {
 	// DeletePlaylist deletes a playlist with its entries.
 	DeletePlaylist(ctx context.Context, name string) (playlists.Playlist, error)
 	// AddToPlaylist adds the current item, or every queued item, to the end of a playlist.
-	AddToPlaylist(ctx context.Context, name string, pick playlists.Pick) (playlists.Added, error)
+	AddToPlaylist(ctx context.Context, name string, pick playback.Pick) (playlists.Added, error)
 	// RemoveFromPlaylist removes the entries at positions, from 0.
 	RemoveFromPlaylist(ctx context.Context, name string, positions []int) (playlists.Playlist, error)
 	// MoveInPlaylist moves an entry from one position to another, from 0.
@@ -60,14 +61,14 @@ var (
 //   - playlists.Added: the playlist after the add, and how many items were added and left out.
 //   - error: a playlists error, or the read or write failure.
 func (s sessionPlaylists) AddToPlaylist(
-	ctx context.Context, name string, pick playlists.Pick,
+	ctx context.Context, name string, pick playback.Pick,
 ) (playlists.Added, error) {
 	saved, err := resume.Load(ctx, s.db)
 	if err != nil {
 		return playlists.Added{}, fmt.Errorf("read the saved queue: %w", err)
 	}
 
-	items, err := playlists.Take(&saved, pick)
+	items, err := saved.Take(pick)
 	if err != nil {
 		return playlists.Added{}, fmt.Errorf("add to playlist: %w", err)
 	}

@@ -106,6 +106,9 @@ const (
 	RepeatOne
 )
 
+// unknownName is what a String method returns for a value that names nothing it knows.
+const unknownName = "unknown"
+
 // String returns the status name.
 func (s Status) String() string {
 	switch s {
@@ -116,7 +119,7 @@ func (s Status) String() string {
 	case StatusPaused:
 		return "paused"
 	default:
-		return "unknown"
+		return unknownName
 	}
 }
 
@@ -130,7 +133,7 @@ func (r Repeat) String() string {
 	case RepeatOne:
 		return "one"
 	default:
-		return "unknown"
+		return unknownName
 	}
 }
 

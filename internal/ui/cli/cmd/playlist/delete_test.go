@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 )
 
@@ -49,7 +50,7 @@ func TestDelete(t *testing.T) {
 
 	saveQueue(t, data, 0, song("A"))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playlists.PickCurrent))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickCurrent))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Other"))
 
 	out.Reset()

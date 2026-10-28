@@ -191,12 +191,12 @@ func TestAddToPlaylist(t *testing.T) {
 	keeper.EXPECT().Add(mock.Anything, "Mix", []playback.Item{st.Queue[0].Item, st.Queue[1].Item, st.Queue[2].Item}).
 		Return(playlists.Added{Playlist: mix(7), Added: 3, Skipped: 1}, nil).Once()
 
-	got, err := client.AddToPlaylist(ctx, "Mix", playlists.PickCurrent)
+	got, err := client.AddToPlaylist(ctx, "Mix", playback.PickCurrent)
 	require.NoError(t, err)
 	assert.Equal(t, 1, got.Added)
 	assert.Equal(t, 4, got.Playlist.Count)
 
-	got, err = client.AddToPlaylist(ctx, "Mix", playlists.PickQueue)
+	got, err = client.AddToPlaylist(ctx, "Mix", playback.PickQueue)
 	require.NoError(t, err)
 	assert.Equal(t, 3, got.Added)
 	assert.Equal(t, 1, got.Skipped)
@@ -214,24 +214,24 @@ func TestAddToPlaylistFails(t *testing.T) {
 
 	ctrl.EXPECT().State(mock.Anything).Return(queued(-1, "A"), nil).Once()
 
-	_, err := client.AddToPlaylist(ctx, "Mix", playlists.PickCurrent)
+	_, err := client.AddToPlaylist(ctx, "Mix", playback.PickCurrent)
 	assert.Equal(t, &Error{Message: "nothing is playing", Code: CodeInvalidParams}, err)
 
-	_, err = client.AddToPlaylist(ctx, "Mix", playlists.Pick(0))
-	assert.Equal(t, &Error{Message: playlists.ErrBadPick.Error(), Code: CodeInvalidParams}, err)
+	_, err = client.AddToPlaylist(ctx, "Mix", playback.Pick(0))
+	assert.Equal(t, &Error{Message: playback.ErrBadPick.Error(), Code: CodeInvalidParams}, err)
 
 	ctrl.EXPECT().State(mock.Anything).Return(queued(0, "A"), nil).Once()
 	keeper.EXPECT().Add(mock.Anything, "Mix", mock.Anything).Return(playlists.Added{},
 		fmt.Errorf("add to playlist: %w", playlists.ErrNotKept)).Once()
 
-	_, err = client.AddToPlaylist(ctx, "Mix", playlists.PickQueue)
+	_, err = client.AddToPlaylist(ctx, "Mix", playback.PickQueue)
 	assert.Equal(t, &Error{
 		Message: "add to playlist: radio stations are not kept in playlists", Code: CodeInvalidParams,
 	}, err)
 
 	ctrl.EXPECT().State(mock.Anything).Return(playback.State{}, errRefused).Once()
 
-	_, err = client.AddToPlaylist(ctx, "Mix", playlists.PickQueue)
+	_, err = client.AddToPlaylist(ctx, "Mix", playback.PickQueue)
 	assert.Equal(t, &Error{Message: "read state: refused", Code: CodeFailed}, err)
 }
 

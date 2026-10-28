@@ -18,7 +18,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
@@ -150,7 +149,7 @@ func TestFavoriteCommands(t *testing.T) {
 	assert.Equal(t, "No favorites yet. Mark one with gofi favorite add.\n", out)
 
 	_, err = gofi(t, empty, "favorite", "add", "--current")
-	require.ErrorIs(t, err, playlists.ErrNothingPlaying)
+	require.ErrorIs(t, err, playback.ErrNothingPlaying)
 }
 
 // TestFavoriteArgs covers the command lines the favorite commands refuse: add with neither or

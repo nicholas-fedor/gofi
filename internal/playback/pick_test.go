@@ -1,47 +1,45 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package playlists
+package playback
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestTake covers which queue items an add takes: the current item, every item in play order
+// TestTake covers which queue items a pick takes: the current item, every item in play order
 // rather than added order, and the refusals of no current item, an empty queue and an unknown
 // pick.
 func TestTake(t *testing.T) {
 	t.Parallel()
 
-	queue := playback.Saved{
-		Items: songs("A", "B", "C"), Order: []int{2, 0, 1}, Current: 1, Position: 0, Volume: 1,
-		Repeat: playback.RepeatOff, Shuffle: true,
+	queue := Saved{
+		Items: items("A", "B", "C"), Order: []int{2, 0, 1}, Current: 1, Position: 0, Volume: 1,
+		Repeat: RepeatOff, Shuffle: true,
 	}
 
-	current, err := Take(&queue, PickCurrent)
+	current, err := queue.Take(PickCurrent)
 	require.NoError(t, err)
-	assert.Equal(t, songs("B"), current)
+	assert.Equal(t, items("B"), current)
 
-	all, err := Take(&queue, PickQueue)
+	all, err := queue.Take(PickQueue)
 	require.NoError(t, err)
-	assert.Equal(t, songs("C", "A", "B"), all)
+	assert.Equal(t, items("C", "A", "B"), all)
 
-	_, err = Take(&queue, Pick(0))
+	_, err = queue.Take(Pick(0))
 	require.ErrorIs(t, err, ErrBadPick)
 
-	stopped := playback.Saved{
-		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 1, Repeat: playback.RepeatOff, Shuffle: false,
+	stopped := Saved{
+		Items: nil, Order: nil, Current: -1, Position: 0, Volume: 1, Repeat: RepeatOff, Shuffle: false,
 	}
 
-	_, err = Take(&stopped, PickCurrent)
+	_, err = stopped.Take(PickCurrent)
 	require.ErrorIs(t, err, ErrNothingPlaying)
 
-	_, err = Take(&stopped, PickQueue)
+	_, err = stopped.Take(PickQueue)
 	require.ErrorIs(t, err, ErrQueueEmpty)
 }
 

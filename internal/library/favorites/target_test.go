@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -41,5 +40,5 @@ func TestResolve(t *testing.T) {
 	assert.Equal(t, Key{Source: "local", Ref: "Massive Attack\x1fMezzanine", Kind: KindAlbum}, fav.Key())
 
 	_, err = lib.Resolve(ctx, &playback.Saved{Current: -1}, Target{Station: "", Kind: KindTrack})
-	require.ErrorIs(t, err, playlists.ErrNothingPlaying)
+	require.ErrorIs(t, err, playback.ErrNothingPlaying)
 }

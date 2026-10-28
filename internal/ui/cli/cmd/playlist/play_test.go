@@ -49,7 +49,7 @@ func TestPlayRunning(t *testing.T) {
 	here := playback.Item{Source: "local", Ref: file, Title: "Here"}
 	saveQueue(t, data, 0, moved, here)
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playlists.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Empty"))
 
 	ctrl := ipcmocks.NewMockController(t)

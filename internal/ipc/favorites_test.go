@@ -17,7 +17,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -144,7 +143,7 @@ func TestFavoriteErrors(t *testing.T) {
 	ctx := t.Context()
 	station := favorites.Target{Station: "Groove Salad", Kind: favorites.KindStation}
 
-	for _, refusal := range []error{stations.ErrNoStation, stations.ErrNotAdded, playlists.ErrNothingPlaying} {
+	for _, refusal := range []error{stations.ErrNoStation, stations.ErrNotAdded, playback.ErrNothingPlaying} {
 		rig := newFavoriteRig(t)
 		rig.favs.EXPECT().Resolve(mock.Anything, mock.Anything, station).Return(favorites.Favorite{}, refusal).Once()
 

@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/confirm"
 	playlistflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/playlist"
@@ -186,9 +186,9 @@ func addCommand(rootFlags *root.Flags) *cobra.Command {
   gofi playlist add Road Trip --queue`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			pick := playlists.PickCurrent
+			pick := playback.PickCurrent
 			if addFlags.Queue {
-				pick = playlists.PickQueue
+				pick = playback.PickQueue
 			}
 
 			return addToPlaylist(cmd.Context(), cmd.OutOrStdout(), rootFlags.DataDir, strings.Join(args, " "), pick)

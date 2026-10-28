@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
+	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
 // TestRemove covers removing entries by their positions, given out of order and one twice,
@@ -25,7 +26,7 @@ func TestRemove(t *testing.T) {
 
 	saveQueue(t, data, 0, song("A"), song("B"), song("C"))
 	require.NoError(t, createPlaylist(ctx, &out, data, "Mix"))
-	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playlists.PickQueue))
+	require.NoError(t, addToPlaylist(ctx, &out, data, "Mix", playback.PickQueue))
 
 	out.Reset()
 	require.NoError(t, removeFromPlaylist(ctx, &out, data, "Mix", []int{3, 1, 3}))

@@ -131,7 +131,7 @@ func (m GainMode) String() string {
 	case GainAuto:
 		return "auto"
 	default:
-		return "unknown"
+		return unknownName
 	}
 }
 
@@ -150,7 +150,7 @@ func (s GainSource) String() string {
 	case GainFromFallback:
 		return "fallback"
 	default:
-		return "unknown"
+		return unknownName
 	}
 }
 

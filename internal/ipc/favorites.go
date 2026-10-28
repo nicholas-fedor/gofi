@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
 	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
@@ -73,7 +72,7 @@ const (
 // favoriteRefusals are the favorite failures that are the client's mistake.
 var favoriteRefusals = []error{
 	favorites.ErrBadKind, favorites.ErrNotKept, favorites.ErrAddress, favorites.ErrNoAlbum, favorites.ErrNoArtist,
-	stations.ErrNoStation, stations.ErrNotAdded, playlists.ErrNothingPlaying,
+	stations.ErrNoStation, stations.ErrNotAdded, playback.ErrNothingPlaying,
 }
 
 // The library keeps the instance's favorites, and the log its plays.
