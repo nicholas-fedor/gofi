@@ -9,18 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestPlaylistCount covers a playlist's count: videos for a YouTube source's playlist, tracks for
-// any other, separated thousands, and nothing for an unknown count.
-func TestPlaylistCount(t *testing.T) {
-	t.Parallel()
-
-	assert.Equal(t, "1 video", PlaylistCount("youtube:4", 1))
-	assert.Equal(t, "1,287 videos", PlaylistCount("youtube:4", 1287))
-	assert.Equal(t, "1 track", PlaylistCount("subsonic:1", 1))
-	assert.Equal(t, "42 tracks", PlaylistCount("gofi", 42))
-	assert.Empty(t, PlaylistCount("youtube:4", 0))
-}
-
 // TestTracks covers a track count with its noun, an empty count included, which a playlist's
 // delete dialog names.
 func TestTracks(t *testing.T) {

@@ -20,8 +20,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"github.com/nicholas-fedor/gofi/internal/desktop/sessionbus"
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 )
 
 // tray is gofi serve's StatusNotifierItem and its menu, following the playback snapshots.
@@ -323,7 +323,7 @@ func (t *tray) menu() []menuItem {
 // Returns:
 //   - toolTip: the tooltip.
 func (t *tray) toolTip(text string) toolTip {
-	safe := strings.ReplaceAll(format.Printable(text, "\n"), "<", "<"+zeroWidthSpace)
+	safe := strings.ReplaceAll(media.Printable(text, "\n"), "<", "<"+zeroWidthSpace)
 
 	return toolTip{IconName: iconName, IconPixmap: t.pixmaps, Title: appCopy, Description: safe}
 }

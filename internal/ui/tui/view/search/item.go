@@ -6,6 +6,7 @@ package search
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -61,7 +62,7 @@ func drawItem(cv *canvas.Canvas, row int, cols *columns, state *State, line *res
 	case kindPlaylist:
 		playlist := &results.Playlists[line.index]
 
-		count := format.PlaylistCount(playlist.Source, playlist.Count)
+		count := caption.PlaylistCount(playlist.Source, playlist.Count)
 
 		title, detail = playlist.Title, format.Join(playlist.Owner, count)
 	default:

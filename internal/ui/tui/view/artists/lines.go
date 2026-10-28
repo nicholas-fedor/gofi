@@ -94,7 +94,7 @@ func (s *State) emptyCount() string {
 // Parameters:
 //   - first: the first visible row.
 //   - rows: how many rows fit.
-//   - numbers: the number each track shows, as [format.TrackNumbers] gives them for the album.
+//   - numbers: the number each track shows, as [caption.TrackNumbers] gives them for the album.
 //   - playing: the current item, or the zero item, which marks the playing track.
 //
 // Returns:

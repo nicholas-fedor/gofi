@@ -6,7 +6,7 @@ package artists
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -221,7 +221,7 @@ func (s *State) columnOf(pane Pane, area *layout.Rect, playing *playback.Item) c
 	default:
 		// The numbers are the album detail's, and their column widens for a disc's, such as 2-3,
 		// with the title moving right with it.
-		numbers := format.TrackNumbers(s.tracks)
+		numbers := caption.TrackNumbers(s.tracks)
 		number := numberWidth
 
 		for _, each := range numbers {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/source"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
 
@@ -90,7 +90,7 @@ func TestSharedFormat(t *testing.T) {
 	vbr := media.Format{Codec: "FLAC", BitDepth: 16, SampleRate: 44100, Bitrate: 1011}
 	assert.Equal(t, mp3, SharedFormat(album(cbr, cbr)), "the album line names no bitrate")
 	assert.Equal(t, flac, SharedFormat(album(vbr)), "a single track's bitrate is left out too")
-	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", format.Encoding(SharedFormat(album(vbr, flac))))
+	assert.Equal(t, "FLAC · 16-bit · 44.1 kHz", caption.Encoding(SharedFormat(album(vbr, flac))))
 }
 
 // TestTotals covers an album's own count until its tracks load, then the loaded count, and its own

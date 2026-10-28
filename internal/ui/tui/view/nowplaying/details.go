@@ -6,7 +6,7 @@ package nowplaying
 import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
@@ -51,7 +51,7 @@ const (
 func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, device output.Device) []detail {
 	var details []detail
 
-	if encoding := format.Encoding(item.Format); encoding != "" {
+	if encoding := caption.Encoding(item.Format); encoding != "" {
 		details = append(details, detail{label: FormatLabel, value: encoding, note: ""})
 	}
 
@@ -63,7 +63,7 @@ func detailsOf(item *playback.Item, gain playback.AppliedGain, source string, de
 
 	details = append(details, detail{label: SourceLabel, value: source, note: ""})
 
-	if label := format.Output(device); label != "" {
+	if label := caption.Output(device); label != "" {
 		details = append(details, detail{label: OutputLabel, value: label, note: ""})
 	}
 

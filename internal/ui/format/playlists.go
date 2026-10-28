@@ -3,36 +3,8 @@
 
 package format
 
-import "github.com/nicholas-fedor/gofi/internal/source/accounts"
-
-// Nouns a playlist's count takes.
-const (
-	// videoNoun counts a playlist's videos, as in 412 videos.
-	videoNoun = "video"
-	// trackNoun counts a playlist's tracks, as in 18 tracks.
-	trackNoun = "track"
-)
-
-// PlaylistCount describes how many tracks or videos a playlist holds, such as 1 video or 412
-// videos for a playlist of a source that plays videos, or 42 tracks for any other.
-//
-// Parameters:
-//   - key: the key of the playlist's source.
-//   - count: the number of tracks or videos, or 0 or less when unknown.
-//
-// Returns:
-//   - string: the count with its noun, or "" when the count is unknown.
-func PlaylistCount(key string, count int) string {
-	if count <= 0 {
-		return ""
-	}
-
-	if accounts.PlaysVideos(key) {
-		return Plural(count, videoNoun)
-	}
-
-	return Tracks(count)
-}
+// trackNoun counts tracks, as in 18 tracks.
+const trackNoun = "track"
 
 // Tracks counts tracks with their noun, such as 0 tracks, 1 track or 1,287 tracks.
 //

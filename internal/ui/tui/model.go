@@ -11,8 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
@@ -273,7 +273,7 @@ func (m *Model) View() tea.View {
 	}
 
 	if item, ok := m.state.NowPlaying(); ok {
-		out.WindowTitle = format.Printable(item.Title, "") + style.Separator + appName
+		out.WindowTitle = media.Printable(item.Title, "") + style.Separator + appName
 	}
 
 	return out

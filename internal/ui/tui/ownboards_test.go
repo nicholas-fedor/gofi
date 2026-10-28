@@ -9,6 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -144,7 +145,7 @@ func lateNightDialogs(vw *view, board string) {
 	case "playlist-detail-120x36-rename":
 		vw.dialog = playlistname.NewRename(playlistname.Deps{Save: nil, Done: nil, Run: nil}, late.Title)
 	case "playlist-detail-120x36-delete":
-		line := format.Join(format.PlaylistCount(source.PlaylistsKey, late.Tracks), playlistsview.LengthText(late.Duration))
+		line := format.Join(caption.PlaylistCount(source.PlaylistsKey, late.Tracks), playlistsview.LengthText(late.Duration))
 		vw.dialog = confirmdialog.Panel{Dialog: confirmdialog.New(deleteCopy+" "+late.Title, deleteCopy,
 			[]confirmdialog.Line{{Text: line, Tone: theme.TextMuted}}, nil)}
 	default:

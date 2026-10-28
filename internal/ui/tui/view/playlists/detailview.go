@@ -12,6 +12,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -76,7 +77,7 @@ func drawDetail(
 		Footer:   footer(detail, albumdetail.TrackRows(area.Height)),
 		Artist:   detail.album.Artist,
 		Meta:     meta(detail),
-		Encoding: format.Encoding(albumdetail.SharedFormat(detail.list.Tracks)),
+		Encoding: caption.Encoding(albumdetail.SharedFormat(detail.list.Tracks)),
 		Hint:     detailHint(detail),
 		Loading:  loadingText(detail),
 		Empty:    empty,
@@ -100,7 +101,7 @@ func meta(detail *detail) string {
 	}
 
 	count, length := albumdetail.Totals(&detail.album, &detail.list)
-	parts := []string{format.PlaylistCount(detail.album.Source, count), LengthText(length)}
+	parts := []string{caption.PlaylistCount(detail.album.Source, count), LengthText(length)}
 
 	return strings.Join(
 		slices.DeleteFunc(parts, func(part string) bool { return part == "" }), albumdetail.MetaSeparator,

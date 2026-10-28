@@ -10,6 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
@@ -109,7 +110,7 @@ func playlistRow(playlist *media.Album, playing *playback.Item) table.Row {
 //   - table.Row: the row, marked when the current item plays from the playlist.
 func cardRow(playlist *media.Album, playing *playback.Item) table.Row {
 	return table.Row{
-		Cells:    []string{playlist.Title, playlist.Artist, format.PlaylistCount(playlist.Source, playlist.Tracks)},
+		Cells:    []string{playlist.Title, playlist.Artist, caption.PlaylistCount(playlist.Source, playlist.Tracks)},
 		Note:     nil,
 		Playing:  playsFrom(playing, playlist),
 		Pending:  false,

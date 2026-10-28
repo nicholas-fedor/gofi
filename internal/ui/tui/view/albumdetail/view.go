@@ -6,7 +6,7 @@ package albumdetail
 import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
-	"github.com/nicholas-fedor/gofi/internal/ui/format"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -48,7 +48,7 @@ func Draw(
 	cv *canvas.Canvas, area *layout.Rect, st *playback.State, state *State, look *Look, pal *style.Palette,
 ) {
 	album, list := &state.album, &state.list
-	numbers := format.TrackNumbers(list.Tracks)
+	numbers := caption.TrackNumbers(list.Tracks)
 	playing, _ := st.CurrentItem()
 
 	page := Page{
@@ -66,7 +66,7 @@ func Draw(
 		Footer:   footer(album, list),
 		Artist:   album.Artist,
 		Meta:     meta(album, list),
-		Encoding: format.Encoding(SharedFormat(list.Tracks)),
+		Encoding: caption.Encoding(SharedFormat(list.Tracks)),
 		Hint:     BackHint,
 		Loading:  table.LoadingTracks,
 		Empty:    "",

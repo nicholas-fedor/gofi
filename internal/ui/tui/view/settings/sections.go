@@ -12,6 +12,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/doctor"
 	"github.com/nicholas-fedor/gofi/internal/settings"
+	"github.com/nicholas-fedor/gofi/internal/ui/caption"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
@@ -251,7 +252,7 @@ func (s *State) playbackLines() []paneLine {
 	pane.add(sampleRateCopy, sampleRateHintCopy, s.ratePickerValue(), menuAct(settings.SampleRateKey))
 
 	output := noValue()
-	if text := format.Output(s.deps.Output); text != "" {
+	if text := caption.Output(s.deps.Output); text != "" {
 		output = textValue("", theme.Text, text, theme.TextMuted)
 	}
 

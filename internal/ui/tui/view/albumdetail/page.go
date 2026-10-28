@@ -31,7 +31,7 @@ type Page struct {
 	Artist string
 	// Meta is the meta row, such as the year, the genre, the track count and the length.
 	Meta string
-	// Encoding is the format the tracks share, as [format.Encoding] names it.
+	// Encoding is the format the tracks share, as [caption.Encoding] names it.
 	Encoding string
 	// Hint names the keys of the detail at the right of the title row, ending with BackHint.
 	Hint string

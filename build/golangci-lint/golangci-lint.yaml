@@ -111,6 +111,25 @@ linters:
           deny:
             - pkg: github.com/nicholas-fedor/gofi
               desc: internal/refusal declares the caller's mistakes for every domain and imports nothing of gofi's own
+        format-layout:
+          list-mode: lax
+          files:
+            - "**/internal/ui/format/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal
+              desc: internal/ui/format lays out counts, times and text and knows no domain, which internal/ui/caption reads
+        system-below-the-frontends:
+          list-mode: lax
+          files:
+            - "**/internal/doctor/*.go"
+            - "**/internal/doctor/**/*.go"
+            - "**/internal/desktop/*.go"
+            - "**/internal/desktop/**/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/nicholas-fedor/gofi/internal/ui
+              desc: the doctor and the desktop integrations sit below the frontends and import none of them
         codecs-leaf:
           list-mode: lax
           files:
