@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/soundcloudtest"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/flags/root"
+	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
 // TestReadOnlySecrets covers the credentials source test reads: a check and a read reach the
@@ -63,7 +64,7 @@ func TestUnknownSource(t *testing.T) {
 	require.ErrorIs(t, testAccount(ctx, &out, sess, "nope", opts), accounts.ErrNoAccount)
 	require.ErrorIs(t, removeSource(ctx, &out, sess, "nope", opts), accounts.ErrNoAccount)
 
-	require.NoError(t, addSubsonic(ctx, &out, sess, "home", server.URL, subsonicLogin{User: "nick"}, opts))
+	require.NoError(t, addSubsonic(ctx, &out, sess, "home", server.URL, sourceflags.AddFlags{User: "nick"}, opts))
 
 	store.SetDown(true)
 	require.ErrorIs(t, testAccount(ctx, &out, sess, "home", opts), secrets.ErrUnavailable)
@@ -92,7 +93,7 @@ func TestTestSource(t *testing.T) {
 	user := &soundCloudUser{t: t, fake: fake, out: &out, steps: []func(*soundCloudUser) string{paste}}
 	opts := soundCloudOptions(fake, store, user)
 
-	require.NoError(t, addSoundCloud(t.Context(), &out, sess, "", fastSoundCloud(), opts))
+	require.NoError(t, addSoundCloud(t.Context(), &out, sess, "", opts))
 
 	optsFor := func(*session.Session) *options { return opts }
 	cmd := &cobra.Command{Use: "source"}

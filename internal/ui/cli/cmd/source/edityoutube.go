@@ -51,26 +51,51 @@ func editYouTube(
 		return "", err
 	}
 
-	kind := youtubeKind(opts, change.Poll)
 	was, err := youtube.LoginOf(acct)
 	signedIn := err == nil && was.Google
 
-	var updated accounts.Account
-
-	switch {
-	case change.Google && (signedIn || !youtube.KeepsGoogle(acct)):
-		return editGoogle(ctx, out, sess, acct, change, in, opts)
-	case change.ForgetGoogle:
-		updated, err = forgetGoogle(ctx, sess, kind, acct, in, opts)
-	default:
-		updated, err = accounts.Revise(ctx, sess.Store, nil, kind, acct, youtube.MethodNone, in, opts.HTTP)
+	if change.Google && (signedIn || !youtube.KeepsGoogle(acct)) {
+		return editGoogle(ctx, out, sess, acct, in, opts)
 	}
 
+	updated, err := reviseYouTube(ctx, sess, acct, change, in, opts)
 	if err != nil {
-		return "", err //nolint:wrapcheck // The caller names the source.
+		return "", err
 	}
 
 	return youTubeSummary(&updated)
+}
+
+// reviseYouTube records how a YouTube source reaches the account after an edit that signs in to
+// no Google account: it forgets the Google account the edit forgets, or keeps the source's choices
+// the edit leaves.
+//
+// Parameters:
+//   - ctx: bounds the writes.
+//   - sess: the session.
+//   - acct: the source.
+//   - change: what changes.
+//   - in: what the edit gives.
+//   - opts: the kinds, and the secrets store for a forgotten Google account.
+//
+// Returns:
+//   - accounts.Account: the account as stored.
+//   - error: the kind's, the database's or the secrets failure.
+func reviseYouTube(
+	ctx context.Context, sess *session.Session, acct *accounts.Account, change *edit, in *signin.Inputs,
+	opts *options,
+) (accounts.Account, error) {
+	kind, err := opts.Connector.Kind(accounts.KindYouTube)
+	if err != nil {
+		return accounts.Account{}, err //nolint:wrapcheck // The caller names the source.
+	}
+
+	if change.ForgetGoogle {
+		return forgetGoogle(ctx, sess, kind, acct, in, opts)
+	}
+
+	//nolint:wrapcheck // The caller names the source.
+	return accounts.Revise(ctx, sess.Store, nil, kind, acct, youtube.MethodNone, in, opts.HTTP)
 }
 
 // checkYouTubeEdit refuses a YouTube edit that both sets and clears a way to reach the account,
@@ -195,7 +220,7 @@ func editedCookies(change *edit) (*browsers.Cookies, error) {
 //   - accounts.Account: the account as stored.
 //   - error: the secrets store failure, or as [youtube.ForgetGoogle] returns.
 func forgetGoogle(
-	ctx context.Context, sess *session.Session, kind youtube.Kind, acct *accounts.Account, in *signin.Inputs,
+	ctx context.Context, sess *session.Session, kind accounts.Kind, acct *accounts.Account, in *signin.Inputs,
 	opts *options,
 ) (accounts.Account, error) {
 	edited, err := kind.Revise(acct, in)
@@ -219,53 +244,6 @@ func forgetGoogle(
 
 	//nolint:wrapcheck // The caller names the source.
 	return youtube.ForgetGoogle(ctx, sess.Store, store, acct, login.Cookies)
-}
-
-// editGoogle signs a YouTube source in to a Google account through the device flow, with the
-// client a Google account keeps, or one asked for on the terminal, then stores the client and
-// the refresh token for it, with the browser cookies it is to read.
-//
-// Parameters:
-//   - ctx: bounds the sign-in and the writes.
-//   - out: where the code is reported.
-//   - sess: the session.
-//   - acct: the source.
-//   - change: the timing.
-//   - in: the browser and profile the source is to read cookies from.
-//   - opts: the secrets store, the prompt and the HTTP client.
-//
-// Returns:
-//   - string: how the source reaches the account now.
-//   - error: errNotApproved, a sign-in failure, or the database or secrets failure.
-func editGoogle(
-	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit,
-	in *signin.Inputs, opts *options,
-) (string, error) {
-	store, err := opts.Secrets(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	flow, prompt, err := beginGoogleAgain(ctx, youtubeKind(opts, change.Poll), in, store, acct, opts)
-	if err != nil {
-		return "", err
-	}
-
-	defer func() { _ = flow.Close() }()
-
-	timing := youTubeLogin{Cookies: "", Poll: change.Poll, Wait: change.Wait, Google: true}
-
-	found, err := waitGoogle(ctx, out, flow, &prompt, &timing)
-	if err != nil {
-		return "", err
-	}
-
-	relinked, err := accounts.RecordAgain(ctx, sess.Store, store, acct, &found)
-	if err != nil {
-		return "", err //nolint:wrapcheck // The caller names the source.
-	}
-
-	return youTubeSummary(&relinked)
 }
 
 // youTubeSummary describes how a YouTube source reaches the account, as source edit reports it.

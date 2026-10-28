@@ -6,14 +6,17 @@ package source
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/e2eenv"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
+	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
+	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
 // Ytdlp is the yt-dlp a YouTube source runs, as the source commands check it.
@@ -28,19 +31,9 @@ type YouTube interface {
 	Describe(ctx context.Context) (string, error)
 }
 
-// youTubeLogin is how source add youtube reaches the user's account: with no account, through a
-// browser's cookies, through a Google account, or through both.
-type youTubeLogin struct {
-	// Cookies is the browser, and the profile, whose YouTube session yt-dlp reads, written as
-	// BROWSER[:PROFILE], or "".
-	Cookies string
-	// Poll is how often the Google sign-in checks for approval, or 0 for as often as Google asks.
-	Poll time.Duration
-	// Wait is how long the Google sign-in waits for approval, or 0 until its code expires.
-	Wait time.Duration
-	// Google signs in to a Google account through the user's own OAuth client.
-	Google bool
-}
+// youTubeName is the name source add youtube gives the source when the user names none: its kind
+// as the copy writes it, as the TUI names a server by its kind, such as Navidrome.
+const youTubeName = "YouTube"
 
 // findYtdlp looks for yt-dlp on the PATH, as [ytdlp.FindRunner] does.
 //
@@ -116,23 +109,64 @@ func youtubeEndpoints(over e2eenv.Overrides) youtube.Endpoints {
 	return youtube.Endpoints{Google: over.Google, LoopbackMedia: over.LoopbackMedia}
 }
 
-// youtubeKind returns the YouTube kind the commands sign in with: it finds yt-dlp as opts does,
-// for a sign-in that only checks yt-dlp is there, and reaches Google where opts says. The
-// commands build sources through opts.YouTube, never through the kind.
+// prepareYouTube readies the add of a YouTube source before anything is asked: it reads the
+// browser and profile --cookies-from-browser names, and checks that yt-dlp runs.
 //
 // Parameters:
-//   - opts: finds yt-dlp, and the end-to-end tests' addresses.
-//   - poll: how often a Google sign-in checks for approval, or 0 for as often as Google asks.
+//   - ctx: bounds the check.
+//   - name: the source's name, for the failures.
+//   - af: the flags.
+//   - values: the text fields, which take the browser and the profile.
+//   - opts: finds yt-dlp.
 //
 // Returns:
-//   - youtube.Kind: the kind.
-func youtubeKind(opts *options, poll time.Duration) youtube.Kind {
-	return youtube.Kind{
-		Find: func() (*ytdlp.Runner, error) {
-			_, err := opts.Ytdlp()
+//   - string: yt-dlp's version, for the result.
+//   - error: [browsers.ErrUnknown] or [browsers.ErrBadProfile], [ytdlp.ErrNoYtdlp], or the
+//     check's failure, each with the source's name.
+func prepareYouTube(
+	ctx context.Context, name string, af *sourceflags.AddFlags, values map[string]string, opts *options,
+) (string, error) {
+	if af.Cookies != "" {
+		cookies, err := browsers.ParseCookies(af.Cookies)
+		if err != nil {
+			return "", fmt.Errorf("add %s: %w", name, err)
+		}
 
-			return nil, err
-		},
-		Ends: youtubeEndpoints(opts.Overrides), Poll: poll,
+		values[youtube.FieldBrowser], values[youtube.FieldProfile] = cookies.Browser, cookies.Profile
+	}
+
+	version, err := ytdlpVersion(ctx, opts)
+	if err != nil {
+		return "", fmt.Errorf("add %s: %w", name, err)
+	}
+
+	return version, nil
+}
+
+// addedYouTube reports a YouTube source added, which plays through yt-dlp and shows in gofi from
+// its next start, with how it reaches the account.
+//
+// Parameters:
+//   - out: where the report goes.
+//   - added: the source added, whose note is yt-dlp's version.
+//
+// Returns:
+//   - error: the source's sign-in gofi cannot read, or the write failure.
+func addedYouTube(out io.Writer, added *addedSource) error {
+	login, err := youtube.LoginOf(added.account)
+	if err != nil {
+		return fmt.Errorf("add %s: %w", added.name, err)
+	}
+
+	switch {
+	case login.Google:
+		return output.Line(out, "Added %s (%s), which plays YouTube through yt-dlp %s. It shows in gofi from its "+
+			"next start.\n", added.name, login.Summary(), added.note)
+	case login.Cookies != nil:
+		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s with cookies from %s. It shows "+
+			"in gofi from its next start.\n", added.name, added.note, browsers.Title(login.Cookies.Browser))
+	default:
+		return output.Line(out, "Added %s, which plays YouTube through yt-dlp %s. It shows in gofi from its next "+
+			"start.\n", added.name, added.note)
 	}
 }

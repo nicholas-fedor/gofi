@@ -11,35 +11,54 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBind covers the add flags defaulting to empty and taking values.
+// TestBind covers each kind's add flags defaulting to empty and taking values, and a kind's flag
+// set holding only its own flags.
 func TestBind(t *testing.T) {
 	t.Parallel()
 
-	var flags AddFlags
+	tests := []struct {
+		// name names the case.
+		name string
+		// bind binds the kind's flags.
+		bind func(af *AddFlags, flags *pflag.FlagSet)
+		// args are the flags given.
+		args []string
+		// want is what they set.
+		want AddFlags
+		// absent is a flag the kind does not take.
+		absent string
+	}{
+		{
+			name: "subsonic", bind: (*AddFlags).BindSubsonic, args: []string{"-u", "nick", "--api-key"},
+			want: AddFlags{User: "nick", APIKey: true}, absent: "quick-connect",
+		},
+		{
+			name: "jellyfin", bind: (*AddFlags).BindJellyfin, args: []string{"-u", "nick", "--quick-connect"},
+			want: AddFlags{User: "nick", QuickConnect: true}, absent: "api-key",
+		},
+		{
+			name: "plex", bind: (*AddFlags).BindPlex, args: []string{"--server", "Den"},
+			want: AddFlags{Server: "Den"}, absent: "user",
+		},
+		{
+			name: "youtube", bind: (*AddFlags).BindYouTube, args: []string{"--" + CookiesFlag, "firefox", "--google"},
+			want: AddFlags{Cookies: "firefox", Google: true}, absent: "user",
+		},
+	}
 
-	set := pflag.NewFlagSet("add", pflag.ContinueOnError)
-	flags.Bind(set)
-	assert.Empty(t, flags.User)
-	assert.False(t, flags.APIKey)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, set.Parse([]string{"-u", "nick", "--api-key"}))
-	assert.Equal(t, "nick", flags.User)
-	assert.True(t, flags.APIKey)
-}
+			var flags AddFlags
 
-// TestBindJellyfin covers the Jellyfin flags defaulting to a password login and taking a user
-// or Quick Connect.
-func TestBindJellyfin(t *testing.T) {
-	t.Parallel()
+			set := pflag.NewFlagSet(tt.name, pflag.ContinueOnError)
+			tt.bind(&flags, set)
+			assert.Equal(t, AddFlags{}, flags)
+			assert.Nil(t, set.Lookup(tt.absent))
 
-	var flags JellyfinFlags
-
-	set := pflag.NewFlagSet("jellyfin", pflag.ContinueOnError)
-	flags.Bind(set)
-	assert.Empty(t, flags.User)
-	assert.False(t, flags.QuickConnect)
-
-	require.NoError(t, set.Parse([]string{"-u", "nick", "--quick-connect"}))
-	assert.Equal(t, "nick", flags.User)
-	assert.True(t, flags.QuickConnect)
+			require.NoError(t, set.Parse(tt.args))
+			assert.Equal(t, tt.want, flags)
+		})
+	}
 }

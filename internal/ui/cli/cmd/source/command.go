@@ -32,8 +32,8 @@ func NewCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Comm
 	}
 
 	cmd.AddCommand(
-		addCommand(rootFlags), editCommand(rootFlags), listCommand(rootFlags), testCommand(rootFlags, connector),
-		removeCommand(rootFlags), searchCommand(rootFlags),
+		addCommand(rootFlags, connector), editCommand(rootFlags, connector), listCommand(rootFlags),
+		testCommand(rootFlags, connector), removeCommand(rootFlags, connector), searchCommand(rootFlags),
 	)
 
 	return cmd
@@ -43,10 +43,11 @@ func NewCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Comm
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - connector: the kinds the edit signs in with.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func editCommand(rootFlags *root.Flags) *cobra.Command {
+func editCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
 	var editFlags sourceflags.EditFlags
 
 	cmd := &cobra.Command{
@@ -80,12 +81,13 @@ func editCommand(rootFlags *root.Flags) *cobra.Command {
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
 				change := edit{
 					Name: editFlags.Name, URL: editFlags.URL, User: editFlags.User, Cookies: editFlags.Cookies,
-					Poll: 0, Wait: 0, Password: editFlags.Password, QuickConnect: editFlags.QuickConnect,
+					Password: editFlags.Password, QuickConnect: editFlags.QuickConnect,
 					Google: editFlags.Google, NoGoogle: editFlags.NoGoogle, NoCookies: editFlags.NoCookies,
 					NoAccount: editFlags.NoAccount, ForgetGoogle: editFlags.ForgetGoogle, SignIn: editFlags.SignIn,
 				}
 
-				return editSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], &change, newOptions(cmd, sess))
+				return editSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], &change,
+					newOptions(cmd, sess, connector))
 			},
 		),
 	}
@@ -141,11 +143,7 @@ func testCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Com
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return testSource(cmd, rootFlags, args[0], func(sess *session.Session) *options {
-				opts := newOptions(cmd, sess)
-
-				opts.Connector = connector
-
-				return opts
+				return newOptions(cmd, sess, connector)
 			})
 		},
 	}
@@ -155,17 +153,18 @@ func testCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Com
 //
 // Parameters:
 //   - rootFlags: the root flags.
+//   - connector: the kinds, which the options carry.
 //
 // Returns:
 //   - *cobra.Command: the command.
-func removeCommand(rootFlags *root.Flags) *cobra.Command {
+func removeCommand(rootFlags *root.Flags, connector accounts.Connector) *cobra.Command {
 	return &cobra.Command{
 		Use:   "remove NAME",
 		Short: "Remove a music server, its credentials and its songs in the queue",
 		Args:  cobra.ExactArgs(1),
 		RunE: owner.Locking(rootFlags, ErrRemoveWhileRunning,
 			func(cmd *cobra.Command, args []string, sess *session.Session) error {
-				return removeSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess))
+				return removeSource(cmd.Context(), cmd.OutOrStdout(), sess, args[0], newOptions(cmd, sess, connector))
 			},
 		),
 	}

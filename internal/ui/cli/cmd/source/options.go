@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -25,37 +26,38 @@ type options struct {
 	Ask secrets.Asker
 	// HTTP sends requests to servers.
 	HTTP *http.Client
-	// Connector builds the music servers source test logs in to.
+	// Connector holds the kinds the commands sign in with, and builds the sources source test
+	// logs in to.
 	Connector accounts.Connector
 	// Ytdlp finds the yt-dlp a YouTube source runs, such as findYtdlp.
 	Ytdlp func() (Ytdlp, error)
 	// YouTube builds the source of a YouTube account, such as connectYouTube does, with the
 	// secrets store for a Google account, or nil.
 	YouTube func(ctx context.Context, creds secrets.Store, acct *accounts.Account) (YouTube, error)
-	// Overrides are the fake services a gofi built for the end-to-end tests reaches, and none in
-	// any other build.
-	Overrides e2eenv.Overrides
+	// Wait is how long a sign-in waits for the user's approval, or 0 for the time each sign-in
+	// takes by default.
+	Wait time.Duration
 }
 
 // newOptions returns the outside world the source commands use: the terminal for questions,
-// the credential store the settings name, an HTTP client, and the yt-dlp a YouTube source runs.
-// Its connector knows no server kind, since only source test connects to servers, and it sets
-// its own.
+// the credential store the settings name, an HTTP client, the yt-dlp a YouTube source runs, and
+// the kinds the commands sign in with.
 //
 // Parameters:
 //   - cmd: the running command, whose error stream shows questions.
 //   - sess: the session.
+//   - connector: the kinds.
 //
 // Returns:
 //   - *options: the options.
-func newOptions(cmd *cobra.Command, sess *session.Session) *options {
+func newOptions(cmd *cobra.Command, sess *session.Session, connector accounts.Connector) *options {
 	ask := secrets.TerminalAsker(os.Stdin, cmd.ErrOrStderr())
 	client := httpx.NewClient()
 	over := e2eenv.Read()
 
 	return &options{
 		Secrets: openSecrets(sess, ask), Ask: ask, HTTP: client, Ytdlp: findYtdlp,
-		YouTube: connectYouTube(client, youtubeEndpoints(over)), Connector: accounts.Connector{}, Overrides: over,
+		YouTube: connectYouTube(client, youtubeEndpoints(over)), Connector: connector, Wait: 0,
 	}
 }
 

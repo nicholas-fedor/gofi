@@ -13,6 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
+	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
 // TestSourceLifecycle covers adding a server with a password, which leaves only a token in the
@@ -27,7 +28,7 @@ func TestSourceLifecycle(t *testing.T) {
 
 	var out bytes.Buffer
 
-	require.NoError(t, addSubsonic(ctx, &out, sess, "home", server.URL, subsonicLogin{User: "nick", APIKey: false}, opts))
+	require.NoError(t, addSubsonic(ctx, &out, sess, "home", server.URL, sourceflags.AddFlags{User: "nick", APIKey: false}, opts))
 	assert.Equal(t, "Added home (Navidrome 0.53.3).\n", out.String())
 
 	for item, value := range store.Items() {

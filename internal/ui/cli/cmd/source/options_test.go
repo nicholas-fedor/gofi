@@ -15,10 +15,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
-	"github.com/nicholas-fedor/gofi/internal/source/plex"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
-	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 )
 
 // errNoAnswer is what the test asker returns when it runs out of answers.
@@ -75,12 +71,9 @@ func fixture(t *testing.T, replies ...string) (*session.Session, *secretstest.Me
 
 			return store, nil
 		},
-		Ask:  answers(replies...),
-		HTTP: httpx.NewClient(),
-		Connector: accounts.NewConnector(map[string]accounts.Kind{
-			accounts.KindSubsonic: subsonic.Kind{}, accounts.KindJellyfin: jellyfin.Kind{}, accounts.KindPlex: plex.Kind{},
-			accounts.KindSoundCloud: soundcloud.Kind{Listen: soundcloud.ListenAddress, Base: ""},
-		}),
+		Ask:       answers(replies...),
+		HTTP:      httpx.NewClient(),
+		Connector: accounts.NewConnector(testKinds()),
 	}
 
 	return sess, store, opts

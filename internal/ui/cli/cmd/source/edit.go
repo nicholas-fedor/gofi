@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
@@ -28,10 +27,6 @@ type edit struct {
 	// Cookies is the browser, and the profile, a YouTube source reads cookies from, written as
 	// BROWSER[:PROFILE].
 	Cookies string
-	// Poll is how often a sign-in checks for approval, or 0 for its default.
-	Poll time.Duration
-	// Wait is how long a sign-in waits for approval, or 0 for its default.
-	Wait time.Duration
 	// Password asks for a server's new password on the terminal.
 	Password bool
 	// QuickConnect signs in to a Jellyfin server again through Quick Connect.
@@ -52,6 +47,21 @@ type edit struct {
 	SignIn bool
 }
 
+// editing is how source edit changes one kind of source: the flags beside --name that apply to
+// it, what it cannot take together, and the change of its own.
+type editing struct {
+	// check refuses what the kind cannot take together, or is nil.
+	check func(change *edit) error
+	// apply makes the change, and returns what the source signs in with now, or "" when the edit
+	// changes only the name. It is nil for a kind that takes a new name alone.
+	apply func(
+		ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit,
+		opts *options,
+	) (string, error)
+	// flags are the flags beside --name the kind takes.
+	flags []string
+}
+
 var (
 	// ErrEditWhileRunning is returned by source edit while gofi runs, whose Sources view edits
 	// its sources.
@@ -64,6 +74,20 @@ var (
 	// token belongs to the user it signed in as.
 	errNewUserSignsIn = errors.New("a new user signs in again: pass --password or --quick-connect")
 )
+
+// editings are how source edit changes each kind of source, by kind. A Plex server, and any
+// kind not listed, takes a new name alone.
+var editings = map[string]editing{
+	accounts.KindSubsonic: {check: nil, apply: editSubsonic, flags: []string{"url", "user", "password"}},
+	accounts.KindJellyfin: {
+		check: checkJellyfinEdit, apply: editJellyfin, flags: []string{"url", "user", "password", "quick-connect"},
+	},
+	accounts.KindYouTube: {
+		check: checkYouTubeEdit, apply: editYouTube,
+		flags: []string{"cookies-from-browser", "google", "no-google", "forget-google", "no-cookies", "no-account"},
+	},
+	accounts.KindSoundCloud: {check: nil, apply: editSoundCloud, flags: []string{"sign-in"}},
+}
 
 // editSource changes a source in place, keeping its ID, so its songs in the queue and its
 // playlist entries stay its own. A new name passes the checks of an add, and a new address gets
@@ -150,36 +174,33 @@ func checkEdit(ctx context.Context, sess *session.Session, acct *accounts.Accoun
 		return ErrNothingToEdit
 	}
 
-	err = checkKind(acct, change)
-	if err != nil || !rename {
-		return err
+	if check := editings[acct.Kind].check; check != nil {
+		err = check(change)
+		if err != nil {
+			return err
+		}
+	}
+
+	if !rename {
+		return nil
 	}
 
 	return accounts.CheckRename(ctx, sess.Store, acct, change.Name) //nolint:wrapcheck // It says what failed.
 }
 
-// checkKind refuses what the source's kind cannot take together: a new Jellyfin user without a
-// new sign-in, and the YouTube edits checkYouTubeEdit refuses.
+// checkJellyfinEdit refuses a new Jellyfin user without a new sign-in.
 //
 // Parameters:
-//   - acct: the source.
 //   - change: what changes.
 //
 // Returns:
-//   - error: errNewUserSignsIn, or as checkYouTubeEdit returns.
-func checkKind(acct *accounts.Account, change *edit) error {
-	switch acct.Kind {
-	case accounts.KindJellyfin:
-		if change.User != "" && !change.Password && !change.QuickConnect {
-			return errNewUserSignsIn
-		}
-
-		return nil
-	case accounts.KindYouTube:
-		return checkYouTubeEdit(change)
-	default:
-		return nil
+//   - error: errNewUserSignsIn, or nil.
+func checkJellyfinEdit(change *edit) error {
+	if change.User != "" && !change.Password && !change.QuickConnect {
+		return errNewUserSignsIn
 	}
+
+	return nil
 }
 
 // checkFlags refuses a flag that does not apply to the source's kind.
@@ -209,21 +230,7 @@ func checkFlags(acct *accounts.Account, change *edit) (bool, error) {
 		{name: "sign-in", set: change.SignIn},
 	}
 
-	var applies []string
-
-	switch acct.Kind {
-	case accounts.KindSubsonic:
-		applies = []string{"url", "user", "password"}
-	case accounts.KindJellyfin:
-		applies = []string{"url", "user", "password", "quick-connect"}
-	case accounts.KindYouTube:
-		applies = []string{"cookies-from-browser", "google", "no-google", "forget-google", "no-cookies", "no-account"}
-	case accounts.KindSoundCloud:
-		applies = []string{"sign-in"}
-	default:
-		// A Plex server, and any other kind, takes a new name alone.
-	}
-
+	applies := editings[acct.Kind].flags
 	changes := false
 
 	for _, flag := range flags {
@@ -241,8 +248,7 @@ func checkFlags(acct *accounts.Account, change *edit) (bool, error) {
 	return changes, nil
 }
 
-// editKind applies the changes of the source's own kind, as the server and service packages
-// make them.
+// editKind applies the changes of the source's own kind, as its editing makes them.
 //
 // Parameters:
 //   - ctx: bounds the sign-ins and the writes.
@@ -259,31 +265,10 @@ func checkFlags(acct *accounts.Account, change *edit) (bool, error) {
 func editKind(
 	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit, opts *options,
 ) (string, error) {
-	switch acct.Kind {
-	case accounts.KindSubsonic:
-		return editSubsonic(ctx, out, sess, acct, change, opts)
-	case accounts.KindJellyfin:
-		return editJellyfin(ctx, out, sess, acct, change, opts)
-	case accounts.KindYouTube:
-		return editYouTube(ctx, out, sess, acct, change, opts)
-	case accounts.KindSoundCloud:
-		return editSoundCloud(ctx, out, sess, acct, change, opts)
-	default:
+	apply := editings[acct.Kind].apply
+	if apply == nil {
 		return "", nil
 	}
-}
 
-// serverSummary describes a server as source edit reports it.
-//
-// Parameters:
-//   - acct: the server's account.
-//
-// Returns:
-//   - string: such as nick at https://music.example, or the address alone with no user.
-func serverSummary(acct *accounts.Account) string {
-	if acct.User == "" {
-		return acct.URL
-	}
-
-	return acct.User + " at " + acct.URL
+	return apply(ctx, out, sess, acct, change, opts)
 }

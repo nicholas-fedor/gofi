@@ -6,7 +6,6 @@ package source
 import (
 	"bytes"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -49,7 +48,7 @@ func TestEditYouTube(t *testing.T) {
 	apply(&edit{Cookies: "Brave"}, unopened, "cookies from Brave")
 
 	fake := googletest.New(t, &googletest.Options{Channel: "nick", Pending: 1})
-	google := &edit{Google: true, Poll: time.Millisecond}
+	google := &edit{Google: true}
 
 	apply(google, googleOptions(t, fake, store, googletest.ClientID, googletest.ClientSecret),
 		"cookies from Brave · Google account · nick")

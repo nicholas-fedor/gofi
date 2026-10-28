@@ -23,6 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google/googletest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd/source/mocks"
+	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
 // googleOptions returns options that sign in to fake, keep credentials in store, answer the
@@ -57,15 +58,19 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 		YouTube: describing(t, "", errors.New("unused"), func(secrets.Store) {
 			t.Error("the add builds no source")
 		}),
+		Connector: accounts.NewConnector(map[string]accounts.Kind{
+			accounts.KindYouTube: youTubeKind(true, time.Millisecond),
+		}),
 	}
 }
 
-// fastGoogle is a Google sign-in that checks for approval every millisecond.
+// fastGoogle returns the flags of a Google sign-in, which googleOptions checks for approval
+// every millisecond.
 //
 // Returns:
-//   - *youTubeLogin: the login.
-func fastGoogle() *youTubeLogin {
-	return &youTubeLogin{Cookies: "", Poll: time.Millisecond, Wait: 0, Google: true}
+//   - sourceflags.AddFlags: the flags.
+func fastGoogle() sourceflags.AddFlags {
+	return sourceflags.AddFlags{Google: true}
 }
 
 // assertNoSecrets checks that text holds none of the fake's secrets, tokens or codes.
@@ -208,12 +213,12 @@ func TestAddYouTubeGoogleFails(t *testing.T) {
 				replies = []string{googletest.ClientID, googletest.ClientSecret}
 			}
 
-			login := fastGoogle()
-			login.Wait = tc.wait
+			opts := googleOptions(t, fake, store, replies...)
+			opts.Wait = tc.wait
 
 			var out bytes.Buffer
 
-			err := addYouTube(t.Context(), &out, sess, "", login, googleOptions(t, fake, store, replies...))
+			err := addYouTube(t.Context(), &out, sess, "", fastGoogle(), opts)
 			require.ErrorIs(t, err, tc.want)
 			assertNoSecrets(t, out.String()+err.Error())
 

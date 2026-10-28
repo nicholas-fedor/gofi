@@ -4,28 +4,19 @@
 package source
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud/auth"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// soundCloudLogin is how source add soundcloud and source edit --sign-in sign in.
-type soundCloudLogin struct {
-	// Listen is the loopback address the sign-in listens on, or "" for
-	// [soundcloud.ListenAddress].
-	Listen string
-	// Wait is how long the sign-in waits for the browser, or 0 for [auth.WaitTimeout].
-	Wait time.Duration
-}
-
-// approval is the outcome of the wait for a SoundCloud sign-in's approval.
+// approval is the outcome of the wait for a sign-in's approval.
 type approval struct {
 	// err is the wait's failure, or nil.
 	err error
@@ -33,87 +24,89 @@ type approval struct {
 	found signin.Result
 }
 
-// What the SoundCloud sign-in says on the terminal.
+// primed is a flow whose first step was taken already, such as one an edit started to learn
+// whether the source's kept app signs in, so [stepper.take] goes on from that step.
+type primed struct {
+	signin.Flow
+
+	// first is the step taken already, until Next hands it out.
+	first signin.Step
+}
+
+// What a sign-in that takes a pasted address says on the terminal.
 const (
-	// soundCloudPrompt shows the redirect address to register and the sign-in link.
-	soundCloudPrompt = "Register this redirect URI in your SoundCloud app:\n\n  %s\n\n" +
-		"Open this link to sign in:\n\n  %s\n\n"
-	// soundCloudListening says how the sign-in finishes while gofi listens for the browser.
-	soundCloudListening = "Press enter once the browser says gofi has the sign-in. If the browser runs on another " +
+	// pasteListening says how the sign-in finishes while gofi listens for the browser.
+	pasteListening = "Press enter once the browser says gofi has the sign-in. If the browser runs on another " +
 		"machine, paste the address it ended on, then press enter.\n"
-	// soundCloudPasteOnly says how the sign-in finishes when gofi cannot listen.
-	soundCloudPasteOnly = "gofi cannot listen for the browser (%v), so paste the address the browser ended on, " +
+	// pasteOnly says how the sign-in finishes when gofi cannot listen.
+	pasteOnly = "gofi cannot listen for the browser (%v), so paste the address the browser ended on, " +
 		"then press enter.\n"
 	// addressPrompt asks for the pasted address, which the terminal does not echo.
 	addressPrompt = "Address (not shown): "
 )
 
-// startSoundCloud takes a SoundCloud sign-in's first step, which listens for the browser and
-// hands out the page to open.
+// The primed flow is a flow.
+var _ signin.Flow = (*primed)(nil)
+
+// Next hands out the step taken already, then the flow's own.
 //
 // Parameters:
-//   - ctx: bounds the start.
-//   - flow: the sign-in.
+//   - ctx: bounds the flow's own step.
 //
 // Returns:
-//   - signin.Prompt: the page, the redirect address, and whether gofi listens for the browser.
-//   - error: the start's failure, such as an app the store does not hold.
-func startSoundCloud(ctx context.Context, flow signin.Flow) (signin.Prompt, error) {
-	step, err := flow.Next(ctx)
-	if err != nil {
-		return signin.Prompt{}, err //nolint:wrapcheck // The caller names the source.
+//   - signin.Step: the step.
+//   - error: the flow's failure.
+//
+//nolint:ireturn // A flow hands out the steps of every type.
+func (p *primed) Next(ctx context.Context) (signin.Step, error) {
+	if p.first != nil {
+		step := p.first
+
+		p.first = nil
+
+		return step, nil
 	}
 
-	prompt, ok := step.(signin.Prompt)
-	if !ok || prompt.Paste == nil {
-		return signin.Prompt{}, signin.ErrNeedsUser
-	}
-
-	return prompt, nil
+	return p.Flow.Next(ctx) //nolint:wrapcheck // The flow's failure says what failed.
 }
 
-// approveSoundCloud shows the redirect address and the sign-in link, then finishes the sign-in
-// with whichever comes first: the browser at the loopback listener, which the user confirms with
-// enter, or an address pasted on the terminal. A pasted address that does not finish it is
-// reported, and another may follow.
+// approvePasted shows a prompt that takes a pasted address, as the kind words it, then finishes
+// the sign-in with whichever comes first: the browser at the loopback listener, which the user
+// confirms with enter, or an address pasted on the terminal. A pasted address that does not
+// finish it is reported, and another may follow. The wait lasts as long as the options say, or as
+// long as the service keeps a sign-in open.
 //
 // Parameters:
 //   - ctx: bounds the wait.
 //   - out: where the link and the reports go.
-//   - flow: the sign-in, past its first step.
-//   - prompt: the first step.
-//   - login: how long it waits.
-//   - opts: the prompt.
+//   - flow: the sign-in, past the prompt.
+//   - prompt: the prompt.
+//   - shown: the prompt as the kind words it, such as the redirect address and the sign-in link.
+//   - opts: the prompt to read answers with, and the wait.
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
 //   - error: errNotApproved when the input ends or the wait runs out before approval, or the
 //     write failure.
-func approveSoundCloud(
-	ctx context.Context, out io.Writer, flow signin.Flow, prompt *signin.Prompt, login *soundCloudLogin,
-	opts *options,
+func approvePasted(
+	ctx context.Context, out io.Writer, flow signin.Flow, prompt *signin.Prompt, shown string, opts *options,
 ) (signin.Result, error) {
-	err := output.Line(out, soundCloudPrompt, prompt.Redirect, prompt.URL)
+	err := output.Line(out, "%s", shown)
 	if err != nil {
 		return signin.Result{}, err
 	}
 
 	if prompt.Listening != nil {
-		err = output.Line(out, soundCloudPasteOnly, prompt.Listening)
+		err = output.Line(out, pasteOnly, prompt.Listening)
 	} else {
-		err = output.Line(out, soundCloudListening)
+		err = output.Line(out, pasteListening)
 	}
 
 	if err != nil {
 		return signin.Result{}, err
 	}
 
-	wait := login.Wait
-	if wait <= 0 {
-		wait = auth.WaitTimeout
-	}
-
-	waitCtx, cancel := context.WithTimeout(ctx, wait)
+	waitCtx, cancel := context.WithTimeout(ctx, cmp.Or(opts.Wait, auth.WaitTimeout))
 
 	var wg sync.WaitGroup
 
@@ -138,7 +131,7 @@ func approveSoundCloud(
 // Parameters:
 //   - ctx: bounds the questions and the trades.
 //   - out: where the reports go.
-//   - prompt: the sign-in's first step, which takes the pasted address.
+//   - prompt: the sign-in's prompt, which takes the pasted address.
 //   - waited: receives the wait's outcome.
 //   - opts: the prompt.
 //
@@ -170,7 +163,7 @@ func readAddresses(
 // Parameters:
 //   - ctx: bounds the trade.
 //   - out: where the reports go.
-//   - prompt: the sign-in's first step, which takes the pasted address.
+//   - prompt: the sign-in's prompt, which takes the pasted address.
 //   - waited: receives the wait's outcome.
 //   - pasted: the answer, trimmed.
 //

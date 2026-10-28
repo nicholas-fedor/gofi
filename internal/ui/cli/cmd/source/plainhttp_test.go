@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	sourceflags "github.com/nicholas-fedor/gofi/internal/ui/cli/flags/source"
 )
 
 // reroute is a transport that sends every request to one test server, whatever its address,
@@ -106,7 +108,7 @@ func TestAddWarnsAboutPlainHTTP(t *testing.T) {
 
 	opts.HTTP = rerouted(t, navidrome(t).URL)
 	require.NoError(t, addSubsonic(ctx, &out, sess, "home", "http://music.example.com:4533",
-		subsonicLogin{User: "nick", APIKey: false}, opts))
+		sourceflags.AddFlags{User: "nick", APIKey: false}, opts))
 	assert.Equal(t, plainWarning+"Added home (Navidrome 0.53.3).\n", out.String())
 
 	out.Reset()
@@ -116,7 +118,7 @@ func TestAddWarnsAboutPlainHTTP(t *testing.T) {
 	assert.Equal(t, plainWarning+"Added den (Jellyfin 10.11.0).\n", out.String())
 
 	require.ErrorIs(t, addSubsonic(ctx, failingWriter{}, sess, "again", "http://music.example.com",
-		subsonicLogin{User: "nick", APIKey: false}, opts), errWrite, "a warning that cannot be shown stops the add")
+		sourceflags.AddFlags{User: "nick", APIKey: false}, opts), errWrite, "a warning that cannot be shown stops the add")
 	require.ErrorIs(t, addJellyfin(ctx, failingWriter{}, sess, "again", "http://jellyfin.example.com",
 		nickLogin(), opts), errWrite)
 }
