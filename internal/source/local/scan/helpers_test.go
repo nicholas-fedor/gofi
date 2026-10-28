@@ -1,0 +1,122 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package scan
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/store"
+)
+
+// testKey is the source key the tests give the catalog.
+const testKey = "files"
+
+// newLibrary copies the fixture tree to a temporary folder and opens an empty store.
+//
+// Parameters:
+//   - t: the test, which owns the folder and the store.
+//
+// Returns:
+//   - *store.Store: the empty store.
+//   - string: the root of the copied fixture tree.
+func newLibrary(t *testing.T) (*store.Store, string) {
+	t.Helper()
+
+	root := filepath.Join(t.TempDir(), "music")
+	require.NoError(t, os.CopyFS(root, os.DirFS(filepath.Join("testdata", "music"))))
+
+	return newStore(t), root
+}
+
+// newStore opens an empty store in a temporary folder and closes it when the test ends.
+//
+// Parameters:
+//   - tb: the test or benchmark, which owns the folder and the store.
+//
+// Returns:
+//   - *store.Store: the empty store.
+func newStore(tb testing.TB) *store.Store {
+	tb.Helper()
+
+	db, err := store.Open(tb.Context(), filepath.Join(tb.TempDir(), "gofi.db"), store.Options{})
+	require.NoError(tb, err)
+	tb.Cleanup(func() { assert.NoError(tb, db.Close()) })
+
+	return db
+}
+
+// scan runs one full scan of roots against db and fails the test on a scan error.
+//
+// Parameters:
+//   - t: the test, failed on a scan error.
+//   - db: the store the scan writes to.
+//   - roots: the folders to scan.
+//
+// Returns:
+//   - Result: what the scan found.
+func scan(t *testing.T, db *store.Store, roots ...string) Result {
+	t.Helper()
+
+	res, err := NewScanner(db).Scan(t.Context(), roots)
+	require.NoError(t, err)
+
+	return res
+}
+
+// indexedTracks returns every track the index holds, by path.
+//
+// Parameters:
+//   - t: the test, failed on a query error.
+//   - db: the index.
+//
+// Returns:
+//   - []local.Track: the tracks.
+func indexedTracks(t *testing.T, db *store.Store) []local.Track {
+	t.Helper()
+
+	return tracksWhere(t, db, "1 = 1")
+}
+
+// tracksWhere returns the indexed tracks a SQL condition on the tracks table picks, by path, as
+// [local.TrackAt] reads each.
+//
+// Parameters:
+//   - t: the test, failed on a query error.
+//   - db: the index.
+//   - where: the condition.
+//   - args: its arguments.
+//
+// Returns:
+//   - []local.Track: the tracks.
+func tracksWhere(t *testing.T, db *store.Store, where string, args ...any) []local.Track {
+	t.Helper()
+
+	rows, err := db.Read().QueryContext(t.Context(), "SELECT path FROM tracks WHERE "+where+" ORDER BY path", args...)
+	require.NoError(t, err)
+
+	defer func() { _ = rows.Close() }()
+
+	var tracks []local.Track
+
+	for rows.Next() {
+		var path []byte
+
+		require.NoError(t, rows.Scan(&path))
+
+		track, findErr := local.TrackAt(t.Context(), db, string(path))
+		require.NoError(t, findErr)
+
+		tracks = append(tracks, track)
+	}
+
+	require.NoError(t, rows.Err())
+
+	return tracks
+}

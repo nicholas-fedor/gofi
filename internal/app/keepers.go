@@ -18,7 +18,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
 // keepers change what the running gofi keeps, for the TUI's views and flows and for the
@@ -31,7 +31,7 @@ type keepers struct {
 	// scrobble links and unlinks ListenBrainz and Last.fm.
 	scrobble *scrobble.Linker
 	// library keeps and scans the music folders.
-	library *local.Indexer
+	library *scan.Indexer
 	// stations makes the changes the gofi radio commands ask for.
 	stations *stations.Keeper
 	// playlists keeps gofi's own playlists.
@@ -71,7 +71,7 @@ func newKeepers(
 		}),
 		secrets:  creds,
 		scrobble: scrobble.NewLinker(sess.Store, creds, ends, client),
-		library: local.NewIndexer(&local.IndexerOptions{
+		library: scan.NewIndexer(&scan.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: ff, Log: log, Progress: events.ScanProgress,
 			Scanned: events.Scanned,
 		}),

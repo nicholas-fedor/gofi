@@ -196,13 +196,13 @@ func TestReadTags(t *testing.T) {
 	_, err = file.Seek(100, 0)
 	require.NoError(t, err)
 
-	meta, err := readTags(file)
+	meta, err := ReadTags(file)
 	require.NoError(t, err)
 	require.NotNil(t, meta.Picture())
 	assert.NotEmpty(t, meta.Picture().Data)
 
 	huge := flacOf([2][]byte{{flacPicture}, pictureBlockOf(1<<32-1, []byte("\x89PNG"))})
 
-	_, err = readTags(bytes.NewReader(huge))
+	_, err = ReadTags(bytes.NewReader(huge))
 	require.ErrorIs(t, err, errPictureTooLong)
 }

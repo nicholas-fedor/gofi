@@ -18,7 +18,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/settings"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
@@ -75,12 +75,12 @@ func TestSettingsRescan(t *testing.T) {
 	var logs bytes.Buffer
 
 	scanner := mocks.NewMockLibraryScanner(t)
-	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(local.Result{}, local.ErrScanning).Once()
+	scanner.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(scan.Result{}, scan.ErrScanning).Once()
 
 	m.opts.Hooks.Scanner, m.log = scanner, zerolog.New(&logs)
 
 	update(m, settingsview.ActionMsg{Arg: "", Act: settingsview.ActionRescan})
-	assert.Contains(t, logs.String(), local.ErrScanning.Error())
+	assert.Contains(t, logs.String(), scan.ErrScanning.Error())
 
 	logs.Reset()
 	update(m, libraryRescannedMsg{err: context.Canceled})

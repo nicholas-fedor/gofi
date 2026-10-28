@@ -23,7 +23,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/ipctest"
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
 // TestScan covers a scan of the fixture with a missing folder: the summary counts the four
@@ -60,7 +60,7 @@ func TestScanErrors(t *testing.T) {
 		t.Parallel()
 
 		var out bytes.Buffer
-		require.ErrorIs(t, scanSession(t, &out, openSession(t)), local.ErrNoFolders)
+		require.ErrorIs(t, scanSession(t, &out, openSession(t)), scan.ErrNoFolders)
 		assert.Empty(t, out.String())
 	})
 
@@ -120,7 +120,7 @@ func TestScanNoMusicDir(t *testing.T) {
 
 	t.Cleanup(func() { xdg.UserDirs.Music = saved })
 
-	require.ErrorIs(t, scanSession(t, &bytes.Buffer{}, openSession(t)), local.ErrNoFolders)
+	require.ErrorIs(t, scanSession(t, &bytes.Buffer{}, openSession(t)), scan.ErrNoFolders)
 }
 
 // TestScanWithoutInstance covers library scan without a running gofi, which opens the data
@@ -150,15 +150,15 @@ func TestScanWithInstance(t *testing.T) {
 	data := t.TempDir()
 	keeper := ipcmocks.NewMockKeeper(t)
 	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
-		RunAndReturn(func(_ context.Context, progress func(found, total int)) (local.Result, error) {
+		RunAndReturn(func(_ context.Context, progress func(found, total int)) (scan.Result, error) {
 			progress(1, 2)
 
-			return local.Result{
+			return scan.Result{
 				Errors: []error{errors.New("read /music/broken.flac: bad header")}, Missing: []string{"/gone"},
 				Added: 2, Updated: 0, Removed: 1, Unchanged: 3, Failed: 1,
 			}, nil
 		}).Once()
-	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(local.Result{}, local.ErrNoFolders).Once()
+	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(scan.Result{}, scan.ErrNoFolders).Once()
 
 	ipctest.Serve(t, data, keeper)
 
@@ -170,7 +170,7 @@ func TestScanWithInstance(t *testing.T) {
 
 	err := scanLibrary(t.Context(), &out, io.Discard, data)
 	require.Error(t, err)
-	assert.Equal(t, "library scan: "+local.ErrNoFolders.Error(), err.Error())
+	assert.Equal(t, "library scan: "+scan.ErrNoFolders.Error(), err.Error())
 }
 
 // TestPrintResult covers the summary, missing folder, error and overflow lines.
@@ -180,17 +180,17 @@ func TestPrintResult(t *testing.T) {
 	// tests lists scan results and the lines printResult writes for each after 2ms.
 	tests := []struct {
 		name string
-		res  local.Result
+		res  scan.Result
 		want string
 	}{
 		{
 			name: "counts only",
-			res:  local.Result{Added: 1, Updated: 2, Unchanged: 3, Removed: 4},
+			res:  scan.Result{Added: 1, Updated: 2, Unchanged: 3, Removed: 4},
 			want: "6 tracks in 2ms: 1 added, 2 updated, 4 removed, 0 failed\n",
 		},
 		{
 			name: "missing and errors",
-			res: local.Result{
+			res: scan.Result{
 				Missing: []string{"/gone"},
 				Errors:  []error{errors.New("bad file")},
 				Failed:  3,

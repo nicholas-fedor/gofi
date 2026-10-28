@@ -18,13 +18,13 @@ import (
 	ipcmocks "github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/cmd"
 )
 
 // fixtureDir is the tagged library fixture shared with the library package.
-const fixtureDir = "../../../../source/local/testdata/music"
+const fixtureDir = "../../../../source/local/scan/testdata/music"
 
 // errWrite is returned by failWriter.
 var errWrite = errors.New("write refused")
@@ -147,7 +147,7 @@ func TestLibraryErrors(t *testing.T) {
 		t.Parallel()
 
 		err := runTo(t, t.TempDir(), io.Discard, "library", "scan")
-		require.ErrorIs(t, err, local.ErrNoFolders)
+		require.ErrorIs(t, err, scan.ErrNoFolders)
 		assert.Contains(t, err.Error(), "library scan")
 	})
 

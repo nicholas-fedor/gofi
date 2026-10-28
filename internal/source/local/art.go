@@ -103,7 +103,7 @@ func embeddedCover(path string) ([]byte, string, bool) {
 
 	defer func() { _ = file.Close() }()
 
-	meta, err := readTags(file)
+	meta, err := ReadTags(file)
 	if err != nil {
 		return nil, "", false
 	}

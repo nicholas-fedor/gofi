@@ -21,6 +21,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
 )
@@ -55,7 +56,7 @@ func sessionOptions(t *testing.T, log zerolog.Logger) (*session.Session, *Option
 		Radio:    RadioOptions{Stations: library, Listing: library, Directory: nil, Picks: nil},
 		Hooks:    SettingsHooks{Scanner: nil, Scrobble: nil, Desktop: nil, Dirs: sess.Dirs},
 		Accounts: nil, Backend: sess,
-		Library: local.NewIndexer(&local.IndexerOptions{
+		Library: scan.NewIndexer(&scan.IndexerOptions{
 			DB: sess.Store, Settings: sess.Settings, FFmpeg: nil, Log: nil, Progress: nil, Scanned: nil,
 		}),
 		SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}, Secrets: nil, ThemeFiles: nil,

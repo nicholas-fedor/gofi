@@ -307,7 +307,7 @@ func albumRef(artist, title string) string {
 //   - string: the name, or "" when the file has no extension.
 func codecName(track *Track) string {
 	switch track.Codec {
-	case indexFFmpeg, indexUnknown:
+	case IndexFFmpeg, IndexUnknown:
 		return strings.ToUpper(strings.TrimPrefix(filepath.Ext(track.Path), "."))
 	default:
 		return strings.ToUpper(track.Codec)

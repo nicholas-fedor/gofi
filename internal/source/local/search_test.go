@@ -5,27 +5,33 @@ package local
 
 import (
 	"database/sql"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// TestSearch covers Search over the fixture library plus a CJK track: diacritic
+// TestSearch covers Search over a small index with a CJK track: diacritic
 // folding, prefix and multi-word matches, the LIKE fallback for CJK text, quoting and
 // LIKE wildcards in queries, blank queries, and the result limit.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
-	db, root := newLibrary(t)
-	scan(t, db, root)
+	db := newStore(t)
+	insertRows(t, db, []indexRow{
+		{path: "/music/Björk/Homogenic/02 Jóga.ogg", title: "Jóga", artist: "Björk", album: "Homogenic"},
+		{
+			path: "/music/Massive Attack/Mezzanine/01 Angel.flac", title: "Angel", artist: "Massive Attack",
+			album: "Mezzanine", albumArtist: "Massive Attack", genre: "Trip Hop",
+		},
+		teardrop(),
+	})
 
 	require.NoError(t, db.Write(t.Context(), func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(t.Context(), `INSERT INTO tracks
 			(root, path, size, mtime, codec, title, artist, album)
-			VALUES (?, ?, 1, 1, 'flac', '夜に駆ける', 'YOASOBI', 'THE BOOK')`,
-			root, []byte(filepath.Join(root, "yoru.flac")))
+			VALUES ('/music', ?, 1, 1, 'flac', '夜に駆ける', 'YOASOBI', 'THE BOOK')`,
+			[]byte("/music/yoru.flac"))
 
 		return err
 	}))

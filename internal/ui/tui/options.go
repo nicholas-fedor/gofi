@@ -25,7 +25,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
@@ -121,7 +121,7 @@ type ScrobbleLinker interface {
 // loop.
 type LibraryScanner interface {
 	// ScanLibrary indexes the music folders unless a scan runs already.
-	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
+	ScanLibrary(ctx context.Context, progress func(found, total int)) (scan.Result, error)
 }
 
 // SourceList lists the sources gofi plays from, kept current as the user adds, edits and removes
@@ -208,8 +208,8 @@ var (
 	_ StationDirectory    = (*directory.Client)(nil)
 	_ ClickNoter          = (*stations.Picks)(nil)
 	_ StationLister       = (*stations.Library)(nil)
-	_ LibraryScanner      = (*local.Indexer)(nil)
-	_ MusicLibrary        = (*local.Indexer)(nil)
+	_ LibraryScanner      = (*scan.Indexer)(nil)
+	_ MusicLibrary        = (*scan.Indexer)(nil)
 	_ ThemeKeeper         = theme.Keeper{}
 	_ ScrobbleLinker      = (*scrobble.Linker)(nil)
 	_ signInAccounts      = (*accounts.Manager)(nil)

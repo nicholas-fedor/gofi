@@ -9,7 +9,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
 // Keeper changes what the instance keeps besides its settings, for the source, radio and library
@@ -45,7 +45,7 @@ var _ Keeper = Keepers{SourcePicker: nil, StationKeeper: nil, LibraryScanner: ni
 func keepError(action string, err error) error {
 	refusals := []error{
 		accounts.ErrNoAccount, stations.ErrExists, stations.ErrNoStation, stations.ErrBadName,
-		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, stations.ErrBadDetails, local.ErrNoFolders,
+		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, stations.ErrBadDetails, scan.ErrNoFolders,
 	}
 
 	for _, refusal := range refusals {

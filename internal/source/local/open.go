@@ -27,7 +27,7 @@ func openRegular(path string) (*os.File, error) {
 	return regularOnly(file, path)
 }
 
-// openRegularIn opens a file in a folder as openRegular does, confined to the folder.
+// OpenRegularIn opens a file in a folder as openRegular does, confined to the folder.
 //
 // Parameters:
 //   - dir: the folder.
@@ -36,7 +36,7 @@ func openRegular(path string) (*os.File, error) {
 // Returns:
 //   - *[os.File]: the file, which the caller closes.
 //   - error: [ErrNotRegular], or the open failure.
-func openRegularIn(dir *os.Root, rel string) (*os.File, error) {
+func OpenRegularIn(dir *os.Root, rel string) (*os.File, error) {
 	file, err := dir.OpenFile(rel, os.O_RDONLY|openNoWait, 0)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // The caller says what it opened.

@@ -166,7 +166,7 @@ linters:
           files:
             - "**/internal/source/**/*.go"
             - "**/internal/source/*.go"
-            - "!**/internal/source/local/*.go"
+            - "!**/internal/source/local/scan/*.go"
             - "!$test"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/audio$

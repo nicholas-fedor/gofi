@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
 	"github.com/nicholas-fedor/gofi/internal/library/stations"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
 // TestKeepError covers each refusal of a keeper read as the client's mistake with its own
@@ -25,7 +25,7 @@ func TestKeepError(t *testing.T) {
 
 	refusals := []error{
 		accounts.ErrNoAccount, stations.ErrExists, stations.ErrNoStation, stations.ErrBadName,
-		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, local.ErrNoFolders,
+		stations.ErrBadURL, stations.ErrBadGenre, stations.ErrBadCountry, scan.ErrNoFolders,
 	}
 
 	for _, refusal := range refusals {
@@ -51,7 +51,7 @@ func TestKeepers(t *testing.T) {
 
 	picker.EXPECT().SetInSearch(t.Context(), "Navidrome", true).Return("Navidrome", nil).Once()
 	keeper.EXPECT().RemoveStation(t.Context(), "FIP").Return(nil).Once()
-	scanner.EXPECT().ScanLibrary(t.Context(), mock.Anything).Return(local.Result{Added: 1}, nil).Once()
+	scanner.EXPECT().ScanLibrary(t.Context(), mock.Anything).Return(scan.Result{Added: 1}, nil).Once()
 
 	shown, err := keepers.SetInSearch(t.Context(), "Navidrome", true)
 	require.NoError(t, err)

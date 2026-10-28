@@ -5,7 +5,6 @@ package local
 
 import (
 	"database/sql"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -39,23 +38,6 @@ type indexRow struct {
 // testKey is the source key the tests give the catalog. It differs from the key gofi registers
 // local files under, which shows the catalog carries the key it is given.
 const testKey = "files"
-
-// newLibrary copies the fixture tree to a temporary folder and opens an empty store.
-//
-// Parameters:
-//   - t: the test, which owns the folder and the store.
-//
-// Returns:
-//   - *store.Store: the empty store.
-//   - string: the root of the copied fixture tree.
-func newLibrary(t *testing.T) (*store.Store, string) {
-	t.Helper()
-
-	root := filepath.Join(t.TempDir(), "music")
-	require.NoError(t, os.CopyFS(root, os.DirFS(filepath.Join("testdata", "music"))))
-
-	return newStore(t), root
-}
 
 // newStore opens an empty store in a temporary folder and closes it when the test ends.
 //
@@ -100,7 +82,9 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 
 			_, err = stmt.ExecContext(tb.Context(), filepath.Dir(row.path), []byte(row.path), row.mtime, row.title,
 				row.artist, row.album, row.albumArtist, row.genre, row.discNo, row.trackNo, row.year,
-				row.durationMS, nullText(row.streamCodec), nullCount(row.bitDepth), nullCount(row.sampleRate))
+				row.durationMS, sql.NullString{String: row.streamCodec, Valid: row.streamCodec != ""},
+				sql.NullInt64{Int64: int64(row.bitDepth), Valid: row.bitDepth > 0},
+				sql.NullInt64{Int64: int64(row.sampleRate), Valid: row.sampleRate > 0})
 			if err != nil {
 				return err
 			}
@@ -108,44 +92,6 @@ func insertRows(tb testing.TB, db *store.Store, rows []indexRow) {
 
 		return nil
 	}))
-}
-
-// scan runs one full scan of roots against db and fails the test on a scan error.
-//
-// Parameters:
-//   - t: the test, failed on a scan error.
-//   - db: the store the scan writes to.
-//   - roots: the folders to scan.
-//
-// Returns:
-//   - Result: what the scan found.
-func scan(t *testing.T, db *store.Store, roots ...string) Result {
-	t.Helper()
-
-	res, err := NewScanner(db).Scan(t.Context(), roots)
-	require.NoError(t, err)
-
-	return res
-}
-
-// indexedTracks returns every track the index holds, by path.
-//
-// Parameters:
-//   - t: the test, failed on a query error.
-//   - db: the index.
-//
-// Returns:
-//   - []Track: the tracks.
-func indexedTracks(t *testing.T, db *store.Store) []Track {
-	t.Helper()
-
-	rows, err := db.Read().QueryContext(t.Context(), "SELECT "+trackColumns+" FROM tracks t ORDER BY t.path")
-	require.NoError(t, err)
-
-	tracks, err := collectTracks(rows)
-	require.NoError(t, err)
-
-	return tracks
 }
 
 // catalogRows returns a small index: albums whose change times tie and whose artists come from

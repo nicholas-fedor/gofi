@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 }
 
 // fixtureDir is the tagged library fixture shared with the library package.
-const fixtureDir = "../../../../source/local/testdata/music"
+const fixtureDir = "../../../../source/local/scan/testdata/music"
 
 // errWrite is returned by failWriter.
 var errWrite = errors.New("write refused")

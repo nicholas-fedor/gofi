@@ -14,15 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/audio/codecs"
-	"github.com/nicholas-fedor/gofi/internal/dirs/dirstest"
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
-
-// TestMain runs the tests with the home and XDG directories in a temporary directory, so the
-// music folders the indexer reads from ~ and the OS music folder never touch the user's own.
-func TestMain(m *testing.M) {
-	os.Exit(dirstest.RunIsolated(m))
-}
 
 // TestOpen covers opening a local file as a seekable stream and the paths Open rejects.
 func TestOpen(t *testing.T) {

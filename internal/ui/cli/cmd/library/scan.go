@@ -13,7 +13,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/session"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
 )
@@ -23,7 +23,7 @@ import (
 type libraryScanner interface {
 	// ScanLibrary indexes the music folders, handing progress how many audio files it has come
 	// to and how many there are.
-	ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error)
+	ScanLibrary(ctx context.Context, progress func(found, total int)) (scan.Result, error)
 }
 
 // sessionScanner indexes the music folders of a session, without a running gofi.
@@ -39,7 +39,7 @@ var (
 )
 
 // ScanLibrary indexes the folders the session's settings hold, or the OS music folder when they
-// hold none, through [local.Indexer.ScanLibrary], reading the formats only ffmpeg decodes when
+// hold none, through [scan.Indexer.ScanLibrary], reading the formats only ffmpeg decodes when
 // it is installed.
 //
 // Parameters:
@@ -47,16 +47,16 @@ var (
 //   - progress: receives how many audio files the scan has come to, and how many there are.
 //
 // Returns:
-//   - local.Result: what the scan found.
-//   - error: [local.ErrNoFolders], or the settings or scan failure.
-func (s sessionScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (local.Result, error) {
+//   - scan.Result: what the scan found.
+//   - error: [scan.ErrNoFolders], or the settings or scan failure.
+func (s sessionScanner) ScanLibrary(ctx context.Context, progress func(found, total int)) (scan.Result, error) {
 	// ffmpeg only reads lengths for the scan, so it keeps each file's own rate.
 	ff, err := ffmpeg.Find(ctx, 0)
 	if err != nil {
 		ff = nil
 	}
 
-	indexer := local.NewIndexer(&local.IndexerOptions{
+	indexer := scan.NewIndexer(&scan.IndexerOptions{
 		DB: s.sess.Store, Settings: s.sess.Settings, FFmpeg: ff, Log: nil, Progress: nil, Scanned: nil,
 	})
 
@@ -75,7 +75,7 @@ func (s sessionScanner) ScanLibrary(ctx context.Context, progress func(found, to
 //   - dataDir: the data directory override, or "" for the default.
 //
 // Returns:
-//   - error: [local.ErrNoFolders], or the connect, open, settings, scan or print failure, naming
+//   - error: [scan.ErrNoFolders], or the connect, open, settings, scan or print failure, naming
 //     the command.
 func scanLibrary(ctx context.Context, out, errOut io.Writer, dataDir string) error {
 	start := time.Now()
@@ -127,7 +127,7 @@ func scanWith(
 //
 // Returns:
 //   - error: the write failure.
-func printResult(out io.Writer, res *local.Result, elapsed time.Duration) error {
+func printResult(out io.Writer, res *scan.Result, elapsed time.Duration) error {
 	total := res.Added + res.Updated + res.Unchanged
 
 	lines := []string{fmt.Sprintf(

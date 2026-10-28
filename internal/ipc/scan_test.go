@@ -18,7 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc/mocks"
-	"github.com/nicholas-fedor/gofi/internal/source/local"
+	"github.com/nicholas-fedor/gofi/internal/source/local/scan"
 )
 
 // TestClientScanLibrary covers library.scan crossing the socket: the progress arrives as
@@ -32,16 +32,16 @@ func TestClientScanLibrary(t *testing.T) {
 	ctx := t.Context()
 
 	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
-		RunAndReturn(func(_ context.Context, progress func(found, total int)) (local.Result, error) {
+		RunAndReturn(func(_ context.Context, progress func(found, total int)) (scan.Result, error) {
 			progress(1, 3)
 			progress(2, 3)
 
-			return local.Result{
+			return scan.Result{
 				Errors: []error{errors.New("read /music/broken.flac: bad header")}, Missing: []string{"/gone"},
 				Added: 2, Updated: 1, Removed: 0, Unchanged: 0, Failed: 1,
 			}, nil
 		}).Once()
-	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(local.Result{}, local.ErrNoFolders).Once()
+	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).Return(scan.Result{}, scan.ErrNoFolders).Once()
 
 	var reports [][2]int
 
@@ -54,7 +54,7 @@ func TestClientScanLibrary(t *testing.T) {
 	require.EqualError(t, res.Errors[0], "read /music/broken.flac: bad header")
 
 	_, err = client.ScanLibrary(ctx, func(int, int) {})
-	assert.Equal(t, &Error{Message: local.ErrNoFolders.Error(), Code: CodeInvalidParams}, err)
+	assert.Equal(t, &Error{Message: scan.ErrNoFolders.Error(), Code: CodeInvalidParams}, err)
 }
 
 // TestScanStopsWhenClientLeaves covers a client that hangs up while the instance scans: the next
@@ -67,7 +67,7 @@ func TestScanStopsWhenClientLeaves(t *testing.T) {
 
 	keeper := mocks.NewMockKeeper(t)
 	keeper.EXPECT().ScanLibrary(mock.Anything, mock.Anything).
-		RunAndReturn(func(ctx context.Context, progress func(found, total int)) (local.Result, error) {
+		RunAndReturn(func(ctx context.Context, progress func(found, total int)) (scan.Result, error) {
 			<-left
 
 			progress(1, 1)
@@ -79,7 +79,7 @@ func TestScanStopsWhenClientLeaves(t *testing.T) {
 				stopped <- errRefused
 			}
 
-			return local.Result{}, ctx.Err()
+			return scan.Result{}, ctx.Err()
 		}).Once()
 
 	ctx, cancel := context.WithCancel(t.Context())
