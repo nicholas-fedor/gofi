@@ -12,12 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// TestRouterKeeps covers what lands while no program runs: it is kept in order, with only the
-// latest scan progress and watch status, and handed to the next program as it attaches, which
-// then takes what lands at once.
+// TestRouterKeeps covers what lands while no program runs: it is kept in order and handed to the
+// next program as it attaches, which then takes what lands at once. The changes made outside the
+// TUI wait in the model's own subscription meanwhile, which holds one of each kind.
 func TestRouterKeeps(t *testing.T) {
 	t.Parallel()
 
@@ -35,8 +34,9 @@ func TestRouterKeeps(t *testing.T) {
 	kept := route.attach(func(msg tea.Msg) { sent = append(sent, msg) })
 	assert.Equal(t, []tea.Msg{
 		stationsChangedMsg{},
-		scanProgressMsg{percent: 90, running: true},
+		scanProgressMsg{percent: 10, running: true},
 		libraryWatchMsg{status: status},
+		scanProgressMsg{percent: 90, running: true},
 		playlistsChangedMsg{},
 	}, kept)
 
@@ -46,34 +46,6 @@ func TestRouterKeeps(t *testing.T) {
 	route.detach()
 	route.deliver(favoritesChangedMsg{})
 	assert.Equal(t, []tea.Msg{favoritesChangedMsg{}}, route.attach(func(tea.Msg) {}))
-}
-
-// TestRouterKeepsChangesOnce covers a long detach, such as gofi serve playing for days with no
-// terminal attached: each kind of change is kept once however often it lands, a scan that
-// changed nothing keeps an earlier scan's change, and the search of each source is kept once.
-func TestRouterKeepsChangesOnce(t *testing.T) {
-	t.Parallel()
-
-	route := newRouter()
-
-	for range 1000 {
-		route.deliver(historyChangedMsg{})
-		route.deliver(favoritesChangedMsg{})
-	}
-
-	route.deliver(libraryScannedMsg{err: nil, changed: true})
-	route.deliver(libraryScannedMsg{err: nil, changed: false})
-	route.deliver(sourcesview.SearchMsg{Err: nil, Key: "subsonic:1", On: true})
-	route.deliver(sourcesview.SearchMsg{Err: nil, Key: "subsonic:2", On: true})
-	route.deliver(sourcesview.SearchMsg{Err: nil, Key: "subsonic:1", On: false})
-
-	assert.Equal(t, []tea.Msg{
-		historyChangedMsg{},
-		favoritesChangedMsg{},
-		libraryScannedMsg{err: nil, changed: true},
-		sourcesview.SearchMsg{Err: nil, Key: "subsonic:1", On: false},
-		sourcesview.SearchMsg{Err: nil, Key: "subsonic:2", On: true},
-	}, route.attach(func(tea.Msg) {}))
 }
 
 // TestRouterRoute covers the results of commands: a result is the program's own while the

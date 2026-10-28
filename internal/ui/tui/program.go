@@ -13,7 +13,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/scrobble"
 	"github.com/nicholas-fedor/gofi/internal/tty"
@@ -25,15 +24,12 @@ type StateSubscriber interface {
 	Subscribe(ctx context.Context) (<-chan playback.State, error)
 }
 
-// Feeds are what the running TUI follows from outside it.
+// Feeds are what each program that runs the TUI follows from outside it while it runs.
 type Feeds struct {
 	// States are the playback snapshots, such as the controller's.
 	States StateSubscriber
 	// Reports are the scrobbler's reports, such as [scrobble.Feed.Reports] gives them.
 	Reports <-chan scrobble.Report
-	// Events tell the TUI of the changes made outside it, and keep those told before Run
-	// attaches the program until it runs.
-	Events *changes.Hub
 }
 
 // programOptionCount is how many options a program on an attached terminal takes.
@@ -43,15 +39,15 @@ const programOptionCount = 7
 var _ StateSubscriber = (*playback.Controller)(nil)
 
 // Run runs the model in a bubbletea program until the user quits or ctx is canceled, which
-// quits the program as a detachMsg does. The program hears the playback snapshots, the
-// scrobbler's reports, each change of the settings and the changes the events tell of. It runs
+// quits the program as a detachMsg does. The program hears what [follow] hands it from outside
+// the TUI. It runs
 // on gofi's own terminal, or on the terminal of a gofi that attached to gofi serve, whose
 // resizes it hears. On the way out it deletes the kitty graphics images the TUI uploaded.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
 //   - model: the model, from [New].
-//   - feeds: the snapshots, the reports and the events.
+//   - feeds: the snapshots and the reports.
 //   - term: the attached terminal, or nil for gofi's own.
 //
 // Returns:
@@ -60,14 +56,14 @@ func Run(ctx context.Context, model *Model, feeds *Feeds, term *tty.Terminal) er
 	return runProgram(ctx, model, feeds, term, nil)
 }
 
-// runProgram runs the model as Run does. With a router, the model's commands and the events go
-// through it, so what lands after the program ends reaches the next program that runs the
-// model, and the program first takes what landed while none ran.
+// runProgram runs the model as Run does. With a router, the model's commands and what the
+// program follows go through it, so what lands after the program ends reaches the next program
+// that runs the model, and the program first takes what landed while none ran.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
 //   - model: the model.
-//   - feeds: the snapshots, the reports and the events.
+//   - feeds: the snapshots and the reports.
 //   - term: the attached terminal, or nil for gofi's own.
 //   - route: the router of a model that opens again as it was left, or nil.
 //
@@ -89,31 +85,24 @@ func runProgram(ctx context.Context, model *Model, feeds *Feeds, term *tty.Termi
 		program = tea.NewProgram(model, options...)
 	}
 
-	events, kept := program.Send, []tea.Msg(nil)
+	send, kept := program.Send, []tea.Msg(nil)
 	if route != nil {
-		events, kept = route.deliver, route.attach(program.Send)
+		send, kept = route.deliver, route.attach(program.Send)
 	}
-
-	feeds.Events.Attach(sendChanges(events))
 
 	ctx, cancel := context.WithCancel(ctx)
 
 	var wg sync.WaitGroup
 
-	wg.Go(func() { bridge(ctx, feeds.States, feeds.Reports, program.Send) })
-	wg.Go(func() { forwardSettings(ctx, model.opts.Settings, model.changes, program.Send, &model.log) })
-	wg.Go(func() { forwardListings(ctx, model.listings, program.Send) })
+	wg.Go(func() { follow(ctx, model, feeds, send) })
 	wg.Go(func() { forwardResizes(ctx, resized, program.Send) })
 	wg.Go(func() { endOnDone(ctx, running, program.Send, kill) })
 	wg.Go(func() { sendAll(kept, program.Send) })
-	wg.Go(feeds.Events.Replay)
 
 	_, err := program.Run()
 
 	if route != nil {
 		route.detach()
-	} else {
-		feeds.Events.Detach()
 	}
 
 	kill()
@@ -167,34 +156,6 @@ func programOptions(
 func sendAll(msgs []tea.Msg, send func(tea.Msg)) {
 	for _, msg := range msgs {
 		send(msg)
-	}
-}
-
-// bridge forwards the latest playback state and the scrobbler's latest report to the program
-// until ctx is canceled or the controller stops.
-//
-// Parameters:
-//   - ctx: cancellation for the subscription.
-//   - states: streams the playback state, such as the controller.
-//   - reports: the scrobbler's reports, such as [scrobble.Feed.Reports] gives them.
-//   - send: hands a message to the program, such as [tea.Program.Send].
-func bridge(ctx context.Context, states StateSubscriber, reports <-chan scrobble.Report, send func(tea.Msg)) {
-	snapshots, err := states.Subscribe(ctx)
-	if err != nil {
-		return
-	}
-
-	for {
-		select {
-		case st, ok := <-snapshots:
-			if !ok {
-				return
-			}
-
-			send(stateMsg(st))
-		case report := <-reports:
-			send(scrobbleStatusMsg(report))
-		}
 	}
 }
 

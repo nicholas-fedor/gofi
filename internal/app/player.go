@@ -50,7 +50,7 @@ type player struct {
 	// feed holds the scrobbler's reports.
 	feed *scrobble.Feed
 	// events tell the frontend of the changes made outside it.
-	events *changes.Hub
+	events *changes.Bus
 }
 
 // playerDevices are what the controller plays through.
@@ -79,7 +79,7 @@ type frontend func(ctx context.Context, started *player) error
 // each terminal that attaches.
 type mode struct {
 	// events tell the TUI of the changes made outside it.
-	events *changes.Hub
+	events *changes.Bus
 	// stop stops gofi serve, which runs a TUI on each terminal that attaches, or is nil when the
 	// player runs its own TUI.
 	stop func()
@@ -197,9 +197,9 @@ func hostOf(ctx context.Context, started *player, stop func()) *tui.Host {
 //   - started: the started player.
 //
 // Returns:
-//   - *tui.Feeds: the snapshots, the scrobbler's reports and the events.
+//   - *tui.Feeds: the snapshots and the scrobbler's reports.
 func feedsOf(started *player) *tui.Feeds {
-	return &tui.Feeds{States: started.ctrl, Reports: started.feed.Reports(), Events: started.events}
+	return &tui.Feeds{States: started.ctrl, Reports: started.feed.Reports()}
 }
 
 // waitForStop keeps the started player running with nothing in front of it until ctx is

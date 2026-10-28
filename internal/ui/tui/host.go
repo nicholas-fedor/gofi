@@ -63,7 +63,7 @@ var _ tty.Attacher = (*Host)(nil)
 //   - ctx: gofi serve's lifetime, which the kept model lives within.
 //   - ctrl: the controller each TUI drives.
 //   - opts: what each TUI works with, with Stop set to stop gofi serve.
-//   - feeds: what each TUI follows. Their events drop the changes told while no TUI runs.
+//   - feeds: what each TUI follows while it runs.
 //
 // Returns:
 //   - *Host: the host, with no TUI running.

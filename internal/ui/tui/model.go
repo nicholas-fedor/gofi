@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/source"
@@ -52,6 +53,9 @@ type Model struct {
 	// listings delivers what the source registry lists after each change, which [Run] forwards,
 	// or is nil for a model built without a registry.
 	listings <-chan source.Listing
+	// events delivers the changes made outside the TUI for the model's lifetime, which [Run]
+	// forwards while a program runs it and which wait for the next program meanwhile, or nil.
+	events <-chan changes.Change
 	// drawn is the frame the last update drew to keep its zones and pictures, which View
 	// renders rather than drawing it again, or nil when the update drew none.
 	drawn *canvas.Canvas
@@ -122,6 +126,7 @@ func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
 		lineup:   lineup,
 		changes:  nil,
 		listings: nil,
+		events:   nil,
 		log:      opts.Log,
 		opts:     *opts,
 		palette:  style.Palette{},

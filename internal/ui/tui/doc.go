@@ -6,6 +6,6 @@
 //
 // [New] builds the root model from the [Options] internal/app fills with the sources startup
 // connected and the keepers of what gofi keeps, and [Run] runs it in a bubbletea program until
-// the user quits. The keepers tell the running TUI of the changes made outside it through a
-// [changes.Hub], which [Run] attaches each program to.
+// the user quits. The keepers tell the TUI of the changes made outside it through a
+// [changes.Bus], which each model follows for its lifetime.
 package tui

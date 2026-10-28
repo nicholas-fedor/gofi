@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
+	"github.com/nicholas-fedor/gofi/internal/changes"
 	"github.com/nicholas-fedor/gofi/internal/covers"
 	"github.com/nicholas-fedor/gofi/internal/desktop/platform"
 	"github.com/nicholas-fedor/gofi/internal/dirs"
@@ -133,6 +134,12 @@ type SourceList interface {
 	Subscribe(ctx context.Context) <-chan source.Listing
 }
 
+// ChangeSubscriber follows the changes made outside the TUI, as [changes.Bus] does.
+type ChangeSubscriber interface {
+	// Subscribe delivers the changes until ctx ends, then closes the channel.
+	Subscribe(ctx context.Context) <-chan changes.Change
+}
+
 // RadioOptions configures the Radio view's listing, its dialogs and Browse.
 type RadioOptions struct {
 	// Stations adds, changes, removes and imports the stations the Radio view lists, and adds
@@ -195,6 +202,9 @@ type Options struct {
 	Hooks SettingsHooks
 	// Sources are the sources gofi plays from, which the TUI lists as each attach starts it.
 	Sources SourceList
+	// Events are the changes made outside the TUI, which the model follows for its lifetime, or
+	// nil to follow none.
+	Events ChangeSubscriber
 	// Output is what the audio output plays through, which the Now playing view and the
 	// Settings view name.
 	Output output.Device
@@ -215,6 +225,7 @@ var (
 	_ ThemeKeeper         = theme.Keeper{}
 	_ ScrobbleLinker      = (*scrobble.Linker)(nil)
 	_ signInAccounts      = (*accounts.Manager)(nil)
+	_ ChangeSubscriber    = (*changes.Bus)(nil)
 )
 
 // New returns the root model of the TUI: it reads the ui settings, the themes the user imported
@@ -235,7 +246,7 @@ var (
 //   - error: the theme or settings failure.
 func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	// The TUI follows every setting, since the Settings view shows the value of each.
-	changes := opts.Settings.Changes(ctx)
+	settingChanges := opts.Settings.Changes(ctx)
 
 	themes, err := theme.LoadAll(opts.Hooks.Dirs.Themes())
 	if themes == nil {
@@ -282,8 +293,12 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 
 	model := newModel(ctx, ctrl, cfg)
 
-	model.changes = changes
+	model.changes = settingChanges
 	model.listings = opts.Sources.Subscribe(ctx)
+
+	if opts.Events != nil {
+		model.events = opts.Events.Subscribe(ctx)
+	}
 
 	return model, nil
 }

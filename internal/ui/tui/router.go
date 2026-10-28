@@ -7,16 +7,15 @@ import (
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
-
-	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
 // router hands the TUI of gofi serve what reaches it outside its program, the results of its
-// commands and the changes the events tell of, to the program that runs it now. A model that
-// opens again as it was left runs in a new program on each terminal, so a result that lands
-// after its terminal closed, such as a page loaded or a toast's timer, reaches the next one.
-// While no terminal is attached, the router keeps what lands, the latest scan progress and
-// watch status alone.
+// commands and what the program follows, to the program that runs it now. A model that opens
+// again as it was left runs in a new program on each terminal, so a result that lands after its
+// terminal closed, such as a page loaded or a toast's timer, reaches the next one. While no
+// terminal is attached, the router keeps what lands, in order. The changes made outside the TUI
+// wait in the model's own subscription meanwhile, so only what was on its way as the program
+// ended lands here.
 type router struct {
 	// send hands a message to the program that runs now, or is nil while none runs.
 	send func(tea.Msg)
@@ -126,20 +125,11 @@ func (r *router) detach() {
 	r.send = nil
 }
 
-// keep holds msg until a program runs. A change of a kind already held takes the held one's
-// place, as [merged] joins them, so a long detach keeps one of each. r.mu is held.
+// keep holds msg until a program runs. r.mu is held.
 //
 // Parameters:
 //   - msg: the message.
 func (r *router) keep(msg tea.Msg) {
-	for i, held := range r.kept {
-		if joined, ok := merged(held, msg); ok {
-			r.kept[i] = joined
-
-			return
-		}
-	}
-
 	r.kept = append(r.kept, msg)
 }
 
@@ -216,74 +206,4 @@ func (r *router) wrapFor(gen uint64, cmd tea.Cmd) tea.Cmd {
 	}
 
 	return func() tea.Msg { return r.route(gen, cmd()) }
-}
-
-// merged joins a change that lands while no program runs with one held of the same kind: the
-// latest scan progress, watch status, and change of the favorites, history, playlists or stations
-// stand for the earlier ones, a scan's end keeps whether any scan changed a track, and each
-// source's place in search keeps its latest.
-//
-// Parameters:
-//   - held: the change held.
-//   - msg: the change that landed.
-//
-// Returns:
-//   - tea.Msg: the change to hold in held's place.
-//   - bool: whether msg joins held, false for a change of another kind or of none.
-//
-//nolint:ireturn // The changes are messages of their own types, as bubbletea takes them.
-func merged(held, msg tea.Msg) (tea.Msg, bool) {
-	switch msg := msg.(type) {
-	case libraryScannedMsg:
-		earlier, ok := held.(libraryScannedMsg)
-
-		return libraryScannedMsg{err: msg.err, changed: earlier.changed || msg.changed}, ok
-	case sourcesview.SearchMsg:
-		earlier, ok := held.(sourcesview.SearchMsg)
-
-		return msg, ok && earlier.Key == msg.Key
-	default:
-		return msg, latestWins(held, msg)
-	}
-}
-
-// latestWins reports whether a change stands for an earlier one of its kind, as the latest scan
-// progress, watch status and change of the favorites, history, playlists or stations do.
-//
-// Parameters:
-//   - held: the change held.
-//   - msg: the change that landed.
-//
-// Returns:
-//   - bool: whether msg is of such a kind, and of held's.
-func latestWins(held, msg tea.Msg) bool {
-	switch msg.(type) {
-	case scanProgressMsg:
-		return is[scanProgressMsg](held)
-	case libraryWatchMsg:
-		return is[libraryWatchMsg](held)
-	case favoritesChangedMsg:
-		return is[favoritesChangedMsg](held)
-	case historyChangedMsg:
-		return is[historyChangedMsg](held)
-	case playlistsChangedMsg:
-		return is[playlistsChangedMsg](held)
-	case stationsChangedMsg:
-		return is[stationsChangedMsg](held)
-	default:
-		return false
-	}
-}
-
-// is reports whether a message is of type T.
-//
-// Parameters:
-//   - msg: the message.
-//
-// Returns:
-//   - bool: whether msg is a T.
-func is[T any](msg tea.Msg) bool {
-	_, ok := msg.(T)
-
-	return ok
 }

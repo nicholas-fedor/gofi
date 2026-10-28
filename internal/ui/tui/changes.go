@@ -13,7 +13,7 @@ import (
 // messageOf returns the message a change made outside the TUI hands the program.
 //
 // Parameters:
-//   - change: the change, as a [changes.Hub] tells it.
+//   - change: the change, as a [changes.Bus] delivers it.
 //
 // Returns:
 //   - tea.Msg: the message, or nil for a change of no kind the TUI knows.
@@ -39,21 +39,5 @@ func messageOf(change changes.Change) tea.Msg {
 		return libraryWatchMsg{status: change.Watch}
 	default:
 		return nil
-	}
-}
-
-// sendChanges returns the send a [changes.Hub] hands each change to: it hands the change's
-// message to send, and drops a change of no kind the TUI knows.
-//
-// Parameters:
-//   - send: hands a message to the program, or to the router of gofi serve's terminals.
-//
-// Returns:
-//   - func(changes.Change): the hub's send.
-func sendChanges(send func(tea.Msg)) func(changes.Change) {
-	return func(change changes.Change) {
-		if msg := messageOf(change); msg != nil {
-			send(msg)
-		}
 	}
 }

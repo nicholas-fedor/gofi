@@ -1,0 +1,262 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package changes
+
+import (
+	"context"
+	"slices"
+	"sync"
+
+	"github.com/nicholas-fedor/gofi/internal/source/local/watch"
+)
+
+// Bus hands the changes made outside the TUI to each TUI that subscribes. Publishing never
+// waits. A subscription that falls behind holds the latest change of each kind, and of each
+// source for a search change, so what it holds stays bounded however long nothing reads it.
+// Each new subscription starts with how far a running scan has come and how the music folders
+// are watched, which say what is so now rather than what changed. It is safe for concurrent
+// use.
+type Bus struct {
+	// subs are the subscriptions, each with the changes it has not taken yet.
+	subs map[*subscription]struct{}
+	// held is the latest scan progress and watch status, which each new subscription starts
+	// with.
+	held []Change
+	// mu guards subs, held and each subscription's pending changes.
+	mu sync.Mutex
+}
+
+// subscription is one subscriber's place on the bus.
+type subscription struct {
+	// wake tells the subscription's goroutine that a change is pending. It holds one signal, so
+	// a publish never waits.
+	wake chan struct{}
+	// pending are the changes the subscriber has not taken yet, the latest of each kind.
+	pending []Change
+}
+
+// NewBus returns a bus with no subscription.
+//
+// Returns:
+//   - *Bus: the bus.
+func NewBus() *Bus {
+	return &Bus{subs: map[*subscription]struct{}{}, held: nil, mu: sync.Mutex{}}
+}
+
+// FavoritesChanged tells that a command changed the favorites.
+func (b *Bus) FavoritesChanged() {
+	b.Publish(change(KindFavorites))
+}
+
+// HistoryChanged tells that a play was recorded or a command changed the plays.
+func (b *Bus) HistoryChanged() {
+	b.Publish(change(KindHistory))
+}
+
+// PlaylistsChanged tells that a command changed gofi's own playlists.
+func (b *Bus) PlaylistsChanged() {
+	b.Publish(change(KindPlaylists))
+}
+
+// Publish hands a change to each subscription without waiting for any. A subscription that has
+// not taken the last change of the same kind, or of the same source for a search change, holds
+// this one in its place. Scan progress and watch status are also held for the next
+// subscriptions.
+//
+// Parameters:
+//   - told: the change.
+func (b *Bus) Publish(told Change) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if told.Kind == KindProgress || told.Kind == KindWatch {
+		b.held = merge(b.held, told)
+	}
+
+	for sub := range b.subs {
+		sub.pending = merge(sub.pending, told)
+
+		select {
+		case sub.wake <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// ScanProgress tells how far a whole scan of the music folders has come.
+//
+// Parameters:
+//   - percent: how far the scan has come, from 0 to 100.
+//   - running: whether the scan runs. The last call of a scan says it ended.
+func (b *Bus) ScanProgress(percent int, running bool) {
+	progress := change(KindProgress)
+
+	progress.Percent, progress.Running = percent, running
+
+	b.Publish(progress)
+}
+
+// Scanned tells that a scan of the music folders ended.
+//
+// Parameters:
+//   - changed: whether the scan added, changed or removed a track.
+func (b *Bus) Scanned(changed bool) {
+	scanned := change(KindScanned)
+
+	scanned.Changed = changed
+
+	b.Publish(scanned)
+}
+
+// SearchChanged tells that a command put a source in search or took it out.
+//
+// Parameters:
+//   - key: the source's key.
+//   - on: whether a search of every source asks it.
+func (b *Bus) SearchChanged(key string, on bool) {
+	search := change(KindSearch)
+
+	search.Key, search.On = key, on
+
+	b.Publish(search)
+}
+
+// StationsChanged tells that a command changed the stations.
+func (b *Bus) StationsChanged() {
+	b.Publish(change(KindStations))
+}
+
+// Subscribe follows the bus until ctx ends, then closes the channel. The channel first delivers
+// how far a running scan has come and how the music folders are watched, when the bus was told,
+// then each change published after the call, in order, the latest of each kind while the
+// subscriber falls behind.
+//
+// Parameters:
+//   - ctx: the lifetime of the subscription.
+//
+// Returns:
+//   - <-chan Change: the changes, unbuffered.
+func (b *Bus) Subscribe(ctx context.Context) <-chan Change {
+	out := make(chan Change)
+	sub := &subscription{wake: make(chan struct{}, 1), pending: nil}
+
+	b.mu.Lock()
+
+	sub.pending = slices.Clone(b.held)
+	b.subs[sub] = struct{}{}
+
+	if len(sub.pending) > 0 {
+		sub.wake <- struct{}{}
+	}
+
+	b.mu.Unlock()
+
+	go func() {
+		defer close(out)
+		defer b.leave(sub)
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-sub.wake:
+			}
+
+			for next, ok := b.take(sub); ok; next, ok = b.take(sub) {
+				select {
+				case <-ctx.Done():
+					return
+				case out <- next:
+				}
+			}
+		}
+	}()
+
+	return out
+}
+
+// WatchStatus tells how the running gofi keeps the music folders current.
+//
+// Parameters:
+//   - status: how the folders are kept current.
+func (b *Bus) WatchStatus(status watch.Status) {
+	watched := change(KindWatch)
+
+	watched.Watch = status
+
+	b.Publish(watched)
+}
+
+// leave drops a subscription whose subscriber has gone.
+//
+// Parameters:
+//   - sub: the subscription.
+func (b *Bus) leave(sub *subscription) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	delete(b.subs, sub)
+}
+
+// take takes the oldest change a subscription has not taken yet.
+//
+// Parameters:
+//   - sub: the subscription.
+//
+// Returns:
+//   - Change: the change.
+//   - bool: false when none is pending.
+func (b *Bus) take(sub *subscription) (Change, bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if len(sub.pending) == 0 {
+		return change(0), false
+	}
+
+	next := sub.pending[0]
+
+	sub.pending = slices.Delete(sub.pending, 0, 1)
+
+	return next, true
+}
+
+// merge adds a change to the changes not taken yet, in place of one it makes stale: one of the
+// same kind, or of the same source for a search change. A scan that changed the index stays
+// changed when a later scan did not.
+//
+// Parameters:
+//   - pending: the changes not taken yet.
+//   - newest: the newest change.
+//
+// Returns:
+//   - []Change: the changes not taken yet.
+func merge(pending []Change, newest Change) []Change {
+	for i := range pending {
+		if pending[i].Kind != newest.Kind || pending[i].Key != newest.Key {
+			continue
+		}
+
+		if newest.Kind == KindScanned {
+			newest.Changed = newest.Changed || pending[i].Changed
+		}
+
+		pending[i] = newest
+
+		return pending
+	}
+
+	return append(pending, newest)
+}
+
+// change returns a change of a kind, with no value in its other fields.
+//
+// Parameters:
+//   - kind: what changed.
+//
+// Returns:
+//   - Change: the change.
+func change(kind Kind) Change {
+	return Change{Watch: watch.Status{}, Key: "", Kind: kind, Percent: 0, Running: false, Changed: false, On: false}
+}

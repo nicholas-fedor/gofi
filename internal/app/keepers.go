@@ -57,7 +57,7 @@ type keepers struct {
 // Returns:
 //   - *keepers: the keepers.
 func newKeepers(
-	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *ffmpeg.Decoder, events *changes.Hub,
+	sess *session.Session, srcs *playerSources, ctrl *playback.Controller, ff *ffmpeg.Decoder, events *changes.Bus,
 	log *zerolog.Logger,
 ) *keepers {
 	path := sess.Dirs.SecretsFile()

@@ -4,7 +4,9 @@
 package tui
 
 import (
+	"context"
 	"testing"
+	"testing/synctest"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/assert"
@@ -15,39 +17,54 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// TestSendChanges covers the message each change a hub tells of hands the program: the
+// TestForwardChanges covers the message each change the bus delivers hands the program: the
 // stations, gofi's own playlists, the favorites and the plays a command changed, how far a scan
 // came and that it changed the index, a source a command put in search, and how the folders are
-// watched. A change of no kind the TUI knows hands nothing.
-func TestSendChanges(t *testing.T) {
+// watched. A change of no kind the TUI knows hands nothing, and the forwarding ends with its
+// context or the subscription, or at once without a subscription.
+func TestForwardChanges(t *testing.T) {
 	t.Parallel()
 
-	status := watch.Status{Folders: nil, PollEvery: 0, Watching: true}
-	hub := changes.NewDetachedHub()
+	synctest.Test(t, func(t *testing.T) {
+		status := watch.Status{Folders: nil, PollEvery: 0, Watching: true}
+		bus := changes.NewBus()
+		ctx, cancel := context.WithCancel(t.Context())
+		events := bus.Subscribe(ctx)
 
-	var sent []tea.Msg
+		var sent []tea.Msg
 
-	hub.Attach(sendChanges(func(msg tea.Msg) { sent = append(sent, msg) }))
+		done := make(chan struct{})
 
-	hub.StationsChanged()
-	hub.PlaylistsChanged()
-	hub.FavoritesChanged()
-	hub.HistoryChanged()
-	hub.ScanProgress(40, true)
-	hub.Scanned(true)
-	hub.SearchChanged(source.LocalKey, false)
-	hub.WatchStatus(status)
+		go func() {
+			defer close(done)
 
-	assert.Equal(t, []tea.Msg{
-		stationsChangedMsg{},
-		playlistsChangedMsg{},
-		favoritesChangedMsg{},
-		historyChangedMsg{},
-		scanProgressMsg{percent: 40, running: true},
-		libraryScannedMsg{err: nil, changed: true},
-		sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false},
-		libraryWatchMsg{status: status},
-	}, sent)
+			forwardChanges(ctx, events, func(msg tea.Msg) { sent = append(sent, msg) })
+		}()
 
-	assert.Nil(t, messageOf(changes.Change{}), "a change of no kind hands nothing")
+		for _, publish := range []func(){
+			bus.StationsChanged, bus.PlaylistsChanged, bus.FavoritesChanged, bus.HistoryChanged,
+			func() { bus.ScanProgress(40, true) }, func() { bus.Scanned(true) },
+			func() { bus.SearchChanged(source.LocalKey, false) }, func() { bus.WatchStatus(status) },
+			func() { bus.Publish(changes.Change{}) },
+		} {
+			publish()
+			synctest.Wait()
+		}
+
+		cancel()
+		<-done
+
+		assert.Equal(t, []tea.Msg{
+			stationsChangedMsg{},
+			playlistsChangedMsg{},
+			favoritesChangedMsg{},
+			historyChangedMsg{},
+			scanProgressMsg{percent: 40, running: true},
+			libraryScannedMsg{err: nil, changed: true},
+			sourcesview.SearchMsg{Err: nil, Key: source.LocalKey, On: false},
+			libraryWatchMsg{status: status},
+		}, sent)
+
+		forwardChanges(t.Context(), nil, func(tea.Msg) { t.Error("no subscription sends nothing") })
+	})
 }
