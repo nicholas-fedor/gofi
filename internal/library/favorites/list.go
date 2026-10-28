@@ -56,10 +56,9 @@ func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]
 }
 
 // Is reports which of a page of rows are favorites, in one query however many there are, so a
-// listing can mark its rows as it shows them. A station is a favorite while the station that has
-// its ID is the one marked, not a later one that took the ID of a removed station. A station's
-// key holds its ID, so a radio queue item, whose ref is its stream URL, is first found as
-// [Library.Current] finds it.
+// listing can mark its rows as it shows them. A station's key holds its ID, which no later
+// station takes, so a removed station's favorite stays one until it is unmarked, and a radio
+// queue item, whose ref is its stream URL, is first found as [Library.Current] finds it.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -84,9 +83,7 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 	list, _ := json.Marshal(rows)
 
 	result, err := l.db.Read().QueryContext(ctx, `SELECT kind, source, ref FROM favorites
-		WHERE (kind, source, ref) IN (SELECT value ->> 0, value ->> 1, unhex(value ->> 2) FROM json_each(?))
-			AND (kind != 'station' OR EXISTS (SELECT 1 FROM radio_stations r
-				WHERE CAST(r.id AS TEXT) = CAST(favorites.ref AS TEXT)))`,
+		WHERE (kind, source, ref) IN (SELECT value ->> 0, value ->> 1, unhex(value ->> 2) FROM json_each(?))`,
 		string(list))
 	if err != nil {
 		return nil, fmt.Errorf("find favorites: %w", err)

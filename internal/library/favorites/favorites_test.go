@@ -135,8 +135,8 @@ func TestWritesFail(t *testing.T) {
 }
 
 // TestStationNewID covers a station added after a favorite station was removed: it takes an ID
-// of its own, so it is no favorite until marked, and the removed station's favorite stays, as
-// missing, beside its own.
+// of its own, so it is no favorite until marked, and the removed station's favorite stays a
+// favorite, as missing, beside its own.
 func TestStationNewID(t *testing.T) {
 	t.Parallel()
 
@@ -162,7 +162,7 @@ func TestStationNewID(t *testing.T) {
 
 	found, err := lib.Is(ctx, []Key{later.Key(), old.Key()})
 	require.NoError(t, err)
-	assert.Empty(t, found, "the later station is no favorite, and the removed one is no station")
+	assert.Equal(t, map[Key]bool{old.Key(): true}, found, "the later station is no favorite")
 
 	fresh, err = lib.Add(ctx, &later)
 	require.NoError(t, err)
