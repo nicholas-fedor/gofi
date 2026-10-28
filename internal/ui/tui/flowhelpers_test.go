@@ -56,7 +56,7 @@ const (
 
 // The fakes stand in for the admins.
 var (
-	_ accountdialog.Accounts = (*designtest.Subsonic)(nil)
+	_ accountdialog.Accounts = (*designtest.Accounts)(nil)
 	_ LibrarySetup           = (*fakeSetup)(nil)
 )
 

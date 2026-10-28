@@ -31,7 +31,7 @@ func TestDialogTest(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := filledDialog(t, adder)
+	d := filledDialog(t, subsonicOver(t, adder))
 
 	d.focus.At = d.Control(TestControl)
 
@@ -62,7 +62,7 @@ func TestDialogAdd(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := filledDialog(t, adder)
+	d := filledDialog(t, subsonicOver(t, adder))
 
 	cmd, closed := d.Key(keymap.Enter, "")
 	require.False(t, closed)
@@ -88,7 +88,7 @@ func TestDialogSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := NewSignIn(deps(t, adder), Subsonic(), boardServer())
+	d := NewSignIn(deps(t, subsonicOver(t, adder)), Subsonic(), boardServer())
 	d.Paste(designtest.BoardPassword)
 
 	cmd, _ := d.Key(keymap.Enter, "")
@@ -108,14 +108,14 @@ func TestDialogFailures(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewSubsonic()
-	d := New(deps(t, adder), Subsonic())
+	d := New(deps(t, subsonicOver(t, adder)), Subsonic())
 
 	d.focus.At = d.Control(ActionControl)
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, cmd)
 	assert.Equal(t, form.Status{Text: "Enter the server URL", Tone: form.ToneFailed}, d.status)
 
-	d = filledDialog(t, adder)
+	d = filledDialog(t, subsonicOver(t, adder))
 	adder.TestErr = fmt.Errorf("log in: %w", subsonic.ErrBadCredentials)
 	d.focus.At = d.Control(TestControl)
 
@@ -244,4 +244,42 @@ func TestStartFailures(t *testing.T) {
 	cmd, _ := again.Key(keymap.Enter, "")
 	assert.False(t, designtest.Landed(t, again, cmd))
 	assert.Equal(t, form.Status{Text: "Wrong username or password", Tone: form.ToneFailed}, again.status)
+}
+
+// TestRename covers Save on the edit of a kind that relinks: an unchanged name closes the dialog
+// at once, an empty one is refused, one save runs at a time, a refused name says so, and a new
+// name saved by the name's enter closes the dialog.
+func TestRename(t *testing.T) {
+	t.Parallel()
+
+	editor := mocks.NewMockAccounts(t)
+	d := NewEdit(deps(t, editor), Plex(), boardPlex())
+
+	cmd, closed := d.Click(d.Control(ActionControl))
+	assert.Nil(t, cmd)
+	assert.True(t, closed, "an unchanged name closes the dialog")
+
+	d.name = form.NewInput(" ")
+	_, closed = d.rename()
+	assert.False(t, closed)
+	assert.Equal(t, form.Status{Text: "Enter the name", Tone: form.ToneFailed}, d.status)
+
+	d.name = form.NewInput("Den")
+
+	editor.EXPECT().RenameSource(mock.Anything, designtest.PlexKey, "Den").
+		Return(source.Connection{}, accounts.ErrExists).Once()
+
+	cmd, _ = d.rename()
+	assert.Equal(t, form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}, d.status)
+
+	_, again := d.rename()
+	assert.False(t, again, "one save at a time")
+	assert.False(t, designtest.Landed(t, d, cmd))
+	assert.Equal(t, form.Status{Text: status.NameTakenCopy, Tone: form.ToneFailed}, d.status)
+
+	editor.EXPECT().RenameSource(mock.Anything, designtest.PlexKey, "Den").Return(designtest.PlexConn(), nil).Once()
+
+	d.focus.At = d.Control(NameControl)
+	cmd, _ = d.press()
+	assert.True(t, designtest.Landed(t, d, cmd), "a saved name closes the dialog")
 }

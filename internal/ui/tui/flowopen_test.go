@@ -8,8 +8,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/assert"
@@ -55,7 +53,7 @@ func TestOpenSignIn(t *testing.T) {
 	start := rig.model.openSignIn(designtest.PlexKey)
 	require.NotNil(t, start, "Link Plex asks for a code as it opens")
 
-	plexDlg, ok := rig.model.view.dialog.(*plexdialog.Dialog)
+	plexDlg, ok := rig.model.view.dialog.(*accountdialog.Dialog)
 	require.True(t, ok)
 
 	rig.model.Update(start())

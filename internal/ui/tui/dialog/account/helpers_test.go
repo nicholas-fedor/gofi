@@ -31,7 +31,40 @@ const (
 func deps(t *testing.T, accts Accounts) Deps {
 	t.Helper()
 
-	return Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t)}
+	return Deps{Parent: t.Context(), Accounts: accts, Run: designtest.Run(t), Now: designtest.BoardNow}
+}
+
+// subsonicOver returns a manager whose Subsonic calls reach fake, and whose other kinds' calls
+// reach a new fake of theirs.
+func subsonicOver(t *testing.T, fake *designtest.Subsonic) *designtest.Accounts {
+	t.Helper()
+
+	accts := designtest.NewAccounts(t)
+	accts.Subsonic = fake
+
+	return accts
+}
+
+// jellyfinOver returns a manager whose Jellyfin calls reach fake, and whose other kinds' calls
+// reach a new fake of theirs.
+func jellyfinOver(t *testing.T, fake *designtest.Jellyfin) *designtest.Accounts {
+	t.Helper()
+
+	accts := designtest.NewAccounts(t)
+	accts.Jellyfin = fake
+
+	return accts
+}
+
+// plexOver returns a manager whose Plex calls reach fake, and whose other kinds' calls reach a
+// new fake of theirs.
+func plexOver(t *testing.T, fake *designtest.Plex) *designtest.Accounts {
+	t.Helper()
+
+	accts := designtest.NewAccounts(t)
+	accts.Plex = fake
+
+	return accts
 }
 
 // boardServer returns the Navidrome server the Sources board lists, with its address and user.

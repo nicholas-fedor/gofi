@@ -49,7 +49,7 @@ func TestQuickConnect(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewJellyfin(t)
-	d := New(deps(t, adder), Jellyfin())
+	d := New(deps(t, jellyfinOver(t, adder)), Jellyfin())
 
 	start, _ := d.Key(keymap.Enter, "")
 	assert.Nil(t, start, "no address, no start")
@@ -61,6 +61,7 @@ func TestQuickConnect(t *testing.T) {
 	wait, _ := land(t, d, start)
 	assert.Equal(t, designtest.BoardQuickCode, d.code)
 	assert.Equal(t, jellyfinWaitingCopy, d.Status().Text)
+	assert.Contains(t, drawn(t, d).Plain(), jellyfinWaitingCopy)
 	assert.Equal(t, -1, d.Control(ActionControl), "an add that waits on a code has no action button")
 
 	_, closed := land(t, d, wait)
@@ -69,7 +70,7 @@ func TestQuickConnect(t *testing.T) {
 
 	refused := designtest.NewJellyfin(t)
 	refused.Err = errRefused
-	d = New(deps(t, refused), Jellyfin())
+	d = New(deps(t, jellyfinOver(t, refused)), Jellyfin())
 	d.Paste(designtest.BoardJellyfinURL)
 
 	start, _ = d.Key(keymap.Enter, "")
@@ -87,7 +88,7 @@ func TestQuickConnectStops(t *testing.T) {
 
 	adder := designtest.NewJellyfin(t)
 	adder.Hold = true
-	d := New(deps(t, adder), Jellyfin())
+	d := New(deps(t, jellyfinOver(t, adder)), Jellyfin())
 	d.Paste(designtest.BoardJellyfinURL)
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -115,7 +116,7 @@ func TestSwitchMethod(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewJellyfin(t)
-	d := New(deps(t, adder), Jellyfin())
+	d := New(deps(t, jellyfinOver(t, adder)), Jellyfin())
 	d.Paste(designtest.BoardJellyfinURL)
 
 	d.Click(d.Control(SwitchControl))
@@ -131,7 +132,7 @@ func TestSwitchMethod(t *testing.T) {
 	assert.True(t, closed)
 	assert.Equal(t, []string{"password nick secret", "add"}, adder.Calls)
 
-	d = New(deps(t, adder), Jellyfin())
+	d = New(deps(t, jellyfinOver(t, adder)), Jellyfin())
 	d.Click(d.Control(SwitchControl))
 	d.Click(d.Control(signin.FieldPassword))
 	d.Paste("secret")
@@ -147,7 +148,7 @@ func TestJellyfinEdit(t *testing.T) {
 	t.Parallel()
 
 	editor := designtest.NewJellyfin(t)
-	d := NewEdit(deps(t, editor), Jellyfin(), boardJellyfin())
+	d := NewEdit(deps(t, jellyfinOver(t, editor)), Jellyfin(), boardJellyfin())
 
 	save, closed := d.Click(d.Control(ActionControl))
 	assert.False(t, closed)
@@ -156,7 +157,7 @@ func TestJellyfinEdit(t *testing.T) {
 	assert.True(t, closed)
 	assert.Equal(t, []string{"edit " + designtest.JellyfinKey + " Jellyfin"}, editor.Calls)
 
-	d = NewEdit(deps(t, editor), Jellyfin(), boardJellyfin())
+	d = NewEdit(deps(t, jellyfinOver(t, editor)), Jellyfin(), boardJellyfin())
 	d.Click(d.Control(SwitchControl))
 	d.Click(d.Control(signin.FieldUser))
 	d.Key("x", "x")
@@ -175,7 +176,7 @@ func TestJellyfinEdit(t *testing.T) {
 	assert.True(t, closed)
 	assert.Contains(t, editor.Calls, "edit-password "+designtest.JellyfinKey+" nickx secret")
 
-	d = NewEdit(deps(t, editor), Jellyfin(), boardJellyfin())
+	d = NewEdit(deps(t, jellyfinOver(t, editor)), Jellyfin(), boardJellyfin())
 	d.Click(d.Control(signin.FieldURL))
 
 	start, _ := d.Key(keymap.Enter, "")
@@ -192,7 +193,7 @@ func TestJellyfinSignIn(t *testing.T) {
 	t.Parallel()
 
 	adder := designtest.NewJellyfin(t)
-	d := NewSignIn(deps(t, adder), Jellyfin(), boardJellyfin())
+	d := NewSignIn(deps(t, jellyfinOver(t, adder)), Jellyfin(), boardJellyfin())
 	assert.Equal(t, d.Control(signin.FieldURL), d.Focus())
 
 	start, _ := d.Key(keymap.Enter, "")

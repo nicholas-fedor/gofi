@@ -451,6 +451,78 @@ func (_c *MockAccounts_EditSignIn_Call) RunAndReturn(run func(ctx context.Contex
 	return _c
 }
 
+// RenameSource provides a mock function for the type MockAccounts
+func (_mock *MockAccounts) RenameSource(ctx context.Context, key string, name string) (source.Connection, error) {
+	ret := _mock.Called(ctx, key, name)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RenameSource")
+	}
+
+	var r0 source.Connection
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (source.Connection, error)); ok {
+		return returnFunc(ctx, key, name)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) source.Connection); ok {
+		r0 = returnFunc(ctx, key, name)
+	} else {
+		r0 = ret.Get(0).(source.Connection)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, key, name)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockAccounts_RenameSource_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RenameSource'
+type MockAccounts_RenameSource_Call struct {
+	*mock.Call
+}
+
+// RenameSource is a helper method to define mock.On call
+//   - ctx context.Context
+//   - key string
+//   - name string
+func (_e *MockAccounts_Expecter) RenameSource(ctx any, key any, name any) *MockAccounts_RenameSource_Call {
+	return &MockAccounts_RenameSource_Call{Call: _e.mock.On("RenameSource", ctx, key, name)}
+}
+
+func (_c *MockAccounts_RenameSource_Call) Run(run func(ctx context.Context, key string, name string)) *MockAccounts_RenameSource_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAccounts_RenameSource_Call) Return(connection source.Connection, err error) *MockAccounts_RenameSource_Call {
+	_c.Call.Return(connection, err)
+	return _c
+}
+
+func (_c *MockAccounts_RenameSource_Call) RunAndReturn(run func(ctx context.Context, key string, name string) (source.Connection, error)) *MockAccounts_RenameSource_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SignInAgain provides a mock function for the type MockAccounts
 func (_mock *MockAccounts) SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error) {
 	ret := _mock.Called(ctx, key, flow)

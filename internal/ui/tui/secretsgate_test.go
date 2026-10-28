@@ -17,7 +17,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -74,7 +73,7 @@ func TestWithSecretsOpensFlows(t *testing.T) {
 	}{
 		{name: "navidrome", flow: serverFlow{key: "", kind: flowNavidrome}, want: &accountdialog.Dialog{}},
 		{name: "jellyfin", flow: serverFlow{key: "", kind: flowJellyfin}, want: &accountdialog.Dialog{}},
-		{name: "plex", flow: serverFlow{key: "", kind: flowPlex}, want: &plexdialog.Dialog{}},
+		{name: "plex", flow: serverFlow{key: "", kind: flowPlex}, want: &accountdialog.Dialog{}},
 		{name: "sign in", flow: serverFlow{key: "zed:9", kind: flowSignIn}, want: &accountdialog.Dialog{}},
 		{name: "unknown", flow: serverFlow{key: "", kind: 0}, want: nil},
 	}

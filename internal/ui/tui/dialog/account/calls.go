@@ -39,7 +39,7 @@ func (d *Dialog) submit() tea.Cmd {
 
 	d.busy, d.gen = true, d.gen+1
 
-	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.open().Name
+	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name
 
 	if d.mode == modeEdit {
 		// A kind whose credentials belong to its user signs in again with the secret given.
@@ -76,6 +76,39 @@ func (d *Dialog) submit() tea.Cmd {
 	})
 }
 
+// rename starts saving the new name of the edit of a kind that relinks, unless a save is in
+// flight or the name is empty. A name that did not change closes the dialog at once.
+//
+// Returns:
+//   - tea.Cmd: the rename, which delivers a [signindialog.SourceEditedMsg], or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) rename() (tea.Cmd, bool) {
+	name := strings.TrimSpace(d.name.Text())
+
+	switch {
+	case d.busy:
+		return nil, false
+	case name == "":
+		d.status = form.Status{Text: status.MissingCopy + status.NameWhatCopy, Tone: form.ToneFailed}
+
+		return nil, false
+	case name == d.was:
+		return nil, true
+	default:
+	}
+
+	d.busy, d.gen = true, d.gen+1
+	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
+
+	accts, gen, key := d.deps.Accounts, d.gen, d.key
+
+	return d.deps.Run(func(ctx context.Context) tea.Msg {
+		conn, err := accts.RenameSource(ctx, key, name)
+
+		return signindialog.SourceEditedMsg{Err: err, Owner: d, Conn: conn, Gen: gen}
+	}), false
+}
+
 // test starts testing the login the dialog would make, unless a field it needs is empty or a
 // call is in flight. In an edit, empty secrets test the stored ones.
 //
@@ -91,7 +124,7 @@ func (d *Dialog) test() tea.Cmd {
 
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, kind, method, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.open().Name,
+	accts, gen, key, kind, method, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name,
 		d.mode == modeEdit
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
@@ -110,7 +143,7 @@ func (d *Dialog) test() tea.Cmd {
 	})
 }
 
-// filled returns what the open method's fields hold as the sign-in takes them, or puts in the
+// filled returns what the shown method's fields hold as the sign-in takes them, or puts in the
 // status line the first field left empty that the dialog needs: every field for an add or a
 // sign-in, and the name and the fields an edit requires for an edit.
 //
@@ -126,7 +159,7 @@ func (d *Dialog) filled() (*signin.Inputs, bool) {
 		return nil, false
 	}
 
-	fields := d.open().Fields
+	fields := d.shown().Fields
 	in := &signin.Inputs{
 		Text:    make(map[string]string, len(fields)),
 		Secrets: make(map[string]secrets.Secret, len(fields)),

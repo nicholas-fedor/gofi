@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -22,6 +23,16 @@ import (
 //   - tea.Cmd: the test or the dialog's action, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) Click(at int) (tea.Cmd, bool) {
+	if d.choices != nil {
+		if at < 0 || at >= d.focus.Count {
+			return nil, false
+		}
+
+		d.focus.At = at
+
+		return d.choosePress()
+	}
+
 	if at < 0 || at >= d.controls() {
 		return nil, false
 	}
@@ -36,7 +47,7 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 
 // Key handles a key press: tab, shift+tab and the up and down arrows move the focus, enter
 // presses the button in focus or moves on from a field, the last field's enter starts the
-// dialog's action or the open method's wait on a code, and esc closes the dialog, as Cancel does.
+// dialog's action or the shown method's wait on a code, and esc closes the dialog, as Cancel does.
 // Every other key edits the field in focus, and an address that changes stops the wait for its
 // code.
 //
@@ -48,6 +59,10 @@ func (d *Dialog) Click(at int) (tea.Cmd, bool) {
 //   - tea.Cmd: the test or the dialog's action, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) Key(key, text string) (tea.Cmd, bool) {
+	if d.choices != nil {
+		return d.chooseKey(key)
+	}
+
 	switch {
 	case key == keymap.Esc:
 		return nil, true
@@ -86,7 +101,7 @@ func (d *Dialog) Paste(text string) tea.Cmd {
 // code stops the wait for it, and any change clears the status line.
 func (d *Dialog) edited() {
 	at := d.focus.At - d.offset()
-	fields := d.open().Fields
+	fields := d.shown().Fields
 
 	if d.waits() && at >= 0 && at < len(fields) && fields[at].Address {
 		d.stopWait()
@@ -108,26 +123,27 @@ func (d *Dialog) field() *form.Input {
 	case d.mode == modeEdit && at == 0:
 		return &d.name
 	case at >= d.offset() && at < d.fields():
-		return d.input(d.open().Fields[at-d.offset()].Name)
+		return d.input(d.shown().Fields[at-d.offset()].Name)
 	default:
 		return nil
 	}
 }
 
 // press presses the control in focus: enter in a field moves to the next control, but the last
-// field's starts the dialog's action, as the action button does, or the open method's wait on a
-// code. Test tests the login, the switch opens the next method, Cancel closes the dialog, and a
-// method that waits on a code saves an edit with its Save.
+// field's starts the dialog's action, as the action button does, the shown method's wait on a
+// code, or the rename of the edit of a kind that relinks. A button presses as [pressButton] says.
 //
 // Returns:
 //   - tea.Cmd: the test, the start or the dialog's action, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) press() (tea.Cmd, bool) {
-	at, fields, code := d.focus.At, d.fields(), d.open().Code != nil
+	at, fields, code := d.focus.At, d.fields(), d.shown().Code != nil
 
 	switch {
 	case at < fields-1:
 		d.focus.Next()
+	case at == fields-1 && d.renames():
+		return d.rename()
 	case at == fields-1 && code:
 		return d.start(), false
 	case at == fields-1:
@@ -139,24 +155,25 @@ func (d *Dialog) press() (tea.Cmd, bool) {
 	return nil, false
 }
 
-// pressButton presses a button: Test tests the login, the switch opens the next method, Cancel
-// closes the dialog, and the action submits, or saves an edit of a method that waits on a code.
+// pressButton presses a button: the button at the left as [pressLeft] says, Cancel closes the
+// dialog, and the action renames the source in the edit of a kind that relinks, saves an edit of
+// a method that waits on a code, or submits.
 //
 // Parameters:
 //   - button: the button's place after the fields.
 //
 // Returns:
-//   - tea.Cmd: the test or the action, or nil.
+//   - tea.Cmd: the command the button starts, or nil.
 //   - bool: whether the dialog closed.
 func (d *Dialog) pressButton(button int) (tea.Cmd, bool) {
 	switch {
-	case button == leftButton && d.open().Switch != "":
-		d.switchMethod()
 	case button == leftButton:
-		return d.test(), false
+		return d.pressLeft()
 	case button == cancelButton:
 		return nil, true
-	case button == actionButton && d.open().Code != nil:
+	case button == actionButton && d.renames():
+		return d.rename()
+	case button == actionButton && d.shown().Code != nil:
 		return d.save(), false
 	case button == actionButton:
 		return d.submit(), false
@@ -167,20 +184,44 @@ func (d *Dialog) pressButton(button int) (tea.Cmd, bool) {
 	return nil, false
 }
 
+// pressLeft presses the button at the left: Link again hands the source over to the dialog that
+// signs in to it again, Copy link copies the page a code is entered on, the switch opens the next
+// method, and Test tests the login.
+//
+// Returns:
+//   - tea.Cmd: the hand-over, the copy or the test, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) pressLeft() (tea.Cmd, bool) {
+	switch d.leftName() {
+	case RelinkControl:
+		key := d.key
+
+		return func() tea.Msg { return signindialog.AgainMsg{Key: key} }, true
+	case CopyControl:
+		return tea.SetClipboard(d.shown().Code.Link), false
+	case SwitchControl:
+		d.switchMethod()
+
+		return nil, false
+	default:
+		return d.test(), false
+	}
+}
+
 // switchMethod opens the kind's next method: the wait for a code stops, the secrets the new
 // method does not ask for are wiped, and the focus goes to the first field the new method adds,
 // or to its first field.
 func (d *Dialog) switchMethod() {
 	d.stopWait()
 
-	before := d.open().Fields
+	before := d.shown().Fields
 
 	d.gen++
 
 	d.busy, d.method = false, (d.method+1)%len(d.kind.Methods)
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
-	after := d.open().Fields
+	after := d.shown().Fields
 	focus := 0
 
 	for i, field := range after {

@@ -6,11 +6,14 @@ package tui
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
+	"github.com/nicholas-fedor/gofi/internal/source/plex/plextest"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
@@ -31,7 +34,7 @@ import (
 func subsonicWith(t *testing.T, address, focus string) *accountdialog.Dialog {
 	t.Helper()
 
-	d := accountdialog.New(accountdialog.Deps{Accounts: designtest.NewSubsonic(), Run: testRun(t)},
+	d := accountdialog.New(accountdialog.Deps{Accounts: designtest.NewAccounts(t), Run: testRun(t)},
 		accountdialog.Subsonic())
 
 	d.Paste(address)
@@ -164,10 +167,10 @@ func TestOpenAddSourceWithoutAdder(t *testing.T) {
 func jellyfinBoard(t *testing.T) *accountdialog.Dialog {
 	t.Helper()
 
-	adder := designtest.NewJellyfin(t)
-	adder.Hold = true
+	accts := designtest.NewAccounts(t)
+	accts.Jellyfin.Hold = true
 
-	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: adder, Run: testRun(t)},
+	d := accountdialog.New(accountdialog.Deps{Parent: t.Context(), Accounts: accts, Run: testRun(t)},
 		accountdialog.Jellyfin())
 	d.Paste(designtest.BoardJellyfinURL)
 
@@ -199,5 +202,77 @@ func TestOpenJellyfin(t *testing.T) {
 	rig.model.opts.SignIn = nil
 
 	rig.model.openAccountAdd(accountdialog.Jellyfin())
+	assert.Nil(t, rig.model.view.dialog)
+}
+
+// plexBoard returns the Link Plex dialog its board shows: the code waiting for approval with
+// 14:32 left by designtest.BoardNow, and the focus on Copy link.
+func plexBoard(t *testing.T) *accountdialog.Dialog {
+	t.Helper()
+
+	accts := designtest.NewAccounts(t)
+	accts.Plex.Hold = true
+
+	at := designtest.BoardNow()
+	d := accountdialog.New(accountdialog.Deps{
+		Parent: t.Context(), Accounts: accts, Run: testRun(t), Now: func() time.Time { return at },
+	}, accountdialog.Plex())
+
+	_, _, ok := d.Land(d.Open()())
+	require.True(t, ok)
+
+	at = at.Add(plextest.LinkExpiresIn*time.Second - designtest.BoardPlexLeft)
+	require.Contains(t, drawnDialog(t, d), "expires in 14:32")
+
+	t.Cleanup(d.Release)
+
+	return d
+}
+
+// plexChoices returns the Link Plex dialog once the user approved its code for an account with
+// the servers named, listed to choose from.
+func plexChoices(t *testing.T, names ...string) *accountdialog.Dialog {
+	t.Helper()
+
+	accts := designtest.NewAccounts(t)
+	accts.Plex.Choices = make([]plex.Resource, 0, len(names))
+
+	for _, name := range names {
+		accts.Plex.Choices = append(accts.Plex.Choices, plex.Resource{Name: name})
+	}
+
+	d := accountdialog.New(accountdialog.Deps{
+		Parent: t.Context(), Accounts: accts, Run: testRun(t), Now: designtest.BoardNow,
+	}, accountdialog.Plex())
+
+	wait, _, ok := d.Land(d.Open()())
+	require.True(t, ok)
+
+	calls, batched := wait().(tea.BatchMsg)
+	require.True(t, batched)
+
+	_, _, ok = d.Land(calls[0]())
+	require.True(t, ok)
+	require.Contains(t, drawnDialog(t, d), "Choose a server:")
+
+	t.Cleanup(d.Release)
+
+	return d
+}
+
+// TestOpenPlex covers the Link Plex dialog opening over the model's linker and asking plex.tv
+// for a code as it opens, and a model with nothing to link Plex servers with opening nothing.
+func TestOpenPlex(t *testing.T) {
+	t.Parallel()
+
+	rig, _, _ := signInRig(t)
+
+	assert.NotNil(t, rig.model.openAccountAdd(accountdialog.Plex()), "Link Plex asks for a code as it opens")
+	assert.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
+
+	rig.model.closeDialog()
+	rig.model.opts.SignIn = nil
+
+	assert.Nil(t, rig.model.openAccountAdd(accountdialog.Plex()))
 	assert.Nil(t, rig.model.view.dialog)
 }

@@ -1,0 +1,255 @@
+// Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package account
+
+import (
+	"context"
+	"errors"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/nicholas-fedor/gofi/internal/signin"
+	"github.com/nicholas-fedor/gofi/internal/source"
+	"github.com/nicholas-fedor/gofi/internal/ui/theme"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
+)
+
+// Layout of the options an approval offers, from the Link Plex board.
+const (
+	// choicesRow is the row of the first option, counted from the dialog's top border.
+	choicesRow = 4
+	// choiceButtons is how many buttons follow the options: Cancel and Add source.
+	choiceButtons = 2
+)
+
+// waitChoice waits for the approval of a code whose approval offers options to choose from.
+//
+// Parameters:
+//   - ctx: the wait's context, which the dialog cancels.
+//   - flow: the sign-in, past its code.
+//
+// Returns:
+//   - tea.Cmd: the wait, which delivers an approvedMsg.
+func (d *Dialog) waitChoice(ctx context.Context, flow signin.Flow) tea.Cmd {
+	gen := d.gen
+
+	return func() tea.Msg {
+		step, err := flow.Next(ctx)
+		choose, ok := step.(signin.Choose)
+
+		if err == nil && !ok {
+			err = signin.ErrNeedsUser
+		}
+
+		return approvedMsg{err: err, owner: d, choose: choose, gen: gen}
+	}
+}
+
+// approved takes in the options the approval offers: the only one offered, which is the
+// source's own when the dialog signs in to it again, is chosen at once, and several are listed
+// to choose from.
+//
+// Parameters:
+//   - msg: the outcome of the wait.
+//
+// Returns:
+//   - tea.Cmd: the add, or nil.
+func (d *Dialog) approved(msg *approvedMsg) tea.Cmd {
+	d.cancelWait()
+
+	if msg.err != nil {
+		d.fail(msg.err)
+
+		return nil
+	}
+
+	d.pick = msg.choose.Pick
+
+	if len(msg.choose.Options) == 1 {
+		return d.choose(0)
+	}
+
+	d.choices, d.choice = msg.choose.Options, 0
+	d.focus = form.Focus{At: 0, Count: len(msg.choose.Options) + choiceButtons}
+	d.status = form.Status{Text: "", Tone: form.ToneNone}
+
+	return nil
+}
+
+// choose records the option chosen and adds the source with it, or signs in to the source again.
+// The accounts manager keeps the source once it is reached, even when the dialog closes.
+//
+// Parameters:
+//   - choice: the option's place among the choices.
+//
+// Returns:
+//   - tea.Cmd: the add, which delivers a [signindialog.ServerAddedMsg], or nil when the choice
+//     was refused.
+func (d *Dialog) choose(choice int) tea.Cmd {
+	err := d.pick(choice)
+	if err != nil {
+		d.fail(err)
+
+		return nil
+	}
+
+	// The add finishes the sign-in and closes it, so the dialog lets go of it.
+	accts, flow, gen, key, kind := d.deps.Accounts, d.flow, d.gen+1, d.key, d.kind.Name
+
+	d.choices, d.pick, d.flow, d.busy, d.gen = nil, nil, nil, true, gen
+	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
+
+	return d.deps.Run(func(ctx context.Context) tea.Msg {
+		var (
+			conn source.Connection
+			err  error
+		)
+
+		if key != "" {
+			conn, err = accts.SignInAgain(ctx, key, flow)
+		} else {
+			conn, _, err = accts.Add(ctx, kind, flow)
+		}
+
+		return signindialog.ServerAddedMsg{
+			Err: err, Conn: conn, Owner: d, Albums: signindialog.NoCount, Gen: gen, Relinked: key != "",
+		}
+	})
+}
+
+// fail shows why the sign-in stopped, unless the dialog stopped it itself, and drops the
+// sign-in and its code.
+//
+// Parameters:
+//   - err: the failure.
+func (d *Dialog) fail(err error) {
+	if errors.Is(err, context.Canceled) {
+		return
+	}
+
+	d.closeFlow()
+	d.stopWait()
+
+	d.choices, d.pick = nil, nil
+	d.status = status.Failed(err)
+}
+
+// closeFlow closes a sign-in whose options the dialog waits on or offers, since no call holds it
+// to close it as the call ends.
+func (d *Dialog) closeFlow() {
+	if code := d.shown().Code; d.flow != nil && code != nil && code.Choose != "" {
+		_ = d.flow.Close()
+	}
+}
+
+// chooseKey handles a key press while the options show: the focus keys, which choose the option
+// they reach, enter on the control in focus, and esc to close.
+//
+// Parameters:
+//   - key: the key press.
+//
+// Returns:
+//   - tea.Cmd: the add, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) chooseKey(key string) (tea.Cmd, bool) {
+	switch {
+	case key == keymap.Esc:
+		return nil, true
+	case key == keymap.Enter:
+		return d.choosePress()
+	case d.focus.Move(key):
+		if d.focus.At < len(d.choices) {
+			d.choice = d.focus.At
+		}
+
+		return nil, false
+	default:
+		return nil, false
+	}
+}
+
+// choosePress presses the control in focus while the options show: an option or Add source adds
+// the option chosen, and Cancel closes the dialog.
+//
+// Returns:
+//   - tea.Cmd: the add, or nil.
+//   - bool: whether the dialog closed.
+func (d *Dialog) choosePress() (tea.Cmd, bool) {
+	switch at := d.focus.At; {
+	case at < len(d.choices):
+		d.choice = at
+
+		return d.choose(d.choice), false
+	case at == len(d.choices):
+		return nil, true
+	default:
+		return d.choose(d.choice), false
+	}
+}
+
+// drawChoices draws the options to choose from, the chosen one marked, with Cancel and Add source
+// below.
+//
+// Parameters:
+//   - cv: the canvas to draw on.
+//   - area: what the dialog shows over.
+//   - pal: the styles to draw with.
+func (d *Dialog) drawChoices(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	statusRow := d.choicesStatusRow()
+	box := dialog.DrawBox(
+		cv, area, d.title, d.kind.Width, statusRow+form.StatusToButtons+form.ButtonsToBottom+1, pal,
+	)
+	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
+
+	cv.Text(col, box.Row+form.Top, d.shown().Code.Choose, pal.Style(theme.Text, theme.Surface, false), width)
+
+	for i := range d.choices {
+		mark := style.GlyphNotChosen
+		if i == d.choice {
+			mark = style.GlyphChosen
+		}
+
+		paint := pal.Style(theme.Text, theme.Surface, true)
+
+		paint.Underline = d.focus.At == i
+
+		row := box.Row + choicesRow + i
+		cv.Text(col, row, mark, pal.Style(theme.Accent, theme.Surface, false), 1)
+
+		name := width - style.BorderCells
+		cv.Text(col+style.BorderCells, row, canvas.Fit(d.choices[i], name), paint, name)
+		cv.Mark(col, row, width, 1, dialog.ControlZone{Index: i})
+	}
+
+	form.DrawStatus(cv, col, box.Row+statusRow, width, &d.status, pal)
+
+	buttons := layout.Rect{Col: col, Row: box.Row + statusRow + form.StatusToButtons, Width: width, Height: 1}
+	form.DrawButtonRow(cv, &buttons, nil,
+		[]form.Button{
+			{
+				Tag: dialog.ControlZone{Index: len(d.choices)}, Label: dialog.CancelCopy, Kind: form.ButtonPlain,
+				Focused: d.focus.At == len(d.choices),
+			},
+			{
+				Tag: dialog.ControlZone{Index: len(d.choices) + 1}, Label: signindialog.AddSourceCopy,
+				Kind: form.ButtonPrimary, Focused: d.focus.At == len(d.choices)+1,
+			},
+		}, pal)
+}
+
+// choicesStatusRow returns the row of the status line while the options show: the code's, or
+// the row after the options when they reach it.
+//
+// Returns:
+//   - int: the row, counted from the dialog's top border.
+func (d *Dialog) choicesStatusRow() int {
+	return max(d.shown().Code.StatusRow, choicesRow+len(d.choices)+1)
+}

@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -16,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
-// start starts the open method's sign-in, which waits on a code, and takes its first step, which
+// start starts the shown method's sign-in, which waits on a code, and takes its first step, which
 // gives the code, unless a field it needs or an edit's name is empty or one is starting. An edit
 // and a sign-in again sign in to the source they name, as the device its credentials are tied
 // to.
@@ -38,12 +39,12 @@ func (d *Dialog) start() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.open().Name
+	accts, gen, key, kind, method := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.shown().Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		flow, err := begin(ctx, accts, key, kind, method, in)
 		if err != nil {
-			return startedMsg{err: err, flow: nil, code: "", owner: d, gen: gen}
+			return startedMsg{err: err, flow: nil, code: "", expires: 0, owner: d, gen: gen}
 		}
 
 		step, err := flow.Next(ctx)
@@ -52,10 +53,12 @@ func (d *Dialog) start() tea.Cmd {
 		if err != nil || !ok {
 			_ = flow.Close()
 
-			return startedMsg{err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, code: "", owner: d, gen: gen}
+			return startedMsg{
+				err: cmp.Or(err, signin.ErrNeedsUser), flow: nil, code: "", expires: 0, owner: d, gen: gen,
+			}
 		}
 
-		return startedMsg{err: nil, flow: flow, code: prompt.Code, owner: d, gen: gen}
+		return startedMsg{err: nil, flow: flow, code: prompt.Code, expires: prompt.Expires, owner: d, gen: gen}
 	})
 }
 
@@ -68,7 +71,7 @@ func (d *Dialog) start() tea.Cmd {
 func (d *Dialog) save() tea.Cmd {
 	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil}
 
-	for _, field := range d.open().Fields {
+	for _, field := range d.shown().Fields {
 		if !field.Address {
 			continue
 		}
@@ -99,7 +102,7 @@ func (d *Dialog) save() tea.Cmd {
 	d.busy, d.gen = true, d.gen+1
 	d.status = form.Status{Text: status.SavingCopy, Tone: form.ToneBusy}
 
-	accts, gen, key, method := d.deps.Accounts, d.gen, d.key, d.open().Name
+	accts, gen, key, method := d.deps.Accounts, d.gen, d.key, d.shown().Name
 
 	return d.deps.Run(func(ctx context.Context) tea.Msg {
 		conn, err := accts.Edit(ctx, key, name, method, in)
@@ -115,7 +118,8 @@ func (d *Dialog) save() tea.Cmd {
 //   - msg: the outcome of the start.
 //
 // Returns:
-//   - tea.Cmd: the wait, or nil when the start failed.
+//   - tea.Cmd: the wait, with the countdown's first tick for a code that expires, or nil when the
+//     start failed.
 func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 	d.busy = false
 
@@ -125,19 +129,31 @@ func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 		return nil
 	}
 
-	return d.wait(msg.flow, msg.code)
+	wait := d.wait(msg.flow, msg.code)
+	if msg.expires <= 0 {
+		return wait
+	}
+
+	d.expires = d.deps.Now().Add(msg.expires)
+
+	return tea.Batch(wait, d.nextTick())
 }
 
 // stopWait stops the wait for a code's approval and drops the code. The wait closes the sign-in
 // as it ends.
 func (d *Dialog) stopWait() {
+	d.cancelWait()
+
+	d.flow, d.code, d.expires = nil, "", time.Time{}
+}
+
+// cancelWait stops the wait for a code's approval, and keeps the sign-in and its code.
+func (d *Dialog) cancelWait() {
 	if d.cancel != nil {
 		d.cancel()
 
 		d.cancel = nil
 	}
-
-	d.flow, d.code = nil, ""
 }
 
 // wait shows a sign-in's code and waits for its approval, under a context of its own that the
@@ -155,7 +171,11 @@ func (d *Dialog) wait(flow signin.Flow, code string) tea.Cmd {
 	ctx, cancel := context.WithCancel(d.deps.Parent)
 
 	d.flow, d.code, d.cancel = flow, code, cancel
-	d.status = form.Status{Text: d.open().Code.Waiting, Tone: form.ToneBusy}
+	d.status = form.Status{Text: d.shown().Code.Waiting, Tone: form.ToneBusy}
+
+	if d.shown().Code.Choose != "" {
+		return d.waitChoice(ctx, flow)
+	}
 
 	accts, gen, key, kind, edit := d.deps.Accounts, d.gen, d.key, d.kind.Name, d.mode == modeEdit
 	name := strings.TrimSpace(d.name.Text())
@@ -213,7 +233,7 @@ func (d *Dialog) editName() (string, bool) {
 	return name, true
 }
 
-// given returns what the open method's fields hold, or puts in the status line the first one
+// given returns what the shown method's fields hold, or puts in the status line the first one
 // left empty. A method that waits on a code takes no secret.
 //
 // Returns:
@@ -222,7 +242,7 @@ func (d *Dialog) editName() (string, bool) {
 func (d *Dialog) given() (*signin.Inputs, bool) {
 	in := &signin.Inputs{Text: map[string]string{}, Secrets: nil}
 
-	for _, field := range d.open().Fields {
+	for _, field := range d.shown().Fields {
 		input := d.input(field.Name)
 		if input.Empty() {
 			d.status = form.Status{Text: status.MissingCopy + field.What, Tone: form.ToneFailed}
@@ -236,12 +256,12 @@ func (d *Dialog) given() (*signin.Inputs, bool) {
 	return in, true
 }
 
-// secretGiven reports whether a secret field of the open method holds something.
+// secretGiven reports whether a secret field of the shown method holds something.
 //
 // Returns:
 //   - bool: whether a secret is given.
 func (d *Dialog) secretGiven() bool {
-	for _, field := range d.open().Fields {
+	for _, field := range d.shown().Fields {
 		if field.Secret && !d.input(field.Name).Empty() {
 			return true
 		}

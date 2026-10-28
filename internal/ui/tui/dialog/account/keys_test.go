@@ -11,6 +11,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
@@ -21,7 +22,7 @@ import (
 func TestDialogKeys(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewSubsonic()), Subsonic())
+	d := New(deps(t, designtest.NewAccounts(t)), Subsonic())
 
 	_, closed := d.Key(keymap.Esc, "")
 	assert.True(t, closed)
@@ -75,7 +76,7 @@ func TestEditKeys(t *testing.T) {
 func TestDialogClick(t *testing.T) {
 	t.Parallel()
 
-	d := filledDialog(t, designtest.NewSubsonic())
+	d := filledDialog(t, designtest.NewAccounts(t))
 
 	cmd, closed := d.Click(d.Control(signin.FieldUser))
 	assert.Nil(t, cmd)
@@ -112,4 +113,31 @@ func TestEditClick(t *testing.T) {
 
 	_, closed = d.Click(d.Control(CancelControl))
 	assert.True(t, closed)
+}
+
+// TestRelink covers the edit of a kind that relinks: titled Edit and the source's name, its Name
+// field alone in focus, Link again at the left, which closes the dialog and asks for the dialog
+// that signs in to the source again, and no code to start.
+func TestRelink(t *testing.T) {
+	t.Parallel()
+
+	d := NewEdit(deps(t, designtest.NewAccounts(t)), Plex(), boardPlex())
+	assert.Equal(t, "Edit Plex", d.title)
+	assert.Equal(t, d.Control(NameControl), d.focus.At)
+	assert.Equal(t, 1, d.Control(RelinkControl), "Link again follows the name")
+
+	frame := drawn(t, d).Plain()
+	for _, want := range []string{"╭─ Edit Plex ─", form.NameCopy, linkAgainCopy, "Cancel    Save"} {
+		assert.Contains(t, frame, want)
+	}
+
+	assert.NotContains(t, frame, "plex.tv/link")
+
+	designtest.Keys(t, d, "-", "2")
+	assert.Equal(t, "Plex-2", d.name.Text())
+
+	cmd, closed := d.Click(d.Control(RelinkControl))
+	require.NotNil(t, cmd)
+	assert.True(t, closed)
+	assert.Equal(t, signindialog.AgainMsg{Key: designtest.PlexKey}, cmd())
 }

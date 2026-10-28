@@ -181,42 +181,6 @@ func (f *Jellyfin) SignInAgain(ctx context.Context, key string, flow signin.Flow
 	return f.finish(ctx, "relink "+key, flow)
 }
 
-// Test records the call and finds a server that does not count its albums, or returns Err. The
-// Jellyfin dialogs offer no Test, so only a dialog that asks for one reaches it.
-//
-// Parameters:
-//   - _: unused.
-//   - _: unused.
-//   - method: the sign-in method.
-//   - _: unused.
-//
-// Returns:
-//   - signin.Result: a server of no album count.
-//   - error: Err.
-func (f *Jellyfin) Test(_ context.Context, _, method string, _ *signin.Inputs) (signin.Result, error) {
-	f.record("test " + method)
-
-	return unknownResult(), f.Err
-}
-
-// TestEdit records the call and finds a server that does not count its albums, or returns Err,
-// as Test does.
-//
-// Parameters:
-//   - _: unused.
-//   - key: the server's key.
-//   - _: unused.
-//   - _: unused.
-//
-// Returns:
-//   - signin.Result: a server of no album count.
-//   - error: Err.
-func (f *Jellyfin) TestEdit(_ context.Context, key, _ string, _ *signin.Inputs) (signin.Result, error) {
-	f.record("test-edit " + key)
-
-	return unknownResult(), f.Err
-}
-
 // finish records a call and finishes the sign-in, which waits while held, then returns Conn, or
 // Err.
 //
@@ -283,14 +247,4 @@ func (j *jellyfinFlow) Next(ctx context.Context) (signin.Step, error) {
 	}
 
 	return signin.Done{Result: signin.Result{}}, nil
-}
-
-// unknownResult returns what a test of the fake finds: a server that does not count its albums.
-//
-// Returns:
-//   - signin.Result: the result.
-func unknownResult() signin.Result {
-	return signin.Result{
-		Secrets: nil, Extra: nil, Name: "", URL: "", User: "", Software: "", Summary: "", Albums: signin.UnknownCount,
-	}
 }

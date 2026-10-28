@@ -94,7 +94,7 @@ func (m *Model) openEditFlow(key string) tea.Cmd {
 	case accounts.KindJellyfin:
 		m.openAccountEdit(accountdialog.Jellyfin(), signinSource(&src, details))
 	case accounts.KindPlex:
-		m.openPlexEdit(signinSource(&src, details))
+		m.openAccountEdit(accountdialog.Plex(), signinSource(&src, details))
 	default:
 		// No other kind of server is edited.
 	}

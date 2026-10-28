@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	keyringdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/keyring"
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
@@ -299,9 +299,9 @@ func TestYouTubeCodeWithoutLink(t *testing.T) {
 	assert.Contains(t, plain, "◐ "+status.ConnectingCopy)
 	assert.NotContains(t, plain, "╭───────────────────╮")
 
-	link := plexdialog.New(plexdialog.Deps{
-		Parent: t.Context(), Accounts: designtest.NewPlex(t), Run: testRun(t), Now: designtest.BoardNow,
-	})
+	link := accountdialog.New(accountdialog.Deps{
+		Parent: t.Context(), Accounts: designtest.NewAccounts(t), Run: testRun(t), Now: designtest.BoardNow,
+	}, accountdialog.Plex())
 	require.Equal(t, link.Gaps(), d.Gaps(), "the code step leaves out the Link Plex dialog's rows")
 }
 

@@ -7,24 +7,30 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
+	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 )
 
 // Kind declares the dialogs of one kind of source as its boards draw them: the add dialog's
-// title and width, and the sign-in methods it offers, the first one open as the dialog opens.
+// title and width, the sign-in methods it offers, the first one open as the dialog opens, and
+// what its edit offers.
 type Kind struct {
 	// Name is the kind, as the accounts manager names it, such as subsonic.
 	Name string
 	// Title is the title of the dialog that adds a source of the kind.
 	Title string
+	// Relink labels the button at the left of an edit that hands the source over to the dialog
+	// that signs in to it again, or is "" for a kind whose edit changes its sign-in fields. The
+	// edit of a kind that relinks shows the name alone, and its Save renames the source.
+	Relink string
 	// Methods are the sign-in methods the dialog offers, in the order its switch button goes
 	// through them.
 	Methods []Method
 	// Width is the width of the dialog that adds or signs in to a source, borders included, or 0
 	// for an edit's. An edit always has an edit's width.
 	Width int
-	// Rows is how many fields the dialog's box is sized for, or 0 for the open method's count.
+	// Rows is how many fields the dialog's box is sized for, or 0 for the shown method's count.
 	Rows int
 	// UserSignsIn reports whether the source's credentials belong to its user, so an edit that
 	// changes the user without signing in again is refused, and an edit that gives no secret
@@ -52,6 +58,14 @@ type Code struct {
 	Label string
 	// Waiting is the status line while the code waits for approval.
 	Waiting string
+	// Link is the page the user enters a code that shows alone on, or "" for a code that shows
+	// under the method's fields. A dialog whose code shows alone takes the size of a dialog that
+	// shows a code alone, names the page above the code, and copies it with Copy link at the
+	// left. Its code is asked for as the dialog opens.
+	Link string
+	// Choose heads the options the approval offers to choose from when it offers several, or is
+	// "" for an approval that offers none and adds the source at once.
+	Choose string
 	// LabelRow is the row of the label, counted from the dialog's top border, before an edit's
 	// Name. The code's box starts on the row after.
 	LabelRow int
@@ -79,6 +93,16 @@ type Field struct {
 	// unchanged while it is away from the focus.
 	Kept bool
 }
+
+// Copy of the Link Plex dialogs, from their boards and in their voice.
+const (
+	// plexTitle is the dialog's title.
+	plexTitle = "Link Plex"
+	// chooseServerCopy heads the account's servers.
+	chooseServerCopy = "Choose a server:"
+	// linkAgainCopy is the button of an edit that links the server again through plex.tv.
+	linkAgainCopy = "Link again"
+)
 
 // Copy of the Add Jellyfin dialog, from its boards and in their voice.
 const (
@@ -114,7 +138,8 @@ const (
 //   - Kind: the declaration.
 func Subsonic() Kind {
 	return Kind{
-		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Width: 0, Rows: 0, UserSignsIn: false,
+		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Relink: "", Width: 0, Rows: 0,
+		UserSignsIn: false,
 		Methods: []Method{{
 			Name: subsonic.MethodPassword, Switch: "", Code: nil,
 			Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
@@ -135,14 +160,14 @@ func Jellyfin() Kind {
 	user.EditRequired = true
 
 	return Kind{
-		Name: accounts.KindJellyfin, Title: jellyfinTitle, Width: jellyfinWidth, Rows: jellyfinRows,
+		Name: accounts.KindJellyfin, Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
 		UserSignsIn: true,
 		Methods: []Method{
 			{
 				Name: jellyfin.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()},
 				Code: &Code{
 					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
-					StatusRow: quickStatusRow,
+					StatusRow: quickStatusRow, Link: "", Choose: "",
 				},
 			},
 			{
@@ -150,6 +175,26 @@ func Jellyfin() Kind {
 				Fields: []Field{fieldURL(), user, fieldPassword()},
 			},
 		},
+	}
+}
+
+// Plex returns the declaration of the dialogs of a Plex server: the code the user enters at
+// plex.tv/link, which shows alone with its countdown, then the account's servers to choose from
+// when it owns several. Its edit renames the server, and Link again signs in to it again.
+//
+// Returns:
+//   - Kind: the declaration.
+func Plex() Kind {
+	return Kind{
+		Name: accounts.KindPlex, Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
+		UserSignsIn: false,
+		Methods: []Method{{
+			Name: plex.MethodCode, Switch: "", Fields: nil,
+			Code: &Code{
+				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
+				StatusRow: signindialog.CodeStatusRow, Link: plex.LinkPage, Choose: chooseServerCopy,
+			},
+		}},
 	}
 }
 

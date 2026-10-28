@@ -179,11 +179,11 @@ func (m *Model) landSecretsKept(msg *secretsKeptMsg) tea.Cmd {
 func (m *Model) openServerFlow(flow serverFlow) tea.Cmd {
 	switch flow.kind {
 	case flowNavidrome:
-		m.openAccountAdd(accountdialog.Subsonic())
+		return m.openAccountAdd(accountdialog.Subsonic())
 	case flowJellyfin:
-		m.openAccountAdd(accountdialog.Jellyfin())
+		return m.openAccountAdd(accountdialog.Jellyfin())
 	case flowPlex:
-		return m.openPlex()
+		return m.openAccountAdd(accountdialog.Plex())
 	case flowSignIn:
 		return m.openSignIn(flow.key)
 	case flowScrobbleLink, flowScrobbleUnlink:

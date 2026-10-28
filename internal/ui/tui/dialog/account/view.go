@@ -27,7 +27,7 @@ const (
 	albumCopy = " album"
 )
 
-// Draw draws the dialog in the middle of area: an edit's Name, the open method's fields with its
+// Draw draws the dialog in the middle of area: an edit's Name, the shown method's fields with its
 // secrets masked, then the status line, Test or the switch to the next method at the left, and
 // Cancel and the action at the right. A method that waits on a code shows its code in a box under
 // its fields once the service gave one, and the action only in an edit, as Save. In an edit, a
@@ -40,6 +40,18 @@ const (
 //   - area: what the dialog shows over.
 //   - pal: the styles to draw with.
 func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) {
+	switch {
+	case d.choices != nil:
+		d.drawChoices(cv, area, pal)
+
+		return
+	case d.alone():
+		d.drawAlone(cv, area, pal)
+
+		return
+	default:
+	}
+
 	width := d.kind.Width
 	if width == 0 || d.mode == modeEdit {
 		width = dialog.FormWidth
@@ -47,7 +59,7 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 
 	box := dialog.DrawBox(cv, area, d.title, width, form.Height(d.rows()), pal)
 
-	if d.open().Code != nil {
+	if d.shown().Code != nil && !d.renames() {
 		d.drawCode(cv, &box, pal)
 	} else {
 		d.drawForm(cv, &box, pal)
@@ -59,8 +71,12 @@ func (d *Dialog) Draw(cv *canvas.Canvas, area *layout.Rect, pal *style.Palette) 
 // Gaps returns the dialog's blank rows in the order a short area leaves them out.
 //
 // Returns:
-//   - []int: the rows, as [form.Gaps] gives them.
+//   - []int: the rows, as [form.Gaps] gives them, or as a code that shows alone leaves them.
 func (d *Dialog) Gaps() []int {
+	if d.alone() {
+		return d.aloneGaps()
+	}
+
 	return form.Gaps(d.rows())
 }
 
@@ -96,7 +112,7 @@ func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 		})
 	}
 
-	for i, field := range d.open().Fields {
+	for i, field := range d.shown().Fields {
 		control := offset + i
 
 		shown = append(shown, form.Field{
@@ -122,7 +138,7 @@ func (d *Dialog) drawForm(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
 	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
 	label := pal.Style(theme.TextMuted, theme.Surface, false)
-	at, offset, code := d.focus.At, d.offset(), d.open().Code
+	at, offset, code := d.focus.At, d.offset(), d.shown().Code
 	shift := offset * form.Stride
 
 	if d.mode == modeEdit {
@@ -133,7 +149,7 @@ func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 		}, pal)
 	}
 
-	for i, field := range d.open().Fields {
+	for i, field := range d.shown().Fields {
 		row, control := box.Row+form.Top+shift+i*form.Stride, offset+i
 
 		cv.Text(col, row, field.Label, label, width)
@@ -153,7 +169,9 @@ func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 		right = append(right, d.button(ActionControl, d.action, form.ButtonPrimary))
 	}
 
-	form.DrawStatus(cv, col, box.Row+code.StatusRow+shift, width, &d.status, pal)
+	shown := d.shownStatus()
+
+	form.DrawStatus(cv, col, box.Row+code.StatusRow+shift, width, &shown, pal)
 
 	buttons := layout.Rect{
 		Col: col, Row: box.Row + code.StatusRow + shift + form.StatusToButtons, Width: width, Height: 1,
@@ -161,25 +179,35 @@ func (d *Dialog) drawCode(cv *canvas.Canvas, box *layout.Rect, pal *style.Palett
 	form.DrawButtonRow(cv, &buttons, []form.Button{d.leftButton()}, right, pal)
 }
 
-// leftButton returns the button at the left: the switch to the next method, or Test.
+// leftButton returns the button at the left: Link again in the edit of a kind that relinks,
+// Copy link beside a code that shows alone, the switch to the next method, or Test.
 //
 // Returns:
 //   - form.Button: the button.
 func (d *Dialog) leftButton() form.Button {
-	if d.open().Switch != "" {
-		return d.button(SwitchControl, d.open().Switch, form.ButtonSecondary)
+	label := signindialog.TestCopy
+
+	switch name := d.leftName(); name {
+	case RelinkControl:
+		label = d.kind.Relink
+	case CopyControl:
+		label = signindialog.CopyLinkCopy
+	case SwitchControl:
+		label = d.shown().Switch
+	default:
+		// Test reads as the default label.
 	}
 
-	return d.button(TestControl, signindialog.TestCopy, form.ButtonSecondary)
+	return d.button(d.leftName(), label, form.ButtonSecondary)
 }
 
-// rows returns how many fields the dialog's box is sized for: the kind's, or the open method's
+// rows returns how many fields the dialog's box is sized for: the kind's, or the shown method's
 // when it says none, after an edit's Name.
 //
 // Returns:
 //   - int: the count.
 func (d *Dialog) rows() int {
-	return d.offset() + max(d.kind.Rows, len(d.open().Fields))
+	return d.offset() + max(d.kind.Rows, len(d.shown().Fields))
 }
 
 // drawNotes draws what reads under the fields away from the focus: unchanged under an edit's
@@ -190,7 +218,7 @@ func (d *Dialog) rows() int {
 //   - box: the dialog's box.
 //   - pal: the styles to draw with.
 func (d *Dialog) drawNotes(cv *canvas.Canvas, box *layout.Rect, pal *style.Palette) {
-	at, offset, fields := d.focus.At, d.offset(), d.open().Fields
+	at, offset, fields := d.focus.At, d.offset(), d.shown().Fields
 
 	for i, field := range fields {
 		control := offset + i

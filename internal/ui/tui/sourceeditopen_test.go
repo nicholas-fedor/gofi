@@ -10,8 +10,6 @@ import (
 	youtubedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/keymap"
 
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
-
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 
 	"github.com/stretchr/testify/assert"
@@ -73,7 +71,7 @@ func TestOpenEdit(t *testing.T) {
 	}{
 		{key: "zed:9", want: &accountdialog.Dialog{}},
 		{key: designtest.JellyfinKey, want: &accountdialog.Dialog{}},
-		{key: designtest.PlexKey, want: &plexdialog.EditDialog{}},
+		{key: designtest.PlexKey, want: &accountdialog.Dialog{}},
 		{key: boardYouTubeKey, want: &youtubedialog.Dialog{}},
 	}
 

@@ -4,6 +4,8 @@
 package account
 
 import (
+	"time"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
@@ -30,14 +32,38 @@ type startedMsg struct {
 	owner any
 	// code is the code the user approves.
 	code string
+	// expires is how long the code stays valid, or 0 when the service did not say.
+	expires time.Duration
 	// gen is the call's number.
 	gen uint64
 }
 
-// A test and a start name the dialog that asked.
+// approvedMsg delivers the options to choose from once the user approved the code.
+type approvedMsg struct {
+	// err is the failure, or nil.
+	err error
+	// owner is the dialog that asked, which alone takes the outcome.
+	owner any
+	// choose offers the options to choose from.
+	choose signin.Choose
+	// gen is the call's number.
+	gen uint64
+}
+
+// tickMsg moves the countdown of a code on by a second.
+type tickMsg struct {
+	// owner is the dialog whose countdown it is.
+	owner any
+	// gen is the wait's number.
+	gen uint64
+}
+
+// The outcomes name the dialog that asked.
 var (
 	_ dialog.Outcome = (*testedMsg)(nil)
 	_ dialog.Outcome = (*startedMsg)(nil)
+	_ dialog.Outcome = (*approvedMsg)(nil)
+	_ dialog.Outcome = (*tickMsg)(nil)
 )
 
 // Call returns the dialog that asked for a test of a login, and the call's number.
@@ -56,5 +82,23 @@ func (m testedMsg) Call() (any, uint64) {
 //   - any: the dialog.
 //   - uint64: the call's number.
 func (m startedMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// Call returns the dialog that asked for a wait for an approval, and the call's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the call's number.
+func (m approvedMsg) Call() (any, uint64) {
+	return m.owner, m.gen
+}
+
+// Call returns the dialog whose countdown ticks, and the wait's number.
+//
+// Returns:
+//   - any: the dialog.
+//   - uint64: the wait's number.
+func (m tickMsg) Call() (any, uint64) {
 	return m.owner, m.gen
 }

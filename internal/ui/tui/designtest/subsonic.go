@@ -131,22 +131,6 @@ func (f *Subsonic) Edit(_ context.Context, key, _, _ string, in *signin.Inputs) 
 	return f.Conn, f.AddErr
 }
 
-// EditSignIn finishes the sign-in and returns Conn, or AddErr. A Subsonic dialog waits on no
-// code, so only a dialog that does reaches it.
-//
-// Parameters:
-//   - ctx: bounds the sign-in.
-//   - _: unused.
-//   - _: unused.
-//   - flow: the sign-in BeginAgain started.
-//
-// Returns:
-//   - source.Connection: Conn.
-//   - error: AddErr, or the sign-in's failure.
-func (f *Subsonic) EditSignIn(ctx context.Context, _, _ string, flow signin.Flow) (source.Connection, error) {
-	return f.SignInAgain(ctx, "", flow)
-}
-
 // SignInAgain finishes the sign-in and returns Conn, or AddErr.
 //
 // Parameters:

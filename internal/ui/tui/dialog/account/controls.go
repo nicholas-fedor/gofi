@@ -10,8 +10,10 @@ import (
 )
 
 // Control returns the place in the focus order of a field, by its sign-in name or
-// [NameControl], or of a button, by [TestControl], [CancelControl] or [ActionControl], as
-// [Dialog.Click] and the dialog's [dialog.ControlZone] tags count.
+// [NameControl], or of a button, as [Dialog.Click] and the dialog's [dialog.ControlZone] tags
+// count. The button at the left goes by [TestControl], [SwitchControl], [CopyControl] or
+// [RelinkControl], whichever the dialog shows. The others go by [CancelControl] and
+// [ActionControl].
 //
 // Parameters:
 //   - name: the field or the button.
@@ -27,7 +29,7 @@ func (d *Dialog) Control(name string) int {
 		return at
 	}
 
-	for i, field := range d.open().Fields {
+	for i, field := range d.shown().Fields {
 		if field.Name == name {
 			return d.offset() + i
 		}
@@ -36,9 +38,9 @@ func (d *Dialog) Control(name string) int {
 	return -1
 }
 
-// buttonAt returns the place in the focus order of a button the open method shows, by the name
-// [Dialog.Control] takes: Test or the switch at the left, Cancel, and the action unless the
-// method waits on a code outside an edit.
+// buttonAt returns the place in the focus order of a button the shown method shows, by the name
+// [Dialog.Control] takes: the button at the left, Cancel, and the action unless the method waits
+// on a code outside an edit.
 //
 // Parameters:
 //   - name: the button.
@@ -47,10 +49,10 @@ func (d *Dialog) Control(name string) int {
 //   - int: the place.
 //   - bool: whether the dialog shows the button.
 func (d *Dialog) buttonAt(name string) (int, bool) {
-	fields, method := d.fields(), d.open()
+	fields, method := d.fields(), d.shown()
 
 	switch {
-	case name == TestControl && method.Switch == "", name == SwitchControl && method.Switch != "":
+	case name == d.leftName():
 		return fields + leftButton, true
 	case name == CancelControl:
 		return fields + cancelButton, true
@@ -61,26 +63,53 @@ func (d *Dialog) buttonAt(name string) (int, bool) {
 	}
 }
 
+// leftName returns the name of the button at the left: Link again in the edit of a kind that
+// relinks, Copy link beside a code that shows alone, the switch to the next method, or Test.
+//
+// Returns:
+//   - string: the button's name, as [Dialog.Control] takes it.
+func (d *Dialog) leftName() string {
+	switch {
+	case d.renames():
+		return RelinkControl
+	case d.alone():
+		return CopyControl
+	case d.shown().Switch != "":
+		return SwitchControl
+	default:
+		return TestControl
+	}
+}
+
+// renames reports whether the dialog is the edit of a kind that relinks, which shows the name
+// alone and renames the source.
+//
+// Returns:
+//   - bool: whether it is.
+func (d *Dialog) renames() bool {
+	return d.mode == modeEdit && d.kind.Relink != ""
+}
+
 // controls returns how many controls take focus: the fields, then the button at the left,
-// Cancel, and the action unless the open method waits on a code outside an edit.
+// Cancel, and the action unless the shown method waits on a code outside an edit.
 //
 // Returns:
 //   - int: the count.
 func (d *Dialog) controls() int {
-	if d.open().Code != nil && d.mode != modeEdit {
+	if d.shown().Code != nil && d.mode != modeEdit {
 		return d.fields() + actionButton
 	}
 
 	return d.fields() + actionButton + 1
 }
 
-// fields returns how many fields the dialog shows: the open method's, after the name in an
+// fields returns how many fields the dialog shows: the shown method's, after the name in an
 // edit.
 //
 // Returns:
 //   - int: the count.
 func (d *Dialog) fields() int {
-	return d.offset() + len(d.open().Fields)
+	return d.offset() + len(d.shown().Fields)
 }
 
 // fill puts a source's address and user into the fields that take them.
@@ -117,11 +146,11 @@ func (d *Dialog) input(name string) *form.Input {
 	return nil
 }
 
-// open returns the open method.
+// shown returns the method the dialog shows.
 //
 // Returns:
 //   - *Method: the method.
-func (d *Dialog) open() *Method {
+func (d *Dialog) shown() *Method {
 	return &d.kind.Methods[d.method]
 }
 

@@ -6,6 +6,7 @@ package account
 import (
 	"context"
 	"errors"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -41,6 +42,8 @@ type Accounts interface {
 	// EditSignIn finishes a sign-in BeginAgain started, then gives the source with key its new
 	// name and the new credentials.
 	EditSignIn(ctx context.Context, key, name string, flow signin.Flow) (source.Connection, error)
+	// RenameSource gives the source with key a new name, keeping its credentials.
+	RenameSource(ctx context.Context, key, name string) (source.Connection, error)
 }
 
 // Deps is what the dialog calls outside itself.
@@ -51,9 +54,12 @@ type Deps struct {
 	Accounts Accounts
 	// Run turns work into a command that runs outside the update loop.
 	Run func(fn func(ctx context.Context) tea.Msg) tea.Cmd
+	// Now reads the clock a code's countdown counts with. Only a code the service says expires
+	// reads it.
+	Now func() time.Time
 }
 
-// Dialog adds a source of its kind, signs in to one again, or edits one: the open method's
+// Dialog adds a source of its kind, signs in to one again, or edits one: the shown method's
 // fields, the name first in an edit, the code a method's sign-in waits on, the outcome of the
 // last call, and the control in focus. A secret stays in its field only until a call takes it,
 // and the wait for a code's approval stops when the dialog closes, the method changes or an
@@ -62,28 +68,36 @@ type Deps struct {
 // A Dialog holds no lock, so only the update loop may use it. Its calls run outside the loop and
 // hand their outcome back as messages for Land.
 type Dialog struct {
+	// expires is when the code stops being valid, or zero when the service did not say.
+	expires time.Time
 	// deps signs in, adds and edits.
 	deps Deps
 	// flow is the sign-in whose code shows, or nil.
 	flow signin.Flow
 	// cancel stops the wait for a code's approval, or is nil while none runs.
 	cancel context.CancelFunc
+	// pick records the option chosen, or is nil while no options are offered.
+	pick func(index int) error
 	// key is the key of the source the dialog signs in to again or edits, or "" for an add.
 	key string
 	// title is the dialog's title.
 	title string
 	// action names the button that adds, signs in or saves.
 	action string
-	// code is the code the open method's sign-in waits on, or "".
+	// code is the code the shown method's sign-in waits on, or "".
 	code string
 	// stored is the user the edited source signs in as, or "" outside an edit.
 	stored string
+	// was is the edited source's name as the dialog opened, or "" outside an edit.
+	was string
 	// status is the status line.
 	status form.Status
 	// names are the sign-in names of the inputs, in the order of the kind's fields.
 	names []string
 	// inputs hold the kind's fields, in the order of its fields.
 	inputs []form.Input
+	// choices are the options the approval offers to choose from, or nil while none show.
+	choices []string
 	// name is the source's name, which only an edit shows.
 	name form.Input
 	// kind declares the form.
@@ -92,8 +106,10 @@ type Dialog struct {
 	focus form.Focus
 	// gen numbers the calls, so the outcome of one the dialog no longer waits for is dropped.
 	gen uint64
-	// method is the place of the open method among the kind's.
+	// method is the place of the shown method among the kind's.
 	method int
+	// choice is the option chosen among choices.
+	choice int
 	// mode is what the dialog does.
 	mode mode
 	// busy reports whether an add, a sign-in, a start or a save is in flight.
@@ -120,6 +136,10 @@ const (
 	NameControl = "name"
 	// TestControl is the Test button, which a method without a switch shows at the left.
 	TestControl = "test"
+	// CopyControl is the Copy link button, which a code that shows alone shows at the left.
+	CopyControl = "copy"
+	// RelinkControl is the button at the left of the edit of a kind that relinks.
+	RelinkControl = "relink"
 	// SwitchControl is the button at the left that switches to the next method.
 	SwitchControl = "switch"
 	// CancelControl is the Cancel button.
@@ -170,10 +190,11 @@ func New(deps Deps, kind Kind) *Dialog {
 	}
 
 	dlg := &Dialog{
-		deps: deps, cancel: nil, flow: nil, kind: kind, key: "", title: kind.Title,
-		action: signindialog.AddSourceCopy, code: "", stored: "", status: form.Status{Text: "", Tone: form.ToneNone},
-		name: form.NewInput(""), names: names, inputs: inputs, focus: form.Focus{At: 0, Count: 0}, gen: 0,
-		method: 0, mode: modeAdd, busy: false,
+		expires: time.Time{}, deps: deps, cancel: nil, pick: nil, flow: nil, kind: kind, key: "",
+		title: kind.Title, action: signindialog.AddSourceCopy, code: "", stored: "", was: "",
+		status: form.Status{Text: "", Tone: form.ToneNone}, name: form.NewInput(""), names: names,
+		inputs: inputs, choices: nil, focus: form.Focus{At: 0, Count: 0}, gen: 0, method: 0, choice: 0,
+		mode: modeAdd, busy: false,
 	}
 
 	dlg.focus.Count = dlg.controls()
@@ -195,7 +216,7 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg := New(deps, kind)
 
 	dlg.mode, dlg.key, dlg.title, dlg.action = modeEdit, src.Key, signindialog.EditTitleCopy+src.Name, dialog.SaveCopy
-	dlg.name, dlg.stored = form.NewInput(src.Name), src.User
+	dlg.name, dlg.stored, dlg.was = form.NewInput(src.Name), src.User, src.Name
 	dlg.fill(src)
 
 	dlg.focus.Count = dlg.controls()
@@ -216,11 +237,15 @@ func NewEdit(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg := New(deps, kind)
 
-	dlg.mode, dlg.key = modeSignIn, src.Key
-	dlg.title, dlg.action = signindialog.Title(src.Name), signindialog.SignInCopy
+	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, signindialog.SignInCopy
 	dlg.fill(src)
 
-	for i, field := range dlg.open().Fields {
+	// A code that shows alone keeps the kind's title, as its board does.
+	if !dlg.alone() {
+		dlg.title = signindialog.Title(src.Name)
+	}
+
+	for i, field := range dlg.shown().Fields {
 		if field.Secret {
 			dlg.focus.At = i
 
@@ -246,7 +271,8 @@ func (d *Dialog) Focus() int {
 //   - msg: the message.
 //
 // Returns:
-//   - tea.Cmd: nil, since the dialog starts nothing as a call ends.
+//   - tea.Cmd: the sign-in's next call, such as the wait for approval, the countdown's tick or
+//     the add of the option chosen, or nil.
 //   - bool: whether the dialog closed, because its add, sign-in or save succeeded.
 //   - bool: whether the message was the dialog's.
 //
@@ -266,25 +292,37 @@ func (d *Dialog) Land(msg tea.Msg) (cmd tea.Cmd, closed, ok bool) {
 		return nil, false, true
 	case startedMsg:
 		return d.started(&msg), false, true
-	case signindialog.ServerAddedMsg:
-		if d.mode == modeEdit {
-			return nil, false, false
-		}
+	case approvedMsg:
+		return d.approved(&msg), false, true
+	case tickMsg:
+		return d.tick(), false, true
+	case signindialog.ServerAddedMsg, signindialog.SourceEditedMsg:
+		closed, ok = d.landed(msg)
 
-		return nil, d.landed(msg.Err), true
-	case signindialog.SourceEditedMsg:
-		if d.mode != modeEdit {
-			return nil, false, false
-		}
-
-		return nil, d.landed(msg.Err), true
+		return nil, closed, ok
 	default:
 		return nil, false, false
 	}
 }
 
-// Release stops the wait for a code's approval and wipes the secrets, as the dialog closes.
+// Open starts, as the dialog opens, the sign-in of a method that waits on a code and needs
+// nothing typed, so the code shows as soon as the service gives it.
+//
+// Returns:
+//   - tea.Cmd: the start, which delivers a startedMsg, or nil for a dialog that starts nothing.
+func (d *Dialog) Open() tea.Cmd {
+	method := d.shown()
+	if d.mode == modeEdit || method.Code == nil || len(method.Fields) > 0 {
+		return nil
+	}
+
+	return d.start()
+}
+
+// Release stops the wait for a code's approval, drops a sign-in the dialog still holds, and
+// wipes the secrets, as the dialog closes.
 func (d *Dialog) Release() {
+	d.closeFlow()
 	d.stopWait()
 	d.wipe()
 }
@@ -297,27 +335,50 @@ func (d *Dialog) Status() form.Status {
 	return d.status
 }
 
-// landed takes in the end of an add, a sign-in or a save: a success closes the dialog, a wait
-// the dialog stopped itself changes nothing, and a failure stops the wait and says why.
+// landed takes in the end of an add or a sign-in, outside an edit, or of a save, in an edit. A
+// success closes the dialog. A wait the dialog stopped itself changes nothing. A failure stops
+// the wait and says why.
 //
 // Parameters:
-//   - err: the call's failure, or nil.
+//   - msg: the end, a [signindialog.ServerAddedMsg] or a [signindialog.SourceEditedMsg].
 //
 // Returns:
 //   - bool: whether the dialog closes, because the call succeeded.
-func (d *Dialog) landed(err error) bool {
+//   - bool: whether the end was of the dialog's mode's call.
+//
+//nolint:nonamedreturns // Same-type returns need names.
+func (d *Dialog) landed(msg tea.Msg) (closed, ok bool) {
+	var err error
+
+	switch msg := msg.(type) {
+	case signindialog.ServerAddedMsg:
+		if d.mode == modeEdit {
+			return false, false
+		}
+
+		err = msg.Err
+	case signindialog.SourceEditedMsg:
+		if d.mode != modeEdit {
+			return false, false
+		}
+
+		err = msg.Err
+	default:
+		return false, false
+	}
+
 	d.busy = false
 
 	switch {
 	case err == nil:
-		return true
+		return true, true
 	case errors.Is(err, context.Canceled):
-		return false
+		return false, true
 	default:
 		d.stopWait()
 
 		d.status = status.Failed(err)
 
-		return false
+		return false, true
 	}
 }

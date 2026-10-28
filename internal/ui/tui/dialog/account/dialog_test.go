@@ -26,7 +26,7 @@ import (
 func TestNew(t *testing.T) {
 	t.Parallel()
 
-	d := New(deps(t, designtest.NewSubsonic()), Subsonic())
+	d := New(deps(t, designtest.NewAccounts(t)), Subsonic())
 
 	assert.Equal(t, "Add Navidrome / Subsonic", d.title)
 	assert.Equal(t, signindialog.AddSourceCopy, d.action)
@@ -41,7 +41,7 @@ func TestNew(t *testing.T) {
 func TestNewSignIn(t *testing.T) {
 	t.Parallel()
 
-	d := NewSignIn(deps(t, designtest.NewSubsonic()), Subsonic(), boardServer())
+	d := NewSignIn(deps(t, designtest.NewAccounts(t)), Subsonic(), boardServer())
 
 	assert.Equal(t, "Sign in to Navidrome", d.title)
 	assert.Equal(t, signindialog.SignInCopy, d.action)
@@ -56,7 +56,7 @@ func TestNewSignIn(t *testing.T) {
 func TestDialogLand(t *testing.T) {
 	t.Parallel()
 
-	d := filledDialog(t, designtest.NewSubsonic())
+	d := filledDialog(t, designtest.NewAccounts(t))
 
 	cmd, _ := d.Key(keymap.Enter, "")
 	assert.True(t, designtest.Landed(t, d, cmd))

@@ -14,7 +14,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
-	plexdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/plex"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	stationdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/station"
 	welcomedialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/welcome"
@@ -107,7 +106,7 @@ func TestWelcomeOpensSignIns(t *testing.T) {
 	focusWelcome(t, w, welcomedialog.Plex)
 
 	_, cmd := rig.model.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	require.IsType(t, &plexdialog.Dialog{}, rig.model.view.dialog)
+	require.IsType(t, &accountdialog.Dialog{}, rig.model.view.dialog)
 	require.NotNil(t, cmd)
 	assert.NotNil(t, rig.model.view.welcome, "the dialog shows over the first run")
 }
