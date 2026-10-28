@@ -45,6 +45,8 @@ type mediaServer struct {
 	mu sync.Mutex
 	// cut drops the next response after this many bytes, then is 0.
 	cut int
+	// stall holds the next response after this many bytes until its request ends, then is 0.
+	stall int
 	// served is how many requests are answered before refuseStatus refuses the rest, or 0 for
 	// none refused that way.
 	served int
@@ -121,6 +123,18 @@ func (m *mediaServer) dropAfter(n int) {
 	m.cut = n
 }
 
+// stallAfter holds the next response after n bytes of its body until its request ends, as a
+// connection that stops sending does.
+//
+// Parameters:
+//   - n: the bytes sent before the response stalls.
+func (m *mediaServer) stallAfter(n int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.stall = n
+}
+
 // requests returns the Range headers and sig values of the requests so far.
 //
 // Returns:
@@ -164,8 +178,8 @@ func (m *mediaServer) serve(resp http.ResponseWriter, req *http.Request) {
 	m.sigs = append(m.sigs, sig)
 	m.paths = append(m.paths, req.URL.Path)
 	m.cookies = append(m.cookies, req.Header.Get("Cookie"))
-	status, cut := m.refused[sig], m.cut
-	m.cut = 0
+	status, cut, stall := m.refused[sig], m.cut, m.stall
+	m.cut, m.stall = 0, 0
 
 	if m.served > 0 && len(m.ranges) > m.served {
 		status = m.refuseStatus
@@ -178,8 +192,8 @@ func (m *mediaServer) serve(resp http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if cut > 0 {
-		m.serveCut(resp, req, cut)
+	if cut > 0 || stall > 0 {
+		m.serveCut(resp, req, max(cut, stall), stall > 0)
 
 		return
 	}
@@ -188,8 +202,8 @@ func (m *mediaServer) serve(resp http.ResponseWriter, req *http.Request) {
 }
 
 // serveCut answers a range request with fewer bytes than it promises, then drops the
-// connection.
-func (m *mediaServer) serveCut(resp http.ResponseWriter, req *http.Request, cut int) {
+// connection, or holds it until the request ends when it stalls.
+func (m *mediaServer) serveCut(resp http.ResponseWriter, req *http.Request, cut int, stall bool) {
 	first, last := 0, len(m.data)-1
 
 	spec := strings.TrimPrefix(req.Header.Get("Range"), "bytes=")
@@ -209,6 +223,10 @@ func (m *mediaServer) serveCut(resp http.ResponseWriter, req *http.Request, cut 
 
 	if flusher, ok := resp.(http.Flusher); ok {
 		flusher.Flush()
+	}
+
+	if stall {
+		<-req.Context().Done()
 	}
 
 	panic(http.ErrAbortHandler)

@@ -12,6 +12,7 @@ import (
 	"net/url"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // next opens the next range. A request that did not reach YouTube, or whose answer did not come
@@ -167,7 +168,7 @@ func (r *rangedReader) take(resp *http.Response, last int64) error {
 		return fmt.Errorf("read audio: %w", context.Cause(r.ctx))
 	}
 
-	r.body = resp.Body
+	r.body = readahead.NewStallGuard(resp.Body, r.idle)
 
 	return nil
 }

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"testing"
 	"testing/iotest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -88,6 +89,44 @@ func TestRangedReaderReconnects(t *testing.T) {
 	got, err := io.ReadAll(reader)
 	require.NoError(t, err)
 	assert.True(t, bytes.Equal(data, got))
+
+	ranges, _ := server.requests()
+	assert.Equal(t, []string{"bytes=0-16383", "bytes=1000-17383"}, ranges[:2])
+}
+
+// TestRangedReaderStalls covers a connection that stops sending partway through a range: once
+// a read waits longer than the reader's idle limit, the rest of the range is asked for again
+// from where it stopped, and every byte comes back once.
+func TestRangedReaderStalls(t *testing.T) {
+	t.Parallel()
+
+	data := audioFixture(t, "dash.webm")
+	server := newMediaServer(t, data)
+	server.stallAfter(1000)
+
+	reader := newRangedReader(t.Context(), newTestSource(t, ytdlptest.New(t), server), "dQw4w9WgXcQ", testMedia(data, "0"), 0)
+	reader.idle = 50 * time.Millisecond
+	t.Cleanup(func() { _ = reader.Close() })
+
+	type result struct {
+		err error
+		got []byte
+	}
+
+	done := make(chan result, 1)
+
+	go func() {
+		got, err := io.ReadAll(reader)
+		done <- result{err: err, got: got}
+	}()
+
+	select {
+	case read := <-done:
+		require.NoError(t, read.err)
+		assert.True(t, bytes.Equal(data, read.got))
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "the stalled connection was never given up")
+	}
 
 	ranges, _ := server.requests()
 	assert.Equal(t, []string{"bytes=0-16383", "bytes=1000-17383"}, ranges[:2])

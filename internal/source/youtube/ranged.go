@@ -12,13 +12,14 @@ import (
 	"time"
 
 	"github.com/nicholas-fedor/gofi/internal/httpx"
+	"github.com/nicholas-fedor/gofi/internal/stream/readahead"
 )
 
 // rangedReader reads a video's audio file in ranges of at most [maxChunk] bytes, one request at a
 // time, from a byte onwards. It runs on the read-ahead's goroutine, never on the audio thread.
 // A request YouTube refuses with 403 or 410, as it does once the signed URL expires, resolves
 // the video's format again and asks again from the same byte. A connection that drops partway
-// through a range asks again from where it stopped.
+// through a range, or sends nothing for 20 seconds, asks again from where it stopped.
 type rangedReader struct {
 	// ctx bounds every request and renewal, for as long as the stream plays.
 	ctx context.Context //nolint:containedctx // Each range is requested under its open's lifetime.
@@ -40,6 +41,8 @@ type rangedReader struct {
 	end int64
 	// size is the file's size, or -1 until a response gives it.
 	size int64
+	// idle is how long one read of a range may wait before the range is asked for again.
+	idle time.Duration
 	// drops counts the reads in a row that failed without progress.
 	drops int
 	// mu guards body, which Read and Close both reach.
@@ -74,7 +77,7 @@ func newRangedReader(ctx context.Context, src *Source, ref string, file *resolve
 
 	return &rangedReader{
 		ctx: ctx, cancel: cancel, src: src, file: file, body: nil, ref: ref, pos: first, end: first,
-		size: file.size, drops: 0, mu: sync.Mutex{},
+		size: file.size, idle: readahead.StreamIdle, drops: 0, mu: sync.Mutex{},
 	}
 }
 
