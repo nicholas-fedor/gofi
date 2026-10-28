@@ -128,19 +128,18 @@ func TestThrough(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	never := func(context.Context, *ipc.Client) error {
-		t.Error("no gofi runs")
-
-		return nil
+	remote := func(client *ipc.Client) accounts.Picker { return accounts.Remote{Client: client} }
+	local := func(_ context.Context, sess *session.Session) accounts.Picker {
+		return accounts.NewStorePicker(sess.Store, sess.Settings)
 	}
-	alone := func(_ context.Context, sess *session.Session) error {
-		_, err := sess.Settings.Set(ctx, "search.local", []string{"false"})
+	leave := func(ctx context.Context, picker accounts.Picker) error {
+		_, err := picker.SetInSearch(ctx, "local", false)
 
 		return err
 	}
 
 	data := t.TempDir()
-	require.NoError(t, Through(ctx, data, never, alone))
+	require.NoError(t, Through(ctx, data, remote, local, leave))
 
 	sess, err := session.Open(ctx, data)
 	require.NoError(t, err, "the command's session let go of the lock")
@@ -149,7 +148,7 @@ func TestThrough(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, on)
 
-	err = Through(ctx, data, never, func(context.Context, *session.Session) error { return nil })
+	err = Through(ctx, data, remote, local, leave)
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning)
 	require.NoError(t, sess.Close())
 
@@ -159,16 +158,16 @@ func TestThrough(t *testing.T) {
 
 	ipctest.ServeSearch(t, running, picker)
 
-	err = Through(ctx, running,
-		func(ctx context.Context, client *ipc.Client) error {
-			_, callErr := accounts.Remote{Client: client}.SetInSearch(ctx, "local", true)
-
-			return callErr
-		},
-		func(context.Context, *session.Session) error {
+	err = Through(ctx, running, remote,
+		func(context.Context, *session.Session) accounts.Picker {
 			t.Error("the running gofi owns the directory")
 
 			return nil
+		},
+		func(ctx context.Context, picker accounts.Picker) error {
+			_, callErr := picker.SetInSearch(ctx, "local", true)
+
+			return callErr
 		},
 	)
 	require.NoError(t, err)

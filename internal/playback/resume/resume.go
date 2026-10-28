@@ -154,6 +154,20 @@ func writePlayer(ctx context.Context, tx *sql.Tx, saved *playback.Saved) error {
 	return nil
 }
 
+// LoadFrom returns what reads the state db saved, as [Load] does, for what takes the saved queue
+// as a function, such as a library a command adds to from it without a running gofi.
+//
+// Parameters:
+//   - db: the database.
+//
+// Returns:
+//   - func(context.Context) (playback.Saved, error): reads the saved state.
+func LoadFrom(db *store.Store) func(ctx context.Context) (playback.Saved, error) {
+	return func(ctx context.Context) (playback.Saved, error) {
+		return Load(ctx, db)
+	}
+}
+
 // Load reads the saved state. With nothing saved it returns an empty queue at full volume.
 func Load(ctx context.Context, db *store.Store) (playback.Saved, error) {
 	saved := playback.Saved{

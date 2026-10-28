@@ -5,11 +5,9 @@ package favorite
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -30,20 +28,14 @@ func withFavorites(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc favorites.Service) error,
 ) error {
 	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
-		func(ctx context.Context, client *ipc.Client) error { return fn(ctx, favorites.Remote{Client: client}) },
-		func(ctx context.Context, sess *session.Session) error {
+		func(client *ipc.Client) favorites.Service { return favorites.Remote{Client: client} },
+		func(_ context.Context, sess *session.Session) favorites.Service {
 			lib := favorites.NewLibrary(sess.Store)
-			lib.UseQueue(func(ctx context.Context) (playback.Saved, error) {
-				saved, err := resume.Load(ctx, sess.Store)
-				if err != nil {
-					return playback.Saved{}, fmt.Errorf("read the saved queue: %w", err)
-				}
+			lib.UseQueue(resume.LoadFrom(sess.Store))
 
-				return saved, nil
-			})
-
-			return fn(ctx, lib)
+			return lib
 		},
+		fn,
 	)
 }
 

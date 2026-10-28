@@ -34,13 +34,14 @@ func withPodcasts(
 	ctx context.Context, dataDir string, opts *options, fn func(ctx context.Context, svc podcasts.Service) error,
 ) error {
 	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
-		func(ctx context.Context, client *ipc.Client) error { return fn(ctx, podcasts.Remote{Client: client}) },
-		func(ctx context.Context, sess *session.Session) error {
+		func(client *ipc.Client) podcasts.Service { return podcasts.Remote{Client: client} },
+		func(ctx context.Context, sess *session.Session) podcasts.Service {
 			lib := podcasts.NewLibrary(sess.Store, httpx.NewClient())
 			useSession(ctx, sess, opts, lib)
 
-			return fn(ctx, lib)
+			return lib
 		},
+		fn,
 	)
 }
 

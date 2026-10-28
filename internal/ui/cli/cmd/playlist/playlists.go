@@ -5,11 +5,9 @@ package playlist
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/playback"
 	"github.com/nicholas-fedor/gofi/internal/playback/resume"
 	"github.com/nicholas-fedor/gofi/internal/session"
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/owner"
@@ -32,20 +30,14 @@ func withPlaylists(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc playlists.Service) error,
 ) error {
 	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
-		func(ctx context.Context, client *ipc.Client) error { return fn(ctx, playlists.Remote{Client: client}) },
-		func(ctx context.Context, sess *session.Session) error {
+		func(client *ipc.Client) playlists.Service { return playlists.Remote{Client: client} },
+		func(_ context.Context, sess *session.Session) playlists.Service {
 			lib := playlists.NewLibrary(sess.Store)
-			lib.UseQueue(func(ctx context.Context) (playback.Saved, error) {
-				saved, err := resume.Load(ctx, sess.Store)
-				if err != nil {
-					return playback.Saved{}, fmt.Errorf("read the saved queue: %w", err)
-				}
+			lib.UseQueue(resume.LoadFrom(sess.Store))
 
-				return saved, nil
-			})
-
-			return fn(ctx, lib)
+			return lib
 		},
+		fn,
 	)
 }
 

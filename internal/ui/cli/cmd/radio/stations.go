@@ -27,9 +27,10 @@ func withStations(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, svc stations.Service) error,
 ) error {
 	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
-		func(ctx context.Context, client *ipc.Client) error { return fn(ctx, stations.Remote{Client: client}) },
-		func(ctx context.Context, sess *session.Session) error {
-			return fn(ctx, stations.NewLibrary(sess.Store))
+		func(client *ipc.Client) stations.Service { return stations.Remote{Client: client} },
+		func(_ context.Context, sess *session.Session) stations.Service {
+			return stations.NewLibrary(sess.Store)
 		},
+		fn,
 	)
 }

@@ -174,6 +174,20 @@ func TestLoadEmpty(t *testing.T) {
 	assert.Equal(t, playback.Saved{Current: -1, Volume: 1, Order: []int{}}, loaded)
 }
 
+// TestLoadFrom covers the reader LoadFrom returns, which reads the saved state as Load does.
+func TestLoadFrom(t *testing.T) {
+	t.Parallel()
+
+	db := openStore(t)
+
+	want, err := Load(t.Context(), db)
+	require.NoError(t, err)
+
+	got, err := LoadFrom(db)(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, want, got)
+}
+
 // TestRestoreContinuesWhereSaved covers a full save and restore across two controllers: the
 // shuffled order, current entry, position, repeat, shuffle and volume survive, and playback
 // resumes at the saved spot.

@@ -60,12 +60,11 @@ func setSearch(ctx context.Context, out io.Writer, dataDir, name, value string) 
 	}
 
 	err = owner.Through(ctx, dataDir,
-		func(ctx context.Context, client *ipc.Client) error {
-			return pick(ctx, accounts.Remote{Client: client})
+		func(client *ipc.Client) accounts.Picker { return accounts.Remote{Client: client} },
+		func(_ context.Context, sess *session.Session) accounts.Picker {
+			return accounts.NewStorePicker(sess.Store, sess.Settings)
 		},
-		func(ctx context.Context, sess *session.Session) error {
-			return pick(ctx, accounts.NewStorePicker(sess.Store, sess.Settings))
-		},
+		pick,
 	)
 	if err != nil {
 		return err //nolint:wrapcheck // The running gofi's and the accounts errors say what failed.

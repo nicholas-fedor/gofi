@@ -78,17 +78,19 @@ func Locking(rootFlags *root.Flags, refusal error, run Command) func(*cobra.Comm
 // Parameters:
 //   - ctx: bounds connecting, opening and the command.
 //   - dataDir: the data directory override, or "" for the default.
-//   - running: the command, with the running gofi.
-//   - alone: the command, with a session of its own.
+//   - remote: the service through the running gofi.
+//   - local: the service of a session of the command's own.
+//   - run: the command, with the service.
 //
 // Returns:
 //   - error: the failures of the command and of closing what it ran with, joined, or the
 //     connect or open failure, such as [instance.ErrAlreadyRunning] for a gofi that holds the
 //     instance lock without answering on its socket.
-func Through(
+func Through[S any](
 	ctx context.Context, dataDir string,
-	running func(ctx context.Context, client *ipc.Client) error,
-	alone func(ctx context.Context, sess *session.Session) error,
+	remote func(client *ipc.Client) S,
+	local func(ctx context.Context, sess *session.Session) S,
+	run func(ctx context.Context, svc S) error,
 ) error {
 	client, err := Dial(ctx, dataDir)
 
@@ -99,11 +101,11 @@ func Through(
 			return openErr //nolint:wrapcheck // The session errors say what failed, such as already running.
 		}
 
-		return errors.Join(alone(ctx, sess), sess.Close())
+		return errors.Join(run(ctx, local(ctx, sess)), sess.Close())
 	case err != nil:
 		return err
 	default:
-		return errors.Join(running(ctx, client), client.Close())
+		return errors.Join(run(ctx, remote(client)), client.Close())
 	}
 }
 

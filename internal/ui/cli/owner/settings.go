@@ -77,9 +77,10 @@ func WriteSettings(
 	ctx context.Context, dataDir string, fn func(ctx context.Context, cfg settings.Service) error,
 ) error {
 	return Through(ctx, dataDir,
-		func(ctx context.Context, client *ipc.Client) error {
-			return fn(ctx, settings.Remote{Client: client, Registry: settings.Builtin()})
+		func(client *ipc.Client) settings.Service {
+			return settings.Remote{Client: client, Registry: settings.Builtin()}
 		},
-		func(ctx context.Context, sess *session.Session) error { return fn(ctx, sess.Settings) },
+		func(_ context.Context, sess *session.Session) settings.Service { return sess.Settings },
+		fn,
 	)
 }

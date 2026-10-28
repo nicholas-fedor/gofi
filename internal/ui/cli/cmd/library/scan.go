@@ -59,11 +59,10 @@ func scanLibrary(ctx context.Context, out, errOut io.Writer, dataDir string) err
 	progress := newProgressPrinter(errOut, start)
 
 	err := owner.Through(ctx, dataDir,
-		func(ctx context.Context, client *ipc.Client) error {
-			return scanWith(ctx, out, scan.Remote{Client: client}, progress, start)
-		},
-		func(ctx context.Context, sess *session.Session) error {
-			return scanWith(ctx, out, sessionIndexer(ctx, sess), progress, start)
+		func(client *ipc.Client) scan.LibraryScanner { return scan.Remote{Client: client} },
+		func(ctx context.Context, sess *session.Session) scan.LibraryScanner { return sessionIndexer(ctx, sess) },
+		func(ctx context.Context, scanner scan.LibraryScanner) error {
+			return scanWith(ctx, out, scanner, progress, start)
 		},
 	)
 	if err != nil {

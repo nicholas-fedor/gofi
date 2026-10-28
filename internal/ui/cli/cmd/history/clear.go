@@ -52,12 +52,9 @@ func clearHistory(ctx context.Context, out io.Writer, dataDir string, ask confir
 	}
 
 	return owner.Through(ctx, dataDir, //nolint:wrapcheck // The command names itself.
-		func(ctx context.Context, client *ipc.Client) error {
-			return clearPlays(ctx, out, history.Remote{Client: client})
-		},
-		func(ctx context.Context, sess *session.Session) error {
-			return clearPlays(ctx, out, history.NewLog(sess.Store))
-		},
+		func(client *ipc.Client) history.Service { return history.Remote{Client: client} },
+		func(_ context.Context, sess *session.Session) history.Service { return history.NewLog(sess.Store) },
+		func(ctx context.Context, plays history.Service) error { return clearPlays(ctx, out, plays) },
 	)
 }
 
