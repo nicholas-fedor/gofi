@@ -264,7 +264,7 @@ func searchModel(t *testing.T) (*Model, *tuimocks.MockControls, searchFakes) {
 
 	ctrl := tuimocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: lineup, Log: zerolog.Nop(), Theme: "gofi", Appearance: "dark", Themes: themes,
+		Listed: lineup, Log: zerolog.Nop(), Theme: "gofi", Appearance: "dark", Themes: themes,
 	})
 
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 80, Height: 24}))

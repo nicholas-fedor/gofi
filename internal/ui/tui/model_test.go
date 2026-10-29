@@ -64,7 +64,7 @@ func newTestModel(t *testing.T, appearance string) (*Model, *mocks.MockControls)
 
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources:    nil,
+		Listed:     nil,
 		Themes:     themes,
 		Theme:      "gofi",
 		Appearance: appearance,
@@ -266,7 +266,7 @@ func TestAppearance(t *testing.T) {
 	assert.NotEqual(t, dark, forced.palette.Base.BG, "a forced appearance ignores the terminal")
 
 	unknown := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources:    nil,
+		Listed:     nil,
 		Themes:     auto.opts.Themes,
 		Theme:      "vaporwave",
 		Appearance: "dark",

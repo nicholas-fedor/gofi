@@ -412,7 +412,7 @@ func kittyModel(t *testing.T, themeName string) *Model {
 	require.NoError(t, err)
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []source.Connection{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: themeName, Appearance: "dark",
+		Listed: []source.Connection{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: themeName, Appearance: "dark",
 		Log: zerolog.Nop(), Covers: knownCovers(), CoverArt: "kitty",
 	})
 
@@ -616,7 +616,7 @@ func sixelModel(t *testing.T, mouse bool) *Model {
 	require.NoError(t, err)
 
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []source.Connection{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: "gofi", Appearance: "dark",
+		Listed: []source.Connection{coverSource(t, coverAlbums(0))}, Themes: themes, Theme: "gofi", Appearance: "dark",
 		Log: zerolog.Nop(), Covers: knownCovers(), CoverArt: "sixel", Mouse: mouse,
 	})
 

@@ -283,14 +283,10 @@ func New(ctx context.Context, ctrl Controls, opts *Options) (*Model, error) {
 	}
 
 	cfg := &modelOptions{
-		Log: opts.Log, Radio: opts.Radio, Admin: newSourcesAdmin(opts),
-		SignIn: opts.SignIn, YouTube: opts.YouTube, Secrets: opts.Secrets, ThemeFiles: opts.ThemeFiles,
-		Setup: opts.Library, Covers: opts.Covers,
-		FFmpeg: opts.FFmpeg, Settings: opts.Settings, Hooks: opts.Hooks,
-		Theme: ui.Theme, Appearance: ui.Appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.CoverArt,
-		Output: opts.Output, Sources: listed, Playlists: opts.Playlists, Favorites: opts.Favorites,
-		History: opts.History, Themes: themes, Mouse: ui.Mouse, Welcome: welcome, Stop: opts.Stop,
-		QQuits: qQuits,
+		Options: *opts,
+		Theme:   ui.Theme, Appearance: ui.Appearance, Folder: format.HomePath(dirs.Music()), CoverArt: ui.CoverArt,
+		Listed: listed, Themes: themes, Mouse: ui.Mouse, Welcome: welcome, QQuits: qQuits,
+		Admin: newSourcesAdmin(opts), Setup: opts.Library,
 	}
 
 	model := newModel(ctx, ctrl, cfg)

@@ -85,7 +85,7 @@ func radioRigModel(t *testing.T, radioOpts RadioOptions) (*Model, *mocks.MockCon
 	files := &fakeBrowser{listing: designtest.BoardAlbums(), total: designtest.AlbumsCount}
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: []source.Connection{{
+		Listed: []source.Connection{{
 			Browser: files, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Sorts: local.AlbumSorts(),
 			Status: source.StatusConnected, InSearch: true,
 		}},

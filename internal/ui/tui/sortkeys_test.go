@@ -80,7 +80,7 @@ func sortModel(t *testing.T) (*Model, *fakeBrowser, *sampleBrowser) {
 	files := listingBrowser(source.LocalKey, 40, 40)
 	server := &sampleBrowser{fakeBrowser: listingBrowser("server:1", 150, 150), sample: paging.DefaultPageSize, refreshes: 0}
 	m := newModel(t.Context(), mocks.NewMockControls(t), &modelOptions{
-		Sources: []source.Connection{
+		Listed: []source.Connection{
 			withCapabilities(source.Connection{
 				Browser: files, Sorts: local.AlbumSorts(), Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 				Status: source.StatusConnected, InSearch: true,

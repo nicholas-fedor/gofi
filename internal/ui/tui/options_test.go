@@ -146,8 +146,8 @@ func TestNewSources(t *testing.T) {
 
 	first, err := New(t.Context(), nil, alone)
 	require.NoError(t, err)
-	require.Len(t, first.opts.Sources, 1)
-	assert.Equal(t, source.LocalKey, first.opts.Sources[0].Key)
+	require.Len(t, first.opts.Listed, 1)
+	assert.Equal(t, source.LocalKey, first.opts.Listed[0].Key)
 	assert.True(t, first.opts.Welcome, "a gofi with no folders and no servers shows the first run")
 	assert.NotNil(t, first.view.welcome)
 
@@ -159,8 +159,8 @@ func TestNewSources(t *testing.T) {
 
 	m, err := New(t.Context(), nil, alone)
 	require.NoError(t, err)
-	require.Len(t, m.opts.Sources, 2, "a server added since the first attach shows")
-	assert.Equal(t, "Zed", m.opts.Sources[1].Name)
+	require.Len(t, m.opts.Listed, 2, "a server added since the first attach shows")
+	assert.Equal(t, "Zed", m.opts.Listed[1].Name)
 	assert.False(t, m.opts.Welcome)
 	assert.NotNil(t, m.changes, "the model follows the settings")
 
@@ -168,5 +168,5 @@ func TestNewSources(t *testing.T) {
 
 	again, err := New(t.Context(), nil, alone)
 	require.NoError(t, err)
-	assert.Len(t, again.opts.Sources, 1, "a server removed since is gone")
+	assert.Len(t, again.opts.Listed, 1, "a server removed since is gone")
 }

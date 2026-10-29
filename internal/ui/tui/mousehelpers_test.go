@@ -103,7 +103,7 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: []source.Connection{
+		Listed: []source.Connection{
 			withCapabilities(source.Connection{
 				Browser: browser, Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey,
 				Sorts: local.AlbumSorts(), Status: source.StatusConnected, InSearch: true,

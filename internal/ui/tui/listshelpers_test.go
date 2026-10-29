@@ -154,7 +154,7 @@ func newListsRig(t *testing.T) *listsRig {
 	plays := history.NewLog(db)
 	kept := stations.NewLibrary(db)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: []source.Connection{{
+		Listed: []source.Connection{{
 			Browser: files, Searcher: &designtest.Searcher{Reply: designtest.AnswerWith(0, media.Results{}, nil)}, Key: source.LocalKey,
 			Name: localName, Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		}},

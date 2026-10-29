@@ -129,7 +129,7 @@ func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockCo
 
 	ctrl := mocks.NewMockControls(tb)
 	m := newModel(tb.Context(), ctrl, &modelOptions{
-		Sources: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
+		Listed: srcs, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 	})
 
 	return m, ctrl

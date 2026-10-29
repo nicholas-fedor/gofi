@@ -105,8 +105,8 @@ func sortName(order media.AlbumSort) string {
 	}
 }
 
-// sortChosen lists the open view as the sort menu's entry at a place says: the Tracks view by its
-// order or its favorites alone, or the Albums tab in an order or its favorites alone.
+// sortChosen lists the open view as the sort menu's entry at a place says, through the open
+// tab's entry.
 //
 // Parameters:
 //   - at: the entry's place.
@@ -114,13 +114,39 @@ func sortName(order media.AlbumSort) string {
 // Returns:
 //   - tea.Cmd: the commands for the first pages of the new listing, or nil when it stays.
 func (m *Model) sortChosen(at int) tea.Cmd {
+	spec := m.view.spec(m.view.tab)
+	if spec.sortChosen == nil {
+		return nil
+	}
+
+	return spec.sortChosen(m, at)
+}
+
+// sortNames returns the entries of the open sort menu, through the open tab's entry.
+//
+// Returns:
+//   - []string: the entries, in order, or nil for a tab without a sort menu.
+func (m *Model) sortNames() []string {
+	spec := m.view.spec(m.view.tab)
+	if spec.sortNames == nil {
+		return nil
+	}
+
+	return spec.sortNames(m)
+}
+
+// albumSortChosen lists the Albums tab as the sort menu's entry at a place says: in an order, or
+// its favorites alone.
+//
+// Parameters:
+//   - at: the entry's place.
+//
+// Returns:
+//   - tea.Cmd: the commands for the first pages of the new listing, or nil when it stays.
+func (m *Model) albumSortChosen(at int) tea.Cmd {
 	orders := m.view.albums.Orders()
 
 	switch {
-	case m.view.tab == tabTracks && at > 0 && m.view.sort.liked:
-		return m.view.tracks.ListFavorites(m.tracksSource())
-	case m.view.tab == tabTracks:
-		return m.view.tracks.ListEvery(m.tracksSource())
 	case at < len(orders):
 		return m.view.albums.SortBy(orders[at])
 	case m.view.albums.FavoritesOffered():
@@ -130,14 +156,18 @@ func (m *Model) sortChosen(at int) tea.Cmd {
 	}
 }
 
-// sortNames returns the entries of the open sort menu: the Tracks view's, or the Albums tab's.
+// trackSortChosen lists the Tracks view as the sort menu's entry at a place says: by its order,
+// or its favorites alone.
+//
+// Parameters:
+//   - at: the entry's place.
 //
 // Returns:
-//   - []string: the entries, in order.
-func (m *Model) sortNames() []string {
-	if m.view.tab == tabTracks {
-		return m.view.sort.trackNames()
+//   - tea.Cmd: the commands for the first pages of the new listing.
+func (m *Model) trackSortChosen(at int) tea.Cmd {
+	if at > 0 && m.view.sort.liked {
+		return m.view.tracks.ListFavorites(m.tracksSource())
 	}
 
-	return albumNames(m.view.albums)
+	return m.view.tracks.ListEvery(m.tracksSource())
 }

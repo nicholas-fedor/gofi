@@ -4,66 +4,26 @@
 package tui
 
 import (
-	"github.com/rs/zerolog"
-
-	"github.com/nicholas-fedor/gofi/internal/audio/ffmpeg"
-	"github.com/nicholas-fedor/gofi/internal/audio/output"
-	"github.com/nicholas-fedor/gofi/internal/library/favorites"
-	"github.com/nicholas-fedor/gofi/internal/library/history"
-	"github.com/nicholas-fedor/gofi/internal/library/playlists"
-	"github.com/nicholas-fedor/gofi/internal/settings"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/artwork"
-	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// modelOptions configures [newModel].
-type modelOptions struct {
-	// Log receives errors.
-	Log zerolog.Logger
-	// Radio holds what the Radio view's dialogs and Browse work with.
-	Radio RadioOptions
+// modelOptions configures [newModel]: the options the TUI was given, what [New] read as the TUI
+// starts, and the narrow views of the options the Sources view and the first run take.
+type modelOptions struct { // betteralign:ignore // The embedded options come first, as embeddedstructfieldcheck asks.
+	Options
+	startState
+
 	// Admin changes the sources the Sources view lists and reads the details its cards show.
 	Admin sourcesview.Admin
-	// SignIn signs in to the servers the add, sign-in and Edit dialogs ask for, adds them, signs
-	// in to them again and edits them. A model without it opens no add flow, and signs in to and
-	// edits no source.
-	SignIn accountdialog.Accounts
-	// YouTube checks yt-dlp and finds the browsers for the YouTube dialogs. A model whose Probe
-	// is nil offers no YouTube add or edit.
-	YouTube accountdialog.Tools
-	// Secrets opens the secrets store before a flow that keeps credentials opens, or is nil to
-	// open the flows at once.
-	Secrets SecretsKeeper
-	// ThemeFiles reads the theme files the Import theme dialog names and keeps the themes it
-	// imports, or is nil to offer no import.
-	ThemeFiles ThemeKeeper
 	// Setup keeps the music folders the first run picks. A model without one shows no first
 	// run.
 	Setup LibrarySetup
-	// Covers loads the album covers the art tiles draw. A model without it draws placeholders.
-	Covers artwork.CoverLoader
-	// FFmpeg is the ffmpeg decoder, or nil when ffmpeg is not installed, which the Radio view
-	// shows for the stations only ffmpeg decodes.
-	FFmpeg *ffmpeg.Decoder
-	// Settings keeps the theme the Settings view keeps. A model without them keeps it for the
-	// session only.
-	Settings *settings.Settings
-	// Playlists keeps gofi's own playlists, which the Playlists view lists first, or is nil to
-	// list none.
-	Playlists *playlists.Library
-	// Favorites keeps the favorites, which the views mark and the Playlists view lists, or is nil
-	// to keep none.
-	Favorites *favorites.Library
-	// History keeps the plays, which the Playlists view lists as Recently played, or is nil to
-	// list none.
-	History *history.Log
-	// Stop stops gofi serve when the TUI is attached to it, or is nil.
-	Stop func()
-	// Hooks are what the Settings view reaches beyond the settings themselves.
-	Hooks SettingsHooks
+}
+
+// startState is what [New] reads of the settings and the sources as the TUI starts.
+type startState struct {
 	// Theme is the ui.theme setting.
 	Theme string
 	// Appearance is the ui.appearance setting: auto, dark or light.
@@ -72,12 +32,9 @@ type modelOptions struct {
 	Folder string
 	// CoverArt is the ui.cover_art setting: auto, kitty, sixel or blocks.
 	CoverArt string
-	// Output is what the audio output plays through, which the Now playing view and the
-	// Settings view name. The zero device leaves their rows out.
-	Output output.Device
-	// Sources are the sources the TUI browses, in display order: the local files first, then
-	// the servers by name. The first one is active at startup.
-	Sources []source.Connection
+	// Listed are the sources the TUI browses, in display order: the local files first, then the
+	// servers by name. The first one is active at startup.
+	Listed []source.Connection
 	// Themes are the themes to choose from.
 	Themes []*theme.Theme
 	// Mouse is the ui.mouse setting: whether gofi takes the mouse, which it then hears in cell

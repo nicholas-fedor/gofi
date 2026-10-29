@@ -115,7 +115,7 @@ const (
 //   - *Model: the model, painted with the chosen theme, with the first source active and none
 //     of its albums loaded, and an empty search of the sources.
 func newModel(ctx context.Context, ctrl Controls, opts *modelOptions) *Model {
-	lineup := newLineup(ctx, opts.Sources)
+	lineup := newLineup(ctx, opts.Listed)
 
 	lineup.own = ownSource(opts)
 

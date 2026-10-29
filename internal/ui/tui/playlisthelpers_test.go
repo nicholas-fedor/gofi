@@ -132,7 +132,7 @@ func playlistsModelWith(t *testing.T, own *playlists.Library, more ...source.Con
 
 	ctrl := mocks.NewMockControls(t)
 	m := newModel(t.Context(), ctrl, &modelOptions{
-		Sources: srcs, Playlists: own, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
+		Listed: srcs, Playlists: own, Themes: themes, Theme: "gofi", Appearance: "dark", Log: zerolog.Nop(),
 	})
 	drain(t, m, send(m, tea.WindowSizeMsg{Width: 120, Height: 36}))
 
