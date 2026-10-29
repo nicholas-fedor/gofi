@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFindURL covers finding a station by its stream URL: the first station added with it,
-// and a URL no station has, whose error leaves the URL out.
+// TestFindURL covers finding a station by its stream URL. It finds the first station added with
+// it. A URL no station has gives an error that leaves the URL out.
 func TestFindURL(t *testing.T) {
 	t.Parallel()
 
@@ -34,8 +34,11 @@ func TestFindURL(t *testing.T) {
 	assert.NotContains(t, err.Error(), "secret")
 }
 
-// TestFindID covers finding a station by its ID, as a play names it: a station the user keeps,
-// an ID no station has, a ref that is no ID, and no database.
+// TestFindID covers finding a station by its ID, as a play names it:
+//   - a station the user keeps.
+//   - an ID no station has.
+//   - a ref that is no ID.
+//   - no database.
 func TestFindID(t *testing.T) {
 	t.Parallel()
 

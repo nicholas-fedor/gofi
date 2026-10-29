@@ -58,9 +58,9 @@ func CreateFileAsking(ctx context.Context, path string, ask Asker, opts FileOpti
 	return NewFile(path, func(context.Context) (Secret, error) { return first, nil }, opts), nil
 }
 
-// SwitchToFile keeps credentials in the encrypted secrets file from now on, as the user chose
-// it: it creates the file, asking for a new passphrase twice, when there is none, or else asks
-// for the passphrase of the file there is, then records the choice.
+// SwitchToFile keeps credentials in the encrypted secrets file from now on, as the user chose it.
+// When there is no file, it creates one, asking for a new passphrase twice. Otherwise it asks for
+// the passphrase of the file there is. Then it records the choice.
 //
 // Parameters:
 //   - ctx: bounds the prompts, the check and the record of the choice.
@@ -100,8 +100,8 @@ func SwitchToFile(ctx context.Context, choice Choice, path string, ask Asker, op
 	return store, nil
 }
 
-// KeepInFile returns what switches to the secrets file with its default encryption, for the
-// No keyring available dialog while the TUI runs, as a [Holder] takes it.
+// KeepInFile returns what switches to the secrets file with its default encryption, as a [Holder]
+// takes it. The No keyring available dialog uses it while the TUI runs.
 //
 // Parameters:
 //   - choice: where the user keeps credentials.

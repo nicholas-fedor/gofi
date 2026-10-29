@@ -13,10 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRemoteSendsCanonicalValues covers a change checked here before it is sent: the paths of a
-// path list made absolute against this command's working directory and without repeats, a
-// number in its canonical text, and an unknown key or invalid value failing as it does without an
-// instance, before any call.
+// TestRemoteSendsCanonicalValues covers a change checked here before it is sent:
+//   - the paths of a path list made absolute against this command's working directory and without
+//     repeats.
+//   - a number in its canonical text.
+//   - an unknown key or invalid value failing as it does without an instance, before any call.
 func TestRemoteSendsCanonicalValues(t *testing.T) {
 	t.Parallel()
 
@@ -68,10 +69,12 @@ func TestRemoteSendsCanonicalValues(t *testing.T) {
 	assert.True(t, theme.Default, "a refused import sends nothing")
 }
 
-// TestRemoteReads covers reading the instance's settings with this gofi's definitions, so the
-// restart note and path lists show as they do without an instance, a setting this gofi does not
-// define left out of the list, an unknown key failing before any call, and resetting one setting
-// and every setting.
+// TestRemoteReads covers:
+//   - reading the instance's settings with this gofi's definitions, so the restart note and path
+//     lists show as they do without an instance.
+//   - a setting this gofi does not define, left out of the list.
+//   - an unknown key failing before any call.
+//   - resetting one setting and every setting.
 func TestRemoteReads(t *testing.T) {
 	t.Parallel()
 
@@ -142,8 +145,10 @@ func TestRemoteFailures(t *testing.T) {
 	require.ErrorContains(t, err, "running gofi: ")
 }
 
-// TestDefaults covers the settings of a data directory without a database: each setting reads
-// its default, every setting lists at its default in registry order, and an unknown key fails.
+// TestDefaults covers the settings of a data directory without a database:
+//   - each setting reads its default.
+//   - every setting lists at its default in registry order.
+//   - an unknown key fails.
 func TestDefaults(t *testing.T) {
 	t.Parallel()
 

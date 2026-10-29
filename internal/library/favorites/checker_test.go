@@ -18,10 +18,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// TestStoreChecker covers telling which favorites can still play from the database and the
-// local files: a local file and a moved one, a server's album and artist while its account is
-// there and after it is removed, the local files' artist, a station while it is there and once it
-// is removed, and a favorite of no kind.
+// TestStoreChecker covers telling which favorites can still play from the database and the local
+// files:
+//   - a local file and a moved one.
+//   - a server's album and artist while its account is there and after it is removed.
+//   - the local files' artist.
+//   - a station while it is there and once it is removed.
+//   - a favorite of no kind.
 func TestStoreChecker(t *testing.T) {
 	t.Parallel()
 

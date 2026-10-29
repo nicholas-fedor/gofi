@@ -63,9 +63,12 @@ func TestOpenCreatesPrivateFiles(t *testing.T) {
 }
 
 // TestOpenTightensExistingFiles covers a database, a WAL file left behind and an old backup that
-// others may read: Open takes their permissions away, lists them for the caller to log, and
-// leaves other files and private ones alone. The backup a migration then takes is private too,
-// and opening again finds nothing to tighten.
+// others may read. Open:
+//   - takes their permissions away.
+//   - lists them for the caller to log.
+//   - leaves other files and private ones alone.
+//
+// The backup a migration then takes is private too, and opening again finds nothing to tighten.
 func TestOpenTightensExistingFiles(t *testing.T) {
 	t.Parallel()
 
@@ -115,8 +118,9 @@ func TestOpenTightensExistingFiles(t *testing.T) {
 	require.NoError(t, s.Close())
 }
 
-// TestTighten covers taking the group's and everyone else's bits off a file, and leaving alone
-// a private file, one that is read-only for its owner, a directory and a file that is missing.
+// TestTighten covers taking the group's and everyone else's bits off a file. It also covers leaving
+// alone a private file, one that is read-only for its owner, a directory and a file that is
+// missing.
 func TestTighten(t *testing.T) {
 	t.Parallel()
 

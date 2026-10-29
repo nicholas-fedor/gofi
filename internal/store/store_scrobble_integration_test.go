@@ -16,10 +16,14 @@ import (
 )
 
 // TestScrobbleQueueMigration covers migrating a database from the version before the scrobble
-// queue: the links and queue tables come with their columns, a play waits with its service and
-// timestamp, a service links once, the sources stay as they were, and the old database is
-// backed up first. The version comes from the migration's file name, so the test follows it
-// when it is renumbered.
+// queue:
+//   - the links and queue tables come with their columns.
+//   - a play waits with its service and timestamp.
+//   - a service links once.
+//   - the sources stay as they were.
+//   - the old database is backed up first.
+//
+// The version comes from the migration's file name, so the test follows it when it is renumbered.
 func TestScrobbleQueueMigration(t *testing.T) {
 	t.Parallel()
 

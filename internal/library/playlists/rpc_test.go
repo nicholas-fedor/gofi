@@ -153,9 +153,9 @@ func shown(playlist Playlist) Playlist {
 	return Playlist{Name: playlist.Name, Count: playlist.Count, Duration: playlist.Duration}
 }
 
-// TestRemoteChanges covers create, rename, delete, remove and move through the running gofi:
-// each changes its library as a local call would, and comes back with the playlist's name, count
-// and length.
+// TestRemoteChanges covers create, rename, delete, remove and move through the running gofi. Each
+// changes its library as a local call would, and comes back with the playlist's name, count and
+// length.
 func TestRemoteChanges(t *testing.T) {
 	t.Parallel()
 
@@ -193,9 +193,9 @@ func TestRemoteChanges(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestRemoteRefusals covers the failures of a change: the playlists' refusals, such as a name
-// taken, are the caller's mistake with their own message, and any other failure is the running
-// gofi's, under what the call was doing.
+// TestRemoteRefusals covers the failures of a change. The playlists' refusals, such as a name
+// taken, are the caller's mistake with their own message. Any other failure is the running gofi's,
+// under what the call was doing.
 func TestRemoteRefusals(t *testing.T) {
 	t.Parallel()
 
@@ -222,8 +222,8 @@ func TestRemoteRefusals(t *testing.T) {
 	assert.Contains(t, rpcErr.Message, "delete playlist: ")
 }
 
-// TestRemoteAddPicked covers playlist.add: the current item, or every queued item in play order,
-// from the running gofi's queue, goes to the playlist, and what it added comes back.
+// TestRemoteAddPicked covers playlist.add. The current item, or every queued item in play order,
+// goes from the running gofi's queue to the playlist. What it added comes back.
 func TestRemoteAddPicked(t *testing.T) {
 	t.Parallel()
 
@@ -251,9 +251,9 @@ func TestRemoteAddPicked(t *testing.T) {
 	assert.Equal(t, []string{"B", "C", "B", "A"}, titles(t, rig.lib, "Mix"))
 }
 
-// TestRemoteAddPickedFails covers an add that fails: nothing playing and an unknown pick are
-// the caller's mistake, as is a queue of stations alone, and a queue that cannot be read fails in
-// the running gofi.
+// TestRemoteAddPickedFails covers an add that fails. Nothing playing, an unknown pick and a queue
+// of stations alone are the caller's mistake. A queue that cannot be read fails in the running
+// gofi.
 func TestRemoteAddPickedFails(t *testing.T) {
 	t.Parallel()
 
@@ -285,9 +285,9 @@ func TestRemoteAddPickedFails(t *testing.T) {
 	assert.Equal(t, &ipc.Error{Message: "add to playlist: refused", Code: ipc.CodeFailed}, err)
 }
 
-// TestRemotePlay covers playlist.play: the entries that can play replace the queue from the
-// first, in the player's shuffle mode, with the ones that cannot counted, and a shuffled play
-// turns shuffle on and starts at an entry of the playlist.
+// TestRemotePlay covers playlist.play. The entries that can play replace the queue from the first,
+// in the player's shuffle mode. The ones that cannot are counted. A shuffled play turns shuffle on
+// and starts at an entry of the playlist.
 func TestRemotePlay(t *testing.T) {
 	t.Parallel()
 
@@ -321,9 +321,9 @@ func TestRemotePlay(t *testing.T) {
 	assert.Equal(t, 2, played.Played)
 }
 
-// TestRemotePlayFails covers a play that fails: a name nothing has and a playlist with nothing
-// that can play are the caller's mistake, and the controller's and the player's failures are the
-// running gofi's.
+// TestRemotePlayFails covers a play that fails. A name nothing has and a playlist with nothing that
+// can play are the caller's mistake. The controller's and the player's failures are the running
+// gofi's.
 func TestRemotePlayFails(t *testing.T) {
 	t.Parallel()
 

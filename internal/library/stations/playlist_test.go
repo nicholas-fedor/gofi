@@ -12,8 +12,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestReadM3U covers names from #EXTINF lines, names made from URLs, a URL that leaves no name
-// and names itself, comments, a byte order mark, duplicates and lines that are not stream URLs.
+// TestReadM3U covers reading an M3U playlist:
+//   - names from #EXTINF lines.
+//   - names made from URLs.
+//   - a URL that leaves no name and names itself.
+//   - comments, a byte order mark, duplicates and lines that are not stream URLs.
 func TestReadM3U(t *testing.T) {
 	t.Parallel()
 

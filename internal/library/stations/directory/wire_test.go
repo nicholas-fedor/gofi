@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFlexInt covers a number arriving as a JSON number, as a string, as a boolean or as null,
-// and a value that holds no whole number failing.
+// TestFlexInt covers a number arriving as a JSON number, as a string, as a boolean or as null.
+// It also covers a value that holds no whole number, which fails.
 func TestFlexInt(t *testing.T) {
 	t.Parallel()
 
@@ -35,9 +35,12 @@ func TestFlexInt(t *testing.T) {
 	}
 }
 
-// TestWireStation covers a station's text made safe to show, a station without a valid UUID
-// left out, a bitrate out of range read as unknown, negative counts as none, and a station's
-// tags losing blanks and repeats, at most twenty of them kept.
+// TestWireStation covers turning a station as sent into a station:
+//   - its text, made safe to show.
+//   - a station without a valid UUID, left out.
+//   - a bitrate out of range, read as unknown.
+//   - negative counts, read as none.
+//   - its tags, losing blanks and repeats, with at most twenty of them kept.
 func TestWireStation(t *testing.T) {
 	t.Parallel()
 

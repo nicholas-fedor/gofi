@@ -10,7 +10,7 @@ import (
 )
 
 // wireSetting is one setting's value as the socket carries it. Settings never hold credentials,
-// which live in the secrets store, so a value is safe to send.
+// which live in the secrets store. So a value is safe to send.
 type wireSetting struct {
 	// Key is the setting's dotted name, such as audio.replaygain.
 	Key string `json:"key"`

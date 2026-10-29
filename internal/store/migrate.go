@@ -66,8 +66,8 @@ func (s *Store) apply(ctx context.Context, steps []migration) error {
 	return nil
 }
 
-// compact rewrites the database with VACUUM when at least a quarter of its pages are free, such
-// as after a migration deleted most of its rows, then checkpoints the log so the file shrinks at
+// compact rewrites the database with VACUUM when at least a quarter of its pages are free, such as
+// after a migration deleted most of its rows. Then it checkpoints the log so the file shrinks at
 // once. It runs on the writer outside any transaction, before the read pool opens. The backup a
 // migration takes still holds the rows it deleted.
 //
@@ -209,8 +209,7 @@ func schemaVersion(ctx context.Context, db *sql.DB) (int, error) {
 	return version, nil
 }
 
-// mostlyFree reports whether free pages make up at least one page in [compactShare] of a
-// database.
+// mostlyFree reports whether free pages make up at least one page in four of a database.
 //
 // Parameters:
 //   - free: the free pages, from PRAGMA freelist_count.

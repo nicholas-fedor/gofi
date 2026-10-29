@@ -22,8 +22,8 @@ type count struct {
 	stations int
 }
 
-// search answers a station search, as radio-browser's advanced search does: each text criterion
-// matches a part of the station's value, ignoring case, and the country code matches whole.
+// search answers a station search, as radio-browser's advanced search does. Each text criterion
+// matches a part of the station's value, ignoring case. The country code matches whole.
 //
 // Parameters:
 //   - resp: the response.
@@ -68,8 +68,8 @@ func (f *Fake) top(by func(station *Station) int) http.HandlerFunc {
 	}
 }
 
-// counts answers a list of tags, countries or languages, most stations first when asked, with
-// the counts as strings, as radio-browser's documentation shows them.
+// counts answers a list of tags, countries or languages, most stations first when asked. The
+// counts are strings, as radio-browser's documentation shows them.
 //
 // Parameters:
 //   - of: lists the tags, countries or languages of the stations, with their counts.

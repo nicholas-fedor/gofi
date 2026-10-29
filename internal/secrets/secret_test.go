@@ -65,8 +65,8 @@ func TestSecretNeverShows(t *testing.T) {
 	assert.Empty(t, Secret{}.Reveal())
 }
 
-// TestSecretLogValue covers slog's JSON and text handlers showing the redaction marker for a
-// secret given as an attribute, inside a group and inside a struct, and LogValue itself
+// TestSecretLogValue covers slog's JSON and text handlers showing the redaction marker for a secret
+// given as an attribute, inside a group and inside a struct. It also covers LogValue itself
 // resolving to the marker.
 func TestSecretLogValue(t *testing.T) {
 	t.Parallel()
@@ -110,8 +110,8 @@ func TestSecretLogValue(t *testing.T) {
 }
 
 // TestSecretZerolog covers zerolog's Interface, Any and Fields encoding a secret through its
-// MarshalJSON, as the JSON string of the redaction marker, where a plain struct would encode as
-// {}, and Stringer and Msgf showing the marker too.
+// MarshalJSON. They encode it as the JSON string of the redaction marker, where a plain struct
+// would encode as {}. Stringer and Msgf show the marker too.
 func TestSecretZerolog(t *testing.T) {
 	t.Parallel()
 
@@ -142,8 +142,8 @@ func TestSecretZerolog(t *testing.T) {
 	assert.NotContains(t, out.String(), value)
 }
 
-// TestSecretInUnexportedField covers a struct that keeps a secret in an unexported field, which
-// fmt and slog's text handler print by reflection without calling the secret's methods: they
+// TestSecretInUnexportedField covers a struct that keeps a secret in an unexported field. fmt and
+// slog's text handler print such a field by reflection without calling the secret's methods. They
 // show an address, never the value.
 func TestSecretInUnexportedField(t *testing.T) {
 	t.Parallel()

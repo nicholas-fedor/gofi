@@ -105,9 +105,11 @@ func (w *keysWatcher) followed() [][]string {
 	return slices.Clone(w.keys)
 }
 
-// TestImport covers adding the feeds of a subscription list: new feeds are added, one added
-// already is skipped, one that fails is counted with its name without stopping the others, and
-// a private one is added as a private feed, its address in the secrets store.
+// TestImport covers adding the feeds of a subscription list:
+//   - new feeds are added.
+//   - one added already is skipped.
+//   - one that fails is counted with its name, without stopping the others.
+//   - a private one is added as a private feed, its address in the secrets store.
 func TestImport(t *testing.T) {
 	t.Parallel()
 
@@ -145,11 +147,13 @@ func TestImport(t *testing.T) {
 	assert.Equal(t, private.URL()+"?token="+testToken, creds.Items()[FeedItem(kept.ID)].Reveal())
 }
 
-// TestRunRefresher covers the refresher: a podcast last refreshed longer ago than the interval
-// refreshes at once, it refreshes again each interval after, a change of the setting takes
-// effect at once, a podcast whose feed fails is tried again an interval later rather than at
-// once, and the refresher follows the changes of its setting alone, so another setting's change
-// never wakes it.
+// TestRunRefresher covers the refresher:
+//   - a podcast last refreshed longer ago than the interval refreshes at once.
+//   - it refreshes again each interval after.
+//   - a change of the setting takes effect at once.
+//   - a podcast whose feed fails is tried again an interval later rather than at once.
+//   - the refresher follows the changes of its setting alone, so another setting's change never
+//     wakes it.
 func TestRunRefresher(t *testing.T) {
 	t.Parallel()
 

@@ -13,8 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestItem covers a station's queue item: played by the radio source from its stream URL, titled
-// with its name, and carrying the codec and bitrate known of its stream.
+// TestItem covers a station's queue item:
+//   - played by the radio source from its stream URL.
+//   - titled with its name.
+//   - carrying the codec and bitrate known of its stream.
 func TestItem(t *testing.T) {
 	t.Parallel()
 

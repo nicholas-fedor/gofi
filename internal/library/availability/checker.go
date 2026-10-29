@@ -18,10 +18,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Checker tells what can still play from what the database records and the local files, and asks
-// no server, so a server that is down is not taken for gone: a server's or a streaming account's
-// tracks while its account is there, a podcast episode while gofi keeps it, a local file while it
-// is a regular file, and a station while the user keeps it.
+// Checker tells what can still play from what the database records and the local files. It asks
+// no server, so a server that is down is not taken for gone. What can still play is:
+//   - a server's or a streaming account's tracks, while its account is there.
+//   - a podcast episode, while gofi keeps it.
+//   - a local file, while it is a regular file.
+//   - a station, while the user keeps it.
 type Checker struct {
 	// db is the database.
 	db *store.Store
@@ -126,8 +128,8 @@ func (c *Checker) Stations(ctx context.Context) (map[string]bool, error) {
 	return found, nil
 }
 
-// accountKeys returns the source keys of the accounts the database keeps, as [accounts.Account.Key] names
-// them in the registry.
+// accountKeys returns the source keys of the accounts the database keeps, as
+// [accounts.Account.Key] names them in the registry.
 //
 // Parameters:
 //   - ctx: bounds the query.

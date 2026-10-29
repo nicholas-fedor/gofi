@@ -83,9 +83,8 @@ const (
 	opmlTitle = "gofi podcasts"
 	// feedType is the outline type of a feed.
 	feedType = "rss"
-	// fileMode keeps a subscription list file readable by the owner only, since a list can hold
-	// the private feeds' credentials, and an address of a public feed can still carry something
-	// private.
+	// fileMode keeps a subscription list file readable by the owner only. A list can hold the
+	// private feeds' credentials. An address of a public feed can still carry something private.
 	fileMode = 0o600
 )
 
@@ -93,9 +92,9 @@ const (
 // mistake.
 var ErrNoFeeds = refusal.New("the list names no podcast feeds")
 
-// ReadOPML reads the feeds of an OPML subscription list, such as another podcast app exports,
-// from every folder of it. Each feed is named once, and an address that is not http or https
-// is left out.
+// ReadOPML reads the feeds of an OPML subscription list from every folder of it. Another podcast
+// app can export such a list. Each feed is named once. An address that is not http or https is
+// left out.
 //
 // Parameters:
 //   - r: the list.
@@ -161,9 +160,10 @@ func ReadOPMLFile(path string) ([]Outline, error) {
 	return ReadOPML(file)
 }
 
-// WriteOPMLFile writes the feeds as an OPML subscription list file, as [WriteOPML] writes them,
-// replacing the file when it exists. The file is left readable by the owner only, since a list
-// with credentials holds them, unless it is not a regular file, such as /dev/stdout.
+// WriteOPMLFile writes the feeds as an OPML subscription list file, as [WriteOPML] writes them.
+// It replaces the file when it exists. The file is left readable by the owner only, since a list
+// with credentials holds them. A file that is not a regular file, such as /dev/stdout, keeps its
+// mode.
 //
 // Parameters:
 //   - path: the file.
@@ -217,8 +217,8 @@ func ownerOnly(file *os.File) error {
 	return nil
 }
 
-// WriteOPML writes the feeds as an OPML subscription list, which other podcast apps import, with
-// each feed's address as its URL gives it.
+// WriteOPML writes the feeds as an OPML subscription list, which other podcast apps import. Each
+// feed's address is as its URL gives it.
 //
 // Parameters:
 //   - out: where the list goes.
@@ -261,8 +261,8 @@ func WriteOPML(out io.Writer, feeds []Outline, now time.Time) error {
 	return nil
 }
 
-// collect hands each outline with a feed address to found, folders first to last, down to
-// [maxDepth] levels.
+// collect hands each outline with a feed address to found, folders first to last. It reads
+// folders down to 8 levels deep.
 //
 // Parameters:
 //   - outlines: the outlines of one level.

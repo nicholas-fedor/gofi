@@ -13,9 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestStationIDsMigration covers migrating a version 28 database: the stations keep their IDs
-// and details, a new station takes an ID past every ID in use, the favorites of stations
-// included, and a favorite whose station's ID another station took since names no station.
+// TestStationIDsMigration covers migrating a version 28 database:
+//   - the stations keep their IDs and details.
+//   - a new station takes an ID past every ID in use, the favorites of stations included.
+//   - a favorite whose station's ID another station took since names no station.
 func TestStationIDsMigration(t *testing.T) {
 	t.Parallel()
 

@@ -15,11 +15,14 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestTrackGainMigration covers migrating a database with tracks and a queue entry from the
-// version before the gain migration: the old database is backed up, the tracks gain the gain
-// columns after their own, the tracks indexed before read with no gain data and with their
-// loudness tags not read, so the next scan reads them, the queue gains its gain columns with
-// NULL for the entry queued before, and recording gain data leaves the full-text index alone.
+// TestTrackGainMigration covers migrating a database with tracks and a queue entry from the version
+// before the gain migration:
+//   - the old database is backed up.
+//   - the tracks gain the gain columns after their own.
+//   - the tracks indexed before read with no gain data and with their loudness tags not read, so
+//     the next scan reads them.
+//   - the queue gains its gain columns with NULL for the entry queued before.
+//   - recording gain data leaves the full-text index alone.
 func TestTrackGainMigration(t *testing.T) {
 	t.Parallel()
 

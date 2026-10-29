@@ -14,9 +14,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory"
 )
 
-// TestListed covers what a station the directory lists adds with: its genre from its first two
-// tags, its country, codec, bitrate, homepage and UUID, the resolved stream preferred, and its
-// bitrate varying for HLS and FLAC streams.
+// TestListed covers what a station the directory lists adds with:
+//   - its genre, from its first two tags.
+//   - its country, codec, bitrate, homepage and UUID.
+//   - the resolved stream, preferred.
+//   - its bitrate varying, for HLS and FLAC streams.
 func TestListed(t *testing.T) {
 	t.Parallel()
 
@@ -42,8 +44,13 @@ func TestListed(t *testing.T) {
 }
 
 // TestListedLeavesOut covers what gofi would refuse being left unknown, so the station still
-// adds: a long name cut to fit, a country code that is not two letters, a codec gofi does not
-// know, a homepage that is not a web address, a bitrate out of range, and no resolved stream.
+// adds:
+//   - a long name, cut to fit.
+//   - a country code that is not two letters.
+//   - a codec gofi does not know.
+//   - a homepage that is not a web address.
+//   - a bitrate out of range.
+//   - no resolved stream.
 func TestListedLeavesOut(t *testing.T) {
 	t.Parallel()
 

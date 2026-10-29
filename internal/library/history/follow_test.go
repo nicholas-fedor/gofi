@@ -65,7 +65,7 @@ func TestFollowRecordFails(t *testing.T) {
 }
 
 // TestFollowLog covers the follower recording a play in the database through a log, outside any
-// bubble, so the database's own goroutines run as they do in gofi.
+// bubble. So the database's own goroutines run as they do in gofi.
 func TestFollowLog(t *testing.T) {
 	t.Parallel()
 
@@ -84,7 +84,7 @@ func TestFollowLog(t *testing.T) {
 	}
 
 	// Each snapshot claims up to a second more than the wall time between them, within the seek
-	// tolerance, so the play counts without waiting 30 seconds.
+	// tolerance. So the play counts without waiting 30 seconds.
 	for range 31 {
 		ctrl.states <- st
 

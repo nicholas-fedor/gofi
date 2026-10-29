@@ -16,8 +16,8 @@ import (
 )
 
 // TestLists covers the tags, countries and languages of the working stations, most stations
-// first, each asked for once and kept, with copies handed out so a caller cannot change what is
-// kept.
+// first. Each list is asked for once and kept. Copies are handed out, so a caller cannot change
+// what is kept.
 func TestLists(t *testing.T) {
 	t.Parallel()
 
@@ -76,8 +76,8 @@ func TestListsSkipEmpty(t *testing.T) {
 	assert.Equal(t, []Count{{Name: "jazz", Code: "", Stations: 3}}, tags)
 }
 
-// TestListsFailure covers a list that cannot be fetched naming itself, and being asked for again
-// on the next call.
+// TestListsFailure covers a list that cannot be fetched naming itself. The list is asked for
+// again on the next call.
 func TestListsFailure(t *testing.T) {
 	t.Parallel()
 

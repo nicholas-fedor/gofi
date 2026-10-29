@@ -10,9 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestBuiltinRadio covers the radio settings: playing a station from radio-browser.info reports
-// the start by default, the setting turns off without a restart, and it sits between the
-// scrobbling and the podcast settings in the list.
+// TestBuiltinRadio covers the radio settings:
+//   - playing a station from radio-browser.info reports the start by default.
+//   - the setting turns off without a restart.
+//   - it sits between the scrobbling and the podcast settings in the list.
 func TestBuiltinRadio(t *testing.T) {
 	t.Parallel()
 

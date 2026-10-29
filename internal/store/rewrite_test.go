@@ -17,10 +17,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestRewrite covers rewriting the database after a write that removed a secret: the update
-// leaves the old value in the free space of its page, and once the file is rewritten and its
-// log truncated, neither the database file nor the log holds the secret's bytes, while the
-// store is still open, before closing it could checkpoint anything.
+// TestRewrite covers rewriting the database after a write that removed a secret. The update leaves
+// the old value in the free space of its page. Once the file is rewritten and its log truncated,
+// neither the database file nor the log holds the secret's bytes. That holds while the store is
+// still open, before closing it could checkpoint anything.
 func TestRewrite(t *testing.T) {
 	t.Parallel()
 

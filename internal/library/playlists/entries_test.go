@@ -54,9 +54,11 @@ func withPlaylist(t *testing.T, names ...string) *Library {
 	return lib
 }
 
-// TestAdd covers adding to the end: items go after the entries in their order, the playlist's
-// count, length and update time follow, radio stations and other address refs are left out and
-// counted, and an add of nothing, of only stations, or to no playlist is refused.
+// TestAdd covers adding to the end:
+//   - items go after the entries in their order.
+//   - the playlist's count, length and update time follow.
+//   - radio stations and other address refs are left out and counted.
+//   - an add of nothing, of only stations, or to no playlist is refused.
 func TestAdd(t *testing.T) {
 	t.Parallel()
 
@@ -105,9 +107,10 @@ func TestAddFull(t *testing.T) {
 	assert.Equal(t, []string{"A", "B", "C"}, titles(t, lib, "Mix"))
 }
 
-// TestInsert covers adding at a position: at the front, in the middle and at the end the
-// entries after it move down and the positions stay dense, and a position past the end or
-// before the start is refused.
+// TestInsert covers adding at a position:
+//   - at the front, in the middle and at the end, the entries after it move down and the positions
+//     stay dense.
+//   - a position past the end or before the start is refused.
 func TestInsert(t *testing.T) {
 	t.Parallel()
 
@@ -147,8 +150,10 @@ func TestInsert(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoEntry)
 }
 
-// TestRemove covers removing by position: the entries after each move up, a position named
-// twice removes one entry, and a position outside the playlist removes nothing.
+// TestRemove covers removing by position:
+//   - the entries after each move up.
+//   - a position named twice removes one entry.
+//   - a position outside the playlist removes nothing.
 func TestRemove(t *testing.T) {
 	t.Parallel()
 
@@ -176,8 +181,8 @@ func TestRemove(t *testing.T) {
 	assert.Zero(t, removed.Count)
 }
 
-// TestMove covers moving an entry: first to last, last to first, within the middle and onto
-// itself, with the positions dense after each, and a position outside the playlist refused.
+// TestMove covers moving an entry first to last, last to first, within the middle and onto itself.
+// The positions are dense after each. A position outside the playlist is refused.
 func TestMove(t *testing.T) {
 	t.Parallel()
 
@@ -224,9 +229,9 @@ func TestMove(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestChangesAreTransactions covers an add that fails partway: a trigger refuses the second
-// item, and the playlist is left as it was, with its entries where they were, nothing added and
-// its update time unchanged.
+// TestChangesAreTransactions covers an add that fails partway, as a trigger refuses the second
+// item. The playlist is left as it was: its entries where they were, nothing added and its update
+// time unchanged.
 func TestChangesAreTransactions(t *testing.T) {
 	t.Parallel()
 

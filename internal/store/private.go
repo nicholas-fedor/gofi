@@ -21,7 +21,7 @@ const fileMode = 0o600
 var sidecars = []string{"-wal", "-shm", "-journal"}
 
 // Tightened returns the files whose group or other permissions [Open] took away, so only their
-// owner can read them, for the caller to log once.
+// owner can read them. The caller logs them once.
 //
 // Returns:
 //   - []string: the files, or nil when every file was private already.
@@ -33,8 +33,8 @@ func (s *Store) Tightened() []string {
 	return append([]string(nil), s.tightened...)
 }
 
-// prepare creates a database's directory, readable by the owner only, and the database in it
-// when it does not exist yet, then makes the files beside it private.
+// prepare creates a database's directory, readable by the owner only, and the database in it when
+// it does not exist yet. Then it makes the files beside it private.
 //
 // Parameters:
 //   - path: the database file, absolute.

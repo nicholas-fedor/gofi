@@ -9,9 +9,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// Service adds, removes and imports the radio stations as the gofi radio commands ask: the local
-// [Library] of a command that runs without gofi, or [Remote] through the running gofi. It has no
-// mock, since a mock of it would import this package back, and the tests use the library itself.
+// Service adds, removes and imports the radio stations as the gofi radio commands ask. It is the
+// local [Library] of a command that runs without gofi, or [Remote] through the running gofi. It
+// has no mock, since a mock of it would import this package back. The tests use the library
+// itself.
 //
 //mockery:generate: false
 type Service interface {
@@ -24,8 +25,8 @@ type Service interface {
 }
 
 // Remote adds, removes and imports the stations of the running gofi over its socket. Each call's
-// failure is the running gofi's, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the
-// caller's mistake, or the connection's.
+// failure is the running gofi's or the connection's. The running gofi's is an [*ipc.Error] that
+// is [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
@@ -174,7 +175,7 @@ func (r Remote) AddStation(ctx context.Context, name, rawURL string, details Det
 	return added, nil
 }
 
-// ImportStations adds the stations of a playlist to the running gofi, leaving out each whose
+// ImportStations adds the stations of a playlist to the running gofi. It leaves out each whose
 // name a station has.
 //
 // Parameters:

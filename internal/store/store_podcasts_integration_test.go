@@ -15,10 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestPodcastsMigration covers migrating a database from the version before the podcasts: the
-// old database is backed up, the podcasts and episodes tables arrive with their columns and
-// defaults, a feed is added once, an episode is known once per podcast by its GUID, and removing
-// a podcast removes its episodes.
+// TestPodcastsMigration covers migrating a database from the version before the podcasts:
+//   - the old database is backed up.
+//   - the podcasts and episodes tables arrive with their columns and defaults.
+//   - a feed is added once, and an episode is known once per podcast by its GUID.
+//   - removing a podcast removes its episodes.
 func TestPodcastsMigration(t *testing.T) {
 	t.Parallel()
 
@@ -90,10 +91,9 @@ func TestPodcastsMigration(t *testing.T) {
 	assert.Zero(t, left, "removing a podcast removes its episodes")
 }
 
-// TestPodcastPrivacyMigration covers migrating a database from the version before private
-// feeds: the old database is backed up, and the podcasts gain the private column, 0 for every
-// podcast there is, which keeps its feed address until gofi moves a private one to the secrets
-// store.
+// TestPodcastPrivacyMigration covers migrating a database from the version before private feeds.
+// The old database is backed up. The podcasts gain the private column, 0 for every podcast there
+// is. Such a podcast keeps its feed address until gofi moves a private one to the secrets store.
 func TestPodcastPrivacyMigration(t *testing.T) {
 	t.Parallel()
 

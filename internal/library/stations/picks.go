@@ -11,7 +11,7 @@ import (
 )
 
 // Picks remembers the radio-browser.info IDs of the stations played straight from the
-// directory, by stream URL, so [SendClicks] counts their starts as it counts the starts of the
+// directory, by stream URL. [SendClicks] then counts their starts as it counts the starts of the
 // stations added from there. It keeps the IDs in memory alone, for the run. Its methods are safe
 // to call from several goroutines.
 type Picks struct {

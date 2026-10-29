@@ -33,8 +33,11 @@ func askWith(passphrase string, asked *int) Prompter {
 	}
 }
 
-// TestFileRoundTrip covers creating a file, storing items that survive a reopen, asking for the
-// passphrase once per process, and the file never holding a value in the clear.
+// TestFileRoundTrip covers:
+//   - creating a file.
+//   - storing items that survive a reopen.
+//   - asking for the passphrase once per process.
+//   - the file never holding a value in the clear.
 func TestFileRoundTrip(t *testing.T) {
 	t.Parallel()
 

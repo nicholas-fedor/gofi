@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/availability"
 )
 
-// Remote marks and unmarks the favorites of the running gofi over its socket. Each call's
-// failure is the running gofi's, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the
-// caller's mistake, or the connection's.
+// Remote marks and unmarks the favorites of the running gofi over its socket. A call's failure is
+// the running gofi's or the connection's. The running gofi's is an [*ipc.Error], which is
+// [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
@@ -51,8 +51,8 @@ var (
 // The running gofi marks its favorites as the library does.
 var _ Service = Remote{Client: nil}
 
-// Serve registers the favorite methods of the running gofi, which mark and unmark the favorites
-// of lib, whose current item is the running gofi's.
+// Serve registers the favorite methods of the running gofi. They mark and unmark the favorites of
+// lib, whose current item is the running gofi's.
 //
 // Parameters:
 //   - reg: the server.
@@ -105,8 +105,8 @@ func (r Remote) Unmark(ctx context.Context, target Target) (Favorite, bool, erro
 //
 // Returns:
 //   - favoriteResult: the favorite, and whether the call changed the favorites.
-//   - error: a refusal as the library returns it, such as a bad kind or nothing playing, or the
-//     wrapped failure.
+//   - error: a refusal as the library returns it, such as a bad kind or nothing playing. Otherwise
+//     the wrapped failure.
 func change(
 	ctx context.Context, params targetParams,
 	apply func(ctx context.Context, target Target) (Favorite, bool, error),

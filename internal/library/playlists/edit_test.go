@@ -12,8 +12,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestCreate covers creating playlists: the name is kept with its words joined, the times are
-// the library's, names are unique without case beyond ASCII, and bad names are refused.
+// TestCreate covers creating playlists:
+//   - the name is kept with its words joined.
+//   - the times are the library's.
+//   - names are unique without case beyond ASCII.
+//   - bad names are refused.
 func TestCreate(t *testing.T) {
 	t.Parallel()
 
@@ -45,7 +48,7 @@ func TestCreate(t *testing.T) {
 	assert.Len(t, all, 2)
 }
 
-// TestCreateKeepsIDs covers a playlist's ID never going to another playlist: a playlist created
+// TestCreateKeepsIDs covers a playlist's ID never going to another playlist. A playlist created
 // after one is deleted gets a new ID, so a ref to the deleted one finds nothing.
 func TestCreateKeepsIDs(t *testing.T) {
 	t.Parallel()
@@ -102,8 +105,10 @@ func TestRename(t *testing.T) {
 	assert.Equal(t, "Gym", found.Name)
 }
 
-// TestDelete covers deleting a playlist: it reports the playlist as it was, its entries go with
-// it, and the other playlists keep theirs.
+// TestDelete covers deleting a playlist:
+//   - it reports the playlist as it was.
+//   - its entries go with it.
+//   - the other playlists keep theirs.
 func TestDelete(t *testing.T) {
 	t.Parallel()
 

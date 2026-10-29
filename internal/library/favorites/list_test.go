@@ -55,9 +55,11 @@ func (c *countingChecker) Check(_ context.Context, favs []Favorite) ([]availabil
 	return make([]availability.Availability, len(favs)), nil
 }
 
-// TestFrom covers one page of a source's favorites of a kind: another source's and another
-// kind's are left out, the page is newest first with every match counted as its total, only the
-// page's favorites are read and checked, and a closed store fails.
+// TestFrom covers one page of a source's favorites of a kind:
+//   - another source's and another kind's are left out.
+//   - the page is newest first, with every match counted as its total.
+//   - only the page's favorites are read and checked.
+//   - a closed store fails.
 func TestFrom(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +93,10 @@ func TestFrom(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestList covers listing the favorites newest first, of every kind and of one, a page at a
-// time, with the kind's count as the total, an offset past the end, and a kind no favorite has.
+// TestList covers listing the favorites newest first, a page at a time:
+//   - of every kind and of one, with the kind's count as the total.
+//   - an offset past the end.
+//   - a kind no favorite has.
 func TestList(t *testing.T) {
 	t.Parallel()
 
@@ -193,9 +197,11 @@ func TestIs(t *testing.T) {
 	assert.Empty(t, found)
 }
 
-// TestStreams covers which queued radio streams are favorite stations: a stream of a favorite
-// station, one of a station that is no favorite, and one of no station the user added, which is
-// left out, and a library that cannot read.
+// TestStreams covers which queued radio streams are favorite stations:
+//   - a stream of a favorite station.
+//   - one of a station that is no favorite.
+//   - one of no station the user added, which is left out.
+//   - a library that cannot read.
 func TestStreams(t *testing.T) {
 	t.Parallel()
 

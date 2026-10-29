@@ -33,17 +33,20 @@ const clickTimeout = 10 * time.Second
 // The radio-browser.info client counts the starts.
 var _ Clicker = (*directory.Client)(nil)
 
-// SendClicks tells radio-browser.info each time the user starts a station added from there, or
-// one played straight from it that picks remembers, as the directory asks, until ctx ends or
-// player stops. A start is a station's queue entry heard while playing: pausing and resuming
-// it, or its stream redialing, starts nothing, while stopping and playing it again, or playing
-// it anew, does. A stream opened ahead of time for gapless playback is not a start, since nobody
-// hears it yet, and neither is a station still opening, which may never open. The
-// radio.report_clicks setting, read at each start of a station, turns the clicks off, and a
-// start whose setting does not read sends nothing. Each click goes on a goroutine of its own, off
-// the audio path and the controller's, so a slow directory never hides the snapshots that come
-// meanwhile, and SendClicks returns once the clicks in flight end. A click that fails is logged
-// at debug level and dropped.
+// SendClicks tells radio-browser.info each time the user starts a station, as the directory asks.
+// It does so for a station added from there, and for one played straight from it that picks
+// remembers. It runs until ctx ends or player stops.
+//
+// A start is a station's queue entry heard while playing. Pausing and resuming it starts
+// nothing, and neither does its stream redialing. Stopping and playing it again is a start, and
+// so is playing it anew. A stream opened ahead of time for gapless playback is not a start,
+// since nobody hears it yet. Nor is a station still opening, which may never open.
+//
+// The radio.report_clicks setting, read at each start of a station, turns the clicks off. A start
+// whose setting does not read sends nothing. Each click goes on a goroutine of its own, off the
+// audio path and the controller's. A slow directory then never hides the snapshots that come
+// meanwhile. SendClicks returns once the clicks in flight end. A click that fails is logged at
+// debug level and dropped.
 //
 // Parameters:
 //   - ctx: ends the clicks.
@@ -74,8 +77,8 @@ func SendClicks(
 		case state.Status == playback.StatusStopped:
 			started = 0
 		case !state.Heard() || state.Current == 0 || state.Current == started:
-			// Nothing started: playback is paused, the entry still opens, or the same entry plays
-			// on.
+			// Nothing started. Playback is paused or the entry still opens. Or the same entry
+			// plays on.
 		default:
 			started = state.Current
 
@@ -115,8 +118,9 @@ func UUIDOf(ctx context.Context, db *store.Store, rawURL string) (string, error)
 	}
 }
 
-// click tells the directory of the start of the current entry, when it is a station added from
-// the directory, or one played straight from it, and the radio.report_clicks setting is on.
+// click tells the directory of the start of the current entry. It does so when the entry is a
+// station added from the directory or played straight from it, and the radio.report_clicks
+// setting is on.
 //
 // Parameters:
 //   - ctx: bounds the read, the lookup and the click.

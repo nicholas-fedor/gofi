@@ -36,8 +36,8 @@ func Backups(t *testing.T, path string, version int) []string {
 	return backups
 }
 
-// Outdated creates the database at path one schema migration behind the latest, as the gofi
-// before the last migration left it, with no rows.
+// Outdated creates the database at path one schema migration behind the latest, with no rows. That
+// is how the gofi before the last migration left it.
 //
 // Parameters:
 //   - t: the test.

@@ -13,8 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestOpenEmpty covers the empty database in memory: it holds gofi's whole schema and no rows,
-// its one connection serves one read after another, every write fails, and it has no file.
+// TestOpenEmpty covers the empty database in memory:
+//   - it holds gofi's whole schema and no rows.
+//   - its one connection serves one read after another.
+//   - every write fails.
+//   - it has no file.
 func TestOpenEmpty(t *testing.T) {
 	t.Parallel()
 

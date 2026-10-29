@@ -10,8 +10,8 @@ import (
 	"unicode/utf8"
 )
 
-// Clean returns a name as a playlist keeps it, with its words joined by single spaces, as the
-// CLI joins the words of a name.
+// Clean returns a name as a playlist keeps it, with its words joined by single spaces. The CLI
+// joins the words of a name the same way.
 //
 // Parameters:
 //   - name: the name as given.
@@ -53,8 +53,8 @@ func cleanName(name string) string {
 }
 
 // foldKey returns the form of a name that two names differing only in case share, as
-// [strings.EqualFold] compares them: each letter becomes the least rune of its case-folding
-// orbit, so Ä and ä, and K and the Kelvin sign, share a key.
+// [strings.EqualFold] compares them. Each letter becomes the least rune of its case-folding orbit.
+// So Ä and ä share a key, and so do K and the Kelvin sign.
 //
 // Parameters:
 //   - name: the cleaned name.

@@ -13,11 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestAccountKeysMigration covers migrating a version 27 database: every key that named a
-// server's software, such as navidrome:3, becomes the account's kind and ID, such as
-// subsonic:3, in the queue, gofi's playlists, the favorites, the plays and the waiting scrobbles.
-// Keys that already name the kind, keys of other sources, and the key of an account removed
-// earlier stay as they are.
+// TestAccountKeysMigration covers migrating a version 27 database. Every key that named a server's
+// software, such as navidrome:3, becomes the account's kind and ID, such as subsonic:3. That holds
+// in the queue, gofi's playlists, the favorites, the plays and the waiting scrobbles. Keys that
+// already name the kind, keys of other sources, and the key of an account removed earlier stay as
+// they are.
 func TestAccountKeysMigration(t *testing.T) {
 	t.Parallel()
 

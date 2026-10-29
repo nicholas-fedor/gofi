@@ -14,11 +14,10 @@ import (
 
 // Count is a tag, country or language with how many working stations have it.
 type Count struct {
-	// Name is the tag, such as jazz, the country's name, such as France, or the language, such
-	// as french.
+	// Name is the tag, the country's name or the language, such as jazz, France or french.
 	Name string
-	// Code is a country's ISO 3166-1 code in upper case, such as FR, a language's ISO 639 code in
-	// lower case, such as fr, or "" for a tag and for a language without one.
+	// Code is a country's ISO 3166-1 code in upper case, such as FR. For a language it is the
+	// ISO 639 code in lower case, such as fr. It is "" for a tag and for a language without one.
 	Code string
 	// Stations counts the working stations.
 	Stations int

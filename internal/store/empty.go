@@ -15,10 +15,10 @@ import (
 // own, so the store keeps exactly one connection open.
 const emptyDSN = "file::memory:?_foreign_keys=1"
 
-// OpenEmpty opens an empty database in memory with gofi's schema and no rows, for reading only.
-// It stands for a data directory gofi has not opened yet, so a command that only reads reports it
-// as empty, with every setting at its default, and creates nothing on disk. Writes through the
-// store fail with [ErrReadOnly], and its Path is empty, as it has no file.
+// OpenEmpty opens an empty database in memory with gofi's schema and no rows, for reading only. It
+// stands for a data directory gofi has not opened yet. A command that only reads then reports the
+// directory as empty, with every setting at its default. It creates nothing on disk. Writes through
+// the store fail with [ErrReadOnly]. Its Path is empty, as it has no file.
 //
 // Parameters:
 //   - ctx: bounds building the schema.

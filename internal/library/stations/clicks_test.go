@@ -56,10 +56,14 @@ func playing(current uint64, status playback.Status) playback.State {
 }
 
 // TestSendClicks covers a click for each start of a station added from the directory: a new
-// entry heard while playing, and the same entry played again after a stop. Pausing and resuming,
-// a paused or stopped entry, a station that never opened, a local track with the same
-// reference, and a station added by its URL send nothing, and a click that fails is logged and
-// dropped.
+// entry heard while playing, and the same entry played again after a stop. These send nothing:
+//   - pausing and resuming.
+//   - a paused or stopped entry.
+//   - a station that never opened.
+//   - a local track with the same reference.
+//   - a station added by its URL.
+//
+// A click that fails is logged and dropped.
 func TestSendClicks(t *testing.T) {
 	t.Parallel()
 
@@ -113,9 +117,9 @@ func TestSendClicks(t *testing.T) {
 	assert.Contains(t, logged.String(), errClick.Error())
 }
 
-// TestSendClicksWhileClicking covers a slow directory: a station stopped and played again while
-// its first click still waits is a second start, though the subscription keeps only the latest
-// snapshot.
+// TestSendClicksWhileClicking covers a slow directory. A station stopped and played again while
+// its first click still waits is a second start. That holds though the subscription keeps only
+// the latest snapshot.
 func TestSendClicksWhileClicking(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +173,8 @@ func TestSendClicksWhileClicking(t *testing.T) {
 }
 
 // TestSendClicksOff covers the radio.report_clicks setting turned off, and one that does not
-// read: a station added from the directory and one played straight from it start, and the
-// directory hears of neither.
+// read. A station added from the directory and one played straight from it start. The directory
+// hears of neither.
 func TestSendClicksOff(t *testing.T) {
 	t.Parallel()
 
@@ -261,8 +265,8 @@ func clicksOn(t *testing.T) *settingsmocks.MockReader {
 	return cfg
 }
 
-// TestUUIDOf covers finding the directory's ID of a station by its stream, a stream no station
-// from the directory has, and a closed database.
+// TestUUIDOf covers finding the directory's ID of a station by its stream. It also covers a
+// stream no station from the directory has, and a closed database.
 func TestUUIDOf(t *testing.T) {
 	t.Parallel()
 

@@ -81,9 +81,10 @@ func NewRecorder(db *store.Store, log *zerolog.Logger) *Recorder {
 }
 
 // Record fills the unknown details of the stations whose stream item plays, when item is a
-// station, from what its stream said as it opened. It runs before the stream's details reach
-// the playback state, so a station list read again on the snapshot that shows them shows them
-// too. A failed fill is logged and leaves the details unknown, and the stream plays either way.
+// station. It fills them from what its stream said as it opened. It runs before the stream's
+// details reach the playback state. A station list read again on the snapshot that shows them
+// then shows them too. A failed fill is logged and leaves the details unknown. The stream plays
+// either way.
 //
 // Parameters:
 //   - ctx: bounds the fill.

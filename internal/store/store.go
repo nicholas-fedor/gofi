@@ -37,9 +37,9 @@ const (
 	dirMode = 0o700
 	// readConns bounds the read pool. Reads are short, so a few connections are enough.
 	readConns = 4
-	// hardenParams are on every connection. Defensive mode refuses the statements that can
-	// corrupt a database, such as writes to its schema, and trusted_schema(0) keeps a schema
-	// changed outside gofi from running functions with side effects in its views and triggers.
+	// hardenParams are on every connection. Defensive mode refuses the statements that can corrupt a
+	// database, such as writes to its schema. trusted_schema(0) keeps a schema changed outside gofi
+	// from running functions with side effects in its views and triggers.
 	hardenParams = "&_defensive=1&_pragma=trusted_schema(0)"
 	// writerParams configures the writer connection. _txlock=immediate makes every transaction
 	// take the write lock up front, so concurrent writers wait instead of failing to upgrade.
@@ -56,8 +56,8 @@ var embedded embed.FS
 
 // Open opens or creates the database at path and migrates it to the latest schema. The database,
 // the WAL and shared-memory files SQLite keeps beside it, and the backups of earlier schemas are
-// readable by the owner only: Open creates the database that way, and takes the group's and
-// everyone else's permissions off any of them that have some, which [Store.Tightened] lists.
+// readable by the owner only. Open creates the database that way. It takes the group's and everyone
+// else's permissions off any of them that have some, and [Store.Tightened] lists those.
 //
 // Params:
 //   - ctx: bounds opening and migrating.
@@ -75,8 +75,8 @@ func Open(ctx context.Context, path string, opts Options) (*Store, error) {
 	return opened, nil
 }
 
-// Backup writes a consistent copy of the database to dest, which must not exist, readable by
-// the owner only. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
+// Backup writes a consistent copy of the database to dest, readable by the owner only. The file
+// dest must not exist yet. A store opened with [OpenReadOnly] refuses with [ErrReadOnly].
 func (s *Store) Backup(ctx context.Context, dest string) error {
 	if s.writer == nil {
 		return ErrReadOnly

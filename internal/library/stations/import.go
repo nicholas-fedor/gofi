@@ -16,9 +16,9 @@ type Tally struct {
 	Skipped int
 }
 
-// ImportStations adds the stations of a playlist in order, leaving out each whose name a station
-// has already, and tells of the change when it added any. A failure stops the import, and the
-// stations added before it stay.
+// ImportStations adds the stations of a playlist in order. It leaves out each whose name a
+// station has already. It tells of the change when it added any. A failure stops the import, and
+// the stations added before it stay.
 //
 // Parameters:
 //   - ctx: bounds the writes.

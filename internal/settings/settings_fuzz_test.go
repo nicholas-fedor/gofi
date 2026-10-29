@@ -10,8 +10,8 @@ import (
 )
 
 // FuzzReadTOML feeds arbitrary bytes to the settings importer, as gofi config import reads from a
-// file, and checks that it fails with an import error or reads settings by dotted keys that are
-// neither empty nor start or end with a dot.
+// file. It checks that the importer fails with an import error or reads settings by dotted keys. No
+// key is empty or starts or ends with a dot.
 //
 // The seed corpus holds an export with every kind of value, nested tables, an array of tables
 // and a value of a type no setting takes.

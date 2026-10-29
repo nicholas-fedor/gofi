@@ -9,9 +9,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Service changes gofi's own playlists as the commands ask: the local [Library] of a command
-// that runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it
-// would import this package back, and the tests use the library itself.
+// Service changes gofi's own playlists as the commands ask: the local [Library] of a command that
+// runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it would
+// import this package back. The tests use the library itself.
 //
 //mockery:generate: false
 type Service interface {
@@ -33,7 +33,7 @@ type Service interface {
 var _ Service = (*Library)(nil)
 
 // AddPicked adds the current item of the queue the library reads, or every item it holds in play
-// order, to the end of the playlist named name, as [Library.Add] adds items.
+// order. It adds them to the end of the playlist named name, as [Library.Add] adds items.
 //
 // Parameters:
 //   - ctx: bounds the read of the queue and the write.

@@ -22,11 +22,15 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestSeal covers moving a private feed's address out of a row that still holds it: the secrets
-// store keeps the full address, the row keeps what a private podcast's does, the episode keeps
-// its details and how far it played with a hash for its GUID, a public podcast stays as it is,
-// the episode still plays, found in a fresh fetch of the feed, and neither the database file nor
-// its log holds the token, while the store is still open. Sealing again moves nothing.
+// TestSeal covers moving a private feed's address out of a row that still holds it:
+//   - the secrets store keeps the full address.
+//   - the row keeps what a private podcast's does.
+//   - the episode keeps its details and how far it played, with a hash for its GUID.
+//   - a public podcast stays as it is.
+//   - the episode still plays, found in a fresh fetch of the feed.
+//   - neither the database file nor its log holds the token, while the store is still open.
+//
+// Sealing again moves nothing.
 func TestSeal(t *testing.T) {
 	t.Parallel()
 
@@ -78,8 +82,8 @@ func TestSeal(t *testing.T) {
 	assert.Equal(t, Sealed{Moved: 0, Left: 0}, sealed)
 }
 
-// TestSealWithoutStore covers rows to move with no secrets store: they are left as they are,
-// still working, and the failure counts them.
+// TestSealWithoutStore covers rows to move with no secrets store. They are left as they are and
+// still work. The failure counts them.
 func TestSealWithoutStore(t *testing.T) {
 	t.Parallel()
 
@@ -120,7 +124,7 @@ func TestSealNothing(t *testing.T) {
 }
 
 // TestSealSameGUID covers two episodes whose GUIDs differ only in their query strings, which a
-// private feed's GUIDs do not tell apart: the first keeps its row and the second's goes, as a
+// private feed's GUIDs do not tell apart. The first keeps its row and the second's goes, as a
 // refresh of the feed would find them.
 func TestSealSameGUID(t *testing.T) {
 	t.Parallel()

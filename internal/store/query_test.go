@@ -50,8 +50,8 @@ func openTemp(t *testing.T) *Store {
 	return db
 }
 
-// TestRows reads every row in order, nothing from an empty result, and fails with the query's
-// or the scan's failure.
+// TestRows reads every row in order and nothing from an empty result. It fails with the query's or
+// the scan's failure.
 func TestRows(t *testing.T) {
 	t.Parallel()
 

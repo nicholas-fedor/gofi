@@ -68,8 +68,8 @@ type Key struct {
 	Ref string
 }
 
-// Log keeps the plays of a database. The running gofi's follower records them, and a command
-// clears them through it while it runs, or under the instance lock without it.
+// Log keeps the plays of a database. The running gofi's follower records them. A command clears
+// them through the running gofi while it runs, or under the instance lock without it.
 type Log struct {
 	// db is the database.
 	db *store.Store
@@ -128,7 +128,7 @@ func (l *Log) Clear(ctx context.Context) (int, error) {
 	return int(cleared), nil
 }
 
-// OnChange names what hears of each change the log makes, such as the TUI, which lists the plays
+// OnChange names what hears of each change the log makes, such as the TUI. The TUI lists the plays
 // again. It is set before the log is used, and a log given none tells nothing.
 //
 // Parameters:
@@ -138,9 +138,9 @@ func (l *Log) OnChange(changed func()) {
 }
 
 // Record keeps a play and deletes the oldest past the most kept, in one transaction. A station's
-// play keeps the ID and name of the station the user added with its stream's address, or no ref
-// for a station the user did not add, and never the address. Any other ref that is an address is
-// kept as "".
+// play keeps the ID and name of the station the user added with its stream's address. The play of a
+// station the user did not add keeps no ref. Neither keeps the address. Any other ref that is an
+// address is kept as "".
 //
 // Parameters:
 //   - ctx: bounds the lookup and the write.

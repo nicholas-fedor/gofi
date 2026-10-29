@@ -9,11 +9,11 @@ CREATE TABLE scrobble_links (
 ) STRICT;
 
 -- Plays that count and wait to reach a service: listenbrainz, lastfm, or a music server by its
--- source key, such as navidrome:3. Each row holds only what the service needs to record the
--- play, never a credential. played_at is when the play started, in Unix seconds, length is the
--- track's length in milliseconds or 0 when unknown, and ref is the track's reference on its
--- server or ''. attempts counts the failed submissions, and next_try is when the next one may
--- start, in Unix seconds.
+-- source key, such as navidrome:3. Each row holds only what the service needs to record the play,
+-- never a credential. played_at is when the play started, in Unix seconds. length is the track's
+-- length in milliseconds, or 0 when unknown. ref is the track's reference on its server, or ''.
+-- attempts counts the failed submissions, and next_try is when the next one may start, in Unix
+-- seconds.
 CREATE TABLE scrobble_queue (
 	id        INTEGER PRIMARY KEY,
 	service   TEXT    NOT NULL,

@@ -121,8 +121,8 @@ func (k *fakeKeyring) wait() error {
 	return k.fail
 }
 
-// TestKeyringRoundTrip covers storing, reading and deleting an item under gofi's service, and
-// deleting a missing item succeeding.
+// TestKeyringRoundTrip covers storing, reading and deleting an item under gofi's service. It also
+// covers deleting a missing item succeeding.
 func TestKeyringRoundTrip(t *testing.T) {
 	t.Parallel()
 

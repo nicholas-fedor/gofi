@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package favorites keeps the tracks, albums, artists and radio stations the user marked as
-// favorites, from any source, in gofi's database. A favorite is identified by its [Kind], the key
-// of its source and its opaque ref there, and keeps a snapshot of what gofi shows of it, so the
-// favorites list without asking their sources. A ref is never an address and never carries a
+// favorites in gofi's database. They come from any source. A favorite is identified by its [Kind],
+// the key of its source and its opaque ref there. It keeps a snapshot of what gofi shows of it, so
+// the favorites list without asking their sources. A ref is never an address and never carries a
 // credential: a station is its ID in gofi's database, never its stream's address.
 //
 // A favorite stays when its source goes, such as a removed server, a moved file or a removed
-// station, and is listed with its [availability.Availability].
+// station. It is listed with its [availability.Availability].
 package favorites

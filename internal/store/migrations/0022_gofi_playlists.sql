@@ -1,7 +1,7 @@
--- gofi's own playlists. name is what the user calls the playlist, and name_key is its case-folded
--- form, as Go's strings.EqualFold compares names, which keeps names unique without case beyond
--- ASCII. The id is never given to another playlist, so a ref to a deleted playlist finds nothing.
--- created and updated are Unix seconds.
+-- gofi's own playlists. name is what the user calls the playlist. name_key is its case-folded form,
+-- as Go's strings.EqualFold compares names. It keeps names unique without case, beyond ASCII too.
+-- The id is never given to another playlist, so a ref to a deleted playlist finds nothing. created
+-- and updated are Unix seconds.
 CREATE TABLE playlists (
 	id       INTEGER PRIMARY KEY AUTOINCREMENT,
 	name     TEXT    NOT NULL,
@@ -10,11 +10,11 @@ CREATE TABLE playlists (
 	updated  INTEGER NOT NULL
 ) STRICT;
 
--- The entries of each playlist, at dense positions from 0, each stored as the queue stores an
+-- The entries of each playlist, at dense positions from 0. Each is stored as the queue stores an
 -- entry: the key of the source that plays it, its opaque ref there, and the metadata the player
--- shows and applies without the source. A ref is never an address: a podcast episode is its
--- episode ID, and radio stations, whose refs are stream addresses, are not kept. Each metadata
--- column is '' or 0 when unknown, and each gain is NULL when unknown. added is Unix seconds.
+-- shows and applies without the source. A ref is never an address: a podcast episode is its episode
+-- ID, and radio stations, whose refs are stream addresses, are not kept. Each metadata column is ''
+-- or 0 when unknown, and each gain is NULL when unknown. added is Unix seconds.
 CREATE TABLE playlist_entries (
 	id           INTEGER PRIMARY KEY,
 	playlist_id  INTEGER NOT NULL REFERENCES playlists (id) ON DELETE CASCADE,

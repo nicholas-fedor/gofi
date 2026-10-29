@@ -20,11 +20,15 @@ const (
 )
 
 // Listed returns the stream and the details to add a station radio-browser.info lists with:
-// its name and stream, its genre from its first tags, its country, codec, bitrate and homepage,
-// whether its bitrate varies, as an HLS or FLAC stream's does, and its UUID, so a play of it
-// tells the directory. What gofi would refuse is left out, so the station still adds: a name is
-// cut to fit, a country code that is not two letters, a codec gofi does not know and a homepage
-// that is not a web address are left unknown.
+//   - its name and stream.
+//   - its genre, from its first tags.
+//   - its country, codec, bitrate and homepage.
+//   - whether its bitrate varies, as an HLS or FLAC stream's does.
+//   - its UUID, so a play of it tells the directory.
+//
+// What gofi would refuse is left out, so the station still adds. A name is cut to fit. A country
+// code that is not two letters, a codec gofi does not know and a homepage that is not a web
+// address are left unknown.
 //
 // Parameters:
 //   - found: the station, as the directory lists it.
@@ -57,7 +61,7 @@ func Listed(found *directory.Station) (Entry, Details) {
 //   - tags: the station's tags, most telling first.
 //
 // Returns:
-//   - string: the genre, at most [maxName] characters, or "" for a station without tags.
+//   - string: the genre, at most 100 characters, or "" for a station without tags.
 func genreOf(tags []string) string {
 	return cut(strings.Join(tags[:min(len(tags), genreTags)], genreJoin), maxName)
 }
@@ -81,8 +85,8 @@ func countryOf(code string) string {
 }
 
 // codecOf labels a codec as the directory names it the way gofi labels the codec of a stream,
-// as [media.Codec.String] does. AAC+ is HE-AAC, which gofi labels AAC, and a codec with video,
-// such as AAC,H.264, is labeled by its audio.
+// as [media.Codec.String] does. AAC+ is HE-AAC, which gofi labels AAC. A codec with video, such
+// as AAC,H.264, is labeled by its audio.
 //
 // Parameters:
 //   - codec: the codec, such as MP3, AAC+, OGG or UNKNOWN.

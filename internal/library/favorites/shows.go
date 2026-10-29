@@ -18,8 +18,8 @@ func (f *Favorite) AsAlbum() media.Album {
 	}
 }
 
-// AsTrack returns the track a favorite shows as, of any kind: its title, its artist, its album and
-// its length, under its own source and ref.
+// AsTrack returns the track a favorite of any kind shows as. The track has its title, its artist,
+// its album and its length, under its own source and ref.
 //
 // Returns:
 //   - media.Track: the track.

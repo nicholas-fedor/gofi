@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// answers returns an asker that gives each answer in turn, by the label it is asked with, and
+// answers returns an asker that gives each answer in turn, by the label it is asked with. It
 // records the labels.
 //
 // Parameters:
@@ -44,9 +44,12 @@ func answers(t *testing.T, replies ...string) (Asker, *[]string) {
 	}, &asked
 }
 
-// TestCreateFileAsking covers creating the secrets file with a passphrase asked twice, the
-// store it gives back holding items without asking again, a repeat that differs, a file that is
-// there already, and a prompt that fails.
+// TestCreateFileAsking covers:
+//   - creating the secrets file with a passphrase asked twice.
+//   - the store it gives back holding items without asking again.
+//   - a repeat that differs.
+//   - a file that is there already.
+//   - a prompt that fails.
 func TestCreateFileAsking(t *testing.T) {
 	t.Parallel()
 
@@ -96,9 +99,9 @@ func TestCreateFileAsking(t *testing.T) {
 	require.ErrorIs(t, err, errClosed, "the first prompt fails")
 }
 
-// TestSwitchToFile covers choosing the secrets file: with none there it is created with a new
-// passphrase, with one there its passphrase unlocks it, and either way the choice names the
-// file. A wrong passphrase, or a choice that cannot be recorded, leaves the choice as it was.
+// TestSwitchToFile covers choosing the secrets file. With none there, it is created with a new
+// passphrase. With one there, its passphrase unlocks it. Either way the choice names the file. A
+// wrong passphrase, or a choice that cannot be recorded, leaves the choice as it was.
 func TestSwitchToFile(t *testing.T) {
 	t.Parallel()
 
@@ -132,9 +135,11 @@ func TestSwitchToFile(t *testing.T) {
 	require.ErrorIs(t, err, errFake)
 }
 
-// TestKeepInFile covers keeping credentials in a new secrets file, which the flows then use in
-// place of a keyring that cannot be reached, a passphrase whose repeat differs, and the choice
-// of the file recorded.
+// TestKeepInFile covers:
+//   - keeping credentials in a new secrets file, which the flows then use in place of a keyring
+//     that cannot be reached.
+//   - a passphrase whose repeat differs.
+//   - the choice of the file recorded.
 func TestKeepInFile(t *testing.T) {
 	t.Parallel()
 

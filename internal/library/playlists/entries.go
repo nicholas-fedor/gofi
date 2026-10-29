@@ -44,9 +44,9 @@ func (l *Library) Add(ctx context.Context, name string, items []playback.Item) (
 	return l.insertAt(ctx, name, atEnd, items)
 }
 
-// Insert adds items to the playlist named name at position at, in their order, moving the
-// entries from there on down. Items a playlist does not keep are left out and counted, as
-// [Library.Add] does.
+// Insert adds items to the playlist named name at position at, in their order. The entries from
+// there on move down. Items a playlist does not keep are left out and counted, as [Library.Add]
+// does.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -66,8 +66,8 @@ func (l *Library) Insert(ctx context.Context, name string, at int, items []playb
 	return l.insertAt(ctx, name, at, items)
 }
 
-// Move moves the entry at position from to position to, and the entries between move by one
-// place to make room, so the positions stay dense.
+// Move moves the entry at position from to position to. The entries between move by one place to
+// make room, so the positions stay dense.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -94,7 +94,8 @@ func (l *Library) Move(ctx context.Context, name string, from, to int) (Playlist
 			return id, nil
 		}
 
-		// Each moved entry takes its new position negated first, as renumber describes.
+		// Each moved entry first takes its new position p as -1-p, which no entry holds. flip then turns
+		// every such position back.
 		_, err = tx.ExecContext(ctx, `
 			UPDATE playlist_entries SET position = -1 - CASE
 				WHEN position = ?1 THEN ?2 WHEN ?1 < ?2 THEN position - 1 ELSE position + 1 END
@@ -107,8 +108,8 @@ func (l *Library) Move(ctx context.Context, name string, from, to int) (Playlist
 	})
 }
 
-// Remove removes the entries at positions from the playlist named name, and the entries after
-// them move up, so the positions stay dense. A position named twice removes one entry.
+// Remove removes the entries at positions from the playlist named name. The entries after them move
+// up, so the positions stay dense. A position named twice removes one entry.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -118,7 +119,7 @@ func (l *Library) Move(ctx context.Context, name string, from, to int) (Playlist
 // Returns:
 //   - Playlist: the playlist after the change.
 //   - error: [ErrNoEntry] for no positions or a position outside the playlist, which removes
-//     nothing, [ErrNoPlaylist], or the write failure.
+//     nothing. Otherwise [ErrNoPlaylist] or the write failure.
 func (l *Library) Remove(ctx context.Context, name string, positions []int) (Playlist, error) {
 	if len(positions) == 0 {
 		return Playlist{}, fmt.Errorf("remove from playlist: %w", ErrNoEntry)
@@ -148,12 +149,12 @@ func (l *Library) Remove(ctx context.Context, name string, positions []int) (Pla
 	})
 }
 
-// insertAt adds the items a playlist keeps at position at, or at the end for [atEnd].
+// insertAt adds the items a playlist keeps at position at, or at the end when at is -1.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - name: the playlist's name, in any case.
-//   - at: where the first item goes, or [atEnd].
+//   - at: where the first item goes, or -1 for the end.
 //   - items: the items.
 //
 // Returns:
@@ -204,7 +205,7 @@ func (l *Library) insertAt(ctx context.Context, name string, at int, items []pla
 // room returns where an add of adding entries starts in a playlist of count entries.
 //
 // Parameters:
-//   - at: where the add asks to start, or [atEnd].
+//   - at: where the add asks to start, or -1 for the end.
 //   - count: how many entries the playlist holds.
 //   - adding: how many entries the add adds.
 //
@@ -228,8 +229,9 @@ func (l *Library) room(at, count, adding int) (int, error) {
 }
 
 // keeps reports whether a playlist keeps an item. A playlist keeps what the queue plays from a
-// source by an opaque ref. It leaves out radio stations, whose ref is their stream's address,
-// any other ref that is an address, and items of no source or of the playlists themselves.
+// source by an opaque ref. It leaves out radio stations, whose ref is their stream's address. It
+// also leaves out any other ref that is an address, and items of no source or of the playlists
+// themselves.
 //
 // Parameters:
 //   - item: the item.
@@ -313,8 +315,8 @@ func shift(ctx context.Context, tx *sql.Tx, id int64, at, n int) error {
 
 // renumber numbers a playlist's entries from 0 in their order, closing the gaps a removal left.
 // SQLite checks a unique position as it updates each row, so an entry moving onto a position
-// another entry still holds would fail: each entry first takes its new position p as -1-p,
-// which no entry holds, and [flip] then turns every such position back.
+// another entry still holds would fail. So each entry first takes its new position p as -1-p, which
+// no entry holds. Then [flip] turns every such position back.
 //
 // Parameters:
 //   - ctx: bounds the writes.

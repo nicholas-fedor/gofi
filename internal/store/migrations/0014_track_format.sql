@@ -1,10 +1,9 @@
--- How each local file is encoded, as its stream header declares it, for display. stream_codec
--- names the codec in upper case, such as ALAC or AAC inside an M4A file, while codec names the
--- decoder that plays the file. bit_depth and sample_rate are NULL when the header does not give
--- them, such as the bit depth of an MP3, and all three are NULL when the header was not
--- recognized. probed is 1 once a scan has read the header, recognized or not, so each file is
--- probed once rather than on every scan. Rows indexed before this migration read 0, so the next
--- scan probes them.
+-- How each local file is encoded, as its stream header declares it, for display. stream_codec names
+-- the codec in upper case, such as ALAC or AAC inside an M4A file. codec names the decoder that
+-- plays the file. bit_depth and sample_rate are NULL when the header does not give them, such as
+-- the bit depth of an MP3. All three are NULL when the header was not recognized. probed is 1 once
+-- a scan has read the header, whether it was recognized or not. So each file is probed once rather
+-- than on every scan. Rows indexed before this migration read 0, so the next scan probes them.
 ALTER TABLE tracks ADD COLUMN stream_codec TEXT;
 ALTER TABLE tracks ADD COLUMN bit_depth    INTEGER;
 ALTER TABLE tracks ADD COLUMN sample_rate  INTEGER;

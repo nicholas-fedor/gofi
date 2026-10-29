@@ -12,7 +12,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 )
 
-// TestMemory covers storing, reading and deleting items, and every call failing while down.
+// TestMemory covers storing, reading and deleting items. It also covers every call failing while
+// down.
 func TestMemory(t *testing.T) {
 	t.Parallel()
 

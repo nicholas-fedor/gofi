@@ -1,6 +1,6 @@
--- A rescan writes every column of a file whose change time moved, but its search entry needs
--- rewriting only when a column the search holds changed, which a tool that rewrites files
--- without changing their tags, such as a loudness tagger, leaves as it was.
+-- A rescan writes every column of a file whose change time moved. Its search entry needs rewriting
+-- only when a column the search holds changed. A tool that rewrites files without changing their
+-- tags, such as a loudness tagger, leaves those columns as they were.
 DROP TRIGGER tracks_au;
 
 CREATE TRIGGER tracks_au AFTER UPDATE OF title, artist, album, album_artist, genre ON tracks

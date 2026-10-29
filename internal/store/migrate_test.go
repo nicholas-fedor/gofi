@@ -26,9 +26,10 @@ func migrationsFS(steps ...string) fstest.MapFS {
 	return files
 }
 
-// TestMigrationUpgradeBacksUp covers upgrading an existing database: a fresh database
-// is not backed up, the upgrade keeps existing rows, and the old schema is saved to a
-// backup that still opens at its version.
+// TestMigrationUpgradeBacksUp covers upgrading an existing database:
+//   - a fresh database is not backed up.
+//   - the upgrade keeps existing rows.
+//   - the old schema is saved to a backup that still opens at its version.
 func TestMigrationUpgradeBacksUp(t *testing.T) {
 	t.Parallel()
 
@@ -176,9 +177,9 @@ func TestMostlyFree(t *testing.T) {
 	}
 }
 
-// TestOpenCompacts covers Open rewriting a database whose deleted rows left at least a quarter
-// of its pages free, which leaves none free and shrinks it, and leaving one with fewer free
-// pages as it is.
+// TestOpenCompacts covers Open rewriting a database whose deleted rows left at least a quarter of
+// its pages free. The rewrite leaves none free and shrinks it. It also covers Open leaving one with
+// fewer free pages as it is.
 func TestOpenCompacts(t *testing.T) {
 	t.Parallel()
 

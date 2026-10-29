@@ -11,9 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Remote changes and plays the playlists of the running gofi over its socket. Each call's
-// failure is the running gofi's, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the
-// caller's mistake, or the connection's.
+// Remote changes and plays the playlists of the running gofi over its socket. A call's failure is
+// the running gofi's or the connection's. The running gofi's is an [*ipc.Error], which is
+// [ipc.CodeInvalidParams] for the caller's mistake.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
@@ -93,7 +93,7 @@ func (r Remote) Move(ctx context.Context, name string, from, to int) (Playlist, 
 	return answered(ipc.Call(ctx, r.Client, moveMethod, moveParams{Name: name, From: from, To: to}))
 }
 
-// Play replaces the running gofi's queue with the entries of a playlist that can play, and plays
+// Play replaces the running gofi's queue with the entries of a playlist that can play. It plays
 // them in order, or shuffled from a random entry with shuffle turned on.
 //
 // Parameters:

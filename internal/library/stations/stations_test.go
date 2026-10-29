@@ -92,7 +92,7 @@ func TestAddRefusals(t *testing.T) {
 		require.ErrorIs(t, err, ErrBadName)
 	}
 
-	// The limit counts characters, so a name of maxName two-byte characters fits.
+	// The limit counts characters, so a name of 100 two-byte characters fits.
 	_, err = NewLibrary(db).AddStation(ctx, strings.Repeat("é", maxName), "http://radio.example/d", Details{})
 	require.NoError(t, err)
 
@@ -111,9 +111,9 @@ func TestAddRefusals(t *testing.T) {
 	require.Error(t, NewLibrary(db).RemoveStation(ctx, "a"))
 }
 
-// TestStationDetails covers the details the user gives being trimmed, the country code put in
-// upper case, and both reading back through Find and List, while a station added without
-// details reads with every detail unknown.
+// TestStationDetails covers the details the user gives being trimmed and the country code put in
+// upper case. Both read back through Find and List. A station added without details reads with
+// every detail unknown.
 func TestStationDetails(t *testing.T) {
 	t.Parallel()
 

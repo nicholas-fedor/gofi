@@ -33,8 +33,8 @@ func Shareable(all []Podcast) ([]feed.Outline, int) {
 	return public, len(all) - len(public)
 }
 
-// Revealed returns the feeds of the podcasts with each private feed's full address, from the
-// secrets store, for a subscription list the user asks to hold them.
+// Revealed returns the feeds of the podcasts with each private feed's full address from the
+// secrets store. It serves a subscription list the user asks to hold those addresses.
 //
 // Parameters:
 //   - ctx: bounds the store's calls.

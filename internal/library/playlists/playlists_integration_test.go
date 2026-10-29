@@ -44,9 +44,11 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 </channel></rss>`
 
 // TestPrivateEpisodeStoresNoAddress covers rule 9 for a playlist holding a private podcast's
-// episode: the entry keeps the episode's ID as its ref, a radio station and an address ref
-// carrying the token are left out, and once the database is closed no file in its directory,
-// the database, its WAL, its shared memory or a backup, holds the token.
+// episode:
+//   - the entry keeps the episode's ID as its ref.
+//   - a radio station and an address ref carrying the token are left out.
+//   - once the database is closed, no file in its directory holds the token: the database, its WAL,
+//     its shared memory or a backup.
 func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +110,8 @@ func TestPrivateEpisodeStoresNoAddress(t *testing.T) {
 	assert.Empty(t, holding(t, dir, token), "no file of the database holds the token")
 }
 
-// TestRemovedPodcastLeavesEntries covers an entry whose podcast the user removed: the entry
-// stays, listed as missing, and playing the playlist skips it.
+// TestRemovedPodcastLeavesEntries covers an entry whose podcast the user removed. The entry stays
+// and is listed as missing. Playing the playlist skips it.
 func TestRemovedPodcastLeavesEntries(t *testing.T) {
 	t.Parallel()
 

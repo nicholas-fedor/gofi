@@ -84,9 +84,11 @@ func TestImportIsAllOrNothing(t *testing.T) {
 	}
 }
 
-// TestReadTOML covers reading a document into each setting's arguments, nested tables becoming
-// dotted keys and lists becoming one argument each, without checking the values, and refusing a
-// document that is not TOML or holds a value of a type no setting takes.
+// TestReadTOML covers reading a document into each setting's arguments, without checking the
+// values:
+//   - nested tables become dotted keys.
+//   - lists become one argument each.
+//   - a document that is not TOML or holds a value of a type no setting takes is refused.
 func TestReadTOML(t *testing.T) {
 	t.Parallel()
 
@@ -110,9 +112,9 @@ func TestReadTOML(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidValue)
 }
 
-// TestReadTOMLRenamed covers the settings of the local files under their library prefix, which
-// an import reads as their local keys, and a file that names a setting both ways, whose local key
-// wins.
+// TestReadTOMLRenamed covers the settings of the local files under their library prefix, which an
+// import reads as their local keys. It also covers a file that names a setting both ways, whose
+// local key wins.
 func TestReadTOMLRenamed(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +131,8 @@ func TestReadTOMLRenamed(t *testing.T) {
 	assert.Equal(t, map[string][]string{LocalPathsKey: {"/new"}}, values)
 }
 
-// TestWriteTOML covers writing values as tables by the first part of each key, which ReadTOML
-// reads back, and refusing a stored value that does not decode.
+// TestWriteTOML covers writing values as tables by the first part of each key, which ReadTOML reads
+// back. It also covers refusing a stored value that does not decode.
 func TestWriteTOML(t *testing.T) {
 	t.Parallel()
 

@@ -13,9 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestAddPicked covers adding from the queue the library reads: a library given no queue has
-// nothing playing and nothing queued, the current item or every item in play order goes to the
-// playlist, and the failure to read the queue comes back as it is.
+// TestAddPicked covers adding from the queue the library reads:
+//   - a library given no queue has nothing playing and nothing queued.
+//   - the current item or every item in play order goes to the playlist.
+//   - the failure to read the queue comes back as it is.
 func TestAddPicked(t *testing.T) {
 	t.Parallel()
 

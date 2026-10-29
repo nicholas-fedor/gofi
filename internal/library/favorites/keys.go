@@ -44,8 +44,8 @@ func ArtistKey(artist *media.Artist) Key {
 	return Key{Source: artist.Source, Ref: artist.Ref, Kind: KindArtist}
 }
 
-// StreamKey returns the key a queued radio stream is marked under: its stream address in a
-// station's place, which no station's ID takes, since an ID is digits alone.
+// StreamKey returns the key a queued radio stream is marked under. The key holds its stream address
+// in a station's place. No station's ID takes that place, since an ID is digits alone.
 //
 // Parameters:
 //   - rawURL: the stream address, as the queue item holds it.

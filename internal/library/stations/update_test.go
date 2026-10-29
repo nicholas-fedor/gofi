@@ -17,9 +17,11 @@ const ntsURL = "https://stream-relay-geo.ntslive.net/stream"
 // ntsUUID is the radio-browser.info ID of the station the update tests change.
 const ntsUUID = "961e6cac-0601-11e8-ae97-52543be04c81"
 
-// TestUpdateKeepsTheStream covers a change of the name, the genre and the country alone: the
-// change reads back through Find, the details the stream reported and the directory's ID stay,
-// the old name names no station, and an emptied genre is unknown again.
+// TestUpdateKeepsTheStream covers a change of the name, the genre and the country alone:
+//   - the change reads back through Find.
+//   - the details the stream reported and the directory's ID stay.
+//   - the old name names no station.
+//   - an emptied genre is unknown again.
 func TestUpdateKeepsTheStream(t *testing.T) {
 	t.Parallel()
 
@@ -51,9 +53,9 @@ func TestUpdateKeepsTheStream(t *testing.T) {
 	assert.Equal(t, ntsUUID, id)
 }
 
-// TestUpdateNewStream covers a change of the stream URL: the old stream's codec, bitrate and
-// description and the directory's ID are forgotten, so the new stream fills them, while the
-// homepage stays and a play of the new stream tells the directory nothing.
+// TestUpdateNewStream covers a change of the stream URL. The old stream's codec, bitrate and
+// description and the directory's ID are forgotten, so the new stream fills them. The homepage
+// stays, and a play of the new stream tells the directory nothing.
 func TestUpdateNewStream(t *testing.T) {
 	t.Parallel()
 
@@ -90,8 +92,11 @@ func TestUpdateNewStream(t *testing.T) {
 	assert.Equal(t, "MP3", filled.Codec, "the new stream fills what was forgotten")
 }
 
-// TestUpdateRefusals covers a name no station has, a name another station has, a bad name, URL,
-// genre and country, and a closed database, none of which changes a station.
+// TestUpdateRefusals covers the changes that are refused, none of which changes a station:
+//   - a name no station has.
+//   - a name another station has.
+//   - a bad name, URL, genre or country.
+//   - a closed database.
 func TestUpdateRefusals(t *testing.T) {
 	t.Parallel()
 

@@ -44,11 +44,11 @@ const privateFeed = `<?xml version="1.0" encoding="UTF-8"?>
 </channel></rss>`
 
 // TestNoAddressStored covers rule 9 for the favorites and the history. A station the user added
-// with a stream address that carries a token is a favorite by its ID and plays as its ID, so no
-// row of either table holds its address, which only its own station row keeps. A private
-// podcast's episode, played and marked, and a station played from a directory, never added,
-// leave their tokens in no file of the database once it is closed: the database, its WAL, its
-// shared memory or a backup.
+// with a stream address that carries a token is a favorite by its ID and plays as its ID. So no row
+// of either table holds its address, which only its own station row keeps. Two more leave their
+// tokens in no file of the database once it is closed: a private podcast's episode, played and
+// marked, and a station played from a directory, never added. Those files are the database, its
+// WAL, its shared memory and a backup.
 func TestNoAddressStored(t *testing.T) {
 	t.Parallel()
 
@@ -115,8 +115,8 @@ func mark(t *testing.T, favs *favorites.Library, item *playback.Item) {
 	require.True(t, fresh)
 }
 
-// privateEpisode adds a private podcast whose feed and episode addresses carry token, served by
-// a test server, and returns its episode's queue item.
+// privateEpisode adds a private podcast, served by a test server, whose feed and episode addresses
+// carry token. It returns its episode's queue item.
 //
 // Parameters:
 //   - t: the test.

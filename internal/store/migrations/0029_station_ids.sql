@@ -1,6 +1,6 @@
--- A station's ID is never given to another station, even after the station is removed, so a
--- favorite of a station names it by its ID alone. The table takes AUTOINCREMENT, whose next ID
--- comes after every station ID still in use, the IDs that station favorites name included.
+-- A station's ID is never given to another station, even after the station is removed. So a
+-- favorite of a station names it by its ID alone. The table takes AUTOINCREMENT. Its next ID comes
+-- after every station ID still in use, the IDs that station favorites name included.
 CREATE TABLE radio_stations_new (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
 	name        TEXT    NOT NULL UNIQUE,
@@ -30,8 +30,8 @@ INSERT INTO sqlite_sequence (name, seq) VALUES ('radio_stations', max(
 	(SELECT coalesce(max(CAST(CAST(ref AS TEXT) AS INTEGER)), 0) FROM favorites WHERE kind = 'station')
 ));
 
--- A favorite of a station removed before this migration, whose ID another station took since,
--- names a station that can never exist, so it stays missing as it was.
+-- A favorite of a station removed before this migration may name an ID that another station took
+-- since. Such a favorite names a station that can never exist, so it stays missing as it was.
 UPDATE favorites SET ref = CAST('-' || CAST(ref AS TEXT) AS BLOB)
 WHERE kind = 'station' AND station_added != 0 AND EXISTS (
 	SELECT 1 FROM radio_stations r

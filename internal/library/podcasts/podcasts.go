@@ -22,9 +22,9 @@ type Podcast struct {
 	// Refreshed is when its feed was last fetched.
 	Refreshed time.Time
 	// FeedURL is the feed's address as the database keeps it. A public feed's is its full
-	// address, which is shown through [Shown], since it can still carry something private. A
-	// private feed's is what [Shown] shows of its full address, which only the secrets store
-	// keeps, with a fragment that tells it apart.
+	// address. It is shown through [Shown], since it can still carry something private. A
+	// private feed's is what [Shown] shows of its full address, with a fragment that tells it
+	// apart. Only the secrets store keeps the full address.
 	FeedURL string
 	// Title is the podcast's title.
 	Title string
@@ -64,8 +64,9 @@ var (
 
 // Find returns the podcast a command names: the one whose title is name, ignoring case, else
 // the only one whose title holds name. A name that is a feed address names the podcast of that
-// feed, a private one too, whose full address only the secrets store keeps, and a failure shows
-// only the address's scheme and host, since the rest can be a private feed's token.
+// feed. That holds for a private feed too, whose full address only the secrets store keeps. A
+// failure shows only the address's scheme and host, since the rest can be a private feed's
+// token.
 //
 // Parameters:
 //   - ctx: bounds the query.

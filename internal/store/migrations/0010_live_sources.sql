@@ -1,7 +1,7 @@
 -- Media servers are browsed live, so the library holds local files only.
 
--- Remote songs leave the library. The delete trigger would update the full-text index once per
--- row, so it is dropped for the delete, and the index is rebuilt from the remaining rows instead.
+-- Remote songs leave the library. The delete trigger would update the full-text index once per row.
+-- So it is dropped for the delete, and the index is rebuilt from the remaining rows instead.
 DROP TRIGGER tracks_ad;
 
 DELETE FROM tracks WHERE source_id != 0;

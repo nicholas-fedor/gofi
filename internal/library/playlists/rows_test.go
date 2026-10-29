@@ -62,9 +62,9 @@ func (g gone) Check(_ context.Context, items []playback.Item) ([]availability.Av
 	return found, nil
 }
 
-// TestItemsRoundTrip covers an item coming back from a playlist exactly as it went in, with
-// every metadata field, the gains known and unknown, and a local ref that is not valid UTF-8,
-// which the column keeps as bytes, naming the playlist as where it is queued from.
+// TestItemsRoundTrip covers an item coming back from a playlist exactly as it went in, naming the
+// playlist as where it is queued from. It keeps every metadata field, the gains known and unknown,
+// and a local ref that is not valid UTF-8, which the column keeps as bytes.
 func TestItemsRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -100,9 +100,11 @@ func TestItemsRoundTrip(t *testing.T) {
 	assert.Equal(t, 1, page.Items[1].Position)
 }
 
-// TestEntriesPages covers paging the entries: a page holds at most its limit from its offset,
-// the total is the playlist's count, an offset past the end returns an empty page, and a
-// playlist nothing has is refused.
+// TestEntriesPages covers paging the entries:
+//   - a page holds at most its limit from its offset.
+//   - the total is the playlist's count.
+//   - an offset past the end returns an empty page.
+//   - a playlist nothing has is refused.
 func TestEntriesPages(t *testing.T) {
 	t.Parallel()
 
@@ -157,7 +159,7 @@ func TestItemsSkipUnavailable(t *testing.T) {
 	assert.Equal(t, "C", items[1].Title)
 }
 
-// TestEntriesCheckFails covers a check that fails, which fails the listing, and one that
+// TestEntriesCheckFails covers a check that fails, which fails the listing. It also covers one that
 // answers for fewer items than asked, whose missing answers read as gone.
 func TestEntriesCheckFails(t *testing.T) {
 	t.Parallel()

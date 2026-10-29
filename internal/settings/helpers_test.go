@@ -3,8 +3,8 @@
 
 package settings
 
-// testRegistry returns a small registry with one setting of each kind, including an
-// int with fixed choices, so tests do not depend on the built-in settings.
+// testRegistry returns a small registry with one setting of each kind, including an int with fixed
+// choices. So tests do not depend on the built-in settings.
 func testRegistry() *Registry {
 	return NewRegistry([]Def{
 		{Key: "audio.rate", Kind: KindInt, Default: "44100", Choices: []string{"44100", "48000"}},

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestKinds covers the kinds' names, which round trip through ParseKind, and the names no kind
-// has, any among them, as it stands for every kind and is no kind of its own.
+// TestKinds covers the kinds' names, which round trip through ParseKind. It also covers the names
+// no kind has. Any is among them, as it stands for every kind and is no kind of its own.
 func TestKinds(t *testing.T) {
 	t.Parallel()
 

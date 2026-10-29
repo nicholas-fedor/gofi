@@ -22,8 +22,8 @@ import (
 const addressMark = "://"
 
 // Current returns the favorite of a queue item of a kind: the track itself, its album or its
-// artist. A radio stream's item, whose ref is the stream's address, is its station, found by
-// that address among the stations the user added, as a track or a station.
+// artist. A radio stream's item, whose ref is the stream's address, is its station, as a track or a
+// station. The station is found by that address among the stations the user added.
 //
 // Parameters:
 //   - ctx: bounds the station's lookup.
@@ -70,8 +70,8 @@ func (l *Library) Station(ctx context.Context, name string) (Favorite, error) {
 }
 
 // FromItem returns the favorite of a queue item of a kind: the track itself, its album or its
-// artist. A queue item does not carry its artist's ref, so an artist is kept by its name, which is
-// also the ref of an artist of the local files.
+// artist. A queue item does not carry its artist's ref, so an artist is kept by its name. The name
+// is also the ref of an artist of the local files.
 //
 // Parameters:
 //   - item: the queue item.
@@ -79,9 +79,9 @@ func (l *Library) Station(ctx context.Context, name string) (Favorite, error) {
 //
 // Returns:
 //   - Favorite: the favorite.
-//   - error: [ErrNoAlbum] or [ErrNoArtist] for an item that names none, [ErrNotKept] for a radio
-//     stream, which is a station, the album or artist of a podcast episode and a station kind, or
-//     [ErrBadKind].
+//   - error: [ErrNoAlbum] or [ErrNoArtist] for an item that names none. [ErrNotKept] for a radio
+//     stream, which is a station. [ErrNotKept] also for the album or artist of a podcast episode
+//     and for a station kind. [ErrBadKind] for any other kind.
 func FromItem(item *playback.Item, kind Kind) (Favorite, error) {
 	fav := Favorite{
 		Added: time.Time{}, Source: item.Source, Ref: item.Ref, Title: item.Title,
@@ -151,8 +151,8 @@ func FromArtist(artist *media.Artist) Favorite {
 	}
 }
 
-// FromStation returns the favorite of a station the user added: its ID, never its stream URL,
-// and its name.
+// FromStation returns the favorite of a station the user added. The favorite keeps its ID and its
+// name, never its stream URL.
 //
 // Parameters:
 //   - station: the station.
@@ -168,9 +168,12 @@ func FromStation(station *stations.Station) Favorite {
 	}
 }
 
-// check refuses a favorite that gofi does not keep: one of no kind, of no source or of gofi's
-// own playlists, with no ref or an address for its ref, a radio stream as anything but a
-// station, a station by anything but its ID, and the album or artist of a podcast episode.
+// check refuses a favorite that gofi does not keep. It refuses:
+//   - one of no kind, of no source or of gofi's own playlists.
+//   - one with no ref or an address for its ref.
+//   - a radio stream as anything but a station.
+//   - a station by anything but its ID.
+//   - the album or artist of a podcast episode.
 //
 // Parameters:
 //   - fav: the favorite.
@@ -190,8 +193,10 @@ func check(fav *Favorite) error {
 	}
 }
 
-// checkKind refuses a favorite of a kind its source has none of: a radio stream as anything but
-// a station, a station by anything but its ID, and the album or artist of a podcast episode.
+// checkKind refuses a favorite of a kind its source has none of. It refuses:
+//   - a radio stream as anything but a station.
+//   - a station by anything but its ID.
+//   - the album or artist of a podcast episode.
 //
 // Parameters:
 //   - fav: the favorite, of a kind and a source.

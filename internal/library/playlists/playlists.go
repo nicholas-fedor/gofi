@@ -82,8 +82,8 @@ var (
 	ErrNoEntry = refusal.New("no entry at that position")
 	// ErrNothingToAdd is returned for an add of no items.
 	ErrNothingToAdd = refusal.New("nothing to add")
-	// ErrNotKept is returned for an add whose every item is one a playlist does not keep, such as
-	// a radio station, whose ref is its stream's address.
+	// ErrNotKept is returned for an add whose every item is one a playlist does not keep, such as a
+	// radio station. A radio station's ref is its stream's address.
 	ErrNotKept = refusal.New("radio stations are not kept in playlists")
 	// ErrFull is returned for an add past the most entries a playlist holds.
 	ErrFull = refusal.New("a playlist holds at most 100000 entries")
@@ -106,8 +106,8 @@ func NewLibrary(db *store.Store) *Library {
 	}
 }
 
-// Check tells which of a set of items can still play, as the library tells it of its entries, so
-// a list of items kept elsewhere, such as the plays of the history, shows the same.
+// Check tells which of a set of items can still play, as the library tells it of its entries. So a
+// list of items kept elsewhere, such as the plays of the history, shows the same.
 //
 // Parameters:
 //   - ctx: bounds the check.
@@ -159,7 +159,7 @@ func (l *Library) List(ctx context.Context) ([]Playlist, error) {
 	return l.query(ctx, ``)
 }
 
-// OnChange names what hears of each change the library makes, such as the TUI, which lists the
+// OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
 // playlists again. It is set before the library is used, and a library given none tells nothing.
 //
 // Parameters:
@@ -199,7 +199,7 @@ func (l *Library) UseChecker(checker Checker) {
 	l.checker = checker
 }
 
-// query reads the playlists a filter selects, as [summaries] does, through the read pool.
+// query reads the playlists a filter selects through the read pool, as [summaries] reads them.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -213,8 +213,8 @@ func (l *Library) query(ctx context.Context, where string, args ...any) ([]Playl
 	return summaries(ctx, l.db.Read(), where, args...)
 }
 
-// summaries reads the playlists a filter selects, by name without case, with their counts and
-// durations.
+// summaries reads the playlists a filter selects, ordered by name without case. Each comes with its
+// count and duration.
 //
 // Parameters:
 //   - ctx: bounds the query.

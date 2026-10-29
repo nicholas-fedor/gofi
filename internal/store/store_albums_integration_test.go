@@ -44,9 +44,9 @@ func differing(t *testing.T, db *store.Store) int {
 	return count
 }
 
-// TestAlbumsFollowTracks covers the albums table staying a grouping of the tracks through
-// random inserts, deletes and updates: touches, retags that keep a track in its album and raise
-// its values, and ones that lower them or move it to another album or artist.
+// TestAlbumsFollowTracks covers the albums table staying a grouping of the tracks through random
+// inserts, deletes and updates. The updates are touches, retags that keep a track in its album and
+// raise its values, and ones that lower them or move it to another album or artist.
 func TestAlbumsFollowTracks(t *testing.T) {
 	t.Parallel()
 

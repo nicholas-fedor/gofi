@@ -20,8 +20,8 @@ type Shuffler interface {
 
 // Player plays items in the running gofi, as the playback methods of playback/remote play them.
 type Player interface {
-	// Play replaces the queue with items, plays the one at start, and waits until the entry opens
-	// or nothing does, returning the state the open ended in.
+	// Play replaces the queue with items and plays the one at start. It waits until the entry opens or
+	// nothing does, and returns the state the open ended in.
 	Play(ctx context.Context, items []playback.Item, start int) (playback.State, error)
 }
 

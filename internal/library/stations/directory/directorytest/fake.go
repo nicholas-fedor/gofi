@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-// Fake is a radio-browser server that lists its stations, and counts the clicks and records the
+// Fake is a radio-browser server that lists its stations. It counts the clicks and records the
 // requests it is sent.
 type Fake struct {
 	// server is the HTTP server.
@@ -231,7 +231,7 @@ func (f *Fake) byUUID(resp http.ResponseWriter, req *http.Request) {
 }
 
 // click counts a click on a station the fake lists, as radio-browser does when a client starts
-// one, and answers with the station's stream URL.
+// one. It answers with the station's stream URL.
 //
 // Parameters:
 //   - resp: the response.

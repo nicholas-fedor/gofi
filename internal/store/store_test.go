@@ -21,8 +21,10 @@ import (
 var errAbort = errors.New("abort")
 
 // TestOpenCreatesDatabaseAtExactPath covers Open on a path that needs URI escaping:
-// the file lands at the literal path, the folder gets dirMode, the writer runs in WAL
-// mode with foreign keys and NORMAL sync, and every embedded migration is applied.
+//   - the file lands at the literal path.
+//   - the folder gets mode 0700.
+//   - the writer runs in WAL mode with foreign keys and NORMAL sync.
+//   - every embedded migration is applied.
 func TestOpenCreatesDatabaseAtExactPath(t *testing.T) {
 	t.Parallel()
 
@@ -71,9 +73,9 @@ func TestReadPoolRejectsWrites(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestHardened covers the settings on every connection: the readers and the writer trust no
-// schema, and the writer refuses to write the schema itself, as defensive mode does, even with
-// writable_schema on.
+// TestHardened covers the settings on every connection. The readers and the writer trust no schema.
+// The writer refuses to write the schema itself, as defensive mode does, even with writable_schema
+// on.
 func TestHardened(t *testing.T) {
 	t.Parallel()
 

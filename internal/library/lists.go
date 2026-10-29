@@ -21,7 +21,7 @@ import (
 // Lists lists gofi's own lists as a source's playlists: Favorites and Recently played first,
 // while gofi keeps them, and then the user's playlists.
 type Lists struct {
-	// own keeps the user's playlists, and tells which plays can still play as it tells it of
+	// own keeps the user's playlists. It tells which plays can still play as it tells it of
 	// their entries.
 	own *playlists.Library
 	// lists are the user's playlists, as the source lists them from own.
@@ -61,8 +61,8 @@ func NewLists(own *playlists.Library, favs *favorites.Library, plays *history.Lo
 	return &Lists{own: own, lists: newOwnPlaylists(own), favs: favs, plays: plays}
 }
 
-// Favorites returns every favorite, newest first, each with whether it can still play, as the
-// Favorites detail lists them.
+// Favorites returns every favorite, newest first, as the Favorites detail lists them. Each
+// favorite says whether it can still play.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -83,9 +83,10 @@ func (l *Lists) Favorites(ctx context.Context) ([]favorites.Favorite, error) {
 	return page.Items, nil
 }
 
-// PlaylistTracks returns the tracks that play one of gofi's own lists: the favorite tracks that
-// can still play, newest first, the tracks of the plays that can still play, newest first, or the
-// entries of one of the user's playlists that can.
+// PlaylistTracks returns the tracks that play one of gofi's own lists:
+//   - Favorites: the favorite tracks that can still play, newest first.
+//   - Recently played: the tracks of the plays that can still play, newest first.
+//   - one of the user's playlists: its entries that can still play.
 //
 // Parameters:
 //   - ctx: bounds the queries.
@@ -120,8 +121,9 @@ func (l *Lists) PlaylistTracks(ctx context.Context, playlist string) ([]media.Tr
 	}
 }
 
-// Playlists returns one page of gofi's own lists: Favorites, which counts the favorite tracks and
-// their length, Recently played, which counts the plays, and the user's playlists after them.
+// Playlists returns one page of gofi's own lists. Favorites comes first and counts the favorite
+// tracks and their length. Recently played comes next and counts the plays. The user's playlists
+// come after them.
 //
 // Parameters:
 //   - ctx: bounds the queries.

@@ -5,8 +5,8 @@ package settings
 
 import "context"
 
-// BoolGate is a boolean setting seen as a gate, open while the setting is true, such as the one
-// that turns an integration on and off.
+// BoolGate is a boolean setting seen as a gate, open while the setting is true. One such setting
+// turns an integration on and off.
 type BoolGate struct {
 	// cfg holds the setting.
 	cfg Watcher

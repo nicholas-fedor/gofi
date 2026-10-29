@@ -16,9 +16,11 @@ import (
 // errMismatch is a passphrase failure the fake secrets file returns.
 var errMismatch = errors.New("the passphrases differ")
 
-// TestHolderOpen covers the store opened at startup being kept, one opened when first needed
-// being kept after it opens, a store that fails to open being asked again, and a holder with no
-// way to open the store.
+// TestHolderOpen covers:
+//   - the store opened at startup being kept.
+//   - one opened when first needed being kept after it opens.
+//   - a store that fails to open being asked again.
+//   - a holder with no way to open the store.
 func TestHolderOpen(t *testing.T) {
 	t.Parallel()
 
@@ -73,9 +75,11 @@ func TestHolderCheckSecrets(t *testing.T) {
 	require.ErrorIs(t, NewHolder(nil, nil, nil).CheckSecrets(t.Context()), ErrNotOpen)
 }
 
-// TestHolderKeepSecretsFile covers keeping credentials in the secrets file, which the holder
-// then hands out in place of a keyring that cannot be reached, a file that does not open, and a
-// holder with no way to keep the file.
+// TestHolderKeepSecretsFile covers:
+//   - keeping credentials in the secrets file, which the holder then hands out in place of a
+//     keyring that cannot be reached.
+//   - a file that does not open.
+//   - a holder with no way to keep the file.
 func TestHolderKeepSecretsFile(t *testing.T) {
 	t.Parallel()
 

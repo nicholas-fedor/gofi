@@ -18,9 +18,11 @@ import (
 // errDNS stands in for a DNS failure.
 var errDNS = errors.New("server misbehaving")
 
-// TestDiscoverSRV covers the SRV record naming the servers at once: names lose their final dot
-// and repeats, a port other than 443 stays in the URL, a name outside radio-browser.info is left
-// out, and the records that came with an error still count.
+// TestDiscoverSRV covers the SRV record naming the servers at once:
+//   - names lose their final dot and repeats.
+//   - a port other than 443 stays in the URL.
+//   - a name outside radio-browser.info is left out.
+//   - the records that came with an error still count.
 func TestDiscoverSRV(t *testing.T) {
 	t.Parallel()
 
@@ -42,9 +44,8 @@ func TestDiscoverSRV(t *testing.T) {
 }
 
 // TestDiscoverAddresses covers an SRV record that names no server leading to the addresses of
-// all.api.radio-browser.info, each looked up for its name: a server's IPv4 and IPv6 addresses
-// give one server, a name outside radio-browser.info and an address without a name are left
-// out.
+// all.api.radio-browser.info, each looked up for its name. A server's IPv4 and IPv6 addresses
+// give one server. A name outside radio-browser.info and an address without a name are left out.
 func TestDiscoverAddresses(t *testing.T) {
 	t.Parallel()
 

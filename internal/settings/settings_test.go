@@ -25,8 +25,8 @@ func newSettings(t *testing.T) (*Settings, *store.Store) {
 	return New(st, testRegistry()), st
 }
 
-// TestBool covers Bool reading a boolean setting's default, a stored value and the default
-// again after a reset, and refusing a setting of another kind or an unknown key.
+// TestBool covers Bool reading a boolean setting's default, a stored value and the default again
+// after a reset. It also covers Bool refusing a setting of another kind or an unknown key.
 func TestBool(t *testing.T) {
 	t.Parallel()
 
@@ -83,8 +83,8 @@ func TestBuiltinSearchLocal(t *testing.T) {
 	assert.False(t, on)
 }
 
-// TestBuiltinMouse covers the built-in ui.mouse setting, which keeps the mouse in gofi until it
-// is turned off, and takes effect when gofi starts.
+// TestBuiltinMouse covers the built-in ui.mouse setting, which keeps the mouse in gofi until it is
+// turned off. It takes effect when gofi starts.
 func TestBuiltinMouse(t *testing.T) {
 	t.Parallel()
 
@@ -111,8 +111,8 @@ func TestBuiltinMouse(t *testing.T) {
 }
 
 // TestBuiltinFirstRun covers the built-in ui.first_run setting, which shows the first run until
-// Skip or Start turns it off, and which a reset brings back. A change takes effect after a
-// restart, because gofi reads it only as it starts, to decide whether the first run shows.
+// Skip or Start turns it off. A reset brings it back. A change takes effect after a restart,
+// because gofi reads it only as it starts to decide whether the first run shows.
 func TestBuiltinFirstRun(t *testing.T) {
 	t.Parallel()
 
@@ -145,7 +145,7 @@ func TestBuiltinFirstRun(t *testing.T) {
 }
 
 // TestBuiltinNotificationsEnabled covers the built-in notifications.enabled setting, which shows
-// desktop notifications until it is turned off, and takes effect without a restart, because the
+// desktop notifications until it is turned off. It takes effect without a restart, because the
 // notifications read it before each one.
 func TestBuiltinNotificationsEnabled(t *testing.T) {
 	t.Parallel()
@@ -172,9 +172,9 @@ func TestBuiltinNotificationsEnabled(t *testing.T) {
 	assert.False(t, on)
 }
 
-// TestBuiltinLibraryWatch covers the built-in settings of the watch of the music folders: the
-// watch starts on and a folder gofi cannot watch is checked every 15 minutes, and both take
-// effect without a restart, because the running gofi follows them as they change.
+// TestBuiltinLibraryWatch covers the built-in settings of the watch of the music folders. The watch
+// starts on, and a folder gofi cannot watch is checked every 15 minutes. Both take effect without a
+// restart, because the running gofi follows them as they change.
 func TestBuiltinLibraryWatch(t *testing.T) {
 	t.Parallel()
 
@@ -242,8 +242,10 @@ func TestBuiltinScrobble(t *testing.T) {
 	}
 }
 
-// TestDisplay covers Value.Display, which lists paths one per line, shows unparsable
-// paths text as is, and shows other kinds unchanged.
+// TestDisplay covers Value.Display:
+//   - it lists paths one per line.
+//   - it shows unparsable paths text as is.
+//   - it shows other kinds unchanged.
 func TestDisplay(t *testing.T) {
 	t.Parallel()
 

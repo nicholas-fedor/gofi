@@ -51,8 +51,8 @@ func titles(page media.Page[Play]) []string {
 	return found
 }
 
-// TestRecordPrunes covers the retention: once more plays arrive than the log keeps, the oldest
-// go, and the newest stay.
+// TestRecordPrunes covers the retention. Once more plays arrive than the log keeps, the oldest go
+// and the newest stay.
 func TestRecordPrunes(t *testing.T) {
 	t.Parallel()
 
@@ -71,9 +71,9 @@ func TestRecordPrunes(t *testing.T) {
 	assert.Equal(t, Keep, NewLog(plays.db).keep, "gofi keeps 10000 plays")
 }
 
-// TestRecordStation covers a station's play: the station the user added keeps its ID and the
-// name the user gave it, with the stream title it counted with, and a station the user did not
-// add keeps no ref, and neither keeps its address, nor does a track whose ref is one.
+// TestRecordStation covers a station's play. The station the user added keeps its ID and the name
+// the user gave it, with the stream title it counted with. A station the user did not add keeps no
+// ref. Neither keeps its address, nor does a track whose ref is one.
 func TestRecordStation(t *testing.T) {
 	t.Parallel()
 
@@ -104,8 +104,8 @@ func TestRecordStation(t *testing.T) {
 		[]any{all.Items[2].Source, all.Items[2].Ref, all.Items[2].Title, all.Items[2].StreamTitle})
 }
 
-// TestClear covers deleting every play, which reports how many there were, and a clear of an
-// empty history.
+// TestClear covers deleting every play, which reports how many there were. It also covers a clear
+// of an empty history.
 func TestClear(t *testing.T) {
 	t.Parallel()
 
@@ -143,8 +143,8 @@ func TestLogFails(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestOnChange covers telling of the changes to the plays: a recorded play and a clear each tell
-// of themselves once, while a clear of no plays and a failed change tell nothing.
+// TestOnChange covers telling of the changes to the plays. A recorded play and a clear each tell of
+// themselves once. A clear of no plays and a failed change tell nothing.
 func TestOnChange(t *testing.T) {
 	t.Parallel()
 

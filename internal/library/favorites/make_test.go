@@ -108,9 +108,9 @@ func TestFromListings(t *testing.T) {
 	require.NoError(t, check(&station))
 }
 
-// TestCurrent covers the favorite of the current item: a track as FromItem makes it, and a radio
-// stream, which is the station the user added with its address, as a track or a station, but
-// has no album, and is refused when the user did not add it.
+// TestCurrent covers the favorite of the current item. A track is as FromItem makes it. A radio
+// stream is the station the user added with its address, as a track or a station. It has no album,
+// and it is refused when the user did not add it.
 func TestCurrent(t *testing.T) {
 	t.Parallel()
 

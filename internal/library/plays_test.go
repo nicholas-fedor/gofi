@@ -20,8 +20,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// countingChecker tells whether tracks can play as goneTitles does for B, and counts the tracks
-// it is asked about, or fails when err is set.
+// countingChecker tells whether tracks can play as goneTitles does for B. It counts the tracks it
+// is asked about, or fails when err is set.
 type countingChecker struct {
 	// err fails the check when set.
 	err error
@@ -51,9 +51,12 @@ func (c *countingChecker) Check(ctx context.Context, items []playback.Item) ([]a
 	return goneTitles{"B": true}.Check(ctx, items)
 }
 
-// TestPlaysAvailable covers which plays can still play: a track as gofi's own playlists tell it,
-// each track asked about once however often it played, a station's play while it names a station
-// the user added, and a check that fails, or none, which takes every track as playable.
+// TestPlaysAvailable covers which plays can still play:
+//   - a track, as gofi's own playlists tell it.
+//   - each track asked about once, however often it played.
+//   - a station's play, while it names a station the user added.
+//   - a check that fails.
+//   - no check, which takes every track as playable.
 func TestPlaysAvailable(t *testing.T) {
 	t.Parallel()
 
@@ -91,8 +94,8 @@ func TestPlaysAvailable(t *testing.T) {
 	assert.Equal(t, "Unknown FM", quiet.Title, "a station whose stream named nothing shows its name")
 }
 
-// TestRecent covers Recently played's plays, newest first, each with whether it can still play,
-// and the item that plays a play's track again.
+// TestRecent covers Recently played's plays, newest first, each with whether it can still play.
+// It also covers the item that plays a play's track again.
 func TestRecent(t *testing.T) {
 	t.Parallel()
 

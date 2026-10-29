@@ -10,8 +10,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// IsStation reports whether a queue item is a radio station's stream, as [Item] queues one,
-// which has no length and is marked by its station.
+// IsStation reports whether a queue item is a radio station's stream, as [Item] queues one. Such
+// an item has no length and is marked by its station.
 //
 // Parameters:
 //   - item: the item.
@@ -35,9 +35,9 @@ func PlaysStream(item *playback.Item, rawURL string) bool {
 	return item.Ref != "" && item.Ref == rawURL
 }
 
-// PlaysNamed reports whether a queue item plays the station with a name, as a favorite or a play
-// names a station, by the ID the item does not carry: the item is a radio item titled by the
-// station's name, as [Item] titles it.
+// PlaysNamed reports whether a queue item plays the station with a name. A favorite or a play
+// names a station this way, by the ID the item does not carry. The item plays it when it is a
+// radio item titled by the station's name, as [Item] titles it.
 //
 // Parameters:
 //   - item: the item, such as the current one.

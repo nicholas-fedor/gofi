@@ -58,8 +58,11 @@ func names(body []map[string]any) []string {
 	return found
 }
 
-// TestSearch covers each criterion of a search, the sorts, reversing, paging, and broken
-// stations hidden only when asked.
+// TestSearch covers a search:
+//   - each criterion.
+//   - the sorts and reversing.
+//   - paging.
+//   - broken stations, hidden only when asked.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 
@@ -125,8 +128,12 @@ func TestCounts(t *testing.T) {
 	assert.Equal(t, []string{"english", "french"}, names(languages))
 }
 
-// TestClicksAndFailures covers clicks counted by station, a click on a station the fake does
-// not list, the failures set to come, the requests recorded, and a closed fake.
+// TestClicksAndFailures covers these:
+//   - clicks counted by station.
+//   - a click on a station the fake does not list.
+//   - the failures set to come.
+//   - the requests recorded.
+//   - a closed fake.
 func TestClicksAndFailures(t *testing.T) {
 	t.Parallel()
 

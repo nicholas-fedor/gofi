@@ -17,8 +17,8 @@ import (
 )
 
 // Library keeps the radio stations, for the running gofi's TUI and commands and for a command
-// that runs without it: it adds, changes, removes and imports them, telling of each change,
-// reads the playlists an import names, and lists them.
+// that runs without it. It adds, changes, removes and imports them, and tells of each change. It
+// reads the playlists an import names. It lists the stations.
 type Library struct {
 	// db is the open store, which holds the stations.
 	db *store.Store
@@ -64,8 +64,8 @@ func (l *Library) AddStation(ctx context.Context, name, rawURL string, details D
 	return station, nil
 }
 
-// Find returns the station the user keeps with an ID, as a play or a favorite names it, through
-// [FindID].
+// Find returns the station the user keeps with an ID, as a play or a favorite names it. It looks
+// the station up through [FindID].
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -78,8 +78,8 @@ func (l *Library) Find(ctx context.Context, ref string) (Station, error) {
 	return FindID(ctx, l.db, ref)
 }
 
-// Keep returns the station the user added with a stream address, adding it first when the
-// stations do not hold it, as a station found in a directory and made a favorite is.
+// Keep returns the station the user added with a stream address. When the stations do not hold
+// it, Keep adds it first, as it does for a station found in a directory and made a favorite.
 //
 // Parameters:
 //   - ctx: bounds the lookups and the add.
@@ -109,7 +109,7 @@ func (l *Library) Keep(ctx context.Context, entry *Entry, details Details) (Stat
 }
 
 // OnChange names what hears of each change the library makes, such as the TUI, which lists the
-// stations again. It is set before the library is used, and a library given none tells nothing.
+// stations again. It is set before the library is used. A library given none tells nothing.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -167,8 +167,8 @@ func (l *Library) Station(ctx context.Context, name string) (playback.Item, erro
 	return Item(station.Name, station.URL, station.Codec, station.Kbps), nil
 }
 
-// Stations returns every station by name, with the details the user gave or the station's stream
-// reported, through [List]. A detail neither one gave stays blank.
+// Stations returns every station by name through [List]. Each has the details the user gave or
+// the station's stream reported. A detail neither one gave stays blank.
 //
 // Parameters:
 //   - ctx: bounds the query.

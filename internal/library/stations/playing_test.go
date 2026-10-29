@@ -56,8 +56,11 @@ func TestPlaysNamed(t *testing.T) {
 	assert.False(t, PlaysNamed(&track, "FIP"), "a track titled as a station plays no station")
 }
 
-// TestFailed covers reading the stations out of a snapshot's error: a station alone, a track
-// beside it, an entry no longer queued, and no error.
+// TestFailed covers reading the stations out of a snapshot's error:
+//   - a station alone.
+//   - a track beside it.
+//   - an entry that is not queued anymore.
+//   - no error.
 func TestFailed(t *testing.T) {
 	t.Parallel()
 

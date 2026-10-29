@@ -12,8 +12,8 @@ import (
 // ErrNotFolder is returned for a path that names something other than a folder.
 var ErrNotFolder = errors.New("not a folder")
 
-// ExpandFolder resolves a path as [ExpandPath] does, as the music folders setting stores it, and
-// checks that it names a folder that is there.
+// ExpandFolder resolves a path as [ExpandPath] does, as the music folders setting stores it. It
+// checks that the path names a folder that is there.
 //
 // Parameters:
 //   - path: the path the user gave, such as ~/Music.

@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestOutdated covers the database one migration behind: a read-only open refuses it as
-// outdated, opening it migrates it and keeps a backup at its old version, which Backups finds,
-// and it reads afterwards.
+// TestOutdated covers the database one migration behind:
+//   - a read-only open refuses it as outdated.
+//   - opening it migrates it and keeps a backup at its old version, which Backups finds.
+//   - it reads afterwards.
 func TestOutdated(t *testing.T) {
 	t.Parallel()
 

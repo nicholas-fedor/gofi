@@ -18,8 +18,8 @@ import (
 	playbackmocks "github.com/nicholas-fedor/gofi/internal/playback/mocks"
 )
 
-// TestPicksNote covers remembering a pick in lower case, leaving out an ID that is not a UUID
-// and an empty stream, and a nil Picks remembering nothing.
+// TestPicksNote covers remembering a pick in lower case. It covers leaving out an ID that is not
+// a UUID and an empty stream. It also covers a nil Picks remembering nothing.
 func TestPicksNote(t *testing.T) {
 	t.Parallel()
 
@@ -37,8 +37,8 @@ func TestPicksNote(t *testing.T) {
 	assert.Empty(t, none.id(fipURL))
 }
 
-// TestPicksBound covers Picks keeping at most maxPicks stations, while a pick of a stream it
-// knows takes no room.
+// TestPicksBound covers Picks keeping at most 256 stations. A pick of a stream it knows takes no
+// room.
 func TestPicksBound(t *testing.T) {
 	t.Parallel()
 
@@ -53,8 +53,8 @@ func TestPicksBound(t *testing.T) {
 }
 
 // TestSendClicksPicks covers a click for the start of a station played from the directory
-// without being added, which picks remembers, while a station neither added from the directory
-// nor picked sends nothing.
+// without being added, which picks remembers. A station neither added from the directory nor
+// picked sends nothing.
 func TestSendClicksPicks(t *testing.T) {
 	t.Parallel()
 

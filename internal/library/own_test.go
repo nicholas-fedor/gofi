@@ -64,8 +64,8 @@ func songItem(title string) playback.Item {
 	}
 }
 
-// sourceOf returns a source of a fresh database with playlists named by names, in that order,
-// each holding the songs A, B and C, of which B's source is gone.
+// sourceOf returns a source of a fresh database with playlists named by names, in that order.
+// Each playlist holds the songs A, B and C, and B's source is gone.
 //
 // Parameters:
 //   - t: the test.
@@ -96,8 +96,8 @@ func sourceOf(t *testing.T, names ...string) (*ownPlaylists, *playlists.Library)
 	return newOwnPlaylists(lib), lib
 }
 
-// TestPlaylists covers listing the playlists by name in pages: each is owned by gofi, under the
-// source's name and its ref, with its count and length from all its entries, and the total is
+// TestPlaylists covers listing the playlists by name in pages. Each is owned by gofi, under the
+// source's name and its ref. Each has its count and length from all its entries. The total is
 // every playlist.
 func TestPlaylists(t *testing.T) {
 	t.Parallel()
@@ -127,9 +127,10 @@ func TestPlaylists(t *testing.T) {
 	assert.Empty(t, past.Items)
 }
 
-// TestPlaylistTracks covers a playlist's tracks: each under its own source and ref with the
-// metadata it was added with, in playlist order, the entry whose source is gone left out, and a
-// ref that is no playlist's refused.
+// TestPlaylistTracks covers a playlist's tracks:
+//   - each under its own source and ref, with the metadata it was added with, in playlist order.
+//   - the entry whose source is gone, left out.
+//   - a ref that is no playlist's, refused.
 func TestPlaylistTracks(t *testing.T) {
 	t.Parallel()
 

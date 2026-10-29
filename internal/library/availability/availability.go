@@ -11,10 +11,11 @@ type Availability int
 const (
 	// Available is what can play.
 	Available Availability = iota
-	// SourceGone is what comes from a source gofi no longer has, such as a removed server.
+	// SourceGone is what comes from a source gofi does not have anymore, such as a removed
+	// server.
 	SourceGone
-	// Missing is what its source no longer holds, such as a moved file, a removed podcast's
-	// episode or a removed station.
+	// Missing is what its source does not hold anymore, such as a moved file, a removed
+	// podcast's episode or a removed station.
 	Missing
 )
 

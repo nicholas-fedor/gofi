@@ -24,8 +24,8 @@ var (
 	ErrSchemaOutdated = errors.New("database needs migrating")
 )
 
-// OpenReadOnly opens the database at path for reading only, such as for a command that reads
-// the settings while no gofi owns the data directory. It takes no lock, runs no migration and
+// OpenReadOnly opens the database at path for reading only, such as for a command that reads the
+// settings while no gofi owns the data directory. It takes no lock and runs no migration. It
 // creates nothing, so it never stands in the way of a gofi that starts meanwhile. Writes through
 // the store fail with [ErrReadOnly].
 //

@@ -21,8 +21,8 @@ type places struct {
 	image string
 }
 
-// memory keeps the places of the private feeds the library fetched, by podcast, for as long as
-// the library lives.
+// memory keeps the places of the private feeds the library fetched, by podcast. It keeps them
+// for as long as the library lives.
 type memory struct {
 	// byPodcast holds the places by podcast ID.
 	byPodcast map[int64]*places
@@ -30,15 +30,15 @@ type memory struct {
 	mu sync.Mutex
 }
 
-// ErrNotInFeed is returned for an episode of a private feed that the feed no longer lists, so
-// the address of its audio is not known.
+// ErrNotInFeed is returned for an episode of a private feed that the feed does not list anymore,
+// so the address of its audio is not known.
 var ErrNotInFeed = errors.New("the feed no longer lists the episode")
 
 // Enclosure returns the address of an episode's audio. A public feed's episode keeps it in the
-// database. A private feed's keeps none, so it is found by the episode's GUID among what the
-// library's last fetch of the feed gave, which a refresh, an add or this call made, or else in a
-// fresh fetch of the whole feed. The address stays in memory for as long as the library lives,
-// so a seek or a resume of the episode fetches nothing more.
+// database. A private feed's keeps none, so it is found by the episode's GUID. Enclosure looks
+// among what the library's last fetch of the feed gave, which a refresh, an add or this call
+// made. Without that, it looks in a fresh fetch of the whole feed. The address stays in memory
+// for as long as the library lives, so a seek or a resume of the episode fetches nothing more.
 //
 // Parameters:
 //   - ctx: bounds the lookups and the fetch.
@@ -78,7 +78,7 @@ func (l *Library) Enclosure(ctx context.Context, episode *Episode) (string, erro
 
 // Image returns the address of a podcast's cover art. A public feed's is in the database. A
 // private feed's is not, so it comes from the library's last fetch of the feed, or else from a
-// fresh one, and stays in memory as [Library.Enclosure] keeps the episodes'.
+// fresh one. It stays in memory as [Library.Enclosure] keeps the episodes'.
 //
 // Parameters:
 //   - ctx: bounds the fetch.
@@ -134,8 +134,9 @@ func (l *Library) fetchPlaces(ctx context.Context, podcast *Podcast) error {
 }
 
 // strip returns what a private feed's rows keep of it, and where its audio and cover art are,
-// which stay in memory: the feed without the cover art's address and without its episodes'
-// audio addresses, each episode with a sealed GUID, a hash for a GUID that is an address.
+// which stay in memory. The rows keep the feed without the cover art's address and without its
+// episodes' audio addresses. Each episode keeps a sealed GUID, which is a hash for a GUID that is
+// an address.
 //
 // Parameters:
 //   - got: the feed, as it was fetched.

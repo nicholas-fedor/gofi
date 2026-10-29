@@ -13,8 +13,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestRecordList covers keeping plays and listing them newest first, a page at a time, with the
-// count as the total, the snapshot each keeps, and an offset past the end.
+// TestRecordList covers keeping plays and listing them newest first, a page at a time:
+//   - the count as the total.
+//   - the snapshot each keeps.
+//   - an offset past the end.
 func TestRecordList(t *testing.T) {
 	t.Parallel()
 

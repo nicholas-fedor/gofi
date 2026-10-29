@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestAddRemove covers marking a favorite, which reports it fresh once and keeps the first
-// snapshot when marked again, and unmarking it, which reports it once.
+// TestAddRemove covers marking and unmarking a favorite. Marking reports it fresh once and keeps
+// the first snapshot when marked again. Unmarking reports it once.
 func TestAddRemove(t *testing.T) {
 	t.Parallel()
 
@@ -48,9 +48,13 @@ func TestAddRemove(t *testing.T) {
 	assert.False(t, removed, "a favorite is removed once")
 }
 
-// TestAddRefuses covers the favorites gofi does not keep: one of no kind or no source, one of
-// gofi's own playlists, a ref that is an address, a radio stream as a track, a station by
-// anything but its ID, and a podcast's album.
+// TestAddRefuses covers the favorites gofi does not keep:
+//   - one of no kind or no source.
+//   - one of gofi's own playlists.
+//   - a ref that is an address.
+//   - a radio stream as a track.
+//   - a station by anything but its ID.
+//   - a podcast's album.
 func TestAddRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -134,9 +138,9 @@ func TestWritesFail(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestStationNewID covers a station added after a favorite station was removed: it takes an ID
-// of its own, so it is no favorite until marked, and the removed station's favorite stays a
-// favorite, as missing, beside its own.
+// TestStationNewID covers a station added after a favorite station was removed. It takes an ID of
+// its own, so it is no favorite until marked. The removed station's favorite stays a favorite, as
+// missing, beside its own.
 func TestStationNewID(t *testing.T) {
 	t.Parallel()
 
@@ -180,8 +184,10 @@ func TestStationNewID(t *testing.T) {
 	assert.Equal(t, map[string]availability.Availability{"Lush": availability.Available, "Drone Zone": availability.Missing}, byTitle)
 }
 
-// TestToggle covers the favorite key's change: a row that is no favorite is marked, one that is
-// is unmarked, as the favorites say it is at the press, and a library that cannot read fails.
+// TestToggle covers the favorite key's change, which goes by what the favorites say at the press:
+//   - a row that is no favorite is marked.
+//   - a row that is a favorite is unmarked.
+//   - a library that cannot read fails.
 func TestToggle(t *testing.T) {
 	t.Parallel()
 
@@ -214,9 +220,8 @@ func TestToggle(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestOnChange covers telling of the changes to the favorites: an add and a remove that go
-// through each tell of themselves once, while one that changes nothing and a refused add tell
-// nothing.
+// TestOnChange covers telling of the changes to the favorites. An add and a remove that go through
+// each tell of themselves once. One that changes nothing and a refused add tell nothing.
 func TestOnChange(t *testing.T) {
 	t.Parallel()
 

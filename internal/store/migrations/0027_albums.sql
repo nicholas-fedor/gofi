@@ -1,7 +1,7 @@
--- The Albums and Artists views list the local albums, which a query grouped from every track
--- for each page. The albums table holds each album's totals instead, by the artist it is filed
--- under, its album artist or else its track artist, and its title, and the triggers below keep
--- it in step with the tracks.
+-- The Albums and Artists views list the local albums. Rather than group every track for each page,
+-- they read the albums table, which holds each album's totals. An album's key is its title and the
+-- artist it is filed under: its album artist, or else its track artist. The triggers below keep the
+-- table in step with the tracks.
 CREATE TABLE albums (
 	who         TEXT    NOT NULL,
 	album       TEXT    NOT NULL,
@@ -61,8 +61,8 @@ BEGIN
 	WHERE who = CASE WHEN new.album_artist != '' THEN new.album_artist ELSE new.artist END AND album = new.album;
 END;
 
--- Any other update can move a track from one album to another, or lower what its album's
--- maximum was, so both albums are grouped again.
+-- Any other update can move a track from one album to another or lower what its album's maximum
+-- was. So both albums are grouped again.
 CREATE TRIGGER tracks_albums_au_moved AFTER UPDATE OF artist, album_artist, album, year, duration_ms, genre, mtime
 ON tracks
 WHEN NOT ((CASE WHEN new.album_artist != '' THEN new.album_artist ELSE new.artist END) = (CASE WHEN old.album_artist != '' THEN old.album_artist ELSE old.artist END) AND new.album = old.album AND new.year >= old.year AND new.genre >= old.genre AND new.mtime >= old.mtime)

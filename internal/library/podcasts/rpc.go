@@ -13,10 +13,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Service adds, imports, refreshes and removes the podcasts as the gofi podcast commands ask: the
-// local [Library] of a command that runs without gofi, or [Remote] through the running gofi,
-// which refuses a private feed, since its address never crosses gofi's socket. It has no mock,
-// since a mock of it would import this package back, and the tests use the library itself.
+// Service adds, imports, refreshes and removes the podcasts as the gofi podcast commands ask. It
+// is the local [Library] of a command that runs without gofi, or [Remote] through the running
+// gofi. [Remote] refuses a private feed, since its address never crosses gofi's socket. Service
+// has no mock, since a mock of it would import this package back. The tests use the library
+// itself.
 //
 //mockery:generate: false
 type Service interface {
@@ -34,7 +35,7 @@ type Service interface {
 
 // Player plays items in the running gofi, as the playback methods of playback/remote play them.
 type Player interface {
-	// Play replaces the queue with items, plays them from start, and waits until the entry
+	// Play replaces the queue with items and plays them from start. It waits until the entry
 	// opens.
 	Play(ctx context.Context, items []playback.Item, start int) (playback.State, error)
 }
@@ -152,10 +153,9 @@ var (
 	_ Service = Remote{Client: nil}
 )
 
-// Serve registers the podcast methods of the running gofi, which keep the podcasts of lib and
-// play an episode through player. A private feed that arrives is refused with [ErrPrivateFeed],
-// which does not repeat its address, and nothing the methods answer holds a feed's or an
-// episode's address.
+// Serve registers the podcast methods of the running gofi. They keep the podcasts of lib and play
+// an episode through player. A private feed that arrives is refused with [ErrPrivateFeed], which
+// does not repeat its address. Nothing the methods answer holds a feed's or an episode's address.
 //
 // Parameters:
 //   - reg: the server.
@@ -193,7 +193,7 @@ func Serve(reg ipc.Registrar, lib *Library, player Player) {
 	})
 }
 
-// importFeeds adds the feeds of a subscription list, refusing a list with a private feed before
+// importFeeds adds the feeds of a subscription list. It refuses a list with a private feed before
 // any of it is added.
 //
 // Parameters:
@@ -263,7 +263,7 @@ func refreshFeeds(ctx context.Context, lib *Library, name string) (refreshResult
 
 // playEpisode replaces the queue with an episode and plays it where it stopped. The controller
 // asks the podcasts where the episode resumes as it opens it, so the episode opens at that
-// point, and one that cannot start partway through plays from its start.
+// point. One that cannot start partway through plays from its start.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -301,10 +301,13 @@ func resultOf(podcast *Podcast) podcastResult {
 	return podcastResult{Title: podcast.Title, Author: podcast.Author, Episodes: podcast.Episodes}
 }
 
-// resumedAt returns where an episode a play started resumed: where the state its open ended in
-// shows it, once that is at or past where the user stopped it. An episode never started, one
-// finished, one that cannot start partway through, and one another command replaced meanwhile
-// started from their start, which is 0.
+// resumedAt returns where an episode a play started resumed. That is where the state its open
+// ended in shows it, once that is at or past where the user stopped it. These started from their
+// start, which is 0:
+//   - an episode never started.
+//   - an episode finished.
+//   - an episode that cannot start partway through.
+//   - an episode another command replaced meanwhile.
 //
 // Parameters:
 //   - st: the state the episode's open ended in.

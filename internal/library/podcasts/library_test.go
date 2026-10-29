@@ -18,9 +18,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/podcasts/feed"
 )
 
-// TestAdd covers subscribing to a podcast: the feed's title, author and cover art, its
-// validators kept for the next fetch, and its episodes with audio recorded newest first, with
-// their dates, lengths, sizes, media types and plain-text descriptions.
+// TestAdd covers subscribing to a podcast:
+//   - the feed's title, author and cover art.
+//   - its validators, kept for the next fetch.
+//   - its episodes with audio, recorded newest first with their dates, lengths, sizes, media
+//     types and plain-text descriptions.
 func TestAdd(t *testing.T) {
 	t.Parallel()
 
@@ -57,9 +59,13 @@ func TestAdd(t *testing.T) {
 	assert.Equal(t, "An older episode.", older.Description)
 }
 
-// TestAddRefuses covers the feeds a podcast is not added for: an address that is not http or
-// https, a feed added already, a server that refuses it, and a page that is not a feed. None of
-// them leaves a podcast behind.
+// TestAddRefuses covers the feeds a podcast is not added for:
+//   - an address that is not http or https.
+//   - a feed added already.
+//   - a server that refuses it.
+//   - a page that is not a feed.
+//
+// None of them leaves a podcast behind.
 func TestAddRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -103,9 +109,11 @@ func TestAddRedacts(t *testing.T) {
 	assert.NotContains(t, err.Error(), testToken)
 }
 
-// TestRefreshConditional covers refreshing a feed that has not changed: the request sends the
-// validators back, the server answers 304, nothing changes but the refresh time, and no episode
-// is added.
+// TestRefreshConditional covers refreshing a feed that has not changed:
+//   - the request sends the validators back.
+//   - the server answers 304.
+//   - nothing changes but the refresh time.
+//   - no episode is added.
 func TestRefreshConditional(t *testing.T) {
 	t.Parallel()
 
@@ -130,9 +138,11 @@ func TestRefreshConditional(t *testing.T) {
 	assert.Equal(t, 1, conditional)
 }
 
-// TestRefreshChanged covers refreshing a feed that changed: a new episode is added, an episode
-// still listed keeps how far the user played it, one that left the feed stays, and the new
-// validators are kept.
+// TestRefreshChanged covers refreshing a feed that changed:
+//   - a new episode is added.
+//   - an episode still listed keeps how far the user played it.
+//   - an episode that left the feed stays.
+//   - the new validators are kept.
 func TestRefreshChanged(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +179,8 @@ func TestRefreshChanged(t *testing.T) {
 	assert.Equal(t, 90*time.Second, two.Position, "a refresh keeps how far the episode played")
 }
 
-// TestRefreshFails covers a refresh whose server refuses the feed: the failure is reported for
-// that podcast, and a name no podcast has is refused.
+// TestRefreshFails covers a refresh whose server refuses the feed. The failure is reported for
+// that podcast. It also covers a name no podcast has, which is refused.
 func TestRefreshFails(t *testing.T) {
 	t.Parallel()
 
@@ -224,8 +234,10 @@ func TestHostOf(t *testing.T) {
 	assert.Equal(t, feeds.server.Listener.Addr().String(), podcast.Title)
 }
 
-// TestSaveKeepsNewest covers a feed with more episodes than a podcast keeps: the newest are
-// kept, the added count counts them, and an older episode the user started stays.
+// TestSaveKeepsNewest covers a feed with more episodes than a podcast keeps:
+//   - the newest are kept.
+//   - the added count counts them.
+//   - an older episode the user started stays.
 func TestSaveKeepsNewest(t *testing.T) {
 	t.Parallel()
 

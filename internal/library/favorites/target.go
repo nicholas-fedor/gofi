@@ -20,9 +20,9 @@ type Target struct {
 	Kind Kind
 }
 
-// Service marks and unmarks what the favorite commands name: the local [Library] of a command
-// that runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of
-// it would import this package back, and the tests use the library itself.
+// Service marks and unmarks what the favorite commands name: the local [Library] of a command that
+// runs without gofi, or [Remote] through the running gofi. It has no mock, since a mock of it would
+// import this package back. The tests use the library itself.
 //
 //mockery:generate: false
 type Service interface {
@@ -35,8 +35,8 @@ type Service interface {
 // The library marks the favorites of its own database.
 var _ Service = (*Library)(nil)
 
-// Mark marks what a target names as a favorite: a station by its name, or the current item of
-// the queue the library reads, as a track, or its album or artist.
+// Mark marks what a target names as a favorite. That is a station by its name, or the current item
+// of the queue the library reads. The current item is marked as a track, or as its album or artist.
 //
 // Parameters:
 //   - ctx: bounds the reads and the write.
@@ -86,8 +86,8 @@ func (l *Library) Unmark(ctx context.Context, target Target) (Favorite, bool, er
 }
 
 // UseQueue names the queue whose current item a target names: the running gofi's, or the saved
-// queue a command reads without it. It is set before the library is used, and a library given
-// none reads an empty queue, so only a station can be marked through it.
+// queue a command reads without it. It is set before the library is used. A library given none
+// reads an empty queue, so only a station can be marked through it.
 //
 // Parameters:
 //   - saved: reads the queue.
@@ -95,8 +95,8 @@ func (l *Library) UseQueue(saved func(ctx context.Context) (playback.Saved, erro
 	l.saved = saved
 }
 
-// resolve returns the favorite a target names: a station by its name, or the current item of
-// the queue the library reads, which it reads only for a target that names no station.
+// resolve returns the favorite a target names: a station by its name, or the current item of the
+// queue the library reads. It reads the queue only for a target that names no station.
 //
 // Parameters:
 //   - ctx: bounds the reads.

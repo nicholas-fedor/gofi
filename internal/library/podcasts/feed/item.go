@@ -115,7 +115,7 @@ func audioEnclosure(enclosures []*gofeed.Enclosure) (*gofeed.Enclosure, bool) {
 // its file is audio by its extension.
 //
 // Parameters:
-//   - kind: the enclosure's media type, as [enclosureType] gives it.
+//   - kind: the enclosure's media type, without parameters and in lower case.
 //   - raw: its address.
 //
 // Returns:

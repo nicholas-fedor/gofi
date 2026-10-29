@@ -42,7 +42,7 @@ func newOwnPlaylists(lib *playlists.Library) *ownPlaylists {
 }
 
 // PlaylistTracks returns the tracks of the playlist whose ref is playlist, in playlist order,
-// each under its own source and ref. Entries that can no longer play are left out.
+// each under its own source and ref. Entries that cannot play anymore are left out.
 //
 // Parameters:
 //   - ctx: bounds the query and the check.
@@ -70,8 +70,8 @@ func (s *ownPlaylists) PlaylistTracks(ctx context.Context, playlist string) ([]m
 	return tracks, nil
 }
 
-// Playlists returns one page of the playlists, by name without case, each owned by gofi with its
-// count and length from its entries.
+// Playlists returns one page of the playlists, by name without case. Each is owned by gofi, with
+// its count and length from its entries.
 //
 // Parameters:
 //   - ctx: bounds the query.

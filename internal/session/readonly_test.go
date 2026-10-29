@@ -18,9 +18,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store/storetest"
 )
 
-// TestOpenReadOnlyNoDatabase covers a data directory gofi has not opened yet: it reads as an
-// empty one, with every setting at its default, refuses writes, and the read creates neither the
-// directory nor the database.
+// TestOpenReadOnlyNoDatabase covers a data directory gofi has not opened yet:
+//   - it reads as an empty one, with every setting at its default.
+//   - it refuses writes.
+//   - the read creates neither the directory nor the database.
 func TestOpenReadOnlyNoDatabase(t *testing.T) {
 	t.Parallel()
 
@@ -43,9 +44,11 @@ func TestOpenReadOnlyNoDatabase(t *testing.T) {
 	assert.NoDirExists(t, data, "a read creates nothing")
 }
 
-// TestOpenReadOnlyAlongsideInstance covers reading while a gofi holds the instance lock: the
-// read-only session opens without the lock, reads what the running gofi wrote, refuses writes,
-// and closing it leaves the running gofi's lock held.
+// TestOpenReadOnlyAlongsideInstance covers reading while a gofi holds the instance lock:
+//   - the read-only session opens without the lock.
+//   - it reads what the running gofi wrote.
+//   - it refuses writes.
+//   - closing it leaves the running gofi's lock held.
 func TestOpenReadOnlyAlongsideInstance(t *testing.T) {
 	t.Parallel()
 
@@ -77,9 +80,10 @@ func TestOpenReadOnlyAlongsideInstance(t *testing.T) {
 	require.ErrorIs(t, err, instance.ErrAlreadyRunning, "the running gofi keeps its lock")
 }
 
-// TestOpenReadOnlyAfterInstance covers reading a data directory no gofi holds: the database
-// gofi left is read as it is, the read takes no lock, so a gofi can start while it is open, and
-// once the read closes, the data directory holds the same files as before it.
+// TestOpenReadOnlyAfterInstance covers reading a data directory no gofi holds:
+//   - the database gofi left is read as it is.
+//   - the read takes no lock, so a gofi can start while it is open.
+//   - once the read closes, the data directory holds the same files as before it.
 func TestOpenReadOnlyAfterInstance(t *testing.T) {
 	t.Parallel()
 
@@ -142,10 +146,13 @@ func TestOpenReadOnlyBadDatabase(t *testing.T) {
 	assert.Contains(t, err.Error(), "open session")
 }
 
-// TestOpenReadOnlyOutdated covers a database an older gofi wrote, with no gofi running and
-// while a gofi holds the instance lock, as the older gofi does after an upgrade: the read refuses
-// with [store.ErrSchemaOutdated], writes no backup, leaves the database at its old schema and
-// leaves the lock as it found it.
+// TestOpenReadOnlyOutdated covers a database an older gofi wrote, both with no gofi running and
+// while a gofi holds the instance lock. The older gofi holds that lock after an upgrade. In both
+// cases the read:
+//   - refuses with [store.ErrSchemaOutdated].
+//   - writes no backup.
+//   - leaves the database at its old schema.
+//   - leaves the lock as it found it.
 func TestOpenReadOnlyOutdated(t *testing.T) {
 	t.Parallel()
 

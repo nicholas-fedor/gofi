@@ -30,14 +30,17 @@ type guidRow struct {
 	id int64
 }
 
-// Seal moves the feed address of each podcast whose row still holds one with credentials, as
-// [Private] tells, into the secrets store, and keeps in the row only what a private podcast's
-// row keeps: what [Shown] shows of the address, no cover art address, no audio address of its
-// episodes, and a hash in place of each GUID that is an address. The episodes keep their details
-// and how far they played. The rows are rewritten with SQLite's secure_delete on, which zeroes
-// what they held, and then the database file is rebuilt and its log truncated, so the addresses
-// leave the free space that earlier writes left them in. The backups taken before migrations,
-// the *.bak files beside the database, still hold them.
+// Seal moves a podcast's feed address into the secrets store when its row still holds one with
+// credentials, as [Private] tells. The row then keeps only what a private podcast's row keeps:
+//   - what [Shown] shows of the address.
+//   - no cover art address.
+//   - no audio address of its episodes.
+//   - a hash in place of each GUID that is an address.
+//
+// The episodes keep their details and how far they played. The rows are rewritten with SQLite's
+// secure_delete on, which zeroes what they held. Then the database file is rebuilt and its log
+// truncated, so the addresses leave the free space that earlier writes left them in. The backups
+// taken before migrations, the *.bak files beside the database, still hold them.
 //
 // The secrets store opens only when there is something to move. When it does not open, the rows
 // are left as they are and keep working, and the next Seal tries again.
@@ -114,8 +117,9 @@ func keepAddresses(ctx context.Context, creds secrets.Store, open []Podcast) ([]
 	return moving, errors.Join(errs...)
 }
 
-// sealRows rewrites the rows of podcasts whose addresses the secrets store keeps now, with
-// secure_delete on for the length of the write, so SQLite zeroes the space the old values held.
+// sealRows rewrites the rows of podcasts whose addresses the secrets store keeps now. The
+// secure_delete setting is on for the length of the write, so SQLite zeroes the space the old
+// values held.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -150,9 +154,9 @@ func sealRows(ctx context.Context, tx *sql.Tx, moving []Podcast) error {
 	return errors.Join(err, resetErr)
 }
 
-// sealPodcast rewrites one podcast's row and its episodes' rows as a private podcast's. An
-// episode whose sealed GUID another episode of the podcast already has is the same episode to a
-// private feed, as a refresh would find it, so its row goes.
+// sealPodcast rewrites one podcast's row and its episodes' rows as a private podcast's. Another
+// episode of the podcast can already have an episode's sealed GUID. To a private feed that is the
+// same episode, as a refresh would find it, so its row goes.
 //
 // Parameters:
 //   - ctx: bounds the write.

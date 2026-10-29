@@ -16,8 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Plays are the plays of the history, newest first, each with whether it can still play, as
-// Recently played lists them.
+// Plays are the plays of the history, newest first, as Recently played lists them. Each play
+// says whether it can still play.
 type Plays struct {
 	// Plays are the plays.
 	Plays []history.Play
@@ -66,9 +66,9 @@ func PlayItem(play *history.Play) playback.Item {
 	}
 }
 
-// PlayTrack returns the track a play shows as: a track's title and artist, or a station's stream
-// title in the title's place and its name in the artist's, with the station's name as the title
-// when its stream named nothing.
+// PlayTrack returns the track a play shows as. A track's play shows its title and artist. A
+// station's play shows its stream title as the title and the station's name as the artist. When
+// the stream named nothing, the station's name is the title.
 //
 // Parameters:
 //   - play: the play.
@@ -88,9 +88,9 @@ func PlayTrack(play *history.Play) media.Track {
 	}
 }
 
-// playsAvailable tells whether each play can still play: a track as gofi's own playlists tell it
-// of their entries, each one checked once however many times it played, and a station's play
-// while it names a station the user added.
+// playsAvailable tells whether each play can still play. A track's play can play as gofi's own
+// playlists tell it of their entries. Each track is checked once however many times it played. A
+// station's play can play while it names a station the user added.
 //
 // Parameters:
 //   - ctx: bounds the check.

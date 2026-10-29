@@ -24,8 +24,8 @@ func TestTrackValues(t *testing.T) {
 }
 
 // TestTrackRoundTrip covers a track written with its values and read back through a scan beside
-// other columns: every field it keeps comes back, a ref of any bytes among them, with its
-// ReplayGain data given or not given as written.
+// other columns. Every field it keeps comes back, a ref of any bytes among them. Its ReplayGain
+// data comes back given or not given as written.
 func TestTrackRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -73,8 +73,8 @@ func TestTrackRoundTrip(t *testing.T) {
 	assert.Equal(t, tracks, got)
 }
 
-// TestGainOf covers the four gain columns becoming ReplayGain data, a NULL column not given and
-// a value media.NewGain refuses not given either.
+// TestGainOf covers the four gain columns becoming ReplayGain data. A NULL column is not given, and
+// neither is a value media.NewGain refuses.
 func TestGainOf(t *testing.T) {
 	t.Parallel()
 

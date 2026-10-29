@@ -12,11 +12,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ipc"
 )
 
-// Remote reads and changes the settings of the running gofi, which writes each change itself and
-// so applies it at once. It checks every key and value against this gofi's own registry before
-// it sends them, so a mistake fails as it does without an instance, and it sends the paths of a
-// path list made absolute here, since the instance resolves nothing against this command's
-// working directory.
+// Remote reads and changes the settings of the running gofi, which writes each change itself and so
+// applies it at once. It checks every key and value against this gofi's own registry before it
+// sends them, so a mistake fails as it does without an instance. It sends the paths of a path list
+// made absolute here, since the instance resolves nothing against this command's working directory.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client

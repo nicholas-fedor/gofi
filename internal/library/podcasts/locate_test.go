@@ -38,9 +38,11 @@ func TestEnclosurePublic(t *testing.T) {
 }
 
 // TestEnclosurePrivate covers a private feed's episodes, whose audio addresses are found by
-// their GUIDs: the add's fetch gives them to its library, another library fetches the whole feed
-// once for the first of them and finds the next in memory, the one without a GUID of its own
-// too, and the cover art comes from the same fetch.
+// their GUIDs:
+//   - the add's fetch gives them to its library.
+//   - another library fetches the whole feed once for the first of them. It finds the next in
+//     memory, the one without a GUID of its own too.
+//   - the cover art comes from the same fetch.
 func TestEnclosurePrivate(t *testing.T) {
 	t.Parallel()
 
@@ -76,8 +78,8 @@ func TestEnclosurePrivate(t *testing.T) {
 	assert.Equal(t, 2, host.Requests(), "one fresh fetch gave every address")
 }
 
-// TestEnclosureNotInFeed covers an episode its private feed no longer lists, whose audio address
-// a fresh fetch does not find, and a feed without cover art.
+// TestEnclosureNotInFeed covers an episode its private feed does not list anymore, whose audio
+// address a fresh fetch does not find. It also covers a feed without cover art.
 func TestEnclosureNotInFeed(t *testing.T) {
 	t.Parallel()
 

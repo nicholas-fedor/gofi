@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestCountThirtySeconds covers a long track, which 29 seconds heard does not count and 30 do,
-// once, with when it was first heard and how long it was heard then. The seconds it took to open
-// do not count.
+// TestCountThirtySeconds covers a long track. Heard for 29 seconds it does not count, and heard for
+// 30 it counts once. The play keeps when it was first heard and how long it was heard then. The
+// seconds it took to open do not count.
 func TestCountThirtySeconds(t *testing.T) {
 	t.Parallel()
 
@@ -42,9 +42,9 @@ func TestCountThirtySeconds(t *testing.T) {
 	})
 }
 
-// TestCountShortTrack covers a track under 30 seconds, which counts at its end: not with two
-// seconds to go, and once its last tick is heard, and also when the next entry takes its place
-// before its last snapshots arrive, as a slow follower sees it.
+// TestCountShortTrack covers a track under 30 seconds, which counts at its end. It does not count
+// with two seconds to go. It counts once its last tick is heard. It also counts when the next entry
+// takes its place before its last snapshots arrive, as a slow follower sees it.
 func TestCountShortTrack(t *testing.T) {
 	t.Parallel()
 
@@ -70,9 +70,8 @@ func TestCountShortTrack(t *testing.T) {
 	})
 }
 
-// TestCountSeek covers seeks, which add nothing heard and never count a play twice: a seek
-// forward skips what it passes, and a seek back, to the start included, plays on in the same
-// play.
+// TestCountSeek covers seeks, which add nothing heard and never count a play twice. A seek forward
+// skips what it passes. A seek back, to the start included, plays on in the same play.
 func TestCountSeek(t *testing.T) {
 	t.Parallel()
 
@@ -96,8 +95,8 @@ func TestCountSeek(t *testing.T) {
 	})
 }
 
-// TestCountLoading covers an entry that is loading, which never counts however long it takes,
-// nor does the jump to where it opens, such as an episode resuming.
+// TestCountLoading covers an entry that is loading, which never counts however long it takes. Nor
+// does the jump to where it opens count, such as an episode resuming.
 func TestCountLoading(t *testing.T) {
 	t.Parallel()
 
@@ -129,8 +128,8 @@ func TestCountLoading(t *testing.T) {
 	})
 }
 
-// TestCountStation covers a station, which counts once per start after 30 seconds, with the
-// stream title on air then, however often the title changes.
+// TestCountStation covers a station, which counts once per start after 30 seconds. The play keeps
+// the stream title on air then, however often the title changes.
 func TestCountStation(t *testing.T) {
 	t.Parallel()
 
@@ -154,9 +153,8 @@ func TestCountStation(t *testing.T) {
 	})
 }
 
-// TestCountStarts covers what starts a new play of the same entry: repeat one playing it again
-// from its end, and playing again after a stop, while a pause starts none and adds nothing
-// heard.
+// TestCountStarts covers what starts a new play of the same entry: repeat one playing it again from
+// its end, and playing again after a stop. A pause starts none and adds nothing heard.
 func TestCountStarts(t *testing.T) {
 	t.Parallel()
 

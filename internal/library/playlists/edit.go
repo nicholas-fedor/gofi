@@ -124,14 +124,14 @@ func (l *Library) Rename(ctx context.Context, name, newName string) (Playlist, e
 	})
 }
 
-// change runs one change to a playlist in a write transaction, marks the playlist updated, and
+// change runs one change to a playlist in a write transaction and marks the playlist updated. It
 // returns the playlist as the change left it, read in the same transaction.
 //
 // Parameters:
 //   - ctx: bounds the write.
 //   - action: what the change does, for its failure.
-//   - apply: the change, given the transaction and the time in Unix seconds, which returns the
-//     ID of the playlist it changed.
+//   - apply: the change, given the transaction and the time in Unix seconds. It returns the ID of
+//     the playlist it changed.
 //
 // Returns:
 //   - Playlist: the playlist after the change.

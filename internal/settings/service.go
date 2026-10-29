@@ -5,9 +5,9 @@ package settings
 
 import "context"
 
-// Lister reads settings, as gofi config list and get, and gofi doctor, read them: the running
-// gofi's over its socket ([Remote]), those in the database while no gofi runs ([Settings]), or
-// every default before gofi first opened the data directory ([Defaults]).
+// Lister reads settings, as gofi config list, gofi config get and gofi doctor read them. It reads
+// the running gofi's over its socket ([Remote]), those in the database while no gofi runs
+// ([Settings]), or every default before gofi first opened the data directory ([Defaults]).
 type Lister interface {
 	// Get returns the value of key.
 	Get(ctx context.Context, key string) (Value, error)
@@ -15,9 +15,9 @@ type Lister interface {
 	List(ctx context.Context) ([]Value, error)
 }
 
-// Service changes settings, as gofi config set, reset and import change them: through the
-// running gofi, which applies each change at once ([Remote]), or in the database while no gofi
-// runs ([Settings]).
+// Service changes settings, as gofi config set, reset and import change them. It changes them
+// through the running gofi, which applies each change at once ([Remote]). Or it changes them in the
+// database while no gofi runs ([Settings]).
 type Service interface {
 	Lister
 	// Set validates args for key and stores the result.

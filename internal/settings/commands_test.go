@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDropCommands covers the settings a file must not set: desktop.terminal holding a command
-// is left out, while a terminal's desktop entry, an empty value and every other setting stay.
+// TestDropCommands covers the settings a file must not set. desktop.terminal holding a command is
+// left out. A terminal's desktop entry, an empty value and every other setting stay.
 func TestDropCommands(t *testing.T) {
 	t.Parallel()
 

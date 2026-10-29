@@ -15,11 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestPlaylistsMigration covers migrating a database from the version before gofi's own
-// playlists: the old database is backed up and keeps its rows, the playlists and their entries
-// arrive with the queue's columns and defaults, the IDs of deleted playlists are never given
-// again, a name key is taken once, a position is held once per playlist, and deleting a
-// playlist deletes its entries.
+// TestPlaylistsMigration covers migrating a database from the version before gofi's own playlists:
+//   - the old database is backed up and keeps its rows.
+//   - the playlists and their entries arrive with the queue's columns and defaults.
+//   - the IDs of deleted playlists are never given again.
+//   - a name key is taken once, and a position is held once per playlist.
+//   - deleting a playlist deletes its entries.
 func TestPlaylistsMigration(t *testing.T) {
 	t.Parallel()
 

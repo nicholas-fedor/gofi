@@ -29,9 +29,11 @@ func pending(ch <-chan struct{}) bool {
 	}
 }
 
-// TestChanges covers every watcher hearing each kind of change, Set, Reset and Import, several
-// changes before a read collapsing into one, a failed Set telling nobody, and a watcher's channel
-// closing once its context ends while the others still hear changes.
+// TestChanges covers:
+//   - every watcher hearing each kind of change: Set, Reset and Import.
+//   - several changes before a read collapsing into one.
+//   - a failed Set telling nobody.
+//   - a watcher's channel closing once its context ends while the others still hear changes.
 func TestChanges(t *testing.T) {
 	t.Parallel()
 
@@ -63,8 +65,8 @@ func TestChanges(t *testing.T) {
 	assert.True(t, pending(second))
 }
 
-// TestChangesClose covers a watcher's channel closing once its context ends, leaving the list
-// of watchers, while another watcher still hears changes.
+// TestChangesClose covers a watcher's channel closing once its context ends, which leaves the list
+// of watchers. Another watcher still hears changes.
 func TestChangesClose(t *testing.T) {
 	t.Parallel()
 
@@ -90,8 +92,8 @@ func TestChangesClose(t *testing.T) {
 	})
 }
 
-// TestChangesKeyed covers a watcher that names keys hearing only of changes to those keys,
-// including a reset of every setting, while a watcher without keys hears of every change.
+// TestChangesKeyed covers a watcher that names keys hearing only of changes to those keys, a reset
+// of every setting included. A watcher without keys hears of every change.
 func TestChangesKeyed(t *testing.T) {
 	t.Parallel()
 

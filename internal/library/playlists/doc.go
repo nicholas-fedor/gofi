@@ -1,14 +1,14 @@
 // Copyright (c) Nicholas Fedor 2026 <nick@nickfedor.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Package playlists keeps gofi's own playlists: lists the user names and keeps in gofi's
-// database, which mix tracks and podcast episodes from any source. Each entry is stored as the
-// queue stores one: the key of the source that plays it, its opaque ref there, and a snapshot of
-// the metadata the player shows and applies, so a playlist lists and plays without asking its
-// sources. A ref is never an address and never carries a credential. Radio stations, whose refs
-// are stream addresses, are not kept.
+// Package playlists keeps gofi's own playlists: lists the user names and keeps in gofi's database,
+// which mix tracks and podcast episodes from any source. Each entry is stored as the queue stores
+// one: the key of the source that plays it, its opaque ref there, and a snapshot of the metadata
+// the player shows and applies. So a playlist lists and plays without asking its sources. A ref is
+// never an address and never carries a credential. Radio stations, whose refs are stream addresses,
+// are not kept.
 //
-// Entries keep their place when their source goes, such as a removed server or a moved file.
-// Such an entry is listed with its [availability.Availability], and playing the playlist skips it. Every
+// Entries keep their place when their source goes, such as a removed server or a moved file. Such
+// an entry is listed with its [availability.Availability], and playing the playlist skips it. Every
 // change is one transaction, which leaves the positions of a playlist's entries dense from 0.
 package playlists

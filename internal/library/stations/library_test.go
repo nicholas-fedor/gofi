@@ -20,8 +20,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestLibraryStations covers listing the stations by name, with the details the user gave and
-// the stream reported filled in and the rest blank, and a closed store failing the listing.
+// TestLibraryStations covers listing the stations by name. The details the user gave and the
+// stream reported are filled in, and the rest are blank. It also covers a closed store failing
+// the listing.
 func TestLibraryStations(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +94,11 @@ func TestLibraryEdits(t *testing.T) {
 	require.ErrorIs(t, lib.RemoveStation(ctx, "NTS Radio 1"), ErrNoStation)
 }
 
-// TestLibraryImport covers reading a playlist named under ~, as the Import dialog takes it,
-// adding its stations with the ones whose names a station has left out, a missing file, and a
-// read after its context ended.
+// TestLibraryImport covers importing a playlist:
+//   - reading one named under ~, as the Import dialog takes it.
+//   - adding its stations, with the ones whose names a station has left out.
+//   - a missing file.
+//   - a read after its context ended.
 func TestLibraryImport(t *testing.T) {
 	t.Parallel()
 
@@ -136,8 +139,8 @@ func TestLibraryImport(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
-// TestLibraryFindAndKeep covers finding a kept station by its ID, and keeping a station found
-// elsewhere, which the library adds once and finds after.
+// TestLibraryFindAndKeep covers finding a kept station by its ID. It also covers keeping a
+// station found elsewhere, which the library adds once and finds after.
 func TestLibraryFindAndKeep(t *testing.T) {
 	t.Parallel()
 
@@ -158,9 +161,13 @@ func TestLibraryFindAndKeep(t *testing.T) {
 	assert.Equal(t, kept, found)
 }
 
-// TestLibraryChanges covers adding a station with its details, importing a playlist with a
-// name taken left out, changing a station and removing one, each telling of the change, while an
-// import that adds nothing and a refusal tell nothing.
+// TestLibraryChanges covers the changes the library tells of:
+//   - adding a station with its details.
+//   - importing a playlist, with a name taken left out.
+//   - changing a station.
+//   - removing one.
+//
+// An import that adds nothing and a refusal tell nothing.
 func TestLibraryChanges(t *testing.T) {
 	t.Parallel()
 
@@ -205,9 +212,9 @@ func TestLibraryChanges(t *testing.T) {
 	assert.Equal(t, 4, told)
 }
 
-// TestLibraryStation covers a station becoming a radio item played from its stream URL, with the
-// codec and bitrate its stream reported, as the Radio view plays it, and a station that does not
-// exist.
+// TestLibraryStation covers a station becoming a radio item played from its stream URL, as the
+// Radio view plays it. The item has the codec and bitrate its stream reported. It also covers a
+// station that does not exist.
 func TestLibraryStation(t *testing.T) {
 	t.Parallel()
 
@@ -239,9 +246,11 @@ func TestLibraryStation(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoStation)
 }
 
-// TestLibraryKeep covers keeping a station found in a directory: one the user added already is
-// found without a change, one they did not is added with a change told, a name another station
-// has is refused, and a lookup that fails says so.
+// TestLibraryKeep covers keeping a station found in a directory:
+//   - one the user added already is found without a change.
+//   - one they did not add is added, with a change told.
+//   - a name another station has is refused.
+//   - a lookup that fails says so.
 func TestLibraryKeep(t *testing.T) {
 	t.Parallel()
 

@@ -15,8 +15,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// exportedOPML is a subscription list as another podcast app exports it: feeds at the top and in
-// a folder, one named twice, one without an address and one of another scheme.
+// exportedOPML is a subscription list as another podcast app exports it. It holds feeds at the
+// top and in a folder. One feed is named twice. One has no address, and one is of another
+// scheme.
 const exportedOPML = `<?xml version="1.0" encoding="utf-8"?>
 <opml version="1.0">
   <head><title>Podcasts</title></head>
@@ -31,9 +32,9 @@ const exportedOPML = `<?xml version="1.0" encoding="utf-8"?>
   </body>
 </opml>`
 
-// TestReadOPML covers reading another app's subscription list: the feeds of every folder, each
-// once, titled by their title or else their text, without the outlines that name no feed gofi
-// fetches.
+// TestReadOPML covers reading another app's subscription list. It reads the feeds of every
+// folder, each once, titled by their title or else their text. The outlines that name no feed
+// gofi fetches are left out.
 func TestReadOPML(t *testing.T) {
 	t.Parallel()
 
@@ -58,8 +59,8 @@ func TestReadOPMLRefuses(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestOPMLRoundTrip covers writing feeds as a subscription list: other apps read it, and reading
-// it back gives the same feeds with their full addresses, in order.
+// TestOPMLRoundTrip covers writing feeds as a subscription list that other apps read. Reading it
+// back gives the same feeds with their full addresses, in order.
 func TestOPMLRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -95,9 +96,11 @@ func TestCollectDepth(t *testing.T) {
 	assert.Zero(t, found)
 }
 
-// TestOPMLFile covers a subscription list file: created readable by the owner only, replaced by
-// a shorter list, which leaves a file others could read readable by the owner only, and read
-// back with the same feeds, while a file that is missing and a directory that is missing fail.
+// TestOPMLFile covers a subscription list file:
+//   - it is created readable by the owner only.
+//   - a shorter list replaces it and leaves a file others could read readable by the owner only.
+//   - reading it back gives the same feeds.
+//   - a file that is missing and a directory that is missing fail.
 func TestOPMLFile(t *testing.T) {
 	t.Parallel()
 

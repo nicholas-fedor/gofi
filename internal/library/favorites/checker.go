@@ -14,9 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// Checker tells which favorites can still play. The library's own reads what the database
-// records and the local files, and asks no server, so a server that is down is not taken for
-// gone.
+// Checker tells which favorites can still play. The library's own reads what the database records
+// and the local files. It asks no server, so a server that is down is not taken for gone.
 type Checker interface {
 	// Check returns whether each favorite can still play, in the order of favs.
 	//
@@ -30,9 +29,9 @@ type Checker interface {
 	Check(ctx context.Context, favs []Favorite) ([]availability.Availability, error)
 }
 
-// StoreChecker tells which favorites can still play, as an [availability.Checker] finds: a track
-// as a playlist entry can, an album or an artist while its source is there, and a station while
-// the station the user added is there, under its ID.
+// StoreChecker tells which favorites can still play, as an [availability.Checker] finds. A track
+// can play as a playlist entry can. An album or an artist can play while its source is there. A
+// station can play while the station the user added is there, under its ID.
 type StoreChecker struct {
 	// found tells what can still play.
 	found *availability.Checker
@@ -131,9 +130,10 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 	return nil
 }
 
-// availabilityOf tells whether a favorite other than a track can still play: an album or an artist
-// while its source is there, and a station while the station the user added is there, under its
-// ID. A track is marked [availability.SourceGone] until [StoreChecker.checkTracks] marks it.
+// availabilityOf tells whether a favorite other than a track can still play. An album or an artist
+// can play while its source is there. A station can play while the station the user added is there,
+// under its ID. A track is marked [availability.SourceGone] until [StoreChecker.checkTracks] marks
+// it.
 //
 // Parameters:
 //   - fav: the favorite.

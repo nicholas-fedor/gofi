@@ -22,8 +22,8 @@ func TestMain(m *testing.M) {
 	os.Exit(dirstest.RunIsolated(m))
 }
 
-// TestOpen covers that a session creates its database in the data directory, holds the
-// instance lock until closed, and loads settings with their defaults.
+// TestOpen covers that a session creates its database in the data directory and holds the instance
+// lock until closed. It also loads settings with their defaults.
 func TestOpen(t *testing.T) {
 	t.Parallel()
 
@@ -69,8 +69,8 @@ func TestOpenReleasesLockWhenStoreFails(t *testing.T) {
 	require.NoError(t, sess.Close())
 }
 
-// TestBackend covers reading where credentials are kept, the keyring unless set, and recording
-// the secrets file as the choice.
+// TestBackend covers reading where credentials are kept, which is the keyring unless set. It also
+// covers recording the secrets file as the choice.
 func TestBackend(t *testing.T) {
 	t.Parallel()
 

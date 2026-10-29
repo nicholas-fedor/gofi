@@ -22,14 +22,19 @@ const (
 )
 
 // FuzzDecodeStations feeds arbitrary bytes to the answer decoder as a station list, as any
-// directory server can send, and turns it into stations as the client does. It checks that a
-// failure is a [*retryError], and that every station kept has a normal UUID, a name, codec,
-// tags and languages safe to show, at most [maxTags] tags and languages without blanks or
-// repeats, a bitrate from 0 to [maxKbps], and no negative votes or clicks.
+// directory server can send. It turns the answer into stations as the client does. It checks
+// that a failure is a [*retryError]. It checks that every station kept has:
+//   - a normal UUID.
+//   - a name, codec, tags and languages safe to show.
+//   - at most 20 tags and 20 languages, without blanks or repeats.
+//   - a bitrate from 0 to 100,000 kbps.
+//   - no negative votes or clicks.
 //
-// The seed corpus holds the station list of the unit tests, with escapes, repeated tags and
-// numbers in every form, a station with thirty tags, one without a valid UUID, and answers that
-// are not lists.
+// The seed corpus holds:
+//   - the station list of the unit tests, with escapes, repeated tags and numbers in every form.
+//   - a station with thirty tags.
+//   - a station without a valid UUID.
+//   - answers that are not lists.
 func FuzzDecodeStations(f *testing.F) {
 	tags := make([]string, 0, 30)
 	for i := range 30 {
@@ -77,7 +82,7 @@ func FuzzDecodeStations(f *testing.F) {
 
 // FuzzDecodeCounts feeds arbitrary bytes to the answer decoder as a list of tags, countries or
 // languages with their station counts, as any directory server can send. It checks that a
-// failure is a [*retryError], and that every entry has a name safe to show, a code without
+// failure is a [*retryError]. It checks that every entry has a name safe to show, a code without
 // control characters and a station count of at least 0.
 //
 // The seed corpus holds the tag, country and language lists of the unit tests, with counts as
@@ -147,8 +152,11 @@ func checkStation(t *testing.T, station *Station) {
 	checkList(t, station.Languages)
 }
 
-// checkList fails the test for a list of tags or languages that holds more than [maxTags]
-// items, a blank item, an item that repeats another but for case, or an item not safe to show.
+// checkList fails the test for a list of tags or languages that holds any of these:
+//   - more than 20 items.
+//   - a blank item.
+//   - an item that repeats another but for case.
+//   - an item not safe to show.
 //
 // Parameters:
 //   - t: the test.
@@ -169,8 +177,10 @@ func checkList(t *testing.T, items []string) {
 	}
 }
 
-// checkText fails the test for text that radio.CleanText would not let through: text that is
-// not valid UTF-8, holds a control character or edge spaces, or passes [maxCleanText] bytes.
+// checkText fails the test for text that radio.CleanText would not let through:
+//   - text that is not valid UTF-8.
+//   - text that holds a control character or edge spaces.
+//   - text that passes 200 bytes.
 //
 // Parameters:
 //   - t: the test.

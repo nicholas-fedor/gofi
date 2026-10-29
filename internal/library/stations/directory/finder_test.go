@@ -36,8 +36,10 @@ func newFinder(t *testing.T) (Finder, *directorytest.Fake) {
 	return Finder{Client: newClient(t, fake.URL()), Memory: memory}, fake
 }
 
-// TestFinderSearch covers what each query asks the directory: a top list without criteria, by
-// votes or by clicks, a search by name without criteria, and a search with criteria.
+// TestFinderSearch covers what each query asks the directory:
+//   - a top list without criteria, by votes or by clicks.
+//   - a search by name without criteria.
+//   - a search with criteria.
 func TestFinderSearch(t *testing.T) {
 	t.Parallel()
 
@@ -87,9 +89,11 @@ func TestFinderSearch(t *testing.T) {
 	}
 }
 
-// TestFinderStation covers a station named by its full ID without a search, by the short ID of
-// the last search once it is remembered, an ID no search names, and one the directory does not
-// list.
+// TestFinderStation covers naming a station:
+//   - by its full ID, without a search.
+//   - by the short ID of the last search, once it is remembered.
+//   - by an ID no search names.
+//   - by an ID the directory does not list.
 func TestFinderStation(t *testing.T) {
 	t.Parallel()
 
@@ -114,8 +118,10 @@ func TestFinderStation(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestResolve covers the IDs a pick takes: a full UUID in any case, with or without a search, the
-// start of one from the last search, and the IDs that name no station or several.
+// TestResolve covers the IDs a pick takes:
+//   - a full UUID in any case, with or without a search.
+//   - the start of one from the last search.
+//   - the IDs that name no station or several.
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
@@ -172,7 +178,7 @@ func TestResolveUnreadable(t *testing.T) {
 	require.Error(t, Finder{Client: nil, Memory: blocked}.Remember(nil), "the cache directory is a file")
 }
 
-// TestShortIDs covers the IDs a search shows: eight characters each, and more while two
+// TestShortIDs covers the IDs a search shows. Each is eight characters, or more while two
 // stations share their start.
 func TestShortIDs(t *testing.T) {
 	t.Parallel()

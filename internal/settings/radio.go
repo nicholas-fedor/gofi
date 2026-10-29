@@ -3,9 +3,9 @@
 
 package settings
 
-// radioDefs returns the settings of internet radio. Playing a station found on
-// radio-browser.info tells the directory it started, as the directory asks its apps to, until
-// the user turns that off.
+// radioDefs returns the settings of internet radio. Playing a station found on radio-browser.info
+// tells the directory it started, as the directory asks its apps to. It does so until the user
+// turns that off.
 //
 // Returns:
 //   - []Def: the settings, in list order.

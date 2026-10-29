@@ -40,11 +40,12 @@ func shippedVersion(t *testing.T, suffix string) int {
 	return version
 }
 
-// TestStationDetailsMigration covers migrating a database with stations and a queue entry from
-// the version before the station details: the stations gain the detail columns after their
-// own, every detail of a station added before reads as NULL so a stream's report fills it, the
-// queue gains its bitrate column with 0 for the entry queued before, and the old database is
-// backed up first.
+// TestStationDetailsMigration covers migrating a database with stations and a queue entry from the
+// version before the station details:
+//   - the stations gain the detail columns after their own.
+//   - every detail of a station added before reads as NULL, so a stream's report fills it.
+//   - the queue gains its bitrate column with 0 for the entry queued before.
+//   - the old database is backed up first.
 func TestStationDetailsMigration(t *testing.T) {
 	t.Parallel()
 
@@ -120,9 +121,10 @@ func TestStationDetailsMigration(t *testing.T) {
 }
 
 // TestStationUUIDMigration covers migrating a database with stations from the version before the
-// station UUIDs: the stations gain the uuid and homepage columns after their details, every
-// station added before reads with both NULL and keeps its details, and the old database is
-// backed up first.
+// station UUIDs:
+//   - the stations gain the uuid and homepage columns after their details.
+//   - every station added before reads with both NULL and keeps its details.
+//   - the old database is backed up first.
 func TestStationUUIDMigration(t *testing.T) {
 	t.Parallel()
 

@@ -30,8 +30,8 @@ type Tally struct {
 	Skipped int
 }
 
-// refresher refreshes the feeds while gofi runs, each once its interval has passed since its
-// last refresh or the last try.
+// refresher refreshes the feeds while gofi runs. It refreshes each once its interval has passed
+// since its last refresh or the last try.
 type refresher struct {
 	// lib fetches and records the feeds.
 	lib *Library
@@ -92,9 +92,9 @@ func (l *Library) Import(ctx context.Context, feeds []feed.Outline) (Tally, erro
 }
 
 // RunRefresher refreshes each podcast's feed once the hours of the podcasts.refresh_hours
-// setting have passed since its last refresh, until ctx ends, reading the setting again after
-// each change of it. A podcast refreshed longer ago, such as before gofi started, refreshes at
-// once. A refresh that fails is logged and tried again after the same interval.
+// setting have passed since its last refresh. It runs until ctx ends and reads the setting again
+// after each change of it. A podcast refreshed longer ago, such as before gofi started,
+// refreshes at once. A refresh that fails is logged and tried again after the same interval.
 //
 // Parameters:
 //   - ctx: the lifetime of the refresher.
@@ -165,7 +165,7 @@ func (l *Library) refreshAll(ctx context.Context, podcasts []Podcast) []Refreshe
 }
 
 // refreshOne fetches one podcast's feed and records what changed. A private feed's rows keep no
-// address from it, and the library keeps where its audio and cover art are in memory.
+// address from it. The library keeps where its audio and cover art are in memory.
 //
 // Parameters:
 //   - ctx: bounds the fetch and the write.
@@ -314,8 +314,8 @@ func (r *refresher) untilDue(ctx context.Context, interval time.Duration) (time.
 	return wait, nil
 }
 
-// refreshInterval returns the time between refreshes of a podcast a reading of the setting
-// gives, falling back to the default when the setting did not read.
+// refreshInterval returns the time between refreshes of a podcast that a reading of the setting
+// gives. When the setting did not read or is under 1 hour, it returns the default of 6 hours.
 //
 // Parameters:
 //   - ctx: tells whether the refresher is ending, when a failed read is not worth a warning.

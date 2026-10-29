@@ -109,9 +109,9 @@ func (r *rpcRig) play(items ...playback.Item) {
 	r.queue = playback.Saved{Items: items, Order: order, Current: len(items) - 1}
 }
 
-// TestRPCMark covers marking and unmarking over the socket: the running gofi's current item and
-// a station by its name, each with whether the call changed the favorites, as the library
-// recorded it.
+// TestRPCMark covers marking and unmarking over the socket: the running gofi's current item and a
+// station by its name. Each call reports whether it changed the favorites, as the library recorded
+// it.
 func TestRPCMark(t *testing.T) {
 	t.Parallel()
 

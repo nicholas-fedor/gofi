@@ -14,17 +14,20 @@ import (
 )
 
 // Remote keeps the podcasts of the running gofi over its socket, which a private feed's address
-// never crosses: each call that would send one is refused before anything is sent, and a name
-// that is a feed address with credentials is sent as [SafeName] gives it. Each call's failure is
-// [ErrPrivateFeed], the running gofi's, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the
-// caller's mistake, or the connection's.
+// never crosses. Each call that would send one is refused before anything is sent. A name that is
+// a feed address with credentials is sent as [SafeName] gives it. Each call's failure is one of
+// these:
+//   - [ErrPrivateFeed].
+//   - the running gofi's failure, an [*ipc.Error] that is [ipc.CodeInvalidParams] for the
+//     caller's mistake.
+//   - the connection's failure.
 type Remote struct {
 	// Client is the connection to the running gofi.
 	Client *ipc.Client
 }
 
-// Add subscribes the running gofi to a public podcast, and refuses a private feed, which
-// [Private] tells by its credentials.
+// Add subscribes the running gofi to a public podcast. It refuses a private feed, which [Private]
+// tells by its credentials.
 //
 // Parameters:
 //   - ctx: bounds the call, which waits for the running gofi to fetch the feed.
@@ -60,7 +63,7 @@ func (Remote) AddPrivate(context.Context, string) (Podcast, error) {
 	return Podcast{}, ErrPrivateFeed
 }
 
-// Import adds the feeds of a subscription list to the running gofi, and refuses a list with a
+// Import adds the feeds of a subscription list to the running gofi. It refuses a list with a
 // private feed before sending any of it.
 //
 // Parameters:

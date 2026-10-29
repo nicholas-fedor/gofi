@@ -181,7 +181,7 @@ func (e *retryError) Unwrap() error {
 	return e.err
 }
 
-// attempt asks one server for path with query, within [attemptTimeout].
+// attempt asks one server for path with query, within 15 seconds.
 //
 // Parameters:
 //   - ctx: bounds the request.
@@ -237,11 +237,15 @@ func (c *Client) forget() {
 	c.servers = nil
 }
 
-// getJSON asks the servers in turn for path with query, until one answers, and decodes its JSON
-// answer into out. A server that cannot be reached, fails, or sends what does not decode makes
-// way for the next. A refusal of the request itself ends the turn, since every server would
-// refuse it, and so does a server that asks gofi to slow down. Once every server has failed,
-// the servers are found again on the next call.
+// getJSON asks the servers in turn for path with query, until one answers. It decodes the JSON
+// answer into out. These servers make way for the next:
+//   - a server that cannot be reached.
+//   - a server that fails.
+//   - a server whose answer does not decode.
+//
+// A refusal of the request itself ends the turn, since every server would refuse it. A server
+// that asks gofi to slow down ends the turn too. Once every server has failed, the servers are
+// found again on the next call.
 //
 // Parameters:
 //   - ctx: bounds the requests.
@@ -360,7 +364,7 @@ func (c *Client) settle(found []string) []string {
 //
 // Parameters:
 //   - server: the server's base URL.
-//   - body: the answer, limited to [maxBody].
+//   - body: the answer, limited to 16 MiB.
 //   - out: receives the answer, or nil.
 //
 // Returns:

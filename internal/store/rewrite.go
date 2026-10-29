@@ -8,12 +8,12 @@ import (
 	"fmt"
 )
 
-// Rewrite rebuilds the database file with VACUUM, then checkpoints the write-ahead log and
-// truncates it, so the bytes of rows that earlier writes deleted or overwrote no longer lie in
-// the free space of the file or in its log. Run after a write that removes something private,
-// such as a credential, it leaves only the rows there are. It runs on the writer outside any
-// transaction. A reader that holds a snapshot keeps the log from being truncated until the
-// reader ends, and the backups taken before migrations keep what they held.
+// Rewrite rebuilds the database file with VACUUM. Then it checkpoints the write-ahead log and
+// truncates it. So the bytes of rows that earlier writes deleted or overwrote are gone from the
+// free space of the file and from its log. Run after a write that removes something private, such
+// as a credential, it leaves only the rows there are. It runs on the writer outside any
+// transaction. A reader that holds a snapshot keeps the log from being truncated until the reader
+// ends. The backups taken before migrations keep what they held.
 //
 // Parameters:
 //   - ctx: bounds the rewrite and the checkpoint.

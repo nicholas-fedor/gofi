@@ -28,8 +28,8 @@ type fakeController struct {
 	err error
 }
 
-// memory keeps the plays the follower records, in memory, so the rule's tests need no database
-// in their bubble.
+// memory keeps the plays the follower records in memory, so the rule's tests need no database in
+// their bubble.
 type memory struct {
 	// err is what Record returns, or nil.
 	err error
@@ -39,8 +39,8 @@ type memory struct {
 	mu sync.Mutex
 }
 
-// player shows snapshots of a queue to a follower in a synctest bubble, a tick apart as the
-// controller publishes them, and reads back the plays it records.
+// player shows snapshots of a queue to a follower in a synctest bubble, 250 ms apart as the
+// controller publishes them. It reads back the plays the follower records.
 type player struct {
 	// ctrl is the fake controller the follower reads.
 	ctrl *fakeController
@@ -180,12 +180,12 @@ func (p *player) show() {
 	synctest.Wait()
 }
 
-// open makes an entry current and loading, as playing it does, and opens it after wait, at
+// open makes an entry current and loading, as playing it does. After wait, it opens the entry at
 // position at, playing.
 //
 // Parameters:
 //   - id: the entry ID.
-//   - wait: how long the entry takes to open, with a snapshot each tick.
+//   - wait: how long the entry takes to open, with a snapshot every 250 ms.
 //   - at: where the entry opens.
 func (p *player) open(id uint64, wait, at time.Duration) {
 	p.st.Current, p.st.Position, p.st.Status, p.st.Loading, p.st.Duration = id, 0, playback.StatusPlaying, true, 0
@@ -200,7 +200,7 @@ func (p *player) open(id uint64, wait, at time.Duration) {
 	p.show()
 }
 
-// play plays for d, with a snapshot each tick.
+// play plays for d, with a snapshot every 250 ms.
 //
 // Parameters:
 //   - d: how long to play.

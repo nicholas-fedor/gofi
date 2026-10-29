@@ -11,9 +11,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestFind covers naming a podcast: its title in any case, a part of it that only one title
-// holds, and its feed address, while a part that several titles hold is refused with the titles
-// it matches, and a name nothing matches is refused.
+// TestFind covers naming a podcast:
+//   - its title in any case.
+//   - a part of it that only one title holds.
+//   - its feed address.
+//   - a part that several titles hold, refused with the titles it matches.
+//   - a name nothing matches, refused.
 func TestFind(t *testing.T) {
 	t.Parallel()
 
@@ -61,8 +64,8 @@ func TestFind(t *testing.T) {
 	require.ErrorContains(t, err, "Song Exploder, Song Exploder Extra")
 }
 
-// TestListAndGet covers listing the podcasts by title with their episode counts, and getting
-// one by its ID.
+// TestListAndGet covers listing the podcasts by title with their episode counts. It also covers
+// getting one by its ID.
 func TestListAndGet(t *testing.T) {
 	t.Parallel()
 

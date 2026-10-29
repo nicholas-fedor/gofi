@@ -68,9 +68,10 @@ func checkListing(details *Details) error {
 	}
 }
 
-// variableOf returns what the database records of whether a station's bitrate varies: true
-// when it does, false when the codec is known and says it does not, and NULL otherwise, so the
-// stream's report fills it with the codec.
+// variableOf returns what the database records of whether a station's bitrate varies:
+//   - true when it does.
+//   - false when the codec is known and says it does not.
+//   - NULL otherwise, so the stream's report fills it with the codec.
 //
 // Parameters:
 //   - details: the station's details.

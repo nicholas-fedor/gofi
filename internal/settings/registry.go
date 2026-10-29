@@ -93,9 +93,9 @@ func Builtin() *Registry {
 	)
 }
 
-// localDefs returns the settings of the music folders and search. The running gofi watches
-// the folders for changes by default, and checks a folder it cannot watch, such as one on a
-// network share, every quarter of an hour.
+// localDefs returns the settings of the music folders and search. The running gofi watches the
+// folders for changes by default. It checks a folder it cannot watch, such as one on a network
+// share, every quarter of an hour.
 //
 // Returns:
 //   - []Def: the settings, in list order.

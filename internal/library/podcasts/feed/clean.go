@@ -26,9 +26,11 @@ const (
 // together.
 var blockTags = map[string]bool{"p": true, "br": true, "div": true, "li": true, "h1": true, "h2": true, "h3": true}
 
-// cleanText makes text from a feed safe to show and store: valid UTF-8, without control
-// characters such as the escapes that would drive a terminal, with runs of blanks joined, and at
-// most limit bytes, cut between runes.
+// cleanText makes text from a feed safe to show and store. The text it returns:
+//   - is valid UTF-8.
+//   - has no control characters, such as the escapes that would drive a terminal.
+//   - has its runs of blanks joined.
+//   - is at most limit bytes, cut between runes.
 //
 // Parameters:
 //   - value: the text, as the feed gave it.
@@ -59,7 +61,8 @@ func cleanText(value string, limit int) string {
 }
 
 // plainText turns a feed's HTML description into plain text: the text of its elements, with
-// entities decoded and tags dropped, cleaned as [cleanText] cleans it.
+// entities decoded and tags dropped. The text is then cleaned as all feed text is: valid UTF-8
+// without control characters, blanks joined, and at most limit bytes.
 //
 // Parameters:
 //   - markup: the description, HTML or plain text.

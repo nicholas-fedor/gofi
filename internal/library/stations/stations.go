@@ -38,20 +38,20 @@ type Station struct {
 	// Homepage is the station's web site.
 	Homepage string
 	// UUID is the station's ID in radio-browser.info, in lower case, for a station added from
-	// there: a play of it tells radio-browser it was started.
+	// there. A play of it tells radio-browser it was started.
 	UUID string
 	// ID identifies the station.
 	ID int64
 	// Kbps is the stream's bitrate in kilobits per second.
 	Kbps int
-	// Variable reports whether the bitrate follows the music, as a lossless stream's does, so
-	// Kbps is only approximate.
+	// Variable reports whether the bitrate follows the music, as a lossless stream's does. Kbps
+	// is then only approximate.
 	Variable bool
 }
 
-// Details are what is known of a station when it is added: what the user says, and, for a
-// station picked from radio-browser.info, what the directory lists. Each is "", 0 or false when
-// not known, and the station's stream fills it when it reports it.
+// Details are what is known of a station when it is added. They are what the user says and, for
+// a station picked from radio-browser.info, what the directory lists. Each is "", 0 or false when
+// not known. The station's stream fills it when it reports it.
 type Details struct {
 	// Genre is the station's genre, such as Ambient / downtempo.
 	Genre string
@@ -90,18 +90,21 @@ var (
 	ErrExists = refusal.New("a station with that name already exists")
 	// ErrNoStation is returned for a name no station has.
 	ErrNoStation = refusal.New("no station with that name")
-	// ErrBadName is returned for an empty or overlong name, or one that holds control
-	// characters, which would reach a terminal or a desktop as they are.
+	// ErrBadName is returned for an empty or overlong name. It is also returned for a name that
+	// holds control characters, which would reach a terminal or a desktop as they are.
 	ErrBadName = refusal.New("station names must be 1 to 100 characters, without control characters")
-	// ErrBadURL is returned for a stream URL that is not http or https, or that holds a user
-	// name or password, which would be stored and shown with the station.
+	// ErrBadURL is returned for a stream URL that is not http or https. It is also returned for
+	// one that holds a user name or password, which would be stored and shown with the station.
 	ErrBadURL = refusal.New("stream URL must start with http:// or https:// and hold no user name or password")
 	// ErrBadGenre is returned for an overlong genre.
 	ErrBadGenre = refusal.New("genres must be at most 100 characters")
 	// ErrBadCountry is returned for a country code that is not two letters.
 	ErrBadCountry = refusal.New("country codes must be two letters, such as US")
-	// ErrBadDetails is returned for an overlong codec, a homepage that is not an http or https
-	// URL, a station ID that is not a UUID, or a bitrate out of range.
+	// ErrBadDetails is returned for any of these:
+	//   - an overlong codec.
+	//   - a homepage that is not an http or https URL.
+	//   - a station ID that is not a UUID.
+	//   - a bitrate out of range.
 	ErrBadDetails = refusal.New("invalid station details")
 )
 
@@ -285,7 +288,7 @@ func query(ctx context.Context, db *store.Store, clause string, args ...any) ([]
 	return found, nil
 }
 
-// scanStation reads one row of a [query].
+// scanStation reads one row that query reads.
 //
 // Parameters:
 //   - rows: the rows, at the row to read.

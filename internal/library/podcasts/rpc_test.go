@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// rpcRig is a running gofi's podcast methods over a real socket: the library they keep, and the
-// player a play drives.
+// rpcRig is a running gofi's podcast methods over a real socket. It holds the library they keep
+// and the player a play drives.
 type rpcRig struct {
 	// lib is the running gofi's podcasts.
 	lib *Library
@@ -43,7 +43,7 @@ type rpcRig struct {
 // errRefused is a failure of the instance.
 var errRefused = errors.New("refused")
 
-// newRPCRig serves the podcast methods of a fresh library on a socket until the test ends, and
+// newRPCRig serves the podcast methods of a fresh library on a socket until the test ends. It
 // returns a client of them.
 //
 // Parameters:
@@ -104,9 +104,12 @@ func refusalOf(t *testing.T, err error) *ipc.Error {
 }
 
 // TestServeRemote covers podcast.add, podcast.import, podcast.refresh and podcast.remove
-// crossing the socket: what the client sends reaches the library, the results come back without
-// any feed's address, a feed added already and a name nothing matches are refusals with the
-// library's own message, and an import names each feed that failed.
+// crossing the socket:
+//   - what the client sends reaches the library.
+//   - the results come back without any feed's address.
+//   - a feed added already and a name nothing matches are refusals with the library's own
+//     message.
+//   - an import names each feed that failed.
 func TestServeRemote(t *testing.T) {
 	t.Parallel()
 
@@ -160,9 +163,9 @@ func TestServeRemote(t *testing.T) {
 }
 
 // TestRemoteRefusesPrivate covers the client with a private feed, whose address carries
-// credentials: an add, a private add and an import of a list with one are refused before
-// anything is sent, so the library keeps none, and a name that is such an address is sent
-// without them.
+// credentials. An add, a private add and an import of a list with one are refused before
+// anything is sent, so the library keeps none. A name that is such an address is sent without
+// the credentials.
 func TestRemoteRefusesPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -194,9 +197,9 @@ func TestRemoteRefusesPrivate(t *testing.T) {
 }
 
 // TestServeRefusesPrivate covers a private feed that reaches the socket from a client that sends
-// it anyway: an add with credentials in the query string or the user info, and an import of a
-// list with one, are refused as the caller's mistake, the refusal does not repeat the address,
-// and the library keeps none of them.
+// it anyway. An add with credentials in the query string or the user info is refused as the
+// caller's mistake, and so is an import of a list with one. The refusal does not repeat the
+// address, and the library keeps none of them.
 func TestServeRefusesPrivate(t *testing.T) {
 	t.Parallel()
 
@@ -223,9 +226,11 @@ func TestServeRefusesPrivate(t *testing.T) {
 	assert.Empty(t, all, "a list with a private feed adds none of its feeds")
 }
 
-// TestServePlay covers podcast.play: the episode the library picks replaces the queue as an item
-// that names it by its ID, the reply names it and where it resumed, a name nothing matches is a
-// refusal, and the player's failure is the running gofi's.
+// TestServePlay covers podcast.play:
+//   - the episode the library picks replaces the queue as an item that names it by its ID.
+//   - the reply names it and where it resumed.
+//   - a name nothing matches is a refusal.
+//   - the player's failure is the running gofi's.
 func TestServePlay(t *testing.T) {
 	t.Parallel()
 
@@ -296,9 +301,12 @@ func openedAt(item *playback.Item, position time.Duration) playback.State {
 	}
 }
 
-// TestResumedAt covers where a play reports an episode resumed: where its open ended once that is
-// at or past where the user stopped it, and from its start for one never started, one finished,
-// one that could not start partway through, and one another command replaced before it opened.
+// TestResumedAt covers where a play reports an episode resumed. It is where its open ended, once
+// that is at or past where the user stopped it. It is the start for these:
+//   - an episode never started.
+//   - an episode finished.
+//   - an episode that could not start partway through.
+//   - an episode another command replaced before it opened.
 func TestResumedAt(t *testing.T) {
 	t.Parallel()
 

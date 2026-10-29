@@ -17,9 +17,11 @@ import (
 // queueAlbumRefVersion is the schema version of the migration that adds the queue's album refs.
 const queueAlbumRefVersion = 15
 
-// TestQueueAlbumRefMigration covers migrating a version 14 database with a queue: the old
-// database is backed up, the queue gains the album_ref column after its own, an entry queued
-// before reads with no album ref, and an entry queued after keeps its ref.
+// TestQueueAlbumRefMigration covers migrating a version 14 database with a queue:
+//   - the old database is backed up.
+//   - the queue gains the album_ref column after its own.
+//   - an entry queued before reads with no album ref.
+//   - an entry queued after keeps its ref.
 func TestQueueAlbumRefMigration(t *testing.T) {
 	t.Parallel()
 
@@ -74,10 +76,12 @@ func TestQueueAlbumRefMigration(t *testing.T) {
 	assert.Equal(t, []string{"", "al-42"}, refs, "an entry queued before the migration has no album ref")
 }
 
-// TestQueueTrackNumberMigration covers migrating a database at the version before the queue
-// learns where its entries sit on their albums: the old database is backed up, the queue gains
-// the disc, track_number and track_count columns after its own, an entry queued before reads
-// with none of them known, and an entry queued after keeps them.
+// TestQueueTrackNumberMigration covers migrating a database at the version before the queue learns
+// where its entries sit on their albums:
+//   - the old database is backed up.
+//   - the queue gains the disc, track_number and track_count columns after its own.
+//   - an entry queued before reads with none of them known.
+//   - an entry queued after keeps them.
 func TestQueueTrackNumberMigration(t *testing.T) {
 	t.Parallel()
 

@@ -27,8 +27,8 @@ func TestBuiltinDefaultsAreValid(t *testing.T) {
 }
 
 // TestBuiltinHoldsNoSecrets covers every built-in setting naming no credential. gofi config list
-// prints the settings, export writes them to a file and the running gofi sends them to commands
-// over its socket, so a credential belongs in the secrets store and never in a setting. A new
+// prints the settings, and export writes them to a file. The running gofi sends them to commands
+// over its socket. So a credential belongs in the secrets store and never in a setting. A new
 // setting whose key names one fails here.
 func TestBuiltinHoldsNoSecrets(t *testing.T) {
 	t.Parallel()

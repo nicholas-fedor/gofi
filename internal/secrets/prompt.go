@@ -21,8 +21,8 @@ type Asker func(label string) Prompter
 // errNoAnswer is returned when the input ends before an answer.
 var errNoAnswer = errors.New("no answer")
 
-// TerminalAsker asks on the terminal without echo, or reads one line per question when in is
-// not a terminal, so scripts can pipe answers in.
+// TerminalAsker asks on the terminal without echo. When in is not a terminal, it reads one line per
+// question, so scripts can pipe answers in.
 //
 // Parameters:
 //   - in: where answers come from, usually standard input.

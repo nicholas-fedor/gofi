@@ -85,9 +85,13 @@ func getErr[T any](ctx context.Context, r Reader, k Key[T]) error {
 	return err
 }
 
-// TestWatch covers a watch delivering the current value first, the new value after a change to
-// its setting, nothing after a change to another setting, only the latest value to a reader that
-// fell behind, and the channel closing once its context ends.
+// TestWatch covers a watch delivering:
+//   - the current value first.
+//   - the new value after a change to its setting.
+//   - nothing after a change to another setting.
+//   - only the latest value to a reader that fell behind.
+//
+// It also covers the channel closing once its context ends.
 func TestWatch(t *testing.T) {
 	t.Parallel()
 

@@ -109,9 +109,10 @@ func newProgress(db *store.Store) *progress {
 	return &progress{db: db, log: &log, saved: -1, interval: 0}
 }
 
-// TestProgressSaves covers following an episode as it plays: each move of a second or more is
-// saved, a smaller one is not, a pause saves at once, and a stop, which resets the position,
-// keeps the position heard before it.
+// TestProgressSaves covers following an episode as it plays:
+//   - each move of a second or more is saved, and a smaller one is not.
+//   - a pause saves at once.
+//   - a stop, which resets the position, keeps the position heard before it.
 func TestProgressSaves(t *testing.T) {
 	t.Parallel()
 
@@ -163,9 +164,9 @@ func TestProgressWhileOpening(t *testing.T) {
 	assert.Equal(t, 61*time.Second, episodeAt(t, db, id).Position, "the episode is followed once it opens")
 }
 
-// TestProgressFinishes covers an episode heard to near its end: it is marked finished and starts
-// over, by the length the stream gives or else the item's, and a short episode's margin is a
-// tenth of it.
+// TestProgressFinishes covers an episode heard to near its end. It is marked finished and starts
+// over, by the length the stream gives or else the item's. A short episode's margin is a tenth of
+// it.
 func TestProgressFinishes(t *testing.T) {
 	t.Parallel()
 
@@ -190,8 +191,8 @@ func TestProgressFinishes(t *testing.T) {
 	assert.True(t, episodeAt(t, db, id).Finished, "within a tenth of the item's length")
 }
 
-// TestProgressLeaves covers playback moving on: leaving an episode saves where it was, another
-// source's item is left alone, and an item whose ref is no episode's is too.
+// TestProgressLeaves covers playback moving on. Leaving an episode saves where it was. Another
+// source's item is left alone, and so is an item whose ref is no episode's.
 func TestProgressLeaves(t *testing.T) {
 	t.Parallel()
 
@@ -219,9 +220,9 @@ func TestProgressLeaves(t *testing.T) {
 	assert.Zero(t, follow.episode)
 }
 
-// TestProgressRanOut covers an episode whose length nobody gives: once the queue runs out after
-// it, it played to its end and is marked finished, while removing it from the queue, or a
-// failure that stopped it, saves where it was.
+// TestProgressRanOut covers an episode whose length nobody gives. Once the queue runs out after
+// it, it played to its end and is marked finished. Removing it from the queue saves where it was,
+// and so does a failure that stopped it.
 func TestProgressRanOut(t *testing.T) {
 	t.Parallel()
 
@@ -263,8 +264,8 @@ func TestProgressRanOut(t *testing.T) {
 	}
 }
 
-// TestFollowProgress covers the follower on a subscription: the last position is saved once the
-// subscription closes, and a subscription that fails ends it at once.
+// TestFollowProgress covers the follower on a subscription. The last position is saved once the
+// subscription closes. A subscription that fails ends it at once.
 func TestFollowProgress(t *testing.T) {
 	t.Parallel()
 

@@ -11,9 +11,13 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestParseDuration covers the iTunes durations feeds give: seconds, with or without a fraction,
-// and clocks of minutes or hours, while text, negative parts, fractions before the seconds, too
-// many parts and lengths past any episode's are unknown.
+// TestParseDuration covers the iTunes durations feeds give. Seconds, with or without a fraction,
+// and clocks of minutes or hours read. These are unknown:
+//   - text.
+//   - negative parts.
+//   - fractions before the seconds.
+//   - too many parts.
+//   - lengths past any episode's.
 func TestParseDuration(t *testing.T) {
 	t.Parallel()
 
@@ -46,9 +50,9 @@ func TestParseDuration(t *testing.T) {
 	}
 }
 
-// TestAudioEnclosure covers picking an item's audio: the first enclosure with an audio type, or
-// without a type and with an audio file name, and never one of video, of another scheme or
-// missing.
+// TestAudioEnclosure covers picking an item's audio. It is the first enclosure with an audio
+// type, or without a type and with an audio file name. It is never an enclosure of video, of
+// another scheme or missing.
 func TestAudioEnclosure(t *testing.T) {
 	t.Parallel()
 

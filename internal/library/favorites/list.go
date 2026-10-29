@@ -23,8 +23,8 @@ import (
 // favoriteColumns lists the columns scanFavorite reads, in order.
 const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, year, duration_ms, added`
 
-// FavoriteStations reports which of the stations with ids are favorites, as [Library.Is] tells
-// it of their keys, so a listing of the stations can mark them and list them first.
+// FavoriteStations reports which of the stations with ids are favorites, as [Library.Is] tells it
+// of their keys. A listing of the stations uses it to mark them and list them first.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -55,10 +55,10 @@ func (l *Library) FavoriteStations(ctx context.Context, ids []int64) (map[int64]
 	return marked, nil
 }
 
-// Is reports which of a page of rows are favorites, in one query however many there are, so a
-// listing can mark its rows as it shows them. A station's key holds its ID, which no later
-// station takes, so a removed station's favorite stays one until it is unmarked, and a radio
-// queue item, whose ref is its stream URL, is first found as [Library.Current] finds it.
+// Is reports which of a page of rows are favorites. It makes one query however many there are, so a
+// listing can mark its rows as it shows them. A station's key holds its ID, which no later station
+// takes. So a removed station's favorite stays one until it is unmarked. A radio queue item, whose
+// ref is its stream URL, is first found as [Library.Current] finds it.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -115,7 +115,7 @@ func (l *Library) Is(ctx context.Context, keys []Key) (map[Key]bool, error) {
 	return found, nil
 }
 
-// From returns one page of the favorites of a kind from one source, newest first, each with
+// From returns one page of the favorites of a kind from one source, newest first. Each comes with
 // whether it can still play. A page shorter than its limit ends the listing, and an offset at or
 // past the end returns an empty page.
 //
@@ -134,7 +134,7 @@ func (l *Library) From(ctx context.Context, kind Kind, key string, query media.L
 	return l.page(ctx, `WHERE kind = ?1 AND source = ?2`, query, kind.String(), key)
 }
 
-// List returns one page of the favorites of a kind, or of every kind, newest first, each with
+// List returns one page of the favorites of a kind, or of every kind, newest first. Each comes with
 // whether it can still play. A page shorter than its limit ends the listing, and an offset at or
 // past the end returns an empty page.
 //
@@ -156,8 +156,8 @@ func (l *Library) List(ctx context.Context, kind Kind, query media.ListQuery) (m
 }
 
 // Streams finds which of a set of radio streams are favorite stations. Each stream is found among
-// the stations the user added by its address, as [Library.Current] finds the current item, and a
-// stream of no station the user added is no favorite.
+// the stations the user added by its address, as [Library.Current] finds the current item. A stream
+// of no station the user added is no favorite.
 //
 // Parameters:
 //   - ctx: bounds the lookups.
@@ -228,8 +228,8 @@ func (l *Library) markAvailability(ctx context.Context, found []Favorite) error 
 	return nil
 }
 
-// page returns one page of the favorites a filter selects, newest first, each with whether it
-// can still play, and how many the filter selects.
+// page returns one page of the favorites a filter selects, newest first. Each comes with whether it
+// can still play. It also returns how many the filter selects.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.

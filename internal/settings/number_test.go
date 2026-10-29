@@ -54,9 +54,9 @@ func TestParseFloat(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidValue, "a stored value that is not a number")
 }
 
-// TestParseInt covers parsing a whole number setting with bounds, the minutes between checks of
-// a folder gofi cannot watch: the canonical text, the bounds with their ends included, and the
-// text it refuses.
+// TestParseInt covers parsing a whole number setting with bounds: the minutes between checks of a
+// folder gofi cannot watch. It covers the canonical text, the bounds with their ends included, and
+// the text it refuses.
 func TestParseInt(t *testing.T) {
 	t.Parallel()
 

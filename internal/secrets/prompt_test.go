@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestTerminalAskerPiped covers piped input answering one question per line, with the label
-// written before each, and the end of input failing the next question.
+// TestTerminalAskerPiped covers piped input answering one question per line, with the label written
+// before each. It also covers the end of input failing the next question.
 func TestTerminalAskerPiped(t *testing.T) {
 	t.Parallel()
 

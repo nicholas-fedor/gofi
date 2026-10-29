@@ -17,8 +17,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestOpenReadOnly covers reading a database another store owns, whose rows show at once, while
-// every write through the read-only store fails and closing it leaves the owner working.
+// TestOpenReadOnly covers reading a database another store owns, whose rows show at once. Every
+// write through the read-only store fails, and closing it leaves the owner working.
 func TestOpenReadOnly(t *testing.T) {
 	t.Parallel()
 
@@ -61,10 +61,13 @@ func TestOpenReadOnly(t *testing.T) {
 	}))
 }
 
-// TestOpenReadOnlyRefuses covers the databases a read-only open refuses: none there yet, which
-// it leaves uncreated, an empty file without a schema, one an older gofi wrote, which needs the
-// migration only Open runs, one a newer gofi wrote, a path under a file, which is a failure
-// rather than no database, and a canceled context.
+// TestOpenReadOnlyRefuses covers the databases a read-only open refuses:
+//   - none there yet, which it leaves uncreated.
+//   - an empty file without a schema.
+//   - one an older gofi wrote, which needs the migration only Open runs.
+//   - one a newer gofi wrote.
+//   - a path under a file, which is a failure rather than no database.
+//   - a canceled context.
 func TestOpenReadOnlyRefuses(t *testing.T) {
 	t.Parallel()
 

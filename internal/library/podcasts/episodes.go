@@ -73,8 +73,8 @@ func EpisodeByID(ctx context.Context, db *store.Store, id int64) (Episode, error
 	return found[0], nil
 }
 
-// Kept returns which of a set of episodes, by the refs their queue items have, gofi keeps, in one
-// query however many there are. A ref that names no episode is kept by none.
+// Kept returns which of a set of episodes gofi keeps, by the refs their queue items have. It makes
+// one query however many there are. A ref that names no episode is kept by none.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -154,10 +154,14 @@ func MarkFinished(ctx context.Context, db *store.Store, id int64) error {
 	return updateEpisode(ctx, db, `UPDATE episodes SET position_ms = 0, finished = 1 WHERE id = ?`, id)
 }
 
-// PickEpisode returns the episode of a podcast a command names. With no name it is the episode
-// the user stopped partway through, the newest of them, else the newest one not finished, else
-// the newest. A number counts episodes from the newest, which is 1. Anything else is a title,
-// matched as [Find] matches a podcast's.
+// PickEpisode returns the episode of a podcast a command names. With no name it is the first of
+// these:
+//   - the newest episode the user stopped partway through.
+//   - the newest episode not finished.
+//   - the newest episode.
+//
+// A number counts episodes from the newest, which is 1. Anything else is a title, matched as
+// [Find] matches a podcast's.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -212,8 +216,9 @@ func SetPosition(ctx context.Context, db *store.Store, id int64, position time.D
 		max(position, 0).Milliseconds(), id)
 }
 
-// nextEpisode returns the episode to play when a command names none: the newest one the user
-// stopped partway through, else the newest one not finished, else the newest.
+// nextEpisode returns the episode to play when a command names none. It is the newest one the
+// user stopped partway through. Without one, it is the newest one not finished. Without that, it
+// is the newest.
 //
 // Parameters:
 //   - all: the podcast's episodes, newest first, at least one.

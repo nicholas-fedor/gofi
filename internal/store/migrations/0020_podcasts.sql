@@ -1,7 +1,7 @@
--- The podcasts the user subscribed to, by their feed address, with what each feed said about
--- itself when it was last fetched. etag and last_modified are the validators the server sent with
--- the feed, so a refresh asks for the feed only when it changed, and are '' when the server sent
--- none. added and refreshed are Unix seconds.
+-- The podcasts the user subscribed to, by their feed address. Each row keeps what its feed said
+-- about itself when it was last fetched. etag and last_modified are the validators the server sent
+-- with the feed, so a refresh asks for the feed only when it changed. Both are '' when the server
+-- sent none. added and refreshed are Unix seconds.
 CREATE TABLE podcasts (
 	id            INTEGER PRIMARY KEY,
 	feed_url      TEXT    NOT NULL UNIQUE,
@@ -15,10 +15,10 @@ CREATE TABLE podcasts (
 ) STRICT;
 
 -- The episodes of each podcast, by the GUID its feed gives each one, or its enclosure address when
--- the feed gives none. published is Unix seconds, or 0 when the feed gives no date. duration_ms
--- and size are 0 when the feed does not say. position_ms is how far the user played the episode,
--- and finished is 1 once it played to its end. A refresh updates what the feed says, keeps both,
--- and keeps the episodes that left the feed.
+-- the feed gives none. published is Unix seconds, or 0 when the feed gives no date. duration_ms and
+-- size are 0 when the feed does not say. position_ms is how far the user played the episode, and
+-- finished is 1 once it played to its end. A refresh updates what the feed says and keeps both. It
+-- also keeps the episodes that left the feed.
 CREATE TABLE episodes (
 	id             INTEGER PRIMARY KEY,
 	podcast_id     INTEGER NOT NULL REFERENCES podcasts (id) ON DELETE CASCADE,

@@ -11,9 +11,9 @@ import (
 )
 
 // FuzzReadPlaylist feeds arbitrary text to the playlist reader, as an imported M3U or PLS file
-// or a station directory's download can hold, and checks that every station it reads has a
-// name and an address [CheckURL] accepts, with no address twice, and that it fails only with
-// [ErrNoEntries] when it reads none.
+// or a station directory's download can hold. It checks that every station it reads has a name
+// and an address [CheckURL] accepts, with no address twice. It also checks that the reader fails
+// only with [ErrNoEntries] when it reads none.
 //
 // The seed corpus holds an extended M3U, a PLS, one with a byte order mark and Windows line
 // ends, and lists that name file, relative and duplicate addresses.

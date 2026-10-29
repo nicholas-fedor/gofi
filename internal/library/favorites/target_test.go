@@ -30,9 +30,11 @@ func queueOf(queue playback.Saved, err error) func(context.Context) (playback.Sa
 	return func(context.Context) (playback.Saved, error) { return queue, err }
 }
 
-// TestMark covers what a target marks and unmarks: a station by its name, whatever the queue
-// holds, the queue's current item or its album, nothing with no current item or a library given
-// no queue, and a queue that cannot be read.
+// TestMark covers what a target marks and unmarks:
+//   - a station by its name, whatever the queue holds.
+//   - the queue's current item or its album.
+//   - nothing with no current item or a library given no queue.
+//   - a queue that cannot be read.
 func TestMark(t *testing.T) {
 	t.Parallel()
 

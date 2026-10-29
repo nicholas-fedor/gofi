@@ -46,9 +46,11 @@ func (o ownItems) Items(context.Context, int64) ([]playback.Item, int, error) {
 	return o.items, 0, o.err
 }
 
-// TestPlaylistItems covers loading a playlist's items: the entries of one of gofi's own
-// playlists as they are, a source's tracks as list items without the ones found unavailable, a
-// ref no playlist of gofi's own has, and a library and a source that fail.
+// TestPlaylistItems covers loading a playlist's items:
+//   - the entries of one of gofi's own playlists, as they are.
+//   - a source's tracks as list items, without the ones found unavailable.
+//   - a ref no playlist of gofi's own has.
+//   - a library and a source that fail.
 func TestPlaylistItems(t *testing.T) {
 	t.Parallel()
 

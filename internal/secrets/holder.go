@@ -17,9 +17,8 @@ type Holder struct {
 	store Store
 	// open opens the store, or is nil when it cannot be opened while gofi runs.
 	open Opener
-	// keepFile creates or unlocks the encrypted secrets file, asking for its passphrase through
-	// ask, keeps credentials in it from now on, and returns its store, or is nil when the holder
-	// cannot.
+	// keepFile creates or unlocks the encrypted secrets file, asking for its passphrase through ask.
+	// It keeps credentials in it from now on and returns its store. It is nil when the holder cannot.
 	keepFile func(ctx context.Context, ask Asker) (Store, error)
 	// mu guards store.
 	mu sync.Mutex
@@ -68,8 +67,8 @@ func (h *Holder) Keep(store Store) {
 	h.store = store
 }
 
-// KeepSecretsFile creates or unlocks the encrypted secrets file, asking for its passphrase
-// through ask, and holds it from now on, in place of the store the settings named. Servers whose
+// KeepSecretsFile creates or unlocks the encrypted secrets file, asking for its passphrase through
+// ask. It holds the file from now on, in place of the store the settings named. Servers whose
 // credentials are in that store keep them there, so they need signing in to again.
 //
 // Parameters:

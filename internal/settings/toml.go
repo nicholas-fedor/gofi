@@ -50,11 +50,11 @@ func (s *Settings) Import(ctx context.Context, r io.Reader) ([]string, error) {
 	return keys, nil
 }
 
-// ReadTOML reads TOML written by [Settings.Export] into the arguments of each setting it holds,
-// in the form [Settings.Set] takes them. A setting of the local files under the library prefix,
-// such as library.paths, reads as its local key, unless the file holds that key too. It checks
-// the shape of each value but not the value itself, which [Settings.SetAll] validates against its
-// setting.
+// ReadTOML reads TOML written by [Settings.Export] into the arguments of each setting it holds, in
+// the form [Settings.Set] takes them. A setting of the local files under the library prefix, such
+// as library.paths, reads as its local key. That holds unless the file holds that key too. It
+// checks the shape of each value but not the value itself, which [Settings.SetAll] validates
+// against its setting.
 //
 // Parameters:
 //   - r: the TOML document.
@@ -100,8 +100,8 @@ func ReadTOML(r io.Reader) (map[string][]string, error) {
 	return values, nil
 }
 
-// WriteTOML writes values as TOML, grouped into tables by the first part of each key, as
-// [ReadTOML] reads them back.
+// WriteTOML writes values as TOML, grouped into tables by the first part of each key. [ReadTOML]
+// reads them back.
 //
 // Parameters:
 //   - writer: where the document goes.

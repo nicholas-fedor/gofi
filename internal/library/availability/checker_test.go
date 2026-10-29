@@ -16,10 +16,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 )
 
-// TestCheck covers telling which tracks can still play from the database and the local
-// files: a server's song while its account is there and after it is removed, a podcast episode
-// gofi keeps and one it no longer does, a local file, a moved one, a folder and a relative
-// path, and an entry of a source gofi does not know.
+// TestCheck covers telling which tracks can still play from the database and the local files:
+//   - a server's song while its account is there and after it is removed.
+//   - a podcast episode gofi keeps and one it does not keep anymore.
+//   - a local file, a moved one, a folder and a relative path.
+//   - an entry of a source gofi does not know.
 func TestCheck(t *testing.T) {
 	t.Parallel()
 
@@ -107,8 +108,8 @@ func TestCheckFails(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestSourcesAndStations covers the sources gofi has, the local files and each account, and the
-// stations the user keeps, by ID.
+// TestSourcesAndStations covers the sources gofi has, which are the local files and each account.
+// It also covers the stations the user keeps, by ID.
 func TestSourcesAndStations(t *testing.T) {
 	t.Parallel()
 

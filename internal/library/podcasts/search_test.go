@@ -10,9 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSearch covers searching the podcasts and their episodes: every word must match, in any
-// case, a podcast matches by its title or author, an episode by its title, the limit holds, and
-// LIKE's wildcards in a query match only themselves.
+// TestSearch covers searching the podcasts and their episodes:
+//   - every word must match, in any case.
+//   - a podcast matches by its title or author, and an episode by its title.
+//   - the limit holds.
+//   - LIKE's wildcards in a query match only themselves.
 func TestSearch(t *testing.T) {
 	t.Parallel()
 

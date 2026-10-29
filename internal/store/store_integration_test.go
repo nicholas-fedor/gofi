@@ -17,10 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// v9Rows fills a database at schema version 9: a source with a sync time and one without, local
-// songs, synced songs from both sources, one of them sharing a local song's title, and a queue
-// holding a local song, a synced song and a song of a removed source, whose ID 7 is above every
-// source left.
+// v9Rows fills a database at schema version 9 with:
+//   - a source with a sync time and one without.
+//   - local songs.
+//   - synced songs from both sources, one of them sharing a local song's title.
+//   - a queue holding a local song, a synced song and a song of a removed source, whose ID 7 is
+//     above every source left.
 const v9Rows = `
 	INSERT INTO sources (id, kind, name, url, username, fields, added, server, synced_scan, extra) VALUES
 		(1, 'subsonic', 'home', 'https://music.example', 'nick', 'apikey', 100, 'navidrome', 'scan-1', '{}'),
@@ -150,11 +152,14 @@ func exec(t *testing.T, db *store.Store, statements string) {
 	}))
 }
 
-// TestLiveSourcesMigration covers migrating a version 9 database: the synced songs leave the
-// library and the full-text index while the local ones stay findable, the delete trigger still
-// keeps the index current, the source columns of the tracks are gone, the sources keep their
-// IDs and details without the sync time, no ID is given out again, the queue is untouched, and
-// the old database is backed up first.
+// TestLiveSourcesMigration covers migrating a version 9 database:
+//   - the synced songs leave the library and the full-text index while the local ones stay
+//     findable.
+//   - the delete trigger still keeps the index current.
+//   - the source columns of the tracks are gone.
+//   - the sources keep their IDs and details without the sync time, and no ID is given out again.
+//   - the queue is untouched.
+//   - the old database is backed up first.
 func TestLiveSourcesMigration(t *testing.T) {
 	t.Parallel()
 
@@ -244,9 +249,8 @@ func TestLiveSourcesMigration(t *testing.T) {
 	assert.Equal(t, int64(9), addSource(t, db, "after"), "a removed source's ID is not given out again")
 }
 
-// TestSourceInSearchMigration covers migrating a version 10 database: every source already
-// added comes out in search, and a source added later starts in search when the insert does not
-// say.
+// TestSourceInSearchMigration covers migrating a version 10 database. Every source already added
+// comes out in search. A source added later starts in search when the insert does not say.
 func TestSourceInSearchMigration(t *testing.T) {
 	t.Parallel()
 
@@ -353,9 +357,9 @@ func addSource(t *testing.T, db *store.Store, name string) int64 {
 	return id
 }
 
-// TestSearchFollowsTagChanges covers the full-text index after updates: an update that leaves
-// the searched tags as they were, such as a new change time, keeps the track findable, and a
-// changed tag replaces the old one in the index.
+// TestSearchFollowsTagChanges covers the full-text index after updates. An update that leaves the
+// searched tags as they were, such as a new change time, keeps the track findable. A changed tag
+// replaces the old one in the index.
 func TestSearchFollowsTagChanges(t *testing.T) {
 	t.Parallel()
 

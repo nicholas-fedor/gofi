@@ -15,10 +15,14 @@ import (
 var _ playback.Resumer = (*Library)(nil)
 
 // ResumeAt returns where an episode resumes: where the user stopped it, as [FollowProgress]
-// recorded it. A finished episode, one never started, and every item that is no episode start
-// from their start, and so does an episode whose progress cannot be read. The controller asks on
-// the goroutine that opens the item, so the episode resumes there however it starts: from a
-// command, from the queue, or by playing on into it.
+// recorded it. These start from their start:
+//   - a finished episode.
+//   - an episode never started.
+//   - every item that is no episode.
+//   - an episode whose progress cannot be read.
+//
+// The controller asks on the goroutine that opens the item. The episode then resumes there
+// however it starts: from a command, from the queue, or by playing on into it.
 //
 // Parameters:
 //   - ctx: bounds the query.

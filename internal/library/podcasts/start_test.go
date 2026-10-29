@@ -24,10 +24,11 @@ import (
 // errLockedStore is the failure of a secrets store that cannot be opened now.
 var errLockedStore = errors.New("store locked")
 
-// TestStart covers readying the podcasts at startup: a row that still holds a private feed's
-// address moves to the secrets store startup opened, the log counts it without the address,
-// without private podcasts no store is opened or asked for, and a store that cannot be opened
-// turns the private podcasts off with a warning.
+// TestStart covers readying the podcasts at startup:
+//   - a row that still holds a private feed's address moves to the secrets store startup opened.
+//   - the log counts it without the address.
+//   - without private podcasts, no store is opened or asked for.
+//   - a store that cannot be opened turns the private podcasts off with a warning.
 func TestStart(t *testing.T) {
 	t.Parallel()
 

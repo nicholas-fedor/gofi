@@ -1,9 +1,9 @@
--- The ReplayGain data of each local file, as its tags give it: the track and album gains in dB
--- relative to -18 LUFS, with the R128 gains of Opus files converted to that reference, and the
--- track and album peaks, where 1 is full scale. Each is NULL when the tags do not give it.
--- gain_read is 1 once a scan has read the file's loudness tags, set or not, so each file is read
--- once rather than on every scan. Rows indexed before this migration read 0, so the next scan
--- reads the tags of their unchanged files.
+-- The ReplayGain data of each local file, as its tags give it. The track and album gains are in dB
+-- relative to -18 LUFS, with the R128 gains of Opus files converted to that reference. The track
+-- and album peaks have 1 as full scale. Each is NULL when the tags do not give it. gain_read is 1
+-- once a scan has read the file's loudness tags, whether they are set or not. So each file is read
+-- once rather than on every scan. Rows indexed before this migration read 0, so the next scan reads
+-- the tags of their unchanged files.
 ALTER TABLE tracks ADD COLUMN track_gain REAL;
 ALTER TABLE tracks ADD COLUMN track_peak REAL;
 ALTER TABLE tracks ADD COLUMN album_gain REAL;

@@ -179,7 +179,8 @@ func stationsOf(wire []wireStation) []Station {
 }
 
 // splitList splits a list radio-browser joins with commas, such as a station's tags, into its
-// items, made safe to show, without empty items or repeats, and at most [maxTags] of them.
+// items. The items are made safe to show. Empty items and repeats are left out, and at most 20
+// items are kept.
 //
 // Parameters:
 //   - joined: the list, such as jazz,smooth jazz,lounge.

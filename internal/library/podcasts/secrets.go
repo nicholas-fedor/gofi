@@ -21,19 +21,20 @@ import (
 type feedSource struct {
 	// client sends the request: a [httpx.Private] client for a private feed.
 	client *http.Client
-	// redact hides the address in a failure: its query string and user info for a public feed,
-	// everything but the address a private podcast's row shows for a private one.
+	// redact hides the address in a failure. For a public feed it hides the query string and
+	// user info. For a private one it hides everything but the address a private podcast's row
+	// shows.
 	redact func(err error) error
 	// address is the feed's full address.
 	address string
 }
 
 // AddPrivate subscribes to a private podcast, whose feed's token can be anywhere in its address,
-// such as in its path: it opens the secrets store, fetches the feed, and records the podcast with
-// its episodes, keeping the full address in the store as one item and only what [Shown] shows of
-// it in the database. The database keeps no address from the feed either, of the episodes' audio
-// or of the cover art, and an episode whose GUID is an address keeps a hash of it instead. Nothing
-// is fetched when the store does not open.
+// such as in its path. It opens the secrets store and fetches the feed. Then it records the
+// podcast with its episodes. It keeps the full address in the store as one item and only what
+// [Shown] shows of it in the database. The database keeps no other address from the feed, neither
+// of the episodes' audio nor of the cover art. An episode whose GUID is an address keeps a hash
+// of it instead. Nothing is fetched when the store does not open.
 //
 // Parameters:
 //   - ctx: bounds opening the store, the fetch and the write.
@@ -87,7 +88,7 @@ func (l *Library) AddPrivate(ctx context.Context, rawURL string) (Podcast, error
 }
 
 // UseSecrets names how the library opens the secrets store, where it keeps the addresses of the
-// private feeds. The library opens it once a private feed needs it, never for a public one, and
+// private feeds. The library opens it once a private feed needs it, never for a public one. It
 // keeps the store once it opens. A library that is given no way to open it refuses every private
 // feed with [ErrNoSecrets].
 //
@@ -100,8 +101,9 @@ func (l *Library) UseSecrets(open func(ctx context.Context) (secrets.Store, erro
 	l.open = open
 }
 
-// CountPrivate counts the private podcasts: those whose address is in the secrets store, and
-// those whose row still holds an address with credentials, until [Library.Seal] moves it.
+// CountPrivate counts the private podcasts. They are those whose address is in the secrets
+// store, and those whose row still holds an address with credentials until [Library.Seal] moves
+// it.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -127,10 +129,10 @@ func CountPrivate(ctx context.Context, db *store.Store) (int, error) {
 	return count, nil
 }
 
-// insertPrivate records a private podcast: its row and what save writes, then its full address
-// in the secrets store. The store is called after the write commits, since a keyring call can
-// wait on the user to unlock it and no other write waits with it. A failure to keep the address
-// takes the row out again, even when ctx ends meanwhile.
+// insertPrivate records a private podcast's row and what save writes. Then it keeps the full
+// address in the secrets store. The store is called after the write commits, since a keyring call
+// can wait on the user to unlock it. Called then, it holds up no other write. A failure to keep
+// the address takes the row out again, even when ctx ends meanwhile.
 //
 // Parameters:
 //   - ctx: bounds the write and the store's call.
@@ -207,9 +209,9 @@ func (l *Library) secretsStore(ctx context.Context) (secrets.Store, error) {
 	return creds, nil
 }
 
-// sourceOf returns where a podcast's feed is fetched from: the address its row keeps for a
-// public feed, or the full one from the secrets store for a private feed, fetched by a client
-// that passes it to no other server.
+// sourceOf returns where a podcast's feed is fetched from. For a public feed it is the address
+// its row keeps. For a private feed it is the full one from the secrets store, fetched by a
+// client that passes it to no other server.
 //
 // Parameters:
 //   - ctx: bounds opening the store and reading the address.
@@ -236,8 +238,8 @@ func (l *Library) sourceOf(ctx context.Context, podcast *Podcast) (feedSource, e
 	return feedSource{client: l.private, redact: hiding(Shown(podcast.FeedURL)), address: full.Reveal()}, nil
 }
 
-// hiding returns how a failure to fetch a private feed hides its address: it shows shown in its
-// place.
+// hiding returns how a failure to fetch a private feed hides its address. The failure shows
+// shown in its place.
 //
 // Parameters:
 //   - shown: what the failure shows.

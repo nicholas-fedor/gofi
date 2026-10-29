@@ -53,7 +53,7 @@ var _ Resolver = (*net.Resolver)(nil)
 // so a reverse lookup cannot send gofi elsewhere.
 //
 // Parameters:
-//   - ctx: bounds the lookups, within [discoverTimeout].
+//   - ctx: bounds the lookups, within 10 seconds.
 //   - resolver: looks the names up.
 //
 // Returns:

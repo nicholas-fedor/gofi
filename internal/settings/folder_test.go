@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestExpandFolder covers the folders a path names: a folder that is there, which comes back
-// clean and absolute, and a missing path, a file and an empty path, which do not.
+// TestExpandFolder covers the folders a path names. A folder that is there comes back clean and
+// absolute. A missing path, a file and an empty path do not.
 func TestExpandFolder(t *testing.T) {
 	t.Parallel()
 

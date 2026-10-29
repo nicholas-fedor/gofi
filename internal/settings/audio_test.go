@@ -33,9 +33,11 @@ func newBuiltinSettings(t *testing.T) *Settings {
 	return New(st, Builtin())
 }
 
-// TestBuiltinReplayGain covers the ReplayGain settings: off by default with the clip limit on
-// and both gains at 0 dB, all applied without a restart, the modes each accepts, and the gains
-// normalized and held to -15 to 15 dB.
+// TestBuiltinReplayGain covers the ReplayGain settings:
+//   - off by default, with the clip limit on and both gains at 0 dB.
+//   - all applied without a restart.
+//   - the modes each accepts.
+//   - the gains normalized and held to -15 to 15 dB.
 func TestBuiltinReplayGain(t *testing.T) {
 	t.Parallel()
 
@@ -125,9 +127,12 @@ func TestExportImportFloat(t *testing.T) {
 	assert.InDelta(t, -6, fallback, 0)
 }
 
-// TestSampleRate covers the output sample rate: auto by default, a rate in Hz from the choices,
-// a rate gofi does not offer refused, and a whole number from an export made while the setting
-// held numbers alone, such as a stored 96000.
+// TestSampleRate covers the output sample rate:
+//   - auto by default.
+//   - a rate in Hz from the choices.
+//   - a rate gofi does not offer, refused.
+//   - a whole number from an export made while the setting held numbers alone, such as a stored
+//     96000.
 func TestSampleRate(t *testing.T) {
 	t.Parallel()
 

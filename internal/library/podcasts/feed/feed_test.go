@@ -37,9 +37,11 @@ const atomFeed = `<?xml version="1.0" encoding="utf-8"?>
   </entry>
 </feed>`
 
-// TestParseFeedAtom covers an Atom feed: its title, author and logo, an entry's enclosure link
-// with its type and length, its update date standing for a publication date, and an entry
-// without audio left out.
+// TestParseFeedAtom covers an Atom feed:
+//   - its title, author and logo.
+//   - an entry's enclosure link, with its type and length.
+//   - an entry's update date, standing for a publication date.
+//   - an entry without audio, left out.
 func TestParseFeedAtom(t *testing.T) {
 	t.Parallel()
 
@@ -61,9 +63,12 @@ func TestParseFeedAtom(t *testing.T) {
 	assert.Equal(t, "Plain text", episode.Description)
 }
 
-// TestParseFeedFallbacks covers what stands in for what a feed leaves out: an item without a
-// GUID is known by its enclosure address, one without a title by its file name, and a feed's
-// own image when it has no iTunes image. Control characters in the feed's text are dropped.
+// TestParseFeedFallbacks covers what stands in for what a feed leaves out:
+//   - an item without a GUID is known by its enclosure address.
+//   - an item without a title is known by its file name.
+//   - a feed without an iTunes image shows its own image.
+//
+// Control characters in the feed's text are dropped.
 func TestParseFeedFallbacks(t *testing.T) {
 	t.Parallel()
 
@@ -97,8 +102,8 @@ func TestParseFeedRefuses(t *testing.T) {
 	require.ErrorIs(t, err, ErrNotFeed)
 }
 
-// TestCountTags covers counting the tags of a feed, with the tags inside CDATA sections and an
-// unclosed one left out, and the items and entries among them.
+// TestCountTags covers counting the tags of a feed. The tags inside CDATA sections and an
+// unclosed one are left out. It also covers counting the items and entries among the tags.
 func TestCountTags(t *testing.T) {
 	t.Parallel()
 
@@ -118,10 +123,12 @@ func TestCountTags(t *testing.T) {
 	}
 }
 
-// TestFetchFeed covers fetching a feed: a first fetch sends no validators and keeps the ones the
-// server sends, a fetch with them back gets no feed when it has not changed, a feed over the
-// size, tag or episode limit is refused, and so is a server that says a feed fetched without validators
-// did not change, since there is no feed to fall back on.
+// TestFetchFeed covers fetching a feed:
+//   - a first fetch sends no validators and keeps the ones the server sends.
+//   - a fetch that sends them back gets no feed when it has not changed.
+//   - a feed over the size, tag or episode limit is refused.
+//   - a server that says a feed fetched without validators did not change is refused, since
+//     there is no feed to fall back on.
 func TestFetchFeed(t *testing.T) {
 	t.Parallel()
 

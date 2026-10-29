@@ -15,8 +15,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/library/stations/directory/directorytest"
 )
 
-// TestSearchParameters covers a search sending each criterion it was given and no other, the
-// sort, the page, and hiding broken stations.
+// TestSearchParameters covers what a search sends:
+//   - each criterion it was given and no other.
+//   - the sort and the page.
+//   - hiding broken stations.
 func TestSearchParameters(t *testing.T) {
 	t.Parallel()
 
@@ -43,9 +45,12 @@ func TestSearchParameters(t *testing.T) {
 	assert.Equal(t, url.Values{"country": {"France"}, "hidebroken": {"true"}}, requests[1].Query)
 }
 
-// TestSearchDecoding covers what a search returns: every field of a station, its tags split, the
-// resolved stream URL preferred, the URL it was added with used when none is resolved, the HLS
-// flag, and broken stations left out.
+// TestSearchDecoding covers what a search returns:
+//   - every field of a station, with its tags split.
+//   - the resolved stream URL, preferred.
+//   - the URL it was added with, used when none is resolved.
+//   - the HLS flag.
+//   - broken stations, left out.
 func TestSearchDecoding(t *testing.T) {
 	t.Parallel()
 
@@ -75,8 +80,8 @@ func TestSearchDecoding(t *testing.T) {
 	assert.True(t, found[0].HLS)
 }
 
-// TestTopLists covers the stations started most and voted most, most first, with the limit and
-// broken stations hidden.
+// TestTopLists covers the stations started most and voted most, most first. The limit holds,
+// and broken stations are hidden.
 func TestTopLists(t *testing.T) {
 	t.Parallel()
 
@@ -101,8 +106,10 @@ func TestTopLists(t *testing.T) {
 	assert.Equal(t, url.Values{"hidebroken": {"true"}}, requests[1].Query)
 }
 
-// TestStationByID covers looking a station up by its UUID in any case, a broken station too, a
-// UUID the directory does not list, and an ID that is not a UUID, which sends no request.
+// TestStationByID covers looking a station up:
+//   - by its UUID in any case, a broken station too.
+//   - by a UUID the directory does not list.
+//   - by an ID that is not a UUID, which sends no request.
 func TestStationByID(t *testing.T) {
 	t.Parallel()
 
@@ -126,8 +133,8 @@ func TestStationByID(t *testing.T) {
 	assert.Len(t, fake.Requests(), 3, "an ID that is not a UUID sends no request")
 }
 
-// TestClick covers a click reaching the directory once per call, an ID that is not a UUID
-// sending nothing, and a station the directory does not know.
+// TestClick covers a click reaching the directory once per call. It also covers an ID that is
+// not a UUID, which sends nothing, and a station the directory does not know.
 func TestClick(t *testing.T) {
 	t.Parallel()
 

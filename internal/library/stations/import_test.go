@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestAddAll covers a playlist added in order with the names a station has already left out, and
-// a bad URL stopping the import with the stations before it kept.
+// TestAddAll covers a playlist added in order, with the names a station has already left out. It
+// also covers a bad URL stopping the import, with the stations before it kept.
 func TestAddAll(t *testing.T) {
 	t.Parallel()
 

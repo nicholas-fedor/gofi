@@ -19,8 +19,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// builtinSettings returns gofi's own settings over a store in a temporary directory, and the
-// store, which is closed when the test ends.
+// builtinSettings returns gofi's own settings over a store in a temporary directory. It also
+// returns the store, which is closed when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -92,10 +92,12 @@ func heard(ch <-chan struct{}) bool {
 	}
 }
 
-// TestRPCSettings covers the config methods crossing the socket: every setting listed in
-// registry order with its default, a change written through the server's own settings so that
-// their watchers hear of it, reading it back, an import of several settings in one write, and
-// resetting one setting and then every setting.
+// TestRPCSettings covers the config methods crossing the socket:
+//   - every setting listed in registry order with its default.
+//   - a change written through the server's own settings so that their watchers hear of it.
+//   - reading the change back.
+//   - an import of several settings in one write.
+//   - resetting one setting and then every setting.
 func TestRPCSettings(t *testing.T) {
 	t.Parallel()
 
@@ -152,8 +154,8 @@ func TestRPCSettings(t *testing.T) {
 }
 
 // TestRPCSettingErrors covers an unknown key and an invalid value coming back as the caller's
-// mistake with the settings' own message, without changing anything, and a failure inside the
-// instance coming back as a failed call that says what failed.
+// mistake with the settings' own message. Neither changes anything. It also covers a failure inside
+// the instance coming back as a failed call that says what failed.
 func TestRPCSettingErrors(t *testing.T) {
 	t.Parallel()
 

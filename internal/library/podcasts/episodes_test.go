@@ -33,9 +33,10 @@ func TestEpisodesLimit(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoEpisode)
 }
 
-// TestKept covers which episodes gofi keeps, by their queue refs: the kept ones are, while an
-// episode no row has, a ref that is no episode's and no refs at all keep none, and a closed store
-// fails.
+// TestKept covers which episodes gofi keeps, by their queue refs:
+//   - the kept ones are kept.
+//   - an episode no row has, a ref that is no episode's and no refs at all keep none.
+//   - a closed store fails.
 func TestKept(t *testing.T) {
 	t.Parallel()
 
@@ -63,10 +64,13 @@ func TestKept(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestPickEpisode covers naming an episode: with no name, the newest one stopped partway, else
-// the newest one not finished, else the newest; a number counting from the newest; and a title
-// or part of one, while a number out of range, a part several titles hold and a podcast without
-// episodes are refused.
+// TestPickEpisode covers naming an episode:
+//   - with no name, the newest one stopped partway, else the newest one not finished, else the
+//     newest.
+//   - a number, counting from the newest.
+//   - a title or part of one.
+//   - a number out of range, a part several titles hold and a podcast without episodes, which
+//     are refused.
 func TestPickEpisode(t *testing.T) {
 	t.Parallel()
 
@@ -134,8 +138,8 @@ func TestPickEpisode(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoEpisode)
 }
 
-// TestProgressColumns covers recording how far an episode played: a position marks it not
-// finished, and finishing it starts it over.
+// TestProgressColumns covers recording how far an episode played. A position marks it not
+// finished. Finishing it starts it over.
 func TestProgressColumns(t *testing.T) {
 	t.Parallel()
 

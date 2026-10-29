@@ -9,8 +9,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// Item returns the queue item that plays a station from its stream URL, as the Radio view, the
-// remote control's radio.play and the plays of a favorite station build it.
+// Item returns the queue item that plays a station from its stream URL. The Radio view, the
+// remote control's radio.play and the plays of a favorite station build it this way.
 //
 // Parameters:
 //   - name: the station's name, which titles the item.

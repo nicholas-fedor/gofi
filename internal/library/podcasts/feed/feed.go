@@ -63,8 +63,8 @@ const (
 	// feed of thousands of episodes holds a few hundred thousand tags.
 	maxTags = 512 << 10
 	// maxItems is the most episodes a feed may hold. The parser builds a whole item for each,
-	// which costs many times its tags, so a feed of tiny empty items would take hundreds of
-	// megabytes within maxTags.
+	// which costs many times its tags. A feed of tiny empty items would take hundreds of
+	// megabytes even within the tag limit.
 	maxItems = 25_000
 	// userAgent names gofi to feed servers.
 	userAgent = "gofi"
@@ -102,7 +102,7 @@ func CheckURL(rawURL string) error {
 	return nil
 }
 
-// Fetch fetches a feed, asking for it only when it changed since known, and parses it. A
+// Fetch fetches a feed and parses it. It asks for the feed only when it changed since known. A
 // fetch without validators always gets the whole feed.
 //
 // Parameters:
@@ -194,8 +194,8 @@ func feedRequest(
 	return req, nil
 }
 
-// readFeed reads a feed's body, refusing one over [maxFeed] bytes, [maxTags] tags or
-// [maxItems] episodes.
+// readFeed reads a feed's body. It refuses a feed over 32 MiB, over 524,288 tags or over 25,000
+// episodes.
 //
 // Parameters:
 //   - body: the response body.

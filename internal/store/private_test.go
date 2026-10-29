@@ -36,8 +36,8 @@ func TestCreatePrivate(t *testing.T) {
 	require.Error(t, createPrivate(filepath.Join(path, "below-a-file.db")))
 }
 
-// TestBackupsOf covers the backups of a database being found by name, and other files, a
-// directory with a backup's name and the backups of another database being passed over.
+// TestBackupsOf covers the backups of a database being found by name. Other files, a directory with
+// a backup's name and the backups of another database are passed over.
 func TestBackupsOf(t *testing.T) {
 	t.Parallel()
 
@@ -64,7 +64,7 @@ func TestBackupsOf(t *testing.T) {
 }
 
 // TestBackupRefusesExisting covers a backup refusing to write over a file that exists, which it
-// leaves alone, and a failed backup leaving no file behind.
+// leaves alone. It also covers a failed backup leaving no file behind.
 func TestBackupRefusesExisting(t *testing.T) {
 	t.Parallel()
 

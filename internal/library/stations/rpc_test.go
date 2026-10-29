@@ -19,7 +19,7 @@ import (
 )
 
 // serveStations serves the station methods of the library of db on a socket until the test
-// ends, and returns a client of it.
+// ends. It returns a client of it.
 //
 // Parameters:
 //   - t: the test.
@@ -56,10 +56,12 @@ func serveStations(t *testing.T, db *store.Store) *ipc.Client {
 	return client
 }
 
-// TestRPCStations covers radio.add, radio.import and radio.remove crossing the socket: the
-// station and every detail the user gave or radio-browser lists reach the library, the name it
-// was added under comes back, the playlist's stations are added with a name taken left out, a
-// station is removed, and each refusal is the caller's mistake with the library's own message.
+// TestRPCStations covers radio.add, radio.import and radio.remove crossing the socket:
+//   - the station and every detail the user gave or radio-browser lists reach the library.
+//   - the name it was added under comes back.
+//   - the playlist's stations are added, with a name taken left out.
+//   - a station is removed.
+//   - each refusal is the caller's mistake, with the library's own message.
 func TestRPCStations(t *testing.T) {
 	t.Parallel()
 
@@ -107,8 +109,8 @@ func TestRPCStations(t *testing.T) {
 	assert.Len(t, all, 1)
 }
 
-// TestRPCStationsFail covers a library whose store fails: the failure comes back under what the
-// call was doing, as the instance's own failure rather than the caller's mistake.
+// TestRPCStationsFail covers a library whose store fails. The failure comes back under what the
+// call was doing. It is the instance's own failure rather than the caller's mistake.
 func TestRPCStationsFail(t *testing.T) {
 	t.Parallel()
 

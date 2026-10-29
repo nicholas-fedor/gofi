@@ -16,14 +16,15 @@ import (
 // OwnItems gives the queue items of one of gofi's own playlists, as [playlists.Library.Items]
 // does.
 type OwnItems interface {
-	// Items returns the items of the playlist's entries that can play, in playlist order, each
-	// under its own source, with how many were left out.
+	// Items returns the items of the playlist's entries that can play, in playlist order. Each
+	// item plays under its own source. Items also returns how many entries were left out.
 	Items(ctx context.Context, id int64) ([]playback.Item, int, error)
 }
 
-// PlaylistItems loads the queue items that play a playlist: the entries of one of gofi's own
-// playlists that can play, as own gives them, each under its own source, or another source's
-// tracks as [playback.ListQueue] queues them, without the ones its source found cannot play.
+// PlaylistItems loads the queue items that play a playlist. For one of gofi's own playlists, the
+// items are its entries that can play, as own gives them, each under its own source. For another
+// source's playlist, they are its tracks as [playback.ListQueue] queues them. The tracks its
+// source found cannot play are left out.
 //
 // Parameters:
 //   - ctx: bounds the requests.

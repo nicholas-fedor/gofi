@@ -15,9 +15,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestItem covers the queue item of an episode: the podcast source with the episode's ID as its
-// ref, never an address, the podcast as its album and the author as its artist, its year and
-// length, and its codec from the enclosure's media type.
+// TestItem covers the queue item of an episode:
+//   - the podcast source, with the episode's ID as its ref, never an address.
+//   - the podcast as its album and the author as its artist.
+//   - its year and length.
+//   - its codec, from the enclosure's media type.
 func TestItem(t *testing.T) {
 	t.Parallel()
 

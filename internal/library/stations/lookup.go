@@ -21,9 +21,9 @@ var (
 	ErrGone = errors.New("the station is gone")
 )
 
-// FindURL returns the station the user added with a stream URL, the one added first when
-// several share it, so a queue item, whose ref is its stream URL, is told by the station's ID
-// rather than its address.
+// FindURL returns the station the user added with a stream URL. When several share it, it
+// returns the one added first. A queue item, whose ref is its stream URL, is then told by the
+// station's ID rather than its address.
 //
 // Parameters:
 //   - ctx: bounds the query.

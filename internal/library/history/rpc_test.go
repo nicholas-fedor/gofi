@@ -57,8 +57,11 @@ func serveLog(t *testing.T, db *store.Store) *ipc.Client {
 	return client
 }
 
-// TestRPCClear covers clearing the running gofi's history over the socket: the count of plays
-// comes back, the plays are gone, a store that fails says so, and a closed connection fails.
+// TestRPCClear covers clearing the running gofi's history over the socket:
+//   - the count of plays comes back.
+//   - the plays are gone.
+//   - a store that fails says so.
+//   - a closed connection fails.
 func TestRPCClear(t *testing.T) {
 	t.Parallel()
 

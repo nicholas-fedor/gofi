@@ -17,8 +17,8 @@ import (
 type StartOptions struct {
 	// Creds is the secrets store startup opened, or nil when none was opened.
 	Creds secrets.Store
-	// OpenNow opens the secrets store the settings name, asking for the secrets file's
-	// passphrase on the terminal, before the TUI takes it.
+	// OpenNow opens the secrets store the settings name before the TUI takes the terminal. It
+	// asks for the secrets file's passphrase on the terminal.
 	OpenNow func(ctx context.Context) (secrets.Store, error)
 	// OpenLater opens the secrets store the settings name without asking for anything, once the
 	// TUI holds the terminal.
@@ -27,13 +27,13 @@ type StartOptions struct {
 	HTTP *http.Client
 }
 
-// Start readies the podcasts in db at startup and returns them, for the source that plays their
-// episodes, the refresher and the socket's commands. The private feeds' addresses live in the
-// secrets store: the one startup opened, or else, when there are private podcasts, the one
-// opts.OpenNow opens, so the secrets file can ask for its passphrase. Without private podcasts,
-// or when that fails, the store opens on first need through opts.OpenLater, and the secrets file
-// fails closed then. The rows that still hold a private feed's address move to the store before
-// anything fetches a feed.
+// Start readies the podcasts in db at startup and returns them. The source that plays their
+// episodes, the refresher and the socket's commands use them. The private feeds' addresses live
+// in the secrets store. That is the one startup opened. Without one, when there are private
+// podcasts, it is the one opts.OpenNow opens, so the secrets file can ask for its passphrase.
+// Without private podcasts, or when that fails, the store opens on first need through
+// opts.OpenLater. The secrets file then fails closed. The rows that still hold a private feed's
+// address move to the store before anything fetches a feed.
 //
 // Parameters:
 //   - ctx: bounds the count, the open and the move.

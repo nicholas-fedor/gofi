@@ -15,10 +15,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// TestFavoritesHistoryMigration covers migrating a database from the version before the
-// favorites and the history: the old database is backed up and keeps its rows, both tables
-// arrive with their columns and defaults, a favorite is held once per kind, source and ref, and
-// a kind other than track, album, artist and station is refused.
+// TestFavoritesHistoryMigration covers migrating a database from the version before the favorites
+// and the history:
+//   - the old database is backed up and keeps its rows.
+//   - both tables arrive with their columns and defaults.
+//   - a favorite is held once per kind, source and ref.
+//   - a kind other than track, album, artist and station is refused.
 func TestFavoritesHistoryMigration(t *testing.T) {
 	t.Parallel()
 

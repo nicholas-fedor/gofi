@@ -34,9 +34,9 @@ func TestInterface(t *testing.T) {
 	assert.Equal(t, Interface{Theme: "nord", Appearance: "light", CoverArt: "sixel", Mouse: false}, ui)
 }
 
-// TestFirstRunDue covers the settings asking for the first run: with ui.first_run on and no
-// music folders, and not once a folder or the dismissal is there, nor when the settings cannot
-// be read.
+// TestFirstRunDue covers the settings asking for the first run with ui.first_run on and no music
+// folders. They do not ask once a folder or the dismissal is there, nor when the settings cannot be
+// read.
 func TestFirstRunDue(t *testing.T) {
 	t.Parallel()
 

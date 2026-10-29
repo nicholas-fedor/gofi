@@ -41,8 +41,8 @@ func TestList(t *testing.T) {
 	assert.Equal(t, 2*song("A").Duration, all[1].Duration)
 }
 
-// TestFind covers finding a playlist by its name in any case, with its words joined, and by
-// its ID, and the refusal of a name or ID nothing has.
+// TestFind covers finding a playlist by its name in any case, with its words joined, and by its ID.
+// It also covers the refusal of a name or ID nothing has.
 func TestFind(t *testing.T) {
 	t.Parallel()
 
@@ -67,8 +67,8 @@ func TestFind(t *testing.T) {
 	require.ErrorIs(t, err, ErrNoPlaylist)
 }
 
-// TestCheck covers the library telling which of a set of items can still play, as its checker
-// tells it of its entries, and passing on the checker's failure.
+// TestCheck covers the library telling which of a set of items can still play, as its checker tells
+// it of its entries. It also covers passing on the checker's failure.
 func TestCheck(t *testing.T) {
 	t.Parallel()
 
@@ -107,7 +107,7 @@ func TestReadsFail(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestOnChange covers telling of the changes to gofi's own playlists: every change that goes
+// TestOnChange covers telling of the changes to gofi's own playlists. Every change that goes
 // through tells of itself once, and one that fails tells nothing.
 func TestOnChange(t *testing.T) {
 	t.Parallel()

@@ -16,9 +16,13 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
-// TestResumeAt covers where items resume: an episode stopped partway through resumes where it
-// stopped, and one never started, one finished, one that is gone, a ref that names no episode,
-// and an item of another source start from their start.
+// TestResumeAt covers where items resume. An episode stopped partway through resumes where it
+// stopped. These start from their start:
+//   - an episode never started.
+//   - an episode finished.
+//   - an episode that is gone.
+//   - a ref that names no episode.
+//   - an item of another source.
 func TestResumeAt(t *testing.T) {
 	t.Parallel()
 

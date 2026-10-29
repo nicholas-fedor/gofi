@@ -26,10 +26,10 @@ type Change struct {
 }
 
 // UpdateStation changes the name, the stream URL, the genre and the country of the station with
-// name, and tells of the change.
+// name. It tells of the change.
 // A station whose stream URL changes forgets what its old stream reported and what
 // radio-browser.info listed of it: its codec, bitrate, whether that bitrate varies, its
-// description and its radio-browser ID, so its new stream fills them in as it plays and a play of
+// description and its radio-browser ID. Its new stream fills them in as it plays, and a play of
 // it tells the directory nothing. Its homepage stays.
 //
 // Parameters:

@@ -26,10 +26,10 @@ const entryColumns = `position, ` + store.TrackColumns + `, track_count, added`
 const entryInsert = `INSERT INTO playlist_entries (playlist_id, ` + entryColumns + `)
 	VALUES (?, ?, ` + store.TrackValues + `, ?, ?)`
 
-// Entries returns one page of the entries of the playlist whose ID is id, in playlist order,
-// each with whether it can still play, and with its item naming the playlist as where it is
-// queued from, as [Origin] names it. A page shorter than its limit ends the listing, and an
-// offset at or past the end returns an empty page.
+// Entries returns one page of the entries of the playlist whose ID is id, in playlist order. Each
+// comes with whether it can still play. Its item names the playlist as where it is queued from, as
+// [Origin] names it. A page shorter than its limit ends the listing, and an offset at or past the
+// end returns an empty page.
 //
 // Parameters:
 //   - ctx: bounds the queries and the check.
@@ -81,10 +81,9 @@ func Origin(id int64) media.Origin {
 	return media.Origin{Source: source.PlaylistsKey, Ref: strconv.FormatInt(id, 10)}
 }
 
-// Items returns the items that play the playlist whose ID is id, in playlist order, each under
-// its own source and ref and naming the playlist as where it is queued from, as the queue plays
-// it. Entries that cannot play, such as those of a
-// removed server, are left out and counted.
+// Items returns the items that play the playlist whose ID is id, in playlist order. Each is under
+// its own source and ref, as the queue plays it. Each names the playlist as where it is queued
+// from. Entries that cannot play, such as those of a removed server, are left out and counted.
 //
 // Parameters:
 //   - ctx: bounds the query and the check.

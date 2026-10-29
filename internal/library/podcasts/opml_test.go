@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets/secretstest"
 )
 
-// TestShareable covers the feeds a list holds by default: the public podcasts', while a private
-// podcast and a row that still holds an address with credentials are left out and counted.
+// TestShareable covers the feeds a list holds by default, which are the public podcasts'. A
+// private podcast and a row that still holds an address with credentials are left out and
+// counted.
 func TestShareable(t *testing.T) {
 	t.Parallel()
 
@@ -30,9 +31,11 @@ func TestShareable(t *testing.T) {
 	assert.Equal(t, []feed.Outline{{Title: "Public", URL: "https://feeds.example/public.xml"}}, public)
 }
 
-// TestRevealed covers a list the user asks to hold the private feeds: each private podcast's feed
-// gets its full address from the secrets store, a row that holds its own keeps it, the podcasts
-// given stay as they were, and a missing item fails naming the podcast without an address.
+// TestRevealed covers a list the user asks to hold the private feeds:
+//   - each private podcast's feed gets its full address from the secrets store.
+//   - a row that holds its own address keeps it.
+//   - the podcasts given stay as they were.
+//   - a missing item fails, naming the podcast without an address.
 func TestRevealed(t *testing.T) {
 	t.Parallel()
 

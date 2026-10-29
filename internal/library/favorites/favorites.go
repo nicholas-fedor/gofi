@@ -97,9 +97,9 @@ func NewLibrary(db *store.Store) *Library {
 	return &Library{db: db, checker: NewChecker(db, os.Stat), now: time.Now, changed: func() {}, saved: noQueue}
 }
 
-// Add marks a favorite, with the snapshot it carries. Marking a favorite again leaves the one
-// kept as it was, except a station favorite whose station was removed and whose ID a station
-// added later took: marking the later station replaces it, as a fresh favorite.
+// Add marks a favorite, with the snapshot it carries. Marking a favorite again leaves the one kept
+// as it was. The exception is a station favorite whose station was removed and whose ID a station
+// added later took. Marking the later station replaces it as a fresh favorite.
 //
 // Parameters:
 //   - ctx: bounds the write.
@@ -141,8 +141,8 @@ func (l *Library) Add(ctx context.Context, fav *Favorite) (bool, error) {
 	return added > 0, nil
 }
 
-// OnChange names what hears of each change the library makes, such as the TUI, which lists
-// the favorites again. It is set before the library is used, and a library given none tells nothing.
+// OnChange names what hears of each change the library makes, such as the TUI. The TUI lists the
+// favorites again. It is set before the library is used, and a library given none tells nothing.
 //
 // Parameters:
 //   - changed: hears of each change.
@@ -184,8 +184,8 @@ func (l *Library) Remove(ctx context.Context, key Key) (bool, error) {
 	return removed > 0, nil
 }
 
-// Toggle marks a favorite, or unmarks it when it is one, as the favorites say it is now, so a
-// press never acts on a mark that is out of date.
+// Toggle marks a favorite, or unmarks it when it is one. It goes by what the favorites say now, so
+// a press never acts on a mark that is out of date.
 //
 // Parameters:
 //   - ctx: bounds the queries.

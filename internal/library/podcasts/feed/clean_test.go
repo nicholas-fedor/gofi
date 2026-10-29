@@ -11,8 +11,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TestCleanText covers making a feed's text safe: control characters and escapes become blanks,
-// runs of blanks join, invalid UTF-8 goes, and long text is cut between runes.
+// TestCleanText covers making a feed's text safe:
+//   - control characters and escapes become blanks.
+//   - runs of blanks join.
+//   - invalid UTF-8 goes.
+//   - long text is cut between runes.
 func TestCleanText(t *testing.T) {
 	t.Parallel()
 
@@ -26,8 +29,12 @@ func TestCleanText(t *testing.T) {
 	assert.Equal(t, "éé", cut)
 }
 
-// TestPlainText covers turning a description's HTML into text: tags drop, block elements
-// separate words, entities decode, comments and scripts' markup go, and the text is bounded.
+// TestPlainText covers turning a description's HTML into text:
+//   - tags drop.
+//   - block elements separate words.
+//   - entities decode.
+//   - comments and scripts' markup go.
+//   - the text is bounded.
 func TestPlainText(t *testing.T) {
 	t.Parallel()
 
@@ -39,8 +46,8 @@ func TestPlainText(t *testing.T) {
 	assert.LessOrEqual(t, len(bounded), 50)
 }
 
-// TestCleanURL covers keeping a feed's addresses: http and https stay, others and overlong ones
-// go.
+// TestCleanURL covers keeping a feed's addresses. Addresses of http and https stay. Others and
+// overlong ones go.
 func TestCleanURL(t *testing.T) {
 	t.Parallel()
 

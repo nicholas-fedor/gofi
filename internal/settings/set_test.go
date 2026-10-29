@@ -11,9 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSetGetReset covers Get, Set, Int and Reset on one key: defaults, stored values,
-// setting the default storing nothing, and the errors for invalid values, unknown keys
-// and a typed read of the wrong kind.
+// TestSetGetReset covers Get, Set, Int and Reset on one key:
+//   - defaults and stored values.
+//   - setting the default storing nothing.
+//   - the errors for invalid values, unknown keys and a typed read of the wrong kind.
 func TestSetGetReset(t *testing.T) {
 	t.Parallel()
 
@@ -95,9 +96,11 @@ func TestResetAllKeepsUnknownKeys(t *testing.T) {
 	assert.Equal(t, "x", kept, "a newer gofi's settings survive a reset")
 }
 
-// TestSetAll covers storing several settings in one write: the keys come back sorted, a value
-// equal to its default is stored as unset, watchers hear of the write once, and an unknown key or
-// an invalid value fails before anything is written.
+// TestSetAll covers storing several settings in one write:
+//   - the keys come back sorted.
+//   - a value equal to its default is stored as unset.
+//   - watchers hear of the write once.
+//   - an unknown key or an invalid value fails before anything is written.
 func TestSetAll(t *testing.T) {
 	t.Parallel()
 

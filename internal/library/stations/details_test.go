@@ -14,8 +14,8 @@ import (
 // fipUUID is the radio-browser ID of the station the tests add from the directory.
 const fipUUID = "56f6bfc1-0b2c-4c7f-a7b4-1d6b2a0c3e01"
 
-// TestAddListedDetails covers a station added with what the directory lists: every detail reads
-// back, trimmed, the codec in upper case and the UUID in lower case, and a report of its stream
+// TestAddListedDetails covers a station added with what the directory lists. Every detail reads
+// back trimmed, with the codec in upper case and the UUID in lower case. A report of its stream
 // fills only the description, which the directory does not give.
 func TestAddListedDetails(t *testing.T) {
 	t.Parallel()
@@ -47,7 +47,8 @@ func TestAddListedDetails(t *testing.T) {
 }
 
 // TestVariableWithoutCodec covers whether a bitrate varies staying unknown without a codec, so
-// the stream's report fills it, unless the station is known to vary, as an HLS stream does.
+// the stream's report fills it. That is unless the station is known to vary, as an HLS stream
+// does.
 func TestVariableWithoutCodec(t *testing.T) {
 	t.Parallel()
 

@@ -17,8 +17,8 @@ import (
 // ErrBadRef is returned for a queue item's ref that is no episode's ID.
 var ErrBadRef = errors.New("not an episode reference")
 
-// Item returns the queue item that plays an episode: its ref is the episode's ID, which holds no
-// address, its album is the podcast, and its artist is the podcast's author.
+// Item returns the queue item that plays an episode. Its ref is the episode's ID, which holds no
+// address. Its album is the podcast, and its artist is the podcast's author.
 //
 // Parameters:
 //   - podcast: the episode's podcast.

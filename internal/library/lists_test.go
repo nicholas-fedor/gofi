@@ -108,9 +108,12 @@ func (r *listsRig) played(t *testing.T, item playback.Item, ago time.Duration) {
 	}))
 }
 
-// TestListsRows covers gofi's own lists as the Playlists view lists them: Favorites, which counts
-// the favorite tracks and their length, Recently played, which counts the plays, and the user's
-// playlists, page by page, and the tracks each list plays.
+// TestListsRows covers gofi's own lists as the Playlists view lists them, page by page:
+//   - Favorites, which counts the favorite tracks and their length.
+//   - Recently played, which counts the plays.
+//   - the user's playlists.
+//
+// It also covers the tracks each list plays.
 func TestListsRows(t *testing.T) {
 	t.Parallel()
 
@@ -169,8 +172,8 @@ func TestListsRows(t *testing.T) {
 	assert.Len(t, favs, 3, "the Favorites detail lists every kind")
 }
 
-// TestListsWithout covers gofi's own lists while gofi keeps no favorites and no plays, which list
-// the user's playlists alone, and a database that fails, which fails each listing.
+// TestListsWithout covers gofi's own lists while gofi keeps no favorites and no plays. They list
+// the user's playlists alone. It also covers a database that fails, which fails each listing.
 func TestListsWithout(t *testing.T) {
 	t.Parallel()
 

@@ -18,8 +18,8 @@ import (
 	"filippo.io/age"
 )
 
-// File keeps credentials in an age file encrypted with a passphrase. The passphrase is asked
-// for once, on first use, and the decrypted items stay in memory for the life of the process.
+// File keeps credentials in an age file encrypted with a passphrase. The passphrase is asked for
+// once, on first use. The decrypted items stay in memory for the life of the process.
 type File struct {
 	// ask returns the passphrase.
 	ask Prompter
