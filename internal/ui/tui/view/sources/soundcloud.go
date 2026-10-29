@@ -4,26 +4,14 @@
 package sources
 
 import (
-	"context"
 	"errors"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
-
-// summarizer checks a SoundCloud account and says what its card shows, as
-// [soundcloud.Source.Summary] does.
-type summarizer interface {
-	// Summary reads the account's username and how many playlists the Playlists view lists.
-	Summary(ctx context.Context) (soundcloud.Summary, error)
-}
-
-// The SoundCloud source tells its card what to show.
-var _ summarizer = (*soundcloud.Source)(nil)
 
 // soundcloudCard returns the card of a SoundCloud source: its host, the account's username, its
 // playlists, Likes and Reposts among them, and whether it is in search. The username and the
@@ -48,7 +36,7 @@ func (s *State) soundcloudCard(src *sourcecard.Source) card {
 	parts := []string{src.Host, user}
 
 	switch total, counted := s.deps.Lineup.Playlists(src.Key); {
-	case known:
+	case known && summary.Counted:
 		parts = append(parts, format.Plural(summary.Playlists, playlistWord))
 	case counted:
 		parts = append(parts, format.Plural(total, playlistWord))

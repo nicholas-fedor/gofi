@@ -101,8 +101,10 @@ func soundcloudBoard(t *testing.T, vw *view, board string) bool {
 // Returns:
 //   - source.Connection: the source.
 func boardSoundCloudSource() source.Connection {
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+
 	return source.Connection{
-		Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardSoundCloudKey,
+		Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardSoundCloudKey,
 		Name: soundcloud.Name, Kind: accounts.KindSoundCloud, Host: soundcloudHost, Status: source.StatusConnected,
 		InSearch: true, PlaylistsOnly: true,
 	}
@@ -121,10 +123,12 @@ func soundcloudSourcesBoard(t *testing.T) *sourcesBoard {
 	t.Helper()
 
 	src := boardSoundCloudSource()
-	src.Searcher = &designtest.SummarizingServer{
+	account := &designtest.SummarizingServer{
 		Err: nil, Tests: 0,
-		Account: soundcloud.Summary{User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists}, Summaries: 0,
+		Account:   source.Tested{User: boardSoundCloudUser, Playlists: boardSoundCloudPlaylists, Counted: true},
+		Summaries: 0,
 	}
+	src.Searcher, src.Test = account, account.Test
 
 	board := boardSources(t, boardSource{src: src, acct: designtest.SoundCloudAccount()})
 

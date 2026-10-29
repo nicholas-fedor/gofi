@@ -4,22 +4,21 @@
 package sourcecard
 
 import (
+	"context"
 	"strconv"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 )
 
 // Source is one source the Sources view shows a card for, and the Settings view a row: the local
 // files, one server, or one YouTube or SoundCloud account.
 type Source struct {
-	// Searcher answers the source's searches. The card's test asks it to describe the server, or
-	// to summarize a SoundCloud account. A server that could not be connected gets a searcher
-	// whose every call fails with Err.
-	Searcher source.Searcher
+	// Test checks the source and says what it read of the account, as the source declares it, or
+	// is nil for a source with nothing to check, such as one that could not be connected.
+	Test func(ctx context.Context) (source.Tested, error)
 	// Err is why the server could not be connected, or nil.
 	Err error
 	// Key is the key the source is registered under, such as "local" or "subsonic:3".
@@ -171,7 +170,7 @@ func KindLabel(kind string) string {
 	case accounts.KindYouTube:
 		return "YouTube"
 	case accounts.KindSoundCloud:
-		return soundcloud.Name
+		return "SoundCloud"
 	default:
 		return kind
 	}

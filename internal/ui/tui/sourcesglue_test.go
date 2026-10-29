@@ -47,10 +47,18 @@ func TestCardSources(t *testing.T) {
 	shown := cardSources(newLineup(t.Context(), list))
 
 	require.Len(t, shown, 4)
+	require.NotNil(t, shown[2].Test, "the card tests the server as the source declares")
+
+	_, err := shown[2].Test(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, 1, server.Tests)
+
+	shown[2].Test = nil
 	assert.Equal(t, sourcecard.Source{
-		Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
+		Test: nil, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
 		Host: "", Status: source.StatusOffline, InSearch: true, Local: false,
 	}, shown[2])
+	assert.Nil(t, shown[0].Test, "the local files have nothing to test")
 	assert.True(t, shown[0].Local)
 	assert.Equal(t, source.StatusConnected, shown[0].Status)
 	assert.Equal(t, source.StatusUnchecked, shown[1].Status)

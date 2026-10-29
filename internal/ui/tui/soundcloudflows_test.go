@@ -85,7 +85,7 @@ func TestAddSoundCloudFlow(t *testing.T) {
 
 	rig, adder := soundcloudRig(t)
 	tested := &designtest.TestedServer{Err: nil, Tests: 0}
-	adder.Source.Searcher = tested
+	adder.Source.Searcher, adder.Source.Test = tested, tested.Test
 
 	rig.send(t, keyRune('n'))
 
@@ -188,7 +188,7 @@ func TestSoundCloudRenameFromCard(t *testing.T) {
 	rig, adder := soundcloudRig(t)
 	tested := &designtest.TestedServer{Err: nil, Tests: 0}
 	src := boardSoundCloudSource()
-	src.Searcher = tested
+	src.Searcher, src.Test = tested, tested.Test
 	rig.model.lineup.add(&src)
 
 	rig.send(t, sourcesview.EditAskMsg{Key: boardSoundCloudKey})

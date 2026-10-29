@@ -208,10 +208,9 @@ linters:
         # driver, so a new kind needs no frontend change. Each exception names what it waits for:
         # cmd/local, cmd/doctor and cmd/debug run a driver's own operation (the scan and search of the
         # local files, the yt-dlp probe, the debug player). cmd/control's play tells a YouTube link
-        # from a path until the registry's linker recognises links. cmd/source, dialog/account,
-        # sourcecard and view/sources keep each kind's method and field names, links and failures,
-        # SoundCloud's summary and YouTube's login until each kind declares them through
-        # accounts.Kind.
+        # from a path until the registry's linker recognises links. cmd/source and dialog/account
+        # keep each kind's method and field names, links and failures, and view/sources YouTube's
+        # login, until each kind declares them through accounts.Kind.
         frontends-above-drivers:
           list-mode: lax
           files:
@@ -225,7 +224,6 @@ linters:
             - "!**/internal/ui/cli/cmd/control/play.go"
             - "!**/internal/ui/cli/cmd/source/*.go"
             - "!**/internal/ui/tui/dialog/account/*.go"
-            - "!**/internal/ui/tui/sourcecard/*.go"
             - "!**/internal/ui/tui/view/sources/*.go"
           deny:
             - pkg: github.com/nicholas-fedor/gofi/internal/source/subsonic

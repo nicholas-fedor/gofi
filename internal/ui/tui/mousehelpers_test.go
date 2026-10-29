@@ -109,7 +109,7 @@ func rigOver(t *testing.T, width, height int, browser source.Browser, files *fak
 				Sorts: local.AlbumSorts(), Status: source.StatusConnected, InSearch: true,
 			}),
 			withCapabilities(source.Connection{
-				Browser: server, Searcher: tested, Err: nil, Key: "server:1", Name: "server 1", Kind: "subsonic",
+				Browser: server, Searcher: tested, Test: tested.Test, Err: nil, Key: "server:1", Name: "server 1", Kind: "subsonic",
 				Sorts: nil, Status: source.StatusConnected, InSearch: true,
 			}),
 		},

@@ -167,7 +167,7 @@ func cardSources(sources *lineup) []sourcecard.Source {
 		src := &sources.list[i]
 
 		shown = append(shown, sourcecard.Source{
-			Searcher: src.Searcher, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Host: src.Host,
+			Test: src.Test, Err: src.Err, Key: src.Key, Name: src.Name, Kind: src.Kind, Host: src.Host,
 			Status: src.Status, InSearch: src.InSearch, Local: src.Key == source.LocalKey,
 		})
 	}

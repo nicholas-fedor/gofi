@@ -145,16 +145,17 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 	rig, adder := youtubeRig(t)
 	// The source is connected, so no sign-in toast waits out its timer in the drain.
+	first := &designtest.TestedServer{Err: nil, Tests: 0}
 	old := source.Connection{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusConnected, InSearch: true,
-		Searcher: &designtest.TestedServer{Err: nil, Tests: 0},
+		Searcher: first, Test: first.Test,
 	}
 	rig.model.lineup.add(&old)
 
 	renewed := &designtest.TestedServer{Err: nil, Tests: 0}
 	adder.Source = source.Connection{
 		Key: boardYouTubeKey, Name: youtube.Name, Kind: accounts.KindYouTube, Status: source.StatusUnchecked,
-		InSearch: true, Searcher: renewed,
+		InSearch: true, Searcher: renewed, Test: renewed.Test,
 	}
 
 	_, cmd := rig.model.Update(signindialog.AgainMsg{Key: boardYouTubeKey})

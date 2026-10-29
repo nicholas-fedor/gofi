@@ -91,11 +91,11 @@ func boardLineup(server *designtest.TestedServer) []source.Connection {
 			Status: source.StatusConnected, InSearch: true,
 		},
 		{
-			Browser: nil, Searcher: server, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin",
+			Browser: nil, Searcher: server, Test: server.Test, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin",
 			Kind: accounts.KindJellyfin, Status: source.StatusConnected, InSearch: true,
 		},
 		{
-			Browser: nil, Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName,
+			Browser: nil, Searcher: server, Test: server.Test, Err: nil, Key: designtest.ServerKey, Name: boardServerName,
 			Kind: accounts.KindSubsonic, Status: source.StatusConnected, InSearch: true,
 		},
 		{
@@ -154,9 +154,11 @@ func boardSources(t *testing.T, more ...boardSource) *sourcesBoard {
 // Returns:
 //   - boardSource: the source and its account.
 func youtubeBoardSource(acct accounts.Account) boardSource {
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
+
 	return boardSource{
 		src: source.Connection{
-			Browser: nil, Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: boardYouTubeKey,
+			Browser: nil, Searcher: tested, Test: tested.Test, Err: nil, Key: boardYouTubeKey,
 			Name: youtube.Name, Kind: accounts.KindYouTube, Host: youtubeHost, Status: source.StatusConnected, InSearch: true,
 			PlaylistsOnly: true,
 		},

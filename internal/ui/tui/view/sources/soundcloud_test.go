@@ -4,6 +4,7 @@
 package sources
 
 import (
+	"context"
 	"fmt"
 	"testing"
 
@@ -20,14 +21,11 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// The fake tells its card what to show.
-var _ summarizer = (*designtest.SummarizingServer)(nil)
-
 // soundcloudSource returns the SoundCloud source of the SoundCloud card board, connected and in
-// search, whose tests go to searcher.
-func soundcloudSource(searcher source.Searcher) sourcecard.Source {
+// search, whose tests go to test, or with no test for nil.
+func soundcloudSource(test func(ctx context.Context) (source.Tested, error)) sourcecard.Source {
 	return sourcecard.Source{
-		Searcher: searcher, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloud.Name,
+		Test: test, Err: nil, Key: designtest.SoundCloudKey, Name: soundcloud.Name,
 		Kind: accounts.KindSoundCloud, Host: "soundcloud.com", Status: source.StatusConnected, InSearch: true, Local: false,
 	}
 }
@@ -42,7 +40,7 @@ func TestSoundCloudCards(t *testing.T) {
 	s, lineup := boardState(t)
 	lineup.list = append(lineup.list, soundcloudSource(nil))
 	s.details.servers[designtest.SoundCloudKey] = Server{URL: soundcloud.Home, User: "nick"}
-	s.summaries[designtest.SoundCloudKey] = soundcloud.Summary{User: "nick", Playlists: designtest.SoundCloudPlaylists}
+	s.summaries[designtest.SoundCloudKey] = source.Tested{User: "nick", Playlists: designtest.SoundCloudPlaylists, Counted: true}
 
 	src, ok := s.byKey(designtest.SoundCloudKey)
 	require.True(t, ok)
@@ -73,10 +71,10 @@ func TestSoundCloudTest(t *testing.T) {
 	t.Parallel()
 
 	server := &designtest.SummarizingServer{
-		Err: nil, Tests: 0, Account: soundcloud.Summary{User: "sarah", Playlists: 1},
+		Err: nil, Tests: 0, Account: source.Tested{User: "sarah", Playlists: 1, Counted: true},
 		Summaries: 0,
 	}
-	src := soundcloudSource(server)
+	src := soundcloudSource(server.Test)
 
 	s, lineup, _, _ := newTestState(t, []sourcecard.Source{src})
 
@@ -91,7 +89,7 @@ func TestSoundCloudTest(t *testing.T) {
 	server.Err = source.ErrSignIn
 	msg, _ = s.Test(designtest.SoundCloudKey)().(testedMsg)
 	s.landTest(&msg)
-	assert.Equal(t, soundcloud.Summary{User: "sarah", Playlists: 1}, s.summaries[designtest.SoundCloudKey])
+	assert.Equal(t, source.Tested{User: "sarah", Playlists: 1, Counted: true}, s.summaries[designtest.SoundCloudKey])
 
 	other := soundcloudSource(nil)
 	other.Key, other.Name = "soundcloud:7", "Other"

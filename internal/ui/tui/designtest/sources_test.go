@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
@@ -88,22 +89,22 @@ func TestTestedServers(t *testing.T) {
 
 	server := &TestedServer{Err: errTest, Tests: 0}
 
-	software, err := server.Describe(t.Context())
+	tested, err := server.Test(t.Context())
 	require.ErrorIs(t, err, errTest)
-	assert.Equal(t, "navidrome", software)
+	assert.Zero(t, tested)
 	assert.Equal(t, 1, server.Tests)
 
 	found, err := server.Search(t.Context(), "anything", 1)
 	require.NoError(t, err)
 	assert.Empty(t, found.Albums)
 
+	read := source.Tested{User: "nick", Playlists: 6, Counted: true}
 	account := &SummarizingServer{
-		Err: nil, Tests: 0, Account: soundcloud.Summary{User: "nick", Playlists: 6},
-		Summaries: 0,
+		Err: nil, Tests: 0, Account: read, Summaries: 0,
 	}
 
-	summary, err := account.Summary(t.Context())
+	summary, err := account.Test(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, soundcloud.Summary{User: "nick", Playlists: 6}, summary)
+	assert.Equal(t, read, summary)
 	assert.Equal(t, 1, account.Summaries)
 }

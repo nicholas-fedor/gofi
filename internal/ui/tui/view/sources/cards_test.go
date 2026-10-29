@@ -105,7 +105,7 @@ func TestServerCard(t *testing.T) {
 
 			s, _ := boardState(t)
 			src := sourcecard.Source{
-				Searcher: nil, Err: tt.err, Key: designtest.ServerKey, Name: boardServerName, Kind: tt.kind, Host: "",
+				Test: nil, Err: tt.err, Key: designtest.ServerKey, Name: boardServerName, Kind: tt.kind, Host: "",
 				Status: tt.state, InSearch: true, Local: false,
 			}
 

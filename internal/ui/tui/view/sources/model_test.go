@@ -173,19 +173,19 @@ func testState(t *testing.T, list []sourcecard.Source) *State {
 func boardList(server *designtest.TestedServer) []sourcecard.Source {
 	return []sourcecard.Source{
 		{
-			Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
+			Test: nil, Err: nil, Key: source.LocalKey, Name: localName, Kind: source.LocalKey, Host: "",
 			Status: source.StatusConnected, InSearch: true, Local: true,
 		},
 		{
-			Searcher: server, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
+			Test: server.Test, Err: nil, Key: designtest.JellyfinKey, Name: "Jellyfin", Kind: accounts.KindJellyfin,
 			Host: "jellyfin.home.lan", Status: source.StatusConnected, InSearch: true, Local: false,
 		},
 		{
-			Searcher: server, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
+			Test: server.Test, Err: nil, Key: designtest.ServerKey, Name: boardServerName, Kind: accounts.KindSubsonic,
 			Host: "music.home.lan", Status: source.StatusConnected, InSearch: true, Local: false,
 		},
 		{
-			Searcher: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
+			Test: nil, Err: fmt.Errorf("connect Plex: %w: %w", source.ErrSignIn, secrets.ErrNotFound),
 			Key: designtest.PlexKey, Name: "Plex", Kind: accounts.KindPlex, Host: "plex.home.lan", Status: source.StatusSignIn,
 			InSearch: false, Local: false,
 		},
@@ -222,7 +222,7 @@ func numbered(n int) []sourcecard.Source {
 
 	for i := range n {
 		list = append(list, sourcecard.Source{
-			Searcher: nil, Err: nil, Key: "navidrome:" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i),
+			Test: nil, Err: nil, Key: "navidrome:" + strconv.Itoa(i), Name: "source " + strconv.Itoa(i),
 			Kind: accounts.KindSubsonic, Host: "", Status: source.StatusUnchecked, InSearch: true, Local: false,
 		})
 	}

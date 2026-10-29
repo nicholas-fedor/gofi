@@ -21,9 +21,6 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
 
-// A connected server's searcher is what the card's test asks to describe it.
-var _ describer = source.Server(nil)
-
 // Failures of the admin and the servers in the tests.
 var (
 	// errWrite is a failed write.

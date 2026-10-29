@@ -3,7 +3,11 @@
 
 package source
 
-import "github.com/nicholas-fedor/gofi/internal/media"
+import (
+	"context"
+
+	"github.com/nicholas-fedor/gofi/internal/media"
+)
 
 // Connection is one source as the player browses and searches it: the local files, one account
 // of a server or service, or gofi's own playlists. Each capability field is nil when the source
@@ -43,6 +47,10 @@ type Connection struct {
 	// Refresh drops every answer kept for the source, so its next listings ask it again, or is
 	// nil for a source whose answers are not kept.
 	Refresh func()
+	// Test checks the source with what it was built with, sending one request and reading no
+	// credentials, and says what the check read of the account, or is nil for a source with
+	// nothing to check, such as the local files or a server that could not be built.
+	Test func(ctx context.Context) (Tested, error)
 	// Err is why the server could not be connected, or nil.
 	Err error
 	// Key is the key the source is registered under in a [Registry], such as "local" or
@@ -65,4 +73,15 @@ type Connection struct {
 	// PlaylistsOnly reports whether the source keeps playlists alone, as YouTube and gofi's own
 	// playlists do, so the Albums, Artists and Tracks views and their source menus leave it out.
 	PlaylistsOnly bool
+}
+
+// Tested is what a source's test read of its account, for its card. A source whose test reads
+// nothing of the account, such as a music server, gives the zero Tested.
+type Tested struct {
+	// User is the account's user name on the service, or "".
+	User string
+	// Playlists is how many playlists the source lists, or 0 when the test did not count them.
+	Playlists int
+	// Counted reports whether the test counted the playlists, so Playlists holds a count.
+	Counted bool
 }

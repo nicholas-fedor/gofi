@@ -8,16 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 )
-
-// describer checks a server and names the software it runs, as the searcher of a connected
-// server does.
-type describer interface {
-	// Describe checks the server and returns the software it runs, such as navidrome, or "".
-	Describe(ctx context.Context) (string, error)
-}
 
 // Test checks the server with key with the server built for it, so it sends one request and
 // reads no credentials. A server that could not be built has nothing to check, and its test
@@ -40,30 +34,21 @@ func (s *State) Test(key string) tea.Cmd {
 		return nil
 	}
 
-	built := src.Err
-
-	server, live := src.Searcher.(describer)
-	if !live && built == nil {
+	built, test := src.Err, src.Test
+	if test == nil && built == nil {
 		return nil
 	}
 
 	s.testing[key] = struct{}{}
 
-	account, summarizes := src.Searcher.(summarizer)
-
 	return s.deps.Run(func(ctx context.Context) tea.Msg {
-		switch {
-		case !live:
-			return testedMsg{err: built, summary: nil, key: key}
-		case summarizes:
-			summary, err := account.Summary(ctx)
-
-			return testedMsg{err: err, summary: &summary, key: key}
-		default:
-			_, err := server.Describe(ctx)
-
-			return testedMsg{err: err, summary: nil, key: key}
+		if test == nil {
+			return testedMsg{err: built, tested: source.Tested{User: "", Playlists: 0, Counted: false}, key: key}
 		}
+
+		tested, err := test(ctx)
+
+		return testedMsg{err: err, tested: tested, key: key}
 	})
 }
 
@@ -172,8 +157,8 @@ func (s *State) landTest(msg *testedMsg) {
 		s.deps.Log.Warn().Err(msg.err).Str("source", msg.key).Msg("source test failed")
 	}
 
-	if msg.err == nil && msg.summary != nil {
-		s.summaries[msg.key] = *msg.summary
+	if msg.err == nil {
+		s.summaries[msg.key] = msg.tested
 	}
 
 	s.deps.Lineup.Report(msg.key, msg.err)

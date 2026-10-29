@@ -176,13 +176,15 @@ func sourcesModel(t *testing.T) (*Model, *designtest.SourceAdmin) {
 
 	admin := designtest.NewSourceAdmin()
 	admin.Setting, admin.Music = secrets.BackendKeyring, []string{"/music"}
+	tested := &designtest.TestedServer{Err: nil, Tests: 0}
 	lineup := []source.Connection{
 		{
 			Browser: listingBrowser(source.LocalKey, 2, 2), Searcher: nil, Err: nil, Key: source.LocalKey, Name: localName,
 			Kind: source.LocalKey, Status: source.StatusConnected, InSearch: true,
 		},
 		{
-			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: &designtest.TestedServer{Err: nil, Tests: 0}, Err: nil, Key: designtest.ServerKey,
+			Browser: listingBrowser(designtest.ServerKey, 3, 3), Searcher: tested, Test: tested.Test, Err: nil,
+			Key:  designtest.ServerKey,
 			Name: boardServerName, Kind: accounts.KindSubsonic, Status: source.StatusUnchecked, InSearch: true,
 		},
 	}

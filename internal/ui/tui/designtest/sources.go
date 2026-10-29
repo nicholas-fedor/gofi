@@ -13,6 +13,7 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/media"
 	"github.com/nicholas-fedor/gofi/internal/secrets"
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
@@ -45,9 +46,9 @@ type SourceAdmin struct {
 
 // TestedServer is a server's searcher that answers tests with Err and counts them.
 type TestedServer struct {
-	// Err is what Describe returns.
+	// Err is what Test returns.
 	Err error
-	// Tests counts the calls to Describe.
+	// Tests counts the calls to Test.
 	Tests int
 }
 
@@ -55,9 +56,9 @@ type TestedServer struct {
 type SummarizingServer struct {
 	TestedServer
 
-	// Account is what Summary returns.
-	Account soundcloud.Summary
-	// Summaries counts the calls to Summary.
+	// Account is what Test reads of the account.
+	Account source.Tested
+	// Summaries counts the calls to Test.
 	Summaries int
 }
 
@@ -224,17 +225,6 @@ func (f *SourceAdmin) SetInSearch(_ context.Context, key string, on bool) error 
 	return f.SearchErr
 }
 
-// Describe counts the test and returns Err.
-//
-// Returns:
-//   - string: the software, navidrome.
-//   - error: Err.
-func (s *TestedServer) Describe(context.Context) (string, error) {
-	s.Tests++
-
-	return "navidrome", s.Err
-}
-
 // Search finds nothing.
 //
 // Returns:
@@ -244,12 +234,23 @@ func (s *TestedServer) Search(context.Context, string, int) (media.Results, erro
 	return media.Results{Artists: nil, Albums: nil, Tracks: nil, Playlists: nil}, nil
 }
 
-// Summary returns the account's summary, or the test's failure.
+// Test counts the test and returns Err, as a server's test reads nothing of the account.
 //
 // Returns:
-//   - soundcloud.Summary: Account.
+//   - source.Tested: the zero Tested.
 //   - error: Err.
-func (s *SummarizingServer) Summary(context.Context) (soundcloud.Summary, error) {
+func (s *TestedServer) Test(context.Context) (source.Tested, error) {
+	s.Tests++
+
+	return source.Tested{User: "", Playlists: 0, Counted: false}, s.Err
+}
+
+// Test returns what the test read of the account, or the test's failure.
+//
+// Returns:
+//   - source.Tested: Account.
+//   - error: Err.
+func (s *SummarizingServer) Test(context.Context) (source.Tested, error) {
 	s.Summaries++
 
 	return s.Account, s.Err

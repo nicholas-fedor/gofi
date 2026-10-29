@@ -60,7 +60,7 @@ func served(acct *Account, server source.Server, err error) source.Connection {
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
-		Refresh: nil, Err: nil, Sorts: media.AlbumSorts(),
+		Refresh: nil, Test: nil, Err: nil, Sorts: media.AlbumSorts(),
 		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: serverHost(acct.URL),
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: false,
 	}
@@ -77,6 +77,12 @@ func served(acct *Account, server source.Server, err error) source.Connection {
 
 	conn.Browser, conn.Artists, conn.Tracks, conn.Lists = server, server, server, server
 	conn.Searcher, conn.Art = server, server
+	conn.Test = func(ctx context.Context) (source.Tested, error) {
+		_, err := server.Describe(ctx)
+
+		//nolint:wrapcheck // The server's errors say what failed.
+		return source.Tested{User: "", Playlists: 0, Counted: false}, err
+	}
 
 	player := server.Source()
 

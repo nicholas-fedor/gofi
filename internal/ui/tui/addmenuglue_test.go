@@ -290,7 +290,7 @@ func TestAddYouTubeFlow(t *testing.T) {
 
 	rig, adder := youtubeRig(t)
 	tested := &designtest.TestedServer{Err: nil, Tests: 0}
-	adder.Source.Searcher = tested
+	adder.Source.Searcher, adder.Source.Test = tested, tested.Test
 
 	rig.send(t, tabPress(tabSources))
 	rig.send(t, keyRune('n'))

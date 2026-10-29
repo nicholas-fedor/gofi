@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/rs/zerolog"
 
+	"github.com/nicholas-fedor/gofi/internal/source"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/sourcecard"
 )
@@ -76,8 +76,9 @@ type State struct {
 	testing map[string]struct{}
 	// busy holds the keys of the sources with a change in flight.
 	busy map[string]struct{}
-	// summaries holds what the last test of each SoundCloud source read of its account, by key.
-	summaries map[string]soundcloud.Summary
+	// summaries holds what the last test of each source read of its account, by key, which a
+	// SoundCloud source's card shows.
+	summaries map[string]source.Tested
 	// removing is the key of the source the remove dialog asks about, or "" when it is closed.
 	removing string
 	// details holds what the cards show beyond the source list.
@@ -102,7 +103,7 @@ type State struct {
 func New(deps Deps) *State {
 	return &State{
 		deps: deps, testing: map[string]struct{}{}, busy: map[string]struct{}{},
-		summaries: map[string]soundcloud.Summary{}, removing: "",
+		summaries: map[string]source.Tested{}, removing: "",
 		details: details{
 			servers: map[string]Server{}, logins: map[string]youtube.Login{}, googles: nil, backend: "",
 			folders: nil,

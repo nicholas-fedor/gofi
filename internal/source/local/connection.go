@@ -27,7 +27,7 @@ func NewConnection(db *store.Store) source.Connection {
 	return source.Connection{
 		Open: &Source{}, Seek: nil, Warm: nil, Report: nil,
 		Browser: catalog, Lists: nil, Searcher: catalog, Link: nil, Art: catalog, Artists: catalog, Tracks: catalog,
-		Avail: nil, Refresh: nil, Err: nil, Sorts: AlbumSorts(),
+		Avail: nil, Refresh: nil, Test: nil, Err: nil, Sorts: AlbumSorts(),
 		Key: source.LocalKey, Name: displayName, Kind: source.LocalKey, Host: "",
 		Status: source.StatusConnected, InSearch: true, PlaylistsOnly: false,
 	}

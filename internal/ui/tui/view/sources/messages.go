@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/nicholas-fedor/gofi/internal/source/soundcloud"
+	"github.com/nicholas-fedor/gofi/internal/source"
 )
 
 // AddAskMsg asks the caller for the add source menu, over the Sources view.
@@ -52,10 +52,10 @@ type detailsMsg struct {
 type testedMsg struct {
 	// err is the test's failure, or nil.
 	err error
-	// summary is what the test of a SoundCloud source read of its account, or nil.
-	summary *soundcloud.Summary
 	// key is the key of the source.
 	key string
+	// tested is what the test read of the source's account, the zero Tested on a failure.
+	tested source.Tested
 }
 
 // removedMsg delivers the outcome of removing a source.

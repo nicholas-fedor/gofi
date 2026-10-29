@@ -144,7 +144,7 @@ func (k Kind) Connect(
 	conn := source.Connection{
 		Open: nil, Seek: nil, Warm: nil, Report: nil,
 		Browser: nil, Lists: nil, Searcher: nil, Link: nil, Art: nil, Artists: nil, Tracks: nil, Avail: nil,
-		Refresh: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
+		Refresh: nil, Test: nil, Err: nil, Sorts: []media.AlbumSort{media.SortAdded},
 		Key: acct.Key(), Name: acct.DisplayName(), Kind: acct.Kind, Host: host,
 		Status: source.StatusUnchecked, InSearch: acct.InSearch, PlaylistsOnly: true,
 	}
@@ -160,6 +160,14 @@ func (k Kind) Connect(
 	}
 
 	conn.Browser, conn.Lists, conn.Searcher, conn.Art, conn.Avail = src, src, src, src, src
+	conn.Test = func(ctx context.Context) (source.Tested, error) {
+		summary, err := src.Summary(ctx)
+		if err != nil {
+			return source.Tested{User: "", Playlists: 0, Counted: false}, err
+		}
+
+		return source.Tested{User: summary.User, Playlists: summary.Playlists, Counted: true}, nil
+	}
 	conn.Player = source.Player{Open: src, Seek: src, Warm: nil, Report: nil}
 
 	return conn
