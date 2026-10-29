@@ -75,10 +75,12 @@ func unavailableRefs(n int) []string {
 	return refs
 }
 
-// TestUnavailablePassedOver covers the entries the opener knows are unavailable, which playback
-// passes over without opening them and without counting them as failures: after an entry that
-// failed to open, more of them in a row than the failures that end playback, on next, and as the
-// entry to follow the playing track.
+// TestUnavailablePassedOver covers the entries the opener knows are unavailable. Playback passes
+// over them without opening them and without counting them as failures. The cases are:
+//   - after an entry that failed to open.
+//   - more of them in a row than the failures that end playback.
+//   - on next.
+//   - as the entry to follow the playing track.
 func TestUnavailablePassedOver(t *testing.T) {
 	t.Parallel()
 
@@ -140,8 +142,8 @@ func TestUnavailablePassedOver(t *testing.T) {
 	})
 }
 
-// TestUnavailableToTheEnd covers next with only unavailable entries after the current one, which
-// stops at the end of the queue, and with repeat all, which plays the current entry again.
+// TestUnavailableToTheEnd covers next with only unavailable entries after the current one. It
+// stops at the end of the queue. With repeat all, it plays the current entry again.
 func TestUnavailableToTheEnd(t *testing.T) {
 	t.Parallel()
 
@@ -168,7 +170,7 @@ func TestUnavailableToTheEnd(t *testing.T) {
 }
 
 // TestUnavailableWithout covers an opener that knows of nothing unavailable, whose entries are
-// never known to be, and an entry that is not queued, which is not either.
+// never known to be. It also covers an entry that is not queued, which is not known to be either.
 func TestUnavailableWithout(t *testing.T) {
 	t.Parallel()
 

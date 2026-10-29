@@ -17,9 +17,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestDescribe covers the trouble each failure is: none for the failures the user causes or
-// sees, or that a closing controller leaves, the audio device's and a missing ffmpeg's, and any
-// other, with the first entry that would not play when the failure names one.
+// TestDescribe covers the trouble each failure is. The failures the user causes or sees, and
+// those a closing controller leaves, are TroubleNone. The audio device's failure and a missing
+// ffmpeg's each have their own. Any other failure is TroubleOther, with the first entry that
+// would not play when the failure names one.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 

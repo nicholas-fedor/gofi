@@ -83,8 +83,8 @@ func TestEngineEnqueue(t *testing.T) {
 }
 
 // TestEngineEnqueueAt covers a track queued partway through its entry, as an episode that
-// resumes is: its position counts from its offset whether it starts at once or follows the
-// current track, and a track queued from its start in its place counts from 0.
+// resumes is. Its position counts from its offset whether it starts at once or follows the
+// current track. A track queued from its start in its place counts from 0.
 func TestEngineEnqueueAt(t *testing.T) {
 	t.Parallel()
 

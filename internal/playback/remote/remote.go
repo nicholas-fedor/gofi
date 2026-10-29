@@ -47,9 +47,9 @@ func (r Remote) Clear(ctx context.Context) error {
 	return err //nolint:wrapcheck // The call says what failed.
 }
 
-// Follow calls fn with the playback state now and after every change, until ctx is canceled,
-// fn fails or the instance hangs up. A change of position alone arrives at most once a second.
-// The connection serves nothing else afterwards.
+// Follow calls fn with the playback state now and after every change. It runs until ctx is
+// canceled or fn fails. It also stops when the instance hangs up. A change of position alone
+// arrives at most once a second. The connection serves nothing else afterwards.
 //
 // Parameters:
 //   - ctx: bounds the stream. Canceling it closes the connection.
@@ -133,7 +133,7 @@ func (r Remote) Play(ctx context.Context, paths []string, start int) error {
 }
 
 // PlayLinks replaces the queue with what the links name, such as a YouTube video or playlist,
-// which the instance resolves, and plays it.
+// and plays it. The instance resolves the links.
 //
 // Parameters:
 //   - ctx: bounds the call.

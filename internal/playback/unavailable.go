@@ -31,7 +31,7 @@ func (c *Controller) passed(id uint64) bool {
 }
 
 // playable returns the first entry from want on, in play order, that is not known to be unable
-// to play, stopping at stop, which it returns as it is. It tries each entry of the queue once at
+// to play. It stops at stop and returns it as it is. It tries each entry of the queue once at
 // most.
 //
 // Parameters:

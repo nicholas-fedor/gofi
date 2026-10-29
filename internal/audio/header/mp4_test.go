@@ -68,10 +68,12 @@ func m4a(tracks ...[]byte) []byte {
 	return slices.Concat(ftyp, mp4Box("free"), largeBox("mdat", make([]byte, 6000)), moov)
 }
 
-// TestMP4 covers finding the audio track of an MP4 file: ALAC with its configuration box in
-// version 0, 1 and 2 sound descriptions, ALAC without a configuration box, AAC, AAC in a
-// version 2 description, which moves the sample rate, and an audio track after a cover art
-// track.
+// TestMP4 covers finding the audio track of an MP4 file:
+//   - ALAC with its configuration box in version 0, 1 and 2 sound descriptions.
+//   - ALAC without a configuration box.
+//   - AAC.
+//   - AAC in a version 2 description, which moves the sample rate.
+//   - an audio track after a cover art track.
 func TestMP4(t *testing.T) {
 	t.Parallel()
 
@@ -129,10 +131,16 @@ func TestMP4(t *testing.T) {
 	}
 }
 
-// TestMP4Unrecognized covers MP4 files the probe cannot read: no movie box, no audio track, a
-// track without a sample description, a box smaller than its header, a box larger than its
-// parent, a box that runs to the end of a file that is cut off, a 64-bit size beyond any file, a
-// 64-bit size cut off by the end of the file, and more boxes before the movie box than a probe reads.
+// TestMP4Unrecognized covers MP4 files the probe cannot read:
+//   - no movie box.
+//   - no audio track.
+//   - a track without a sample description.
+//   - a box smaller than its header.
+//   - a box larger than its parent.
+//   - a box that runs to the end of a file that is cut off.
+//   - a 64-bit size beyond any file.
+//   - a 64-bit size cut off by the end of the file.
+//   - more boxes before the movie box than a probe reads.
 func TestMP4Unrecognized(t *testing.T) {
 	t.Parallel()
 

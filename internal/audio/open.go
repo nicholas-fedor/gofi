@@ -14,8 +14,8 @@ import (
 type OpenOptions struct {
 	// AppName is the name the OS audio mixer shows for the output.
 	AppName string
-	// SampleRate is the rate the output plays at, or 0 for auto, which plays each track at its
-	// own rate where the sound server lets gofi change the rate.
+	// SampleRate is the rate the output plays at, or 0 for auto. Auto plays each track at its own
+	// rate where the sound server lets gofi change the rate.
 	SampleRate int
 	// Null plays into a null output that opens no device, as the end-to-end tests do.
 	Null bool
@@ -36,9 +36,9 @@ type outputs struct {
 // streamBuffer is how far the audio output reads ahead of the device.
 const streamBuffer = 150 * time.Millisecond
 
-// Open opens the audio output and the engine that feeds it: for auto, an output that follows
-// each track's rate, where one opens, or else an output at the default rate, and for a fixed
-// rate an output at that rate.
+// Open opens the audio output and the engine that feeds it. For auto, it opens an output that
+// follows each track's rate where one opens, or else an output at the default rate. For a fixed
+// rate, it opens an output at that rate.
 //
 // Parameters:
 //   - ctx: the output's lifetime.
@@ -59,9 +59,9 @@ func Open(ctx context.Context, opts OpenOptions) (*Engine, output.DeviceSink, er
 	return openOutput(ctx, opts.AppName, opts.SampleRate, outs)
 }
 
-// DecodeRate returns the rate ffmpeg decodes at for the engine: 0, each file's own rate, for an
-// engine that follows the tracks' rates, as nothing then needs resampling after it, or else the
-// one rate the engine plays at.
+// DecodeRate returns the rate ffmpeg decodes at for the engine. For an engine that follows the
+// tracks' rates, it returns 0, which means each file's own rate, because nothing then needs
+// resampling after ffmpeg. Otherwise it returns the one rate the engine plays at.
 //
 // Returns:
 //   - int: the rate in Hz, or 0.
@@ -82,8 +82,8 @@ func deviceOutputs() outputs {
 	return outputs{following: sinkOf(output.OpenFollowing), fixed: sinkOf(output.Open)}
 }
 
-// nullOutputs returns the null output in both roles, so it follows the tracks' rates in auto, as
-// a sound server's output does, and plays at the rate a setting fixes otherwise.
+// nullOutputs returns the null output in both roles. In auto it follows the tracks' rates, as a
+// sound server's output does. Otherwise it plays at the rate a setting fixes.
 //
 // Returns:
 //   - outputs: the outputs.
@@ -91,7 +91,7 @@ func nullOutputs() outputs {
 	return outputs{following: sinkOf(output.OpenNull), fixed: sinkOf(output.OpenNull)}
 }
 
-// sinkOf turns the constructor of one output into an [opener].
+// sinkOf turns the constructor of one output into an opener.
 //
 // Parameters:
 //   - open: the constructor.

@@ -27,9 +27,9 @@ func (c *Controller) Clear(ctx context.Context) error {
 
 // Move moves the queue entry with id by offset places in the play order, as [State.Queue]
 // lists it. A negative offset moves it toward the start, and the entry stops at either end.
-// Any entry can move, the current one included, and playback is left as it is. With
-// shuffle on, the entry moves within the shuffled order. Turning shuffle off then returns the
-// queue to the order it was added in.
+// Any entry can move, the current one included. Playback is left as it is. With shuffle on, the
+// entry moves within the shuffled order. Turning shuffle off then returns the queue to the order
+// it was added in.
 //
 // Parameters:
 //   - ctx: bounds the call.

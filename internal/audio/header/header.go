@@ -23,7 +23,8 @@ type Info struct {
 	// record. Opus always decodes to 48 kHz, whatever its input was.
 	InputRate int
 	// Samples is how many samples a channel the stream holds, as its header says, or 0 when the
-	// header does not say: a FLAC STREAMINFO block, or the Xing, Info or VBRI header of an MP3.
+	// header does not say. The headers that say are a FLAC STREAMINFO block and the Xing, Info or
+	// VBRI header of an MP3.
 	Samples int64
 }
 
@@ -95,7 +96,7 @@ const (
 var ErrUnrecognized = errors.New("unrecognized audio header")
 
 // Probe reads how src is encoded from its stream header, without decoding any audio. It
-// recognizes the container by its first bytes, after an ID3v2 tag if there is one, so a file
+// recognizes the container by its first bytes, after an ID3v2 tag if there is one. So a file
 // whose name has the wrong extension still reads correctly. A file with no other signature is
 // read as MP3. The probe reads at most a few KB, and only checks ctx before it starts.
 //
@@ -141,7 +142,7 @@ func Probe(ctx context.Context, src io.ReaderAt) (Info, error) {
 //
 // Parameters:
 //   - start: the offset of the container, past any ID3v2 tag.
-//   - magic: up to [sniffSize] bytes at start.
+//   - magic: up to 12 bytes at start.
 //
 // Returns:
 //   - Info: the format.
@@ -169,8 +170,7 @@ func (s *source) parse(start int64, magic []byte) (Info, error) {
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: [ErrUnrecognized] when the file ends first, as [source.readUpTo] does, or the read
-//     failure.
+//   - error: [ErrUnrecognized] when the file ends first, as readUpTo does, or the read failure.
 func (s *source) read(off int64, length int) ([]byte, error) {
 	buf, err := s.readUpTo(off, length)
 	if err != nil {

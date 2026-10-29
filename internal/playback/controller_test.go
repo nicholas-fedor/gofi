@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
-// TestClosedController covers that a stopped controller closes subscriptions, stops the device
-// and rejects further calls with ErrClosed.
+// TestClosedController covers that a stopped controller closes subscriptions and stops the
+// device. It also rejects further calls with ErrClosed.
 func TestClosedController(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +51,8 @@ func TestCanceledCaller(t *testing.T) {
 	require.ErrorIs(t, h.c.Stop(ctx), context.Canceled)
 }
 
-// delayOpener opens through fakeOpener after a delay, as a slow source does, or fails with the
-// context's error once the open is abandoned first.
+// delayOpener opens through fakeOpener after a delay, as a slow source does. It fails with the
+// context's error when the open is abandoned first.
 type delayOpener struct {
 	*fakeOpener
 
@@ -71,9 +71,9 @@ func (d *delayOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, er
 	return d.fakeOpener.Open(ctx, item)
 }
 
-// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine, with
-// opens that answer at once and opens that take a while, so commands land while entries open,
-// and entries whose items resume partway through, as podcast episodes do. Run with -race.
+// TestRapidSkipsAreRaceFree skips and seeks while the device plays on another goroutine. Some
+// opens answer at once and some take a while, so commands land while entries open. Some entries'
+// items resume partway through, as podcast episodes do. Run with -race.
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -131,9 +131,9 @@ func TestRapidSkipsAreRaceFree(t *testing.T) {
 	}
 }
 
-// TestQueueEditsAreRaceFree moves, removes, re-adds and jumps to entries from several goroutines,
-// each picking entries from the latest snapshot as the TUI does, while the device plays on
-// another goroutine. Run with -race.
+// TestQueueEditsAreRaceFree edits the queue from several goroutines while the device plays on
+// another goroutine. The edits are moves, removals, re-adds and jumps to entries. Each goroutine
+// picks entries from the latest snapshot as the TUI does. Run with -race.
 func TestQueueEditsAreRaceFree(t *testing.T) {
 	t.Parallel()
 
@@ -211,9 +211,9 @@ func TestQueueEditsAreRaceFree(t *testing.T) {
 	}
 }
 
-// TestSnapshotSharesQueue covers snapshots sharing the queue while it is unchanged, and a
-// subscriber reading a snapshot it holds while commands change the queue, which the race
-// detector checks.
+// TestSnapshotSharesQueue covers snapshots sharing the queue while it is unchanged. It also
+// covers a subscriber reading a snapshot it holds while commands change the queue, which the
+// race detector checks.
 func TestSnapshotSharesQueue(t *testing.T) {
 	t.Parallel()
 
@@ -252,7 +252,7 @@ func TestSnapshotSharesQueue(t *testing.T) {
 }
 
 // TestSaved covers the saved queue of the current snapshot: the items in added order, the play
-// order and the current entry, and a stopped controller's ErrClosed.
+// order and the current entry. It also covers a stopped controller's ErrClosed.
 func TestSaved(t *testing.T) {
 	t.Parallel()
 
@@ -275,8 +275,8 @@ func TestSaved(t *testing.T) {
 	require.ErrorIs(t, err, ErrClosed)
 }
 
-// TestInterval covers the position refreshing every tick while playing, and every idleTicks
-// ticks while paused or stopped.
+// TestInterval covers the position refreshing every tick while playing, and every 4 ticks while
+// paused or stopped.
 func TestInterval(t *testing.T) {
 	t.Parallel()
 

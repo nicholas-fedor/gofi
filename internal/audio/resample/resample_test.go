@@ -94,7 +94,7 @@ func (w *tones) Stream(samples [][2]float64) (int, bool) {
 //   - error: nil.
 func (w *tones) Err() error { return nil }
 
-// rms returns the root mean square of the left channel of frames, leaving out skip frames at
+// rms returns the root mean square of the left channel of frames. It leaves out skip frames at
 // each end, where a wave that starts or stops at once is not band-limited.
 //
 // Parameters:
@@ -138,7 +138,7 @@ func drainAll(s beep.Streamer, size int) [][2]float64 {
 }
 
 // TestResamplerStopband covers what lies above the lower rate's Nyquist frequency being filtered
-// out before it can fold back into the audible band: ultrasonic waves in a 192 kHz stream, as
+// out before it can fold back into the audible band. Ultrasonic waves in a 192 kHz stream, as
 // high resolution recordings carry, come out at least 80 dB down at 96 kHz and at 44.1 kHz.
 func TestResamplerStopband(t *testing.T) {
 	t.Parallel()
@@ -166,8 +166,8 @@ func TestResamplerStopband(t *testing.T) {
 	}
 }
 
-// TestResamplerPassband covers the audible band passing through flat, to within 0.01 dB,
-// converting down from 192 kHz and 96 kHz and up from 44.1 kHz.
+// TestResamplerPassband covers the audible band passing through flat, to within 0.01 dB. It
+// converts down from 192 kHz and 96 kHz and up from 44.1 kHz.
 func TestResamplerPassband(t *testing.T) {
 	t.Parallel()
 
@@ -195,8 +195,8 @@ func TestResamplerPassband(t *testing.T) {
 	}
 }
 
-// TestResamplerLength covers the frames made: as many as the ratio gives, the same whatever size
-// the reads are, and none for an empty stream.
+// TestResamplerLength covers the frames made. There are as many as the ratio gives, whatever
+// size the reads are. An empty stream makes none.
 func TestResamplerLength(t *testing.T) {
 	t.Parallel()
 
@@ -225,8 +225,8 @@ func TestResamplerLength(t *testing.T) {
 	}
 }
 
-// TestResamplerKeepsLevelAtEdges covers a track's first and last frames: the stream is mirrored
-// at its edges, so a level that holds up to the end, as at a gapless change of track, still
+// TestResamplerKeepsLevelAtEdges covers a track's first and last frames. The stream is mirrored
+// at its edges. So a level that holds up to the end, as at a gapless change of track, still
 // holds in the last frames made rather than fading toward silence.
 func TestResamplerKeepsLevelAtEdges(t *testing.T) {
 	t.Parallel()

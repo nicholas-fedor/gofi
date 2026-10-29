@@ -17,9 +17,9 @@ import (
 // errNoServer is the failure of an output that follows rates where no sound server offers one.
 var errNoServer = errors.New("no sound server")
 
-// TestOpenNull covers the null output the end-to-end tests play into: it follows the tracks'
-// rates in auto, as a sound server's output does, and plays at the rate a setting fixes, with
-// ffmpeg decoding at each file's own rate or at that rate.
+// TestOpenNull covers the null output the end-to-end tests play into. In auto it follows the
+// tracks' rates, as a sound server's output does, and ffmpeg decodes at each file's own rate.
+// With a fixed rate it plays at that rate, and ffmpeg decodes at that rate too.
 func TestOpenNull(t *testing.T) {
 	t.Parallel()
 
@@ -56,8 +56,8 @@ func TestOpenNull(t *testing.T) {
 	}
 }
 
-// TestOpenFallsBack covers auto where no output follows the rates: the output at one rate opens
-// at the default rate, with an engine that plays every track at it.
+// TestOpenFallsBack covers auto where no output follows the rates. The output at one rate opens
+// at the default rate, and the engine plays every track at that rate.
 func TestOpenFallsBack(t *testing.T) {
 	t.Parallel()
 

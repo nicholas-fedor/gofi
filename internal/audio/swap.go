@@ -5,10 +5,10 @@ package audio
 
 import "time"
 
-// Swap replaces old, which must be the current track, with track, which plays from offset. The
-// queued next track stays queued, and old is reported by [Engine.TakeFinished]. A remote track
-// seeks this way: the caller opens track at offset and fills its read-ahead before Swap, so the
-// swap itself never waits. Call Swap inside [Sink.Flush].
+// Swap replaces old with track, which plays from offset. The track old must be the current track.
+// The queued next track stays queued, and old is reported by [Engine.TakeFinished]. A remote
+// track seeks this way. The caller opens track at offset and fills its read-ahead before Swap, so
+// the swap itself never waits. Call Swap inside [Sink.Flush].
 //
 // Parameters:
 //   - old: the track being replaced.

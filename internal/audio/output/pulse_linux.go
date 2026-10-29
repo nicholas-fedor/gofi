@@ -32,8 +32,8 @@ const (
 	// pulseTimeout bounds each request to the sound server.
 	pulseTimeout = 5 * time.Second
 	// pulseStartTimeout bounds the wait for a new stream to start playing. Starting sends two
-	// requests, each bounded by pulseTimeout, before it waits on the sound server, so a start
-	// still waiting after this long waits on the server alone and its stream can be closed.
+	// requests, each bounded by 5 seconds, before it waits on the sound server. So a start still
+	// waiting after 15 seconds waits on the server alone, and its stream can be closed.
 	pulseStartTimeout = 3 * pulseTimeout
 	// pipeWire names PipeWire, which says so in its server name.
 	pipeWire = "PipeWire"
@@ -50,9 +50,9 @@ var (
 
 var _ deviceStream = (*pulseStream)(nil)
 
-// OpenFollowing opens an output that follows its source's rate, through PulseAudio or PipeWire,
-// and returns it paused. It plays each stream at the rate the source asks for, and the sound
-// server switches the device to that rate when it can, or resamples.
+// OpenFollowing opens an output that follows its source's rate, through PulseAudio or PipeWire.
+// It returns the output paused. It plays each stream at the rate the source asks for. The sound
+// server switches the device to that rate when it can, or else resamples.
 //
 // Parameters:
 //   - ctx: the lifetime of the output, which closes the device as it ends.
@@ -114,7 +114,7 @@ func (p *pulseStream) Close() {
 // Err returns the failure of a stream the sound server closed.
 //
 // Returns:
-//   - error: [errStreamLost], or nil.
+//   - error: errStreamLost, or nil.
 func (p *pulseStream) Err() error {
 	if p.stream.Closed() {
 		return errStreamLost
@@ -163,10 +163,10 @@ func serverName(client *pulse.Client) string {
 	return pulseAudio
 }
 
-// within runs start, which waits on the sound server with no timeout of its own, and waits for
-// it up to limit. A start that is still waiting then is left on its own goroutine, which the
-// library gives no way to end: it waits as long as the process runs. That is the cost of a sound
-// server that never starts a stream. The output then fails rather than trying again, so it
+// within runs start and waits for it up to limit. The call start waits on the sound server with
+// no timeout of its own. A start that is still waiting then is left on its own goroutine. The
+// library gives no way to end it, so it waits as long as the process runs. That is the cost of a
+// sound server that never starts a stream. The output then fails rather than trying again, so it
 // happens no more than twice: at a new rate, and again at the old one.
 //
 // Parameters:

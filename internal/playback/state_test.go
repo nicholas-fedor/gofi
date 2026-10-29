@@ -53,9 +53,9 @@ func TestCurrentItem(t *testing.T) {
 	assert.Equal(t, Item{}, item)
 }
 
-// TestNowPlaying covers the item a player shows: what a live stream says is on air in the
-// title with the station in the artist's place, the queue's item while the stream names
-// nothing, and the zero Item while nothing is current.
+// TestNowPlaying covers the item a player shows. What a live stream says is on air shows in the
+// title, with the station in the artist's place. The queue's item shows while the stream names
+// nothing. The zero Item shows while nothing is current.
 func TestNowPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -89,8 +89,8 @@ func TestUpNext(t *testing.T) {
 	assert.Empty(t, st.UpNext())
 }
 
-// TestNext covers the item after the current one, none after the last entry, and none while
-// nothing is current, even though the whole queue is up next then.
+// TestNext covers the item after the current one, and none after the last entry. It also covers
+// none while nothing is current, even though the whole queue is up next then.
 func TestNext(t *testing.T) {
 	t.Parallel()
 

@@ -12,8 +12,8 @@ import (
 )
 
 // Null is the [Sink] the end-to-end tests play into, on machines without an audio device. It
-// opens no device: a clock goroutine pulls frames from the source in real time through the same
-// byte stream a device reads, and drops them, so playback advances as it would on a device. A
+// opens no device. A clock goroutine pulls frames from the source in real time through the same
+// byte stream a device reads. It drops them, so playback advances as it would on a device. A
 // source that follows its tracks' rates switches the null output's rate at once whenever it asks.
 type Null struct {
 	// reader turns the frame source into the device byte stream.

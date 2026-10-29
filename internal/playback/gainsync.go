@@ -19,8 +19,8 @@ type trackGain struct {
 }
 
 // SetReplayGain changes the ReplayGain settings. The track being decoded moves to its new gain
-// over a short ramp, so the change makes no click, and the track queued after it takes its new
-// gain at once.
+// over a short ramp, so the change makes no click. The track queued after it takes its new gain
+// at once.
 //
 // Parameters:
 //   - ctx: bounds the call.
@@ -61,8 +61,8 @@ func (c *Controller) gainFor(id uint64) AppliedGain {
 // syncGain brings the gain of the tracks the engine decodes in line with the settings and the
 // queue, which the last command or track change may have changed. The track being decoded keeps
 // its level from start to end through queue edits, such as a shuffle that leaves it without its
-// album beside it in auto mode, and only a change of the settings moves it, over the engine's
-// ramp. The track queued next is not heard yet, so it follows the queue as well. A track whose
+// album beside it in auto mode. Only a change of the settings moves it, over the engine's ramp.
+// The track queued next is not heard yet, so it follows the queue as well. A track whose
 // entry has left the queue keeps its gain. While the current entry opens, the state shows the
 // gain it plays at once it opens, under the settings now.
 func (c *Controller) syncGain() {

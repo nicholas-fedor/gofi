@@ -74,12 +74,12 @@ func Failed(err error) []uint64 {
 
 // begin starts opening entry id at offset, to make it the only loaded track with the transport
 // set to status, playing or paused. The track playing stops at once, so it never plays on out of
-// sight, and the state shows the entry as current and loading until it opens, at offset, or at 0
-// while it is to start where its item resumes. A pause or a seek made meanwhile applies once it
-// opens.
+// sight. The state shows the entry as current and loading until it opens. Its position shows
+// offset, or 0 while it is to start where its item resumes. A pause or a seek made meanwhile
+// applies once it opens.
 //
 // When the entry fails to open, the entries after it in play order are tried where their items
-// resume until one opens, and their failures show in the state while it plays, as failLoad
+// resume until one opens. Their failures show in the state while it plays, as failLoad
 // describes.
 //
 // Parameters:
@@ -125,7 +125,7 @@ func (c *Controller) forgetFailures() {
 // moved updates the state for playback that moved by itself from entry from to entry to, or to
 // 0 when the queue ran out. The failures of what playback skipped on the way replace the state's
 // error: the stream of from that failed while it played, and the entries after it that failed to
-// open. Any other failure no longer applies.
+// open. Any other failure is cleared, since playback has moved on from it.
 //
 // Parameters:
 //   - from: the entry that was current.

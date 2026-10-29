@@ -5,8 +5,8 @@ package audio
 
 import "time"
 
-// Enqueue sets track to play gaplessly after the current track from its start, or immediately
-// when nothing is playing, as [Engine.EnqueueAt] does.
+// Enqueue sets track to play gaplessly from its start after the current track. When nothing is
+// playing, track plays immediately, as [Engine.EnqueueAt] does.
 //
 // Parameters:
 //   - track: the track, or nil to drop only the queued next track.
@@ -15,7 +15,7 @@ func (e *Engine) Enqueue(track *Track) {
 }
 
 // EnqueueAt sets track to play gaplessly after the current track, or immediately when nothing is
-// playing. A previously queued next track is replaced and reported by [Engine.TakeFinished]. A
+// playing. A next track queued earlier is replaced and reported by [Engine.TakeFinished]. A
 // nil track only drops the queued next track.
 //
 // Parameters:

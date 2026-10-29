@@ -94,8 +94,8 @@ func wavFile(chunks ...[]byte) []byte {
 var stereo16 = wavFormat{Channels: 2, rate: 44_100, block: 4, bits: 16}
 
 // TestCheckWAVPasses covers a WAV file whose header the decoder reads safely, with a tag chunk
-// before its samples: a file comes back as it is from its start, and a stream comes back with
-// every byte, read whole.
+// before its samples. A file comes back as it is from its start. A stream comes back with every
+// byte, read whole.
 func TestCheckWAVPasses(t *testing.T) {
 	t.Parallel()
 
@@ -114,10 +114,12 @@ func TestCheckWAVPasses(t *testing.T) {
 	require.NoError(t, iotest.TestReader(checked, file))
 }
 
-// TestCheckWAVRefuses covers the headers the decoder would read unsafely: a chunk that declares
-// more than the file holds or more than tags take, a fmt chunk of a size, Channels, rate, sample
-// size or block it cannot play, samples before the fmt chunk, samples that start too far into a
-// stream, and a file that is not WAV.
+// TestCheckWAVRefuses covers the headers the decoder would read unsafely:
+//   - a chunk that declares more than the file holds or more than tags take.
+//   - a fmt chunk of a size, channels, rate, sample size or block it cannot play.
+//   - samples before the fmt chunk.
+//   - samples that start too far into a stream.
+//   - a file that is not WAV.
 func TestCheckWAVRefuses(t *testing.T) {
 	t.Parallel()
 

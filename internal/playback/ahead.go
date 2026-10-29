@@ -26,7 +26,7 @@ func (c *Controller) dropNext() {
 // finishAhead takes in what the open of the entry to follow the decoding track opened. A track
 // that opened is queued to play gaplessly from where it opened, or at once when the decoding
 // track has finished meanwhile. An entry that failed is remembered, so later syncs skip it
-// without opening it again, and the entry after it opens in its place.
+// without opening it again. The entry after it opens in its place.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the next open.
@@ -54,12 +54,12 @@ func (c *Controller) finishAhead(ctx context.Context, res *openResult) {
 	c.collect()
 }
 
-// openAhead makes sure the entry to follow the decoding track is queued or opening: want, or
-// the first entry after it that has not failed to open and is not known to be unavailable,
-// starting where aheadOffset says. The track queued for another entry is dropped at once, so it
-// never plays while the right one opens. An open already under way for the right entry goes on.
-// Once maxFailures entries in a row have failed, nothing is queued and playback ends after the
-// decoding track.
+// openAhead makes sure the entry to follow the decoding track is queued or opening. That entry
+// is want, or else the first entry after it that has not failed to open and is not known to be
+// unavailable. It starts where its item resumes, or from its start when it plays the item being
+// heard again. The track queued for another entry is dropped at once, so it never plays while
+// the right one opens. An open already under way for the right entry goes on. Once 5 entries in
+// a row have failed, nothing is queued and playback ends after the decoding track.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open.
@@ -100,9 +100,9 @@ func (c *Controller) openAhead(ctx context.Context, want uint64, failures []erro
 
 // syncNext makes sure the engine has the right track queued, or opening, after the one being
 // decoded. Entries that fail to open are skipped and remembered, so later calls skip them
-// without opening them again, and their failures show once playback reaches the entry after
-// them. While the decoding track has finished and the entry to follow it still opens, the entry
-// being heard is what that entry follows.
+// without opening them again. Their failures show once playback reaches the entry after them.
+// While the decoding track has finished and the entry to follow it still opens, the entry being
+// heard is what that entry follows.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.

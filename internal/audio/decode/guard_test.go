@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks, as a
-// decoder of a malformed file may.
+// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks. A
+// decoder of a malformed file may do the same.
 type brokenDecoder struct {
 	seqStream
 
@@ -43,8 +43,8 @@ func (*brokenDecoder) Seek(int) error {
 	panic("negative chunk size")
 }
 
-// TestGuardedStream covers a decoder that panics: the guard gives nothing more and reports the
-// panic as its failure, while a decoder that does not panic passes through as it is.
+// TestGuardedStream covers a decoder that panics. The guard gives nothing more and reports the
+// panic as its failure. A decoder that does not panic passes through as it is.
 func TestGuardedStream(t *testing.T) {
 	t.Parallel()
 

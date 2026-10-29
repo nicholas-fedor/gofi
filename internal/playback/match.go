@@ -6,7 +6,7 @@ package playback
 import "github.com/nicholas-fedor/gofi/internal/media"
 
 // IsTrack reports whether the item is a track: the same ref from the same source. A track two
-// sources hold is the item only in the source it plays from, and the zero item is no track.
+// sources hold is the item only in the source it plays from. The zero item is no track.
 //
 // Parameters:
 //   - track: the track.
@@ -41,9 +41,9 @@ func (i *Item) IsFrom(origin media.Origin) bool {
 	return i.From.Ref != "" && i.From == origin
 }
 
-// QueueFrom returns the queue that plays a list from one of its rows: the items of the rows that
-// can play, in order, and where the row at from, or the first after it that can play, lands among
-// them.
+// QueueFrom returns the queue that plays a list from one of its rows. The queue holds the items
+// of the rows that can play, in order. QueueFrom also returns where the row at from lands among
+// them. When that row cannot play, the first row after it that can play lands there instead.
 //
 // Parameters:
 //   - count: how many rows the list has.

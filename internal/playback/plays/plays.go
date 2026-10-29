@@ -16,8 +16,8 @@ type Step struct {
 	// Now is this snapshot.
 	Now Snapshot
 	// Moved is how far the position moved forward since the snapshot before, within the same
-	// entry, when the move is no seek: no further than the time between the snapshots allows.
-	// It is 0 otherwise.
+	// entry. It counts only a move that is no seek, which is one no further than the time
+	// between the snapshots allows. It is 0 otherwise.
 	Moved time.Duration
 	// Since is the time since the snapshot before, or 0 for the first.
 	Since time.Duration

@@ -135,7 +135,7 @@ func (s *source) mp3(off int64) (Info, error) {
 // parseFrame reads the layer III frame header at the start of b.
 //
 // Parameters:
-//   - b: at least [frameHeaderSize] bytes.
+//   - b: at least 4 bytes.
 //
 // Returns:
 //   - frame: the frame's sample rate and length.
@@ -173,8 +173,8 @@ func parseFrame(b []byte) (frame, bool) {
 // sampleRate returns the sample rate of a frame header.
 //
 // Parameters:
-//   - version: the version field, other than [versionReserved].
-//   - index: the sample rate index, below [rateReserved].
+//   - version: the version field, other than the reserved value 1.
+//   - index: the sample rate index, below the reserved value 3.
 //
 // Returns:
 //   - int: the sample rate in Hz.

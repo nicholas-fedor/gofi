@@ -31,7 +31,7 @@ type failingReader struct {
 	err error
 }
 
-// failAfter is an [io.ReaderAt] over bytes whose reads fail with [errDisk] once it has served
+// failAfter is an [io.ReaderAt] over bytes whose reads fail with errDisk once it has served
 // a number of them.
 type failAfter struct {
 	// data is the file.
@@ -81,7 +81,7 @@ func fixture(tb testing.TB, name string) []byte {
 	return data
 }
 
-// probeBytes probes data and checks the probe asked for no more than [maxRead] bytes.
+// probeBytes probes data and checks the probe asked for no more than 8 KiB.
 func probeBytes(t *testing.T, data []byte) (Info, error) {
 	t.Helper()
 
@@ -93,10 +93,15 @@ func probeBytes(t *testing.T, data []byte) (Info, error) {
 }
 
 // TestProbeFixtures covers probing every generated audio fixture, with the samples the FLAC
-// STREAMINFO blocks and the MP3 Info and Xing headers count: FLAC at several rates, depths
-// and channel counts, PCM, 24-bit extensible and float WAV, MPEG-1 and MPEG-2 MP3 after ID3v2
-// tags with cover art, Vorbis and Opus in Ogg, AAC in an M4A whose movie box follows its audio,
-// 24-bit 96 kHz ALAC, a FLAC cut off after its header, and a file that is not audio.
+// STREAMINFO blocks and the MP3 Info and Xing headers count. The fixtures are:
+//   - FLAC at several rates, depths and channel counts.
+//   - PCM, 24-bit extensible and float WAV.
+//   - MPEG-1 and MPEG-2 MP3 after ID3v2 tags with cover art.
+//   - Vorbis and Opus in Ogg.
+//   - AAC in an M4A whose movie box follows its audio.
+//   - 24-bit 96 kHz ALAC.
+//   - a FLAC cut off after its header.
+//   - a file that is not audio.
 func TestProbeFixtures(t *testing.T) {
 	t.Parallel()
 
@@ -137,7 +142,7 @@ func TestProbeFixtures(t *testing.T) {
 	})
 }
 
-// TestProbeFile covers probing an open file, the way the library scanner does, which reads
+// TestProbeFile covers probing an open file, the way the library scanner does. The probe reads
 // through [os.File.ReadAt] and leaves the file's offset where it was.
 func TestProbeFile(t *testing.T) {
 	t.Parallel()
@@ -157,8 +162,8 @@ func TestProbeFile(t *testing.T) {
 }
 
 // TestProbeFailures covers the failures that are not about the header: a context canceled
-// before the probe, and a read failure, neither of which is [ErrUnrecognized], so a caller can
-// tell a file it should try again from one it has read.
+// before the probe and a read failure. Neither is [ErrUnrecognized], so a caller can tell a file
+// it should try again from one it has read.
 func TestProbeFailures(t *testing.T) {
 	t.Parallel()
 
@@ -190,8 +195,8 @@ func TestProbeFailures(t *testing.T) {
 	})
 }
 
-// TestProbeFailsPartway covers a read failure at every step of probing each container, which
-// surfaces as that failure rather than as [ErrUnrecognized], so a file is never recorded as
+// TestProbeFailsPartway covers a read failure at every step of probing each container. It
+// surfaces as that failure rather than as [ErrUnrecognized]. So a file is never recorded as
 // unrecognized because the disk failed while reading it.
 func TestProbeFailsPartway(t *testing.T) {
 	t.Parallel()
@@ -229,8 +234,11 @@ func TestProbeEmpty(t *testing.T) {
 	}
 }
 
-// TestSkipID3 covers finding the audio after an ID3v2 tag: a plain tag, a tag with a footer,
-// bytes that look like a tag but hold a size that is not synchsafe, and no tag.
+// TestSkipID3 covers finding the audio after an ID3v2 tag:
+//   - a plain tag.
+//   - a tag with a footer.
+//   - bytes that look like a tag but hold a size that is not synchsafe.
+//   - no tag.
 func TestSkipID3(t *testing.T) {
 	t.Parallel()
 
@@ -263,7 +271,7 @@ func TestSkipID3(t *testing.T) {
 }
 
 // TestReadLimits covers the reads a probe refuses: before the start of the file and past its
-// budget, both [ErrUnrecognized] so a corrupt offset never becomes a read failure.
+// budget. Both are [ErrUnrecognized], so a corrupt offset never becomes a read failure.
 func TestReadLimits(t *testing.T) {
 	t.Parallel()
 

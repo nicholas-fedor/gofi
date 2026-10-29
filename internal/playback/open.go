@@ -17,7 +17,7 @@ import (
 // while a slow source answers. It is either the current entry, which the state shows as
 // loading, or the entry to follow the decoding track for gapless playback.
 type opening struct {
-	// cancel ends the open, and once the entry opened, the stream it opened.
+	// cancel ends the open. Once the entry opened, it also ends the stream it opened.
 	cancel context.CancelFunc
 	// failures are why the entries tried in a row before this one failed to open, first first.
 	failures []error
@@ -34,7 +34,7 @@ type opening struct {
 	seek bool
 }
 
-// openJob is what an open's goroutine needs, copied off the controller goroutine, so the
+// openJob is what an open's goroutine needs. It is copied off the controller goroutine, so the
 // goroutine reads no controller state.
 type openJob struct {
 	// opener opens the item.
@@ -77,10 +77,9 @@ func (c *Controller) cancelLoading() {
 	}
 }
 
-// finishOpen takes in what an open's goroutine opened: for the current entry it loads the entry,
-// or tries the next one when it failed, and for the entry to follow the decoding track it queues
-// the entry, or tries the next one. A result for an open that was abandoned is closed and
-// dropped.
+// finishOpen takes in what an open's goroutine opened. For the current entry, it loads the entry,
+// or tries the next one when it failed. For the entry to follow the decoding track, it queues the
+// entry, or tries the next one. A result for an open that was abandoned is closed and dropped.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens that follow.
@@ -109,7 +108,7 @@ func (c *Controller) finishOpen(ctx context.Context, res *openResult) {
 }
 
 // startOpen starts opening entry at offset on a goroutine of its own. Its result comes back on
-// c.opened, unless the open is abandoned first, when the goroutine closes what it opened.
+// c.opened. When the open is abandoned first, the goroutine closes what it opened instead.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the open and the stream it opens.
@@ -190,10 +189,11 @@ func (j *openJob) openAt(ctx context.Context, offset time.Duration) (*decode.Dec
 }
 
 // run opens the job's entry at its offset, or where its item resumes. It runs on the open's
-// goroutine. An entry that cannot start there, such as a station, a stream that cannot seek, or
-// a song its server cannot open partway through, plays from its start: only the offset failed,
-// not the entry. A stream its server starts short of the offset is decoded up to it. A source or
-// a decoder that panics, such as on a malformed file, fails the entry rather than gofi.
+// goroutine. An entry that cannot start there plays from its start, since only the offset
+// failed, not the entry. Such an entry is a station, a stream that cannot seek, or a song its
+// server cannot open partway through. A stream its server starts short of the offset is decoded
+// up to it. A source or a decoder that panics, such as on a malformed file, fails the entry
+// rather than gofi.
 //
 // Parameters:
 //   - ctx: bounds the lookup and the open, and the stream for as long as it plays.

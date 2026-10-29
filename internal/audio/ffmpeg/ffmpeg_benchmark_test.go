@@ -37,8 +37,8 @@ func (e *endless) Read(p []byte) (int, error) {
 }
 
 // BenchmarkFFmpegStream measures turning ffmpeg's output into frames, one device read of 4,096
-// frames at a time, as every AAC, Opus and ALAC track plays. The output comes from memory, so
-// only gofi's share of the work shows.
+// frames at a time. Every AAC, Opus and ALAC track plays this way. The output comes from memory,
+// so only gofi's share of the work shows.
 func BenchmarkFFmpegStream(b *testing.B) {
 	pcm := make([]byte, 64<<10)
 	for i := range pcm {

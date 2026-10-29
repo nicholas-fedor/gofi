@@ -73,8 +73,8 @@ func (c *Controller) Play(ctx context.Context, items []Item, start int) error {
 	})
 }
 
-// Prev restarts the current entry from its start when past the first few seconds. Otherwise it
-// plays the preceding entry where its item resumes.
+// Prev restarts the current entry from its start when it is more than 3 seconds in, or when no
+// entry precedes it. Otherwise it plays the preceding entry where its item resumes.
 func (c *Controller) Prev(ctx context.Context) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		prev := c.queue.preceding(c.state.Current, c.state.Repeat)
@@ -90,8 +90,8 @@ func (c *Controller) Prev(ctx context.Context) error {
 	})
 }
 
-// Remove deletes the queue entry with id. Removing the current entry plays the one after it,
-// where its item resumes, or stops and clears the state's error when none follows.
+// Remove deletes the queue entry with id. Removing the current entry plays the one after it
+// where its item resumes. When none follows, it stops and clears the state's error.
 func (c *Controller) Remove(ctx context.Context, id uint64) error {
 	return c.do(ctx, func(ctx context.Context) error {
 		if id != c.state.Current {
@@ -165,7 +165,7 @@ func (c *Controller) Resume(ctx context.Context) error {
 }
 
 // Seek moves the current entry to pos. A track that cannot seek in place, such as a song a
-// media server streams, reopens at pos while it keeps playing, and the call returns once the
+// media server streams, reopens at pos while it keeps playing. The call then returns once the
 // reopened track plays, or once a later seek replaces this one.
 func (c *Controller) Seek(ctx context.Context, pos time.Duration) error {
 	reply := make(chan error, 1)

@@ -52,8 +52,9 @@ func ForName(name string) media.Codec {
 	return ForExtension(path.Ext(name))
 }
 
-// ForLabel returns the codec a label names: a codec name, as servers report codecs and as
-// [media.Codec.String] gives them, or a file extension without its dot, in any case.
+// ForLabel returns the codec a label names, in any case. A label is a codec name or a file
+// extension without its dot. Codec names are as servers report codecs and as
+// [media.Codec.String] gives them.
 //
 // Parameters:
 //   - label: the label, such as FLAC, vorbis or m4a.

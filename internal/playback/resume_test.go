@@ -14,7 +14,7 @@ import (
 )
 
 // fakeResumer resumes the refs it holds where it holds them, as the podcasts library resumes the
-// episodes stopped partway through, and counts the lookups by ref.
+// episodes stopped partway through. It counts the lookups by ref.
 type fakeResumer struct {
 	// at holds where each ref resumes. Refs it does not hold do not resume.
 	at map[string]time.Duration
@@ -121,8 +121,8 @@ func newResuming(t *testing.T, kind resumingKind, frames map[string]int) (*harne
 	return newHarnessWith(t, opener, fake, resumer), resumer
 }
 
-// assertStartsAt checks that ref is current, heard from at, and that its first frame heard is
-// the one at at.
+// assertStartsAt checks that ref is current and heard from at. Its first frame heard must be the
+// one at at.
 func assertStartsAt(t *testing.T, h *harness, ref string, at time.Duration) {
 	t.Helper()
 
@@ -240,10 +240,10 @@ func TestStartsWhereItemResumes(t *testing.T) {
 	}
 }
 
-// TestRestartsFromStart covers the starts that ignore where an item resumes: p past the first few
-// seconds restarts the entry, even while the engine has moved on to the next track and only the
-// entry's tail is heard, and repeat plays an entry again from its start once it was heard to
-// its end.
+// TestRestartsFromStart covers the starts that ignore where an item resumes. Pressing p past the
+// first few seconds restarts the entry. It does so even while the engine has moved on to the next
+// track and only the entry's tail is heard. Repeat plays an entry again from its start once it
+// was heard to its end.
 func TestRestartsFromStart(t *testing.T) {
 	t.Parallel()
 
@@ -302,10 +302,12 @@ func TestRestartsFromStart(t *testing.T) {
 	})
 }
 
-// TestSlowResumer covers a resume point that takes long to look up, as a busy database does: the
-// lookup runs off the controller goroutine, so every command answers meanwhile with the entry
-// current and loading, a pause made meanwhile holds once it opens, a seek made meanwhile wins
-// over where its item resumes, and an open abandoned during the lookup opens nothing.
+// TestSlowResumer covers a resume point that takes long to look up, as a busy database does:
+//   - the lookup runs off the controller goroutine, so every command answers meanwhile with the
+//     entry current and loading.
+//   - a pause made meanwhile holds once it opens.
+//   - a seek made meanwhile wins over where its item resumes.
+//   - an open abandoned during the lookup opens nothing.
 func TestSlowResumer(t *testing.T) {
 	t.Parallel()
 

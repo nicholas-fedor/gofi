@@ -43,8 +43,9 @@ func fixture(t *testing.T, name string) string {
 	return path
 }
 
-// TestOpenerOpen covers resolving an item to its registered source and decoding it, and the
-// errors for an unknown source, a failing source, undecodable data and an unsupported codec.
+// TestOpenerOpen covers resolving an item to its registered source and decoding it. It also
+// covers the errors for an unknown source, a failing source, undecodable data and an unsupported
+// codec.
 func TestOpenerOpen(t *testing.T) {
 	t.Parallel()
 
@@ -93,9 +94,9 @@ func TestOpenerOpen(t *testing.T) {
 	})
 }
 
-// TestOpenerRegisterWhileOpening covers a source registering while items open, as a server
-// the user adds while gofi plays does, which the race detector checks, and the new source
-// opening once it is registered.
+// TestOpenerRegisterWhileOpening covers a source registering while items open, as a server the
+// user adds while gofi plays does. The race detector checks it. The new source opens once it is
+// registered.
 func TestOpenerRegisterWhileOpening(t *testing.T) {
 	t.Parallel()
 

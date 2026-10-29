@@ -33,7 +33,7 @@ const (
 // first one's size says the next frame begins.
 //
 // A stream that starts with an ID3v2 tag comes back as it is, for go-mp3 to skip the tag. So does
-// a stream with no confirmed frame in its first [mp3SyncWindow] bytes, for go-mp3 to refuse.
+// a stream with no confirmed frame in its first 64 KiB, for go-mp3 to refuse.
 //
 // Parameters:
 //   - src: the stream.

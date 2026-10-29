@@ -29,7 +29,7 @@ type seqStream struct {
 	closed  bool
 }
 
-// Stream writes the next frames, stops at the end or failure point, and writes nothing
+// Stream writes the next frames and stops at the end or the failure point. It writes nothing
 // while stalled.
 func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
 	if s.stalled {
@@ -109,7 +109,7 @@ func pull(e *Engine, total int) [][2]float64 {
 	return out
 }
 
-// ms converts a frame count at testRate to a duration.
+// ms converts a frame count at the 1 kHz test rate to a duration.
 func ms(frames int) time.Duration {
 	return time.Duration(frames) * time.Millisecond
 }

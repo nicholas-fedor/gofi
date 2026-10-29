@@ -23,7 +23,7 @@ import (
 const (
 	// outRate is the device sample rate the engine plays at.
 	outRate = 44100
-	// readAhead matches a 150 ms sink buffer at outRate.
+	// readAhead matches a 150 ms sink buffer at 44.1 kHz.
 	readAhead = 6615
 	// fixtureFrames is the length of the 0.5 s fixtures at 44.1 kHz.
 	fixtureFrames = 22050
@@ -54,7 +54,8 @@ func closeFinished(t *testing.T, engine *audio.Engine) int {
 	return len(done)
 }
 
-// elapsedFrames converts a position to frames at outRate, rounding to the nearest frame.
+// elapsedFrames converts a position to frames at the 44.1 kHz output rate, rounding to the
+// nearest frame.
 func elapsedFrames(p audio.Position) int {
 	return int((p.Elapsed*outRate + time.Second/2) / time.Second)
 }
@@ -152,8 +153,8 @@ func TestSeekThroughFlush(t *testing.T) {
 	require.NoError(t, track.Close())
 }
 
-// TestRapidSkipsAreRaceFree plays audio on one goroutine while another skips, seeks and queues
-// tracks as fast as it can. Run with -race.
+// TestRapidSkipsAreRaceFree plays audio on one goroutine while another skips tracks as fast as
+// it can. That goroutine also seeks and queues tracks. Run with -race.
 func TestRapidSkipsAreRaceFree(t *testing.T) {
 	t.Parallel()
 

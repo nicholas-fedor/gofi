@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestForExtension covers every extension gofi decodes naming its codec, in any case, with the
-// label each shows, and names without a known extension.
+// TestForExtension covers every extension gofi decodes naming its codec in any case, with the
+// label each shows. It also covers names without a known extension.
 func TestForExtension(t *testing.T) {
 	t.Parallel()
 
@@ -63,7 +63,7 @@ func TestForExtension(t *testing.T) {
 }
 
 // TestForLabel covers the labels servers and gofi give naming their codecs, in any case and with
-// spaces, Vorbis and ALAC by name, and labels gofi does not know.
+// spaces. It also covers Vorbis and ALAC by name and labels gofi does not know.
 func TestForLabel(t *testing.T) {
 	t.Parallel()
 

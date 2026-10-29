@@ -28,9 +28,9 @@ const seekRate = 1000
 // errStationGone is what a test redial fails with.
 var errStationGone = errors.New("station gone")
 
-// seekingSource serves 8-bit mono WAV streams whose samples count up from where they start,
-// and opens them partway through from a chosen point before the offset, as a server's
-// whole-second offset or a FLAC seek point does.
+// seekingSource serves 8-bit mono WAV streams whose samples count up from where they start. It
+// opens them partway through from a chosen point before the offset, as a server's whole-second
+// offset or a FLAC seek point does.
 type seekingSource struct {
 	// lead is how far before the offset the stream starts.
 	lead time.Duration
@@ -135,9 +135,9 @@ func (l *liveSource) redial(context.Context) (*media.Stream, error) {
 	}
 }
 
-// TestOpenerOpenAt covers opening partway through: a stream that starts before the offset is
-// decoded up to it, so it starts at the offset exactly, its length is the track's, and an
-// offset of zero opens the track from its start.
+// TestOpenerOpenAt covers opening partway through. A stream that starts before the offset is
+// decoded up to it, so it starts at the offset exactly. Its length is the track's. An offset of
+// zero opens the track from its start.
 func TestOpenerOpenAt(t *testing.T) {
 	t.Parallel()
 
@@ -250,8 +250,8 @@ func TestOpenerOpenAtRefuses(t *testing.T) {
 	require.ErrorIs(t, err, source.ErrUnknownSource)
 }
 
-// TestOpenerOpenLive covers a live stream: it plays its first connection, plays the next one
-// after it redials, and ends with the redial's error once the source gives up.
+// TestOpenerOpenLive covers a live stream. It plays its first connection, then plays the next
+// one after it redials. It ends with the redial's error once the source gives up.
 func TestOpenerOpenLive(t *testing.T) {
 	t.Parallel()
 
@@ -283,7 +283,7 @@ func TestOpenerOpenLive(t *testing.T) {
 }
 
 // TestOpenerOpenLiveRedialsUndecodable covers a redial whose new connection starts with bytes
-// no decoder takes: it is dropped for another connection, which plays, while a stream whose
+// no decoder takes. That connection is dropped for another one, which plays. A stream whose
 // connections never decode ends after a few tries.
 func TestOpenerOpenLiveRedialsUndecodable(t *testing.T) {
 	t.Parallel()

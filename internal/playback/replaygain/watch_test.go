@@ -27,8 +27,8 @@ import (
 // errBroken is the failure the fakes inject.
 var errBroken = errors.New("broken")
 
-// newSettings opens an empty store in a temporary folder and returns gofi's settings over it,
-// closing the store when the test ends.
+// newSettings opens an empty store in a temporary folder and returns gofi's settings over it.
+// The store closes when the test ends.
 //
 // Parameters:
 //   - t: the test.
@@ -69,7 +69,7 @@ func TestRead(t *testing.T) {
 	assert.Equal(t, playback.GainSettings{Mode: playback.GainAuto, Preamp: -2.5, Fallback: -6, Clip: false}, gain)
 }
 
-// fakeSettings reads gofi's settings from texts, failing a key a set number of times, and hands
+// fakeSettings reads gofi's settings from texts, failing a key a set number of times. It hands
 // out one change channel.
 type fakeSettings struct {
 	// texts are the stored settings by key. A key without one reads as its default.
@@ -150,8 +150,8 @@ func TestReadFailures(t *testing.T) {
 
 // TestWatchAppliesLive covers the watch handing the settings to the player when it starts, and
 // again the moment a ReplayGain setting changes, so the change applies without a restart. A
-// change to another setting, or one that sets a value already applied, hands nothing on, and
-// the watch ends with its context.
+// change to another setting, or one that sets a value already applied, hands nothing on. The
+// watch ends with its context.
 func TestWatchAppliesLive(t *testing.T) {
 	t.Parallel()
 
@@ -192,7 +192,7 @@ func TestWatchAppliesLive(t *testing.T) {
 }
 
 // TestWatchFailures covers the watch logging a failed read and a failed apply and going on, so
-// the next change still applies, and ending when the settings close their channel.
+// the next change still applies. The watch ends when the settings close their channel.
 func TestWatchFailures(t *testing.T) {
 	t.Parallel()
 

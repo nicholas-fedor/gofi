@@ -20,9 +20,9 @@ const (
 	hiRate = 96_000
 )
 
-// TestFollowingEngineSwitchesBetweenTracks covers a track at another rate after the current one:
-// the current track plays to its end, the engine asks for the next track's rate and streams
-// silence until it is set, and the next track then plays at its own rate, unresampled.
+// TestFollowingEngineSwitchesBetweenTracks covers a track at another rate after the current one.
+// The current track plays to its end. The engine asks for the next track's rate and streams
+// silence until it is set. The next track then plays at its own rate, unresampled.
 func TestFollowingEngineSwitchesBetweenTracks(t *testing.T) {
 	t.Parallel()
 
@@ -79,8 +79,8 @@ func TestFollowingEngineGaplessAtOneRate(t *testing.T) {
 	assert.Zero(t, e.WantRate())
 }
 
-// TestFollowingEngineLoadAtAnotherRate covers loading a track at another rate, as a skip does:
-// the engine asks for its rate at once, and its position counts from the switch.
+// TestFollowingEngineLoadAtAnotherRate covers loading a track at another rate, as a skip does.
+// The engine asks for its rate at once, and the track's position counts from the switch.
 func TestFollowingEngineLoadAtAnotherRate(t *testing.T) {
 	t.Parallel()
 

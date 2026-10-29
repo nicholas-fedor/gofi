@@ -17,8 +17,8 @@ import (
 )
 
 // TestClientPlayLinks covers links being read on the server, which plays what they name from the
-// track the first one starts at, and the refusals: no links, links that name nothing, a start
-// past the end, and a resolver that fails.
+// track the first one starts at. It also covers the refusals: no links, links that name nothing,
+// a start past the end, and a resolver that fails.
 func TestClientPlayLinks(t *testing.T) {
 	t.Parallel()
 

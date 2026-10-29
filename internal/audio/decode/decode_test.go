@@ -76,9 +76,9 @@ func drain(t *testing.T, dec *Decoded) (int, float64) {
 	return total, peak
 }
 
-// TestDecodeFixtures covers decoding every supported codec and layout from testdata: the
-// reported format, length, warnings and seekability, that the decoded audio is not silent, and
-// that closing the stream closes the source.
+// TestDecodeFixtures covers decoding every supported codec and layout from testdata. It checks
+// the reported format, length, warnings and seekability. It also checks that the decoded audio is
+// not silent and that closing the stream closes the source.
 func TestDecodeFixtures(t *testing.T) {
 	t.Parallel()
 

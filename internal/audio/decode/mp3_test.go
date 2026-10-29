@@ -14,7 +14,7 @@ import (
 )
 
 // TestMP3MatchesBeep covers the MP3 stream giving exactly the frames, format and length beep's
-// decoder gives, for reads of any size, a seek, and the end of the stream.
+// decoder gives. It covers reads of any size, a seek and the end of the stream.
 func TestMP3MatchesBeep(t *testing.T) {
 	t.Parallel()
 

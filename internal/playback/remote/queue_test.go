@@ -40,8 +40,8 @@ func queuedState(n int, version uint64) playback.State {
 	return playback.State{Queue: queue, QueueVersion: version, Current: 1, Status: playback.StatusPlaying}
 }
 
-// TestClientQueue covers reading a queue longer than a page, page by page, a queue that changes
-// between pages being read again from the start, and an empty queue.
+// TestClientQueue covers reading a queue longer than a page, page by page. A queue that changes
+// between pages is read again from the start. It also covers an empty queue.
 func TestClientQueue(t *testing.T) {
 	t.Parallel()
 

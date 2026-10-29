@@ -41,7 +41,7 @@ type subscriber struct {
 	ctxs []context.Context
 }
 
-// follower runs as its script says, one result a run, and remembers when each run began.
+// follower runs as its script says, one result a run. It remembers when each run began.
 type follower struct {
 	// script is what each run does: how long it lasts and what it returns.
 	script []step
@@ -161,9 +161,12 @@ func (f *follower) pauses(lasted ...time.Duration) []time.Duration {
 	return pauses
 }
 
-// TestSupervise covers the runs of a follower: done at once, unavailable at its first run,
-// failing with pauses that double to a minute, a long run that starts the pauses over, and an
-// unavailable system after a run that worked, which is retried.
+// TestSupervise covers the runs of a follower:
+//   - done at once.
+//   - unavailable at its first run.
+//   - failing with pauses that double to a minute.
+//   - a long run that starts the pauses over.
+//   - an unavailable system after a run that worked, which is retried.
 func TestSupervise(t *testing.T) {
 	t.Parallel()
 
@@ -282,9 +285,9 @@ func TestSuperviseStops(t *testing.T) {
 	})
 }
 
-// TestSuperviseGate covers a follower behind a gate: nothing runs while it is closed, a run
-// starts as it opens, ends as it closes with nothing logged, and starts again at once as it
-// opens again. A gate that cannot be read counts as open.
+// TestSuperviseGate covers a follower behind a gate. Nothing runs while it is closed. A run
+// starts as it opens and ends as it closes, with nothing logged. A run starts again at once as
+// the gate opens again. A gate that cannot be read counts as open.
 func TestSuperviseGate(t *testing.T) {
 	t.Parallel()
 

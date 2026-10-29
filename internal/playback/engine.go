@@ -14,9 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// collect closes tracks the engine finished with, on a worker, and records the failures of
-// streams that failed while they played. Such a failure shows in the state at once, and again once playback
-// moves on from the entry, so the listener learns why it stopped short.
+// collect closes the tracks the engine finished with on a worker. It records the failures of
+// streams that failed while they played. Such a failure shows in the state at once. It shows
+// again once playback moves on from the entry, so the listener learns why it stopped short.
 func (c *Controller) collect() {
 	for _, done := range c.engine.TakeFinished() {
 		if done.Err != nil {
@@ -33,8 +33,8 @@ func (c *Controller) collect() {
 		}
 
 		// Closing waits on an ffmpeg process or a live stream's decoder, so it runs off the
-		// controller goroutine, and its open's context ends once the decoder has closed. Close
-		// errors on a finished decoder leave nothing to recover.
+		// controller goroutine. Its open's context ends once the decoder has closed. Close errors
+		// on a finished decoder leave nothing to recover.
 		track := done.Track
 
 		c.workers.Go(func() {
@@ -50,8 +50,8 @@ func (c *Controller) collect() {
 }
 
 // follow updates the current entry and position from what is being heard. While a seek waits
-// for its track to reopen, the position shows the seek's target, and a seek whose track is no
-// longer heard is abandoned. Moving on to another entry, or running out of queue, replaces the
+// for its track to reopen, the position shows the seek's target. A seek whose track is not heard
+// any more is abandoned. Moving on to another entry, or running out of queue, replaces the
 // state's error with the failures of what playback skipped on the way. While the current entry
 // opens, nothing is heard and the state stands. Once the last decoded track has been heard while
 // the entry to follow it still opens, that entry becomes current and loading.
@@ -83,9 +83,11 @@ func (c *Controller) follow(pos audio.Position) {
 	}
 }
 
-// heardAll moves playback on once nothing is heard while it plays: the decoding track's first
-// frames may still be on their way to the device, the entry to follow the last decoded track may
-// still open, which makes it current and loading, or the queue ran out, which stops playback.
+// heardAll moves playback on once nothing is heard while it plays. It handles three cases:
+//   - the decoding track's first frames may still be on their way to the device.
+//   - the entry to follow the last decoded track may still open, which makes it current and
+//     loading.
+//   - the queue ran out, which stops playback.
 func (c *Controller) heardAll() {
 	cur, _ := c.engine.Tracks()
 
@@ -219,8 +221,8 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 
 		return nil
 	case errors.Is(err, audio.ErrNotCurrent):
-		// The engine already moved on to the next track, so reopen the heard one at pos, 0
-		// included, which restarts it rather than starting it where its item resumes.
+		// The engine already moved on to the next track, so reopen the heard one at pos. A pos
+		// of 0 restarts it rather than starting it where its item resumes.
 		if c.state.Status == StatusPlaying {
 			return c.startPlaying(ctx, c.loaded[heard], pos)
 		}
@@ -231,8 +233,8 @@ func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply cha
 	}
 }
 
-// stopPlayback abandons a seek waiting for its track and every open, unloads every track and
-// pauses output.
+// stopPlayback abandons a seek waiting for its track and every open. Then it unloads every
+// track and pauses output.
 func (c *Controller) stopPlayback() {
 	c.cancelReopen(audio.ErrNotCurrent)
 	c.cancelOpens()

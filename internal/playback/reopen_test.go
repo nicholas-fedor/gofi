@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// eventually is how long a test waits for the controller to act on a reopen's result.
+// eventually is how long a test waits for the controller to act, such as on a reopen's result.
 const eventually = 5 * time.Second
 
 // remoteOpener serves tracks that stream from a server: they cannot seek in place, and they
@@ -37,8 +37,8 @@ type remoteOpener struct {
 	refuse bool
 }
 
-// boundSeqStream is a seqStream that stops, failing with its context's error, once the context
-// it was opened under ends, as a remote stream's request does.
+// boundSeqStream is a seqStream that stops once the context it was opened under ends, as a
+// remote stream's request does. It then fails with its context's error.
 type boundSeqStream struct {
 	*seqStream
 
@@ -127,9 +127,12 @@ func seekAsync(t *testing.T, h *harness, pos time.Duration) <-chan error {
 	return result
 }
 
-// TestSeekReopensRemote covers a seek in a track that cannot seek in place: the track reopens at
-// the new position, the call returns once it plays, the position follows, the heard frames come
-// from the new position, the next track stays queued, and the replaced track is closed.
+// TestSeekReopensRemote covers a seek in a track that cannot seek in place:
+//   - the track reopens at the new position.
+//   - the call returns once it plays.
+//   - the position follows, and the heard frames come from the new position.
+//   - the next track stays queued.
+//   - the replaced track is closed.
 func TestSeekReopensRemote(t *testing.T) {
 	t.Parallel()
 
@@ -161,8 +164,8 @@ func TestSeekReopensRemote(t *testing.T) {
 }
 
 // TestRapidSeeksCancel covers seeks that come faster than the server answers, as a held key
-// sends them: each seek cancels the request of the one before, which returns quietly, the
-// position shows the latest target at once, and only the last seek's track plays.
+// sends them. Each seek cancels the request of the one before, which returns quietly. The
+// position shows the latest target at once. Only the last seek's track plays.
 func TestRapidSeeksCancel(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +200,8 @@ func TestRapidSeeksCancel(t *testing.T) {
 	assert.InDelta(t, 3000, out[0][0], 0, "only the last seek's track plays")
 }
 
-// TestSeekReopenFails covers a reopen that fails: the seek returns the failure, the track plays
-// on where it was, and the state shows no error, since the caller has it.
+// TestSeekReopenFails covers a reopen that fails. The seek returns the failure, and the track
+// plays on where it was. The state shows no error, since the caller has it.
 func TestSeekReopenFails(t *testing.T) {
 	t.Parallel()
 
@@ -264,8 +267,8 @@ func TestReopenAbandonedOnTrackChange(t *testing.T) {
 	assert.Zero(t, st.Position)
 }
 
-// TestShutdownAbandonsReopen covers the controller stopping while a seek waits: the seek returns,
-// its request is canceled, and every track is closed.
+// TestShutdownAbandonsReopen covers the controller stopping while a seek waits. The seek returns
+// and its request is canceled. Every track is closed.
 func TestShutdownAbandonsReopen(t *testing.T) {
 	t.Parallel()
 
@@ -282,7 +285,7 @@ func TestShutdownAbandonsReopen(t *testing.T) {
 	assert.Equal(t, int32(1), remote.canceled.Load())
 }
 
-// TestPrevRestartsRemote covers Prev past the restart threshold in a remote track: the track
+// TestPrevRestartsRemote covers Prev more than 3 seconds into a remote track: the track
 // reopens at its start without the caller waiting.
 func TestPrevRestartsRemote(t *testing.T) {
 	t.Parallel()
@@ -316,8 +319,8 @@ func TestResumeRemoteAtSavedPosition(t *testing.T) {
 }
 
 // TestResumeRemoteSlowly covers a remote track that takes long to open partway through, as a
-// media server waking up does: the open runs off the controller goroutine, so the controller
-// answers meanwhile, with the track current and loading at the saved position, and a pause made
+// media server waking up does. The open runs off the controller goroutine, so the controller
+// answers meanwhile. The track shows as current and loading at the saved position. A pause made
 // meanwhile holds once it opens.
 func TestResumeRemoteSlowly(t *testing.T) {
 	t.Parallel()

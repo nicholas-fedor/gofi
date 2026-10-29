@@ -16,9 +16,10 @@ import (
 const seedSize = 1 << 10
 
 // checkResult fails the run when a probe broke an invariant every probe keeps, whatever the
-// input: it reads at most [maxRead] bytes, every failure of an in-memory read is
-// [ErrUnrecognized] and never an end-of-file error, and a format names its codec and has no
-// negative numbers.
+// input:
+//   - it reads at most 8 KiB.
+//   - every failure of an in-memory read is [ErrUnrecognized] and never an end-of-file error.
+//   - a format names its codec and has no negative numbers.
 //
 // Parameters:
 //   - t: the fuzz run.
@@ -60,8 +61,7 @@ func fuzzParser(t *testing.T, data []byte, parse func(in *source) (Info, error))
 	checkResult(t, src, info, err)
 }
 
-// addFixtures adds the first [seedSize] bytes of each audio fixture to the corpus, from offset
-// skip.
+// addFixtures adds the first KiB of each audio fixture to the corpus, from offset skip.
 //
 // Parameters:
 //   - f: the fuzz test.
@@ -77,10 +77,10 @@ func addFixtures(f *testing.F, skip int, names ...string) {
 	}
 }
 
-// FuzzProbe checks that [Probe] keeps its invariants on any file, and that a format it returns
-// is plausible. The corpus holds the first KB of every audio fixture, whole fixtures for AAC in
-// MP4, whose movie box ends the file, and the synthetic WAV, FLAC, Ogg and MP4 files of the unit
-// tests.
+// FuzzProbe checks that [Probe] keeps its invariants on any file and that a format it returns is
+// plausible. The corpus holds the first KB of every audio fixture and the synthetic WAV, FLAC,
+// Ogg and MP4 files of the unit tests. It also holds whole fixtures for AAC in MP4, whose movie
+// box ends the file.
 func FuzzProbe(f *testing.F) {
 	addFixtures(f, 0, "s16-44k-stereo.flac", "s24-96k-stereo.flac", "s16-44k.wav", "s24-44k.wav",
 		"f32-44k.wav", "vbr-art.mp3", "cbr-22k-mono.mp3", "vorbis-44k.ogg", "opus-44k.opus", "not-audio.mp3")
@@ -152,8 +152,8 @@ func FuzzOgg(f *testing.F) {
 }
 
 // FuzzMP4 checks that the MP4 box walk keeps the invariants on any boxes. The corpus holds the
-// AAC fixture, whose movie box ends the file, and synthetic files with ALAC in version 0 and 1
-// sound descriptions, AAC after a cover art track, and a 64-bit box size.
+// AAC fixture, whose movie box ends the file. It also holds synthetic files with ALAC in version
+// 0 and 1 sound descriptions, AAC after a cover art track and a 64-bit box size.
 func FuzzMP4(f *testing.F) {
 	f.Add(fixture(f, "aac-44k.m4a"))
 	f.Add(m4a(track(mp4Box(alacType, sampleEntry(0, 24, 48_000, 0), alacConfig(24, 96_000)))))

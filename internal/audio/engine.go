@@ -55,7 +55,7 @@ type segment struct {
 }
 
 // Engine is the [FrameSource] that plays a current track and an optional next track gaplessly.
-// An engine that follows the tracks' rates plays each track at its own rate, and asks the sink to
+// An engine that follows the tracks' rates plays each track at its own rate. It asks the sink to
 // switch the output's rate between tracks, as [RateFollower] describes.
 //
 // Stream runs on the sink's read goroutine. Every other method is called by the playback
@@ -97,8 +97,8 @@ var _ output.FrameSource = (*Engine)(nil)
 //
 // Parameters:
 //   - dec: the decoder.
-//   - gain: the factor every sample is multiplied by, such as the track's ReplayGain, where 1
-//     leaves the samples as they are. [Engine.SetGain] changes it later.
+//   - gain: the factor every sample is multiplied by, such as the track's ReplayGain. A gain of
+//     1 leaves the samples as they are. [Engine.SetGain] changes it later.
 //
 // Returns:
 //   - *Track: the track, which plays at gain from its first frame.
@@ -205,7 +205,7 @@ func (e *Engine) Position(buffered int) Position {
 	return Position{Track: seg.track, Elapsed: elapsed}
 }
 
-// Seek moves t, which must be the current track, to pos. Call Seek inside [Sink.Flush].
+// Seek moves t to pos. The track t must be the current track. Call Seek inside [Sink.Flush].
 func (e *Engine) Seek(track *Track, pos time.Duration) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -300,9 +300,9 @@ func (e *Engine) cursorLocked() int64 {
 // rates first, the rest of the chunk is silence.
 //
 // The decoder streams outside the engine lock, so a remote track whose decoder waits on the
-// network holds up only the audio, never the controller's calls into the engine. Load and Seek,
-// which change the current track and its decoder, run inside [Sink.Flush], which never runs
-// while the sink streams, so the track cannot change while it decodes.
+// network holds up only the audio, never the controller's calls into the engine. Load and Seek
+// change the current track and its decoder. They run inside [Sink.Flush], which never runs while
+// the sink streams. So the track cannot change while it decodes.
 func (e *Engine) fill(chunk [][2]float64) {
 	filled := 0
 
@@ -342,9 +342,10 @@ func (e *Engine) fill(chunk [][2]float64) {
 	e.mu.Unlock()
 }
 
-// prepare builds the streamer for t: at its own rate when the engine follows the tracks' rates
-// and the output can play it, or else resampled to the output's rate. An engine that follows the
-// rates never reads its own rate here, which changes on the sink's goroutine.
+// prepare builds the streamer for t. The track plays at its own rate when the engine follows the
+// tracks' rates and the output can play that rate. Otherwise it plays resampled to the output's
+// rate. An engine that follows the rates never reads its own rate here, because that rate changes
+// on the sink's goroutine.
 func (e *Engine) prepare(track *Track) {
 	native := int(track.dec.Format.SampleRate)
 
@@ -390,10 +391,10 @@ func (t *Track) Reconnecting() bool {
 	return ok && live.Reconnecting()
 }
 
-// pruneLocked drops the segments the sink can no longer be playing: those the next segment
-// started after, at least as long ago as the most frames the sink has said it holds. A count
-// read before the sink pulled more frames may put a boundary behind what is heard for one call,
-// so the segments are kept until no count could reach them. Call it with mu held.
+// pruneLocked drops the segments the sink can no longer be playing. Those are the segments before
+// the last one that started at least as long ago as the most frames the sink has said it holds. A
+// count read before the sink pulled more frames may put a boundary behind what is heard for one
+// call. So the segments are kept until no count could reach them. Call it with mu held.
 func (e *Engine) pruneLocked() {
 	heard := e.written - int64(e.held)
 	keep := 0

@@ -70,12 +70,12 @@ var ErrUnavailable = errors.New("unavailable")
 // AlwaysOn is the gate of a follower that always runs.
 var AlwaysOn Gate = alwaysOn{}
 
-// Supervise runs follower on the snapshots of sub while gate is open, until ctx is canceled, the
-// follower is done, or sub stops. When the follower fails, Supervise logs it and pauses (1 s at
-// first, doubling to a minute). Then it subscribes again and runs it again. When the follower is
-// unavailable at its first run, Supervise logs it at Info and returns, since gofi runs on
-// without it. When the gate closes, the run ends, and the next opening starts one at once. A gate
-// that cannot be read counts as open.
+// Supervise runs follower on the snapshots of sub while gate is open. It runs until ctx is
+// canceled or the follower is done. It also stops when sub stops. When the follower fails,
+// Supervise logs it and pauses (1 s at first, doubling to a minute). Then it subscribes again and
+// runs it again. When the follower is unavailable at its first run, Supervise logs it at Info and
+// returns, since gofi runs on without it. When the gate closes, the run ends. The next opening
+// starts one at once. A gate that cannot be read counts as open.
 //
 // Parameters:
 //   - ctx: cancellation for every run.
@@ -129,8 +129,8 @@ func (s *supervisor) open(ctx context.Context) bool {
 	return on
 }
 
-// runs runs the follower again after each failure until it is done, it is unavailable at its
-// first run, or ctx ends.
+// runs runs the follower again after each failure until it is done or ctx ends. It also stops
+// when the follower is unavailable at its first run.
 //
 // Parameters:
 //   - ctx: cancellation for the runs, which also ends when the gate closes.

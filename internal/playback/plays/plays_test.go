@@ -31,9 +31,11 @@ func stateAt(id uint64, pos time.Duration) playback.State {
 	return st
 }
 
-// TestObserve covers the steps of a play: the first snapshot moves nothing, the position's move
-// within the time between snapshots is heard, a move further than it, a move back and a move into
-// another entry are seeks, and the snapshot before comes with each step.
+// TestObserve covers the steps of a play:
+//   - the first snapshot moves nothing.
+//   - the position's move within the time between snapshots is heard.
+//   - a move further than it, a move back and a move into another entry are seeks.
+//   - the snapshot before comes with each step.
 func TestObserve(t *testing.T) {
 	t.Parallel()
 

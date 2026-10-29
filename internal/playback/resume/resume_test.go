@@ -109,10 +109,16 @@ func current(st *playback.State) string {
 	return ""
 }
 
-// TestSaveLoadRoundTrip covers that Load returns exactly what Save wrote, including non-UTF-8
-// refs, a track's format, the refs of the albums local and server tracks belong to, the playlist a
-// server track was queued from, where a track sits on its album, gain data with every value given and with some missing, and every
-// player setting, and that a second Save replaces the first queue.
+// TestSaveLoadRoundTrip covers that Load returns exactly what Save wrote, including:
+//   - non-UTF-8 refs.
+//   - a track's format.
+//   - the refs of the albums local and server tracks belong to.
+//   - the playlist a server track was queued from.
+//   - where a track sits on its album.
+//   - gain data with every value given and with some missing.
+//   - every player setting.
+//
+// It also covers that a second Save replaces the first queue.
 func TestSaveLoadRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -188,9 +194,9 @@ func TestLoadFrom(t *testing.T) {
 	assert.Equal(t, want, got)
 }
 
-// TestRestoreContinuesWhereSaved covers a full save and restore across two controllers: the
-// shuffled order, current entry, position, repeat, shuffle and volume survive, and playback
-// resumes at the saved spot.
+// TestRestoreContinuesWhereSaved covers a full save and restore across two controllers. The
+// shuffled order, current entry, position, repeat, shuffle and volume survive. Playback resumes
+// at the saved spot.
 func TestRestoreContinuesWhereSaved(t *testing.T) {
 	t.Parallel()
 
@@ -329,8 +335,8 @@ func TestChanged(t *testing.T) {
 }
 
 // TestSaverSavesPositionAlone covers saves of the position, the current entry and the player
-// settings writing the player state and leaving the saved queue as it is, and a change to the
-// queue writing it again.
+// settings. They write the player state and leave the saved queue as it is. A change to the
+// queue writes it again.
 func TestSaverSavesPositionAlone(t *testing.T) {
 	t.Parallel()
 
@@ -393,8 +399,8 @@ func TestSaverSavesPositionAlone(t *testing.T) {
 	assert.Equal(t, "A", loaded.Items[0].Title, "a changed queue is written again")
 }
 
-// TestAddedIndex covers the current entry's index in added order matching what Saved records, in
-// a shuffled play order, and no current entry.
+// TestAddedIndex covers the current entry's index in added order matching what Saved records in
+// a shuffled play order. It also covers no current entry.
 func TestAddedIndex(t *testing.T) {
 	t.Parallel()
 
@@ -409,7 +415,7 @@ func TestAddedIndex(t *testing.T) {
 }
 
 // TestRestoreRejectsBadOrder covers that Restore falls back to the added order for an invalid
-// play order, drops an out-of-range current entry and clamps the volume.
+// play order. It also drops an out-of-range current entry and clamps the volume.
 func TestRestoreRejectsBadOrder(t *testing.T) {
 	t.Parallel()
 

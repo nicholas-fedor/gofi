@@ -15,9 +15,10 @@ import (
 // unknownID is a queue entry ID no test queue reaches.
 const unknownID = 999
 
-// TestMove covers moving entries while the third of five plays, with shuffle off and on: up and
-// down, clamped at both ends, the playing entry itself, and an unknown ID. Playback is never
-// interrupted, and turning shuffle off afterwards returns to the added order.
+// TestMove covers moving entries while the third of five plays, with shuffle off and on. Entries
+// move up and down and stop at both ends. The playing entry itself moves too, and an unknown ID
+// fails. Playback is never interrupted. Turning shuffle off afterwards returns to the added
+// order.
 func TestMove(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +94,8 @@ func TestMove(t *testing.T) {
 }
 
 // TestClear covers that Clear keeps only the current entry, whether it is playing, paused or
-// stopped, without reopening it or moving its position, and that it empties a queue with no
-// current entry.
+// stopped. It keeps that entry without reopening it or moving its position. It empties a queue
+// with no current entry.
 func TestClear(t *testing.T) {
 	t.Parallel()
 
@@ -198,8 +199,8 @@ func TestClear(t *testing.T) {
 	}
 }
 
-// TestReshuffle covers that Reshuffle shuffles the entries after the current one once, keeps
-// the played entries and the current one in place, keeps the up next entries as a set, and
+// TestReshuffle covers that Reshuffle shuffles the entries after the current one once. It keeps
+// the played entries and the current one in place, and keeps the up next entries as a set. It
 // leaves the shuffle mode and playback alone. With no current entry it shuffles everything.
 func TestReshuffle(t *testing.T) {
 	t.Parallel()

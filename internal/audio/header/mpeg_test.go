@@ -10,8 +10,8 @@ import (
 )
 
 // TestParseMPEGFrame covers what a frame walker reads from a header: the bitrate, samples per
-// frame and where a Xing header goes, for MPEG-1 and MPEG-2, stereo and mono, with and without a
-// CRC, and the headers that are not layer III frames.
+// frame and where a Xing header goes. It covers MPEG-1 and MPEG-2, stereo and mono, with and
+// without a CRC. It also covers the headers that are not layer III frames.
 func TestParseMPEGFrame(t *testing.T) {
 	t.Parallel()
 

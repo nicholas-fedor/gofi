@@ -29,7 +29,7 @@ func queueRefs(q *queue) []string {
 	return out
 }
 
-// TestQueueReplace covers that replace swaps the queue contents, never reuses entry IDs, and
+// TestQueueReplace covers that replace swaps the queue contents and never reuses entry IDs. It
 // returns zero for an out-of-range start or no items.
 func TestQueueReplace(t *testing.T) {
 	t.Parallel()
@@ -48,7 +48,7 @@ func TestQueueReplace(t *testing.T) {
 }
 
 // TestQueueFollowingAndPreceding covers the next and previous entry for each repeat mode, for
-// auto advance and manual skips, and for unknown IDs and an empty queue.
+// auto advance and for manual skips. It also covers unknown IDs and an empty queue.
 func TestQueueFollowingAndPreceding(t *testing.T) {
 	t.Parallel()
 
@@ -84,9 +84,11 @@ func TestQueueFollowingAndPreceding(t *testing.T) {
 	assert.Zero(t, newTestQueue().following(0, RepeatAll, false))
 }
 
-// TestQueueShuffleKeepsEveryEntry covers that shuffling puts the current entry first and keeps
-// every entry, that added entries play last, that remove reports unknown IDs, and that
-// unshuffling restores the added order.
+// TestQueueShuffleKeepsEveryEntry covers that:
+//   - shuffling puts the current entry first and keeps every entry.
+//   - added entries play last.
+//   - remove reports unknown IDs.
+//   - unshuffling restores the added order.
 func TestQueueShuffleKeepsEveryEntry(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +110,8 @@ func TestQueueShuffleKeepsEveryEntry(t *testing.T) {
 	assert.Equal(t, []string{"b", "c", "d", "e", "f"}, queueRefs(q))
 }
 
-// TestQueueMove covers moving an entry up and down the play order, clamping at both ends even
-// for offsets that would overflow, and reporting an unknown ID.
+// TestQueueMove covers moving an entry up and down the play order. The entry stops at both ends,
+// even for offsets that would overflow. An unknown ID is reported.
 func TestQueueMove(t *testing.T) {
 	t.Parallel()
 
@@ -153,8 +155,8 @@ func TestQueueMove(t *testing.T) {
 	})
 }
 
-// TestQueueKeep covers that keep leaves only the given entry with its ID, that later entries
-// play after it with new IDs, and that it empties the queue for an entry that is not queued.
+// TestQueueKeep covers that keep leaves only the given entry with its ID. Later entries play
+// after it with new IDs. For an entry that is not queued, keep empties the queue.
 func TestQueueKeep(t *testing.T) {
 	t.Parallel()
 
@@ -178,8 +180,8 @@ func TestQueueKeep(t *testing.T) {
 }
 
 // TestQueueShuffleAfter covers that shuffleAfter keeps the entries up to and including the
-// given one in place, keeps the rest as a set in a new order, leaves the shuffle mode alone,
-// and shuffles everything for no entry.
+// given one in place. It keeps the rest as a set in a new order and leaves the shuffle mode
+// alone. For no entry, it shuffles everything.
 func TestQueueShuffleAfter(t *testing.T) {
 	t.Parallel()
 
@@ -227,7 +229,7 @@ func TestQueueSetShuffleUnchanged(t *testing.T) {
 }
 
 // TestQueueOrderedShared covers the play order being built once per change and shared until the
-// next: every change gives a new slice and a new version, a slice handed out earlier keeps what
+// next. Every change gives a new slice and a new version. A slice handed out earlier keeps what
 // it held, and an append to it cannot write into the queue's.
 func TestQueueOrderedShared(t *testing.T) {
 	t.Parallel()

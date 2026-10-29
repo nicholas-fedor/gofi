@@ -10,8 +10,8 @@ import (
 
 // Subscriber streams playback snapshots, as [Controller.Subscribe] does.
 type Subscriber interface {
-	// Subscribe delivers the latest snapshot, the current one first, until ctx is canceled,
-	// then closes the channel.
+	// Subscribe delivers the latest snapshot, the current one first, until ctx is canceled.
+	// Then it closes the channel.
 	Subscribe(ctx context.Context) (<-chan State, error)
 }
 

@@ -14,8 +14,9 @@ import (
 )
 
 // mp3Stream decodes MP3 with go-mp3, which always gives 16-bit stereo. It reads the decoder's
-// output a whole read at a time into a buffer it keeps, where beep's decoder reads it a frame at
-// a time, and turns each sample into a float with one division, as beep's does.
+// output a whole read at a time into a buffer it keeps. The beep decoder reads that output a
+// frame at a time instead. It turns each sample into a float with one division, as the beep
+// decoder does.
 type mp3Stream struct {
 	// closer closes the file.
 	closer io.Closer
@@ -31,7 +32,7 @@ type mp3Stream struct {
 
 // Layout of go-mp3's output.
 const (
-	// mp3Channels is how many Channels go-mp3 gives, whatever the file holds.
+	// mp3Channels is how many channels go-mp3 gives, whatever the file holds.
 	mp3Channels = 2
 	// mp3SampleBytes is the size of one sample.
 	mp3SampleBytes = 2
@@ -45,7 +46,7 @@ const (
 var errMP3Seek = errors.New("mp3: seek position out of range")
 
 // decodeMP3 starts decoding an MP3 file. A source that cannot seek is a stream, which may start
-// partway through a frame, so it is read from its first whole frame, as [syncMP3] finds it.
+// partway through a frame. So a stream is read from its first whole frame, as syncMP3 finds it.
 //
 // Parameters:
 //   - src: the file, which the stream closes.
@@ -116,7 +117,7 @@ func (s *mp3Stream) Position() int {
 //   - frame: the frame, from 0 up to the length.
 //
 // Returns:
-//   - error: [errMP3Seek] for a frame out of range, or the seek failure.
+//   - error: errMP3Seek for a frame out of range, or the seek failure.
 func (s *mp3Stream) Seek(frame int) error {
 	if frame < 0 || s.Len() < frame {
 		return fmt.Errorf("%w: %d of [0, %d]", errMP3Seek, frame, s.Len())

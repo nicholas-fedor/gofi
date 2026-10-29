@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSubscribe covers that a subscriber gets the current state first, that a slow subscriber
-// gets only the latest state, and that canceling the subscription closes its channel.
+// TestSubscribe covers that a subscriber gets the current state first and that a slow
+// subscriber gets only the latest state. Canceling the subscription closes its channel.
 func TestSubscribe(t *testing.T) {
 	t.Parallel()
 

@@ -19,9 +19,13 @@ type Trouble int
 // The kinds of trouble.
 const (
 	// TroubleNone is a failure that needs no word, because the user caused it or sees it without
-	// one: seeking with nothing playing or in a track that cannot seek, a seek the next track
-	// overtook, an entry that went away before the call reached it, a closing controller, a
-	// canceled request, or no failure at all.
+	// one. It covers:
+	//   - seeking with nothing playing or in a track that cannot seek.
+	//   - a seek the next track overtook.
+	//   - an entry that went away before the call reached it.
+	//   - a closing controller.
+	//   - a canceled request.
+	//   - no failure at all.
 	TroubleNone Trouble = iota
 	// TroubleDevice is the audio device failing.
 	TroubleDevice

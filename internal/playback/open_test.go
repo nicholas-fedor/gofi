@@ -65,9 +65,9 @@ func (f *fakeOpener) lateOpens() int {
 	return f.late
 }
 
-// await refreshes the controller, as its ticker does, until its state passes check, and fails the
-// test when it does not within [eventually]. Unlike waitState, it waits for no open to end, so
-// it works while an open is held.
+// await refreshes the controller, as its ticker does, until its state passes check. It fails the
+// test when the state does not pass within 5 seconds. Unlike waitState, it waits for no open to
+// end, so it works while an open is held.
 //
 // Parameters:
 //   - t: the test.
@@ -96,8 +96,8 @@ func (h *harness) await(t *testing.T, check func(st *State) bool) State {
 }
 
 // TestCommandsAbandonOpen covers each command that changes what plays while the entry to play
-// opens: it abandons the open, whose decoder, answered late, is closed, and Clear, which keeps
-// the current entry, lets it open.
+// opens. Such a command abandons the open, and the decoder that comes late is closed. Clear
+// keeps the current entry, so it lets the entry open.
 func TestCommandsAbandonOpen(t *testing.T) {
 	t.Parallel()
 
@@ -255,9 +255,12 @@ func (s *seekFailOpener) Open(ctx context.Context, item *Item) (*decode.Decoded,
 	return dec, nil
 }
 
-// TestOpenJobOffsets covers where an open starts: at its offset, from its start for a stream
-// that cannot seek, opened again from its start when its seek fails partway, and a real open
-// failure reported as a PlayError.
+// TestOpenJobOffsets covers where an open starts:
+//   - at its offset.
+//   - from its start for a stream that cannot seek.
+//   - opened again from its start when its seek fails partway.
+//
+// It also covers a real open failure reported as a PlayError.
 func TestOpenJobOffsets(t *testing.T) {
 	t.Parallel()
 

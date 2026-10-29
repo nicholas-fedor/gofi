@@ -11,8 +11,8 @@ import (
 )
 
 // TestOutputDevice covers the device the audio output reports: its rate and the float32 format
-// it opens oto with, and no backend, because oto does not say which one it opened. Device reads
-// only the rate, so the test needs no audio device.
+// it opens oto with. It reports no backend, because oto does not say which one it opened. Device
+// reads only the rate, so the test needs no audio device.
 func TestOutputDevice(t *testing.T) {
 	t.Parallel()
 

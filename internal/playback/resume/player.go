@@ -38,7 +38,7 @@ func Restore(ctx context.Context, ctrl *playback.Controller, db *store.Store) er
 }
 
 // Follow saves the queue as it changes until ctx is canceled, and once more then, as [Run] does
-// at the [DefaultInterval], and logs why the saves stopped if they failed.
+// at the [DefaultInterval]. It logs why the saves stopped if they failed.
 //
 // Parameters:
 //   - ctx: cancellation for the saver.

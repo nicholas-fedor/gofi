@@ -59,8 +59,8 @@ func mp3Frames(t *testing.T, name string) []byte {
 }
 
 // TestSyncMP3JoinedMidFrame covers a station joined partway through a frame, behind bytes that
-// look like a layer I header: the stream starts at the next whole frame and decodes, where go-mp3
-// alone refuses it, read whole and a byte at a time.
+// look like a layer I header. The stream starts at the next whole frame and decodes, where go-mp3
+// alone refuses it. The stream is read whole and a byte at a time.
 func TestSyncMP3JoinedMidFrame(t *testing.T) {
 	t.Parallel()
 
@@ -98,9 +98,11 @@ func TestSyncMP3JoinedMidFrame(t *testing.T) {
 	require.NoError(t, stream.Err())
 }
 
-// TestSyncMP3Unchanged covers the streams that come back as they are: one that starts at a
-// frame, one that starts with an ID3v2 tag for go-mp3 to skip, one too short to hold two frames,
-// and one with no frame in its first window, whose bytes past the window still follow.
+// TestSyncMP3Unchanged covers the streams that come back as they are:
+//   - one that starts at a frame.
+//   - one that starts with an ID3v2 tag for go-mp3 to skip.
+//   - one too short to hold two frames.
+//   - one with no frame in its first window, whose bytes past the window still follow.
 func TestSyncMP3Unchanged(t *testing.T) {
 	t.Parallel()
 

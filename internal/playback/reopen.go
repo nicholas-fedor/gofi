@@ -65,7 +65,7 @@ func (c *Controller) cancelReopen(err error) {
 // finishReopen swaps in the track a seek reopened, at a frame boundary, keeping the next track
 // queued. A result for a seek that was replaced or abandoned is closed and dropped. A failed
 // reopen leaves the track playing where it was. When the engine had moved on to the next track,
-// the reopened one replaces everything, and its entry is current again with no error.
+// the reopened one replaces everything. Its entry is then current again with no error.
 //
 // Parameters:
 //   - ctx: bounds syncing the next track when the engine had moved on.
@@ -105,7 +105,7 @@ func (c *Controller) finishReopen(ctx context.Context, res *reopenResult) {
 
 	if errors.Is(err, audio.ErrNotCurrent) {
 		// The engine moved on while the heard track's tail played, so the reopened track
-		// replaces everything, as a seek in a local track does, and its entry is current again.
+		// replaces everything, as a seek in a local track does. Its entry is current again.
 		c.sink.Flush(func() { c.engine.Load(track, res.start) })
 
 		c.ended = nil
@@ -222,8 +222,8 @@ func closeDecoded(dec *decode.Decoded) {
 	}
 }
 
-// reopenGuarded opens an item partway through, turning a panic of its source or its decoder into
-// the open's failure, so a malformed file fails the seek rather than gofi.
+// reopenGuarded opens an item partway through. It turns a panic of its source or its decoder
+// into the open's failure, so a malformed file fails the seek rather than gofi.
 //
 // Parameters:
 //   - ctx: bounds the open, and the stream for as long as it plays.

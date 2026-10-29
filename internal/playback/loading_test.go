@@ -12,10 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestSlowOpenAnswers covers a source that takes long to open the entry to play: every command
-// answers at once while it opens, the snapshot shows the entry as current and loading with its
-// queue item's length and the gain it plays at, and a pause made meanwhile opens the entry
-// paused.
+// TestSlowOpenAnswers covers a source that takes long to open the entry to play. Every command
+// answers at once while it opens. The snapshot shows the entry as current and loading with its
+// queue item's length and the gain it plays at. A pause made meanwhile opens the entry paused.
 func TestSlowOpenAnswers(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +80,8 @@ func TestSlowOpenAnswers(t *testing.T) {
 	assert.True(t, h.sink.Playing())
 }
 
-// TestSeekWhileOpening covers a seek made while the entry to play opens: it answers at once, the
-// position shows its target, and the entry starts there once it opens, in place for a local
+// TestSeekWhileOpening covers a seek made while the entry to play opens. It answers at once and
+// the position shows its target. The entry starts there once it opens, in place for a local
 // track and by reopening for a remote one.
 func TestSeekWhileOpening(t *testing.T) {
 	t.Parallel()
@@ -154,8 +153,8 @@ func TestSeekWhileOpening(t *testing.T) {
 }
 
 // TestSkipForwardWhileOpening covers entries that fail to open one after another, each taking
-// long to answer: each shows as current and loading in turn, with the failures before it in the
-// state, and the entry that opens plays with all of them, the chosen entry's first.
+// long to answer. Each shows as current and loading in turn, with the failures before it in the
+// state. The entry that opens plays with all of them in the state, the chosen entry's first.
 func TestSkipForwardWhileOpening(t *testing.T) {
 	t.Parallel()
 

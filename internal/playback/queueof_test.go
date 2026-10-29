@@ -52,9 +52,9 @@ func detailTracks() []media.Track {
 	return tracks
 }
 
-// TestQueueOf covers the queue items of the album detail board's tracks: the tracks' order,
-// sources, refs and metadata kept, each track's number, and the album's count of 11 on every
-// item, with no disc on an album of one disc.
+// TestQueueOf covers the queue items of the album detail board's tracks. The items keep the
+// tracks' order, sources, refs and metadata, and each track's number. Every item carries the
+// album's count of 11, with no disc on an album of one disc.
 func TestQueueOf(t *testing.T) {
 	t.Parallel()
 
@@ -77,11 +77,12 @@ func TestQueueOf(t *testing.T) {
 	}, items[5])
 }
 
-// TestQueueOfPlaces covers where the items of other albums sit: each disc of an album of
-// several discs counts its own tracks and keeps its number, disc 1 and a track without a disc
-// among them, as the album detail numbers them 1-2 and 2-1. A disc whose listing leaves out a
-// track counts up to its highest number, a track with no number keeps the count without a
-// number, and an album without discs or numbers counts its tracks.
+// TestQueueOfPlaces covers where the items of other albums sit:
+//   - each disc of an album of several discs counts its own tracks and keeps its number, disc 1
+//     and a track without a disc among them, as the album detail numbers them 1-2 and 2-1.
+//   - a disc whose listing leaves out a track counts up to its highest number.
+//   - a track with no number keeps the count without a number.
+//   - an album without discs or numbers counts its tracks.
 func TestQueueOfPlaces(t *testing.T) {
 	t.Parallel()
 

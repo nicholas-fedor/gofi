@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestSniff covers naming the codec in an Ogg stream's first page: Vorbis, Opus and FLAC, and a
-// start too short or not Ogg at all left to the Vorbis decoder to refuse.
+// TestSniff covers naming the codec in an Ogg stream's first page: Vorbis, Opus and FLAC. It also
+// covers a start too short or not Ogg at all, left to the Vorbis decoder to refuse.
 func TestSniff(t *testing.T) {
 	t.Parallel()
 

@@ -58,9 +58,12 @@ func wavFile(chunks ...[]byte) []byte {
 	return append(append(out, waveMagic...), body...)
 }
 
-// TestWAV covers reading the fmt chunk: integer and float PCM, 24-bit samples in the extensible
-// format, an extensible chunk that gives no valid bit count, a compressed format without a bit
-// depth, and finding the fmt chunk after odd-sized chunks that are padded.
+// TestWAV covers reading the fmt chunk:
+//   - integer and float PCM.
+//   - 24-bit samples in the extensible format.
+//   - an extensible chunk that gives no valid bit count.
+//   - a compressed format without a bit depth.
+//   - finding the fmt chunk after odd-sized chunks that are padded.
 func TestWAV(t *testing.T) {
 	t.Parallel()
 
@@ -111,9 +114,12 @@ func TestWAV(t *testing.T) {
 	}
 }
 
-// TestWAVUnrecognized covers WAV files the probe cannot read: a short fmt chunk, no sample
-// rate, a fmt chunk cut off by the end of the file, no fmt chunk before the data ends, and more
-// chunks before the fmt chunk than a WAV file has.
+// TestWAVUnrecognized covers WAV files the probe cannot read:
+//   - a short fmt chunk.
+//   - no sample rate.
+//   - a fmt chunk cut off by the end of the file.
+//   - no fmt chunk before the data ends.
+//   - more chunks before the fmt chunk than a WAV file has.
 func TestWAVUnrecognized(t *testing.T) {
 	t.Parallel()
 

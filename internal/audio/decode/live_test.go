@@ -20,7 +20,7 @@ import (
 // errGaveUp is the error fakeRedialer returns once it gives up.
 var errGaveUp = errors.New("station gone")
 
-// fakeRedialer hands out the feeds the test sends, one per redial, and gives up when the test
+// fakeRedialer hands out the feeds the test sends, one per redial. It gives up when the test
 // sends an error.
 type fakeRedialer struct {
 	// feeds receives the next connection.
@@ -117,10 +117,10 @@ func seqDecoded(stream beep.StreamSeekCloser, rate int) *Decoded {
 	}
 }
 
-// TestLiveRedials covers a live stream through a dropped connection: it plays the first
-// connection's frames, then silence while it redials and reports reconnecting, then the new
-// connection's frames. The ended connection's decoder is closed off the audio thread, and Close
-// stops the stream and closes the decoder in use.
+// TestLiveRedials covers a live stream through a dropped connection. It plays the first
+// connection's frames. Then it plays silence while it redials and reports reconnecting. Then it
+// plays the new connection's frames. The ended connection's decoder is closed off the audio
+// thread, and Close stops the stream and closes the decoder in use.
 func TestLiveRedials(t *testing.T) {
 	t.Parallel()
 
@@ -167,7 +167,7 @@ func TestLiveRedials(t *testing.T) {
 	})
 }
 
-// TestLiveGivesUp covers a stream whose redialer gives up: the buffered frames still play, then
+// TestLiveGivesUp covers a stream whose redialer gives up. The buffered frames still play. Then
 // the stream ends with the redialer's error, which the engine reports as the track's failure.
 func TestLiveGivesUp(t *testing.T) {
 	t.Parallel()

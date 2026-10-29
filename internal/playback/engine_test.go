@@ -38,9 +38,9 @@ func TestSeekAfterEngineMovedOn(t *testing.T) {
 	assert.Equal(t, "b", current(new(h.play(t, 100))))
 }
 
-// TestOpenErrors covers how a track that fails to open is handled: a manual play shows it in the
-// state once the open fails, auto advance skips it, and an empty queue reports the matching
-// sentinel errors.
+// TestOpenErrors covers how a track that fails to open is handled. A manual play shows it in the
+// state once the open fails. Auto advance skips it. An empty queue reports the matching sentinel
+// errors.
 func TestOpenErrors(t *testing.T) {
 	t.Parallel()
 
@@ -197,8 +197,8 @@ func TestReconnectingState(t *testing.T) {
 	assert.Equal(t, StatusPlaying, st.Status)
 }
 
-// TestLiveGiveUpStops covers a live stream whose redials give up: the stream ends with the
-// redial's error, which the state reports, and playback stops, as for a track that fails.
+// TestLiveGiveUpStops covers a live stream whose redials give up. The stream ends with the
+// redial's error, which the state reports. Playback stops, as for a track that fails.
 func TestLiveGiveUpStops(t *testing.T) {
 	t.Parallel()
 
@@ -224,8 +224,8 @@ func TestLiveGiveUpStops(t *testing.T) {
 }
 
 // TestCollectClosesOffTheLoop covers a finished track whose decoder takes long to close, as an
-// ffmpeg decoder waits for its process: the controller answers at once meanwhile, and the
-// decoder closes once it can.
+// ffmpeg decoder waits for its process. The controller answers at once meanwhile. The decoder
+// closes once it can.
 func TestCollectClosesOffTheLoop(t *testing.T) {
 	t.Parallel()
 

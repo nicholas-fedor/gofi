@@ -31,8 +31,9 @@ func frames(head []byte, size, n int) []byte {
 	return out
 }
 
-// TestParseFrame covers reading frame headers: the sample rate and length of MPEG-1, MPEG-2 and
-// MPEG-2.5 frames with and without padding, and the headers no layer III frame has.
+// TestParseFrame covers reading frame headers. It covers the sample rate and length of MPEG-1,
+// MPEG-2 and MPEG-2.5 frames with and without padding. It also covers the headers no layer III
+// frame has.
 func TestParseFrame(t *testing.T) {
 	t.Parallel()
 
@@ -76,9 +77,12 @@ func TestParseFrame(t *testing.T) {
 	}
 }
 
-// TestMP3 covers finding the first frame: frames from the start of the file, frames after junk
-// that hold a false sync word, a lone frame that fills a short file, a first frame whose length
-// runs past the end of the file, and frames confirmed by a header that ends the search window.
+// TestMP3 covers finding the first frame:
+//   - frames from the start of the file.
+//   - frames after junk that hold a false sync word.
+//   - a lone frame that fills a short file.
+//   - a first frame whose length runs past the end of the file.
+//   - frames confirmed by a header that ends the search window.
 func TestMP3(t *testing.T) {
 	t.Parallel()
 
@@ -110,9 +114,10 @@ func TestMP3(t *testing.T) {
 	}
 }
 
-// TestMP3Unrecognized covers files with no MP3 stream the probe can confirm: no sync word, a
-// frame header whose next frame is not where its length says, and frames that start past the
-// search window.
+// TestMP3Unrecognized covers files with no MP3 stream the probe can confirm:
+//   - no sync word.
+//   - a frame header whose next frame is not where its length says.
+//   - frames that start past the search window.
 func TestMP3Unrecognized(t *testing.T) {
 	t.Parallel()
 
@@ -137,9 +142,9 @@ func TestMP3Unrecognized(t *testing.T) {
 	}
 }
 
-// TestMP3Samples covers the frame counts of a stream's first frame: a Xing header and a VBRI
-// one each give the stream's samples, and an Info header without the count, one cut off before
-// it, a frame without either header and bytes that are no frame give none.
+// TestMP3Samples covers the frame counts of a stream's first frame. A Xing header and a VBRI one
+// each give the stream's samples. These give none: an Info header without the count, one cut off
+// before it, a frame without either header and bytes that are no frame.
 func TestMP3Samples(t *testing.T) {
 	t.Parallel()
 

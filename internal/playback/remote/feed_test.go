@@ -17,8 +17,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback/remote/mocks"
 )
 
-// TestFeed covers the state feed sending every change at once, holding back changes of position
-// alone to one a second, and ending once the states end.
+// TestFeed covers the state feed sending every change at once. It holds back changes of position
+// alone to one a second. It ends once the states end.
 func TestFeed(t *testing.T) {
 	t.Parallel()
 
@@ -119,8 +119,9 @@ func TestSamePosition(t *testing.T) {
 	}
 }
 
-// TestStateFilter covers the states a stream sends: the first, a change of position alone once
-// positionInterval passed, any other change at once, and a new queue version at once.
+// TestStateFilter covers the states a stream sends. It sends the first state, and a change of
+// position alone once a second has passed. It sends any other change and a new queue version at
+// once.
 func TestStateFilter(t *testing.T) {
 	t.Parallel()
 

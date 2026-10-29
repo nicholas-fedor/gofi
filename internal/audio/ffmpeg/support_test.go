@@ -15,7 +15,7 @@ import (
 )
 
 // TestNative covers which formats gofi decodes itself, by their extensions: MP3, FLAC, Ogg and
-// WAV, and not the formats only ffmpeg decodes or an unknown one.
+// WAV. It also covers that the formats only ffmpeg decodes and an unknown one are not native.
 func TestNative(t *testing.T) {
 	t.Parallel()
 
@@ -34,8 +34,9 @@ func TestNative(t *testing.T) {
 	assert.False(t, decode.Native(media.CodecOggFLAC))
 }
 
-// TestSupportFor covers each label with ffmpeg installed and without it: gofi's own codecs decode
-// natively either way, the formats only ffmpeg decodes need it, and unknown labels stay unknown.
+// TestSupportFor covers each label with ffmpeg installed and without it. The codecs gofi decodes
+// itself decode natively either way. The formats only ffmpeg decodes need it. Unknown labels stay
+// unknown.
 func TestSupportFor(t *testing.T) {
 	t.Parallel()
 

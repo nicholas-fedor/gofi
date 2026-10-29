@@ -19,9 +19,9 @@ type peekedBody struct {
 	io.Closer
 }
 
-// oggCodec reads the start of an Ogg body to name its codec, as [codecs.Sniff] does, and
-// hands back a body that reads from the start again. A file seeks back to its start, and a
-// stream that cannot seek gets the bytes put back in front of it.
+// oggCodec reads the start of an Ogg body to name its codec, as [codecs.Sniff] does. It hands
+// back a body that reads from the start again. A file seeks back to its start, and a stream that
+// cannot seek gets the bytes put back in front of it.
 //
 // Parameters:
 //   - body: the body.

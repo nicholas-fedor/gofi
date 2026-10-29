@@ -97,7 +97,7 @@ func drainPeak(dec *decode.Decoded) (int, float64) {
 }
 
 // TestFFmpegRootFile covers a file opened inside a root decoding from its path, which ffmpeg
-// reads in its place, with its length known.
+// reads in its place. Its length is known.
 func TestFFmpegRootFile(t *testing.T) {
 	t.Parallel()
 
@@ -120,8 +120,8 @@ func TestFFmpegRootFile(t *testing.T) {
 	assert.InDelta(t, testFFmpegRate, dec.Frames, testFFmpegRate/10)
 }
 
-// TestFFmpegFile covers an M4A file decoding to about one second of tone with its length known,
-// seeking halfway, and the stream refusing use after Close.
+// TestFFmpegFile covers an M4A file decoding to about one second of tone with its length known.
+// It also covers seeking halfway and the stream refusing use after Close.
 func TestFFmpegFile(t *testing.T) {
 	t.Parallel()
 
@@ -226,8 +226,8 @@ func TestFFmpegOpensNothingElse(t *testing.T) {
 	assert.Zero(t, fetched.Load(), "ffmpeg fetched an address the playlist named")
 }
 
-// TestFFmpegFailures covers a file that is not audio, whose decode ends with ffmpeg's error, and
-// a length that cannot be read.
+// TestFFmpegFailures covers a file that is not audio, whose decode ends with ffmpeg's error. It
+// also covers a length that cannot be read.
 func TestFFmpegFailures(t *testing.T) {
 	t.Parallel()
 
@@ -317,8 +317,8 @@ func TestFFmpegResamples(t *testing.T) {
 }
 
 // TestFFmpegOwnRate covers decoding at each file's own rate, as an output that follows the
-// tracks' rates needs: a 96 kHz ALAC file decodes at 96 kHz with its length known, and a stream
-// on stdin, whose rate ffmpeg cannot read ahead, decodes at the default rate.
+// tracks' rates needs. A 96 kHz ALAC file decodes at 96 kHz with its length known. A stream on
+// stdin decodes at the default rate, because ffmpeg cannot read its rate ahead.
 func TestFFmpegOwnRate(t *testing.T) {
 	t.Parallel()
 
@@ -358,8 +358,8 @@ func TestFFmpegOwnRate(t *testing.T) {
 }
 
 // TestFFmpegStreamAtItsRate covers a stream on stdin that only ffmpeg decodes, such as an AIFF
-// file a server sends, for a decoder of each file's own rate: it decodes at the rate the caller
-// knows, such as its item's, and at the default rate without one.
+// file a server sends, for a decoder of each file's own rate. It decodes at the rate the caller
+// knows, such as its item's. Without one, it decodes at the default rate.
 func TestFFmpegStreamAtItsRate(t *testing.T) {
 	t.Parallel()
 
@@ -386,9 +386,9 @@ func TestFFmpegStreamAtItsRate(t *testing.T) {
 	}
 }
 
-// TestFFmpegEnv covers the environment ffmpeg runs with: where it finds its libraries and the
-// folders Windows programs read, in any case, while variables such as FFREPORT, which would make
-// it write a report, and the rest of the user's environment stay behind.
+// TestFFmpegEnv covers the environment ffmpeg runs with. It keeps where ffmpeg finds its
+// libraries and the folders Windows programs read, in any case. Variables such as FFREPORT, which
+// would make it write a report, stay behind with the rest of the user's environment.
 func TestFFmpegEnv(t *testing.T) {
 	t.Parallel()
 

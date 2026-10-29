@@ -15,8 +15,9 @@ import (
 // Forget drops every saved queue entry whose source is key, such as the entries of a source the
 // user removed, and keeps the rest in their added and play order. When the current entry is
 // dropped, the next entry kept in play order becomes current from its start, as when the
-// current entry is removed during playback: the first kept entry when the queue repeats, or
-// none. A queue without entries from key is left as it is.
+// current entry is removed during playback. When no kept entry follows, the first kept entry
+// becomes current if the queue repeats, and none does otherwise. A queue without entries from
+// key is left as it is.
 //
 // It loads the queue, changes it and saves it whole, because the saved current entry refers
 // to its row by position, which deleting rows would shift. The caller holds the instance lock,

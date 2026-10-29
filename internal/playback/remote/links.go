@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// playLinks replaces the queue with what the links name and plays it, from the track the first
-// link names to start at, once it opens, as [Deps.Play] waits for.
+// playLinks replaces the queue with what the links name and plays it from the track the first
+// link names to start at. It waits for the track to open, as [Deps.Play] does.
 //
 // Parameters:
 //   - ctx: cancellation for the call.

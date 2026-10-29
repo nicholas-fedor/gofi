@@ -51,10 +51,10 @@ func factor(db float64) float64 {
 	return math.Pow(10, db/20)
 }
 
-// TestBesideAlbum covers the auto mode's album test: an entry plays beside its album when the
-// entry before or after it in the play order is on the same album, by album ref within one
-// source, or by album title for entries queued without a ref. Entries without an album, entries
-// of another source, and entries the play order moved apart are not.
+// TestBesideAlbum covers the auto mode's album test. An entry plays beside its album when the
+// entry before or after it in the play order is on the same album. Albums match by album ref
+// within one source, or by album title for entries queued without a ref. Entries without an
+// album, entries of another source, and entries the play order moved apart are not.
 func TestBesideAlbum(t *testing.T) {
 	t.Parallel()
 
@@ -82,10 +82,10 @@ func TestBesideAlbum(t *testing.T) {
 	assert.False(t, q.besideAlbum(99), "an entry that is not queued")
 }
 
-// TestReplayGainAuto covers auto mode across album boundaries as the queue plays: album gain
-// while two tracks of one album play in a row, track gain for a single track between albums,
-// and the snapshot reporting the gain each track plays at, with the stopped player reporting
-// none.
+// TestReplayGainAuto covers auto mode across album boundaries as the queue plays. Album gain
+// applies while two tracks of one album play in a row. Track gain applies to a single track
+// between albums. The snapshot reports the gain each track plays at, and the stopped player
+// reports none.
 func TestReplayGainAuto(t *testing.T) {
 	t.Parallel()
 
@@ -128,9 +128,9 @@ func TestReplayGainAuto(t *testing.T) {
 	assert.Equal(t, AppliedGain{}, st.Gain, "a stopped player applies no gain")
 }
 
-// TestReplayGainSamples covers the gain reaching the samples: a track plays at its gain from its
-// first frame, and the next track plays at its own gain from its first frame, which switches on
-// the exact frame of the gapless change.
+// TestReplayGainSamples covers the gain reaching the samples. A track plays at its gain from its
+// first frame. The next track plays at its own gain from its first frame, so the gain switches
+// on the exact frame of the gapless change.
 func TestReplayGainSamples(t *testing.T) {
 	t.Parallel()
 
@@ -153,10 +153,11 @@ func TestReplayGainSamples(t *testing.T) {
 	}
 }
 
-// TestSetReplayGainLive covers changing the settings while a track plays: the frames already
-// read ahead keep the old gain, the track being decoded then ramps to its new gain over 50 ms
-// and holds it, the track queued next takes its new gain at once, and the snapshot reports the
-// new gain straight away.
+// TestSetReplayGainLive covers changing the settings while a track plays:
+//   - the frames already read ahead keep the gain set before.
+//   - the track being decoded then ramps to its new gain over 50 ms and holds it.
+//   - the track queued next takes its new gain at once.
+//   - the snapshot reports the new gain straight away.
 func TestSetReplayGainLive(t *testing.T) {
 	t.Parallel()
 
@@ -203,8 +204,8 @@ func TestSetReplayGainLive(t *testing.T) {
 }
 
 // TestQueueEditsKeepPlayingGain covers the track being decoded keeping its level through queue
-// edits in auto mode: shuffling, moving and clearing leave it without its album beside it, yet it
-// plays on at its album gain to the end, frame for frame, while a change of the settings still
+// edits in auto mode. Shuffling, moving and clearing leave it without its album beside it. It
+// still plays on at its album gain to the end, frame for frame. A change of the settings still
 // works its gain out again and ramps to it.
 func TestQueueEditsKeepPlayingGain(t *testing.T) {
 	t.Parallel()

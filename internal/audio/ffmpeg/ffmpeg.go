@@ -23,9 +23,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/output"
 )
 
-// Decoder decodes the formats gofi has no native decoder for by running ffmpeg, which turns
-// them into float stereo samples at a fixed rate, or a file at its own rate. It converts rates
-// with the SoX resampler when ffmpeg was built with it.
+// Decoder decodes the formats gofi has no native decoder for by running ffmpeg. It has ffmpeg
+// turn them into float stereo samples at a fixed rate, or a file at its own rate. It converts
+// rates with the SoX resampler when ffmpeg was built with it.
 type Decoder struct {
 	// path is the ffmpeg executable.
 	path string
@@ -51,9 +51,9 @@ const (
 	soxrProbeTimeout = 5 * time.Second
 	// probeTimeout bounds the run that reads a file's length and rate.
 	probeTimeout = 10 * time.Second
-	// ffmpegFormats are the demuxers ffmpeg may read: those of the formats gofi hands it, MP4
+	// ffmpegFormats are the demuxers ffmpeg may read. They cover the formats gofi hands it: MP4
 	// and its kin, ADTS AAC, Ogg, Matroska and WebM, ASF, AIFF, Monkey's Audio, WavPack and the
-	// MPEG transport stream of HLS segments, and the formats gofi decodes itself.
+	// MPEG transport stream of HLS segments. They also cover the formats gofi decodes itself.
 	ffmpegFormats = "mov,mp4,m4a,3gp,3g2,mj2,aac,ogg,matroska,webm,asf,aiff,ape,wv,mpegts,flac,mp3,wav"
 	// soxrPrecision is the SoX resampler's precision in bits, its very high quality setting.
 	soxrPrecision = 28
@@ -82,9 +82,9 @@ var _ decode.Decoder = (*Decoder)(nil)
 //
 // Parameters:
 //   - ctx: bounds the run that looks for the SoX resampler.
-//   - rate: the sample rate ffmpeg should produce, usually the output rate, or 0 for a file's own
-//     rate and [output.DefaultSampleRate] for a stream, as an output that follows the tracks' rates
-//     plays them.
+//   - rate: the sample rate ffmpeg should produce, usually the output rate. For an output that
+//     follows the tracks' rates, it is 0. That means a file's own rate, and
+//     [output.DefaultSampleRate] for a stream.
 //
 // Returns:
 //   - *Decoder: the decoder.
@@ -108,9 +108,9 @@ func Find(ctx context.Context, rate int) (*Decoder, error) {
 //
 // Parameters:
 //   - ctx: bounds ffmpeg for as long as the stream plays.
-//   - in: the input. A decoder of each file's own rate decodes a stream on stdin at its rate,
-//     since ffmpeg cannot read a stream's rate ahead, or at [output.DefaultSampleRate] without
-//     one.
+//   - in: the input. A decoder of each file's own rate decodes a stream on stdin at the input's
+//     rate, since ffmpeg cannot read a stream's rate ahead. Without one, it decodes at
+//     [output.DefaultSampleRate].
 //
 // Returns:
 //   - *decode.Decoded: the decoded stream, with its length when ffmpeg reports one for a file.
@@ -193,9 +193,9 @@ func (f *Decoder) Soxr() bool {
 	return f.soxr
 }
 
-// command returns a run of ffmpeg bound to ctx, with only the environment it needs to start, so
-// a variable such as FFREPORT cannot make it write files, and a wait for its pipes once it is
-// killed.
+// command returns a run of ffmpeg bound to ctx. The run gets only the environment ffmpeg needs to
+// start, so a variable such as FFREPORT cannot make it write files. It waits for ffmpeg's pipes
+// once ffmpeg is killed.
 //
 // Parameters:
 //   - ctx: bounds the run.

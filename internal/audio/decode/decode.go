@@ -25,8 +25,8 @@ type Warning int
 type Decoded struct {
 	// Stream yields stereo frames at Format.SampleRate. Closing it closes the source.
 	Stream beep.StreamSeekCloser
-	// Live carries what a live stream says about itself and has on air, for the player to show,
-	// or is nil.
+	// Live carries what a live stream says about itself and has on air, for the player to show.
+	// It may be nil.
 	Live *media.LiveFeed
 	// Warnings lists format quirks found while opening.
 	Warnings []Warning
@@ -40,7 +40,7 @@ type Decoded struct {
 
 // Decode warnings.
 const (
-	// WarnFrontChannelsOnly means a surround file plays its front left and right Channels only.
+	// WarnFrontChannelsOnly means a surround file plays its front left and right channels only.
 	WarnFrontChannelsOnly Warning = iota + 1
 	// WarnUnknownLength means the stream does not declare its length, so it cannot be sought.
 	WarnUnknownLength
@@ -53,8 +53,8 @@ const Channels = 2
 // audio thread rules ask.
 const chunkFrames = 1024
 
-// maxSampleRate is the highest sample rate a stream may declare: twice DXD's 352.8 kHz and then
-// some, past any audio, so a malformed header's rate never sizes a resampler.
+// maxSampleRate is the highest sample rate a stream may declare. It is more than twice DXD's
+// 352.8 kHz, past any audio. So a malformed header's rate never sizes a resampler.
 const maxSampleRate = 768_000
 
 // ErrUnsupportedCodec is returned by [Decode] for a codec gofi cannot decode natively.
@@ -188,7 +188,7 @@ func decodeWith(src io.ReadCloser, codec media.Codec) (beep.StreamSeekCloser, be
 //   - rate: the rate in Hz.
 //
 // Returns:
-//   - bool: true from 1 Hz up to [maxSampleRate].
+//   - bool: true from 1 Hz up to 768 kHz.
 func playsRate(rate int) bool {
 	return rate > 0 && rate <= maxSampleRate
 }

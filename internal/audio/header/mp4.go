@@ -74,8 +74,8 @@ const (
 	alacRateAt = 24
 )
 
-// errNotAudio is returned by [source.track] for a track without an audio sample entry the probe
-// reads, such as a cover art or chapter track.
+// errNotAudio is returned for a track without an audio sample entry the probe reads, such as a
+// cover art or chapter track.
 var errNotAudio = fmt.Errorf("%w: not an ALAC or AAC track", ErrUnrecognized)
 
 // mp4 finds the first ALAC or AAC track of an MP4 file. The movie box is often at the end of the
@@ -123,7 +123,7 @@ func (s *source) mp4(off int64) (Info, error) {
 //
 // Returns:
 //   - Info: the format.
-//   - error: [errNotAudio], another [ErrUnrecognized], or the read failure.
+//   - error: errNotAudio, another [ErrUnrecognized], or the read failure.
 func (s *source) track(trak box) (Info, error) {
 	stsd := trak
 

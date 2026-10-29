@@ -9,12 +9,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// QueueOf returns the queue items that play an album's tracks, in album order. Each item
-// knows where it sits on the album, which the Now playing view shows: its number, how many
-// tracks its disc holds, and on an album of several discs its disc, which the album detail
-// numbers 2-3 and the item counts from 1 as the detail does. A disc's count is the larger of
-// the tracks listed on it and the highest number on it, so a disc whose listing leaves out a
-// track the source cannot open never counts fewer tracks than its last number.
+// QueueOf returns the queue items that play an album's tracks, in album order. Each item knows
+// where it sits on the album, which the Now playing view shows. It knows its number and how many
+// tracks its disc holds. On an album of several discs, it also knows its disc. The album detail
+// numbers such a track 2-3, and the item counts discs from 1 as the detail does. A disc's count
+// is the larger of the tracks listed on it and the highest number on it. So a disc whose listing
+// leaves out a track the source cannot open never counts fewer tracks than its last number.
 //
 // Parameters:
 //   - tracks: the album's tracks, in disc and track order.
@@ -51,9 +51,9 @@ func QueueOf(tracks []media.Track) []Item {
 }
 
 // ListQueue returns the queue items that play a list's tracks, such as a playlist's, in list
-// order. Each item keeps its own album and names the list as where it was queued from, so the
-// list's views mark the list and the entry the current item plays from. A list's tracks come from
-// many albums, so no item counts the tracks of its disc.
+// order. Each item keeps its own album and names the list as where it was queued from. So the
+// list's views mark the list and the entry the current item plays from. A list's tracks come
+// from many albums, so no item counts the tracks of its disc.
 //
 // Parameters:
 //   - tracks: the list's tracks.

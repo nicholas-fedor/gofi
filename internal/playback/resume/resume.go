@@ -357,8 +357,8 @@ func (s *saver) follow(ctx context.Context, states <-chan playback.State) error 
 	return nil
 }
 
-// save writes state: the player state alone when the queue is the one the last whole save
-// wrote, which leaves the saved queue as it is, or else everything.
+// save writes state. When the queue is the one the last whole save wrote, it writes the player
+// state alone and leaves the saved queue as it is. Otherwise it writes everything.
 //
 // Parameters:
 //   - ctx: cancellation for the write.
@@ -392,8 +392,8 @@ func (s *saver) save(ctx context.Context, state *playback.State) error {
 }
 
 // addedIndex returns where the current entry of state was added to the queue, as
-// [playback.State.Saved] numbers it: entry IDs grow in the order entries are added, so it is
-// the count of entries with a smaller ID.
+// [playback.State.Saved] numbers it. Entry IDs grow in the order entries are added, so the
+// index is the count of entries with a smaller ID.
 //
 // Parameters:
 //   - state: the state.

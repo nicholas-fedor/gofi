@@ -47,9 +47,12 @@ func opusPacket(version byte, input uint32) []byte {
 	return append(packet, 0, 0, 0)
 }
 
-// TestOgg covers reading the identification header of the first Ogg page: Vorbis, Opus encoded
-// from 44.1 kHz audio, Opus without an input rate, an Opus input rate no audio has, and a
-// first packet longer than one segment.
+// TestOgg covers reading the identification header of the first Ogg page:
+//   - Vorbis.
+//   - Opus encoded from 44.1 kHz audio.
+//   - Opus without an input rate.
+//   - an Opus input rate no audio has.
+//   - a first packet longer than one segment.
 func TestOgg(t *testing.T) {
 	t.Parallel()
 
@@ -88,10 +91,13 @@ func TestOgg(t *testing.T) {
 	}
 }
 
-// TestOggUnrecognized covers Ogg streams the probe cannot read: a page version other than 0, a
-// codec other than Vorbis or Opus, a Vorbis header with a version other than 0 or no sample
-// rate, a short Vorbis or Opus header, an Opus major version other than 0, and a page cut off
-// inside its segment table.
+// TestOggUnrecognized covers Ogg streams the probe cannot read:
+//   - a page version other than 0.
+//   - a codec other than Vorbis or Opus.
+//   - a Vorbis header with a version other than 0 or no sample rate.
+//   - a short Vorbis or Opus header.
+//   - an Opus major version other than 0.
+//   - a page cut off inside its segment table.
 func TestOggUnrecognized(t *testing.T) {
 	t.Parallel()
 

@@ -11,8 +11,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestIsTrack covers an item being a track: the same ref from the same source, never the track
-// of another source, and never for the zero item.
+// TestIsTrack covers an item being a track: the same ref from the same source. It is never the
+// track of another source. The zero item is never a track.
 func TestIsTrack(t *testing.T) {
 	t.Parallel()
 
@@ -54,9 +54,11 @@ func TestIsFrom(t *testing.T) {
 	assert.False(t, none.IsFrom(media.Origin{Source: "", Ref: ""}), "an item from no list is from none")
 }
 
-// TestQueueFrom covers the queue that plays a list from a row: the rows that cannot play are
-// left out, the row played from lands where it sits among the rest, the first playable row after
-// it stands in for one that cannot play, and a row past every playable one starts past the end.
+// TestQueueFrom covers the queue that plays a list from a row:
+//   - the rows that cannot play are left out.
+//   - the row played from lands where it sits among the rest.
+//   - the first playable row after it stands in for one that cannot play.
+//   - a row past every playable one starts past the end.
 func TestQueueFrom(t *testing.T) {
 	t.Parallel()
 

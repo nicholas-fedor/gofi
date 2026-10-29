@@ -217,8 +217,8 @@ func fixtureOgg(t *testing.T) []byte {
 	return data
 }
 
-// TestCheckOggPasses covers a Vorbis file an encoder wrote: its setup header's codebooks pass,
-// a file comes back from its start, and a stream comes back with every byte.
+// TestCheckOggPasses covers a Vorbis file an encoder wrote. Its setup header's codebooks pass. A
+// file comes back from its start, and a stream comes back with every byte.
 func TestCheckOggPasses(t *testing.T) {
 	t.Parallel()
 
@@ -241,10 +241,13 @@ func TestCheckOggPasses(t *testing.T) {
 	assert.True(t, stream.firstChecked(), "the fixture's setup header was walked")
 }
 
-// TestCheckVorbisSetup covers the codebooks the decoder would read unsafely: no entries, a
-// lookup table larger than the header holds or past any encoder's, a lookup with no dimensions,
-// ordered runs that pass the longest code before they reach the entries, and a header cut
-// short, beside two it reads safely.
+// TestCheckVorbisSetup covers the codebooks the decoder would read unsafely, beside two it reads
+// safely. The unsafe ones are:
+//   - a codebook with no entries.
+//   - a lookup table larger than the header holds or past any encoder's.
+//   - a lookup with no dimensions.
+//   - ordered runs that pass the longest code before they reach the entries.
+//   - a header cut short.
 func TestCheckVorbisSetup(t *testing.T) {
 	t.Parallel()
 
@@ -276,9 +279,8 @@ func TestCheckVorbisSetup(t *testing.T) {
 }
 
 // TestCheckOggChained covers a stream that chains a logical stream with an unsafe setup header
-// after a good one, as a station's next track would: the good stream's bytes pass, and the read
-// then fails rather than handing the decoder the unsafe header. Bytes between pages pass as
-// they are.
+// after a good one, as a station's next track would. The good stream's bytes pass. The read then
+// fails rather than handing the decoder the unsafe header. Bytes between pages pass as they are.
 func TestCheckOggChained(t *testing.T) {
 	t.Parallel()
 
@@ -305,7 +307,7 @@ func TestDecodeMalformedVorbis(t *testing.T) {
 }
 
 // TestCheckOggManyTracks covers a station's stream over many tracks, each a logical stream of
-// its own: every one is checked, however many there are, since a stream is forgotten once its
+// its own. Every one is checked, however many there are, since a stream is forgotten once its
 // headers are through.
 func TestCheckOggManyTracks(t *testing.T) {
 	t.Parallel()

@@ -15,8 +15,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// TestRestore covers loading the saved queue into a controller, stopped at the saved entry, and
-// an empty store, which restores an empty queue.
+// TestRestore covers loading the saved queue into a controller, stopped at the saved entry. It
+// also covers an empty store, which restores an empty queue.
 func TestRestore(t *testing.T) {
 	t.Parallel()
 

@@ -11,8 +11,7 @@ import (
 // FrameSource produces interleaved stereo frames for a [Sink].
 //
 // Stream is called from the sink's read goroutine. It must fill dst completely, using silence
-// when there is nothing to play, must not block on the network, and must not call back into the
-// sink.
+// when there is nothing to play. It must not block on the network or call back into the sink.
 type FrameSource interface {
 	Stream(dst [][2]float64)
 }
@@ -73,8 +72,8 @@ type Device struct {
 
 // RateFollower is a [FrameSource] whose output rate follows what it plays, such as an [Engine]
 // that plays each track at its own rate. A sink that can change its rate asks after each Stream
-// call whether the source wants another rate. When it does, the sink plays out what it holds,
-// opens the output at that rate, or at the nearest one it can, and says so with SetRate. The
+// call whether the source wants another rate. When it does, the sink plays out what it holds.
+// It opens the output at that rate, or at the nearest one it can, and says so with SetRate. The
 // source streams silence until then.
 type RateFollower interface {
 	FrameSource

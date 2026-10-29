@@ -13,10 +13,10 @@ import (
 )
 
 // TestItemOf covers ItemOf carrying a track's source key, ref, album ref and the display
-// metadata the player shows, its format and track number among them, into the queue item
-// unchanged, whatever form the refs take, with unknown metadata left at its zero value rather
-// than filled in. A disc past the first is kept, and disc 1 is not, because only a later disc
-// says the album has several.
+// metadata the player shows into the queue item unchanged. The metadata includes the format and
+// track number. The refs carry over whatever form they take. Unknown metadata is left at its
+// zero value rather than filled in. A disc past the first is kept and disc 1 is not, because
+// only a later disc says the album has several.
 func TestItemOf(t *testing.T) {
 	t.Parallel()
 

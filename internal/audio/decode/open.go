@@ -20,8 +20,8 @@ type Input struct {
 	Path string
 	// Codec is the format the bytes arrive in.
 	Codec media.Codec
-	// Rate is the stream's sample rate when its source says, which a decoder of each file's own
-	// rate decodes a stream at, or 0.
+	// Rate is the stream's sample rate when its source says, or 0. A decoder of each file's own
+	// rate decodes the stream at it.
 	Rate int
 }
 
@@ -36,10 +36,10 @@ type wholeReader struct {
 	io.ReadCloser
 }
 
-// Open decodes in by its codec: natively for the codecs gofi decodes itself, and through
-// external for the rest, or with [ErrNeedsFFmpeg] without it. An Ogg stream's first page names
-// its codec. A WAV stream that cannot seek is read in whole frames, since the WAV decoder drops
-// a frame cut short. Open takes over the body and closes it on failure.
+// Open decodes in by its codec. It decodes the codecs gofi decodes itself natively. It decodes
+// the rest through external, or fails with [ErrNeedsFFmpeg] without it. An Ogg stream's first
+// page names its codec. A WAV stream that cannot seek is read in whole frames, since the WAV
+// decoder drops a frame cut short. Open takes over the body and closes it on failure.
 //
 // Parameters:
 //   - ctx: bounds an external decode for as long as it plays.
@@ -64,8 +64,8 @@ func Open(ctx context.Context, in Input, external Decoder) (*Decoded, error) {
 		}
 	}
 
-	// The WAV decoder reads frames with one Read and drops a frame cut short, so a stream that
-	// reads ahead, and returns what it holds, is read in whole frames. A file reads whole already.
+	// The WAV decoder reads frames with one Read and drops a frame cut short. So a stream that
+	// reads ahead and returns what it holds is read in whole frames. A file reads whole already.
 	if _, seeks := body.(io.Seeker); codec == media.CodecWAV && !seeks {
 		body = wholeReader{ReadCloser: body}
 	}

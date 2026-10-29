@@ -3,8 +3,8 @@
 
 // Package output plays frames on the audio device. A [Sink] is a single float32 stereo device
 // stream that is opened once per process and pulls frames from a [FrameSource]. [Fixed] plays at
-// one rate through oto, [Following] reopens its PulseAudio stream at each track's own rate, and
+// one rate through oto. [Following] reopens its PulseAudio stream at each track's own rate.
 // [Null] plays to nowhere at the pace a device would. The sink is driven only by the playback
-// controller, and the frame source runs on the sink's read goroutine, so frame sources follow
-// the audio thread rules in AGENTS.md.
+// controller. The frame source runs on the sink's read goroutine, so frame sources follow the
+// audio thread rules in AGENTS.md.
 package output

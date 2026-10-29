@@ -194,8 +194,8 @@ func take(device *fakeDevice, frames int) []float32 {
 	return samples
 }
 
-// TestFollowingOutputVolume covers the gain the device ramps to: a change of volume moves a
-// little each frame and ends at the new gain, and a gain that is not a positive number mutes.
+// TestFollowingOutputVolume covers the gain the device ramps to. A change of volume moves a
+// little each frame and ends at the new gain. A gain that is not a positive number mutes.
 func TestFollowingOutputVolume(t *testing.T) {
 	t.Parallel()
 

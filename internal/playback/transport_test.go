@@ -36,8 +36,8 @@ func TestPlayAdvancesThroughQueue(t *testing.T) {
 	assert.False(t, h.sink.Playing())
 }
 
-// TestNextAndPrev covers Next and Prev: Prev restarts a track past the restart threshold and
-// goes back otherwise, Prev on the first entry restarts it, and Next on the last entry stops.
+// TestNextAndPrev covers Next and Prev. Prev restarts a track more than 3 seconds in and goes
+// back otherwise. Prev on the first entry restarts it. Next on the last entry stops.
 func TestNextAndPrev(t *testing.T) {
 	t.Parallel()
 
@@ -223,8 +223,8 @@ func TestJump(t *testing.T) {
 	require.ErrorIs(t, h.c.Jump(ctx, 999), ErrNotFound)
 }
 
-// TestSeek covers that Seek needs a current track, moves the position while playing, and keeps a
-// paused track paused.
+// TestSeek covers that Seek needs a current track and moves the position while playing. It keeps
+// a paused track paused.
 func TestSeek(t *testing.T) {
 	t.Parallel()
 
@@ -250,8 +250,7 @@ func TestSeek(t *testing.T) {
 }
 
 // TestTransportAndVolume covers Add, Resume, Toggle, Pause, Stop and SetVolume. Stop keeps the
-// current entry. The volume is clamped to [0, 1], infinities included, and NaN leaves it as it
-// is.
+// current entry. The volume is clamped to [0, 1], infinities included. NaN leaves it as it is.
 func TestTransportAndVolume(t *testing.T) {
 	t.Parallel()
 
@@ -294,9 +293,9 @@ func TestTransportAndVolume(t *testing.T) {
 	assert.InDelta(t, 0.0, h.sink.Volume(), 0)
 }
 
-// TestRestoredQueueKeepsItsOffset covers resuming a restored queue: a saved position is where
-// the entry starts, whatever its item says, and a queue saved at the entry's start, as a stop
-// leaves it, starts the entry where its item resumes.
+// TestRestoredQueueKeepsItsOffset covers resuming a restored queue. A saved position is where
+// the entry starts, whatever its item says. A queue saved at the entry's start, as a stop leaves
+// it, starts the entry where its item resumes.
 func TestRestoredQueueKeepsItsOffset(t *testing.T) {
 	t.Parallel()
 

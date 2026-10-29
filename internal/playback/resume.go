@@ -22,9 +22,9 @@ type Resumer interface {
 // offset, 0 included, is where the entry starts, as a restart or a restored position asks.
 const atResume time.Duration = -1
 
-// aheadOffset returns where the entry to follow the decoding track starts: where its item
-// resumes, unless it plays the item being heard again, as repeat plays it, which starts from its
-// start, since that item was heard to its end.
+// aheadOffset returns where the entry to follow the decoding track starts, which is where its
+// item resumes. An entry that plays the item being heard again, as repeat plays it, starts from
+// its start instead, since that item was heard to its end.
 //
 // Parameters:
 //   - entry: the entry to follow the decoding track.
@@ -46,9 +46,9 @@ func (c *Controller) aheadOffset(entry *Entry) time.Duration {
 	return atResume
 }
 
-// resumeOffset returns where the job's entry starts: where its item resumes, when the job starts
-// it there and the controller's [Resumer] says it resumes, else the job's offset. It runs on the
-// open's goroutine.
+// resumeOffset returns where the job's entry starts. That is where its item resumes, when the
+// job starts it there and the controller's [Resumer] says it resumes. Otherwise it is the job's
+// offset. It runs on the open's goroutine.
 //
 // Parameters:
 //   - ctx: bounds the lookup.

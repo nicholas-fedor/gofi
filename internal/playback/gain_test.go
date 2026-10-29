@@ -69,11 +69,14 @@ func TestMultiplier(t *testing.T) {
 	assert.InDelta(t, 0.1, AppliedGain{DB: -20}.Multiplier(), 1e-15)
 }
 
-// TestApplied covers working out a track's gain: off plays none, each mode plays its own gain
-// and falls back to the other, a track with neither plays the fallback gain in place of gain and
-// preamp, the preamp adds to a known gain, and the clip limit lowers a gain to where the chosen
-// peak, or else the other one, stays at full scale, while an unknown peak or the limit turned
-// off lets the gain through.
+// TestApplied covers working out a track's gain:
+//   - off plays none.
+//   - each mode plays its own gain and falls back to the other.
+//   - a track with neither plays the fallback gain in place of gain and preamp.
+//   - the preamp adds to a known gain.
+//   - the clip limit lowers a gain to where the chosen peak, or else the other one, stays at
+//     full scale.
+//   - an unknown peak or the limit turned off lets the gain through.
 func TestApplied(t *testing.T) {
 	t.Parallel()
 

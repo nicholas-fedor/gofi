@@ -57,10 +57,12 @@ func titles(items []playback.Item) []string {
 	return out
 }
 
-// TestWithout covers dropping one source's entries: the kept entries and the play order
-// remapped, the current entry kept when it comes before, between or after the dropped ones
-// with its position, and a dropped current entry handing over to the next kept entry in play
-// order from its start, wrapping only when the queue repeats.
+// TestWithout covers dropping one source's entries:
+//   - the kept entries and the play order are remapped.
+//   - the current entry is kept with its position when it comes before, between or after the
+//     dropped ones.
+//   - a dropped current entry hands over to the next kept entry in play order from its start,
+//     wrapping only when the queue repeats.
 func TestWithout(t *testing.T) {
 	t.Parallel()
 
@@ -165,7 +167,7 @@ func TestWithoutNothingToDrop(t *testing.T) {
 }
 
 // TestForget covers dropping a source's entries from the saved queue, which keeps the rest and
-// the current entry, leaving a store without them unwritten, and a closed store failing.
+// the current entry. A store without them is left unwritten. A closed store fails.
 func TestForget(t *testing.T) {
 	t.Parallel()
 

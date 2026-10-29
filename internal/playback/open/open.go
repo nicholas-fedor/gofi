@@ -76,7 +76,7 @@ func (o *Opener) CanOpenAt(item *playback.Item) bool {
 // Open opens item through its source and decodes it. A live stream, such as an internet radio
 // station's, redials when its connection ends and plays silence meanwhile. What a live stream
 // says about itself is recorded before the decoder is returned, so the snapshot that shows it
-// comes after the record, and the decoder carries the stream's feed.
+// comes after the record. The decoder carries the stream's feed.
 func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded, error) {
 	player, err := o.sources.Lookup(item.Source)
 	if err != nil {
@@ -111,8 +111,8 @@ func (o *Opener) Open(ctx context.Context, item *playback.Item) (*decode.Decoded
 	return decoded, nil
 }
 
-// Unavailable reports whether item's source found it cannot play, as its warmer reports it, so
-// the controller passes over it. It sends no request.
+// Unavailable reports whether item's source found it cannot play, as its warmer reports it. The
+// controller passes over such an item. It sends no request.
 //
 // Parameters:
 //   - item: the item.

@@ -23,18 +23,18 @@ type Opener interface {
 	// Open returns a decoder for item. The controller closes it when done. A live stream's
 	// decoder carries the stream's [media.LiveFeed] in Live.
 	Open(ctx context.Context, item *Item) (*decode.Decoded, error)
-	// OpenAt returns a decoder for item that starts at offset, or as near it as the stream
-	// allows, with its read-ahead filled, and the position in the track it starts at, for
-	// seeking in a track that cannot seek in place, such as a song a media server streams. The
-	// controller closes the decoder when done.
+	// OpenAt opens item partway through, for seeking in a track that cannot seek in place, such
+	// as a song a media server streams. It returns a decoder that starts at offset, or as near
+	// it as the stream allows, with its read-ahead filled. It also returns the position in the
+	// track the decoder starts at. The controller closes the decoder when done.
 	OpenAt(ctx context.Context, item *Item, offset time.Duration) (*decode.Decoded, time.Duration, error)
 	// CanOpenAt reports whether item's source can open it partway through at all. It must answer
 	// at once, without I/O.
 	CanOpenAt(item *Item) bool
 	// Unavailable reports whether item is known to be unable to play, such as a video its source
-	// found removed or private, so playback passes over it as it moves forward, without opening
-	// it and without counting it toward the failures in a row that end playback. It must answer
-	// at once, without I/O, since the controller asks on its own goroutine.
+	// found removed or private. Playback passes over such an item as it moves forward. It does
+	// not open the item or count it toward the failures in a row that end playback. It must
+	// answer at once and without I/O, since the controller asks on its own goroutine.
 	Unavailable(item *Item) bool
 }
 
@@ -88,11 +88,11 @@ type Controller struct {
 	// Auto advance skips these entries rather than opening them again on every command.
 	failures map[uint64]error
 	unsubs   chan *subscriber
-	// streams holds what each live stream said about itself when it opened, by streamKey, for
-	// the streams queue entries still play.
+	// streams holds what each live stream said about itself when it opened. It is keyed by the
+	// stream's source and ref, and holds only the streams that queue entries still play.
 	streams map[string]media.Live
-	// titles holds the latest title each live stream reported, by streamKey, for the streams
-	// queue entries still play.
+	// titles holds the latest title each live stream reported. It is keyed by the stream's source
+	// and ref, and holds only the streams that queue entries still play.
 	titles map[string]string
 	// cancels ends the context each loaded track's stream was opened under, once the track
 	// closes.
@@ -118,7 +118,7 @@ type Controller struct {
 	workers sync.WaitGroup
 	tick    time.Duration
 	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
-	// gave, or [atResume].
+	// gave, or [atResume] to start it where its item resumes.
 	resumeAt time.Duration
 	// reopenSeq numbers the reopens, so a result can be matched to its seek.
 	reopenSeq uint64
@@ -202,8 +202,8 @@ func New(sink output.Sink, engine *audio.Engine, opener Opener, opts Options) *C
 	}
 }
 
-// Run owns playback until ctx is canceled. On return, playback is stopped, every open has
-// ended and every open track is closed.
+// Run owns playback until ctx is canceled. When it returns, playback is stopped and every open
+// has ended. Every open track is closed too.
 func (c *Controller) Run(ctx context.Context) error {
 	defer close(c.done)
 
@@ -290,8 +290,8 @@ func (c *Controller) do(ctx context.Context, fn func(ctx context.Context) error)
 	return c.send(ctx, command{fn: fn, reply: make(chan error, 1), readOnly: false})
 }
 
-// execute runs one command and replies to it, unless its reply comes later, then publishes a
-// snapshot for a command that changes state.
+// execute runs one command and replies to it, unless its reply comes later. Then it publishes
+// a snapshot for a command that changes state.
 //
 // Parameters:
 //   - ctx: the controller's context.
@@ -308,7 +308,7 @@ func (c *Controller) execute(ctx context.Context, cmd *command) {
 }
 
 // interval returns how often the position is refreshed now: every tick while playing, and every
-// idleTicks ticks otherwise.
+// 4 ticks otherwise.
 //
 // Returns:
 //   - [time.Duration]: the refresh interval.
@@ -320,7 +320,7 @@ func (c *Controller) interval() time.Duration {
 	return c.tick * idleTicks
 }
 
-// onTick takes the titles the live streams set and refreshes the position, and publishes a
+// onTick takes the titles the live streams set and refreshes the position. It publishes a
 // snapshot when either changed.
 func (c *Controller) onTick() {
 	titled := c.takeTitles()
@@ -391,9 +391,9 @@ func (c *Controller) send(ctx context.Context, cmd command) error {
 	}
 }
 
-// shutdown stops playback, abandons a seek waiting for its track and every open, waits for
-// their goroutines, which close what they opened, closes every track and waits for the closes,
-// and closes subscriber channels.
+// shutdown stops playback and abandons a seek waiting for its track and every open. It waits
+// for their goroutines, which close what they opened. Then it closes every track and waits for
+// the closes. Last, it closes the subscriber channels.
 func (c *Controller) shutdown() {
 	c.cancelReopen(ErrClosed)
 	c.cancelOpens()

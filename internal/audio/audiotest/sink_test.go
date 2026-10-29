@@ -88,8 +88,8 @@ func TestSinkVolume(t *testing.T) {
 	assert.InDelta(t, 0.5, sink.Volume(), 0)
 }
 
-// TestSinkFlush covers that Flush runs its callback, drops the read-ahead, counts the call,
-// and that later frames come from the source as the callback left it.
+// TestSinkFlush covers that Flush runs its callback and drops the read-ahead. It also covers
+// that Flush counts the call and that later frames come from the source as the callback left it.
 func TestSinkFlush(t *testing.T) {
 	t.Parallel()
 

@@ -35,7 +35,7 @@ const (
 	// skipChunk is the most frames decoded at a time while skipping to the offset.
 	skipChunk = 4096
 	// redialDecodes is how many new connections in a row may fail to decode before a live stream
-	// ends. A station joined partway through can start with bytes no decoder takes, so one
+	// ends. A station joined partway through can start with bytes no decoder takes. So one
 	// failure is worth another connection, but a stream that never decodes is not.
 	redialDecodes = 3
 )
@@ -43,9 +43,10 @@ const (
 var _ decode.Redialer = (*redialer)(nil)
 
 // OpenAt opens item partway through, at offset, for a seek in a track that cannot seek in
-// place. The decoder starts at offset exactly when the stream starts before it, as a FLAC seek
-// point or a server's whole-second offset does: the frames between are decoded and dropped
-// here, off the audio thread. Its read-ahead is filled before it is returned.
+// place. The stream may start before offset, as a FLAC seek point or a server's whole-second
+// offset does. The decoder still starts at offset exactly, because the frames between are
+// decoded and dropped here, off the audio thread. Its read-ahead is filled before it is
+// returned.
 //
 // Parameters:
 //   - ctx: bounds the open, and the stream for as long as it plays.
@@ -112,8 +113,8 @@ func (o *Opener) OpenAt(
 }
 
 // Redial connects to the live stream again and decodes the new connection. A connection that
-// does not decode is dropped for another, up to [redialDecodes] in a row, each through the
-// source's own redial and its waits.
+// does not decode is dropped for another, up to 3 in a row. Each new connection comes through
+// the source's own redial and its waits.
 //
 // Parameters:
 //   - ctx: bounds the redial, and the connection for as long as it plays.
@@ -179,8 +180,8 @@ func skipTo(dec *decode.Decoded, start, offset time.Duration) (time.Duration, er
 		return 0, fmt.Errorf("decode: %w", err)
 	}
 
-	// Every frame before offset is gone, so the decoder is at offset, which counting the frames
-	// back to a duration could put a fraction of a frame short of.
+	// Every frame before offset is gone, so the decoder is at offset. Counting the frames back
+	// to a duration could put it a fraction of a frame short.
 	if skipped >= left {
 		return offset, nil
 	}

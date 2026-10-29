@@ -14,8 +14,8 @@ import (
 )
 
 // TestStatusOf covers the wire form carrying the current entry's display metadata, the queue's
-// length and version and the error text, and never the reference a source opens, and an entry
-// that opens carrying its status beside loading.
+// length and version and the error text. It never carries the reference a source opens. An
+// entry that opens carries its status beside loading.
 func TestStatusOf(t *testing.T) {
 	t.Parallel()
 

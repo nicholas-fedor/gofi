@@ -26,7 +26,7 @@ type seqStream struct {
 	closed  bool
 }
 
-// Stream writes the next frames, stops at the end or failure point, and writes nothing
+// Stream writes the next frames and stops at the end or the failure point. It writes nothing
 // while stalled.
 func (s *seqStream) Stream(samples [][2]float64) (int, bool) {
 	if s.stalled {

@@ -21,7 +21,7 @@ type MPEGFrame struct {
 	InfoAt int
 }
 
-// Layer III frame layout beyond what [parseFrame] reads.
+// Layer III frame layout beyond what parseFrame reads.
 const (
 	// mpeg1Samples is how many samples an MPEG-1 layer III frame holds.
 	mpeg1Samples = 1152
@@ -47,7 +47,7 @@ const (
 )
 
 // ParseMPEGFrame reads the layer III frame header at the start of head. A header alone proves
-// nothing, since audio data often holds the sync word by chance, so a caller that searches for
+// nothing, since audio data often holds the sync word by chance. So a caller that searches for
 // frames checks that the next frame starts where this one's size says.
 //
 // Parameters:

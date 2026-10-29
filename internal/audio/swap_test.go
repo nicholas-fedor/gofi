@@ -11,8 +11,8 @@ import (
 )
 
 // TestEngineSwap covers replacing the current track with one opened at an offset, as a remote
-// seek does: the replacement plays at once from its own first frame, the position counts from
-// the offset, the queued next track stays queued, and the replaced track is handed back.
+// seek does. The replacement plays at once from its own first frame, and the position counts
+// from the offset. The queued next track stays queued, and the replaced track is handed back.
 func TestEngineSwap(t *testing.T) {
 	t.Parallel()
 

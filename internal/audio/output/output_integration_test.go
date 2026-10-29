@@ -92,8 +92,8 @@ func seqTrack(id float64, frames, rate int) (*audio.Track, *seqStream) {
 }
 
 // TestFollowingOutputPlays covers the frames reaching the device in order while the output
-// plays, silence while it is paused with the frames kept, and the ring's frames counted as
-// buffered.
+// plays. It covers silence while the output is paused, with the frames kept. It also covers the
+// ring's frames counted as buffered.
 func TestFollowingOutputPlays(t *testing.T) {
 	t.Parallel()
 
@@ -128,8 +128,8 @@ func TestFollowingOutputPlays(t *testing.T) {
 	})
 }
 
-// TestFollowingOutputSwitchesRate covers a track at another rate after the current one: the
-// device plays the first track out, the old stream stops and closes, and the next track plays
+// TestFollowingOutputSwitchesRate covers a track at another rate after the current one. The
+// device plays the first track out, and the old stream stops and closes. The next track plays
 // through a stream at its own rate.
 func TestFollowingOutputSwitchesRate(t *testing.T) {
 	t.Parallel()
@@ -199,8 +199,10 @@ func TestFollowingOutputRefusedRate(t *testing.T) {
 	})
 }
 
-// TestFollowingOutputFlushAndFailure covers a flush, which empties the ring, a device that fails, which the output reports as a device failure, and the end
-// of the output's lifetime, which closes the stream and the connection.
+// TestFollowingOutputFlushAndFailure covers:
+//   - a flush, which empties the ring.
+//   - a device that fails, which the output reports as a device failure.
+//   - the end of the output's lifetime, which closes the stream and the connection.
 func TestFollowingOutputFlushAndFailure(t *testing.T) {
 	t.Parallel()
 
@@ -240,8 +242,8 @@ func TestFollowingOutputFlushAndFailure(t *testing.T) {
 	})
 }
 
-// TestNullOutputFollowsRates covers a source that follows its tracks' rates: the null sink
-// switches to the rate a track asks for, the track then plays, and the clock pulls at that rate.
+// TestNullOutputFollowsRates covers a source that follows its tracks' rates. The null sink
+// switches to the rate a track asks for. The track then plays, and the clock pulls at that rate.
 func TestNullOutputFollowsRates(t *testing.T) {
 	t.Parallel()
 

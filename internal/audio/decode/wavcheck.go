@@ -27,9 +27,9 @@ type wavWalk struct {
 	format bool
 }
 
-// peekedStream is a stream whose first bytes were read to check its header, which a read of it
-// replays before the rest. Each read is filled whole, since the WAV decoder drops a frame a read
-// cuts short.
+// peekedStream is a stream whose first bytes were read to check its header. A read of it replays
+// those bytes before the rest. Each read is filled whole, since the WAV decoder drops a frame a
+// read cuts short.
 type peekedStream struct {
 	io.Closer
 
@@ -65,18 +65,18 @@ var errBadWAV = errors.New("malformed WAV header")
 // wavSampleBits are the sample sizes the WAV decoder plays.
 var wavSampleBits = []uint16{8, 16, 24}
 
-// checkWAV checks a WAV file's header before the decoder reads it: that its chunks before the
-// samples fit in the file and stay small, and that its fmt chunk describes samples the decoder
-// plays. The decoder would read a chunk of any declared size whole, and divide by a block size
-// of 0. A file is checked where it lies and read again from its start. A stream that cannot seek
-// is read ahead up to its samples, and what was read is replayed.
+// checkWAV checks a WAV file's header before the decoder reads it. The chunks before the samples
+// must fit in the file and stay small. The fmt chunk must describe samples the decoder plays. The
+// decoder would read a chunk of any declared size whole, and divide by a block size of 0. A file
+// is checked where it lies and read again from its start. A stream that cannot seek is read
+// ahead up to its samples, and what was read is replayed.
 //
 // Parameters:
 //   - src: the WAV file or stream.
 //
 // Returns:
 //   - [io.ReadCloser]: the file or stream from its start, whose Close closes src.
-//   - error: an error wrapping [errBadWAV], or the read failure.
+//   - error: an error wrapping errBadWAV, or the read failure.
 func checkWAV(src io.ReadCloser) (io.ReadCloser, error) {
 	if seeker, ok := src.(io.ReadSeeker); ok {
 		size, err := seeker.Seek(0, io.SeekEnd)
@@ -171,14 +171,15 @@ func seekPeek(seeker io.ReadSeeker) wavPeek {
 	}
 }
 
-// walkWAV walks a WAV file's chunks up to its samples, checking each as checkWAV describes.
+// walkWAV walks a WAV file's chunks up to its samples and checks each one before the decoder
+// reads it.
 //
 // Parameters:
 //   - peek: reads the file's bytes.
 //   - size: the file's size, or -1 for a stream of unknown size.
 //
 // Returns:
-//   - error: an error wrapping [errBadWAV], or the read failure.
+//   - error: an error wrapping errBadWAV, or the read failure.
 func walkWAV(peek wavPeek, size int64) error {
 	riff, err := peek(0, wavRIFFSize)
 	if err != nil {
@@ -201,15 +202,15 @@ func walkWAV(peek wavPeek, size int64) error {
 	return fmt.Errorf("%w: no samples in the first %d chunks", errBadWAV, wavMaxChunks)
 }
 
-// check checks a chunk before the samples: that it fits in the file, a fmt chunk's size and
-// body, and that any other chunk stays small.
+// check checks a chunk before the samples. The chunk must fit in the file. A fmt chunk's size and
+// body are checked, and any other chunk must stay small.
 //
 // Parameters:
 //   - id: the chunk's ID.
 //   - length: the size it declares.
 //
 // Returns:
-//   - error: an error wrapping [errBadWAV], or the read failure.
+//   - error: an error wrapping errBadWAV, or the read failure.
 func (w *wavWalk) check(id string, length int64) error {
 	switch {
 	case w.size >= 0 && w.off+wavChunkHead+length > w.size:
@@ -235,7 +236,7 @@ func (w *wavWalk) check(id string, length int64) error {
 //
 // Returns:
 //   - bool: whether the chunk starts the samples.
-//   - error: an error wrapping [errBadWAV], or the read failure.
+//   - error: an error wrapping errBadWAV, or the read failure.
 func (w *wavWalk) next() (bool, error) {
 	head, err := w.peek(w.off, wavChunkHead)
 	if err != nil {
@@ -259,16 +260,16 @@ func (w *wavWalk) next() (bool, error) {
 	return false, err
 }
 
-// checkWAVFormat checks a fmt chunk's body: that it names Channels, a sample rate, a sample size
-// the decoder plays, and a block that holds the samples the decoder reads of a frame, one
-// channel's or the first two's.
+// checkWAVFormat checks a fmt chunk's body. It must name channels, a sample rate and a sample size
+// the decoder plays. Its block must hold the samples the decoder reads of a frame, one channel's
+// or the first two's.
 //
 // Parameters:
 //   - peek: reads the file's bytes.
 //   - off: where the chunk's body starts.
 //
 // Returns:
-//   - error: an error wrapping [errBadWAV], or the read failure.
+//   - error: an error wrapping errBadWAV, or the read failure.
 func checkWAVFormat(peek wavPeek, off int64) error {
 	body, err := peek(off, wavFmtBody)
 	if err != nil {

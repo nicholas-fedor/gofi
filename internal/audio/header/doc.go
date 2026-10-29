@@ -5,8 +5,8 @@
 // any audio. It recognizes FLAC, WAV, MP3, Ogg Vorbis, Ogg Opus, and ALAC and AAC in MP4
 // files.
 //
-// A probe reads at most a few KB through [io.ReaderAt], jumping over everything that is not a
-// header, so it costs the same for a three-minute track and a three-hour one. It never runs
+// A probe reads at most a few KB through [io.ReaderAt] and jumps over everything that is not a
+// header. So it costs the same for a three-minute track and a three-hour one. It never runs
 // ffmpeg and never calls back into playback, so the library scanner can probe every file it
 // indexes.
 package header

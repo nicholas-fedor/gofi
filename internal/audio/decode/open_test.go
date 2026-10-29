@@ -31,7 +31,8 @@ func TestWholeReader(t *testing.T) {
 }
 
 // TestOpenWAVShortReads covers a 16-bit stereo WAV stream whose reads come back short, as a
-// read-ahead's do when it holds less than asked: every frame decodes in place, none cut in two.
+// read-ahead's do when it holds less than asked. Every frame decodes in place, and none is cut in
+// two.
 func TestOpenWAVShortReads(t *testing.T) {
 	t.Parallel()
 

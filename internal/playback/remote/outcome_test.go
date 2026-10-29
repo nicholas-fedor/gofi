@@ -35,10 +35,10 @@ func expectOpened(ctrl *mocks.MockController, plays, taken int) {
 	}
 }
 
-// TestPlayWaitsForOpen covers play waiting for the entry to open: it answers once the state shows
-// the entry playing, and reports the failures when nothing opened, naming the entry, even when
-// the open ended before the play's state was read. A state from before the play is not taken
-// for the outcome.
+// TestPlayWaitsForOpen covers play waiting for the entry to open. It answers once the state shows
+// the entry playing. When nothing opened, it reports the failures and names the entry, even when
+// the open ended before the play's state was read. A state from before the play is not taken for
+// the outcome.
 func TestPlayWaitsForOpen(t *testing.T) {
 	t.Parallel()
 
@@ -100,8 +100,8 @@ func TestPlayWaitsForOpen(t *testing.T) {
 	}
 }
 
-// TestAwaitOpenEnds covers the other ends of the wait: another command playing something else,
-// whose state the wait ends on, the controller stopping, and the caller giving up.
+// TestAwaitOpenEnds covers the other ends of the wait. Another command may play something else,
+// and the wait ends on its state. The controller may stop, or the caller may give up.
 func TestAwaitOpenEnds(t *testing.T) {
 	t.Parallel()
 

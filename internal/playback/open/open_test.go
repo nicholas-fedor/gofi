@@ -94,7 +94,7 @@ func (r *recorder) Record(_ context.Context, item *playback.Item, live media.Liv
 }
 
 // TestOpenerRecordsLive covers a live stream's info recorded as it opens, with its feed carried
-// on the decoder, and a stream that says nothing recorded nowhere and carrying no feed.
+// on the decoder. A stream that says nothing is recorded nowhere and carries no feed.
 func TestOpenerRecordsLive(t *testing.T) {
 	t.Parallel()
 

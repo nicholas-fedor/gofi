@@ -25,8 +25,11 @@ func flacFile(blockType byte, length, rate, bits uint32) []byte {
 	return append(out, info...)
 }
 
-// TestFLAC covers reading STREAMINFO: CD audio, 24-bit 192 kHz audio, and the highest rate and
-// depth the fields hold, after an ID3v2 tag as some taggers write.
+// TestFLAC covers reading STREAMINFO:
+//   - CD audio.
+//   - 24-bit 192 kHz audio.
+//   - the highest rate and depth the fields hold.
+//   - a stream after an ID3v2 tag, as some taggers write.
 func TestFLAC(t *testing.T) {
 	t.Parallel()
 
@@ -70,9 +73,11 @@ func TestFLAC(t *testing.T) {
 	}
 }
 
-// TestFLACUnrecognized covers FLAC streams the probe cannot read: a first block that is not
-// STREAMINFO, a STREAMINFO shorter than its fields, no sample rate, and a stream cut off inside
-// STREAMINFO.
+// TestFLACUnrecognized covers FLAC streams the probe cannot read:
+//   - a first block that is not STREAMINFO.
+//   - a STREAMINFO shorter than its fields.
+//   - no sample rate.
+//   - a stream cut off inside STREAMINFO.
 func TestFLACUnrecognized(t *testing.T) {
 	t.Parallel()
 

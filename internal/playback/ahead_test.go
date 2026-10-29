@@ -13,8 +13,8 @@ import (
 )
 
 // TestSlowNextKeepsPlaying covers the entry to follow the current one taking long to open for
-// gapless playback: the current track plays on and the controller answers meanwhile, and once
-// the entry opens it follows the current track on the exact frame.
+// gapless playback. The current track plays on and the controller answers meanwhile. Once the
+// entry opens, it follows the current track on the exact frame.
 func TestSlowNextKeepsPlaying(t *testing.T) {
 	t.Parallel()
 
@@ -51,8 +51,8 @@ func TestSlowNextKeepsPlaying(t *testing.T) {
 }
 
 // TestSlowNextBecomesLoading covers the current track ending while the entry to follow it still
-// opens: once the track has been heard to its end, that entry is current and loading, and it
-// plays from its start once it opens.
+// opens. Once the track has been heard to its end, that entry is current and loading. It plays
+// from its start once it opens.
 func TestSlowNextBecomesLoading(t *testing.T) {
 	t.Parallel()
 
@@ -121,10 +121,10 @@ func TestSlowNextFails(t *testing.T) {
 	assert.Equal(t, "gone", failure.Title)
 }
 
-// TestGaplessNextResumes covers playing on into an entry whose item resumes: the open ahead of
-// it for gapless playback starts it where it resumes, it follows the current track on the next
-// frame, and the position counts from there, both when it opened in time and when the current
-// track ended while it still opened.
+// TestGaplessNextResumes covers playing on into an entry whose item resumes. The open ahead of
+// it for gapless playback starts it where it resumes. It follows the current track on the next
+// frame, and the position counts from there. Both hold when it opened in time and when the
+// current track ended while it still opened.
 func TestGaplessNextResumes(t *testing.T) {
 	t.Parallel()
 

@@ -120,7 +120,7 @@ func (q *queue) keep(id uint64) {
 }
 
 // move moves the entry with id by offset places in the play order, toward the start when
-// offset is negative, and stops at either end. It reports whether the entry exists.
+// offset is negative. It stops at either end and reports whether the entry exists.
 func (q *queue) move(id uint64, offset int) bool {
 	pos := q.position(id)
 	if pos < 0 {

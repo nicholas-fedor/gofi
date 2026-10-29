@@ -58,7 +58,7 @@ const (
 
 // checkVorbisSetup walks the codebooks of a Vorbis setup header, which the decoder sizes its
 // tables by before it checks anything. A codebook with no entries underflows the decoder's code
-// table, an ordered codebook whose counts never reach its entries loops it forever, and a lookup
+// table. An ordered codebook whose counts never reach its entries loops it forever. A lookup
 // table of entries times dimensions values can ask for terabytes. Each is refused, as is a
 // header whose bits run out before its codebooks end.
 //
@@ -66,7 +66,7 @@ const (
 //   - packet: the setup header.
 //
 // Returns:
-//   - error: an error wrapping [errBadOgg] for a header the decoder would read unsafely.
+//   - error: an error wrapping errBadOgg for a header the decoder would read unsafely.
 func checkVorbisSetup(packet []byte) error {
 	if !bytes.HasPrefix(packet, []byte(vorbisSetupMagic)) {
 		return fmt.Errorf("%w: the third Vorbis header is not the setup header", errBadOgg)
@@ -225,8 +225,9 @@ func (b *setupBits) lengths(entries uint64) bool {
 	return ok
 }
 
-// orderedLengths reads the code lengths of an ordered codebook: runs of entries, each one code
-// length longer than the last, which must reach the codebook's entries within the longest code.
+// orderedLengths reads the code lengths of an ordered codebook. They come as runs of entries,
+// each one code length longer than the last. The runs must reach the codebook's entries within
+// the longest code.
 //
 // Parameters:
 //   - entries: the codebook's entries.

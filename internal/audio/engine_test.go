@@ -36,8 +36,9 @@ func TestEngineIdleIsSilent(t *testing.T) {
 	assert.Nil(t, next)
 }
 
-// TestEngineGapless covers that a queued track starts on the frame after the current one ends,
-// that finishing signals an event, and that finished tracks are handed back in order.
+// TestEngineGapless covers that a queued track starts on the frame after the current one ends.
+// It also covers that finishing signals an event and that finished tracks are handed back in
+// order.
 func TestEngineGapless(t *testing.T) {
 	t.Parallel()
 
@@ -118,8 +119,8 @@ func TestEnginePosition(t *testing.T) {
 }
 
 // TestEnginePositionStaleBuffered covers a position asked with a buffered count read before the
-// sink pulled more frames, which puts the boundary between two tracks behind it for one call: the
-// next call, with the count as it is, still finds the first track being heard.
+// sink pulled more frames. That count puts the boundary between two tracks behind it for one
+// call. The next call, with the count as it is, still finds the first track being heard.
 func TestEnginePositionStaleBuffered(t *testing.T) {
 	t.Parallel()
 
@@ -136,8 +137,8 @@ func TestEnginePositionStaleBuffered(t *testing.T) {
 	assert.Equal(t, Position{Track: trackA, Elapsed: ms(1400)}, e.Position(600), "the count as it is")
 }
 
-// TestEngineLoadReplaces covers that Load finishes the current and queued tracks, starts the
-// new track at its offset, and that loading nil stops playback.
+// TestEngineLoadReplaces covers that Load finishes the current and queued tracks and starts the
+// new track at its offset. It also covers that loading nil stops playback.
 func TestEngineLoadReplaces(t *testing.T) {
 	t.Parallel()
 
@@ -168,8 +169,8 @@ func TestEngineLoadReplaces(t *testing.T) {
 	assert.Equal(t, Position{}, e.Position(0))
 }
 
-// TestEngineSeek covers seeking the current track, clamping to its length, and rejecting
-// tracks that are not current or cannot seek.
+// TestEngineSeek covers seeking the current track and clamping to its length. It also covers
+// rejecting tracks that are not current or cannot seek.
 func TestEngineSeek(t *testing.T) {
 	t.Parallel()
 
@@ -251,8 +252,8 @@ func TestEngineResamples(t *testing.T) {
 	assert.Equal(t, Position{}, e.Position(0))
 }
 
-// TestEngineDecodeErrorEndsTrack covers that a stream error ends the track, starts the next
-// one immediately, and reports the error with the finished track.
+// TestEngineDecodeErrorEndsTrack covers that a stream error ends the track and starts the next
+// one immediately. The error is reported with the finished track.
 func TestEngineDecodeErrorEndsTrack(t *testing.T) {
 	t.Parallel()
 
@@ -335,8 +336,8 @@ func (b *blockingStream) Stream(samples [][2]float64) (int, bool) {
 	return b.seqStream.Stream(samples)
 }
 
-// TestEngineStreamHoldsNoLockWhileDecoding covers a decoder that waits on the network: the
-// controller's calls into the engine still answer while the audio goroutine waits on it, so a
+// TestEngineStreamHoldsNoLockWhileDecoding covers a decoder that waits on the network. The
+// controller's calls into the engine still answer while the audio goroutine waits on it. So a
 // stalled remote track holds up only its own audio.
 func TestEngineStreamHoldsNoLockWhileDecoding(t *testing.T) {
 	t.Parallel()
@@ -382,8 +383,8 @@ func TestEngineStreamHoldsNoLockWhileDecoding(t *testing.T) {
 	assert.Same(t, track, cur)
 }
 
-// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks, as a
-// decoder of a malformed file may.
+// brokenDecoder is a decoder that panics once it has given some frames, or as it seeks. A
+// decoder of a malformed file may do the same.
 type brokenDecoder struct {
 	seqStream
 
@@ -434,8 +435,8 @@ func panicTrack(after int) *Track {
 	return NewTrack(dec, 1)
 }
 
-// TestEngineDecoderPanic covers a track whose decoder panics mid-track: the track ends with the
-// panic as its failure, the next track plays on, the engine streams on afterwards, and a seek
+// TestEngineDecoderPanic covers a track whose decoder panics mid-track. The track ends with the
+// panic as its failure, and the next track plays on. The engine streams on afterwards. A seek
 // that panics fails rather than taking the controller down.
 func TestEngineDecoderPanic(t *testing.T) {
 	t.Parallel()

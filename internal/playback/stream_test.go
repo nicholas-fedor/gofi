@@ -79,8 +79,8 @@ func liveHarness(t *testing.T, feeds map[string]*media.LiveFeed, refs ...string)
 }
 
 // TestRecordLive covers a stream's details showing once its track loads, while its entry is
-// current, and the next entry's stream, opened ahead for gapless playback, keeping its own
-// details without hiding the current one's.
+// current. The next entry's stream opens ahead for gapless playback. It keeps its own details
+// without hiding the current one's.
 func TestRecordLive(t *testing.T) {
 	t.Parallel()
 
@@ -104,9 +104,9 @@ func TestRecordLive(t *testing.T) {
 	assert.Equal(t, grooveSalad, st.Stream, "each stream keeps its own details")
 }
 
-// TestTakeTitles covers a live stream's title showing while its entry is current, a title of
-// the next stream being kept until that stream plays without hiding the current one's, and each
-// title going with its entry.
+// TestTakeTitles covers a live stream's title showing while its entry is current. A title of the
+// next stream is kept until that stream plays, without hiding the current one's. Each title goes
+// with its entry.
 func TestTakeTitles(t *testing.T) {
 	t.Parallel()
 
@@ -138,8 +138,8 @@ func TestTakeTitles(t *testing.T) {
 }
 
 // TestLivePrunes covers dropping the details and titles of streams no queue entry plays, so a
-// long session of stations does not hold every stream it ever opened, and an entry that is not
-// a live stream showing none.
+// long session of stations does not hold every stream it ever opened. It also covers an entry
+// that is not a live stream showing none.
 func TestLivePrunes(t *testing.T) {
 	t.Parallel()
 

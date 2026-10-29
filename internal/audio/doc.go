@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package audio turns decoded tracks into the frames an output plays. Its [Engine] streams the
-// current track, enqueues the next one for gapless playback, applies ReplayGain with a short ramp,
-// and plays each track at its own rate for an output that follows the rates, or resampled to the
-// one rate an output keeps.
+// current track and enqueues the next one for gapless playback. It applies ReplayGain with a short
+// ramp. For an output that follows the rates, it plays each track at its own rate. For an output
+// that keeps one rate, it plays each track resampled to that rate.
 package audio

@@ -9,7 +9,7 @@ import (
 
 // frameRing holds the frames a [Following] pulled from its source and the device has not
 // taken yet, as interleaved float32 samples. The pump writes to it and the device's goroutine
-// reads from it, each under the ring's own lock, which neither holds for long.
+// reads from it. Each does so under the ring's own lock, which neither holds for long.
 type frameRing struct {
 	// samples is the ring's store, two samples a frame.
 	samples []float32

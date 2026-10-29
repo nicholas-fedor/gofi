@@ -10,9 +10,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// Play replaces the queue with items, plays the one at start, and waits until the entry opens or
-// nothing does, so the caller hears of a play that failed. The controller answers once the open
-// starts and shows how it ended in its state, so the wait follows the state, bounded by ctx.
+// Play replaces the queue with items and plays the one at start. It waits until the entry opens
+// or nothing does, so the caller hears of a play that failed. The controller answers once the
+// open starts and shows how it ended in its state. So the wait follows the state, bounded by ctx.
 //
 // Parameters:
 //   - ctx: cancellation for the call and the wait.

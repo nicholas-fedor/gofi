@@ -35,7 +35,7 @@ type deviceOpener func(rate int, fill func(samples []float32)) (deviceStream, er
 // Following is the [Sink] that follows its source's rate, such as an engine that plays
 // each track at its own rate. A pump goroutine pulls frames from the source into a ring that the
 // device stream drains, as a device player does. When the source asks for another rate, the pump
-// lets the device play what it holds, then opens a stream at that rate.
+// lets the device play what it holds. Then it opens a stream at that rate.
 type Following struct {
 	// stream is the device stream, which only the pump touches once it runs.
 	stream deviceStream
@@ -273,9 +273,9 @@ func (s *Following) fill() int {
 }
 
 // newFill returns the callback a device stream asks for frames with. It hands over the ring's
-// frames, or silence while the sink is paused or the ring runs dry, at the volume it ramps to.
-// Each stream's callback keeps its own gain, so the end of an old stream's last read never
-// races the new stream's first.
+// frames at the volume it ramps to. While the sink is paused or the ring runs dry, it hands over
+// silence. Each stream's callback keeps its own gain, so the end of an old stream's last read
+// never races the new stream's first.
 //
 // Returns:
 //   - func([]float32): the callback.
@@ -349,8 +349,8 @@ func (s *Following) shutdown() {
 // switchRate lets the device play what the ring and the device hold, then replaces the stream
 // with one at the rate the source asks for. A device that refuses the rate keeps the old one,
 // and the source resamples to it. A flush while the ring drains, such as a skip, may change what
-// the source asks for, which the switch then follows. The streams change outside the lock, so a
-// sound server that never starts the new stream silences the output and holds up no flush.
+// the source asks for. The switch then follows the new rate. The streams change outside the lock,
+// so a sound server that never starts the new stream silences the output and holds up no flush.
 //
 // Parameters:
 //   - ctx: ends the wait for the ring to drain.
@@ -402,7 +402,7 @@ func (s *Following) switchRate(ctx context.Context, tick <-chan time.Time) {
 	s.use(stream)
 }
 
-// use makes stream the device stream, sized to its rate, and tells the source the rate.
+// use makes stream the device stream, sized to its rate. It tells the source the rate.
 //
 // Parameters:
 //   - stream: the new stream.

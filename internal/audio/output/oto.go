@@ -79,7 +79,7 @@ func (s *Fixed) Buffered() int {
 }
 
 // Device returns what the output plays through: its sample rate and format. oto picks its
-// backend on its own, such as PulseAudio with ALSA as the fallback on Linux, and does not say
+// backend on its own, such as PulseAudio with ALSA as the fallback on Linux. It does not say
 // which one it opened, so the backend stays unknown.
 //
 // Returns:
@@ -105,8 +105,8 @@ func (s *Fixed) Flush(fn func()) {
 
 	s.reader.onFlush = fn
 
-	// The player clears its buffer, waits for any in-flight Read, then calls reader.Seek, which
-	// runs fn. The reader always implements io.Seeker, so Seek cannot fail.
+	// The player clears its buffer and waits for any in-flight Read. Then it calls reader.Seek,
+	// which runs fn. The reader always implements io.Seeker, so Seek cannot fail.
 	_, _ = s.player.Seek(0, io.SeekStart) //nolint:errcheck // pcmReader.Seek never fails.
 
 	s.reader.onFlush = nil

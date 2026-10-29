@@ -53,17 +53,17 @@ var decodeFixtures = map[string]media.Codec{
 
 // FuzzDecode feeds arbitrary bytes to [Decode] for each codec gofi decodes in the process, as a
 // local file that seeks and as a stream that does not. It opens the decoder under a recover, as
-// the playback controller does, and streams through [guarded], as the engine does. A panic in a
+// the playback controller does, and streams through [Guard], as the engine does. A panic in a
 // decoder therefore fails the open or ends the stream. A hang, a panic outside those guards, or a
 // decoder that breaks its contract fails the run.
 //
-// An open that succeeds plays a sample rate from 1 Hz to [maxSampleRate], at least one channel
-// and a length of 0 or more frames, and a stream that cannot seek is never seekable. Each read
-// fills between 0 and the frames asked for, and a seekable stream seeks to its middle.
+// An open that succeeds plays a sample rate from 1 Hz to 768 kHz, at least one channel and a
+// length of 0 or more frames. A stream that cannot seek is never seekable. Each read fills
+// between 0 and the frames asked for, and a seekable stream seeks to its middle.
 //
-// The seed corpus holds the first 16 KiB of every WAV, FLAC, MP3 and Vorbis fixture, half and a
-// tenth of each, under its own codec as a file and as a stream, and the whole MP3 fixtures under
-// the FLAC codec.
+// The seed corpus holds the first 16 KiB of every WAV, FLAC, MP3 and Vorbis fixture under its own
+// codec, as a file and as a stream. It also holds half and a tenth of that start of each fixture.
+// The start of each MP3 fixture also goes under the FLAC codec.
 func FuzzDecode(f *testing.F) {
 	for name, codec := range decodeFixtures {
 		data := fixture(f, name)
@@ -107,9 +107,9 @@ func FuzzDecode(f *testing.F) {
 	})
 }
 
-// FuzzCheckWAV feeds arbitrary bytes to the WAV header check, as a file and as a stream, and
+// FuzzCheckWAV feeds arbitrary bytes to the WAV header check, as a file and as a stream. It
 // checks that a header it passes comes back with every byte of the input from its start. A
-// header it refuses fails with [errBadWAV], or with an early end when the input stops inside it.
+// header it refuses fails with errBadWAV, or with an early end when the input stops inside it.
 //
 // The seed corpus holds the first 16 KiB of the WAV fixtures and a synthetic CD audio file with a
 // tag chunk before its samples.
@@ -153,7 +153,7 @@ func FuzzCheckWAV(f *testing.F) {
 
 // FuzzCheckOgg feeds arbitrary bytes to the Ogg header check as a file and as a stream. A check
 // that passes gives back every byte of the input from its start. A stream it stops gives back a
-// prefix of the input and then fails with [errBadOgg].
+// prefix of the input and then fails with errBadOgg.
 //
 // The seed corpus holds the Vorbis fixture, synthetic streams with a good and an empty codebook,
 // and the two chained.
@@ -202,7 +202,7 @@ func FuzzCheckOgg(f *testing.F) {
 }
 
 // FuzzCheckVorbisSetup feeds arbitrary setup headers to the codebook check and checks that it
-// passes a header or refuses it with [errBadOgg], within a bounded time whatever its codebooks
+// passes a header or refuses it with errBadOgg, within a bounded time whatever its codebooks
 // declare.
 //
 // The seed corpus holds the setup headers of the unit tests: good codebooks with and without a
@@ -233,7 +233,7 @@ func FuzzCheckVorbisSetup(f *testing.F) {
 	})
 }
 
-// codecIndex returns where a codec sits in [nativeCodecs], as a fuzz input picks it.
+// codecIndex returns where a codec sits in nativeCodecs, as a fuzz input picks it.
 //
 // Parameters:
 //   - codec: the codec.
@@ -260,7 +260,7 @@ func codecIndex(codec media.Codec) uint8 {
 //
 // Returns:
 //   - *Decoded: the decoder, or nil on failure.
-//   - error: the open failure, or [errOpenPanicked] when the open panicked.
+//   - error: the open failure, or errOpenPanicked when the open panicked.
 func openRecovered(ctx context.Context, src io.ReadCloser, codec media.Codec) (dec *Decoded, err error) {
 	defer func() {
 		if cause := recover(); cause != nil {
@@ -298,8 +298,8 @@ func checkDecoded(t *testing.T, dec *Decoded, codec media.Codec, seekable bool) 
 	}
 }
 
-// playDecoded streams up to [fuzzReads] reads of [fuzzFrames] frames from a decoder through the
-// engine's guard, then seeks a seekable decoder to its middle and reads once more.
+// playDecoded streams up to 64 reads of 512 frames from a decoder through the engine's guard.
+// Then it seeks a seekable decoder to its middle and reads once more.
 //
 // Parameters:
 //   - t: the fuzz run.

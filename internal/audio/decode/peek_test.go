@@ -21,8 +21,8 @@ import (
 // errOggDown is the failure of a stream that drops while its codec is read.
 var errOggDown = errors.New("connection reset")
 
-// TestOggCodecBodies covers naming the codec of an Ogg body and reading it from its start again:
-// a file seeks back, a stream gets the bytes it lost put back, and a failed read is an error.
+// TestOggCodecBodies covers naming the codec of an Ogg body and reading it from its start again.
+// A file seeks back. A stream gets the bytes it lost put back. A failed read is an error.
 func TestOggCodecBodies(t *testing.T) {
 	t.Parallel()
 

@@ -87,8 +87,8 @@ func (d Deps) move(ctx context.Context, params moveParams) (ipc.None, error) {
 	return ipc.None{}, failed("move in queue", d.Ctrl.Move(ctx, params.ID, params.Offset))
 }
 
-// playPaths replaces the queue with the files and plays the one at params.Start, once it opens,
-// as [Deps.Play] waits for.
+// playPaths replaces the queue with the files and plays the one at params.Start. It waits for
+// the file to open, as [Deps.Play] does.
 //
 // Parameters:
 //   - ctx: cancellation for the call.
@@ -112,8 +112,8 @@ func (d Deps) playPaths(ctx context.Context, params pathsParams) (ipc.None, erro
 	return ipc.None{}, err
 }
 
-// playStation replaces the queue with a radio station and plays it, once it opens, as
-// [Deps.Play] waits for.
+// playStation replaces the queue with a radio station and plays it. It waits for the station to
+// open, as [Deps.Play] does.
 //
 // Parameters:
 //   - ctx: cancellation for the call.

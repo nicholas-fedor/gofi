@@ -11,13 +11,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/audio/decode"
 )
 
-// failLoad records why the current entry failed to open and opens the entry after it in play
-// order where its item resumes, which the state shows as current while it opens, passing over
-// the entries known to be unavailable without counting them. Playback gives up at the end of the
-// queue, back at the entry it was asked to start, or once maxFailures entries in a row failed.
-// It then stops with the chosen entry current and the failures in the state, and Resume tries
-// that entry again. A chosen entry that left the queue meanwhile leaves
-// none current.
+// failLoad records why the current entry failed to open. Then it opens the entry after it in
+// play order where its item resumes, and the state shows that entry as current while it opens.
+// It passes over the entries known to be unavailable without counting them. Playback gives up at
+// the end of the queue, back at the entry it was asked to start, or once 5 entries in a row
+// failed. It then stops with the chosen entry current and the failures in the state. Resume
+// tries that entry again. A chosen entry that left the queue meanwhile leaves none current.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the next open.
@@ -58,10 +57,10 @@ func (c *Controller) failLoad(ctx context.Context, pending *opening, err error) 
 }
 
 // finishLoad makes the decoder the current entry opened into the only loaded track, at a frame
-// boundary, with the position where it opened, and sets the transport to the status the state
+// boundary, with the position where it opened. It sets the transport to the status the state
 // holds, which a pause made while the entry opened changed. A seek made meanwhile moves the
-// track now: in place, or by reopening it when it cannot seek in place, as a seek in a playing
-// track does. The failures of the entries tried before it show in the state.
+// track at this point. It moves in place, or by reopening when it cannot seek in place, as a
+// seek in a playing track does. The failures of the entries tried before it show in the state.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds a reopen and the open of the next entry.
@@ -89,7 +88,7 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 	if pending.seek && pending.target != start {
 		err := c.seekHeard(ctx, pending.target, nil)
 		if err != nil {
-			// The seek was answered when it was made, so a track that cannot seek plays on from
+			// The seek was answered when it was made. So a track that cannot seek plays on from
 			// where it opened, as one that cannot seek at all stays where it is.
 			c.state.Position = start
 		}
@@ -99,10 +98,10 @@ func (c *Controller) finishLoad(ctx context.Context, pending *opening, dec *deco
 	c.syncNext(ctx)
 }
 
-// promote makes the entry opening to follow the decoding track the current entry, which the state
-// shows as loading, once the decoding track has been heard to its end before that entry opened.
-// The failures of what playback skipped on the way show in the state, as when playback moves on
-// by itself.
+// promote makes the entry opening to follow the decoding track the current entry, once the
+// decoding track has been heard to its end before that entry opened. The state shows the entry
+// as loading. The failures of what playback skipped on the way show in the state, as when
+// playback moves on by itself.
 func (c *Controller) promote() {
 	pending := c.ahead
 
