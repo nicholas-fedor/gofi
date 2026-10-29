@@ -86,7 +86,7 @@ var _ source.AvailabilityChecker = (*heldSearcher)(nil)
 //   - ref: the track.
 //
 // Returns:
-//   - media.Availability: as boardAvailability reports it.
+//   - media.Availability: the track's availability, as the SoundCloud source's listings say of it.
 func (*heldSearcher) Availability(ref string) media.Availability {
 	return boardAvailability(boardSoundCloudKey, ref)
 }

@@ -20,10 +20,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/cache"
 )
 
-// server is a live source behind the cache. Its answers follow from each request alone, as
-// [pageOf] and [tracksOf] give them. So a test can tell what any call should return. It counts
-// the calls for each request, keyed by the [media.AlbumQuery] of a page or the [albumKey] of
-// an album's tracks.
+// server is a live source behind the cache. Its answers follow from each request alone. A page
+// holds the albums of its offset and limit in a listing of 500, and an album has two tracks. So
+// a test can tell what any call should return. It counts the calls for each request, keyed by
+// the [media.AlbumQuery] of a page or by the album's Ref for an album's tracks.
 type server struct {
 	// calls counts the calls by request.
 	calls map[any]int
@@ -57,7 +57,7 @@ func newServer() *server {
 	return &server{calls: map[any]int{}, mu: sync.Mutex{}}
 }
 
-// AlbumTracks counts the call and returns the tracks [tracksOf] gives.
+// AlbumTracks counts the call and returns the album's two tracks.
 //
 // Parameters:
 //   - _: unused.
@@ -72,7 +72,7 @@ func (s *server) AlbumTracks(_ context.Context, album string) ([]media.Track, er
 	return tracksOf(album), nil
 }
 
-// Albums counts the call and returns the page [pageOf] gives.
+// Albums counts the call and returns the page q asks for of the listing of 500 albums.
 //
 // Parameters:
 //   - _: unused.

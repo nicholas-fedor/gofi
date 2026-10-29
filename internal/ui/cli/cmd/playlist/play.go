@@ -41,7 +41,8 @@ func playPlaylist(ctx context.Context, out io.Writer, dataDir, name string) erro
 //   - name: the playlist's name.
 //
 // Returns:
-//   - error: as [playPlaylist] returns.
+//   - error: [ipc.ErrNotRunning] when no gofi runs, a refusal for a name nothing has or a
+//     playlist with nothing that can play, or the connect or call failure.
 func shufflePlaylist(ctx context.Context, out io.Writer, dataDir, name string) error {
 	return send(ctx, out, dataDir, name, true)
 }

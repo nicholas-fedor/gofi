@@ -90,7 +90,7 @@ func (s *server) coverID(ref string) string {
 }
 
 // keepCovers records the cover art ID of each listed playlist whose ID getCoverArt might not
-// take, for [server.coverID].
+// take. A playlist's cover art ID then comes from the last listing.
 //
 // Parameters:
 //   - lists: the listed playlists.

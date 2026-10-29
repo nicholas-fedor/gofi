@@ -46,8 +46,8 @@ func TestBuiltinThemesMatchTokens(t *testing.T) {
 	}
 }
 
-// TestRunErrors covers run rejecting too few arguments with errUsage, a tokens file that does
-// not exist, and a theme with no color tokens.
+// TestRunErrors covers the generator rejecting too few arguments with its usage line, a tokens
+// file that does not exist, and a theme with no color tokens.
 func TestRunErrors(t *testing.T) {
 	t.Parallel()
 

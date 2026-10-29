@@ -46,7 +46,8 @@ type Podcast struct {
 	Private bool
 }
 
-// podcastColumns are the columns [queryPodcasts] reads, in order.
+// podcastColumns are the columns of a podcast row, its episode count last, in the order a scan
+// reads them.
 const podcastColumns = `p.id, p.feed_url, p.title, p.author, p.image_url, p.added, p.refreshed, p.etag,
 	p.last_modified, p.private, (SELECT count(*) FROM episodes e WHERE e.podcast_id = p.id)`
 
@@ -230,7 +231,7 @@ func queryPodcasts(ctx context.Context, db *store.Store, clause string, args ...
 	return found, nil
 }
 
-// scanPodcast reads one row of [podcastColumns].
+// scanPodcast reads one row of a podcasts query.
 //
 // Parameters:
 //   - rows: the rows, at the row to read.

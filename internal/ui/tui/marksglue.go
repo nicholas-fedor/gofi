@@ -63,8 +63,8 @@ func (m *Model) wantedMarks() []favorites.Key {
 	return artistsFavoriteKeys(keys, vw.artists)
 }
 
-// queueKeys appends the keys of the tracks the queue holds while the Queue view shows. Its radio
-// streams are left to queuedStreams, whose stations the marks find first.
+// queueKeys appends the keys of the tracks the queue holds while the Queue view shows. It leaves
+// out the queue's radio streams, which the marks find by their addresses as their stations first.
 //
 // Parameters:
 //   - keys: the keys so far.

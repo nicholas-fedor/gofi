@@ -193,7 +193,7 @@ func gapLine(gap gapKind) columnLine {
 //   - pal: the styles to draw with.
 //
 // Returns:
-//   - []style.Segment: the note, or nil for gapNone, a line that holds a row.
+//   - []style.Segment: the note, or nil for a line that holds a row.
 func noteOf(gap gapKind, loading string, pal *style.Palette) []style.Segment {
 	switch gap {
 	case gapLoading:

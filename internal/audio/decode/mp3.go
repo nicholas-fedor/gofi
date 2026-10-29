@@ -46,7 +46,8 @@ const (
 var errMP3Seek = errors.New("mp3: seek position out of range")
 
 // decodeMP3 starts decoding an MP3 file. A source that cannot seek is a stream, which may start
-// partway through a frame. So a stream is read from its first whole frame, as syncMP3 finds it.
+// partway through a frame. So a stream is read from its first whole layer III frame that the
+// next frame's header confirms.
 //
 // Parameters:
 //   - src: the file, which the stream closes.
@@ -117,7 +118,7 @@ func (s *mp3Stream) Position() int {
 //   - frame: the frame, from 0 up to the length.
 //
 // Returns:
-//   - error: errMP3Seek for a frame out of range, or the seek failure.
+//   - error: the out-of-range failure for a frame past either end, or the seek failure.
 func (s *mp3Stream) Seek(frame int) error {
 	if frame < 0 || s.Len() < frame {
 		return fmt.Errorf("%w: %d of [0, %d]", errMP3Seek, frame, s.Len())

@@ -27,7 +27,8 @@ type part func(msg tea.Msg) (tea.Cmd, bool)
 //
 // Returns:
 //   - tea.Cmd: the command the message starts, or nil.
-//   - bool: whether a part took the message, which [Model.handle] otherwise takes.
+//   - bool: whether a part took the message. The update handles a message no part takes on its
+//     own.
 func (m *Model) dispatch(msg tea.Msg) (tea.Cmd, bool) {
 	for _, take := range m.parts() {
 		if cmd, ok := take(msg); ok {
@@ -38,7 +39,7 @@ func (m *Model) dispatch(msg tea.Msg) (tea.Cmd, bool) {
 	return nil, false
 }
 
-// parts returns the TUI's parts in the order [Model.dispatch] offers them a message. Each reads
+// parts returns the TUI's parts in the order they are offered a message. Each reads
 // the model's fields as it runs, so a view a part before it opened or closed is the one it sees.
 //
 // Returns:

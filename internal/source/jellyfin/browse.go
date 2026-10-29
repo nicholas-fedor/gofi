@@ -183,7 +183,7 @@ func albumOrder(sort media.AlbumSort) (sortBy, sortOrder string, err error) {
 //
 // Parameters:
 //   - userID: the user whose library is listed.
-//   - itemType: the item type to list, such as [typeAlbum].
+//   - itemType: the item type to list, such as MusicAlbum for albums.
 //
 // Returns:
 //   - [url.Values]: the parameters.

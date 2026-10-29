@@ -75,8 +75,8 @@ func connectedPlaylists(t *testing.T, none bool) (*server, *counter) {
 	return server, count
 }
 
-// servePlaylist answers getPlaylist for the playlists [connectedPlaylists] describes,
-// and with error 70 for any other.
+// servePlaylist answers getPlaylist for the test server's playlists pl0 and pl1, and with error
+// 70 for any other.
 //
 // Parameters:
 //   - w: the response.

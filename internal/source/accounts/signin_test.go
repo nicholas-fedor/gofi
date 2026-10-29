@@ -111,7 +111,7 @@ func (*fakeKind) Revise(acct *Account, in *signin.Inputs) (Account, error) {
 //   - client: the HTTP client.
 //
 // Returns:
-//   - source.Connection: the source, failing with errRefused without connect.
+//   - source.Connection: the source, failing with the refusal without connect.
 func (k *fakeKind) Connect(
 	ctx context.Context, acct *Account, creds secrets.Store, client *http.Client,
 ) source.Connection {

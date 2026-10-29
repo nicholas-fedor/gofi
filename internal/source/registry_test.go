@@ -27,7 +27,7 @@ var errNoStream = errors.New("no stream")
 //
 // Returns:
 //   - *media.Stream: nil.
-//   - error: always errNoStream.
+//   - error: always the failure of a source that opens nothing.
 func (silent) Open(context.Context, string) (*media.Stream, error) {
 	return nil, errNoStream
 }
@@ -122,7 +122,7 @@ type pasted struct {
 // Returns:
 //   - []media.Track: the track.
 //   - int: 0, the track to play first.
-//   - error: errNoStream for a link that reads "bad".
+//   - error: the failure of a source that opens nothing, for a link that reads "bad".
 func (p pasted) Link(_ context.Context, raw string) ([]media.Track, int, error) {
 	if raw == "bad" {
 		return nil, 0, errNoStream

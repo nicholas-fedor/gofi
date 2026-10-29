@@ -27,7 +27,8 @@ var errBadArgs = errors.New("give the playlist's name, then the positions playli
 // Returns:
 //   - string: the playlist's name.
 //   - []int: the positions, from 1.
-//   - error: [errBadArgs].
+//   - error: a failure for a line without a name before the positions, or with a position that
+//     is not a whole number from 1.
 func removeArgs(args []string) (string, []int, error) {
 	split := len(args)
 	for split > 0 && isNumber(args[split-1]) {
@@ -56,7 +57,8 @@ func removeArgs(args []string) (string, []int, error) {
 //   - string: the playlist's name.
 //   - int: the entry's position, from 1.
 //   - int: its new position, from 1.
-//   - error: [errBadArgs].
+//   - error: a failure for a line without a name before the two positions, or with a position
+//     that is not a whole number from 1.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func moveArgs(args []string) (name string, from, to int, err error) {
@@ -94,7 +96,7 @@ func isNumber(arg string) bool {
 //
 // Returns:
 //   - []int: the positions.
-//   - error: [errBadArgs] for one that is not a whole number from 1.
+//   - error: a failure for one that is not a whole number from 1.
 func numbers(args []string) ([]int, error) {
 	positions := make([]int, 0, len(args))
 

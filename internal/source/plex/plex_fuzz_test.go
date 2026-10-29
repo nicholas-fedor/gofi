@@ -24,7 +24,8 @@ const (
 )
 
 // FuzzDecodeListing feeds arbitrary bytes, as any server can send, to the decoder of a server
-// response. It feeds them both as a listing and as a search. It decodes them as getJSON does.
+// response. It feeds them both as a listing and as a search. It decodes them as the client
+// decodes a response, within the same limits.
 // Then it turns the items into gofi's artists, albums, playlists and tracks as the server does.
 // It checks that:
 //   - Every listed item has a rating key.
@@ -95,7 +96,8 @@ func FuzzDecodeListing(f *testing.F) {
 	})
 }
 
-// decodeBody decodes a response body as getJSON does, through the same limits.
+// decodeBody decodes a response body as the client does, within its limits of 64 MiB and
+// 262,144 objects and arrays.
 //
 // Parameters:
 //   - data: the body.

@@ -32,8 +32,9 @@ func bothAccount() accounts.Account {
 	return acct
 }
 
-// newBothSource returns the source of bothAccount, which runs the fake yt-dlp and reaches the
-// fake Google.
+// newBothSource returns the source of a YouTube account that reads the cookies of Firefox's work
+// profile and lists its playlists through a Google account. The source runs the fake yt-dlp and
+// reaches the fake Google.
 //
 // Parameters:
 //   - t: the test.

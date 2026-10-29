@@ -346,8 +346,8 @@ func TestSearchPlaylists(t *testing.T) {
 	assert.Equal(t, []string{found.Playlists[2].Ref, found.Playlists[2].Ref}, lister.lists)
 }
 
-// searchRig builds the model of searchModel with the mouse on and the search for "boards"
-// landed, where Navidrome finds an artist, an album and two tracks.
+// searchRig builds an 80x24 model over the sources of the search boards with the mouse on and the
+// search for "boards" landed, where Navidrome finds an artist, an album and two tracks.
 func searchRig(t *testing.T) (*mouseRig, searchFakes) {
 	t.Helper()
 

@@ -50,7 +50,7 @@ func (r reroute) RoundTrip(req *http.Request) (*http.Response, error) {
 //
 // Returns:
 //   - int: always 0.
-//   - error: always errWrite.
+//   - error: always the failure of output that cannot be written.
 func (failingWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }

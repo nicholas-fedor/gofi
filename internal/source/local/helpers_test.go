@@ -174,7 +174,8 @@ func catalogRows() []indexRow {
 	}
 }
 
-// catalogAlbums returns the local albums of [catalogRows] by title, as the catalog lists them.
+// catalogAlbums returns the local albums of the small test index by title, as the catalog lists
+// them.
 //
 // Returns:
 //   - map[string]media.Album: the albums by title.
@@ -212,7 +213,7 @@ func catalogAlbums() map[string]media.Album {
 	}
 }
 
-// fixtureCatalog returns a catalog over an index holding [catalogRows].
+// fixtureCatalog returns a catalog over the small test index.
 //
 // Parameters:
 //   - t: the test, which owns the store.

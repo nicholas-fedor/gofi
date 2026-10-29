@@ -236,7 +236,7 @@ func (f *youTubeForm) drawClient(cv *canvas.Canvas, box *layout.Rect, pal *style
 //   - label: the label's place, whose row the field's fill follows.
 //   - field: the field.
 //   - control: its place in the focus order.
-//   - tone: the color of its text, as tonesOf gives it.
+//   - tone: the color of its text, which is dim while the field's row is not checked.
 //   - pal: the styles to draw with.
 func (f *youTubeForm) drawChoiceField(
 	cv *canvas.Canvas, label *layout.Rect, field *form.Input, control int, tone theme.Token, pal *style.Palette,

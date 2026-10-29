@@ -46,7 +46,7 @@ func (c *testClock) advance(by time.Duration) {
 	c.at = c.at.Add(by)
 }
 
-// newTestClock returns a clock at testEpoch.
+// newTestClock returns a clock at noon UTC on 16 October 2026, when the tests' clocks start.
 //
 // Returns:
 //   - *testClock: the clock.

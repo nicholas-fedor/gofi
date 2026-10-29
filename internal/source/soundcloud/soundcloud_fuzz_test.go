@@ -16,8 +16,8 @@ import (
 const maxFuzzBody = 1 << 16
 
 // FuzzDecodeListing feeds arbitrary bytes to the decoder of a listing page, as the API can send,
-// both as tracks and as playlists. It decodes them as [api.read] does, then turns the entries
-// into the source's tracks and playlists as a search does. It checks that:
+// both as tracks and as playlists. It decodes them as JSON, as the API reader does. Then it
+// turns the entries into the source's tracks and playlists as a search does. It checks that:
 //   - every track kept has a track URN as its ref and album ref.
 //   - every playlist kept has a playlist URN.
 //   - each kept entry's note is remembered.

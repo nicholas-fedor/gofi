@@ -20,7 +20,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// favoriteColumns lists the columns scanFavorite reads, in order.
+// favoriteColumns lists the columns of a favorite row, in the order a scan reads them.
 const favoriteColumns = `kind, source, ref, title, artist, album, album_ref, year, duration_ms, added`
 
 // FavoriteStations reports which of the stations with ids are favorites, as [Library.Is] tells it
@@ -293,7 +293,7 @@ func (l *Library) read(ctx context.Context, where string, args ...any) ([]Favori
 // scanFavorite reads one favorite row.
 //
 // Parameters:
-//   - rows: the rows, at a row with [favoriteColumns].
+//   - rows: the rows, at a row of a favorites query.
 //
 // Returns:
 //   - Favorite: the favorite, marked available.

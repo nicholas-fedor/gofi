@@ -28,7 +28,9 @@ func openRegular(path string) (*os.File, error) {
 	return regularOnly(file, path)
 }
 
-// OpenRegularIn opens a file in a folder as openRegular does, confined to the folder.
+// OpenRegularIn opens a file in a folder for reading, confined to the folder. It opens without
+// waiting and keeps the file only when it is a regular file. So a named pipe or a device is
+// refused rather than holding up the open.
 //
 // Parameters:
 //   - dir: the folder.

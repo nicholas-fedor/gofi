@@ -77,7 +77,7 @@ func FuzzDecodeListing(f *testing.F) {
 }
 
 // FuzzResolveOutput feeds arbitrary bytes to the reading of a resolve's output, as the media
-// template prints it. It builds the info a download loads from it as [Source.resolve] does. It
+// template prints it. It builds the info a download loads from it, as a resolve does. It
 // checks that the info is nil or one JSON object that holds the format as its only one, with no
 // cookies in the video, in the format or in its headers.
 //

@@ -32,8 +32,8 @@ func cookieAccount() accounts.Account {
 	}
 }
 
-// newCookieSource returns the source of cookieAccount, which runs the fake and fetches from
-// server.
+// newCookieSource returns the source of a YouTube account keyed youtube:1 that reads the cookies
+// of Firefox's work profile. The source runs the fake and fetches from server.
 //
 // Parameters:
 //   - t: the test.

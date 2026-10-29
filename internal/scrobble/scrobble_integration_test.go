@@ -107,7 +107,7 @@ func (b *syncBuffer) String() string {
 //
 // Returns:
 //   - *http.Response: the fake's response.
-//   - error: errRefused for any other host.
+//   - error: a refused connection for any other host.
 func (r routes) RoundTrip(req *http.Request) (*http.Response, error) {
 	next, ok := r[req.URL.Host]
 	if !ok {

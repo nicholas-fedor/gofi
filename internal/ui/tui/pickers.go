@@ -26,7 +26,8 @@ const (
 
 // listMenus returns the pickers in the top border of the Albums or the Playlists panel. They are
 // the source picker, the separator in the pickers' muted color and the sort picker. The sort picker
-// comes last, which sortPickerCol counts on. A wide panel names both pickers.
+// comes last, so the sort menu's names line up under the last picker. A wide panel names both
+// pickers.
 //
 // Parameters:
 //   - source: the source picker.

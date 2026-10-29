@@ -14,7 +14,9 @@ import (
 //
 // Parameters:
 //   - list: the playlist.
-//   - from: the index of the first segment to consider, as startAt gives for a first load.
+//   - from: the index of the first segment to consider. For a first load of a live playlist,
+//     that is its live edge, about three target durations from its end. For one that ends, it
+//     is its start.
 //
 // Returns:
 //   - bool: whether any segment was queued.
@@ -133,7 +135,7 @@ func (s *Stream) reload() error {
 //   - due: when the wait ends.
 //
 // Returns:
-//   - error: errClosed when the stream closed first.
+//   - error: the closed-stream failure when the stream closed first.
 func (s *Stream) sleepUntil(due time.Time) error {
 	timer := time.NewTimer(time.Until(due))
 	defer timer.Stop()

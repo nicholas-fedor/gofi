@@ -180,7 +180,9 @@ func (c *Client) form(grant string) url.Values {
 //
 // Returns:
 //   - oauth.Token: the tokens.
-//   - error: as tokenFailure returns, [ErrBadResponse], or the call failure with its URL redacted.
+//   - error: [soundcloudkind.ErrRateLimited], grant, [soundcloudkind.ErrInvalidClient] or a
+//     [*SignInError] for an error answer, [ErrBadResponse], or the call failure with its URL
+//     redacted.
 func (c *Client) post(ctx context.Context, form url.Values, grant error) (oauth.Token, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()

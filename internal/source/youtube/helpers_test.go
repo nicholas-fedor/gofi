@@ -343,8 +343,8 @@ func resolveOutput(t *testing.T, ext string, size int) string {
 	return resolveLine(t, resolvedFormat(ext, size))
 }
 
-// resolvedFormat returns the format a resolve prints, for a test to change before resolveLine
-// prints it.
+// resolvedFormat returns the format a resolve prints, for a test to change before it is printed
+// in a resolve of the test video.
 //
 // Parameters:
 //   - ext: the format's extension, such as webm.

@@ -94,8 +94,8 @@ func (l *Library) Move(ctx context.Context, name string, from, to int) (Playlist
 			return id, nil
 		}
 
-		// Each moved entry first takes its new position p as -1-p, which no entry holds. flip then turns
-		// every such position back.
+		// Each moved entry first takes its new position p as -1-p, which no entry holds. The last
+		// step then turns every such position back to p.
 		_, err = tx.ExecContext(ctx, `
 			UPDATE playlist_entries SET position = -1 - CASE
 				WHEN position = ?1 THEN ?2 WHEN ?1 < ?2 THEN position - 1 ELSE position + 1 END
@@ -316,7 +316,7 @@ func shift(ctx context.Context, tx *sql.Tx, id int64, at, n int) error {
 // renumber numbers a playlist's entries from 0 in their order, closing the gaps a removal left.
 // SQLite checks a unique position as it updates each row, so an entry moving onto a position
 // another entry still holds would fail. So each entry first takes its new position p as -1-p, which
-// no entry holds. Then [flip] turns every such position back.
+// no entry holds. Then a second update turns every such position back into p.
 //
 // Parameters:
 //   - ctx: bounds the writes.

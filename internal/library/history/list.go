@@ -14,7 +14,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// playColumns lists the columns scanPlay reads, in order.
+// playColumns lists the columns of a play row, in the order a scan reads them.
 const playColumns = `id, source, ref, title, artist, album, album_ref, year, duration_ms, stream_title, started,
 	heard_ms`
 
@@ -53,7 +53,7 @@ func (l *Log) List(ctx context.Context, query media.ListQuery) (media.Page[Play]
 // scanPlay reads one play row.
 //
 // Parameters:
-//   - rows: the rows, at a row with [playColumns].
+//   - rows: the rows, at a row of a plays query.
 //
 // Returns:
 //   - Play: the play.

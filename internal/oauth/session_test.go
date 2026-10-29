@@ -62,8 +62,7 @@ func newRotating(expiresIn time.Duration) *rotating {
 }
 
 // Refresh spends refresh and answers with a new access token and a new refresh token, or refuses
-// a token it does not accept with errRefused. It fails as ctx does once ctx ends during the
-// renewal.
+// a token it does not accept. It fails as ctx does once ctx ends during the renewal.
 //
 // Parameters:
 //   - ctx: bounds the renewal.

@@ -155,7 +155,8 @@ func printScreen(ctx context.Context, out io.Writer, term *Term, line string, cm
 //   - out: where cell and log write.
 //
 // Returns:
-//   - error: errQuit for quit, [ErrUnknownCommand], [ErrBadArguments], or the failure.
+//   - error: a failure that ends the driver loop for quit, [ErrUnknownCommand],
+//     [ErrBadArguments], or the failure.
 func run(ctx context.Context, term *Term, line string, out io.Writer) error {
 	name, rest, _ := strings.Cut(line, " ")
 	args := strings.Fields(rest)

@@ -110,9 +110,10 @@ var editings = map[string]editing{
 //   - opts: opens the secrets store, asks for passwords and signs in.
 //
 // Returns:
-//   - error: [accounts.ErrNoAccount], [ErrNothingToEdit], errEditFlag, errNewUserSignsIn,
-//     [accounts.ErrBadName], [accounts.ErrReservedName] or [accounts.ErrExists] before anything
-//     is asked, a sign-in failure, or the database or secrets failure.
+//   - error: [accounts.ErrNoAccount], [ErrNothingToEdit], a refusal of a flag that does not apply
+//     or of a new Jellyfin user without a new sign-in, [accounts.ErrBadName],
+//     [accounts.ErrReservedName] or [accounts.ErrExists] before anything is asked, a sign-in
+//     failure, or the database or secrets failure.
 func editSource(
 	ctx context.Context, out io.Writer, sess *session.Session, name string, change *edit, opts *options,
 ) error {
@@ -164,8 +165,9 @@ func editSource(
 //   - change: what changes.
 //
 // Returns:
-//   - error: [ErrNothingToEdit], errEditFlag naming the flag, errNewUserSignsIn, as
-//     checkYouTubeEdit and [accounts.CheckRename] return, or the query failure.
+//   - error: [ErrNothingToEdit], a refusal naming a flag that does not apply, a refusal of the
+//     new Jellyfin user or of the YouTube ways and browser, the failure of [accounts.CheckRename]
+//     for the new name, or the query failure.
 func checkEdit(ctx context.Context, sess *session.Session, acct *accounts.Account, change *edit) error {
 	changes, err := checkFlags(acct, change)
 	if err != nil {
@@ -197,7 +199,7 @@ func checkEdit(ctx context.Context, sess *session.Session, acct *accounts.Accoun
 //   - change: what changes.
 //
 // Returns:
-//   - error: errNewUserSignsIn, or nil.
+//   - error: a refusal that asks the new user to sign in again, or nil.
 func checkJellyfinEdit(change *edit) error {
 	if change.User != "" && !change.Password && !change.QuickConnect {
 		return errNewUserSignsIn
@@ -214,7 +216,7 @@ func checkJellyfinEdit(change *edit) error {
 //
 // Returns:
 //   - bool: whether a flag other than --name asks for a change.
-//   - error: errEditFlag naming the flag.
+//   - error: a refusal naming the flag.
 func checkFlags(acct *accounts.Account, change *edit) (bool, error) {
 	flags := []struct {
 		name string

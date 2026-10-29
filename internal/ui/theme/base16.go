@@ -224,8 +224,9 @@ func base16Tokens() map[Token]string {
 //
 // Returns:
 //   - base16File: the scheme.
-//   - error: the decode failure, errMoreDocuments, or errNotBase16 for a key no scheme has or a
-//     system that is not base16 or base24.
+//   - error: the decode failure, the failure of a file with more than one YAML document, or the
+//     failure of a file that is not a scheme, with a key no scheme has or a system that is not
+//     base16 or base24.
 func decodeBase16(data []byte) (base16File, error) {
 	loader, err := yaml.NewLoader(bytes.NewReader(data), yaml.WithKnownFields(), yaml.WithUniqueKeys(true))
 	if err != nil {
@@ -264,7 +265,7 @@ func decodeBase16(data []byte) (base16File, error) {
 //   - layouts: the slots of each layout.
 //
 // Returns:
-//   - error: errNotBase16 naming the first key that is not a slot.
+//   - error: the failure of a file that is not a scheme, naming the first key that is not a slot.
 func checkSlots(layouts ...map[string]string) error {
 	for _, slots := range layouts {
 		for _, key := range slices.Sorted(maps.Keys(slots)) {

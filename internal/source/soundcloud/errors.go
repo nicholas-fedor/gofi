@@ -82,7 +82,7 @@ func (e *APIError) Error() string {
 //   - body: the answer.
 //
 // Returns:
-//   - error: errUnauthorized for 401, errForbidden for 403, [ErrNotFound] for 404,
+//   - error: a refused access token for 401, a refused request for 403, [ErrNotFound] for 404,
 //     [soundcloudkind.ErrRateLimited] for 429, or an [*APIError].
 func apiAnswer(status int, body []byte) error {
 	switch status {

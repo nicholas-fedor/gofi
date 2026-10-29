@@ -302,7 +302,7 @@ func (c *Client) roundTrip(
 //
 // Returns:
 //   - *response: the response.
-//   - error: [errMismatch] for a response to another request.
+//   - error: a mismatch for a response to another request.
 func replyTo(req *request, in *incoming) (*response, error) {
 	if in.ID != req.ID && in.Error == nil {
 		return nil, fmt.Errorf("read %s: %w", req.Method, errMismatch)

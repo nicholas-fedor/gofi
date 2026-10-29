@@ -14,9 +14,10 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// listOrder lists the paths of listRows in the order of the track listing, by each track's own
-// artist. So Black Milk, whose artist is Massive Attack feat. Elizabeth Fraser, follows every
-// track of Massive Attack. It does not sit in Mezzanine, the album it is filed under.
+// listOrder lists the paths of the listing tests' index in the order of the track listing, by
+// each track's own artist. So Black Milk, whose artist is Massive Attack feat. Elizabeth
+// Fraser, follows every track of Massive Attack. It does not sit in Mezzanine, the album it is
+// filed under.
 var listOrder = []string{
 	"/music/Loose/untagged.wav",
 	"/music/Demos/a.wav",
@@ -48,7 +49,7 @@ func TestCatalogArtists(t *testing.T) {
 
 	catalog := listCatalog(t)
 
-	// artists are the artists of [listRows] by name, as the catalog lists them.
+	// artists are the artists of the catalog by name, as it lists them.
 	artists := map[string]media.Artist{}
 	for name, albums := range map[string]int{
 		"AIR": 1, "air": 1, "Björk": 1, "Massive Attack": 3, "YOASOBI": 1, "宇多田ヒカル": 1,
@@ -302,8 +303,8 @@ func TestCatalogListClosedStore(t *testing.T) {
 	}
 }
 
-// listRows returns [catalogRows] with two more albums whose artists differ only in case, so
-// the listings show how they order names that tie when case is ignored. One of them is filed
+// listRows returns the small test index with two more albums whose artists differ only in case,
+// so the listings show how they order names that tie when case is ignored. One of them is filed
 // under its track artist.
 //
 // Returns:
@@ -323,7 +324,8 @@ func listRows() []indexRow {
 	)
 }
 
-// listCatalog returns a catalog over an index holding [listRows].
+// listCatalog returns a catalog over the small test index and two more albums whose artists
+// differ only in case.
 //
 // Parameters:
 //   - t: the test, which owns the store.

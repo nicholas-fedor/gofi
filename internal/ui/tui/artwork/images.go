@@ -33,8 +33,8 @@ type imagePool struct {
 const (
 	// wideFloor is the lowest first 24-bit ID, above every 8-bit one.
 	wideFloor = 1 << 20
-	// wideSpan is how far above wideFloor the first 24-bit ID may start, so the IDs after it
-	// stay in 24 bits.
+	// wideSpan is how far above the lowest first 24-bit ID, 0x100000, the first 24-bit ID may
+	// start, so the IDs after it stay in 24 bits.
 	wideSpan = 0xE00000
 	// wideRun is how many 24-bit IDs the pool tries before it starts again from its first.
 	wideRun = 1 << 16

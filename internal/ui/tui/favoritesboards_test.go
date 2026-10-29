@@ -34,7 +34,8 @@ import (
 //   - the album detail board with the Add to playlist menu open under Man Next Door.
 //   - the Radio board with three favorite stations listed first and the cursor on NTS Radio 1.
 //
-// Each board plays a favorite, which the player marks. ownBoard sets up the Playlists boards.
+// Each board plays a favorite, which the player marks. Another helper sets up the Playlists boards
+// of gofi's own lists.
 //
 // Parameters:
 //   - t: the test.

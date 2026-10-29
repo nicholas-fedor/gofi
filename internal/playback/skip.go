@@ -79,13 +79,14 @@ func Failed(err error) []uint64 {
 // applies once it opens.
 //
 // When the entry fails to open, the entries after it in play order are tried where their items
-// resume until one opens. Their failures show in the state while it plays, as failLoad
-// describes.
+// resume until one opens. Entries known to be unavailable are passed over. Playback gives up at
+// the end of the queue or back at this entry. It also gives up once 5 entries in a row failed.
+// The failures show in the state while the entry that opened plays, or once playback gives up.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
-//   - offset: where to start it, or [atResume].
+//   - offset: where to start it, or -1 for where its item resumes.
 //   - status: [StatusPlaying] or [StatusPaused].
 //
 // Returns:
@@ -175,29 +176,31 @@ func (c *Controller) setTransport(status Status) {
 }
 
 // startPaused starts opening entry id at offset, to make it the only loaded track with output
-// paused, as begin describes.
+// paused. The track playing stops at once. When the entry fails to open, the entries after it in
+// play order are tried until one opens.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
-//   - offset: where to start it, or [atResume].
+//   - offset: where to start it, or -1 for where its item resumes.
 //
 // Returns:
-//   - error: the failure begin returns.
+//   - error: [ErrNotFound] for an entry that is not queued.
 func (c *Controller) startPaused(ctx context.Context, id uint64, offset time.Duration) error {
 	return c.begin(ctx, id, offset, StatusPaused)
 }
 
-// startPlaying starts opening entry id at offset, to make it the only loaded track and play it,
-// as begin describes.
+// startPlaying starts opening entry id at offset, to make it the only loaded track and play it.
+// The track playing stops at once. When the entry fails to open, the entries after it in play
+// order are tried until one opens.
 //
 // Parameters:
 //   - ctx: the controller's context, which bounds the opens.
 //   - id: the entry.
-//   - offset: where to start it, or [atResume].
+//   - offset: where to start it, or -1 for where its item resumes.
 //
 // Returns:
-//   - error: the failure begin returns.
+//   - error: [ErrNotFound] for an entry that is not queued.
 func (c *Controller) startPlaying(ctx context.Context, id uint64, offset time.Duration) error {
 	return c.begin(ctx, id, offset, StatusPlaying)
 }

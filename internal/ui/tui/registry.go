@@ -135,7 +135,8 @@ func ownTabs() []tabSpec {
 			},
 			reopen: nil, viewKey: nil, key: (*Model).queueKey, sourceKey: nil,
 			sorts: nil, sortNames: nil, sortChosen: nil,
-			// The Queue view's entries are in the playback state, where actionRow finds them.
+			// The Queue view's entries are in the playback state, where the shared keys find the row
+			// under the cursor.
 			row: nil, draw: drawQueueTab, title: queueTitle, icon: style.IconQueue, find: search.KindAll,
 			count: kindAlbums, kind: tabQueue, finds: false,
 		},

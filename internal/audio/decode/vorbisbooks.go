@@ -66,7 +66,7 @@ const (
 //   - packet: the setup header.
 //
 // Returns:
-//   - error: an error wrapping errBadOgg for a header the decoder would read unsafely.
+//   - error: the malformed header failure of a header the decoder would read unsafely.
 func checkVorbisSetup(packet []byte) error {
 	if !bytes.HasPrefix(packet, []byte(vorbisSetupMagic)) {
 		return fmt.Errorf("%w: the third Vorbis header is not the setup header", errBadOgg)

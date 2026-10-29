@@ -108,10 +108,10 @@ func drawArt(cv *canvas.Canvas, row int, st *playback.State, cover *artwork.Tile
 }
 
 // drawSourceLine draws the current track's source right-aligned to end: its status mark in the
-// status color and its name. The track's format follows where drawFormat shows it. A source the
-// sidebar does not list shows its kind, with the connected mark for internet radio and the
-// unchecked mark for any other source. Nothing shows without a current track or the room for the
-// mark and a cell of the name.
+// status color and its name. The track's format follows it where the window and the row have room
+// for the format. A source the sidebar does not list shows its kind, with the connected mark for
+// internet radio and the unchecked mark for any other source. Nothing shows without a current
+// track or the room for the mark and a cell of the name.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -149,10 +149,11 @@ func drawSourceLine(cv *canvas.Canvas, start, end, row int, st *playback.State, 
 	cv.Text(col-sourceMarkGap-1, row, look.mark, pal.Style(look.tone, theme.Surface, false), 1)
 }
 
-// drawFormat draws the current track's format right-aligned to end and dim, as trackFormat gives
-// it. It draws in a window wide enough for the Up next panel, as the 200x50 board shows it after
-// the source. Narrower windows leave it out, as the 120x36 board does. It shows only when the
-// source's line still fits whole left of it, so a short row drops the format first.
+// drawFormat draws the current track's format right-aligned to end and dim: its codec, bit depth
+// and sample rate, without the bitrate. A live stream has none. It draws in a window wide enough
+// for the Up next panel, as the 200x50 board shows it after the source. Narrower windows leave it
+// out, as the 120x36 board does. It shows only when the source's line still fits whole left of it,
+// so a short row drops the format first.
 //
 // Parameters:
 //   - cv: the canvas to draw on, sized to the window.

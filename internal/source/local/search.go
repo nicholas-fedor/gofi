@@ -14,8 +14,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// trackColumns lists the columns collectTracks reads, in order. A format column the header did
-// not give reads as an empty string or 0, and a gain column the tags did not give as NULL.
+// trackColumns lists the columns of a track row, in the order they are read into a [Track]. A
+// format column the header did not give reads as an empty string or 0, and a gain column the tags
+// did not give as NULL.
 const trackColumns = `t.id, t.root, t.path, t.size, t.mtime, t.codec, t.title, t.artist,
 	t.album, t.album_artist, t.genre, t.track_no, t.disc_no, t.year, t.duration_ms,
 	COALESCE(t.stream_codec, ''), COALESCE(t.bit_depth, 0), COALESCE(t.sample_rate, 0),
@@ -120,8 +121,8 @@ func hasCJK(s string) bool {
 	return false
 }
 
-// collectTracks reads every row and closes rows. A row holds the [trackColumns], then the
-// columns extra scans into.
+// collectTracks reads every row and closes rows. A row holds the track row columns, from the
+// track's ID to its album peak, then the columns extra scans into.
 func collectTracks(rows *sql.Rows, extra ...any) ([]Track, error) {
 	defer rows.Close()
 

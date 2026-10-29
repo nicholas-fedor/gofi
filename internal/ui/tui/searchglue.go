@@ -171,7 +171,8 @@ func (m *Model) searchAsk(msg tea.Msg) (tea.Cmd, bool) {
 //   - action: what the view asks.
 //
 // Returns:
-//   - albumAction: addAll for [searchview.ActionQueue], and playAll otherwise.
+//   - albumAction: appending the tracks to the queue for [searchview.ActionQueue], and otherwise
+//     playing them in place of the queue.
 func foundAction(action searchview.Action) albumAction {
 	if action == searchview.ActionQueue {
 		return addAll

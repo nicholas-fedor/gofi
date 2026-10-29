@@ -187,7 +187,7 @@ func byID(a, b remote.Entry) int {
 //
 // Returns:
 //   - uint64: the ID.
-//   - error: errBadID when arg is not a positive number.
+//   - error: a failure when arg is not a positive number.
 func parseID(arg string) (uint64, error) {
 	id, err := strconv.ParseUint(arg, 10, 64)
 	if err != nil || id == 0 {
@@ -204,7 +204,7 @@ func parseID(arg string) (uint64, error) {
 //
 // Returns:
 //   - int: the offset.
-//   - error: errBadOffset when arg is not a whole number.
+//   - error: a failure showing the accepted forms when arg is not a whole number.
 func parseOffset(arg string) (int, error) {
 	offset, err := strconv.Atoi(arg)
 	if err != nil {

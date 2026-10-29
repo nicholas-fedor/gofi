@@ -36,7 +36,7 @@ type Theme struct {
 
 // file is the TOML form of a theme.
 type file struct {
-	// Colors maps each token name to its color as parseColor reads it.
+	// Colors maps each token name to its color: "#RRGGBB", an ANSI color name or "default".
 	Colors map[string]string `toml:"colors"`
 	// Name is the display name.
 	Name string `toml:"name"`

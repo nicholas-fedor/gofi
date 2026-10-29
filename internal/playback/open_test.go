@@ -66,8 +66,8 @@ func (f *fakeOpener) lateOpens() int {
 }
 
 // await refreshes the controller, as its ticker does, until its state passes check. It fails the
-// test when the state does not pass within 5 seconds. Unlike waitState, it waits for no open to
-// end, so it works while an open is held.
+// test when the state does not pass within 5 seconds. Unlike a wait that settles the controller,
+// it waits for no open to end, so it works while an open is held.
 //
 // Parameters:
 //   - t: the test.

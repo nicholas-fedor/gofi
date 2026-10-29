@@ -132,8 +132,9 @@ func InsetBlock(width, row, center int) (layout.Rect, Transport) {
 
 // drawInfoBlock draws the title, artist and "Album · Year" rows from col, each cut to end
 // before its column in ends. A marked title, or a marked station's name, is followed by its mark
-// a space after it, in the accent. While nothing is current, the idle title takes
-// the title's row and the idle hint the album's. drawIdleHint lays out the hint.
+// a space after it, in the accent. While nothing is current, the idle title takes the title's row
+// and the idle hint the album's. Where the album's row is too short for the hint, it flows from
+// the artist's row on to the album's.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

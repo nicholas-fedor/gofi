@@ -59,8 +59,8 @@ func googleOptions(t *testing.T, fake *googletest.Fake, store *secretstest.Memor
 	}
 }
 
-// fastGoogle returns the flags of a Google sign-in, which googleOptions checks for approval
-// every millisecond.
+// fastGoogle returns the flags of a Google sign-in, whose test options check for approval every
+// millisecond.
 //
 // Returns:
 //   - sourceflags.AddFlags: the flags.

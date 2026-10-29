@@ -241,7 +241,8 @@ func (s *Station) serve(resp http.ResponseWriter, req *http.Request) {
 //
 // Returns:
 //   - int: how many bytes were written.
-//   - error: errCut at the limit, ctx's error, or the write failure.
+//   - error: a failure that cuts the listener off at the limit, ctx's error, or the write
+//     failure.
 func (p *pacer) Write(chunk []byte) (int, error) {
 	if p.limit > 0 && p.sent >= p.limit {
 		return 0, errCut

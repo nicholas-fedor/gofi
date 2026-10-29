@@ -11,10 +11,11 @@ import (
 
 // Albums returns one page of the albums of every music library, in the order query.Sort
 // names, one of [AlbumSorts]. Each library's albums come in that order. The libraries come in
-// the server's order, walked as [server.walk] describes. So the order holds within each library
+// the server's order, and every page walks them afresh. So the order holds within each library
 // but not across them. When query.Artist is set, the page holds that artist's albums. One call
 // returns them whole and in the server's own order, so gofi sorts them itself. A random listing
-// holds one sample drawn from every library, as [server.sample] describes.
+// holds one sample drawn from every library. Each library gives up to a page of random albums,
+// and a page of them is kept after they are shuffled together.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
@@ -121,8 +122,8 @@ func (s *server) sample(ctx context.Context, limit int) (media.Page[media.Album]
 	return media.Sample(media.Convert(media.Window(drawn, 0, limit), s.album)), nil
 }
 
-// albumLister returns the lister of a music library's albums in an order, for
-// [server.walk] and [server.sectionPage].
+// albumLister returns the lister of a music library's albums in an order, for the walk across
+// every music library and for one library's page.
 //
 // Parameters:
 //   - sort: the order.

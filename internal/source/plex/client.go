@@ -114,7 +114,7 @@ func do(
 //
 // Parameters:
 //   - client: the HTTP client.
-//   - req: the request, from [newRequest].
+//   - req: the request, with gofi's identity and the token in its headers.
 //
 // Returns:
 //   - *[http.Response]: the response, with a 2xx status, for the caller to read and close.
@@ -137,7 +137,8 @@ func exchange(client *http.Client, req *http.Request) (*http.Response, error) {
 
 // newRequest builds a request with gofi's identity and the token in its headers, asking for
 // JSON. The token goes in a header, so errors that name the path carry no credentials. It goes
-// only to an address [secure] allows.
+// over https to any address, and over plain http only to a private, loopback or link-local IP
+// address.
 //
 // Parameters:
 //   - ctx: bounds the request.

@@ -118,7 +118,8 @@ func looksGhostty(data []byte) bool {
 //   - map[int][color.RGBA]: the palette entries, by number.
 //   - [color.RGBA]: the background.
 //   - [color.RGBA]: the foreground.
-//   - error: errNotGhostty without the background or the foreground, or a bad color.
+//   - error: the failure of a theme without the background or the foreground, or of a bad
+//     color.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func readGhostty(data []byte) (palette map[int]color.RGBA, bg, fg color.RGBA, err error) {

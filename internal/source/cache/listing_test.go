@@ -272,7 +272,7 @@ func TestWrapCopies(t *testing.T) {
 	}
 }
 
-// Artists counts the call and returns the page [answerTo] gives.
+// Artists counts the call and returns the page q asks for, out of 1,000 artists.
 //
 // Parameters:
 //   - _: unused.
@@ -292,7 +292,7 @@ func (f *fakeBrowser) Artists(_ context.Context, q media.ListQuery) (media.Page[
 	return answerTo(req).artists, nil
 }
 
-// Tracks counts the call and returns the page [answerTo] gives.
+// Tracks counts the call and returns the page q asks for, out of 1,000 tracks.
 //
 // Parameters:
 //   - _: unused.

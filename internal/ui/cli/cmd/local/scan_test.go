@@ -179,7 +179,7 @@ func TestScanWithInstance(t *testing.T) {
 func TestPrintResult(t *testing.T) {
 	t.Parallel()
 
-	// tests lists scan results and the lines printResult writes for each after 2ms.
+	// tests lists scan results and the summary lines written for each after 2ms.
 	tests := []struct {
 		name string
 		res  source.ScanResult

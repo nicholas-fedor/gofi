@@ -61,7 +61,7 @@ func (r readOnlySecrets) Check(ctx context.Context) error {
 //   - _: the item, which stays.
 //
 // Returns:
-//   - error: errChangesNoCredential.
+//   - error: a refusal saying source test changes no credential.
 func (readOnlySecrets) Delete(_ context.Context, _ string) error {
 	return errChangesNoCredential
 }
@@ -92,11 +92,11 @@ func (readOnlySecrets) Set(_ context.Context, _ string, _ secrets.Secret) error 
 	return nil
 }
 
-// testSource opens the session source test needs and tests the source with testAccount. For
-// every source but SoundCloud, the session is read-only, which works alongside a running gofi. A
-// SoundCloud source's test renews its sign-in and stores the new refresh token. So its session
-// holds the instance lock. It is refused with errTestWhileRunning while gofi runs, since the
-// running gofi could spend the same token.
+// testSource opens the session source test needs and tests the source, logging in with its stored
+// credentials. For every source but SoundCloud, the session is read-only, which works alongside a
+// running gofi. A SoundCloud source's test renews its sign-in and stores the new refresh token. So
+// its session holds the instance lock. It is refused while gofi runs, since the running gofi could
+// spend the same token.
 //
 // Parameters:
 //   - cmd: the running command, whose context bounds the sessions and the calls and whose output
@@ -106,7 +106,8 @@ func (readOnlySecrets) Set(_ context.Context, _ string, _ secrets.Secret) error 
 //   - optsFor: builds the options for a session.
 //
 // Returns:
-//   - error: errTestWhileRunning, as testAccount returns, or the session's failure.
+//   - error: a refusal of a SoundCloud test while gofi runs, [accounts.ErrNoAccount], a login or
+//     other failure of the test, or the session's failure.
 func testSource(
 	cmd *cobra.Command, rootFlags *root.Flags, name string, optsFor func(sess *session.Session) *options,
 ) error {
@@ -138,7 +139,7 @@ func testSource(
 // test serves the test alone. It is not stored, and gofi renews it again the next time it signs
 // in. A Plex server whose sign-in plex.tv no longer accepts names the commands that link it
 // again. A SoundCloud source's test renews its sign-in and stores the refresh token that replaces
-// the one spent. So its session holds the instance lock, as testSource opens it.
+// the one spent. So the command opens its session holding the instance lock.
 //
 // Parameters:
 //   - ctx: bounds the calls.

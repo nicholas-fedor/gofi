@@ -43,7 +43,7 @@ type Episode struct {
 	Finished bool
 }
 
-// episodeColumns are the columns [queryEpisodes] reads, in order.
+// episodeColumns are the columns of an episode row, in the order a scan reads them.
 const episodeColumns = `e.id, e.podcast_id, e.guid, e.title, e.published, e.duration_ms, e.enclosure_url,
 	e.enclosure_type, e.size, e.description, e.position_ms, e.finished`
 
@@ -261,7 +261,7 @@ func queryEpisodes(ctx context.Context, db *store.Store, clause string, args ...
 	return found, nil
 }
 
-// scanEpisode reads one row of [episodeColumns].
+// scanEpisode reads one row of an episodes query.
 //
 // Parameters:
 //   - rows: the rows, at the row to read.

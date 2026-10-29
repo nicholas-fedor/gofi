@@ -179,10 +179,11 @@ func (m *Model) withSecrets(flow serverFlow) tea.Cmd {
 	return m.withSecretsChoosing(flow, keyringdialog.FileControl)
 }
 
-// withSecretsChoosing opens a flow once the secrets store is open, as withSecrets does. The No
-// keyring available dialog opens with choice when the keyring cannot be reached. A hidden theme
-// editor with unsaved edits refuses the flow before the store is asked, so no passphrase prompt
-// takes the terminal for a dialog that cannot open.
+// withSecretsChoosing opens a flow that keeps credentials once the secrets store is open. A model
+// with nothing to open the store with opens the flow at once. The No keyring available dialog opens
+// with choice when the keyring cannot be reached. A hidden theme editor with unsaved edits refuses
+// the flow before the store is asked, so no passphrase prompt takes the terminal for a dialog that
+// cannot open.
 //
 // Parameters:
 //   - flow: the flow.

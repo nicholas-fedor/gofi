@@ -33,7 +33,7 @@ var gainTagged = media.Gain{
 //   - name: the fixture's file name.
 //
 // Returns:
-//   - media.Gain: what readGain makes of the fixture's tags.
+//   - media.Gain: the ReplayGain data the scanner reads from the fixture's tags.
 func readFixtureGain(t *testing.T, name string) media.Gain {
 	t.Helper()
 

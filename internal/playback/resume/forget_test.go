@@ -28,8 +28,8 @@ func queued(source, title string) playback.Item {
 	return playback.Item{Source: source, Ref: title, Title: title, Artist: "", Album: "", Year: 0, Duration: 0}
 }
 
-// fiveQueued returns a queue of five items in added order: a, then b and c from [forgotten],
-// then d and e.
+// fiveQueued returns a queue of five items in added order: a, then b and c from plex:3, the
+// source the Forget tests drop, then d and e.
 //
 // Returns:
 //   - []playback.Item: the items.
@@ -66,7 +66,7 @@ func titles(items []playback.Item) []string {
 func TestWithout(t *testing.T) {
 	t.Parallel()
 
-	// tests lists each saved state and what dropping [forgotten] leaves of it.
+	// tests lists each saved state and what dropping the source plex:3 leaves of it.
 	tests := []struct {
 		// name names the case.
 		name string

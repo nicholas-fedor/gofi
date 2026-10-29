@@ -126,7 +126,9 @@ func FuzzDecodeCounts(f *testing.F) {
 	})
 }
 
-// checkStation fails the test for a station that breaks what [wireStation.station] promises.
+// checkStation fails the test for a station that breaks what turning a station as radio-browser
+// sends it into a [Station] promises. Its UUID must be valid and in its normal form, its numbers
+// in range, and its text safe to show and store.
 //
 // Parameters:
 //   - t: the test.

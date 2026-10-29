@@ -89,7 +89,8 @@ func editSoundCloud(
 //
 // Returns:
 //   - string: how the source reaches the account now.
-//   - error: errNotApproved, a sign-in failure, or the database or secrets failure.
+//   - error: the failure of a sign-in not approved in time, a sign-in failure, or the database or
+//     secrets failure.
 func editGoogle(
 	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, in *signin.Inputs,
 	opts *options,

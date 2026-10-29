@@ -64,7 +64,7 @@ func TerminalAsker(in *os.File, out io.Writer) Asker {
 //
 // Returns:
 //   - Secret: the line without its line ending.
-//   - error: errNoAnswer at the end of the input, or the read failure.
+//   - error: a no-answer failure when the input ends before an answer, or the read failure.
 func readLine(lines *bufio.Reader) (Secret, error) {
 	line, err := lines.ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {

@@ -109,7 +109,7 @@ func TestLocalTime(t *testing.T) {
 	parsed, err := time.Parse(time.RFC3339, stamp)
 	require.NoError(t, err)
 
-	// tests lists stamps with the text localTime returns.
+	// tests lists stamps with the text each is shown as.
 	tests := []struct {
 		name string
 		in   string

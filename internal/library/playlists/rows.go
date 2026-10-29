@@ -19,7 +19,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// entryColumns lists the entry columns scanEntries reads, in order.
+// entryColumns lists the columns of an entry row, in the order a scan reads them.
 const entryColumns = `position, ` + store.TrackColumns + `, track_count, added`
 
 // entryInsert writes one entry.
@@ -189,7 +189,7 @@ func insertEntry(ctx context.Context, tx *sql.Tx, id int64, pos int, item *playb
 // scanEntry reads one entry row.
 //
 // Parameters:
-//   - rows: the rows, at a row with [entryColumns].
+//   - rows: the rows, at a row of a playlist entries query.
 //
 // Returns:
 //   - Entry: the entry, marked available.

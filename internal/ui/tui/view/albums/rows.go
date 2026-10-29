@@ -21,8 +21,9 @@ const (
 	emptyCopy = "No albums yet"
 )
 
-// albumRow returns the table row of a loaded album, with its cells in the order columnsOf lays
-// the columns out.
+// albumRow returns the table row of a loaded album, with its cells in the order of the Albums
+// table's columns: the album, the artist, the year, the length, the track count, the genre and the
+// added time.
 //
 // Parameters:
 //   - album: the album.

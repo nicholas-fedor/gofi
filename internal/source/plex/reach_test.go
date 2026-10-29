@@ -73,7 +73,7 @@ func (r *recorder) client() *http.Client {
 //
 // Returns:
 //   - *[http.Response]: the answer.
-//   - error: [errRefused] for a host that is down.
+//   - error: a refused connection for a host that is down.
 func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
 	r.mu.Lock()
 	r.requests = append(r.requests, sent{url: req.URL, token: req.Header.Get("X-Plex-Token")})

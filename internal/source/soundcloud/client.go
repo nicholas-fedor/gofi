@@ -158,7 +158,8 @@ func (a *api) get(ctx context.Context, target *url.URL, into any) error {
 // Returns:
 //   - *[url.URL]: the CDN address, which holds its signature and lives in memory alone.
 //   - error: [ErrForeignLink] for an address that is not https, [ErrUnavailable] for a link the
-//     API refuses, as [api.get] returns, or [ErrBadResponse] for an answer without a redirect.
+//     API refuses, [ErrBadResponse] for an answer without a redirect, or the API call's other
+//     failure, such as [ErrSignedOut] wrapped with [source.ErrSignIn].
 func (a *api) media(ctx context.Context, raw string) (*url.URL, error) {
 	target, err := url.Parse(raw)
 	if err != nil {
@@ -223,7 +224,9 @@ func (a *api) path(query url.Values, segments ...string) *url.URL {
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: as apiAnswer returns, [ErrBadResponse], or the request failure.
+//   - error: a refused access token or request, [ErrNotFound],
+//     [soundcloudkind.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse],
+//     or the request failure.
 func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, into any) error {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -261,8 +264,9 @@ func (a *api) read(ctx context.Context, target *url.URL, access secrets.Secret, 
 //
 // Returns:
 //   - *[url.URL]: the address, resolved against the link.
-//   - error: as apiAnswer returns, [ErrBadResponse] for an answer that is no redirect, or the
-//     request failure.
+//   - error: a refused access token or request, [ErrNotFound],
+//     [soundcloudkind.ErrRateLimited] or an [*APIError] for an error answer, [ErrBadResponse] for
+//     an answer that is no redirect, or the request failure.
 func (a *api) redirect(ctx context.Context, target *url.URL, access secrets.Secret) (*url.URL, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -333,7 +337,9 @@ func (a *api) send(
 //
 // Returns:
 //   - []T: the entries, in order.
-//   - error: as [api.get] returns.
+//   - error: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [soundcloudkind.ErrRateLimited], [ErrNotFound], an [*APIError], [ErrBadResponse], or the
+//     request failure with its URL redacted.
 func collect[T any](ctx context.Context, reader *api, first *url.URL, most int) ([]T, error) {
 	var all []T
 

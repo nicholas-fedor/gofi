@@ -199,7 +199,8 @@ func (l *Library) UseChecker(checker Checker) {
 	l.checker = checker
 }
 
-// query reads the playlists a filter selects through the read pool, as [summaries] reads them.
+// query reads the playlists a filter selects through the read pool, ordered by name without
+// case. Each comes with its count and duration.
 //
 // Parameters:
 //   - ctx: bounds the query.
@@ -240,7 +241,8 @@ func summaries(ctx context.Context, db store.Querier, where string, args ...any)
 // scanPlaylist reads one row of a playlists query.
 //
 // Parameters:
-//   - rows: the rows, at the row to read, with the columns [summaries] selects.
+//   - rows: the rows, at the row to read: a playlist's ID, name, created and updated times,
+//     entry count and duration in milliseconds.
 //
 // Returns:
 //   - Playlist: the playlist.

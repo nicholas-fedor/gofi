@@ -15,7 +15,7 @@ type tabZone struct {
 	tab tab
 }
 
-// sourceZone lists a source of the sidebar, as pickSource does.
+// sourceZone lists a source of the sidebar on the Playlists view or as the active source.
 type sourceZone struct {
 	// index is the source's position in display order.
 	index int
@@ -59,7 +59,7 @@ func (z tabZone) click(model *Model) tea.Cmd {
 	return model.goTo(z.tab)
 }
 
-// click lists the source, as pickSource does.
+// click lists the source on the Playlists view or as the active source.
 //
 // Parameters:
 //   - model: the model.

@@ -11,7 +11,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/cli/output"
 )
 
-// removeFavorite unmarks what a target names as a favorite, as [addFavorite] finds it.
+// removeFavorite unmarks what a target names as a favorite: the item playing, its album or artist,
+// or a station. While gofi runs, the item is the running gofi's. Otherwise it is the saved
+// queue's.
 //
 // Parameters:
 //   - ctx: bounds connecting, the reads and the write.

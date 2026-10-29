@@ -92,7 +92,8 @@ func New(runner *ytdlp.Runner, client *http.Client, key string) *Source {
 // reaches the account as its [youtubekind.Login] says. It sends no request. Only a Google account
 // reads the secrets store: its client ID, client secret and refresh token. An account with no
 // account or with cookies alone never opens it, so creds may be nil for them. A source with
-// cookies resolves the browser and profile for each run, through [Source.args].
+// cookies resolves the browser and profile for each run, so the profile's folder is read as the
+// computer has it now.
 //
 // Parameters:
 //   - ctx: bounds the credential reads.

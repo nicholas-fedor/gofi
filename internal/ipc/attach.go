@@ -62,7 +62,8 @@ var errNoTerminal = errors.New("no terminal attached")
 //
 // Returns:
 //   - *response: the reply.
-//   - connState: connAttaching to take the terminal next, or connOpen after a refusal.
+//   - connState: the state that takes the client's terminal next, or the one that keeps answering
+//     requests after a refusal.
 func (s *Server) answerAttach(conn net.Conn, req *request) (*response, connState) {
 	var params attachParams
 
@@ -90,13 +91,13 @@ func (s *Server) answerAttach(conn net.Conn, req *request) (*response, connState
 //   - conn: the connection.
 //   - lines: the scanner reading conn.
 //   - out: the encoder writing to conn.
-//   - line: the attach request, as answerAttach accepted it.
+//   - line: the attach request, as the server accepted it.
 func (s *Server) attach(ctx context.Context, conn *net.UnixConn, lines *bufio.Scanner, out *json.Encoder, line []byte) {
 	req, _ := decode(line)
 
 	var params attachParams
 
-	_ = json.Unmarshal(req.Params, &params) //nolint:errcheck // answerAttach decoded it already.
+	_ = json.Unmarshal(req.Params, &params) //nolint:errcheck // The server decoded the request before accepting it.
 
 	_ = conn.SetReadDeadline(time.Now().Add(fdTimeout)) //nolint:errcheck // The read below reports it.
 

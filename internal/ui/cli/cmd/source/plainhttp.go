@@ -15,9 +15,9 @@ import (
 const plainWarning = "Warning: the address is plain http outside a private network, so credentials travel " +
 	"unencrypted. Use https if the server offers it.\n"
 
-// warnPlain prints [plainWarning] when a server's address is plain http to a host that may be
-// public. LAN servers often have no TLS, so plain http to a private address or a local name
-// prints nothing.
+// warnPlain prints a warning that credentials travel unencrypted when a server's address is plain
+// http to a host that may be public. LAN servers often have no TLS, so plain http to a private
+// address or a local name prints nothing.
 //
 // Parameters:
 //   - out: where the warning goes.

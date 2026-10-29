@@ -131,7 +131,7 @@ func kbpsText(found *directory.Station) string {
 }
 
 // tagsText returns a station's tags as Browse lists them, joined by commas. It cuts them short
-// as fitCut cuts them, leaving out the comma and the space a cut would end on.
+// with an ellipsis as [canvas.Fit] does, leaving out the comma and the space a cut would end on.
 //
 // Parameters:
 //   - tags: the station's tags, most telling first.

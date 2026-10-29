@@ -15,7 +15,8 @@ import (
 	albumsview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/albums"
 )
 
-// albumAction is what to do with the tracks of an album once they have loaded, such as playAll.
+// albumAction is what to do with the tracks of an album once they have loaded, such as playing them
+// in place of the queue.
 type albumAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
 // browse handles the keys of the compact and full layouts:
@@ -62,9 +63,8 @@ func (m *Model) browse(key string) tea.Cmd {
 }
 
 // sourceKey hands the keys that change the source the open view lists to that view's tab. On the
-// Albums, Artists and Tracks views they change the active source, as [Model.activeSourceKey] takes
-// them. On the Playlists view they change the view's own source, as [Model.playlistSourceKey] does.
-// The other views list no source and take none of them.
+// Albums, Artists and Tracks views they change the active source. On the Playlists view they change
+// the view's own source. The other views list no source and take none of them.
 //
 // Parameters:
 //   - key: the key press.
@@ -166,8 +166,8 @@ func (m *Model) loadAlbum(src *source.Connection, ref string, fn albumAction) te
 }
 
 // loadItems loads the tracks of what a key acts on with items and hands them to act. It runs
-// outside the update loop, as loadAlbum does for an album. The outcome comes back as a tracksMsg
-// for the source with key in generation gen, so the load sets the source's status.
+// outside the update loop, as the load of an album's tracks does. The outcome comes back as a
+// tracksMsg for the source with key in generation gen, so the load sets the source's status.
 //
 // Parameters:
 //   - key: the key of the source the tracks come from.
@@ -197,7 +197,8 @@ func (m *Model) loadItems(
 // filter and closes the album detail, whose Refs only mean something to the source before it.
 //
 // Parameters:
-//   - step: the move to the other source, such as [lineup.next].
+//   - step: the move to the other source, such as the one to the source after the active one. It
+//     reports whether the active source changed.
 //
 // Returns:
 //   - tea.Cmd: the commands for the new source's first pages, or nil when there is no other

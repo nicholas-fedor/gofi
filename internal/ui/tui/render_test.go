@@ -44,7 +44,8 @@ func TestRenderMatchesDesign(t *testing.T) {
 	}
 }
 
-// render draws one frame of the given size on a new canvas, as renderOn draws it.
+// render draws one frame of the given size on a new canvas, with the help overlay over it while it
+// shows. Only the full layout draws album covers.
 //
 // Parameters:
 //   - width: the window width in cells.

@@ -92,7 +92,9 @@ func (c *Client) Session(keeper oauth.Keeper, token *oauth.Token) *Session {
 //
 // Returns:
 //   - oauth.Token: the tokens.
-//   - error: as oauthFailure returns, [ErrBadResponse], or the call failure.
+//   - error: a sign-in still waiting for approval, a request to check less often,
+//     [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired], [youtubekind.ErrInvalidClient],
+//     grant, [ErrBadResponse], or the call failure.
 func (c *Client) exchange(ctx context.Context, form url.Values, grant error) (oauth.Token, error) {
 	var answer tokenAnswer
 
@@ -128,8 +130,10 @@ func (c *Client) exchange(ctx context.Context, form url.Values, grant error) (oa
 //   - into: what the answer decodes into.
 //
 // Returns:
-//   - error: [ErrSignedOut] when no new access token fixes a refusal, or as getAPI and
-//     [Client.Refresh] return.
+//   - error: [ErrSignedOut] when no new access token fixes a refusal, the renewal's failure as
+//     [Client.Refresh] returns it, [youtubekind.ErrAPIDisabled], [youtubekind.ErrQuota],
+//     [ErrNotFound], a [*APIError], [ErrBadResponse], or the request failure with its URL
+//     redacted.
 func (s *Session) get(ctx context.Context, resource string, query url.Values, into any) error {
 	access, err := s.tokens.Access(ctx, secrets.Secret{})
 	if err != nil {

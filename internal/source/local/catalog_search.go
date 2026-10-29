@@ -22,16 +22,17 @@ type finder struct {
 	// albums defines the hits table of the best matching local albums, with the columns who,
 	// album and score. A lower score is a better match.
 	albums string
-	// tracks selects the [trackColumns] of the best matching local tracks, best first.
+	// tracks selects the track row columns of the best matching local tracks, best first.
 	tracks string
 	// artistArgs, albumArgs and trackArgs are the arguments of artists, albums and tracks.
 	artistArgs, albumArgs, trackArgs []any
 }
 
 const (
-	// ftsArtists selects for [finder.artists] through the full-text index. An artist's name is
-	// the album artist, or the track artist on tracks without one, so each half of the union
-	// matches the column that names the artist.
+	// ftsArtists selects through the full-text index the artist, as who, and the album of every
+	// local track filed under an artist whose name matches. An artist's name is the album artist,
+	// or the track artist on tracks without one, so each half of the union matches the column
+	// that names the artist.
 	ftsArtists = `
 		SELECT t.album_artist AS who, t.album AS album FROM tracks t
 		WHERE t.album_artist != ''
@@ -40,10 +41,10 @@ const (
 		SELECT t.artist, t.album FROM tracks t
 		WHERE t.album_artist = ''
 			AND t.id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?)`
-	// ftsAlbums defines [finder.albums] through the full-text index. The matches table is
-	// materialized because bm25 does not work inside an aggregate. An album title match weighs
-	// ten times as much as an artist match, so albums named for the query come before albums by
-	// an artist named for it.
+	// ftsAlbums defines through the full-text index the hits table of the best matching local
+	// albums, with the columns who, album and score. The matches table is materialized because
+	// bm25 does not work inside an aggregate. An album title match weighs ten times as much as an
+	// artist match, so albums named for the query come before albums by an artist named for it.
 	ftsAlbums = `
 		matches AS MATERIALIZED (
 			SELECT ` + albumArtist + ` AS who, t.album AS album,
@@ -57,8 +58,9 @@ const (
 			ORDER BY score, who COLLATE NOCASE, album COLLATE NOCASE, who, album
 			LIMIT ?
 		)`
-	// ftsTracks selects for [finder.tracks] through the full-text index. A title match weighs
-	// ten times as much as a match in another tag, so tracks named for the query come first.
+	// ftsTracks selects the track row columns of the best matching local tracks through the
+	// full-text index, best first. A title match weighs ten times as much as a match in another
+	// tag, so tracks named for the query come first.
 	ftsTracks = `
 		SELECT ` + trackColumns + `
 		FROM tracks_fts f JOIN tracks t ON t.id = f.rowid
@@ -285,7 +287,7 @@ func ftsFinder(words []string, limit int) finder {
 }
 
 // likeFinder returns the search that matches every word as a substring, for text the
-// full-text index does not split into words. It matches the same tags as [ftsFinder].
+// full-text index does not split into words. It matches the same tags as the full-text search.
 //
 // Parameters:
 //   - words: the words that must all match.
@@ -326,7 +328,7 @@ func likeFinder(words []string, limit int) finder {
 //
 // Parameters:
 //   - columns: a column name, or a braced list of names such as {album artist}.
-//   - query: the query, from [ftsQuery].
+//   - query: the FTS5 query, which requires every word as a prefix.
 //
 // Returns:
 //   - string: the restricted query.

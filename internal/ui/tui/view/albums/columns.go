@@ -89,9 +89,10 @@ func columnsOf(area *layout.Rect) []table.Column {
 	return append(columns, tracks...)
 }
 
-// genreColumns lays out the columns of a panel with room for the genre, as columnsOf
-// describes. The album and the artist take their fixed widths, and the genre follows them. The
-// year, the track count, the length and the added time keep to the right edge.
+// genreColumns lays out the columns of a panel with room for the album at 42 cells, the artist at
+// 34 cells and the genre at 21 cells or more. The album and the artist take their fixed widths, and
+// the genre follows them. The year, the track count, the length and the added time keep to the
+// right edge.
 //
 // Parameters:
 //   - area: the inside of the panel.

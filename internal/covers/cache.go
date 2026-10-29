@@ -97,7 +97,7 @@ var (
 	ErrBadImage = errors.New("the cover is not an image gofi decodes")
 	// errPanic is returned when a fetch panics, so its waiters still get an answer.
 	errPanic = errors.New("the cover fetch panicked")
-	// errNotCached is returned by [Cache.lookup] when the cache holds no answer for a cover.
+	// errNotCached is returned when the cache holds no answer for a cover.
 	errNotCached = errors.New("the cover is not cached")
 )
 

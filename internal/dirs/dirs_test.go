@@ -36,7 +36,8 @@ func setXDG(t *testing.T, root string) {
 
 // TestResolve covers the default directories. They are gofi folders under the XDG base
 // directories. The database and lock live in the data directory. The cover art cache lives in
-// the cache directory. It sets the environment through setXDG, so it does not run in parallel.
+// the cache directory. It points the XDG variables at a temporary directory and reloads the xdg
+// package, so it does not run in parallel.
 func TestResolve(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)
@@ -77,7 +78,8 @@ func TestResolveDataOverride(t *testing.T) {
 }
 
 // TestEnsure covers that Ensure creates every directory with private permissions and can run
-// twice. It sets the environment through setXDG, so it does not run in parallel.
+// twice. It points the XDG variables at a temporary directory and reloads the xdg package, so it
+// does not run in parallel.
 func TestEnsure(t *testing.T) {
 	root := t.TempDir()
 	setXDG(t, root)

@@ -49,7 +49,7 @@ func setVolume(ctx context.Context, player Player, arg string) error {
 //
 // Returns:
 //   - float64: the gain from 0 to 1.
-//   - error: errBadVolume when arg does not parse.
+//   - error: a failure showing the accepted forms when arg does not parse.
 func parseVolume(arg string, current float64) (float64, error) {
 	body := strings.TrimSuffix(arg, "%")
 	relative := strings.HasPrefix(body, "+") || strings.HasPrefix(body, "-")

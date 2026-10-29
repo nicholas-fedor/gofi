@@ -123,7 +123,7 @@ func (m *Model) playlistSources() []playlistsview.Source {
 }
 
 // loadPlaylistItems loads a playlist's tracks with items and hands them to act, outside the update
-// loop. loadItems does the same for an album. The outcome comes back as a tracksMsg for the source
+// loop, as the tracks of an album load. The outcome comes back as a tracksMsg for the source
 // with key in generation gen, which names the playlist when its tracks do not load.
 //
 // Parameters:

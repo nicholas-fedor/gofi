@@ -40,7 +40,7 @@ type cappedWriter struct {
 //
 // Returns:
 //   - int: the bytes taken.
-//   - error: errFull once the limit is reached.
+//   - error: the failure of a listener that took all it wanted, once the limit is reached.
 func (w *cappedWriter) Write(p []byte) (int, error) {
 	if w.buf.Len()+len(p) > w.limit {
 		return 0, errFull

@@ -66,7 +66,8 @@ var (
 //
 // Returns:
 //   - *connection: the connection, with its first audio read ahead.
-//   - error: errSilent for a connection that sends no audio, or the connect failure.
+//   - error: a failure that says the station sent no audio, for a connection that sends none,
+//     or the connect failure.
 func (s *Source) answer(ctx context.Context, ref string, feed *media.LiveFeed) (*connection, error) {
 	log := zerolog.Ctx(ctx)
 	start := time.Now()

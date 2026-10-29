@@ -105,8 +105,8 @@ func (c *Cache) Path(key, album string) (string, bool) {
 //
 // Returns:
 //   - [image.Image]: the kept cover.
-//   - error: [source.ErrNoArt] for an album remembered as having no cover, or errNotCached
-//     when the cache holds no answer.
+//   - error: [source.ErrNoArt] for an album remembered as having no cover, or a failure when
+//     the cache holds no answer.
 func (c *Cache) lookup(name string) (image.Image, error) {
 	path := filepath.Join(c.dir, name+pngExt)
 
@@ -238,10 +238,10 @@ func (c *Cache) keep(name string, img image.Image) {
 }
 
 // trim removes the least recently used covers until the cache fits its budget. It keeps the
-// file just written. It also removes the leftovers [Cache.sweep] finds. Once it has swept the
-// cache, it counts what is written and sweeps again only when the count passes the budget. The
-// count only ever runs over, as a cover written again counts twice. So the cache never grows
-// past its budget unswept.
+// file just written. It also removes the stale markers and the files left behind by writes
+// that never finished. Once it has swept the cache, it counts what is written and sweeps again
+// only when the count passes the budget. The count only ever runs over, as a cover written
+// again counts twice. So the cache never grows past its budget unswept.
 //
 // Parameters:
 //   - keep: the name of the file just written.

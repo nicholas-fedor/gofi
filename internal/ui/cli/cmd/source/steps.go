@@ -133,7 +133,7 @@ func (s *stepper) choose(choice *signin.Choose) error {
 //   - err: the failure.
 //
 // Returns:
-//   - error: errNotApproved, or err as it is.
+//   - error: the failure of a sign-in not approved in time, or err as it is.
 func (s *stepper) failure(ctx, waitCtx context.Context, err error) error {
 	if ctx.Err() == nil && waitCtx.Err() != nil || errors.Is(err, signin.ErrCodeExpired) {
 		return errNotApproved
@@ -179,8 +179,9 @@ func (s *stepper) step(
 
 // take takes a sign-in's steps on the terminal until it is done. Each prompt shows, and the step
 // that follows it waits for the user's approval. A choice of one option takes it. A prompt that
-// takes a pasted address reads the terminal as approvePasted does. The steps stop once the wait
-// has passed. The sign-in is closed as it ends.
+// takes a pasted address waits for whichever comes first: the browser at the loopback listener,
+// which the user confirms with enter, or an address pasted on the terminal. The steps stop once
+// the wait has passed. The sign-in is closed as it ends.
 //
 // Parameters:
 //   - ctx: bounds the steps.
@@ -190,9 +191,9 @@ func (s *stepper) step(
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: errNotApproved when the wait ran out or the code expired, the output failure,
-//     several for a choice of several options, [signin.ErrNeedsUser] for a step the terminal
-//     cannot take, or the sign-in's failure.
+//   - error: the failure of a sign-in not approved in time when the wait ran out or the code
+//     expired, the output failure, several for a choice of several options, [signin.ErrNeedsUser]
+//     for a step the terminal cannot take, or the sign-in's failure.
 func (s *stepper) take(
 	ctx context.Context, out io.Writer, flow signin.Flow, opts *options,
 ) (signin.Result, error) {

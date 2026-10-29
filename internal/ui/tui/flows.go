@@ -293,8 +293,8 @@ func (m *Model) warnFailed(err error, msg string) {
 }
 
 // openDialog opens a flow dialog over the screen, in place of one already open. A theme editor
-// hidden below the full layout that holds unsaved edits refuses the dialog and drops it. refuseFlow
-// notes the refusal for its toast.
+// hidden below the full layout that holds unsaved edits refuses the dialog and drops it. The
+// refusal is noted for its toast.
 //
 // Parameters:
 //   - opened: the dialog.
@@ -316,8 +316,9 @@ func (m *Model) openDialog(opened dialog.Dialog) bool {
 }
 
 // drawDialogs draws the Welcome dialog of the first run and the open flow dialog over it, in the
-// area dialogArea gives them. Each is fitted to the area as [dialog.DrawFitted] fits it. A dialog
-// of gofi's own playlists shows over the main panel of the full layout instead.
+// area the dialogs show over. In the full layout that is every row above the player. In the compact
+// layout it is the inside of the main panel. Each is fitted to the area as [dialog.DrawFitted] fits
+// it. A dialog of gofi's own playlists shows over the main panel of the full layout instead.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

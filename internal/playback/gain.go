@@ -41,7 +41,8 @@ type AppliedGain struct {
 	Limited bool
 }
 
-// candidate is one of a track's two gains, as [GainSettings.applied] weighs them.
+// candidate is one of a track's two gains, the track gain or the album gain, as they are weighed
+// to work out the gain a track plays at.
 type candidate struct {
 	// db is the gain in dB.
 	db float64

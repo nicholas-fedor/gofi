@@ -51,7 +51,7 @@ const (
 //   - m: the model.
 //
 // Returns:
-//   - []string: each tile as its album ref, a space and its width in cells.
+//   - []string: each tile as its album ref, a space and its width in cells divided by 8.
 func wantedOf(m *Model) []string {
 	wanted := m.wantedArt()
 	out := make([]string, 0, len(wanted))
@@ -77,7 +77,7 @@ func TestWantedArt(t *testing.T) {
 		name string
 		// keys are the keys pressed.
 		keys []tea.KeyPressMsg
-		// want describes the tiles, as wantedOf gives them.
+		// want describes the tiles, each as its album ref, a space and its width in cells over 8.
 		want []string
 		// width is the window width.
 		width int

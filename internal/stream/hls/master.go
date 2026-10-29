@@ -221,7 +221,8 @@ func parseRendition(base *url.URL, value string) (rendition, bool, error) {
 //   - codecs: the variant's codecs.
 //
 // Returns:
-//   - int: classAudio, classUnknown or classVideo.
+//   - int: the variant's class. A variant of audio only ranks highest. One whose codecs the
+//     playlist does not give ranks next, and one that carries video as well as audio lowest.
 func classOf(codecs []string) int {
 	if len(codecs) == 0 {
 		return classUnknown

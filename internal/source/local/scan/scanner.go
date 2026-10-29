@@ -27,7 +27,8 @@ type Scanner struct {
 	ffmpeg *ffmpeg.Decoder
 	// progress receives how many audio files a scan has come to, or is nil.
 	progress func(found int)
-	// reader reads one queued file, [Scanner.read] outside tests.
+	// reader reads one queued file, or what the index lacks of it. Outside tests it is the
+	// scanner's own reader, which turns a parser's panic into the file's failure.
 	reader func(ctx context.Context, dir *os.Root, queued job) (local.Track, error)
 	// fileDeadline is how long a scan waits for one file before it takes the file's share for
 	// stuck.

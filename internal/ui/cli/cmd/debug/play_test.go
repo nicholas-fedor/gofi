@@ -21,7 +21,8 @@ import (
 // TestOnState covers when a session ends:
 //   - not while an item opens or plays.
 //   - at the end of the queue once something played.
-//   - with errNothingPlayable once the items tried failed to open before anything played.
+//   - with a failure saying none of the files can be played once the items tried failed to
+//     open before anything played.
 func TestOnState(t *testing.T) {
 	t.Parallel()
 
@@ -65,7 +66,8 @@ func TestOnState(t *testing.T) {
 	}
 }
 
-// TestPlayFilesWithoutFiles covers playFiles rejecting options that name no files with errNoFiles.
+// TestPlayFilesWithoutFiles covers the refusal of a debug play session whose options name no
+// files.
 func TestPlayFilesWithoutFiles(t *testing.T) {
 	t.Parallel()
 

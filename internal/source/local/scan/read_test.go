@@ -17,12 +17,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// TestLeadingNumber covers leadingNumber on track and disc tag values, including
-// "n/total" forms, padding, negative numbers, and non-string values.
+// TestLeadingNumber covers reading the number before an optional "/total" in track and disc
+// tag values. It covers "n/total" forms, padding, negative numbers, and non-string values.
 func TestLeadingNumber(t *testing.T) {
 	t.Parallel()
 
-	// tests maps each raw tag value to the number leadingNumber should return.
+	// tests maps each raw tag value to the number read from it.
 	tests := map[any]int{
 		"3":       3,
 		"3/11":    3,

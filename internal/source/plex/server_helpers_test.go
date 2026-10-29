@@ -250,7 +250,8 @@ func countingClient() (*http.Client, *counter) {
 //
 // Returns:
 //   - media.Page[media.Artist]: the artists.
-//   - error: [errNotListed] when the server does not list its artists, or the listing's failure.
+//   - error: a failure that says the server does not offer the listing, when it does not list its
+//     artists, or the listing's failure.
 func listArtists(ctx context.Context, server source.Server, query media.ListQuery) (media.Page[media.Artist], error) {
 	artists, ok := server.(source.ArtistBrowser)
 	if !ok {
@@ -272,7 +273,8 @@ var errNotListed = errors.New("the server does not offer the listing")
 //
 // Returns:
 //   - media.Page[media.Track]: the tracks.
-//   - error: [errNotListed] when the server does not list its tracks, or the listing's failure.
+//   - error: a failure that says the server does not offer the listing, when it does not list its
+//     tracks, or the listing's failure.
 func listTracks(ctx context.Context, server source.Server, query media.ListQuery) (media.Page[media.Track], error) {
 	tracks, ok := server.(source.TrackBrowser)
 	if !ok {
@@ -291,8 +293,8 @@ func listTracks(ctx context.Context, server source.Server, query media.ListQuery
 //
 // Returns:
 //   - media.Page[media.Playlist]: the playlists.
-//   - error: [errNotListed] when the server does not list its playlists, or the listing's
-//     failure.
+//   - error: a failure that says the server does not offer the listing, when it does not list its
+//     playlists, or the listing's failure.
 func listPlaylists(
 	ctx context.Context, server source.Server, query media.ListQuery,
 ) (media.Page[media.Playlist], error) {
@@ -313,8 +315,8 @@ func listPlaylists(
 //
 // Returns:
 //   - []media.Track: the tracks.
-//   - error: [errNotListed] when the server does not list its playlists, or the listing's
-//     failure.
+//   - error: a failure that says the server does not offer the listing, when it does not list its
+//     playlists, or the listing's failure.
 func playlistTracks(ctx context.Context, server source.Server, playlist string) ([]media.Track, error) {
 	lists, ok := server.(source.PlaylistBrowser)
 	if !ok {
@@ -443,7 +445,8 @@ func checkArt(t *testing.T, fetcher source.ArtFetcher, cases []artCase) {
 // reportedAt is when the plays the report tests send started.
 var reportedAt = time.Date(2026, time.October, 10, 12, 0, 0, 0, time.UTC)
 
-// errUnreachable is the transport failure of every request sent through [unreachable].
+// errUnreachable is the transport failure of every request sent through the transport that
+// never answers.
 var errUnreachable = errors.New("no route to the server")
 
 // statusServer starts a server that answers every request with status, closed when the test
@@ -470,7 +473,7 @@ func statusServer(t *testing.T, status int) string {
 // server.
 //
 // Returns:
-//   - *http.Client: the client, failing every request with [errUnreachable].
+//   - *http.Client: the client, failing every request as having no route to the server.
 func unreachableClient() *http.Client {
 	client := httpx.NewClient()
 	client.Transport = unreachable{}
@@ -489,7 +492,7 @@ type unreachable struct{}
 //
 // Returns:
 //   - *http.Response: always nil.
-//   - error: [errUnreachable].
+//   - error: a transport failure that says there is no route to the server.
 func (unreachable) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.Body != nil {
 		_ = req.Body.Close()

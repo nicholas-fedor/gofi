@@ -32,7 +32,7 @@ var errFull = errors.New("disk full")
 //
 // Returns:
 //   - int: always 0.
-//   - error: always errFull.
+//   - error: always the failure of a full disk.
 func (failingWriter) Write([]byte) (int, error) {
 	return 0, errFull
 }

@@ -21,7 +21,7 @@ type MPEGFrame struct {
 	InfoAt int
 }
 
-// Layer III frame layout beyond what parseFrame reads.
+// Layer III frame layout beyond the sample rate and frame length a header gives.
 const (
 	// mpeg1Samples is how many samples an MPEG-1 layer III frame holds.
 	mpeg1Samples = 1152

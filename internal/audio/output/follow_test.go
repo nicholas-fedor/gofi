@@ -123,7 +123,7 @@ func (s *fakeStream) Stop() {
 //
 // Returns:
 //   - deviceStream: the stream.
-//   - error: errRefused for a refused rate.
+//   - error: the failure of a device that refuses the rate.
 func (d *fakeDevice) open(rate int, fill func(samples []float32)) (deviceStream, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()

@@ -16,7 +16,8 @@ import (
 	"github.com/jfreymuth/pulse/proto"
 )
 
-// pulseStream is a [deviceStream] of the PulseAudio protocol, which PipeWire speaks too.
+// pulseStream is a stream of the output device at one rate over the PulseAudio protocol, which
+// PipeWire speaks too.
 type pulseStream struct {
 	// stream is the playback stream.
 	stream *pulse.PlaybackStream
@@ -114,7 +115,7 @@ func (p *pulseStream) Close() {
 // Err returns the failure of a stream the sound server closed.
 //
 // Returns:
-//   - error: errStreamLost, or nil.
+//   - error: the failure that the sound server closed the stream, or nil.
 func (p *pulseStream) Err() error {
 	if p.stream.Closed() {
 		return errStreamLost

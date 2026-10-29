@@ -109,7 +109,8 @@ func FuzzDecode(f *testing.F) {
 
 // FuzzCheckWAV feeds arbitrary bytes to the WAV header check, as a file and as a stream. It
 // checks that a header it passes comes back with every byte of the input from its start. A
-// header it refuses fails with errBadWAV, or with an early end when the input stops inside it.
+// header it refuses fails as a malformed WAV header, or with an early end when the input stops
+// inside it.
 //
 // The seed corpus holds the first 16 KiB of the WAV fixtures and a synthetic CD audio file with a
 // tag chunk before its samples.
@@ -153,7 +154,7 @@ func FuzzCheckWAV(f *testing.F) {
 
 // FuzzCheckOgg feeds arbitrary bytes to the Ogg header check as a file and as a stream. A check
 // that passes gives back every byte of the input from its start. A stream it stops gives back a
-// prefix of the input and then fails with errBadOgg.
+// prefix of the input and then fails as a malformed Vorbis header.
 //
 // The seed corpus holds the Vorbis fixture, synthetic streams with a good and an empty codebook,
 // and the two chained.
@@ -202,8 +203,8 @@ func FuzzCheckOgg(f *testing.F) {
 }
 
 // FuzzCheckVorbisSetup feeds arbitrary setup headers to the codebook check and checks that it
-// passes a header or refuses it with errBadOgg, within a bounded time whatever its codebooks
-// declare.
+// passes a header or refuses it as a malformed Vorbis header, within a bounded time whatever
+// its codebooks declare.
 //
 // The seed corpus holds the setup headers of the unit tests: good codebooks with and without a
 // lookup table, and codebooks with no entries, no dimensions, too many values, runs that stall
@@ -233,7 +234,8 @@ func FuzzCheckVorbisSetup(f *testing.F) {
 	})
 }
 
-// codecIndex returns where a codec sits in nativeCodecs, as a fuzz input picks it.
+// codecIndex returns where a codec sits among the codecs gofi decodes without ffmpeg, as a fuzz
+// input picks it: MP3, FLAC, Ogg and WAV, in that order.
 //
 // Parameters:
 //   - codec: the codec.
@@ -260,7 +262,7 @@ func codecIndex(codec media.Codec) uint8 {
 //
 // Returns:
 //   - *Decoded: the decoder, or nil on failure.
-//   - error: the open failure, or errOpenPanicked when the open panicked.
+//   - error: the open failure, or a failure that names the panic when the open panicked.
 func openRecovered(ctx context.Context, src io.ReadCloser, codec media.Codec) (dec *Decoded, err error) {
 	defer func() {
 		if cause := recover(); cause != nil {

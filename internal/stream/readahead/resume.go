@@ -242,7 +242,7 @@ func (r *resuming) resume() error {
 //   - cause: why the dropped connection ended.
 //
 // Returns:
-//   - error: errResumingClosed when the reader was closed meanwhile.
+//   - error: the closed-stream failure when the reader was closed meanwhile.
 func (r *resuming) swap(body io.ReadCloser, cause error) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

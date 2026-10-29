@@ -24,7 +24,7 @@ type cueIndex struct {
 	// webm is the index of a WebM file, or nil for an MP4 file.
 	webm *webmIndex
 	// points are the points a decoder can start at, in time order. A WebM file whose Cues lie
-	// past its start has none until addCues reads them.
+	// past its start has none until they are read from where the Cues start.
 	points []cuePoint
 	// mp4Header is where an MP4 file's header ends.
 	mp4Header int
@@ -88,7 +88,7 @@ func (x *cueIndex) cuesStart() int64 {
 // bytes than the size says.
 //
 // Parameters:
-//   - head: the file's first bytes, which readIndex read the index from.
+//   - head: the file's first bytes, which the index was read from.
 //
 // Returns:
 //   - []byte: a copy of the header.

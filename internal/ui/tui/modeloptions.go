@@ -9,7 +9,7 @@ import (
 	sourcesview "github.com/nicholas-fedor/gofi/internal/ui/tui/view/sources"
 )
 
-// modelOptions configures [newModel]: the options the TUI was given, what [New] read as the TUI
+// modelOptions configures a new model: the options the TUI was given, what [New] read as the TUI
 // starts, and the narrow views of the options the Sources view and the first run take.
 type modelOptions struct { // betteralign:ignore // The embedded options come first, as embeddedstructfieldcheck asks.
 	Options

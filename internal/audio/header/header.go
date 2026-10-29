@@ -170,7 +170,8 @@ func (s *source) parse(start int64, magic []byte) (Info, error) {
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: [ErrUnrecognized] when the file ends first, as readUpTo does, or the read failure.
+//   - error: [ErrUnrecognized] for a negative offset, a read past the probe's budget or a file
+//     that ends first, or the read failure.
 func (s *source) read(off int64, length int) ([]byte, error) {
 	buf, err := s.readUpTo(off, length)
 	if err != nil {

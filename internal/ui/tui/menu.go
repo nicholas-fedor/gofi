@@ -152,7 +152,8 @@ func (m *Model) chooseListed(key string) tea.Cmd {
 }
 
 // menuEntries lists every source of a set as the sidebar shows them, each with its count of the
-// kind the open view counts, as sidebarCount gives it.
+// kind the open view counts as the sidebar shows it. A source that keeps playlists alone counts
+// nothing but its playlists.
 //
 // Parameters:
 //   - set: the sources.

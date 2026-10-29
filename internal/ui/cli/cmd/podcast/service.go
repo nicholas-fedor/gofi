@@ -20,7 +20,7 @@ import (
 // running gofi's, which refuse a private feed since its address never crosses gofi's socket.
 // Otherwise they are those of a session of the command's own. That session's library keeps the
 // private feeds' addresses in the secrets store. It has moved there those the database still
-// holds, as [useSession] does.
+// holds. A move that fails is reported as a warning, and the command goes on.
 //
 // Parameters:
 //   - ctx: bounds connecting, opening and fn.

@@ -32,7 +32,7 @@ var errWrite = errors.New("write refused")
 // failWriter is an io.Writer that always fails.
 type failWriter struct{}
 
-// Write fails with errWrite.
+// Write refuses every write.
 func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
@@ -58,7 +58,7 @@ func copyFixture(t *testing.T) string {
 	return dst
 }
 
-// scanSession scans the music folders of a session, as scanLibrary does without a running gofi.
+// scanSession scans the music folders of a session, as gofi local scan does without a running gofi.
 // It leaves the progress out.
 //
 // Parameters:

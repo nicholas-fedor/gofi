@@ -75,7 +75,8 @@ func (m methods) Quit() *dbus.Error {
 // sends a number.
 //
 // Parameters:
-//   - positionMs: the position in milliseconds, as positionOf reads it.
+//   - positionMs: the position in milliseconds. A negative one or NaN counts as 0, and one past
+//     the longest duration counts as that duration.
 //
 // Returns:
 //   - *dbus.Error: the command's failure.

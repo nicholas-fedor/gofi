@@ -39,7 +39,8 @@ var errYouTubeEditModes = errors.New("choose --cookies-from-browser or --no-cook
 //
 // Returns:
 //   - string: how the source reaches the account now, or "" when only the name changes.
-//   - error: errNotApproved, a sign-in failure, or the database or secrets failure.
+//   - error: the failure of a sign-in not approved in time, a sign-in failure, or the database or
+//     secrets failure.
 func editYouTube(
 	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit, opts *options,
 ) (string, error) {
@@ -107,8 +108,8 @@ func reviseYouTube(
 //   - change: what changes.
 //
 // Returns:
-//   - error: errYouTubeEditModes, [browsers.ErrUnknown], [browsers.ErrBadProfile] or
-//     [browsers.ErrForkProfilePath].
+//   - error: a refusal of a way both set and cleared or of --no-account with another way,
+//     [browsers.ErrUnknown], [browsers.ErrBadProfile] or [browsers.ErrForkProfilePath].
 func checkYouTubeEdit(change *edit) error {
 	if youTubeEditClashes(change) {
 		return errYouTubeEditModes

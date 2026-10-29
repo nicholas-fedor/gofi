@@ -13,15 +13,15 @@ import (
 
 // sectionLister asks a server for one page of a music library's items of one kind, in the
 // order that kind lists in. The method expressions (*MediaServer).Artists and
-// (*MediaServer).AllTracks do so, and [albumLister] does for albums in one order.
+// (*MediaServer).AllTracks do so, and the album lister of each order does for albums.
 type sectionLister func(
 	server *MediaServer, ctx context.Context, sectionKey string, start, size int,
 ) ([]Metadata, int, error)
 
-// Artists returns one page of the artists of every music library, walked as [server.walk]
-// describes. Each library's artists come by name. The libraries come in the server's order, so
-// a second library's artists follow the first's. Each artist's Ref is its rating key, which
-// selects its albums through [media.AlbumQuery.Artist].
+// Artists returns one page of the artists of every music library, and every page walks the
+// libraries afresh. Each library's artists come by name. The libraries come in the server's
+// order, so a second library's artists follow the first's. Each artist's Ref is its rating key,
+// which selects its albums through [media.AlbumQuery.Artist].
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.
@@ -45,10 +45,10 @@ func (s *server) Artists(ctx context.Context, query media.ListQuery) (media.Page
 	return media.Page[media.Artist]{Items: media.Convert(listed.Items, s.artist), Total: listed.Total}, nil
 }
 
-// Tracks returns one page of the tracks of every music library, walked as [server.walk]
-// describes. Each library's tracks come by album artist, album, disc and track. The libraries
-// come in the server's order. Each track's Ref is its file's part key, and tracks without a file
-// are left out.
+// Tracks returns one page of the tracks of every music library, and every page walks the
+// libraries afresh. Each library's tracks come by album artist, album, disc and track. The
+// libraries come in the server's order. Each track's Ref is its file's part key, and tracks
+// without a file are left out.
 //
 // Parameters:
 //   - ctx: bounds the calls, each within its own timeout.

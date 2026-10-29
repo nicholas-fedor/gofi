@@ -88,8 +88,7 @@ func (f *fakeCovers) Load(ctx context.Context, src source.ArtFetcher, key, album
 	return img, nil
 }
 
-// knownCovers returns a loader that knows the cover of Massive Attack's Mezzanine, the album
-// coverRef names.
+// knownCovers returns a loader that knows the cover of Massive Attack's Mezzanine.
 //
 // Returns:
 //   - *fakeCovers: the loader.

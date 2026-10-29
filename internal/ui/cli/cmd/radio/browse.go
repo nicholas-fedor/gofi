@@ -38,7 +38,8 @@ var errBadList = errors.New("lists are tags, countries or languages")
 //   - limit: the most entries shown, or 0 for every one.
 //
 // Returns:
-//   - error: errBadList, [ErrBadLimit], the directory's failure, or the write failure.
+//   - error: a refusal of a list radio-browser.info does not keep, [ErrBadLimit], the directory's
+//     failure, or the write failure.
 func browseList(ctx context.Context, out io.Writer, client *directory.Client, list string, limit int) error {
 	if limit < 0 || limit > maxLimit {
 		return fmt.Errorf("%w: %d", ErrBadLimit, limit)

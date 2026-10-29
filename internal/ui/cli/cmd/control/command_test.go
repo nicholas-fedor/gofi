@@ -34,7 +34,7 @@ type failWriter struct{}
 //
 // Returns:
 //   - int: zero.
-//   - error: errWrite.
+//   - error: a write refusal.
 func (failWriter) Write([]byte) (int, error) {
 	return 0, errWrite
 }
@@ -58,7 +58,7 @@ func designStatus() remote.Status {
 	}
 }
 
-// designQueue returns the queue of designStatus.
+// designQueue returns the queue of the paused design state: two entries, the second one current.
 //
 // Returns:
 //   - remote.QueuePage: the queue.

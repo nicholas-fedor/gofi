@@ -89,9 +89,9 @@ func (m *Model) focusKey(key string) (tea.Cmd, bool) {
 	}
 }
 
-// moveFocus moves the focus step panels along focusOrder, around from the last panel to the
-// first. The sidebar takes its cursor on the open view's row, and the Up next panel on the
-// current entry, scrolled into view.
+// moveFocus moves the focus step panels along the panels that take focus in the window, from the
+// left, and around from the last panel to the first. The sidebar takes its cursor on the open
+// view's row, and the Up next panel on the current entry, scrolled into view.
 //
 // Parameters:
 //   - step: 1 for the next panel, or -1 for the previous one.
@@ -178,7 +178,7 @@ func (m *Model) upNextPanelKey(key string) (tea.Cmd, bool) {
 // them.
 //
 // Returns:
-//   - []clicker: the rows' zones, as sidebarTargets returns them.
+//   - []clicker: the zones a click on each row hits, from the top.
 func (m *Model) sidebarRows() []clicker {
 	return sidebarTargets(&m.view, sidebarRoom(panelHeight(m.height)-style.BorderCells))
 }

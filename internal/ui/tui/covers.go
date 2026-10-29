@@ -62,7 +62,8 @@ func (m *Model) wantedArt() []artwork.Want {
 	return append(wanted, m.panelArt()...)
 }
 
-// panelArt returns the art tiles the main panel shows, as drawMainPanel picks what it draws.
+// panelArt returns the art tiles the main panel shows, picked as the main panel picks the view it
+// draws.
 //
 // Returns:
 //   - []artwork.Want: the tiles, or nil when the main panel shows none.

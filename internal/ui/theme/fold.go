@@ -8,13 +8,14 @@ import (
 	"unicode"
 )
 
-// The letters latinFolds spells in ASCII.
+// The code points of Latin-1 Supplement and Latin Extended-A, whose letters a theme ID spells in
+// ASCII.
 const (
-	// foldStart is the first code point latinFolds holds. It is the no-break space, where the
+	// foldStart is the first code point of the range, U+00A0. It is the no-break space, where the
 	// printable half of Latin-1 Supplement starts.
 	foldStart = 0xA0
-	// foldEnd is the code point after the last one latinFolds holds. That last one is ſ, where
-	// Latin Extended-A ends.
+	// foldEnd is the code point after the range. Its last one is ſ, U+017F, where Latin
+	// Extended-A ends.
 	foldEnd = 0x180
 )
 
@@ -62,8 +63,8 @@ var latinFolds = [foldEnd - foldStart]string{
 
 // idOf returns the ID a name gives, made only of a to z, 0 to 9 and dashes, so that it reads
 // the same on every file system. The ID is the name in lower case, where:
-//   - each Latin letter that carries a diacritic or is a ligature is spelled in ASCII, as
-//     latinFolds spells it.
+//   - each letter of Latin-1 Supplement or Latin Extended-A that carries a diacritic or is a
+//     ligature is spelled in ASCII, such as é as e and ß as ss.
 //   - a dash takes the place of each run of what is neither a letter nor a digit, and none is
 //     left at either end.
 //   - a combining mark, as a decomposed é carries after its e, is dropped with the letter before
@@ -116,7 +117,7 @@ func idOf(name string) string {
 //
 // Returns:
 //   - string: the ASCII letter or digit itself, an upper-case one in lower case, a letter of
-//     latinFolds as it spells it, or "" for any other.
+//     Latin-1 Supplement or Latin Extended-A spelled in ASCII, or "" for any other.
 func foldRune(char rune) string {
 	switch {
 	case char >= 'a' && char <= 'z', char >= '0' && char <= '9':

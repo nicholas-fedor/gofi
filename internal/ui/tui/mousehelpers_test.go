@@ -80,7 +80,9 @@ func newMouseRig(t *testing.T, width, height int) *mouseRig {
 	return rigOver(t, width, height, files, files)
 }
 
-// rigOver builds the rig of newMouseRig with browser in place of the local files' browser.
+// rigOver builds a model with the mouse on over two sources: the local files, listed by browser,
+// and a server that holds thirty albums. It sizes the model to a window and lands the pages the
+// first frame asks for. Then it plays the design state.
 //
 // Parameters:
 //   - t: the test.

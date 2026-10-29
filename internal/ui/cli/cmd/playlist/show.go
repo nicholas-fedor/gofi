@@ -66,7 +66,9 @@ func showPlaylist(ctx context.Context, out io.Writer, sess *session.Session, nam
 	return writeEntries(out, page.Items)
 }
 
-// writeEntries writes one line per entry, as [showPlaylist] describes.
+// writeEntries writes one line per entry. A line holds the entry's position, which playlist
+// remove and move take. Then it holds the title, artist, album and length. An entry that cannot
+// play also says why, such as source removed for an entry of a removed server.
 //
 // Parameters:
 //   - out: where the lines go.

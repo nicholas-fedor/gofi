@@ -28,7 +28,7 @@ var errOffline = errors.New("offline")
 // failingSource is a source whose every Open fails, like a remote server that is down.
 type failingSource struct{}
 
-// Open always fails with errOffline.
+// Open always fails as offline.
 func (failingSource) Open(context.Context, string) (*media.Stream, error) {
 	return nil, errOffline
 }

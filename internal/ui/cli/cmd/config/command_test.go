@@ -28,8 +28,7 @@ func TestMain(m *testing.M) {
 func TestFirstOr(t *testing.T) {
 	t.Parallel()
 
-	// tests lists argument slices and what firstOr returns for each with a fallback of
-	// "fallback".
+	// tests lists argument slices and what each yields with a fallback of "fallback".
 	tests := []struct {
 		name string
 		args []string
@@ -75,7 +74,7 @@ func newSettings(t *testing.T) *settings.Settings {
 //
 // Returns:
 //   - int: always 0.
-//   - error: always errBroken.
+//   - error: always the failure of closed output.
 func (brokenWriter) Write([]byte) (int, error) {
 	return 0, errBroken
 }

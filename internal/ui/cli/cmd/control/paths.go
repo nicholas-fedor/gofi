@@ -15,7 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/media"
 )
 
-// errNoAudio is returned by [expandPaths] when the arguments name no playable files.
+// errNoAudio is returned when command arguments name no playable files.
 var errNoAudio = errors.New("no audio files")
 
 // expandPaths turns command arguments into absolute file paths. A leading ~ is the home directory,
@@ -26,7 +26,7 @@ var errNoAudio = errors.New("no audio files")
 //
 // Returns:
 //   - []string: the absolute file paths, in argument order.
-//   - error: errNoAudio when nothing playable is named, or the lookup failure.
+//   - error: a failure when nothing playable is named, or the lookup failure.
 func expandPaths(args []string) ([]string, error) {
 	var paths []string
 

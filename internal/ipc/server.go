@@ -65,7 +65,7 @@ const (
 	connQuitting
 )
 
-// errHangup is returned by readLine when the client closed the connection.
+// errHangup is returned when the client closes the connection while its next message is awaited.
 var errHangup = errors.New("client hung up")
 
 // NewServer returns a server that answers the hello, attach and quit. The domains register the
@@ -200,7 +200,7 @@ func (s *Server) finish(
 		req, _ := decode(line)
 		s.runFeed(ctx, conn, out, s.feeds[req.Method])
 	case connAttaching:
-		// answerAttach accepts an attach only over a Unix socket.
+		// An attach is accepted only over a Unix socket.
 		if unix, ok := conn.(*net.UnixConn); ok {
 			s.attach(ctx, unix, lines, out, line)
 		}
@@ -221,7 +221,8 @@ func (s *Server) finish(
 //
 // Returns:
 //   - *response: the hello reply, or the reason the connection is refused.
-//   - connState: connOpen after a good hello, or connClosed.
+//   - connState: the state that keeps answering requests after a good hello, or the one that
+//     closes the connection.
 func (s *Server) hello(_ context.Context, line []byte, _ notifier) (*response, connState) {
 	req, refused := decode(line)
 	if refused != nil {
@@ -310,7 +311,7 @@ func (s *Server) serveConn(ctx context.Context, conn net.Conn) {
 //
 // Returns:
 //   - []byte: the message, valid until the next read.
-//   - error: the deadline or read failure, or [errHangup] when the client closed.
+//   - error: the deadline or read failure, or a hang-up failure when the client closed.
 func readLine(conn net.Conn, lines *bufio.Scanner) ([]byte, error) {
 	err := conn.SetReadDeadline(time.Now().Add(idleTimeout))
 	if err != nil {

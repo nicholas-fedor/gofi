@@ -55,7 +55,8 @@ func (sortPickerZone) click(model *Model) tea.Cmd {
 }
 
 // markPickers marks the source and sort pickers in the top border of the Albums or the Playlists
-// panel, as pickerSpans finds them.
+// panel. The source picker runs from the start of the menus to the separator, and the sort picker
+// comes after it. Each takes its name in a wide panel.
 //
 // Parameters:
 //   - cv: the canvas to mark.
@@ -68,8 +69,9 @@ func markPickers(cv *canvas.Canvas, area *layout.Rect, spec *style.Panel) {
 	cv.Mark(order.Col, order.Row, order.Width, order.Height, sortPickerZone{})
 }
 
-// markSourcePicker marks the source picker in a panel's top border, as pickerSpans finds it, for
-// the panels whose sort opens no menu.
+// markSourcePicker marks the source picker in a panel's top border, for the panels whose sort
+// opens no menu. It runs from the start of the menus to the separator, or takes the menus whole
+// without one.
 //
 // Parameters:
 //   - cv: the canvas to mark.

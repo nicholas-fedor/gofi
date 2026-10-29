@@ -127,8 +127,8 @@ func (s *seqStream) Close() error {
 	return nil
 }
 
-// Open returns a seekable seqStream for the item's ref, or errMissing for an unknown ref. A held
-// ref answers once the test lets it go.
+// Open returns a seekable seqStream for the item's ref, or a missing failure for an unknown ref.
+// A held ref answers once the test lets it go.
 func (f *fakeOpener) Open(ctx context.Context, item *Item) (*decode.Decoded, error) {
 	f.mu.Lock()
 	gate, starts := f.held[item.Ref], f.starts
@@ -247,8 +247,9 @@ func newHarnessFor(t *testing.T, opener Opener, fake *fakeOpener) *harness {
 	return newHarnessWith(t, opener, fake, nil)
 }
 
-// newHarnessWith starts a controller as newHarnessFor does. The controller asks resumer, when
-// not nil, where items resume.
+// newHarnessWith starts a controller on a fake sink that opens items through opener, which wraps
+// fake. On cleanup it checks that every track fake opened was closed. The controller asks
+// resumer, when not nil, where items resume.
 func newHarnessWith(t *testing.T, opener Opener, fake *fakeOpener, resumer Resumer) *harness {
 	t.Helper()
 

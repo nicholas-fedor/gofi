@@ -53,7 +53,7 @@ const (
 	riffMagic = "RIFF"
 	// webpMagic follows the size in a WebP file.
 	webpMagic = "WEBP"
-	// webpAt is where webpMagic starts.
+	// webpAt is the byte offset where "WEBP" starts, after the RIFF tag and the size.
 	webpAt = 8
 )
 
@@ -112,7 +112,8 @@ func (f codec) read(data []byte) (image.Image, error) {
 }
 
 // decodable reports whether an image's header shows a size gofi decodes. That is at least one
-// pixel, at most 8192 pixels a side and at most the pixels [pixelLimit] allows its color model.
+// pixel and at most 8192 pixels a side. It is also at most 33,554,432 pixels, or half that in a
+// model of 16 bits a channel and a quarter of it in CMYK.
 //
 // Parameters:
 //   - cfg: the image's header.

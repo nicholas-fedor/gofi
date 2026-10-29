@@ -65,8 +65,8 @@ func pagerOf(albums []media.Album, total int, failed ...int) list.Pager[media.Al
 	}
 }
 
-// listOf returns a list of albums of the local files under testGen that asks pager for its
-// pages, with nothing asked for yet.
+// listOf returns a list of albums of the local files in generation 1 that asks pager for its pages,
+// with nothing asked for yet.
 //
 // Parameters:
 //   - pager: the pager.

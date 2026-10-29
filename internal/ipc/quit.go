@@ -35,7 +35,8 @@ func (c *Client) Quit(ctx context.Context) error {
 //
 // Returns:
 //   - *response: the response.
-//   - connState: connQuitting, or connOpen when gofi runs its own TUI.
+//   - connState: the state that stops gofi serve once the response is sent, or the one that keeps
+//     answering requests when gofi runs its own TUI.
 func (s *Server) answerQuit(req *request) (*response, connState) {
 	if s.quit == nil {
 		return failure(req.ID, &Error{Message: ownTUIMessage, Code: CodeFailed}), connOpen

@@ -43,10 +43,11 @@ var (
 )
 
 // Run runs the model in a bubbletea program until the user quits or ctx is canceled, which quits
-// the program as a detachMsg does. The program hears what [follow] hands it from outside the TUI.
-// It runs on gofi's own terminal or on the terminal of a gofi that attached to gofi serve. It hears
-// the attached terminal's resizes. On the way out it deletes the kitty graphics images the TUI
-// uploaded.
+// the program as a detachMsg does. The program hears what reaches the TUI from outside it: the
+// playback snapshots, the scrobbler's reports, the settings' changes and the source registry's
+// listings, along with the changes made outside the TUI. It runs on gofi's own terminal or on the
+// terminal of a gofi that attached to gofi serve. It hears the attached terminal's resizes. On the
+// way out it deletes the kitty graphics images the TUI uploaded.
 //
 // Parameters:
 //   - ctx: cancellation for the program and what it follows.
@@ -73,7 +74,8 @@ func (h hostedModel) Detach() tea.Msg {
 	return detachMsg{}
 }
 
-// Filter decides, as the TUI quits, whether gofi serve stops with it, as [quitFilter] does.
+// Filter decides, as the TUI quits, whether gofi serve stops with it. Every message but the quit
+// passes untouched.
 //
 // Parameters:
 //   - msg: the message.
@@ -86,7 +88,8 @@ func (h hostedModel) Filter(msg tea.Msg) tea.Msg {
 	return quitFilter(h.Model, msg)
 }
 
-// Follow hands send what reaches the TUI from outside it, as [follow] does.
+// Follow hands send what reaches the TUI from outside it, each as the model's message. It returns
+// once ctx ends, with every forwarding stopped.
 //
 // Parameters:
 //   - ctx: cancellation for the forwarding, which ends with the program.
@@ -95,7 +98,8 @@ func (h hostedModel) Follow(ctx context.Context, send func(tea.Msg)) {
 	follow(ctx, h.Model, h.feeds, send)
 }
 
-// Reattach makes the model ready for another terminal, as [Model.reattach] does.
+// Reattach makes the model ready for another terminal. The covers and the sixel pictures forget the
+// terminal before. The mouse forgets its zones and clicks. No key has been pressed yet.
 func (h hostedModel) Reattach() {
 	h.reattach()
 }

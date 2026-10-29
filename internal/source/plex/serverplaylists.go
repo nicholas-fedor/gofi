@@ -102,8 +102,8 @@ func (s *server) PlaylistTracks(ctx context.Context, playlist string) ([]media.T
 	return media.Playable(entries, s.track), nil
 }
 
-// keepPlaylistArt records the image path of each listed playlist that names one, for
-// [server.playlistImage].
+// keepPlaylistArt records the image path of each listed playlist that names one, so a
+// playlist's image is found by its rating key.
 //
 // Parameters:
 //   - lists: the listed playlists.

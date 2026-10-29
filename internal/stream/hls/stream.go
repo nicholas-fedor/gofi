@@ -272,7 +272,8 @@ func (s *Stream) closeCurrent() {
 	}
 }
 
-// failure wraps a failure of the stream's requests, which after Close is errClosed.
+// failure wraps a failure of the stream's requests. After Close, it is the closed-stream failure
+// instead.
 //
 // Parameters:
 //   - action: what the stream was doing.
@@ -305,8 +306,8 @@ func (s *Stream) report(title string) {
 //
 // Returns:
 //   - *segmentBody: the segment.
-//   - error: errClosed, a bare [io.EOF] after the last segment, or the failure to open the next
-//     one.
+//   - error: the closed-stream failure after Close, a bare [io.EOF] after the last segment, or
+//     the failure to open the next one.
 func (s *Stream) segmentBody() (*segmentBody, error) {
 	s.mu.Lock()
 

@@ -65,8 +65,8 @@ const (
 // the Sources view is open. Sources that do not fit above Settings are left out. While the sidebar
 // has focus, its border takes the focus colors. The row under its cursor takes the selection colors
 // without the marker, unless the row is selected. A click on a view's row or the SOURCES header
-// opens the view. A click on a source lists it, as pickSource does. A click on Settings opens the
-// Settings view.
+// opens the view. A click on a source lists it on the Playlists view or as the active source. A
+// click on Settings opens the Settings view.
 //
 // Parameters:
 //   - cv: the canvas to draw on.
@@ -136,9 +136,10 @@ func drawSidebar(cv *canvas.Canvas, area *layout.Rect, st *playback.State, vw *v
 
 // drawSources draws the sources from the top of rows down, as far as rows reaches. The source the
 // open view lists is selected. The row that adds a source comes last. The row under the sidebar's
-// cursor takes the selection colors. A click on a source lists it, as pickSource does. A click on
-// the last row asks to add a source. While the first run shows and no server was added, the music
-// folders it is picking are no source yet. Then none yet stands in their row.
+// cursor takes the selection colors. A click on a source lists it on the Playlists view or as the
+// active source. A click on the last row asks to add a source. While the first run shows and no
+// server was added, the music folders it is picking are no source yet. Then none yet stands in
+// their row.
 //
 // Parameters:
 //   - cv: the canvas to draw on.

@@ -82,8 +82,8 @@ func (f *fakeReports) Report() scrobble.Report {
 
 // settingsBoardState returns the Settings view a settings section board shows. The view opens on
 // the board's section with its controls in focus and the cursor on the board's row. It holds the
-// board's settings, links and desktop check, and what the rest of the TUI keeps, as boardLive
-// gives it.
+// board's settings, links and desktop check. It holds what the rest of the TUI keeps as the boards
+// show it, such as the sources of the Sources board.
 func settingsBoardState(t *testing.T, board string) *State {
 	t.Helper()
 

@@ -167,8 +167,9 @@ func openRow(row *Row) (tea.Cmd, bool) {
 }
 
 // detailKey handles the keys of a detail of gofi's own lists. On one of the user's playlists, it
-// takes the keys that edit the playlist. On Favorites and Recently played, it takes the keys
-// builtinKey takes.
+// takes the keys that edit the playlist. On Favorites and Recently played, enter on a station asks
+// to play it. On Favorites, enter on an album or an artist asks to open it, and x unmarks the
+// favorite under the cursor.
 //
 // Parameters:
 //   - key: the key press.

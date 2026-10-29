@@ -13,8 +13,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/search"
 )
 
-// mezzanineRefs returns the refs of the local tracks of Mezzanine in [catalogRows], in disc and
-// track order.
+// mezzanineRefs returns the refs of the local tracks of Mezzanine in the small test index, in
+// disc and track order.
 //
 // Returns:
 //   - []string: the refs.
@@ -39,7 +39,7 @@ func searchArtist(name string, albums int) media.Artist {
 	return media.Artist{Source: testKey, Ref: name, Name: name, Albums: albums}
 }
 
-// TestCatalogSearch covers Search over [catalogRows]:
+// TestCatalogSearch covers Search over the small test index:
 //   - prefix, multi-word and case-blind matches.
 //   - diacritic folding.
 //   - the substring fallback for CJK text, with its wildcards escaped.

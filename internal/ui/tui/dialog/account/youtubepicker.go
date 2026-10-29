@@ -100,7 +100,7 @@ func browserChoices(found []browsers.Found, goos string) []browserChoice {
 // is.
 //
 // Parameters:
-//   - choices: the browsers, as browserChoices orders them.
+//   - choices: the browsers, with the ones found on this computer first.
 //
 // Returns:
 //   - int: the browser's place in choices.

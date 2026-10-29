@@ -89,8 +89,6 @@ func serveAttach(t *testing.T, attacher tty.Attacher) *Client {
 // Returns:
 //   - side: the terminal side.
 //   - control: the controlling side.
-//
-
 func ptyTerminal(t *testing.T) (side, control *os.File) {
 	t.Helper()
 

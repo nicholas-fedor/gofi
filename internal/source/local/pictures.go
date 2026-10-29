@@ -71,7 +71,8 @@ var commentMagics = []string{"\x03vorbis", "OpusTags"}
 //
 // Returns:
 //   - [tag.Metadata]: the tags.
-//   - error: [errPictureTooLong], or the read failure.
+//   - error: the failure of a picture that declares more bytes than the file holds, or the read
+//     failure.
 //
 //nolint:ireturn // The tag reader returns its tags as an interface.
 func ReadTags(file io.ReadSeeker) (tag.Metadata, error) {
@@ -105,7 +106,7 @@ func ReadTags(file io.ReadSeeker) (tag.Metadata, error) {
 //   - src: the file, at its start.
 //
 // Returns:
-//   - error: [errPictureTooLong], or nil.
+//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
 func checkPictures(src io.Reader) error {
 	magic := make([]byte, len(flacMagic)) //nolint:makezero // Filled by io.ReadFull, not append.
 
@@ -131,7 +132,7 @@ func checkPictures(src io.Reader) error {
 //   - src: the file, after its magic.
 //
 // Returns:
-//   - error: [errPictureTooLong], or nil.
+//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
 func checkFLACPictures(src io.Reader) error {
 	head := make([]byte, flacBlockHead) //nolint:makezero // Filled by io.ReadFull, not append.
 
@@ -166,7 +167,8 @@ func checkFLACPictures(src io.Reader) error {
 //   - length: the block's length.
 //
 // Returns:
-//   - error: [errPictureTooLong], or the read failure.
+//   - error: the failure of a picture that declares more bytes than the file holds, or the read
+//     failure.
 func checkFLACBlock(src io.Reader, typ byte, length int) error {
 	block := make([]byte, length) //nolint:makezero // Filled by io.ReadFull, not append.
 
@@ -189,7 +191,7 @@ func checkFLACBlock(src io.Reader, typ byte, length int) error {
 //   - src: the stream, from its first page.
 //
 // Returns:
-//   - error: [errPictureTooLong], or nil.
+//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
 func checkOggPictures(src io.Reader) error {
 	var (
 		packet []byte
@@ -243,7 +245,7 @@ func checkOggPictures(src io.Reader) error {
 //   - packet: the comment header.
 //
 // Returns:
-//   - error: [errPictureTooLong], or nil.
+//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
 func checkOggComments(packet []byte) error {
 	for _, magic := range commentMagics {
 		if body, ok := bytes.CutPrefix(packet, []byte(magic)); ok {
@@ -261,7 +263,7 @@ func checkOggComments(packet []byte) error {
 //   - list: the comments: the vendor, the count, then each comment, each with its length.
 //
 // Returns:
-//   - error: [errPictureTooLong], or nil.
+//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
 func checkComments(list []byte) error {
 	_, rest, ok := lengthPrefixed(list)
 	if !ok || len(rest) < fieldSize {
@@ -305,7 +307,7 @@ func checkComments(list []byte) error {
 //   - block: the picture block.
 //
 // Returns:
-//   - error: [errPictureTooLong], or nil.
+//   - error: the failure of a picture that declares more bytes than the file holds, or nil.
 func checkPicture(block []byte) error {
 	// The picture type comes first, then the media type and the description, each with its
 	// length.
@@ -374,7 +376,8 @@ func lengthPrefixed(data []byte) (field, rest []byte, ok bool) {
 //   - err: the check's failure, or nil.
 //
 // Returns:
-//   - error: err when it wraps [errPictureTooLong], or nil.
+//   - error: err when it wraps the failure of a picture that declares more bytes than the file
+//     holds, or nil.
 func pictureErr(err error) error {
 	if errors.Is(err, errPictureTooLong) {
 		return err

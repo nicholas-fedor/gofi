@@ -15,7 +15,8 @@ import (
 
 // TestNewView covers the state a model starts with. It has the Albums tab with no view in its place
 // and the default sort orders. The Now playing view names the audio output it was given. The Up
-// next panel follows the current entry. The views that drive the model are left for newModel.
+// next panel follows the current entry. The views that drive the model are left for the model to
+// make.
 func TestNewView(t *testing.T) {
 	t.Parallel()
 

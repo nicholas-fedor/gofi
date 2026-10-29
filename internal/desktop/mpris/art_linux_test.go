@@ -16,7 +16,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/playback"
 )
 
-// coverPath is where the fake finder says the art cache keeps the cover of [coverAlbum].
+// coverPath is where the fake finder says the art cache keeps the cover of Miles Davis's Kind
+// of Blue.
 const coverPath = "/cache/gofi/art/cover one.png"
 
 // coverAlbum is the album ref whose cover the fake finder knows.
@@ -38,7 +39,8 @@ func finder(asked *[]string) ArtFinder {
 	}
 }
 
-// withAlbum returns the snapshot of [song] with its entry's album ref set.
+// withAlbum returns the snapshot of one local song, playing from its start, with its entry's
+// album ref set.
 //
 // Parameters:
 //   - ref: the album ref.

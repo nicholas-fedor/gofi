@@ -129,8 +129,10 @@ func (s *Source) openStream(ctx context.Context, links *streamLinks, offset time
 //
 // Returns:
 //   - streamLinks: the links of its transcodings.
-//   - error: [ErrUnavailable] for a track the API refuses or does not have, or as [api.get]
-//     returns.
+//   - error: [ErrUnavailable] for a track the API refuses or does not have, or the API call's
+//     other failure: [ErrForeignLink], [ErrSignedOut] wrapped with [source.ErrSignIn],
+//     [soundcloudkind.ErrRateLimited], an [*APIError], [ErrBadResponse], or the request failure
+//     with its URL redacted.
 func (s *Source) streams(ctx context.Context, ref string) (streamLinks, error) {
 	var links streamLinks
 

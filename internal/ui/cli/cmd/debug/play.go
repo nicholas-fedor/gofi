@@ -26,7 +26,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/local"
 )
 
-// playOptions configures [playFiles].
+// playOptions configures a session of gofi debug play.
 type playOptions struct {
 	// Out receives status output.
 	Out io.Writer
@@ -61,9 +61,9 @@ const (
 )
 
 var (
-	// errNoFiles is returned by [playFiles] when no files are given.
+	// errNoFiles is returned when a debug play session is given no files.
 	errNoFiles = errors.New("no files to play")
-	// errNothingPlayable is returned by [playFiles] when none of the files can be played.
+	// errNothingPlayable is returned when none of the files of a debug play session can be played.
 	errNothingPlayable = errors.New("none of the files can be played")
 )
 
@@ -149,7 +149,8 @@ func (p *player) applySetting(ctx context.Context, pressed key) error {
 	return nil
 }
 
-// applyTransport applies a transport control, or passes any other control to applySetting.
+// applyTransport applies a transport control. Any other control is applied as a volume, repeat or
+// shuffle setting.
 func (p *player) applyTransport(ctx context.Context, pressed key) error {
 	var err error
 
@@ -248,7 +249,7 @@ func (p *player) onKey(ctx context.Context, pressed key) bool {
 //
 // Returns:
 //   - bool: whether playback has ended.
-//   - error: [errNothingPlayable] when nothing opened.
+//   - error: a failure saying none of the files can be played when nothing opened.
 func (p *player) onState(state *playback.State) (bool, error) {
 	p.show(state)
 

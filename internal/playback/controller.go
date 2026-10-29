@@ -118,7 +118,7 @@ type Controller struct {
 	workers sync.WaitGroup
 	tick    time.Duration
 	// resumeAt is where Resume starts the current entry once stopped: the position a Restore
-	// gave, or [atResume] to start it where its item resumes.
+	// gave, or -1 to start it where its item resumes.
 	resumeAt time.Duration
 	// reopenSeq numbers the reopens, so a result can be matched to its seek.
 	reopenSeq uint64

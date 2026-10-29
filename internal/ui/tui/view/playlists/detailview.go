@@ -174,8 +174,8 @@ func trackTable(area *layout.Rect, numbers []string, open *openPlaylist) table.T
 // that does not play in full is dimmed, with why in place of its channel or artist: unavailable
 // for one its source found cannot play or blocks, and preview only for a SoundCloud track served
 // as a preview alone. A playlist's track shows the playing marker only while the current item was
-// queued from the playlist. Favorites and Recently played show their rows as builtinRow gives
-// them.
+// queued from the playlist. Favorites and Recently played show their own rows: the icon, the title,
+// the artist, the source, and the length or when the track played.
 //
 // Parameters:
 //   - open: the detail's state.

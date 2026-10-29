@@ -44,7 +44,7 @@ var (
 //
 // Returns:
 //   - string: the command's output.
-//   - error: the command's failure, or errNoLink when the command ends without printing its
+//   - error: the command's failure, or a failure when the command ends without printing its
 //     link.
 func AddSoundCloud(ctx context.Context, sb *Sandbox, env []string, passphrase, id, secret string) (string, error) {
 	err := sb.InitSecrets(ctx, passphrase)
@@ -111,7 +111,7 @@ func AddSoundCloud(ctx context.Context, sb *Sandbox, env []string, passphrase, i
 //
 // Returns:
 //   - string: the output read.
-//   - error: errNoLink, or the browser's failure.
+//   - error: a failure when the output ends without the sign-in link, or the browser's failure.
 func pasteSignIn(ctx context.Context, output io.Reader, stdin io.Writer) (string, error) {
 	lines := bufio.NewScanner(output)
 

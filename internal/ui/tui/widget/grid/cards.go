@@ -102,7 +102,8 @@ func CardTile() artwork.TileSize {
 //   - cv: the canvas to draw on.
 //   - box: the card, including the cells of its outline.
 //   - data: the album's table row, whose cells are the title, the artist and the year.
-//   - styles: the styles of the card's lines, as cardStyles and focusCard leave them.
+//   - styles: the styles of the card's lines, with the title in the accent while the card is
+//     under the cursor.
 //   - cover: the album's cover, or nil while the placeholder shows.
 //   - pal: the styles to draw with.
 func drawCard(

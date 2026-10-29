@@ -165,7 +165,7 @@ func (s *State) keep() tea.Cmd {
 }
 
 // point moves the focus to the theme list and the cursor to a row a click picked. It previews the
-// row's theme, as themeKey does for a row it moves to.
+// row's theme, as a key that moves the cursor along the theme list does.
 //
 // Parameters:
 //   - at: the row.

@@ -177,9 +177,9 @@ func (s *Source) play(
 //
 // Returns:
 //   - *media: the format it resolved.
-//   - error: errAbandoned when its own caller stopped waiting while this one still waits, so
-//     this caller resolves the video itself. Otherwise, the cause of ctx or the resolve's
-//     failure.
+//   - error: a failure that says the resolve was abandoned, when its own caller stopped waiting
+//     while this one still waits, so this caller resolves the video itself. Otherwise, the cause
+//     of ctx or the resolve's failure.
 func await(ctx context.Context, ref string, run *flight) (*resolvedAudio, error) {
 	select {
 	case <-run.done:
@@ -205,8 +205,8 @@ func await(ctx context.Context, ref string, run *flight) (*resolvedAudio, error)
 //
 // Returns:
 //   - *media.Stream: the stream.
-//   - error: [errNotDirect] for a format gofi does not fetch itself, or the first request's
-//     failure.
+//   - error: a failure that says the format plays through yt-dlp's download, for a format gofi
+//     does not fetch itself, or the first request's failure.
 func fetchDirect(
 	file *resolvedAudio, direct func(file *resolvedAudio) (*media.Stream, error),
 ) (*media.Stream, error) {

@@ -32,7 +32,7 @@ type failingSettings struct {
 //
 // Returns:
 //   - settings.Value: the value of another key.
-//   - error: errFake for the failing key.
+//   - error: a fake failure for the failing key.
 func (s failingSettings) Get(ctx context.Context, key string) (settings.Value, error) {
 	if key == s.key {
 		return settings.Value{}, errFake

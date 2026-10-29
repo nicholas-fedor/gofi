@@ -141,7 +141,7 @@ func (r *Runner) ejs(ctx context.Context) string {
 //
 // Returns:
 //   - string: the version, such as 2.9.7.
-//   - error: errNoVersion, or the run's failure.
+//   - error: a failure that says the runtime printed no version, or the run's failure.
 func askVersion(ctx context.Context, command CommandFunc, path, prefix string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()

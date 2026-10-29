@@ -61,8 +61,8 @@ type cellPlace struct {
 type columnLine struct {
 	// cells are the row's values, in the order of the column's cells.
 	cells []string
-	// gap is the note the line shows in place of a row, or gapNone for a row. A line with a
-	// note never takes the cursor highlight.
+	// gap is the note the line shows in place of a row, or none for a line that holds a row. A
+	// line with a note never takes the cursor highlight.
 	gap gapKind
 	// playing marks the track being heard.
 	playing bool
@@ -91,7 +91,8 @@ type column struct {
 	first int
 	// cursor is the position of the cursor row in lines, which may fall outside them.
 	cursor int
-	// mark is how the cursor row stands out, or markPlain for no cursor.
+	// mark is how the cursor row stands out, or the look of a row away from the cursor for no
+	// cursor.
 	mark highlight
 }
 
@@ -313,7 +314,7 @@ func panelOf(state *State, menus []style.Segment) style.Panel {
 //   - inside: the inside of the panel.
 //
 // Returns:
-//   - [columnCount]layout.Rect: the columns, left to right, each from its header down.
+//   - [3]layout.Rect: the three columns, left to right, each from its header down.
 func panesOf(inside *layout.Rect) [columnCount]layout.Rect {
 	shares := [columnCount]int{artistsShare, albumsShare, tracksShare}
 	total := artistsShare + albumsShare + tracksShare

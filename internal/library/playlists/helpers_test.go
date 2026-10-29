@@ -55,8 +55,8 @@ func newStore(t *testing.T) *store.Store {
 	return db
 }
 
-// testLibrary returns a library of a fresh database, which tells testNow and takes every entry
-// for available.
+// testLibrary returns a library of a fresh database, which tells the time as 09:30 UTC on
+// 13 October 2026 and takes every entry for available.
 //
 // Parameters:
 //   - t: the test.

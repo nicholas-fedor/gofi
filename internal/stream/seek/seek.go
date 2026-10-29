@@ -139,8 +139,8 @@ func Find(ctx context.Context, fetcher Fetcher, offset time.Duration) (*Plan, er
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: errBadHeader for bytes past the end of the file or a header that takes too many
-//     fetches, or the fetch failure.
+//   - error: an unreadable header failure for bytes past the end of the file or a header that
+//     takes too many fetches, or the fetch failure.
 func (f *file) at(ctx context.Context, off int64, count int) ([]byte, error) {
 	end := off + int64(count)
 

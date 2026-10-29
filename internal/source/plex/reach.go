@@ -143,7 +143,7 @@ func ping(ctx context.Context, client *http.Client, clientID string, server *Res
 //   - conn: the connection.
 //
 // Returns:
-//   - bool: whether the connection is http and ranks [rankNever].
+//   - bool: whether the connection is http and the token may never travel to it.
 func refused(server *Resource, conn *Connection) bool {
 	address, err := url.Parse(conn.URI)
 
@@ -157,7 +157,7 @@ func refused(server *Resource, conn *Connection) bool {
 //   - conn: the connection.
 //
 // Returns:
-//   - int: the rank, [rankNever] for a connection the token may not travel to.
+//   - int: the rank, the worst for a connection the token may not travel to.
 func rankOf(server *Resource, conn *Connection) int {
 	address, err := url.Parse(conn.URI)
 	if err != nil || address.Hostname() == "" {
@@ -203,7 +203,8 @@ func secureRank(conn *Connection) int {
 //   - host: the host of the connection's address.
 //
 // Returns:
-//   - int: [rankPlain], or [rankNever].
+//   - int: the rank of plain http to a private address, or the worst rank, for a connection the
+//     token may not travel to.
 func plainRank(server *Resource, conn *Connection, host string) int {
 	if bool(conn.Relay) || bool(server.HTTPSRequired) || !httpx.PrivateIP(host) {
 		return rankNever

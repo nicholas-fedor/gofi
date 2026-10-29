@@ -31,8 +31,8 @@ type failingReader struct {
 	err error
 }
 
-// failAfter is an [io.ReaderAt] over bytes whose reads fail with errDisk once it has served
-// a number of them.
+// failAfter is an [io.ReaderAt] over bytes whose reads fail as a disk failure once it has
+// served a number of them.
 type failAfter struct {
 	// data is the file.
 	data *bytes.Reader

@@ -33,7 +33,7 @@ type failingWriter struct{}
 //
 // Returns:
 //   - int: zero.
-//   - error: [errFull].
+//   - error: the failure of a full disk.
 func (failingWriter) Write([]byte) (int, error) {
 	return 0, errFull
 }

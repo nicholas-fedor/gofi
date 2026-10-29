@@ -30,7 +30,7 @@ const atResume time.Duration = -1
 //   - entry: the entry to follow the decoding track.
 //
 // Returns:
-//   - [time.Duration]: 0, or [atResume].
+//   - [time.Duration]: 0, or -1 for where its item resumes.
 func (c *Controller) aheadOffset(entry *Entry) time.Duration {
 	id := c.state.Current
 

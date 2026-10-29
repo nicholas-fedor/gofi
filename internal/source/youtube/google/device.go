@@ -158,8 +158,9 @@ func (c *Client) Wait(ctx context.Context, device *Device, poll time.Duration) (
 //
 // Returns:
 //   - oauth.Token: the tokens.
-//   - error: errPending, errSlowDown, [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired],
-//     [youtubekind.ErrInvalidClient], or the call failure.
+//   - error: a sign-in still waiting for approval, a request to check less often,
+//     [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired], [youtubekind.ErrInvalidClient], or
+//     the call failure.
 func (c *Client) claim(ctx context.Context, device *Device) (oauth.Token, error) {
 	form := url.Values{
 		"client_id": {c.id.Reveal()}, "client_secret": {c.secret.Reveal()}, "device_code": {device.code.Reveal()},

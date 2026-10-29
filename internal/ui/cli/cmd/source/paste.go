@@ -25,7 +25,7 @@ type approval struct {
 }
 
 // primed is a flow whose first step was taken already, such as one an edit started to learn
-// whether the source's kept app signs in. [stepper.take] goes on from that step.
+// whether the source's kept app signs in. Its steps on the terminal go on from that step.
 type primed struct {
 	signin.Flow
 
@@ -86,8 +86,8 @@ func (p *primed) Next(ctx context.Context) (signin.Step, error) {
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: errNotApproved when the input ends or the wait runs out before approval, or the
-//     write failure.
+//   - error: the failure of a sign-in not approved in time when the input ends or the wait runs out
+//     first, or the write failure.
 func approvePasted(
 	ctx context.Context, out io.Writer, flow signin.Flow, prompt *signin.Prompt, shown string, opts *options,
 ) (signin.Result, error) {
@@ -137,8 +137,8 @@ func approvePasted(
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: errNotApproved when the input ends or the wait fails before approval, or the write
-//     failure.
+//   - error: the failure of a sign-in not approved in time when the input ends or the wait fails
+//     first, or the write failure.
 func readAddresses(
 	ctx context.Context, out io.Writer, prompt *signin.Prompt, waited <-chan approval, opts *options,
 ) (signin.Result, error) {
@@ -199,7 +199,7 @@ func takeAnswer(
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: errNotApproved wrapping the wait's failure, or nil.
+//   - error: the failure of a sign-in not approved in time, wrapping the wait's failure, or nil.
 func (a approval) outcome() (signin.Result, error) {
 	if a.err != nil {
 		return signin.Result{}, fmt.Errorf("%w: %w", errNotApproved, a.err)

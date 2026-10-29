@@ -41,8 +41,8 @@ const (
 	indexDigits = 3
 	// markerCells is the cell left of the entry numbers that holds the playing marker.
 	markerCells = 1
-	// titleShare and titleParts give the title two fifths of the room between the title column
-	// and the length. The artist and the album split the rest.
+	// titleShare is the numerator of the title's share, which gives the title two fifths of the
+	// room between the title column and the length. The artist and the album split the rest.
 	titleShare = 2
 	// titleParts is the denominator of the title's share.
 	titleParts = 5

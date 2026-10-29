@@ -118,7 +118,7 @@ func (s *State) point(st *playback.State, at int) {
 //   - cv: the canvas to mark.
 //   - row: the toolbar's row.
 //   - col: the column of the first button, or -1 when the toolbar does not show.
-//   - toolbar: the buttons and the rules between them, as toolbarSegments returns them.
+//   - toolbar: the buttons and the rule cells between them, in that order.
 //   - zones: the zones the caller acts on, which hold the repeat button's.
 func markToolbar(cv *canvas.Canvas, row, col int, toolbar []style.Segment, zones *Zones) {
 	if col < 0 {

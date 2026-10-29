@@ -174,7 +174,7 @@ func (l *fakeLineup) active() *Source {
 // openActive opens a test view on its lineup's active source, as the caller opens it.
 //
 // Parameters:
-//   - s: the view, as newArtistsTest made it.
+//   - s: a test view over a fake lineup of the test's browsers.
 //
 // Returns:
 //   - tea.Cmd: what Open returns.
@@ -185,7 +185,7 @@ func openActive(s *State) tea.Cmd {
 // lineupOf returns the fake lineup a test view lists from.
 //
 // Parameters:
-//   - s: the view, as newArtistsTest made it.
+//   - s: a test view over a fake lineup of the test's browsers.
 //
 // Returns:
 //   - *fakeLineup: the lineup.

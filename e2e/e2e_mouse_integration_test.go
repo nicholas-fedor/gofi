@@ -29,7 +29,8 @@ const (
 	// repeatFromNext is how far the repeat icon starts from the next track control: the
 	// control's two cells and the two between them.
 	repeatFromNext = 4
-	// statusPoll is how long waitStatus waits between two runs of gofi status.
+	// statusPoll is the pause between two runs of gofi status while a test waits for it to report
+	// a mode.
 	statusPoll = 100 * time.Millisecond
 )
 

@@ -13,8 +13,9 @@ import (
 // Key handles a key press. Tab, shift+tab and the up and down arrows move the focus. Enter
 // presses the control in focus. Space checks or unchecks the row in focus. Left, right and space
 // change the browser or the profile on its picker. Esc closes the dialog, as Cancel does. Every
-// other key edits the field in focus. While a picker's menu is open, it takes every key, as
-// menuKey says.
+// other key edits the field in focus. While a picker's menu is open, it takes every key. Up and
+// down, or k and j, move its cursor. Enter and space choose the entry under it and close the menu.
+// Esc closes the menu without choosing. Every other key waits for the menu.
 //
 // Parameters:
 //   - key: the key press.

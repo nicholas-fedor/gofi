@@ -102,7 +102,7 @@ func startApp(t *testing.T, first *playback.State, app App) *fixture {
 //
 // Returns:
 //   - *fixture: the fixture.
-//   - context.Context: the player's context, which [fixture.stop] ends.
+//   - context.Context: the player's context, which stopping the fixture ends.
 func newFixture(t *testing.T, address string, first *playback.State) (*fixture, context.Context) {
 	t.Helper()
 

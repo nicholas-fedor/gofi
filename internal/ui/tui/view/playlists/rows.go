@@ -78,8 +78,9 @@ func columnsOf(area *layout.Rect, key string) []table.Column {
 	}
 }
 
-// playlistRow returns the table row of a loaded playlist, with its cells in the order columnsOf
-// lays the columns out. An unknown count or length shows nothing.
+// playlistRow returns the table row of a loaded playlist, with its cells in the order of the
+// playlists table's columns: the playlist, its owner, the track or video count and the length. An
+// unknown count or length shows nothing.
 //
 // Parameters:
 //   - playlist: the playlist's row.

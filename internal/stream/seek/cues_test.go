@@ -70,8 +70,8 @@ func TestReadMP4(t *testing.T) {
 }
 
 // TestReadCuesLast covers a WebM file whose Cues follow its Clusters. Its start holds no points.
-// cuesStart says where the Cues lie, and addCues reads the points from there, each naming a
-// Cluster. Bytes where no Cues start leave the points empty.
+// The index says where the Cues lie, and the points read from there each name a Cluster. Bytes
+// where no Cues start leave the points empty.
 func TestReadCuesLast(t *testing.T) {
 	t.Parallel()
 

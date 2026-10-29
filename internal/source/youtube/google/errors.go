@@ -148,8 +148,9 @@ func oauthAnswer(status int, body []byte) *OAuthError {
 //     [ErrSignedOut] for a refresh token.
 //
 // Returns:
-//   - error: errPending, errSlowDown, [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired],
-//     [youtubekind.ErrInvalidClient], grant, or err as it is.
+//   - error: a sign-in still waiting for approval, a request to check less often,
+//     [youtubekind.ErrDenied], [youtubekind.ErrCodeExpired], [youtubekind.ErrInvalidClient],
+//     grant, or err as it is.
 func oauthFailure(err, grant error) error {
 	answer, ok := errors.AsType[*OAuthError](err)
 	if !ok {
@@ -181,8 +182,9 @@ func oauthFailure(err, grant error) error {
 //   - body: the answer.
 //
 // Returns:
-//   - error: errUnauthorized for 401, [ErrSignedOut] for a token without the scope,
-//     [youtubekind.ErrAPIDisabled], [youtubekind.ErrQuota], [ErrNotFound] for 404, or a [*APIError].
+//   - error: a refusal a new access token fixes, for 401, [ErrSignedOut] for a token without the
+//     scope, [youtubekind.ErrAPIDisabled], [youtubekind.ErrQuota], [ErrNotFound] for 404, or a
+//     [*APIError].
 func apiAnswer(status int, body []byte) error {
 	var answer apiBody
 

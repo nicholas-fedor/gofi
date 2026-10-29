@@ -40,7 +40,7 @@ type fakeConnector struct {
 //
 // Returns:
 //   - *Server: the server.
-//   - error: errDown when failing.
+//   - error: a stand-in for a connector that cannot reach the server, when failing.
 func (c *fakeConnector) Current(context.Context) (*MediaServer, error) {
 	if c.fail {
 		return nil, errDown
@@ -57,7 +57,7 @@ func (c *fakeConnector) Current(context.Context) (*MediaServer, error) {
 //
 // Returns:
 //   - *Server: the fresh server.
-//   - error: errDown when failing.
+//   - error: a stand-in for a connector that cannot reach the server, when failing.
 func (c *fakeConnector) Refresh(context.Context) (*MediaServer, error) {
 	c.refreshes++
 	c.current = c.fresh

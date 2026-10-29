@@ -37,7 +37,7 @@ func TestPrintVerbose(t *testing.T) {
 
 	const tail = "goVersion: go1.99.0\nos:        linux\narch:      amd64\n"
 
-	// tests lists descriptions with the exact text printVerbose writes.
+	// tests lists descriptions with the exact verbose text written for each.
 	tests := []struct {
 		name string
 		info build.Info

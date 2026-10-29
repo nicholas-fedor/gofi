@@ -46,7 +46,8 @@ func (s *Source) resolvePlay(ctx context.Context, ref, selector string) (*resolv
 }
 
 // resolveWay resolves a video's format without the browser cookies, then with them when that
-// fails in a way they fix, as resolvePlay describes.
+// fails in a way they fix. Those failures are an age-restricted, members-only or private video,
+// any other sign-in YouTube asks for, and a check that the viewer is not a bot.
 //
 // Parameters:
 //   - ctx: bounds the runs.

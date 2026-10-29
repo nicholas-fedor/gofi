@@ -81,7 +81,8 @@ var (
 //
 // Parameters:
 //   - model: the model.
-//   - list: lists the stations, such as the one [radioRows] returns.
+//   - list: lists the stations, such as the listing of the options' stations with the favorites
+//     first.
 //
 // Returns:
 //   - *radio.State: the view, before it first opens.

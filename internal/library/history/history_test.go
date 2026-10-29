@@ -19,14 +19,14 @@ import (
 // testStart is when the tests' first play starts.
 var testStart = time.Date(2026, time.October, 13, 9, 0, 0, 0, time.UTC)
 
-// record keeps a play of an item that started n minutes after testStart, failing the test on
-// error.
+// record keeps a play of an item that started n minutes after 09:00 UTC on 13 October 2026, when
+// the tests' first play starts, failing the test on error.
 //
 // Parameters:
 //   - t: the test.
 //   - plays: the log.
 //   - item: the item.
-//   - n: the minutes after testStart.
+//   - n: the minutes after the first play starts.
 func record(t *testing.T, plays *Log, item playback.Item, n int) {
 	t.Helper()
 

@@ -28,7 +28,7 @@ var (
 //
 // Returns:
 //   - string: the text.
-//   - error: errNoClipboard when gofi has set no clipboard, or the failure to decode the text.
+//   - error: a failure when gofi has set no clipboard, or the failure to decode the text.
 func (t *Term) Clipboard() (string, error) {
 	t.mu.Lock()
 
@@ -94,7 +94,8 @@ func (u *TUI) Clipboard(tb testing.TB, timeout time.Duration) string {
 //
 // Returns:
 //   - string: the text.
-//   - error: errNoClipboard, or the failure to decode the text.
+//   - error: a failure when the output holds no OSC 52 sequence, or the failure to decode the
+//     text.
 func lastClipboard(raw string) (string, error) {
 	found := clipboardSet.FindAllStringSubmatch(raw, -1)
 	if len(found) == 0 {

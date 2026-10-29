@@ -59,8 +59,8 @@ func googleStore(t *testing.T, acct *accounts.Account) *secretstest.Memory {
 	return creds
 }
 
-// newGoogleSource returns the source of googleAccount, which runs the fake yt-dlp and reaches the
-// fake Google.
+// newGoogleSource returns the source of a Google account keyed youtube:1. The source runs the
+// fake yt-dlp and reaches the fake Google.
 //
 // Parameters:
 //   - t: the test.

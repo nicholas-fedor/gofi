@@ -157,8 +157,9 @@ func newTestState(t *testing.T, list []sourcecard.Source) (*State, *fakeLineup, 
 	return newViewOf(t, lineup, admin, &log), lineup, admin, &out
 }
 
-// testState returns the Sources view of list as newTestState does, without its fakes. It logs
-// nowhere.
+// testState returns the Sources view of list with a fake lineup that counts nothing and an admin
+// that answers nothing, without handing back its fakes. The view's calls run at once under the
+// test's context. It logs nowhere.
 func testState(t *testing.T, list []sourcecard.Source) *State {
 	t.Helper()
 

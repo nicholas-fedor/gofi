@@ -132,8 +132,8 @@ func (c *StoreChecker) checkTracks(ctx context.Context, favs []Favorite, found [
 
 // availabilityOf tells whether a favorite other than a track can still play. An album or an artist
 // can play while its source is there. A station can play while the station the user added is there,
-// under its ID. A track is marked [availability.SourceGone] until [StoreChecker.checkTracks] marks
-// it.
+// under its ID. A track is marked [availability.SourceGone] until the [StoreChecker] checks it, as
+// it checks a playlist entry.
 //
 // Parameters:
 //   - fav: the favorite.

@@ -24,7 +24,7 @@ import (
 //   - opts: the secrets store, the prompt, the HTTP client and the API root.
 //
 // Returns:
-//   - error: [errNoAnswer], [listenbrainz.ErrBadToken], or the failure.
+//   - error: a refusal of an empty answer, [listenbrainz.ErrBadToken], or the failure.
 func loginListenBrainz(ctx context.Context, out io.Writer, sess *session.Session, opts *options) error {
 	store, err := opts.secrets(ctx)
 	if err != nil {

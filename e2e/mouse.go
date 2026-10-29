@@ -36,7 +36,8 @@ const (
 // motion or a wheel step at a cell. The cell counts from 0, and the sequence from 1.
 //
 // Parameters:
-//   - button: the SGR button number, such as sgrLeft, or sgrLeft+sgrMotion for a drag.
+//   - button: the SGR button number, such as 0 for the left button, or 32 for a drag with the
+//     left button held.
 //   - col: the column.
 //   - row: the row.
 //   - final: 'M' for a press, a motion or a wheel step, and 'm' for a release.
@@ -135,7 +136,7 @@ func (t *Term) WheelUp(col, row int) error {
 // wheel sends a step of the wheel over a cell.
 //
 // Parameters:
-//   - button: sgrWheelUp or sgrWheelDown.
+//   - button: 64 for a step up or 65 for a step down.
 //   - col: the column.
 //   - row: the row.
 //

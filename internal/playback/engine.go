@@ -193,8 +193,8 @@ func (c *Controller) resumePlayback(ctx context.Context) error {
 //   - reply: receives the result of a reopen, or nil when nobody waits for it.
 //
 // Returns:
-//   - error: the seek failure, [errDeferred] when reply will get the result of a reopen, or
-//     [media.ErrNotSeekable].
+//   - error: the seek failure, [media.ErrNotSeekable], or a failure that tells the command loop
+//     not to reply when reply will get the result of a reopen.
 func (c *Controller) seekHeard(ctx context.Context, pos time.Duration, reply chan error) error {
 	if c.loading != nil {
 		c.seekLoading(pos)

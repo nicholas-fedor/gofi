@@ -108,7 +108,7 @@ func ansiColors() []namedColor {
 // Returns:
 //   - [color.Color]: a [color.RGBA] for "#RRGGBB", an [ansi.BasicColor] for an ANSI color
 //     name, or nil for "default".
-//   - error: an error wrapping errBadColor for any other value.
+//   - error: a failure naming any other value as not a theme color.
 func parseColor(value string) (color.Color, error) {
 	if value == defaultName {
 		return nil, nil //nolint:nilnil // A nil color is the terminal's default, a valid theme color.
@@ -128,7 +128,7 @@ func parseColor(value string) (color.Color, error) {
 	return rgb, nil
 }
 
-// formatColor formats a theme color as parseColor reads it.
+// formatColor formats a theme color in the form a theme file gives it.
 //
 // Parameters:
 //   - value: the color: a [color.RGBA], an [ansi.BasicColor], or nil for the terminal's

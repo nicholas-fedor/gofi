@@ -55,7 +55,7 @@ func seek(ctx context.Context, player Player, arg string) error {
 //
 // Returns:
 //   - [time.Duration]: the target, never below zero.
-//   - error: errBadPosition when arg does not parse.
+//   - error: a failure showing the accepted forms when arg does not parse.
 func parseSeek(arg string, current time.Duration) (time.Duration, error) {
 	sign, body := 0, arg
 
@@ -113,7 +113,7 @@ func parsePosition(body string) (time.Duration, error) {
 //
 // Returns:
 //   - [time.Duration]: the position.
-//   - error: errBadPosition when body does not parse.
+//   - error: a failure showing the accepted forms when body does not parse.
 func parseClock(body string) (time.Duration, error) {
 	parts := strings.Split(body, ":")
 	if len(parts) > clockParts {

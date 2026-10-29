@@ -59,10 +59,10 @@ func exportPodcasts(ctx context.Context, out, warn io.Writer, sess *session.Sess
 	return nil
 }
 
-// exportWithCredentials writes every podcast as an OPML subscription list, as [exportPodcasts]
-// does. It writes the private feeds too. Their full URLs come from the secrets store,
-// credentials and all. The user asked for the list to hold them, so the file is the user's to
-// keep safe. The store opens before anything is written.
+// exportWithCredentials writes every podcast as an OPML subscription list, to path or to out when
+// path is -. The file is readable by the owner only. It writes the private feeds too. Their full
+// URLs come from the secrets store, credentials and all. The user asked for the list to hold them,
+// so the file is the user's to keep safe. The store opens before anything is written.
 //
 // Parameters:
 //   - ctx: bounds the query and the store's calls.

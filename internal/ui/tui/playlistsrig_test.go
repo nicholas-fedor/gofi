@@ -225,7 +225,8 @@ func TestPlaylistSources(t *testing.T) {
 }
 
 // ownModel builds the playlists tests' model with gofi's own playlists and opens the Playlists view
-// on them. One of the playlists, named Late Night, holds ownEntries.
+// on them. One of the playlists, named Late Night, holds the entries of the tests' gofi playlist:
+// a local track, one whose server is gone, one whose file is missing, and another local track.
 //
 // Returns:
 //   - *Model: the model.
@@ -248,8 +249,8 @@ func ownModel(t *testing.T) (*Model, *mocks.MockControls, *playlists.Library) {
 	return m, ctrl, lib
 }
 
-// queuedEntries returns ownEntries as gofi's own playlist with an ID queues them: each names the
-// playlist as where it was queued from.
+// queuedEntries returns the entries of the tests' gofi playlist as gofi's own playlist with an ID
+// queues them: each names the playlist as where it was queued from.
 func queuedEntries(id int64) []playback.Item {
 	items := ownEntries()
 	for i := range items {

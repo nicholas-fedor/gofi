@@ -65,7 +65,8 @@ const (
 	KindSoundCloud = "soundcloud"
 )
 
-// columns lists the account columns scanAccount reads, in order.
+// columns lists the account columns the account queries select, in the order one account row is
+// read.
 const columns = `id, kind, name, url, username, fields, added, server, extra, in_search`
 
 var (

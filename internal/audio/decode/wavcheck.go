@@ -76,7 +76,8 @@ var wavSampleBits = []uint16{8, 16, 24}
 //
 // Returns:
 //   - [io.ReadCloser]: the file or stream from its start, whose Close closes src.
-//   - error: an error wrapping errBadWAV, or the read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the
+//     read failure.
 func checkWAV(src io.ReadCloser) (io.ReadCloser, error) {
 	if seeker, ok := src.(io.ReadSeeker); ok {
 		size, err := seeker.Seek(0, io.SeekEnd)
@@ -179,7 +180,8 @@ func seekPeek(seeker io.ReadSeeker) wavPeek {
 //   - size: the file's size, or -1 for a stream of unknown size.
 //
 // Returns:
-//   - error: an error wrapping errBadWAV, or the read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the
+//     read failure.
 func walkWAV(peek wavPeek, size int64) error {
 	riff, err := peek(0, wavRIFFSize)
 	if err != nil {
@@ -210,7 +212,8 @@ func walkWAV(peek wavPeek, size int64) error {
 //   - length: the size it declares.
 //
 // Returns:
-//   - error: an error wrapping errBadWAV, or the read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the
+//     read failure.
 func (w *wavWalk) check(id string, length int64) error {
 	switch {
 	case w.size >= 0 && w.off+wavChunkHead+length > w.size:
@@ -236,7 +239,8 @@ func (w *wavWalk) check(id string, length int64) error {
 //
 // Returns:
 //   - bool: whether the chunk starts the samples.
-//   - error: an error wrapping errBadWAV, or the read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the
+//     read failure.
 func (w *wavWalk) next() (bool, error) {
 	head, err := w.peek(w.off, wavChunkHead)
 	if err != nil {
@@ -269,7 +273,8 @@ func (w *wavWalk) next() (bool, error) {
 //   - off: where the chunk's body starts.
 //
 // Returns:
-//   - error: an error wrapping errBadWAV, or the read failure.
+//   - error: the malformed header failure of a header the decoder would read unsafely, or the
+//     read failure.
 func checkWAVFormat(peek wavPeek, off int64) error {
 	body, err := peek(off, wavFmtBody)
 	if err != nil {

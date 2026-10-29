@@ -113,7 +113,7 @@ func (c *Controller) finishOpen(ctx context.Context, res *openResult) {
 // Parameters:
 //   - ctx: the controller's context, which bounds the open and the stream it opens.
 //   - entry: the entry.
-//   - offset: where to start, or [atResume] for where its item resumes, which the goroutine
+//   - offset: where to start, or -1 for where its item resumes, which the goroutine
 //     asks the controller's [Resumer]. A track that cannot seek in place opens partway through
 //     when its source can open it there, such as a remote song resumed after a restore.
 //   - failures: why the entries tried in a row before this one failed to open.

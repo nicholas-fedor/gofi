@@ -40,7 +40,7 @@ func (s *Store) Tightened() []string {
 //   - path: the database file, absolute.
 //
 // Returns:
-//   - []string: the files whose mode changed, as [privatize] returns them.
+//   - []string: the files whose mode changed to readable by the owner only.
 //   - error: the failure to create or change a file.
 func prepare(path string) ([]string, error) {
 	err := os.MkdirAll(filepath.Dir(path), dirMode)

@@ -15,7 +15,7 @@ import (
 
 // TestLastClipboard covers reading what gofi put on the clipboard from its raw output:
 //   - the last OSC 52 sequence wins, ended by BEL or by ST.
-//   - nothing set is errNoClipboard.
+//   - output with no OSC 52 sequence fails as no clipboard set.
 //   - text that is no base64 fails to decode.
 func TestLastClipboard(t *testing.T) {
 	t.Parallel()

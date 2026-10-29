@@ -118,7 +118,7 @@ func (m menu) GetGroupProperties(ids []int32, _ []string) ([]menuProperties, *db
 // GetLayout returns an item and the items below it, to depth levels, or every level for -1.
 //
 // Parameters:
-//   - parent: the item, or rootID for the whole menu.
+//   - parent: the item, or 0, the menu's root, for the whole menu.
 //   - depth: how many levels below it.
 //
 // Returns:

@@ -52,8 +52,8 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 	return nil
 }
 
-// receiveTerminal takes the terminal's input and output descriptors a client passed with
-// sendTerminal, which must both be terminals.
+// receiveTerminal takes the terminal's input and output descriptors a client passed over the
+// socket, which must both be terminals.
 //
 // Parameters:
 //   - conn: the socket.
@@ -61,8 +61,8 @@ func sendTerminal(conn *net.UnixConn, in, out *os.File) error {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: the receive failure, or [errNoTerminal] when the message held no terminal or
-//     descriptors of something else.
+//   - error: the receive failure, or a failure saying no terminal is attached when the message
+//     held no terminal or descriptors of something else.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
@@ -116,7 +116,7 @@ func receiveTerminal(conn *net.UnixConn) (in, out *os.File, err error) {
 // Returns:
 //   - in: the terminal's input, which the caller closes.
 //   - out: the terminal's output, which the caller closes.
-//   - error: [errNoTerminal] when either is not a terminal.
+//   - error: a failure saying no terminal is attached when either is not a terminal.
 //
 //nolint:nonamedreturns // Same-type returns need names.
 func terminalFiles(inFD, outFD int) (in, out *os.File, err error) {

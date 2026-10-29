@@ -14,7 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/view"
 )
 
-// trackAction is what a key does with the track under the cursor, such as playItems.
+// trackAction is what a key does with the track under the cursor, such as playing it in place of
+// the queue.
 type trackAction func(ctx context.Context, ctrl Controls, items []playback.Item) error
 
 // add appends the track under the cursor to the queue, unless its source found it cannot play.

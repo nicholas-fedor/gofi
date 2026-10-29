@@ -236,8 +236,9 @@ func (m *Manager) apply(
 	return Rename(ctx, m.db, &edited, name)
 }
 
-// rebuild edits a source as [Manager.apply] does, then builds it again and lists it in the
-// registry with its player in place of the old one.
+// rebuild edits a source. It checks a new name before anything changes. It records the kind's
+// part of the edit through update and renames the account when the name changed. Then it builds
+// the source again and lists it in the registry with its player in place of the old one.
 //
 // Parameters:
 //   - ctx: bounds the calls.

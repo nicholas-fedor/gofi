@@ -45,8 +45,8 @@ const (
 //   - playing: the playing entry's position, or -1 when nothing plays.
 //
 // Returns:
-//   - role: rolePlayed before the playing entry, rolePlaying at it, and roleUpNext after
-//     it or when nothing plays.
+//   - role: played before the playing entry, playing at it, and up next after it or when
+//     nothing plays.
 func roleOf(at, playing int) role {
 	switch {
 	case at == playing:

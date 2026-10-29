@@ -85,8 +85,8 @@ const (
 //
 // Returns:
 //   - *Plan: the plan.
-//   - error: [ErrUnspliceable] for a file without a SEEKTABLE, errBadHeader, or the fetch
-//     failure.
+//   - error: [ErrUnspliceable] for a file without a SEEKTABLE, an unreadable header failure for
+//     a header that is truncated or does not parse, or the fetch failure.
 func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*Plan, error) {
 	info, points, dataStart, err := f.flacBlocks(ctx, blocks)
 	if err != nil {
@@ -153,7 +153,8 @@ func (f *file) flac(ctx context.Context, blocks int64, offset time.Duration) (*P
 //   - []byte: the STREAMINFO body.
 //   - []seekPoint: the SEEKTABLE's entries, or nil without one.
 //   - int64: the offset of the first frame.
-//   - error: errBadHeader, or the fetch failure.
+//   - error: an unreadable header failure for a header that is truncated or does not parse,
+//     or the fetch failure.
 func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, int64, error) {
 	var (
 		info   []byte
@@ -204,7 +205,8 @@ func (f *file) flacBlocks(ctx context.Context, off int64) ([]byte, []seekPoint, 
 //
 // Returns:
 //   - []seekPoint: the entries.
-//   - error: errBadHeader, or the fetch failure.
+//   - error: an unreadable header failure for a header that is truncated or does not parse,
+//     or the fetch failure.
 func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, error) {
 	table, err := f.at(ctx, off, int(min(size, maxHeader+1)))
 	if err != nil {
@@ -230,7 +232,8 @@ func (f *file) seekTable(ctx context.Context, off, size int64) ([]seekPoint, err
 //
 // Returns:
 //   - [io.Reader]: the range from its first byte.
-//   - error: errBadHeader when the range does not start with a frame, or the read failure.
+//   - error: an unreadable header failure when the range does not start with a frame, or the
+//     read failure.
 func flacFrame(r io.Reader) (io.Reader, error) {
 	buffered := bufio.NewReader(r)
 

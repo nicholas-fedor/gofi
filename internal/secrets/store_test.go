@@ -11,7 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestItem covers item names for source fields and the names and sizes checkItem refuses.
+// TestItem covers item names for source fields and the item names and value sizes the item check
+// refuses.
 func TestItem(t *testing.T) {
 	t.Parallel()
 

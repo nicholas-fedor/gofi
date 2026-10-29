@@ -117,8 +117,8 @@ func artistsCanvas(t *testing.T, s *State, st *playback.State) *canvas.Canvas {
 	return artistsCanvasWith(t, s, st, noFavorites{})
 }
 
-// artistsCanvasWith draws the Artists panel alone as artistsCanvas does, with favs marking the
-// favorites.
+// artistsCanvasWith draws the Artists panel alone at the canvas origin, at the size of the full
+// layout's main panel at 120x36, with the board's source picker and favs marking the favorites.
 func artistsCanvasWith(t *testing.T, s *State, st *playback.State, favs Favorites) *canvas.Canvas {
 	t.Helper()
 

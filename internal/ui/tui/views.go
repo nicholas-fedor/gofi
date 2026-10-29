@@ -18,7 +18,7 @@ import (
 type runFunc func(fn func(ctx context.Context) tea.Msg) tea.Cmd
 
 // callFunc turns a controller call into a command that runs outside the update loop and
-// reports its failure as an errMsg, as [Model.call] does.
+// reports its failure as an errMsg, as the model's own controller calls report theirs.
 type callFunc func(fn func(ctx context.Context) error) tea.Cmd
 
 // runUnder returns the runFunc of work that runs under ctx.
@@ -35,8 +35,8 @@ func runUnder(ctx context.Context) runFunc {
 }
 
 // openTab opens a view of the compact and full layouts. It closes the album and playlist details,
-// so the Albums and Playlists keys go back to their lists. A view that changes readies its state,
-// as readyTab does.
+// so the Albums and Playlists keys go back to their lists. A view that changes readies its state
+// as it opens, such as the Queue view, which puts its cursor on the playing entry.
 //
 // Parameters:
 //   - next: the view to open.

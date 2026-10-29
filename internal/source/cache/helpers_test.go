@@ -21,10 +21,11 @@ import (
 )
 
 // fakeBrowser is a [source.Browser] that also lists its artists and tracks. Its answers follow
-// from each request alone, as [answerTo] gives them. So a test can tell what any call should
-// return. It counts the calls for each request, and it can fail every call or hold every call
-// until it is let go. It ignores its context, like a source that finishes an answer after a
-// cancel. So tests see what the cache does with such an answer.
+// from each request alone. A page holds the entries of its offset and limit out of 1,000, and an
+// album has two tracks. So a test can tell what any call should return. It counts the calls for
+// each request, and it can fail every call or hold every call until it is let go. It ignores its
+// context, like a source that finishes an answer after a cancel. So tests see what the cache
+// does with such an answer.
 type fakeBrowser struct {
 	// calls counts the calls by request.
 	calls map[request]int
@@ -66,7 +67,7 @@ func newFakeBrowser() *fakeBrowser {
 	return &fakeBrowser{calls: map[request]int{}, fail: nil, hold: nil, mu: sync.Mutex{}}
 }
 
-// AlbumTracks counts the call and returns the tracks [answerTo] gives.
+// AlbumTracks counts the call and returns the album's two tracks.
 //
 // Parameters:
 //   - _: unused.
@@ -86,7 +87,7 @@ func (f *fakeBrowser) AlbumTracks(_ context.Context, album string) ([]media.Trac
 	return answerTo(req).tracks, nil
 }
 
-// Albums counts the call and returns the page [answerTo] gives.
+// Albums counts the call and returns the page q asks for, out of 1,000 albums.
 //
 // Parameters:
 //   - _: unused.
@@ -294,7 +295,7 @@ func fakePage[T any](req request, entry func(n int) T) media.Page[T] {
 //
 // Returns:
 //   - answer: what the call returned.
-//   - error: the call's failure, or errNoListing when conn lacks the listing req asks for.
+//   - error: the call's failure, or a failure that says conn lacks the listing req asks for.
 func ask(ctx context.Context, conn source.Connection, req request) (answer, error) {
 	switch req.kind {
 	case kindAlbums:

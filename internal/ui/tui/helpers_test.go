@@ -135,8 +135,9 @@ func modelOver(tb testing.TB, browsers ...source.Browser) (*Model, *mocks.MockCo
 	return m, ctrl
 }
 
-// tabsModel builds the model of modelOver at a window size, with every page the first frame
-// asks for landed.
+// tabsModel builds a model over the browsers at a window size, with every page the first frame
+// asks for landed. The first browser is the local files and the others are servers named
+// "server 1" on, in order. A mock controller with no expectations drives it.
 //
 // Parameters:
 //   - tb: the test or benchmark.
@@ -159,7 +160,7 @@ func tabsModel(tb testing.TB, width, height int, browsers ...source.Browser) (*M
 }
 
 // testCall returns a caller that runs each controller call at once under the test's context,
-// and delivers its failure as an errMsg, as [Model.call] does.
+// and delivers its failure as an errMsg, as the model's own controller calls deliver theirs.
 func testCall(t *testing.T) callFunc {
 	t.Helper()
 

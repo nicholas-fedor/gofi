@@ -178,7 +178,7 @@ func (s *Source) listedThumbs(ctx context.Context, playlist string) ([]thumbnail
 // Returns:
 //   - string: the image URL, or "" when neither the playlist nor its first video has one, or
 //     the playlist is gone.
-//   - error: as listedThumbs returns.
+//   - error: [ErrBadRef] for an ID that names a video, or the yt-dlp run's failure.
 func (s *Source) playlistThumb(ctx context.Context, playlist string) (string, error) {
 	if s.session != nil && !s.library.byCookies(playlist) {
 		found, err := s.session.PlaylistsByID(ctx, playlist)

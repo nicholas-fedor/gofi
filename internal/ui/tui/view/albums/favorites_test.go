@@ -50,7 +50,8 @@ type overlapFake struct {
 
 // The failures of the fakes.
 var (
-	// errNoOverlap is the failure of an [overlapFake] call that ran alone.
+	// errNoOverlap is the failure of a call to the fake that waits for its calls to run at once,
+	// when the call ran alone.
 	errNoOverlap = errors.New("the lookups did not run at once")
 	// errOffline is the failure of a fake that is down.
 	errOffline = errors.New("offline")
@@ -131,7 +132,7 @@ func (*tracksFake) Albums(context.Context, media.AlbumQuery) (media.Page[media.A
 //
 // Returns:
 //   - []media.Track: the tracks.
-//   - error: [errNoOverlap] after a second alone, or the cause of ctx.
+//   - error: the failure of a call that ran alone for a second, or the cause of ctx.
 func (f *overlapFake) AlbumTracks(ctx context.Context, _ string) ([]media.Track, error) {
 	if f.calls.Add(1) == f.want {
 		close(f.all)

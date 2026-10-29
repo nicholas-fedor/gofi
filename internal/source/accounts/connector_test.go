@@ -42,7 +42,7 @@ func (connectKind) Begin(
 //
 // Returns:
 //   - signin.Result: nothing.
-//   - error: errRefused.
+//   - error: the refusal.
 func (connectKind) Check(
 	context.Context, *Account, map[string]secrets.Secret, secrets.Store, *http.Client,
 ) (signin.Result, error) {
@@ -121,7 +121,7 @@ func stubOpener(t *testing.T, got *[]string) connectKind {
 //
 // Returns:
 //   - source.Server: nil.
-//   - error: [errRefused].
+//   - error: the refusal.
 func refusingOpener(*Account, map[string]secrets.Secret, secrets.Store, *http.Client) (source.Server, error) {
 	return nil, errRefused
 }

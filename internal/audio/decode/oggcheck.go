@@ -100,7 +100,8 @@ var (
 //
 // Returns:
 //   - [io.ReadCloser]: the file or stream from its start, whose Close closes src.
-//   - error: an error wrapping errBadOgg, or the read failure.
+//   - error: the malformed header failure of Vorbis headers the decoder would read unsafely,
+//     or the read failure.
 func checkOgg(src io.ReadCloser) (io.ReadCloser, error) {
 	seeker, ok := src.(io.ReadSeeker)
 	if !ok {
@@ -149,7 +150,8 @@ func newCheckedOgg(src io.Reader) *checkedOgg {
 //
 // Returns:
 //   - int: how many bytes were read.
-//   - error: an error wrapping errBadOgg, the source's failure, or a bare [io.EOF] at the end.
+//   - error: the malformed header failure of Vorbis headers the decoder would read unsafely,
+//     the source's failure, or a bare [io.EOF] at the end.
 func (c *checkedOgg) Read(dst []byte) (int, error) {
 	for len(c.out) == 0 {
 		if c.err != nil {
@@ -206,7 +208,7 @@ func (c *checkedOgg) more() {
 //   - page: the page, which starts with its magic.
 //
 // Returns:
-//   - error: an error wrapping errBadOgg.
+//   - error: the malformed header failure of Vorbis headers the decoder would read unsafely.
 func (c *checkedOgg) page(page []byte) error {
 	serial := binary.LittleEndian.Uint32(page[oggSerialAt:])
 
@@ -272,7 +274,7 @@ func (c *checkedOgg) step() {
 // finish takes in a packet of a stream's headers.
 //
 // Returns:
-//   - error: an error wrapping errBadOgg for a setup header the decoder would read unsafely.
+//   - error: the malformed header failure of a setup header the decoder would read unsafely.
 func (h *oggHeaders) finish() error {
 	packet := h.packet
 
@@ -297,7 +299,7 @@ func (h *oggHeaders) finish() error {
 // Returns:
 //   - bool: true once the stream's headers are through or it is not Vorbis. It is also true when
 //     a check failed.
-//   - error: an error wrapping errBadOgg.
+//   - error: the malformed header failure of Vorbis headers the decoder would read unsafely.
 func (h *oggHeaders) take(page []byte) (bool, error) {
 	segments := int(page[oggSegmentsAt])
 	body := page[oggPageHeader+segments:]

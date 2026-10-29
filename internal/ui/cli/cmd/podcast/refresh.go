@@ -25,7 +25,7 @@ import (
 //   - opts: opens the secrets store.
 //
 // Returns:
-//   - error: [errSomeFailed] after reporting the refreshes that failed, a podcasts error such as
+//   - error: a summary failure after reporting the refreshes that failed, a podcasts error such as
 //     [podcasts.ErrNoPodcast], or the connect failure.
 func refreshPodcasts(ctx context.Context, out io.Writer, dataDir, name string, opts *options) error {
 	return withPodcasts(ctx, dataDir, opts, func(ctx context.Context, svc podcasts.Service) error {

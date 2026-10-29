@@ -23,7 +23,7 @@ var errNoAnswer = errors.New("nothing was entered")
 //
 // Returns:
 //   - secrets.Secret: the answer.
-//   - error: [errNoAnswer], or the prompt failure.
+//   - error: a refusal of an empty answer, or the prompt failure.
 func askCredential(ctx context.Context, asker secrets.Asker, label string) (secrets.Secret, error) {
 	answer, err := asker(label)(ctx)
 	if err != nil {

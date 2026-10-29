@@ -249,7 +249,7 @@ func subsonicMethod(af *sourceflags.AddFlags) (string, error) {
 //
 // Returns:
 //   - string: [jellyfinkind.MethodQuickConnect] or [jellyfinkind.MethodPassword].
-//   - error: errNoJellyfinUser for a password with no user.
+//   - error: a refusal of a password with no user.
 func jellyfinMethod(af *sourceflags.AddFlags) (string, error) {
 	switch {
 	case af.QuickConnect:

@@ -17,7 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/menu"
 )
 
-// picker is one picker of the browser cookies, as drawPicker draws it.
+// picker is one picker of the browser cookies, as the dialog draws it.
 type picker struct {
 	// value is the chosen entry's name.
 	value string
@@ -116,7 +116,7 @@ func menuItem(index int) any {
 // Parameters:
 //   - cv: the canvas to draw on.
 //   - each: the picker.
-//   - tones: the colors of the way's fields, as tonesOf gives them.
+//   - tones: the colors of the way's fields, which are dim while its row is not checked.
 //   - pal: the styles to draw with.
 func (f *youTubeForm) drawPicker(cv *canvas.Canvas, each *picker, tones choiceTones, pal *style.Palette) {
 	fill := &each.fill
@@ -168,7 +168,7 @@ func choiceFields(box *layout.Rect, row int) (left, right layout.Rect) {
 //   - cv: the canvas to draw on.
 //   - place: the label's place.
 //   - label: the label.
-//   - tone: the color, as tonesOf gives it.
+//   - tone: the color, which is dim while the field's row is not checked.
 //   - control: the field's place in the focus order.
 //   - pal: the styles to draw with.
 func drawChoiceLabel(

@@ -10,7 +10,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 )
 
-// errMixedArgs is returned by [play] for files and links together.
+// errMixedArgs is returned when gofi play is given files and links together.
 var errMixedArgs = errors.New("play takes files or links, not both")
 
 // play replaces the queue with files and plays them, or with what links name. The running gofi
@@ -22,7 +22,7 @@ var errMixedArgs = errors.New("play takes files or links, not both")
 //   - args: files and directories, links, or none.
 //
 // Returns:
-//   - error: errMixedArgs for files and links together, or the path or call failure.
+//   - error: a refusal of files and links together, or the path or call failure.
 func play(ctx context.Context, player Player, args []string) error {
 	if len(args) == 0 {
 		return wrap("resume", player.Resume(ctx))

@@ -123,7 +123,9 @@ func (s *source) mp4(off int64) (Info, error) {
 //
 // Returns:
 //   - Info: the format.
-//   - error: errNotAudio, another [ErrUnrecognized], or the read failure.
+//   - error: [ErrUnrecognized] for a track without an audio sample entry the probe reads, such
+//     as a cover art or chapter track, and for any other header the probe does not recognize.
+//     Otherwise the read failure.
 func (s *source) track(trak box) (Info, error) {
 	stsd := trak
 

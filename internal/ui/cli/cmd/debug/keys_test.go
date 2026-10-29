@@ -18,7 +18,7 @@ import (
 func TestParseKeys(t *testing.T) {
 	t.Parallel()
 
-	// tests lists raw inputs and the keys parseKeys yields for each, in order.
+	// tests lists raw inputs and the keys each decodes to, in order.
 	tests := []struct {
 		name  string
 		input string
@@ -42,8 +42,8 @@ func TestParseKeys(t *testing.T) {
 	}
 }
 
-// TestReadKeys covers readKeys forwarding a key read from its input and returning an error
-// once the input is closed.
+// TestReadKeys covers the key reader forwarding a key read from its input and returning an
+// error once the input is closed.
 func TestReadKeys(t *testing.T) {
 	t.Parallel()
 
@@ -66,8 +66,8 @@ func TestReadKeys(t *testing.T) {
 	require.Error(t, <-done, "a closed input stops the reader")
 }
 
-// TestReadKeysStopsOnCancel covers readKeys returning nil soon after its context is canceled
-// while no input arrives.
+// TestReadKeysStopsOnCancel covers the key reader returning nil soon after its context is
+// canceled while no input arrives.
 func TestReadKeysStopsOnCancel(t *testing.T) {
 	t.Parallel()
 

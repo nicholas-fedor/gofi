@@ -38,7 +38,7 @@ func NewFakeDevice(refuse map[int]bool) *FakeDevice {
 	return &fakeDevice{refuse: refuse, streams: nil, mu: sync.Mutex{}, released: false}
 }
 
-// OpenFake opens a following output on a fake device, as openFake does.
+// OpenFake opens a following output on a fake device at rate, playing from src.
 //
 // Parameters:
 //   - ctx: the output's lifetime.
@@ -55,7 +55,7 @@ func OpenFake(ctx context.Context, t *testing.T, device *FakeDevice, src FrameSo
 	return openFake(ctx, t, device, src, rate)
 }
 
-// Take has the device take frames from the output's current stream, as take does.
+// Take has the device take frames from the output's current stream.
 //
 // Parameters:
 //   - device: the fake device.
@@ -67,7 +67,7 @@ func Take(device *FakeDevice, frames int) []float32 {
 	return take(device, frames)
 }
 
-// FramesAt returns how many frames last a length at a rate, as framesIn does.
+// FramesAt returns how many frames last a length at a rate.
 //
 // Parameters:
 //   - length: the length.

@@ -179,9 +179,9 @@ func TestQueueKeep(t *testing.T) {
 	assert.Empty(t, queueRefs(q))
 }
 
-// TestQueueShuffleAfter covers that shuffleAfter keeps the entries up to and including the
-// given one in place. It keeps the rest as a set in a new order and leaves the shuffle mode
-// alone. For no entry, it shuffles everything.
+// TestQueueShuffleAfter covers that shuffling the play order after an entry keeps the entries up
+// to and including that one in place. It keeps the rest as a set in a new order and leaves the
+// shuffle mode alone. For no entry, it shuffles everything.
 func TestQueueShuffleAfter(t *testing.T) {
 	t.Parallel()
 

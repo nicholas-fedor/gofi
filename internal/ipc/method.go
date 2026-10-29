@@ -244,7 +244,7 @@ func Call[Params, Result any](
 //
 // Returns:
 //   - Result: the result.
-//   - error: an [*Error] from the server, errMismatch for a notification of another name, the
+//   - error: an [*Error] from the server, a mismatch for a notification of another name, the
 //     failure of note or of a notification that does not decode, or the transport failure.
 //
 //nolint:ireturn // Result is the concrete type the method names, not an interface.
@@ -368,7 +368,7 @@ func Follow[Note any](ctx context.Context, client *Client, sub Subscription[Note
 //
 // Returns:
 //   - Note: what the notification carries.
-//   - error: errMismatch for a message that is no notification of the subscription.
+//   - error: a mismatch for a message that is no notification of the subscription.
 //
 //nolint:ireturn // Note is the concrete type the subscription names, not an interface.
 func decodeNote[Note any](line []byte, name string) (Note, error) {

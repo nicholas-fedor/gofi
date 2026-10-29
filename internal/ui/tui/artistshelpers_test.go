@@ -83,8 +83,7 @@ func newGlueArtists(
 	return s, set, ctrl
 }
 
-// openGlueArtists opens a view newGlueArtists made on its lineup's active source, as the
-// model does.
+// openGlueArtists opens an Artists view on its lineup's active source, as the model does.
 //
 // Parameters:
 //   - s: the view.

@@ -60,8 +60,8 @@ type liveSource struct {
 	feed *media.LiveFeed
 }
 
-// wavFrom returns an 8-bit mono WAV file at [seekRate] of frames frames whose samples count up
-// from from.
+// wavFrom returns an 8-bit mono WAV file at 1,000 Hz, one frame per millisecond. It holds frames
+// frames, whose samples count up from from.
 func wavFrom(from, frames int) []byte {
 	var out bytes.Buffer
 

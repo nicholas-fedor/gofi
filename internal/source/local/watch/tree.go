@@ -128,7 +128,7 @@ func (l *loop) unwatchTree(dir string) {
 	}
 }
 
-// watchAll watches every music folder, or checks it on a timer, as watchRoot does each.
+// watchAll watches each music folder, or checks it on a timer when watching it cannot work.
 //
 // Parameters:
 //   - ctx: stops the walks.
@@ -203,8 +203,8 @@ func (l *loop) watchEntry(root, dir, path string, entry fs.DirEntry, walkErr err
 	}
 }
 
-// watchTree watches a folder of a music folder and every folder under it, as watchEntry does
-// each.
+// watchTree watches a folder of a music folder and every folder under it. A folder under dir
+// that cannot be watched is left out with what it holds.
 //
 // Parameters:
 //   - ctx: stops the walk.

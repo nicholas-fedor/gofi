@@ -42,7 +42,7 @@ type fakeLineup struct {
 	gen uint64
 }
 
-// failedMsg is what testCall delivers for a controller call that failed.
+// failedMsg is what the tests' caller delivers for a controller call that failed.
 type failedMsg struct {
 	// err is the failure.
 	err error

@@ -85,7 +85,8 @@ func editSubsonic(
 //
 // Returns:
 //   - string: the address and user, or "" when only the name changes.
-//   - error: errNotApproved, the prompt, sign-in, database or secrets failure.
+//   - error: the failure of a sign-in not approved in time, or the prompt, sign-in, database or
+//     secrets failure.
 func editJellyfin(
 	ctx context.Context, out io.Writer, sess *session.Session, acct *accounts.Account, change *edit, opts *options,
 ) (string, error) {
@@ -142,7 +143,8 @@ func editJellyfin(
 //
 // Returns:
 //   - signin.Result: what the sign-in found.
-//   - error: errNotApproved, the prompt failure, or the sign-in failure.
+//   - error: the failure of a sign-in not approved in time, the prompt failure, or the sign-in
+//     failure.
 func signInJellyfinAgain(
 	ctx context.Context, out io.Writer, kind accounts.Kind, rawURL string, acct *accounts.Account, change *edit,
 	opts *options,

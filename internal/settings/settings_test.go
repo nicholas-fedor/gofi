@@ -13,8 +13,9 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/store"
 )
 
-// newSettings opens an empty store in a temporary folder and returns Settings over
-// testRegistry along with the store, which is closed when the test ends.
+// newSettings opens an empty store in a temporary folder. It returns Settings over a small
+// registry with one setting of each kind, along with the store, which is closed when the test
+// ends.
 func newSettings(t *testing.T) (*Settings, *store.Store) {
 	t.Helper()
 

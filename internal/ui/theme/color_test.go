@@ -12,8 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestParseColor covers parseColor reading each kind of theme color, and formatColor writing it
-// back as it was given.
+// TestParseColor covers reading each kind of theme color, and writing it back as it was given.
 func TestParseColor(t *testing.T) {
 	t.Parallel()
 
@@ -45,8 +44,8 @@ func TestParseColor(t *testing.T) {
 	}
 }
 
-// TestParseColorErrors covers parseColor rejecting values that are neither "#RRGGBB", an ANSI
-// color name nor default. Names in another case are among them.
+// TestParseColorErrors covers rejecting theme colors that are neither "#RRGGBB", an ANSI color
+// name nor default. Names in another case are among them.
 func TestParseColorErrors(t *testing.T) {
 	t.Parallel()
 
@@ -61,8 +60,8 @@ func TestParseColorErrors(t *testing.T) {
 	}
 }
 
-// TestFormatColorOtherTypes covers formatColor writing a color of any other type as its
-// "#RRGGBB" value.
+// TestFormatColorOtherTypes covers writing a theme color of any other type as its "#RRGGBB"
+// value.
 func TestFormatColorOtherTypes(t *testing.T) {
 	t.Parallel()
 

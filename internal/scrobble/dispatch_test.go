@@ -387,7 +387,7 @@ var errSettings = errors.New("settings are broken")
 //
 // Returns:
 //   - settings.Value: the zero value.
-//   - error: errSettings.
+//   - error: a settings failure.
 func (brokenSettings) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errSettings
 }

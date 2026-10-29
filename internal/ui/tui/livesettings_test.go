@@ -30,7 +30,7 @@ var errUnreadable = errors.New("database locked")
 //
 // Returns:
 //   - settings.Value: always the zero value.
-//   - error: always errUnreadable.
+//   - error: always the failure of a locked database.
 func (failingReader) Get(context.Context, string) (settings.Value, error) {
 	return settings.Value{}, errUnreadable
 }

@@ -25,8 +25,8 @@ import (
 //   - opts: the secrets store, the prompt, the HTTP client and the API root.
 //
 // Returns:
-//   - error: [errNoAnswer], a refusal matching [lastfm.ErrSignIn] or [lastfm.ErrNotAllowed], or the
-//     failure.
+//   - error: a refusal of an empty answer, a refusal matching [lastfm.ErrSignIn] or
+//     [lastfm.ErrNotAllowed], or the failure.
 func loginLastfm(ctx context.Context, out io.Writer, sess *session.Session, opts *options) error {
 	store, err := opts.secrets(ctx)
 	if err != nil {

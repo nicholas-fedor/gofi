@@ -109,7 +109,8 @@ func (listenBrainzSender) stopped(context.Context, *event) error {
 //
 // Returns:
 //   - []outcome: every play sent.
-//   - error: the call failure, matching errRejected for listens ListenBrainz refuses.
+//   - error: the call failure. For listens ListenBrainz refuses, it is a refusal that sending
+//     them again cannot fix.
 func (s listenBrainzSender) submit(ctx context.Context, plays []row) ([]outcome, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()
@@ -173,7 +174,8 @@ func (lastfmSender) stopped(context.Context, *event) error {
 //
 // Returns:
 //   - []outcome: each play's outcome.
-//   - error: the call failure, matching errRejected for a batch Last.fm refuses.
+//   - error: the call failure. For a batch Last.fm refuses, it is a refusal that sending it
+//     again cannot fix.
 func (s lastfmSender) submit(ctx context.Context, plays []row) ([]outcome, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.APITimeout)
 	defer cancel()

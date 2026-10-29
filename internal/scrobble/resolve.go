@@ -55,7 +55,8 @@ func newResolver(deps *Deps) *resolver {
 //
 // Returns:
 //   - []secrets.Secret: the credentials, in the order of items.
-//   - error: errNotLinked for a service without a link or a credential, or the secrets failure.
+//   - error: a failure that skips the service quietly, for a service without a link or a
+//     credential, or the secrets failure.
 func (r *resolver) credentials(ctx context.Context, service string, items ...string) ([]secrets.Secret, error) {
 	linked, err := r.linked(ctx, service)
 	if err != nil {
@@ -121,7 +122,8 @@ func (r *resolver) creds(ctx context.Context) (secrets.Store, error) {
 //
 // Returns:
 //   - sender: the sender.
-//   - error: errNotLinked, or the secrets failure.
+//   - error: a failure that skips the service quietly when it is not linked or misses a
+//     credential, or the secrets failure.
 //
 //nolint:ireturn // Each service has its own sender.
 func (r *resolver) lastfm(ctx context.Context) (sender, error) {
@@ -170,7 +172,8 @@ func (r *resolver) linked(ctx context.Context, service string) (bool, error) {
 //
 // Returns:
 //   - sender: the sender.
-//   - error: errNotLinked, or the secrets failure.
+//   - error: a failure that skips the service quietly when it is not linked or misses a
+//     credential, or the secrets failure.
 //
 //nolint:ireturn // Each service has its own sender.
 func (r *resolver) listenBrainz(ctx context.Context) (sender, error) {
@@ -196,7 +199,8 @@ func (r *resolver) listenBrainz(ctx context.Context) (sender, error) {
 //
 // Returns:
 //   - sender: the sender.
-//   - error: errNotLinked, errGone, or the secrets or connection failure.
+//   - error: a failure that skips the service quietly when it is not linked, a refusal for a
+//     removed music server, whose plays can never go, or the secrets or connection failure.
 //
 //nolint:ireturn // Each service has its own sender.
 func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
@@ -220,8 +224,8 @@ func (r *resolver) sender(ctx context.Context, service string) (sender, error) {
 //
 // Returns:
 //   - sender: the sender.
-//   - error: errGone for a removed source, errNotConnected for one gofi has not connected, or
-//     the read failure.
+//   - error: a refusal for a removed source, whose plays can never go. A failure that keeps the
+//     plays waiting for a source gofi has not connected. Otherwise the read failure.
 //
 //nolint:ireturn // Each service has its own sender.
 func (r *resolver) server(ctx context.Context, key string) (sender, error) {

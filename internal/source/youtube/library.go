@@ -140,7 +140,8 @@ func (s *Source) feedTracks(ctx context.Context, playlist string) ([]media.Track
 //
 // Returns:
 //   - []media.Playlist: the listing, which the caller does not change.
-//   - error: as [Source.listing] returns.
+//   - error: the listing's failure, which matches [source.ErrSignIn] when signing in again fixes
+//     it.
 func (s *Source) keptListing(ctx context.Context) ([]media.Playlist, error) {
 	if kept, ok := s.library.kept(); ok {
 		return kept, nil

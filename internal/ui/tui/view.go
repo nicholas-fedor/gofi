@@ -122,8 +122,8 @@ type view struct {
 // place, and the sort menu is closed. The Up next panel follows the current entry, and the main
 // panel has focus. newView leaves nil the views that drive the model, such as the Albums, Search,
 // Queue, Artists and Playlists views and the Up next panel's cursor. It leaves the album covers nil
-// too, since they log through the model. [newModel] makes them. The Add to playlist menu edits no
-// playlists.
+// too, since they log through the model. The model makes them as it is built. The Add to playlist
+// menu edits no playlists.
 //
 // Parameters:
 //   - opts: the audio output the Now playing view names.

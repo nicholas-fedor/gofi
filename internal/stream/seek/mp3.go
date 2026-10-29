@@ -87,7 +87,7 @@ const (
 //
 // Returns:
 //   - *Plan: the plan.
-//   - error: errBadHeader when no frame is found, or the fetch failure.
+//   - error: an unreadable header failure when no frame is found, or the fetch failure.
 func (f *file) mp3(ctx context.Context, start int64, offset time.Duration) (*Plan, error) {
 	window, err := f.window(ctx, start, firstWindow)
 	if err != nil {
@@ -154,7 +154,7 @@ func (f *file) mp3Offset(frame []byte, first header.MPEGFrame, stream int64, off
 //
 // Returns:
 //   - []byte: the bytes.
-//   - error: errBadHeader past the end of the file, or the fetch failure.
+//   - error: an unreadable header failure past the end of the file, or the fetch failure.
 func (f *file) window(ctx context.Context, off int64, limit int) ([]byte, error) {
 	if f.size >= 0 {
 		limit = int(min(int64(limit), f.size-off))
@@ -239,8 +239,8 @@ func id3End(head []byte) int64 {
 //   - first: the file's first frame.
 //
 // Returns:
-//   - func(io.Reader) (io.Reader, error): the alignment, which fails with errBadHeader when no
-//     frame starts within 16 KiB of the range's start.
+//   - func(io.Reader) (io.Reader, error): the alignment, which fails as an unreadable header when
+//     no frame starts within 16 KiB of the range's start.
 func mp3Align(first header.MPEGFrame) func(io.Reader) (io.Reader, error) {
 	return func(body io.Reader) (io.Reader, error) {
 		window := make([]byte, 0, syncWindow)[:syncWindow]

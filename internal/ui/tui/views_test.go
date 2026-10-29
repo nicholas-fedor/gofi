@@ -27,8 +27,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/table"
 )
 
-// fullTestModel builds the model of newTestModel at the 120x36 board's size, showing the Queue
-// board's queue.
+// fullTestModel builds a model at the 120x36 board's size in the dark appearance, showing the
+// Queue board's queue. A mock controller with no expectations drives it.
 //
 // Parameters:
 //   - t: the test.

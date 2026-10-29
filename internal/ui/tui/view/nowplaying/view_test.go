@@ -117,15 +117,17 @@ func nowViewCanvas(t *testing.T, width, height int, st *playback.State) *canvas.
 	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(designtest.NowPlayingOutput, designtest.Scrobbled(st)))
 }
 
-// nowViewCanvasOn draws the view as nowViewCanvas does, with output in place of the board's
-// audio output and no scrobbling service linked.
+// nowViewCanvasOn draws the view alone on a canvas the size of its panel, with the panel at the
+// canvas's origin and the board's sources in the sidebar. It shows device in place of the board's
+// audio output, with no scrobbling service linked.
 func nowViewCanvasOn(t *testing.T, width, height int, st *playback.State, device output.Device) *canvas.Canvas {
 	t.Helper()
 
 	return nowViewCanvasFrom(t, width, height, st, nowViewFrom(device, nil))
 }
 
-// nowViewRows draws the view as nowViewCanvas does and returns its plain rows.
+// nowViewRows draws the view alone on a canvas the size of its panel, with the board's sources and
+// audio output, and returns its plain rows. The play is sent to Last.fm and ListenBrainz.
 func nowViewRows(t *testing.T, width, height int, st *playback.State) []string {
 	t.Helper()
 

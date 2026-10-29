@@ -95,7 +95,7 @@ func asAudio(items []Item) []Item {
 	return items
 }
 
-// fakeLists returns the playlists [connectedPlaylists] serves in the usual case.
+// fakeLists returns the playlists the fake Jellyfin server lists in the usual case.
 //
 // Returns:
 //   - []Item: the playlists jp0 and jp1.

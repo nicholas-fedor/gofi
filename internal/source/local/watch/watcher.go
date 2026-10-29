@@ -52,8 +52,8 @@ type Watcher struct {
 	log *zerolog.Logger
 	// report receives the status each time it changes.
 	report func(source.WatchStatus)
-	// network reports whether a folder lies on a file system whose changes raise no events,
-	// such as [onNetwork].
+	// network reports whether a folder lies on a file system whose changes raise no events. On
+	// Linux that is a network or FUSE file system. Elsewhere no folder does.
 	network func(path string) (bool, error)
 	// open opens the notifier the folders are watched through.
 	open func() (notifier, error)

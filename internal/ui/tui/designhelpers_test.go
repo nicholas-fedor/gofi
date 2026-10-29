@@ -48,14 +48,14 @@ import (
 //   - the Tracks board shows the local files' tracks with the cursor on Reckoner.
 //   - the Radio board lists its stations with NTS Radio 1 under the cursor.
 //
-// Other helpers set up the rest:
-//   - featureBoard: the add source menu, find and sidebar focus boards.
-//   - youtubeBoard: the YouTube boards.
-//   - playlistsBoard: the Navidrome Playlists board and the two-disc album board.
-//   - favoritesBoard: the boards that mark favorites.
-//   - ownBoard: the boards of gofi's own lists.
-//   - themeEditorBoard: the theme editor boards.
-//   - editBoard: the boards that edit sources and pick a browser.
+// Other helpers set up the rest, one of these groups each:
+//   - the add source menu, find and sidebar focus boards.
+//   - the YouTube boards.
+//   - the Navidrome Playlists board and the two-disc album board.
+//   - the boards that mark favorites.
+//   - the boards of gofi's own lists.
+//   - the theme editor boards.
+//   - the boards that edit sources and pick a browser.
 //
 // The other boards show no albums.
 func designView(t *testing.T, file string) view {

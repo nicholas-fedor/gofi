@@ -90,8 +90,8 @@ func TestDeviceErrorStops(t *testing.T) {
 	require.ErrorIs(t, st.Err, errDevice)
 }
 
-// TestOpenSeekErrors covers that begin rejects an unknown entry ID and that seekDecoded rejects a
-// stream that is not seekable.
+// TestOpenSeekErrors covers that starting an entry rejects an unknown entry ID. It also covers that
+// seeking a decoder that is not yet playing rejects a stream that is not seekable.
 func TestOpenSeekErrors(t *testing.T) {
 	t.Parallel()
 

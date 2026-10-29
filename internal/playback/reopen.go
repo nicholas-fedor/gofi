@@ -158,8 +158,8 @@ func (c *Controller) newTrack(id uint64, dec *decode.Decoded, cancel context.Can
 //   - reply: receives the seek's result once the track reopens, or nil when nobody waits.
 //
 // Returns:
-//   - error: [errDeferred] when reply will get the result, nil when nobody waits, or
-//     [media.ErrNotSeekable] and [ErrNotFound] at once.
+//   - error: a failure that tells the command loop not to reply when reply will get the result,
+//     nil when nobody waits, or [media.ErrNotSeekable] and [ErrNotFound] at once.
 func (c *Controller) startReopen(ctx context.Context, heard *audio.Track, pos time.Duration, reply chan error) error {
 	id := c.loaded[heard]
 

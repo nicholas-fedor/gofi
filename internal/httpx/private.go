@@ -90,7 +90,8 @@ func NoReferer(client *http.Client) *http.Client {
 //   - via: the requests made so far, oldest first.
 //
 // Returns:
-//   - error: [ErrDowngradeRedirect], errRedirectLoop, or nil.
+//   - error: [ErrDowngradeRedirect], a failure once the request has followed 10 redirects, or
+//     nil.
 func checkPrivateRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) == 0 {
 		return nil

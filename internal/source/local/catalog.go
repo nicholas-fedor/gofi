@@ -41,7 +41,7 @@ const (
 	// albumOrder breaks ties between albums by artist and then title, ignoring ASCII case. Then
 	// it orders by the exact names, so every page of a listing is stable.
 	albumOrder = "who COLLATE NOCASE, t.album COLLATE NOCASE, who, t.album"
-	// albumTotals sums up an album's tracks for collectAlbums: the latest year, the track count,
+	// albumTotals sums up an album's tracks for an album row: the latest year, the track count,
 	// the length in milliseconds, the genre, and the latest file change in Unix nanoseconds. The
 	// genre is the greatest of the tracks' genres. That is the one genre they share when they
 	// agree. An empty genre loses to any other.
@@ -217,7 +217,7 @@ func (c *Catalog) collectAlbums(rows *sql.Rows, extra ...any) ([]media.Album, er
 //
 // Parameters:
 //   - ctx: bounds the query.
-//   - filter: the condition that selects the listing's albums, from albumFilter.
+//   - filter: the condition on the albums table, aliased a, that selects the listing's albums.
 //   - args: the arguments of filter.
 //
 // Returns:
@@ -268,13 +268,13 @@ func (c *Catalog) sourceTracks(tracks []Track) []media.Track {
 	return out
 }
 
-// albumFilter returns the condition that selects the tracks of an album listing.
+// albumFilter returns the condition that selects the albums of an album listing.
 //
 // Parameters:
 //   - artist: the artist whose albums to list, or "" for every album.
 //
 // Returns:
-//   - string: the condition on the tracks table, aliased t.
+//   - string: the condition on the albums table, aliased a.
 //   - []any: the arguments of the condition.
 func albumFilter(artist string) (string, []any) {
 	if artist == "" {
