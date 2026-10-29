@@ -79,7 +79,7 @@ func TestYouTubeAddCookies(t *testing.T) {
 	d.browsers[d.browser].profiles = []string{"-work", "work"}
 	d.profile = 1
 	assert.Nil(t, d.add())
-	assert.Equal(t, form.Status{Text: badProfileCopy, Tone: form.ToneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "The profile cannot start with - or hold ::", Tone: form.ToneFailed}, d.status)
 
 	d.profile = 2
 	adder.Err = ytdlp.ErrNoYtdlp
@@ -144,7 +144,7 @@ func TestYouTubeAddBoth(t *testing.T) {
 	d.profile = 1
 
 	assert.Nil(t, d.add())
-	assert.Equal(t, form.Status{Text: badProfileCopy, Tone: form.ToneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "The profile cannot start with - or hold ::", Tone: form.ToneFailed}, d.status)
 	assert.Equal(t, "probe", adder.Called(), "Google is not asked for a code")
 
 	d.profile = lastUsed
@@ -170,7 +170,7 @@ func TestYouTubeEditSave(t *testing.T) {
 	d.browsers[d.browser].profiles = []string{"-work"}
 	d.profile = 1
 	assert.Nil(t, d.add())
-	assert.Equal(t, form.Status{Text: badProfileCopy, Tone: form.ToneFailed}, d.status)
+	assert.Equal(t, form.Status{Text: "The profile cannot start with - or hold ::", Tone: form.ToneFailed}, d.status)
 
 	d.profile = lastUsed
 	_, closed := ytLanded(t, d, d.add())

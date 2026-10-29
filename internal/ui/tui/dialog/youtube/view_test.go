@@ -14,10 +14,12 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // drawnYouTube draws a dialog alone in the middle of a 64x17 canvas, the form's size.
@@ -86,7 +88,8 @@ func TestYouTubeFormLook(t *testing.T) {
 }
 
 // TestYouTubeFormStatus covers the form's status line: the check of yt-dlp, a refusal in its
-// place, and the check again once an edit clears the refusal.
+// place, the check again once an edit clears the refusal, and each failure YouTube words in its
+// own copy, which the line shows whole.
 func TestYouTubeFormStatus(t *testing.T) {
 	t.Parallel()
 
@@ -106,6 +109,11 @@ func TestYouTubeFormStatus(t *testing.T) {
 
 	youtubeKeys(t, d, "x")
 	assert.Equal(t, "✓ yt-dlp 2026.08.19 · deno 2.9.7", line())
+
+	for _, failure := range accountdialog.YouTube().Failures {
+		d.status = form.Status{Text: failure.Text, Tone: form.ToneFailed}
+		assert.Equal(t, "× "+failure.Text, line())
+	}
 }
 
 // TestYouTubeFormZones covers the zones of the form: each row, label and field, and the buttons,

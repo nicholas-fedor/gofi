@@ -63,8 +63,6 @@ const (
 	fieldsGap = 2
 	// pickerArrowInset is how far the picker's arrow sits from the end of its fill.
 	pickerArrowInset = 2
-	// googleCodePadding is the blank cells either side of the Google code in its box.
-	googleCodePadding = 5
 )
 
 // clickMenu takes a click on the open picker menu: an entry chooses it, and the box between the
@@ -277,12 +275,12 @@ func (d *Dialog) drawCode(cv *canvas.Canvas, area *layout.Rect, pal *style.Palet
 		page = d.page
 	}
 
-	signindialog.DrawLinkIntro(cv, &box, goToCopy, page, signindialog.EnterCopy, pal)
+	signindialog.DrawLinkIntro(cv, &box, signindialog.GoToCopy, page, signindialog.EnterCopy, pal)
 
 	status := d.status
 
 	if d.code != "" && d.phase == phaseWaiting {
-		signindialog.DrawCodeText(cv, &box, box.Row+signindialog.CodeRow, d.code, googleCodePadding, pal)
+		signindialog.DrawCodeText(cv, &box, box.Row+signindialog.CodeRow, d.code, signindialog.TextCodePadding, pal)
 
 		left := format.Countdown(d.expires.Sub(d.deps.Now()))
 

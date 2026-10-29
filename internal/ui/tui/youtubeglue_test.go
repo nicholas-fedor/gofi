@@ -105,8 +105,8 @@ func TestYouTubeSignInFlow(t *testing.T) {
 
 	_, cmd := rig.model.Update(signin.AgainMsg{Key: boardYouTubeKey})
 
-	again, ok := rig.model.view.dialog.(*youtubedialog.Dialog)
-	require.True(t, ok, "Sign in opens the Google sign-in")
+	again, ok := rig.model.view.dialog.(*accountdialog.Dialog)
+	require.True(t, ok, "Sign in opens the Google sign-in in the account dialog")
 	assert.Contains(t, drawnDialog(t, again), "Sign in to YouTube")
 
 	drain(t, rig.model, cmd)
@@ -170,7 +170,6 @@ func TestLandYouTube(t *testing.T) {
 
 	none := &Model{opts: modelOptions{SignIn: nil, YouTube: YouTubeTools{Probe: nil, Browsers: nil}}}
 	assert.Nil(t, none.openYouTube(youtube.ModeNone), "a model with nothing to add YouTube with opens nothing")
-	assert.Nil(t, none.openYouTubeSignIn(&source.Connection{}))
 }
 
 // landCookiesLogin has the Sources view of a rig read the details of the YouTube source of the
@@ -275,30 +274,6 @@ func TestYouTubeFitsCompact(t *testing.T) {
 	for _, text := range []string{"Go to", "GQVQ-JKEC", "Waiting for approval", signin.CopyLinkCopy, "╰──"} {
 		assert.Contains(t, code.Plain(), text)
 	}
-}
-
-// TestYouTubeCodeWithoutLink covers the code step without a code, while Google is asked for one:
-// the line names Google's own device page, no code box shows, and the status line says why.
-func TestYouTubeCodeWithoutLink(t *testing.T) {
-	t.Parallel()
-
-	d := youtubedialog.NewSignIn(testYouTubeDeps(t, newFakeYouTube(t), designtest.BoardNow),
-		&signin.Source{Key: boardYouTubeKey, Name: youtube.Name, URL: "", User: ""})
-
-	pal := designtest.Palette(t)
-	cv := canvas.New(signin.CodeWidth, signin.CodeHeight, pal.Base)
-	d.Draw(cv, &layout.Rect{Col: 0, Row: 0, Width: signin.CodeWidth, Height: signin.CodeHeight}, pal)
-
-	plain := cv.Plain()
-	assert.Contains(t, plain, "╭─ Sign in to YouTube")
-	assert.Contains(t, plain, "Go to www.google.com/device and enter:")
-	assert.Contains(t, plain, "◐ "+status.ConnectingCopy)
-	assert.NotContains(t, plain, "╭───────────────────╮")
-
-	link := accountdialog.New(accountdialog.Deps{
-		Parent: t.Context(), Accounts: designtest.NewAccounts(t), Run: testRun(t), Now: designtest.BoardNow,
-	}, accountdialog.Plex())
-	require.Equal(t, link.Gaps(), d.Gaps(), "the code step leaves out the Link Plex dialog's rows")
 }
 
 // TestYouTubeMenuOverShortArea covers the menu of a dialog fitted to a short area: it hangs from

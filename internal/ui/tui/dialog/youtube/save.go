@@ -15,6 +15,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -170,7 +171,9 @@ func (d *Dialog) chosenCookies() (*browsers.Cookies, bool) {
 
 	cookies, err := browsers.NewCookies(d.browserName(), d.profileName())
 	if err != nil {
-		d.status = failure(err)
+		kind := accountdialog.YouTube()
+
+		d.status = kind.Word(err)
 
 		return nil, false
 	}

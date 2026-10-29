@@ -55,10 +55,10 @@ func TestYouTubeGoogleFails(t *testing.T) {
 		name  string
 		want  string
 	}{
-		{name: "client", start: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
-		{name: "denied", wait: google.ErrDenied, want: deniedCopy},
-		{name: "api", wait: fmt.Errorf("read the channel: %w", google.ErrAPIDisabled), want: apiDisabledCopy},
-		{name: "quota", wait: google.ErrQuota, want: quotaCopy},
+		{name: "client", start: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: "Wrong client, or not the TVs and Limited Input type"},
+		{name: "denied", wait: google.ErrDenied, want: "The Google account denied access"},
+		{name: "api", wait: fmt.Errorf("read the channel: %w", google.ErrAPIDisabled), want: "Enable the YouTube Data API v3 in the Cloud project"},
+		{name: "quota", wait: google.ErrQuota, want: "The Cloud project used up its YouTube quota for today"},
 	}
 
 	for _, tt := range tests {
@@ -157,16 +157,6 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			require.NotNil(t, msg.Form, "the ask carries the form")
 			assert.Equal(t, designtest.BoardClientID, msg.Form.clientID.Reveal())
 
-			src := boardSource()
-			again := NewSignIn(deps(t, adder), src)
-
-			handover, _ = ytLanded(t, again, again.Open())
-			require.NotNil(t, handover)
-
-			msg, ok = handover().(SecretsMsg)
-			require.True(t, ok)
-			assert.Equal(t, SecretsMsg{Err: msg.Err, Form: nil, Key: boardYouTubeKey, Reopen: ReopenSignIn}, msg)
-
 			on := youtubeEdit(t, adder, boardCookiesLogin())
 			on.check(googleControl)
 			on.clientID, on.clientSecret = form.NewInput(designtest.BoardClientID), form.NewInput(designtest.BoardClientSecret)
@@ -190,44 +180,6 @@ func TestYouTubeGoogleNoKeyring(t *testing.T) {
 			assert.Equal(t, SecretsMsg{Err: msg.Err, Form: nil, Key: boardYouTubeKey, Reopen: ReopenEdit}, msg)
 		})
 	}
-}
-
-// TestYouTubeSignInAgain covers signing in to a source's Google account again: the dialog asks
-// Google for a code with the client the source keeps as it opens, shows it, and the approved
-// sign-in closes the dialog as a relink. A failed sign-in shows why in place of the code.
-func TestYouTubeSignInAgain(t *testing.T) {
-	t.Parallel()
-
-	adder := newFakeYouTube(t)
-	src := boardSource()
-	d := NewSignIn(deps(t, adder), src)
-
-	wait, closed := ytLanded(t, d, d.Open())
-	require.False(t, closed)
-	require.NotNil(t, d.flow)
-
-	batch, ok := wait().(tea.BatchMsg)
-	require.True(t, ok)
-
-	msg, ok := batch[0]().(AddedMsg)
-	require.True(t, ok)
-	assert.True(t, msg.Relinked)
-
-	_, closed, ok = d.Land(msg)
-	require.True(t, ok)
-	assert.True(t, closed)
-	assert.Equal(t, "again "+boardYouTubeKey+"\nrelink "+boardYouTubeKey, adder.Called())
-
-	failing := newFakeYouTube(t)
-	failing.StartErr = google.ErrInvalidClient
-	refused := NewSignIn(deps(t, failing), src)
-
-	_, closed = ytLanded(t, refused, refused.Open())
-	assert.False(t, closed)
-	assert.Equal(t, phaseFailed, refused.phase)
-	assert.True(t, refused.showsCode())
-	assert.Nil(t, refused.flow)
-	assert.Equal(t, form.Status{Text: badClientCopy, Tone: form.ToneFailed}, refused.status)
 }
 
 // TestYouTubeStaleOutcomes covers outcomes the dialog no longer waits for: another dialog's check

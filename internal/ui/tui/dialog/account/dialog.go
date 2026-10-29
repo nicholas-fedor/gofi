@@ -195,8 +195,9 @@ func NewSignIn(deps Deps, kind Kind, src *signindialog.Source) *Dialog {
 	dlg.mode, dlg.key, dlg.action = modeSignIn, src.Key, signindialog.SignInCopy
 	dlg.fill(src)
 
-	// A code that shows alone keeps the kind's title, as its board does.
-	if !dlg.alone() {
+	// A code that shows alone keeps the kind's title, as its board does, unless the kind names
+	// the source in the title.
+	if !dlg.alone() || kind.TitlesSignIn {
 		dlg.title = signindialog.Title(src.Name)
 	}
 
@@ -333,7 +334,7 @@ func (d *Dialog) landed(msg tea.Msg) (closed, ok bool) {
 	case errors.Is(err, context.Canceled):
 		return false, true
 	default:
-		d.failed(d.failure(err))
+		d.failed(d.kind.Word(err))
 
 		return false, true
 	}

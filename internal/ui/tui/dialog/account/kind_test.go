@@ -18,16 +18,17 @@ func TestNamed(t *testing.T) {
 
 	for _, name := range []string{
 		accounts.KindSubsonic, accounts.KindJellyfin, accounts.KindPlex, accounts.KindSoundCloud,
+		accounts.KindYouTube,
 	} {
 		kind, ok := Named(name)
 		assert.True(t, ok, name)
 		assert.Equal(t, name, kind.Name)
 	}
 
-	assert.Len(t, Kinds(), 4)
+	assert.Len(t, Kinds(), 5)
 
-	_, ok := Named(accounts.KindYouTube)
-	assert.False(t, ok, "YouTube has a dialog of its own")
+	_, ok := Named("radio")
+	assert.False(t, ok, "a kind with no account dialog")
 }
 
 // TestEditsCredentials covers which kinds' edits reach the secrets store: a server's, whose

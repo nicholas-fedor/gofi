@@ -17,9 +17,8 @@ import (
 // Reopen is how the dialog opens again once the secrets store opens.
 type Reopen int
 
-// AddedMsg delivers the outcome of adding a YouTube source, of signing in to its Google account
-// again, or of saving its edit. A source added, signed in to or edited changes the sources
-// whether its dialog still shows or not.
+// AddedMsg delivers the outcome of adding a YouTube source or of saving its edit. A source added
+// or edited changes the sources whether its dialog still shows or not.
 type AddedMsg struct {
 	// Err is the failure, or nil.
 	Err error
@@ -29,7 +28,7 @@ type AddedMsg struct {
 	Source source.Connection
 	// Gen is the call's number.
 	Gen uint64
-	// Relinked reports whether the source was already added: signed in to again or edited.
+	// Relinked reports whether the source was already added and was edited.
 	Relinked bool
 }
 
@@ -40,7 +39,7 @@ type SecretsMsg struct {
 	Err error
 	// Form is what a new source's form held, but for the client secret, for ReopenAdd.
 	Form *Form
-	// Key is the key of the source signed in to again or edited, or "" for a new source.
+	// Key is the key of the source edited, or "" for a new source.
 	Key string
 	// Reopen is how the dialog opens again.
 	Reopen Reopen
@@ -102,10 +101,8 @@ type clientMsg struct {
 
 // The ways the dialog opens again once the secrets store opens.
 const (
-	// ReopenSignIn signs in to the source with Key again.
-	ReopenSignIn Reopen = iota + 1
 	// ReopenEdit opens the Edit dialog of the source with Key.
-	ReopenEdit
+	ReopenEdit Reopen = iota + 1
 	// ReopenEditGoogle opens the Edit dialog of the source with Key with its Google account row
 	// checked.
 	ReopenEditGoogle
@@ -121,8 +118,8 @@ var (
 	_ dialog.Outcome = (*tickMsg)(nil)
 )
 
-// Call returns the dialog that asked for an add of a YouTube source, a sign-in to its Google
-// account or a save of its edit, and the call's number.
+// Call returns the dialog that asked for an add of a YouTube source or a save of its edit, and
+// the call's number.
 //
 // Returns:
 //   - any: the dialog.

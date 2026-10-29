@@ -11,7 +11,6 @@ import (
 
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/format"
-	"github.com/nicholas-fedor/gofi/internal/ui/theme"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/canvas"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/layout"
@@ -46,18 +45,16 @@ func (d *Dialog) drawAlone(cv *canvas.Canvas, area *layout.Rect, pal *style.Pale
 	code := d.shown().Code
 	box := dialog.DrawBox(cv, area, d.title, d.kind.Width, signindialog.CodeHeight, pal)
 	col, width := box.Col+dialog.Inset, box.Width-dialog.Insets
-	text := pal.Style(theme.Text, theme.Surface, false)
 
-	link := pal.Style(theme.Accent, theme.Surface, true)
+	signindialog.DrawLinkIntro(cv, &box, code.Intro, strings.TrimPrefix(code.Link, "https://"),
+		signindialog.EnterCopy, pal)
 
-	link.Underline = true
-
-	at := col + cv.Text(col, box.Row+form.Top, signindialog.OpenCopy, text, width)
-
-	at += cv.Text(at, box.Row+form.Top, strings.TrimPrefix(code.Link, "https://"), link, -1)
-	cv.Text(at, box.Row+form.Top, signindialog.EnterCopy, text, max(col+width-at, 0))
-
-	if d.code != "" {
+	switch {
+	case d.code == "":
+		// The service gave no code yet, or the sign-in stopped.
+	case code.Padding > 0:
+		signindialog.DrawCodeText(cv, &box, box.Row+code.LabelRow+1, d.code, code.Padding, pal)
+	default:
 		signindialog.DrawCode(cv, &box, box.Row+code.LabelRow+1, d.code, pal)
 	}
 

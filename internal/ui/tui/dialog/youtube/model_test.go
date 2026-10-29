@@ -155,7 +155,7 @@ func TestNewYouTubeDialog(t *testing.T) {
 	assert.Equal(t, cookiesControl, d.focus)
 	assert.Equal(t, "firefox", d.browserName(), "Firefox until the browsers on the computer are known")
 	assert.Equal(t, form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, d.probe)
-	assert.Equal(t, title, d.title)
+	assert.Equal(t, "Add YouTube", d.title)
 	assert.False(t, d.showsCode())
 	assert.True(t, d.clientSecret.Masked())
 
@@ -165,24 +165,6 @@ func TestNewYouTubeDialog(t *testing.T) {
 
 	both := New(deps(t, newFakeYouTube(t)), youtube.ModeBoth)
 	assert.Equal(t, youtube.ModeBoth, both.Mode())
-}
-
-// TestNewYouTubeSignIn covers the dialog that signs in to a source again: titled after the
-// source, showing the code step from the start with the focus on Copy link, while Google is asked
-// for a code.
-func TestNewYouTubeSignIn(t *testing.T) {
-	t.Parallel()
-
-	src := boardSource()
-	d := NewSignIn(deps(t, newFakeYouTube(t)), src)
-
-	assert.Equal(t, "Sign in to YouTube", d.title)
-	assert.Equal(t, boardYouTubeKey, d.relink)
-	assert.True(t, d.showsCode())
-	assert.Equal(t, copyControl, d.focus)
-	assert.Equal(t, form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, d.status)
-	assert.Equal(t, []int{copyControl, codeCancelControl}, d.controls())
-	assert.Nil(t, d.field())
 }
 
 // TestYouTubeControls covers the controls that take focus on the form: each row, the fields of a

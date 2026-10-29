@@ -17,8 +17,7 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
-	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
@@ -26,10 +25,10 @@ import (
 // dialogPhase is where the Add YouTube dialog stands.
 type dialogPhase int
 
-// Accounts adds the YouTube sources the dialogs ask for, signs in to a source's Google account
-// again, edits a source and reads the OAuth client it keeps, as the accounts manager does. Its
-// calls run outside the update loop. A Google account's client and refresh token go only to the
-// secrets store.
+// Accounts adds the YouTube sources the dialogs ask for, edits a source, signing in to its
+// Google account where the edit asks, and reads the OAuth client it keeps, as the accounts
+// manager does. Its calls run outside the update loop. A Google account's client and refresh
+// token go only to the secrets store.
 type Accounts interface {
 	// Begin starts adding a source of kind.
 	Begin(ctx context.Context, kind, method string, in *signin.Inputs) (signin.Flow, error)
@@ -38,8 +37,6 @@ type Accounts interface {
 	// Add finishes a sign-in Begin started, adds the source under a name no source has, and
 	// registers its player.
 	Add(ctx context.Context, kind string, flow signin.Flow) (source.Connection, signin.Result, error)
-	// SignInAgain finishes a sign-in BeginAgain started and stores it for the source with key.
-	SignInAgain(ctx context.Context, key string, flow signin.Flow) (source.Connection, error)
 	// Edit gives the source with key its new name and records the edit, which adds no sign-in.
 	Edit(ctx context.Context, key, name, method string, in *signin.Inputs) (source.Connection, error)
 	// EditSignIn finishes a sign-in BeginAgain started, then gives the source with key its new
@@ -72,12 +69,11 @@ type Deps struct {
 	Now func() time.Time
 }
 
-// Dialog is the Add YouTube dialog: two rows the user checks on their own, Browser
-// cookies and Google account, each with its fields, which stay in place and dim while the row is
-// unchecked, and the status of yt-dlp. Neither row checked is no account. A checked Google
-// account then shows the code the user enters at Google's device page while the sign-in waits
-// for approval. It signs in to a source's Google account again the same way, from the code on,
-// and edits a source with its name first and the rows it reaches the account through checked.
+// Dialog is the Add YouTube dialog: two rows the user checks on their own, Browser cookies and
+// Google account, each with its fields, which stay in place and dim while the row is unchecked,
+// and the status of yt-dlp. Neither row checked is no account. A checked Google account then
+// shows the code the user enters at Google's device page while the sign-in waits for approval.
+// It edits a source with its name first and the rows it reaches the account through checked.
 // The wait stops when the dialog closes, and the client ID and secret stay in their fields only
 // until it closes.
 //
@@ -102,8 +98,6 @@ type Dialog struct {
 	// keptID is the client ID the edited source keeps, as the store gave it, or empty until it
 	// is read.
 	keptID secrets.Secret
-	// relink is the key of the source the dialog signs in to again, or "" for a new source.
-	relink string
 	// editing is the key of the source the dialog edits, or "" outside an edit.
 	editing string
 	// title is the dialog's title.
@@ -156,8 +150,6 @@ const (
 	phaseAdding
 	// phaseWaiting shows the code while the user approves it, then adds the source.
 	phaseWaiting
-	// phaseFailed shows why signing in again stopped.
-	phaseFailed
 )
 
 // Controls of the Add YouTube dialog's form, in focus order. The fields of an unchecked row take
@@ -221,7 +213,7 @@ func New(deps Deps, mode youtube.Mode) *Dialog {
 
 	add := &Dialog{
 		expires: time.Time{}, deps: deps, cancel: nil, flow: nil, code: "", page: "", keep: nil,
-		relink: "", editing: "", title: title, status: form.Status{Text: "", Tone: form.ToneNone},
+		editing: "", title: accountdialog.YouTube().Title, status: form.Status{Text: "", Tone: form.ToneNone},
 		probe: form.Status{Text: checkingYtdlpCopy, Tone: form.ToneBusy}, browsers: browserList,
 		name: form.NewInput(""), clientID: form.NewInput(""), clientSecret: form.NewMaskedInput(),
 		menu: pickerMenu{control: 0, cursor: 0, open: false}, browser: startBrowser(browserList), profile: lastUsed,
@@ -236,25 +228,6 @@ func New(deps Deps, mode youtube.Mode) *Dialog {
 	}
 
 	return add
-}
-
-// NewSignIn returns the dialog that signs in to a source's Google account again, which asks
-// Google for a code as it opens.
-//
-// Parameters:
-//   - deps: the adder that signs in to Google, the context the wait for approval derives from,
-//     how its calls run, and the clock the countdown counts with.
-//   - src: the source, by key and name.
-//
-// Returns:
-//   - *Dialog: the dialog, titled Sign in to and the source's name.
-func NewSignIn(deps Deps, src *signindialog.Source) *Dialog {
-	signIn := New(deps, youtube.ModeGoogle)
-
-	signIn.relink, signIn.title, signIn.phase = src.Key, signindialog.Title(src.Name), phaseAdding
-	signIn.status, signIn.focus = form.Status{Text: status.ConnectingCopy, Tone: form.ToneBusy}, copyControl
-
-	return signIn
 }
 
 // Mode returns the ways to reach the account the dialog has checked.
@@ -358,13 +331,13 @@ func (d *Dialog) field() *form.Input {
 	}
 }
 
-// showsCode reports whether the dialog shows the Google code in place of the form: while the
-// sign-in waits for approval, and always while it signs in to a source again.
+// showsCode reports whether the dialog shows the Google code in place of the form, while the
+// sign-in waits for approval.
 //
 // Returns:
 //   - bool: whether the code shows.
 func (d *Dialog) showsCode() bool {
-	return d.relink != "" || d.phase == phaseWaiting
+	return d.phase == phaseWaiting
 }
 
 // toggle checks or unchecks the row of a control, the row itself or one of its fields, and

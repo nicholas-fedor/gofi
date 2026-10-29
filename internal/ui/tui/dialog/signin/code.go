@@ -26,6 +26,9 @@ const (
 	CodeStatusRow = 8
 	// codePadding is the blank cells either side of a code inside its box.
 	codePadding = 2
+	// TextCodePadding is the blank cells either side of a code that shows as the service gives
+	// it, such as Google's, inside its box.
+	TextCodePadding = 5
 	// CodeRows is the rows a code's box takes: its borders and the code.
 	CodeRows = 3
 )

@@ -281,7 +281,7 @@ func TestFailure(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, d.failure(tt.err), tt.err.Error())
+		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, d.kind.Word(tt.err), tt.err.Error())
 		assert.Equal(t, tt.keep, d.keeps(tt.err), tt.err.Error())
 	}
 

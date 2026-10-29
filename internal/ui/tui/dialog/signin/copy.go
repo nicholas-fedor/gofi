@@ -30,6 +30,10 @@ const (
 	CopyLinkCopy = "Copy link"
 	// OpenCopy starts the line that names the page to visit.
 	OpenCopy = "Open "
+	// GoToCopy starts the line that names Google's device page, the page to visit.
+	GoToCopy = "Go to "
+	// SeeDoctorCopy ends a status line of yt-dlp that gofi doctor says more about.
+	SeeDoctorCopy = "see gofi doctor"
 	// WaitingCopy is the status line while a sign-in code waits for approval.
 	WaitingCopy = "Waiting for approval"
 	// EnterCopy ends the line above a code, after the page to visit.

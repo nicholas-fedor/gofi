@@ -62,8 +62,6 @@ func (m *Model) landYouTubeSecrets(msg *youtubedialog.SecretsMsg) tea.Cmd {
 	var flow serverFlow
 
 	switch msg.Reopen {
-	case youtubedialog.ReopenSignIn:
-		flow = signInFlow(key)
 	case youtubedialog.ReopenEdit:
 		flow = editFlow(key)
 	case youtubedialog.ReopenEditGoogle:
@@ -163,24 +161,6 @@ func (m *Model) openYouTubeEditGoogle(key string) tea.Cmd {
 	edit.UseGoogle()
 
 	return m.openYouTubeDialog(edit)
-}
-
-// openYouTubeSignIn opens the dialog that signs in to a YouTube source's Google account again,
-// which asks Google for a code as it opens, unless the model has nothing to sign in with.
-//
-// Parameters:
-//   - src: the source.
-//
-// Returns:
-//   - tea.Cmd: the call for the code, or nil.
-func (m *Model) openYouTubeSignIn(src *source.Connection) tea.Cmd {
-	if !m.offersYouTube() {
-		return nil
-	}
-
-	return m.openYouTubeDialog(youtubedialog.NewSignIn(m.youtubeDeps(), &signin.Source{
-		Key: src.Key, Name: src.Name, URL: "", User: "",
-	}))
 }
 
 // offersYouTube reports whether the model offers YouTube: it adds sources and checks yt-dlp.

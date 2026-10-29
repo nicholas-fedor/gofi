@@ -5,19 +5,12 @@ package youtube
 
 import (
 	"errors"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nicholas-fedor/gofi/internal/secrets"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/browsers"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/ytdlp"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/designtest"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/style"
-	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
@@ -72,34 +65,5 @@ func TestProbeStatus(t *testing.T) {
 
 	for _, tt := range tests {
 		assert.Equal(t, tt.want, probeStatus(&tt.tools), tt.name)
-	}
-}
-
-// TestYouTubeFailedStatus covers the status line of each failure the dialog names in its own
-// words, and of any other as the flows name it.
-func TestYouTubeFailedStatus(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		err  error
-		want string
-	}{
-		{err: fmt.Errorf("add YouTube: %w", ytdlp.ErrNoYtdlp), want: "yt-dlp not found · see gofi doctor"},
-		{err: browsers.ErrBadProfile, want: badProfileCopy},
-		{err: fmt.Errorf("start the Google sign-in: %w", google.ErrInvalidClient), want: badClientCopy},
-		{err: google.ErrDenied, want: deniedCopy},
-		{err: google.ErrCodeExpired, want: status.CodeExpiredCopy},
-		{err: google.ErrAPIDisabled, want: apiDisabledCopy},
-		{err: google.ErrQuota, want: quotaCopy},
-		{err: secrets.ErrUnavailable, want: "No secrets store to keep the credentials in"},
-		{err: errors.New("dial tcp: no route"), want: "Dial tcp: no route"},
-	}
-
-	for _, tt := range tests {
-		assert.Equal(t, form.Status{Text: tt.want, Tone: form.ToneFailed}, failure(tt.err), "%v", tt.err)
-	}
-
-	for _, text := range []string{badProfileCopy, badClientCopy, deniedCopy, apiDisabledCopy, quotaCopy} {
-		assert.LessOrEqual(t, len([]rune(text)), dialogWidth-dialog.Insets-style.BorderCells, "%q fits the line", text)
 	}
 }

@@ -153,11 +153,11 @@ func (d *Dialog) pasted(msg *pastedMsg) tea.Cmd {
 	case errors.Is(msg.err, context.Canceled):
 		return nil
 	case d.keeps(msg.err):
-		d.status = d.failure(msg.err)
+		d.status = d.kind.Word(msg.err)
 
 		return nil
 	default:
-		d.failed(d.failure(msg.err))
+		d.failed(d.kind.Word(msg.err))
 
 		return nil
 	}
@@ -189,24 +189,6 @@ func (d *Dialog) failed(line form.Status) {
 	}
 
 	d.status = line
-}
-
-// failure returns the status line of a failed sign-in, in the kind's own words for the failures
-// it tells apart, or as [status.Failed] words it.
-//
-// Parameters:
-//   - err: the failure.
-//
-// Returns:
-//   - form.Status: the status line.
-func (d *Dialog) failure(err error) form.Status {
-	for _, known := range d.kind.Failures {
-		if errors.Is(err, known.Is) {
-			return form.Status{Text: known.Text, Tone: form.ToneFailed}
-		}
-	}
-
-	return status.Failed(err)
 }
 
 // keeps reports whether a pasted address that fails with err keeps the wait, as one from another

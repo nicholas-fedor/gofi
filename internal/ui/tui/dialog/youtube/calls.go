@@ -14,8 +14,8 @@ import (
 	"github.com/nicholas-fedor/gofi/internal/secrets"
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
-	"github.com/nicholas-fedor/gofi/internal/source/youtube"
 	"github.com/nicholas-fedor/gofi/internal/source/youtube/google"
+	accountdialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/account"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
 	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/dialog"
@@ -31,23 +31,13 @@ const (
 )
 
 // Open returns what the dialog starts as it opens: the check of yt-dlp and the search for the
-// browsers on this computer for a new source or an edit, with the read of the client ID an
-// edited source keeps, and the new sign-in for a source signed in to again.
+// browsers on this computer, with the read of the client ID an edited source keeps.
 //
 // Returns:
-//   - tea.Cmd: the check, the search and the read, which deliver a probedMsg, a
-//     browsersMsg and a clientMsg, or the start, which delivers a
-//     startedMsg.
+//   - tea.Cmd: the check, the search and the read, which deliver a probedMsg, a browsersMsg
+//     and a clientMsg.
 func (d *Dialog) Open() tea.Cmd {
-	accts, tools, gen, key := d.deps.Accounts, d.deps.Tools, d.gen, d.relink
-
-	if key != "" {
-		return d.deps.Run(func(ctx context.Context) tea.Msg {
-			flow, err := accts.BeginAgain(ctx, key, youtube.MethodGoogle, &signin.Inputs{Text: nil, Secrets: nil})
-
-			return startOutcome(ctx, d, gen, flow, err)
-		})
-	}
+	tools := d.deps.Tools
 
 	return tea.Batch(d.deps.Run(func(ctx context.Context) tea.Msg {
 		return probedMsg{owner: d, tools: tools.Probe(ctx)}
@@ -139,9 +129,7 @@ func (d *Dialog) client() (id, secret secrets.Secret, ok bool) {
 // store that does not answer, or a secrets file that is locked, hands over to the flow that
 // opens it, which opens the dialog again after, with its Google account row checked when it was
 // signing in to Google, and a new source's form as it was but for the client secret. Otherwise
-// the status line
-// says why: on the form, whose fields stay, for a new source, and in place of the code for a
-// source signed in to again.
+// the status line on the form, whose fields stay, says why.
 //
 // Parameters:
 //   - err: the failure.
@@ -164,14 +152,9 @@ func (d *Dialog) fail(err error) tea.Cmd {
 		return func() tea.Msg { return again }
 	}
 
-	d.status = failure(err)
+	kind := accountdialog.YouTube()
 
-	if d.relink != "" {
-		d.phase = phaseFailed
-
-		return nil
-	}
-
+	d.status = kind.Word(err)
 	d.phase, d.focus = phaseChoosing, addControl
 
 	return nil
@@ -221,10 +204,9 @@ func (d *Dialog) nextTick() tea.Cmd {
 }
 
 // reopen returns the ask for the secrets store that opens the dialog again once the store
-// opens: the sign-in of the source signed in to again, the Edit dialog of the source edited,
-// with its Google account row checked while the edit signs in to Google, and Add YouTube with
-// the Google account row checked and what its form holds but the client secret for a new
-// source.
+// opens: the Edit dialog of the source edited, with its Google account row checked while the
+// edit signs in to Google, and Add YouTube with the Google account row checked and what its form
+// holds but the client secret for a new source.
 //
 // Parameters:
 //   - err: why the store did not open.
@@ -233,8 +215,6 @@ func (d *Dialog) nextTick() tea.Cmd {
 //   - SecretsMsg: the ask.
 func (d *Dialog) reopen(err error) SecretsMsg {
 	switch {
-	case d.relink != "":
-		return SecretsMsg{Err: err, Form: nil, Key: d.relink, Reopen: ReopenSignIn}
 	case d.editing != "" && d.signsIn():
 		return SecretsMsg{Err: err, Form: nil, Key: d.editing, Reopen: ReopenEditGoogle}
 	case d.editing != "":
@@ -266,19 +246,12 @@ func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 	d.expires = d.deps.Now().Add(msg.left)
 	d.status = form.Status{Text: "", Tone: form.ToneNone}
 
-	accts, flow, gen := d.deps.Accounts, msg.flow, d.gen
-	key, editing := d.relink, d.editing
+	accts, flow, gen, editing := d.deps.Accounts, msg.flow, d.gen, d.editing
 	name := strings.TrimSpace(d.name.Text())
 
 	return tea.Batch(func() tea.Msg {
 		if editing != "" {
 			src, err := accts.EditSignIn(ctx, editing, name, flow)
-
-			return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
-		}
-
-		if key != "" {
-			src, err := accts.SignInAgain(ctx, key, flow)
 
 			return AddedMsg{Err: err, Owner: d, Source: src, Gen: gen, Relinked: true}
 		}

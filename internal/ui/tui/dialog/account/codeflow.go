@@ -141,7 +141,7 @@ func (d *Dialog) started(msg *startedMsg) tea.Cmd {
 
 	switch {
 	case msg.err != nil:
-		d.status = d.failure(msg.err)
+		d.status = d.kind.Word(msg.err)
 
 		return nil
 	case d.shown().Paste != nil:

@@ -4,12 +4,16 @@
 package account
 
 import (
+	"errors"
+
 	"github.com/nicholas-fedor/gofi/internal/signin"
 	"github.com/nicholas-fedor/gofi/internal/source/accounts"
 	"github.com/nicholas-fedor/gofi/internal/source/jellyfin"
 	"github.com/nicholas-fedor/gofi/internal/source/plex"
 	"github.com/nicholas-fedor/gofi/internal/source/subsonic"
 	signindialog "github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/signin"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/dialog/status"
+	"github.com/nicholas-fedor/gofi/internal/ui/tui/widget/form"
 )
 
 // Kind declares the dialogs of one kind of source as its boards draw them: the add dialog's
@@ -43,6 +47,10 @@ type Kind struct {
 	// Renames reports whether the kind's edit shows the name alone and renames the source,
 	// keeping its sign-in and its player, with Relink at the left when the kind names it.
 	Renames bool
+	// TitlesSignIn reports whether the dialog that signs in to a source again is titled Sign in
+	// to and the source's name even while its code shows alone, as YouTube's board does. Link
+	// Plex keeps the kind's title.
+	TitlesSignIn bool
 }
 
 // Method is one sign-in method of a kind's dialog.
@@ -76,11 +84,16 @@ type Code struct {
 	// Choose heads the options the approval offers to choose from when it offers several, or is
 	// "" for an approval that offers none and adds the source at once.
 	Choose string
+	// Intro starts the line that names the Link page, before the page, such as Open.
+	Intro string
 	// LabelRow is the row of the label, counted from the dialog's top border, before an edit's
 	// Name. The code's box starts on the row after.
 	LabelRow int
 	// StatusRow is the row of the status line, counted the same way.
 	StatusRow int
+	// Padding is the blank cells either side of a code that shows as the service gives it, such
+	// as a Google code, or 0 for a code spaced a cell apart, as Link Plex shows its code.
+	Padding int
 }
 
 // Field is one field of a method's form.
@@ -152,7 +165,7 @@ const (
 func Subsonic() Kind {
 	return Kind{
 		Name: accounts.KindSubsonic, Title: "Add Navidrome / Subsonic", Relink: "", Width: 0, Rows: 0,
-		UserSignsIn: false, Renames: false, Header: nil, Failures: nil,
+		UserSignsIn: false, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false,
 		Methods: []Method{{
 			Name: subsonic.MethodPassword, Switch: "", Code: nil, Paste: nil,
 			Fields: []Field{fieldURL(), fieldUser(), fieldPassword()},
@@ -174,13 +187,13 @@ func Jellyfin() Kind {
 
 	return Kind{
 		Name: accounts.KindJellyfin, Title: jellyfinTitle, Relink: "", Width: jellyfinWidth, Rows: jellyfinRows,
-		UserSignsIn: true, Renames: false, Header: nil, Failures: nil,
+		UserSignsIn: true, Renames: false, Header: nil, Failures: nil, TitlesSignIn: false,
 		Methods: []Method{
 			{
 				Name: jellyfin.MethodQuickConnect, Switch: usePasswordCopy, Fields: []Field{fieldURL()}, Paste: nil,
 				Code: &Code{
 					Label: quickConnectCodeCopy, Waiting: jellyfinWaitingCopy, LabelRow: quickCodeLabelRow,
-					StatusRow: quickStatusRow, Link: "", Choose: "",
+					StatusRow: quickStatusRow, Link: "", Choose: "", Intro: "", Padding: 0,
 				},
 			},
 			{
@@ -200,12 +213,13 @@ func Jellyfin() Kind {
 func Plex() Kind {
 	return Kind{
 		Name: accounts.KindPlex, Title: plexTitle, Relink: linkAgainCopy, Width: signindialog.CodeWidth, Rows: 0,
-		UserSignsIn: false, Renames: true, Header: nil, Failures: nil,
+		UserSignsIn: false, Renames: true, Header: nil, Failures: nil, TitlesSignIn: false,
 		Methods: []Method{{
 			Name: plex.MethodCode, Switch: "", Fields: nil, Paste: nil,
 			Code: &Code{
 				Label: "", Waiting: signindialog.WaitingCopy, LabelRow: signindialog.CodeRow - 1,
 				StatusRow: signindialog.CodeStatusRow, Link: plex.LinkPage, Choose: chooseServerCopy,
+				Intro: signindialog.OpenCopy, Padding: 0,
 			},
 		}},
 	}
@@ -216,7 +230,7 @@ func Plex() Kind {
 // Returns:
 //   - []Kind: the declarations.
 func Kinds() []Kind {
-	return []Kind{Subsonic(), Jellyfin(), Plex(), SoundCloud()}
+	return []Kind{Subsonic(), Jellyfin(), Plex(), SoundCloud(), YouTube()}
 }
 
 // Named returns the declaration of the kind the accounts manager names name, from [Kinds].
@@ -245,6 +259,24 @@ func Named(name string) (Kind, bool) {
 //   - bool: whether the edit reaches the secrets store.
 func (k *Kind) EditsCredentials() bool {
 	return !k.Renames || k.Relink != ""
+}
+
+// Word returns the status line of a failed sign-in, in the kind's own words for the failures
+// it tells apart, or as [status.Failed] words it.
+//
+// Parameters:
+//   - err: the failure.
+//
+// Returns:
+//   - form.Status: the status line.
+func (k *Kind) Word(err error) form.Status {
+	for _, known := range k.Failures {
+		if errors.Is(err, known.Is) {
+			return form.Status{Text: known.Text, Tone: form.ToneFailed}
+		}
+	}
+
+	return status.Failed(err)
 }
 
 // fields returns the fields of every method of the kind, each once, in the order they first
